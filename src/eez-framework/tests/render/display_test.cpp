@@ -166,9 +166,9 @@ TEST_BUG("render/display: bitmap ids past the bitmaps of the assets have no bitm
     }
 }
 
-TEST_BUG("render/display: a transparent style with a background image id without a bitmap does not crash", "D7") {
-    // drawBorderAndBackground: getBitmap(style->backgroundImage)->bpp without
-    // the null check (an external assets id with the main assets has no bitmap)
+TEST("render/display: a transparent style with a background image id without a bitmap does not crash") {
+    // an external assets id with the main assets has no bitmap:
+    // drawBorderAndBackground checks the result of getBitmap (D7)
     render::resetDrawState();
     Style style = *render::style(STYLE_ID_RENDER_DYN);
     style.backgroundColor = TRANSPARENT_COLOR_INDEX;

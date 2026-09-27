@@ -137,9 +137,9 @@ TEST("core/date: getYear .. getMilliseconds") {
     CHECK_EQ(getMilliseconds(LEAP_DAY), 789);
 }
 
-TEST_BUG("core/date: a date before 1970", "O8") {
-    // makeDate gives the right two's complement value, but breakDate counts
-    // days with a uint32 up to the huge unsigned value: it never ends (on LP64)
+TEST("core/date: a date before 1970") {
+    // signed milliseconds, breakDate works out the date without loops (O8: it
+    // counted days with a uint32 and never ended on LP64)
     alarm(2);
     CHECK_EQ(getYear(makeDate(1969, 12, 31, 0, 0, 0, 0)), 1969);
 }
@@ -150,13 +150,14 @@ TEST("core/date: makeDate with month 13 is January of the next year") {
     CHECK_EQ(makeDate(2024, 13, 1, 0, 0, 0, 0), makeDate(2025, 1, 1, 0, 0, 0, 0));
 }
 
-TEST_BUG("core/date: makeDate with a month over 13", "O8") {
-    // reads past the end of monthDays (AddressSanitizer: global-buffer-overflow)
+TEST("core/date: makeDate with a month over 13") {
+    // the month is normalised like in JavaScript (O8: it read past the end of
+    // monthDays)
     CHECK_EQ(makeDate(2024, 14, 1, 0, 0, 0, 0), makeDate(2025, 2, 1, 0, 0, 0, 0));
 }
 
-TEST_BUG("core/date: a date after 2225", "F20") {
-    // breakDate keeps the year offset in a uint8_t
+TEST("core/date: a date after 2225") {
+    // the year is not limited (F20: breakDate kept the year offset in a uint8_t)
     CHECK_EQ(getYear(makeDate(2230, 6, 15, 8, 0, 0, 0)), 2230);
 }
 
@@ -172,8 +173,8 @@ TEST("core/date: toString date and time part") {
     CHECK_EQ(iso(0).substr(0, 20), std::string("1970-01-01T00:00:00."));
 }
 
-TEST_BUG("core/date: toString writes milliseconds with 3 digits", "O8") {
-    // %06d: 789 ms is written as ".000789"
+TEST("core/date: toString writes milliseconds with 3 digits") {
+    // 789 ms is written as ".789" (O8: %06d wrote ".000789")
     CHECK_EQ(iso(LEAP_DAY), "2024-02-29T12:34:56.789");
 }
 
@@ -261,21 +262,21 @@ TEST("core/date: localToUtc in DST") {
     CHECK_EQ(localToUtc(utcToLocal(utc)), utc);
 }
 
-TEST_BUG("core/date: Europe DST starts on the last Sunday of March", "O8") {
-    // 2024-03-31 01:00 UTC; the day offset is added in seconds to milliseconds,
-    // so DST starts around April 1
+TEST("core/date: Europe DST starts on the last Sunday of March") {
+    // 2024-03-31 01:00 UTC (O8: the day offset was added in seconds to
+    // milliseconds, so DST started around April 1)
     setZone(100, DST_RULE_EUROPE);
     CHECK_EQ(getHours(utcToLocal(makeDate(2024, 3, 31, 12, 0, 0, 0))), 14);
 }
 
-TEST_BUG("core/date: Europe DST ends on the last Sunday of October", "O8") {
-    // 2024-10-27 01:00 UTC; with the bug DST lasts until around November 1
+TEST("core/date: Europe DST ends on the last Sunday of October") {
+    // 2024-10-27 01:00 UTC (O8: DST lasted until around November 1)
     setZone(100, DST_RULE_EUROPE);
     CHECK_EQ(getHours(utcToLocal(makeDate(2024, 10, 29, 12, 0, 0, 0))), 13);
 }
 
-TEST_BUG("core/date: USA DST starts on the second Sunday of March", "F20") {
-    // 2024-03-10; with the bug DST starts a few minutes after March 1
+TEST("core/date: USA DST starts on the second Sunday of March") {
+    // 2024-03-10 (F20: DST started a few minutes after March 1)
     setZone(-500, DST_RULE_USA);
     CHECK_EQ(getHours(utcToLocal(makeDate(2024, 3, 5, 12, 0, 0, 0))), 7);
 }

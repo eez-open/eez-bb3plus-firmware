@@ -95,6 +95,10 @@ static void listDataOperation(
         float *list = getList(powerChannelIndex, &listLength);
         value = Value::makeArrayRef(listLength, flow::defs_v3::ARRAY_TYPE_FLOAT, 0x3b9f6c21);
         auto array = value.getArray();
+        if (!array) {
+            // out of memory, the value is null
+            return;
+        }
         for (uint16_t i = 0; i < listLength; i++) {
             array->values[i] = Value(list[i], VALUE_TYPE_FLOAT);
         }

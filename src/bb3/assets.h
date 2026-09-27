@@ -25,8 +25,13 @@ extern Assets *g_scriptExternalAssets;
 
 Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *err);
 
+// Loads the script assets (any thread). The assets loaded before are retired.
 bool loadScriptExternalAssets(const char *filePath, int *err);
+// GUI thread: removes the pages of the script assets and retires them.
 void unloadScriptExternalAssets();
+// GUI thread: frees the retired script assets that no flow state uses (after
+// the flow tick).
+void freeRetiredScriptAssets();
 
 int getExternalAssetsPageId(Assets *assets, int pageId);
 int resolveExternalPageHook(int pageId, Assets **assets);

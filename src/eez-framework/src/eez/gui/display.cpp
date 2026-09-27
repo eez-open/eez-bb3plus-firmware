@@ -13,6 +13,8 @@
 #if EEZ_OPTION_GUI
 
 #include <algorithm>
+#include <assert.h>
+#include <atomic>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -205,7 +207,20 @@ VideoBuffer g_animationBuffer2;
 VideoBuffer g_animationBuffer;
 #endif
 
-bool g_takeScreenshot;
+// takeScreenshot asks the GUI thread to copy the frame (see update), the GUI
+// thread clears it when the copy is done
+static std::atomic<bool> g_takeScreenshot;
+
+// The screenshot buffer is in use, from the copy until releaseScreenshot. It is
+// also an animation buffer, so the animations are not drawn while it is set.
+static std::atomic<bool> g_screenshotAllocated;
+
+#if EEZ_OPTION_THREADS && !defined(__EMSCRIPTEN__)
+// One screenshot at a time: taken in takeScreenshot, given back in
+// releaseScreenshot. Not a mutex, because the screenshot can be released by
+// another thread than the one that took it.
+static std::atomic<bool> g_screenshotLocked;
+#endif
 
 Color g_fc, g_bc;
 uint8_t g_opacity = 255;
@@ -229,9 +244,8 @@ inline void setDirty() {
 }
 inline bool isDirty() { return g_dirty; }
 
-static const int NUM_BUFFERS = 6;
-
-RenderBuffer g_renderBuffers[NUM_BUFFERS];
+// one for each page and overlay drawn in a frame (see beginBufferRendering)
+RenderBuffer g_renderBuffers[NUM_AUX_BUFFERS];
 static VideoBuffer g_mainBufferPointer;
 static int g_numBuffersToDraw;
 // render buffer currently drawn into (-1 for the main buffer)
@@ -311,7 +325,7 @@ struct LayerInfo {
             opacity == other.opacity && hasBackdrop == other.hasBackdrop;
     }
 };
-static LayerInfo g_lastLayers[NUM_BUFFERS];
+static LayerInfo g_lastLayers[NUM_AUX_BUFFERS];
 static int g_lastNumLayers = -1;
 // layers changed in the previous frame
 static bool g_lastLayersChanged = true;
@@ -334,8 +348,6 @@ static void setFullDamage() {
     g_staleDamage.setFull();
     g_presentDamage.setFull();
 }
-
-bool g_screenshotAllocated;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -655,8 +667,10 @@ void update() {
         if (g_takeScreenshot) {
             copySyncedBufferToScreenshotBuffer();
 
-            g_takeScreenshot = false;
+            // allocated before the request is done, so no animation step
+            // overwrites the copy before releaseScreenshot
             g_screenshotAllocated = true;
+            g_takeScreenshot = false;
         }
 #if EEZ_OPTION_GUI_ANIMATIONS
     }
@@ -667,22 +681,30 @@ const uint8_t *takeScreenshot() {
 #if !EEZ_OPTION_THREADS || defined(__EMSCRIPTEN__)
     copySyncedBufferToScreenshotBuffer();
 #else
-    while (g_screenshotAllocated) {
+    // waits until the screenshot taken before is released
+    while (g_screenshotLocked.exchange(true)) {
+        sleepMs(1);
     }
 
-	g_takeScreenshot = true;
-
-	do {
-		sleepMs(0);
-	} while (g_takeScreenshot);
-
+    // the GUI thread copies the frame in update
+    g_takeScreenshot = true;
+    while (g_takeScreenshot) {
+        sleepMs(1);
+    }
 #endif
 
     return SCREENSHOOT_BUFFER_START_ADDRESS;
 }
 
 void releaseScreenshot() {
+#if !EEZ_OPTION_THREADS || defined(__EMSCRIPTEN__)
     g_screenshotAllocated = false;
+#else
+    // (only after takeScreenshot got the copy)
+    if (g_screenshotAllocated.exchange(false)) {
+        g_screenshotLocked = false;
+    }
+#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -717,6 +739,13 @@ void beginRendering() {
 static int g_maxNumBuffersToDraw = 0;
 
 int beginBufferRendering() {
+    if (g_numBuffersToDraw >= (int)NUM_AUX_BUFFERS) {
+        // No free render buffer (more pages and overlays than NUM_AUX_BUFFERS):
+        // it is drawn into the current buffer, endBufferRendering with -1 does
+        // nothing.
+        return -1;
+    }
+
     int bufferIndex = g_numBuffersToDraw++;
     if (g_numBuffersToDraw > g_maxNumBuffersToDraw) {
         g_maxNumBuffersToDraw = g_numBuffersToDraw;
@@ -976,6 +1005,14 @@ static void blurBackdrop(int x, int y, int w, int h) {
 #endif
 
 void endBufferRendering(int bufferIndex, int x, int y, int width, int height, bool withShadow, uint8_t opacity, int xOffset, int yOffset, Rect *backdrop) {
+    if (bufferIndex < 0) {
+        // beginBufferRendering had no free buffer
+        return;
+    }
+
+    // the buffers are ended in the reverse order of beginBufferRendering
+    assert(bufferIndex == g_currentBufferIndex);
+
     RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
 
 	renderBuffer.x = x;
@@ -1080,8 +1117,8 @@ static void composeRenderBuffer(const RenderBuffer &renderBuffer) {
 // the backdrop is not the same as the part of the blurred backdrop (and it is
 // slow), so the background is blurred all at once and the parts redrawn later
 // are taken from here.
-static std::vector<uint32_t> g_blurredBackground[NUM_BUFFERS];
-static bool g_blurredBackgroundValid[NUM_BUFFERS];
+static std::vector<uint32_t> g_blurredBackground[NUM_AUX_BUFFERS];
+static bool g_blurredBackgroundValid[NUM_AUX_BUFFERS];
 #endif
 
 static bool isBufferBackgroundChanged(int bufferIndex, int x, int y, int width, int height, Rect *backdrop) {
@@ -1882,17 +1919,92 @@ static void setFontByIndex(int fontIndex, gui::font::Font &defaultFont) {
     g_font = fontData ? gui::font::Font(fontData) : defaultFont;
 }
 
+const char *decodeUtf8(const char *text, int32_t &codePoint) {
+    const uint8_t *s = (const uint8_t *)text;
+    uint8_t c = s[0];
+
+    if (c < 0x80) {
+        codePoint = c;
+        return c ? text + 1 : text;
+    }
+
+#if UTF8_SUPPORT
+    // the number of continuation bytes, the bits of the lead byte and the range
+    // of the first continuation byte (without overlong forms, surrogates and
+    // code points above U+10FFFF)
+    int n;
+    int32_t value;
+    uint8_t min = 0x80;
+    uint8_t max = 0xBF;
+    if (c >= 0xC2 && c <= 0xDF) {
+        n = 1;
+        value = c & 0x1F;
+    } else if (c >= 0xE0 && c <= 0xEF) {
+        n = 2;
+        value = c & 0x0F;
+        if (c == 0xE0) {
+            min = 0xA0;
+        } else if (c == 0xED) {
+            max = 0x9F;
+        }
+    } else if (c >= 0xF0 && c <= 0xF4) {
+        n = 3;
+        value = c & 0x07;
+        if (c == 0xF0) {
+            min = 0x90;
+        } else if (c == 0xF4) {
+            max = 0x8F;
+        }
+    } else {
+        // a continuation byte or a byte that is never in UTF-8
+        codePoint = 0xFFFD;
+        return text + 1;
+    }
+
+    for (int k = 1; k <= n; k++) {
+        // the bytes are checked one by one, so the NUL ends the sequence
+        uint8_t b = s[k];
+        if (b < min || b > max) {
+            codePoint = 0xFFFD;
+            return text + 1;
+        }
+        value = (value << 6) | (b & 0x3F);
+        min = 0x80;
+        max = 0xBF;
+    }
+
+    codePoint = value;
+    return text + 1 + n;
+#else
+    codePoint = c;
+    return text + 1;
+#endif
+}
+
+const char *skipChar(const char *text) {
+    int32_t encoding;
+    const char *next = decodeUtf8(text, encoding);
+    if (encoding == FONT_START_CHAR || encoding == FONT_START_EXTERNAL_CHAR) {
+        next = decodeUtf8(next, encoding);
+    }
+    return next;
+}
+
 // Returns true if encoding is a font tag marker (and applies it). In case of
 // FONT_START_CHAR and FONT_START_EXTERNAL_CHAR the font index character is
-// consumed from the text.
+// consumed from the text; such a tag at the end of the text (without the font
+// index) changes nothing.
 static bool handleFontTag(utf8_int32_t encoding, const char *&text, int &i, int textLength, gui::font::Font &defaultFont) {
     if (encoding == FONT_START_CHAR || encoding == FONT_START_EXTERNAL_CHAR) {
-        utf8_int32_t index = 0;
         if (textLength == -1 || i + 1 < textLength) {
-            text = utf8codepoint(text, &index);
-            ++i;
+            utf8_int32_t index;
+            const char *next = decodeUtf8(text, index);
+            if (index) {
+                text = next;
+                ++i;
+                setFontByIndex(encoding == FONT_START_CHAR ? (int)index : -(int)index, defaultFont);
+            }
         }
-        setFontByIndex(encoding == FONT_START_CHAR ? (int)index : -(int)index, defaultFont);
         return true;
     }
     if (encoding == FONT_END_CHAR) {
@@ -1907,17 +2019,21 @@ static bool handleFontTag(utf8_int32_t encoding, const char *&text, int &i, int 
 int getFontIndexAtEnd(const char *text, int textLength, int fontIndex) {
     for (int i = 0; textLength == -1 || i < textLength; ++i) {
         utf8_int32_t encoding;
-        text = utf8codepoint(text, &encoding);
+        text = decodeUtf8(text, encoding);
         if (!encoding) {
             break;
         }
         if (encoding == FONT_START_CHAR || encoding == FONT_START_EXTERNAL_CHAR) {
-            utf8_int32_t index = 0;
+            // as in handleFontTag
             if (textLength == -1 || i + 1 < textLength) {
-                text = utf8codepoint(text, &index);
-                ++i;
+                utf8_int32_t index;
+                const char *next = decodeUtf8(text, index);
+                if (index) {
+                    text = next;
+                    ++i;
+                    fontIndex = encoding == FONT_START_CHAR ? (int)index : -(int)index;
+                }
             }
-            fontIndex = encoding == FONT_START_CHAR ? (int)index : -(int)index;
         } else if (encoding == FONT_END_CHAR) {
             fontIndex = 0;
         }
@@ -1933,38 +2049,21 @@ int measureStr(const char *text, int textLength, gui::font::Font &font, int max_
 
     int width = 0;
 
-    if (textLength == -1) {
-        for (int i = 0; true; ++i) {
-            utf8_int32_t encoding;
-            text = utf8codepoint(text, &encoding);
-            if (!encoding) {
-                break;
-            }
-            if (handleFontTag(encoding, text, i, textLength, font)) {
-                continue;
-            }
-            int glyph_width = measureGlyph(encoding);
-            if (max_width > 0 && width + glyph_width > max_width) {
-                return max_width;
-            }
-            width += glyph_width;
+    // textLength == -1 means zero terminated text
+    for (int i = 0; textLength == -1 || i < textLength; ++i) {
+        utf8_int32_t encoding;
+        text = decodeUtf8(text, encoding);
+        if (!encoding) {
+            break;
         }
-    } else {
-        for (int i = 0; i < textLength; ++i) {
-            utf8_int32_t encoding;
-            text = utf8codepoint(text, &encoding);
-            if (!encoding) {
-                break;
-            }
-            if (handleFontTag(encoding, text, i, textLength, font)) {
-                continue;
-            }
-            int glyph_width = measureGlyph(encoding);
-            if (max_width > 0 && width + glyph_width > max_width) {
-                return max_width;
-            }
-            width += glyph_width;
+        if (handleFontTag(encoding, text, i, textLength, font)) {
+            continue;
         }
+        int glyph_width = measureGlyph(encoding);
+        if (max_width > 0 && width + glyph_width > max_width) {
+            return max_width;
+        }
+        width += glyph_width;
     }
 
     return width;
@@ -1994,7 +2093,7 @@ void drawStr(const char *text, int textLength, int x, int y, int clip_x1, int cl
     // textLength == -1 means zero terminated text
     for (i = 0; textLength == -1 || i < textLength; ++i) {
         utf8_int32_t encoding;
-        text = utf8codepoint(text, &encoding);
+        text = decodeUtf8(text, encoding);
         if (!encoding) {
             break;
         }
@@ -2069,17 +2168,14 @@ void drawStr(const char *text, int textLength, int x, int y, int clip_x1, int cl
 }
 
 int getCharIndexAtPosition(int xPos, const char *text, int textLength, int x, int y, int clip_x1, int clip_y1, int clip_x2,int clip_y2, gui::font::Font &font) {
-    if (textLength == -1) {
-        textLength = (int)utf8len(text);
-    }
-
     g_font = font;
 
     int i;
 
-    for (i = 0; i < textLength; ++i) {
+    // textLength == -1 means zero terminated text
+    for (i = 0; textLength == -1 || i < textLength; ++i) {
         utf8_int32_t encoding;
-        text = utf8codepoint(text, &encoding);
+        text = decodeUtf8(text, encoding);
         if (!encoding) {
             break;
         }
@@ -2103,15 +2199,12 @@ int getCharIndexAtPosition(int xPos, const char *text, int textLength, int x, in
 }
 
 int getCursorXPosition(int cursorPosition, const char *text, int textLength, int x, int y, int clip_x1, int clip_y1, int clip_x2,int clip_y2, gui::font::Font &font) {
-    if (textLength == -1) {
-        textLength = (int)utf8len(text);
-    }
-
     g_font = font;
 
-    for (int i = 0; i < textLength; ++i) {
+    // textLength == -1 means zero terminated text
+    for (int i = 0; textLength == -1 || i < textLength; ++i) {
         utf8_int32_t encoding;
-        text = utf8codepoint(text, &encoding);
+        text = decodeUtf8(text, encoding);
         if (!encoding) {
             break;
         }

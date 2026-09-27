@@ -100,11 +100,11 @@ TEST("flow/queue: a full queue with a CatchError reports the error") {
     CHECK(errorContains("Execution queue is full") || logIndexPrefix("flood caught") != -1);
 }
 
-TEST_BUG("flow/queue: a full queue while an action flow state is created", "F19@san") {
+TEST("flow/queue: a full queue while an action flow state is created") {
     // the second ready component of the new action doesn't fit into the queue;
     // throwError finds the @error output of the CallAction and reads isAction of
-    // the new flow state, which initFlowState hasn't set yet (UBSan: load of an
-    // invalid bool)
+    // the new flow state, which initFlowState sets before it queues anything
+    // (F19: it was not set yet, UBSan: load of an invalid bool)
     runPage(PAGE_ID_FLOW_FLOOD2);
     CHECK(errorContains("Execution queue is full"));
     CHECK_EQ((int)getQueueSize(), 0);
@@ -168,7 +168,7 @@ TEST("flow/lifetime: start() after stop() runs the page flows again") {
     CHECK_EQ(countLogged("seq 1"), 2);
 }
 
-TEST_BUG("flow/lifetime: start() of assets without a flow definition returns 0", "F11") {
+TEST("flow/lifetime: start() of assets without a flow definition returns 0") {
     alignas(8) static uint8_t buffer[sizeof(Assets)];
     memset(buffer, 0, sizeof(buffer));
     auto assets = (Assets *)buffer;
@@ -176,7 +176,7 @@ TEST_BUG("flow/lifetime: start() of assets without a flow definition returns 0",
     CHECK_EQ(flow::start(assets), 0u);
 }
 
-TEST_BUG("flow/lifetime: start() of external assets does not cancel a stop of the engine", "F11") {
+TEST("flow/lifetime: start() of external assets does not cancel a stop of the engine") {
     // a module starting while the main flow is stopping (the main assets stand
     // in for external assets here: start() only looks at the external flag)
     flow::stop();
@@ -209,7 +209,7 @@ TEST("flow/components: registerComponent sets the execute function of a componen
     CHECK_LOGGED("patch 3");
 }
 
-TEST_BUG("flow/components: a component type past the table is an unknown component", "F13") {
+TEST("flow/components: a component type past the table is an unknown component") {
     // g_executeComponentFunctions has entries up to type 1045
     auto noop = patchNoop();
     REQUIRE(noop != nullptr);
@@ -218,7 +218,7 @@ TEST_BUG("flow/components: a component type past the table is an unknown compone
     CHECK(errorContains("Unknown component"));
 }
 
-TEST_BUG("flow/components: registerComponent ignores a type past the table", "F13@san") {
+TEST("flow/components: registerComponent ignores a type past the table") {
     registerComponent((ComponentTypes)(defs_v3::COMPONENT_TYPE_SET_COLOR_THEME_ACTION + 1), customComponent);
     CHECK(true);
 }
@@ -374,9 +374,9 @@ TEST_BUG("flow/data: the float list length is not more than the float list holds
     CHECK(length.getInt() <= 256);
 }
 
-TEST_BUG("flow/expression: a popped value is not kept by the evaluation stack", "O17") {
-    // pop() copies the value and leaves the slot: the array made by the last
-    // expression stays referenced until the slot is reused
+TEST("flow/expression: a popped value is not kept by the evaluation stack") {
+    // pop() clears the slot, the array made by the last expression is not
+    // referenced by the stack (O17: it stayed until the slot was reused)
     // one frame: later evaluations (of the GUI) reuse slot 0
     pageFlowState(PAGE_ID_FLOW_REFS);
     harness::frame(1);

@@ -312,7 +312,7 @@ TEST("widgets/lgraph: a touch moves the cursor to the touched step") {
     CHECK_EQ(rgb(LG[0] + 220, LG[1] + 20), GRAY);
 }
 
-TEST_BUG("widgets/lgraph: a change of the y1 list redraws the graph", "W2") {
+TEST("widgets/lgraph: a change of the y1 list redraws the graph") {
     listGraph(doubleArray({ 0, 5, 10 }));
     show(PAGE_ID_W_LGRAPH);
     CHECK_EQ(rgb(LG[0] + 150, LG[1] + 74), RED);

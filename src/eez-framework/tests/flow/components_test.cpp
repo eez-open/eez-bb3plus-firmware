@@ -81,9 +81,9 @@ TEST("flow/set_variable: an array index out of bounds is a flow error and the fl
     CHECK_NOT_LOGGED("oob after");
 }
 
-TEST_BUG("flow/set_variable: the error of an assignable expression says why it failed", "F8") {
-    // the description ("Array element index out of bounds") is restored away
-    // before it is used
+TEST("flow/set_variable: the error of an assignable expression says why it failed") {
+    // the description ("Array element index out of bounds") is in the message
+    // (F8: it was restored away before it was used)
     runPage(PAGE_ID_FLOW_SETVAR_OOB);
     CHECK(errorContains("out of bounds"));
 }
@@ -108,7 +108,7 @@ TEST("flow/eval_expr: a failing expression is a flow error and the result output
     CHECK_EQ(logIndexPrefix("eval oob"), -1);
 }
 
-TEST_BUG("flow/eval_expr: the error of a failing expression says why it failed", "F8") {
+TEST("flow/eval_expr: the error of a failing expression says why it failed") {
     runPage(PAGE_ID_FLOW_EVAL_OOB);
     CHECK(errorContains("Array element index out of bounds"));
 }

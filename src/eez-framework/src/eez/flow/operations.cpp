@@ -52,6 +52,43 @@ int g_eezFlowLvlgMeterTickIndex = 0;
 namespace eez {
 namespace flow {
 
+// Value::make*Ref and Value::concatenateString return a null (or an error)
+// value when the allocation fails
+static bool allocationFailed(const Value &value) {
+    return value.getType() == VALUE_TYPE_NULL || value.isError();
+}
+
+// pushes a value made by Value::make*Ref, or an error when its allocation failed
+static void pushAllocated(EvalStack &stack, const Value &value) {
+    stack.push(allocationFailed(value) ? Value::makeError() : value);
+}
+
+// The integer operations calculate operands of int32 or a smaller integer type
+// (also uint32 and boolean) in int64: the result is INT32 when it fits,
+// otherwise INT64. An INT64 result wraps on overflow (unsigned math).
+static Value makeIntegerValue(int64_t value) {
+    if (value >= INT32_MIN && value <= INT32_MAX) {
+        return Value((int)value, VALUE_TYPE_INT32);
+    }
+    return Value(value, VALUE_TYPE_INT64);
+}
+
+static int64_t wrappingAdd(int64_t a, int64_t b) {
+    return (int64_t)((uint64_t)a + (uint64_t)b);
+}
+
+static int64_t wrappingSub(int64_t a, int64_t b) {
+    return (int64_t)((uint64_t)a - (uint64_t)b);
+}
+
+static int64_t wrappingMul(int64_t a, int64_t b) {
+    return (int64_t)((uint64_t)a * (uint64_t)b);
+}
+
+static int64_t wrappingNeg(int64_t a) {
+    return (int64_t)(0 - (uint64_t)a);
+}
+
 Value op_add(const Value& a1, const Value& b1) {
     if (a1.isError()) {
         return a1;
@@ -82,20 +119,27 @@ Value op_add(const Value& a1, const Value& b1) {
         auto aBlob = a.getBlob();
         auto bBlob = b.getBlob();
 
-        return Value::makeBlobRef(aBlob->blob, aBlob->len, bBlob->blob, bBlob->len, 0xc622dd24);
+        auto res = Value::makeBlobRef(aBlob->blob, aBlob->len, bBlob->blob, bBlob->len, 0xc622dd24);
+        return allocationFailed(res) ? Value::makeError() : res;
     }
 
     auto a_valid = a.isString() || a.isDouble() || a.isFloat() || a.isInt64() || a.isInt32OrLess();
     auto b_valid = b.isString() || b.isDouble() || b.isFloat() || b.isInt64() || b.isInt32OrLess();
 
-    if (!a_valid && !b_valid) {
+    if (!a_valid || !b_valid) {
         return Value::makeError();
     }
 
     if (a.isString() || b.isString()) {
         Value value1 = a.toString(0x84eafaa8);
         Value value2 = b.toString(0xd273cab6);
+        if (!value1.isString() || !value2.isString()) {
+            return Value::makeError();
+        }
         auto res = Value::concatenateString(value1, value2);
+        if (allocationFailed(res)) {
+            return Value::makeError();
+        }
 
         char str1[128];
         res.toText(str1, sizeof(str1));
@@ -112,10 +156,10 @@ Value op_add(const Value& a1, const Value& b1) {
     }
 
     if (a.isInt64() || b.isInt64()) {
-        return Value(a.toInt64() + b.toInt64(), VALUE_TYPE_INT64);
+        return Value(wrappingAdd(a.toInt64(), b.toInt64()), VALUE_TYPE_INT64);
     }
 
-    return Value((int)(a.int32Value + b.int32Value), VALUE_TYPE_INT32);
+    return makeIntegerValue(a.toInt64() + b.toInt64());
 }
 
 Value op_sub(const Value& a1, const Value& b1) {
@@ -147,10 +191,10 @@ Value op_sub(const Value& a1, const Value& b1) {
     }
 
     if (a.isInt64() || b.isInt64()) {
-        return Value(a.toInt64() - b.toInt64(), VALUE_TYPE_INT64);
+        return Value(wrappingSub(a.toInt64(), b.toInt64()), VALUE_TYPE_INT64);
     }
 
-    return Value((int)(a.int32Value - b.int32Value), VALUE_TYPE_INT32);
+    return makeIntegerValue(a.toInt64() - b.toInt64());
 }
 
 Value op_mul(const Value& a1, const Value& b1) {
@@ -182,10 +226,11 @@ Value op_mul(const Value& a1, const Value& b1) {
     }
 
     if (a.isInt64() || b.isInt64()) {
-        return Value(a.toInt64() * b.toInt64(), VALUE_TYPE_INT64);
+        return Value(wrappingMul(a.toInt64(), b.toInt64()), VALUE_TYPE_INT64);
     }
 
-    return Value((int)(a.int32Value * b.int32Value), VALUE_TYPE_INT32);
+    // the product of two uint32 values can be out of the int64 range: it wraps
+    return makeIntegerValue(wrappingMul(a.toInt64(), b.toInt64()));
 }
 
 Value op_div(const Value& a1, const Value& b1) {
@@ -216,20 +261,13 @@ Value op_div(const Value& a1, const Value& b1) {
         return Value(a.toFloat() / b.toFloat(), VALUE_TYPE_FLOAT);
     }
 
-    if (a.isInt64() || b.isInt64()) {
-        auto d = b.toInt64();
-        if (d == 0) {
-            return Value::makeError();
-        }
-
-        return Value(1.0 * a.toInt64() / d, VALUE_TYPE_DOUBLE);
-    }
-
-    if (b.int32Value == 0) {
+    // integer / integer is a double
+    auto d = b.toInt64();
+    if (d == 0) {
         return Value::makeError();
     }
 
-    return Value(1.0 * a.int32Value / b.int32Value, VALUE_TYPE_DOUBLE);
+    return Value(1.0 * a.toInt64() / d, VALUE_TYPE_DOUBLE);
 }
 
 Value op_mod(const Value& a1, const Value& b1) {
@@ -252,28 +290,29 @@ Value op_mod(const Value& a1, const Value& b1) {
         return Value::makeError();
     }
 
+    // the result has the sign of the dividend, like in JavaScript
+
     if (a.isDouble() || b.isDouble()) {
-        return Value(a.toDouble() - floor(a.toDouble() / b.toDouble()) * b.toDouble(), VALUE_TYPE_DOUBLE);
+        return Value(fmod(a.toDouble(), b.toDouble()), VALUE_TYPE_DOUBLE);
     }
 
     if (a.isFloat() || b.isFloat()) {
-        return Value(a.toFloat() - floor(a.toFloat() / b.toFloat()) * b.toFloat(), VALUE_TYPE_FLOAT);
+        return Value(fmodf(a.toFloat(), b.toFloat()), VALUE_TYPE_FLOAT);
     }
 
-    if (a.isInt64() || b.isInt64()) {
-        auto d = b.toInt64();
-        if (d == 0) {
-            return Value::makeError();
-        }
-
-        return Value(a.toInt64() % d, VALUE_TYPE_INT64);
-    }
-
-    if (b.int32Value == 0) {
+    auto d = b.toInt64();
+    if (d == 0) {
         return Value::makeError();
     }
 
-    return Value((int)(a.int32Value % b.int32Value), VALUE_TYPE_INT32);
+    // x % -1 is 0 (INT64_MIN % -1 overflows)
+    int64_t result = d == -1 ? 0 : a.toInt64() % d;
+
+    if (a.isInt64() || b.isInt64()) {
+        return Value(result, VALUE_TYPE_INT64);
+    }
+
+    return makeIntegerValue(result);
 }
 
 Value op_left_shift(const Value& a1, const Value& b1) {
@@ -296,11 +335,14 @@ Value op_left_shift(const Value& a1, const Value& b1) {
         return Value::makeError();
     }
 
+    // the shift count is masked to 0..63 (int64) or 0..31 (int32, like in
+    // JavaScript); the shift is done in unsigned math
+
     if (a.isInt64() || b.isInt64()) {
-        return Value(a.toInt64() << b.toInt64(), VALUE_TYPE_INT64);
+        return Value((int64_t)((uint64_t)a.toInt64() << (b.toInt64() & 63)), VALUE_TYPE_INT64);
     }
 
-    return Value((int)(a.toInt32() << b.toInt32()), VALUE_TYPE_INT32);
+    return Value((int)((uint32_t)a.toInt32() << (b.toInt32() & 31)), VALUE_TYPE_INT32);
 }
 
 Value op_right_shift(const Value& a1, const Value& b1) {
@@ -323,11 +365,14 @@ Value op_right_shift(const Value& a1, const Value& b1) {
         return Value::makeError();
     }
 
+    // the shift count is masked to 0..63 (int64) or 0..31 (int32, like in
+    // JavaScript)
+
     if (a.isInt64() || b.isInt64()) {
-        return Value(a.toInt64() >> b.toInt64(), VALUE_TYPE_INT64);
+        return Value((int64_t)(a.toInt64() >> (b.toInt64() & 63)), VALUE_TYPE_INT64);
     }
 
-    return Value((int)(a.toInt32() >> b.toInt32()), VALUE_TYPE_INT32);
+    return Value((int)(a.toInt32() >> (b.toInt32() & 31)), VALUE_TYPE_INT32);
 
 }
 
@@ -784,18 +829,8 @@ static void do_OPERATION_TYPE_UNARY_PLUS(EvalStack &stack) {
         return;
     }
 
-    if (a.isInt32()) {
-        stack.push(Value((int)a.getInt32(), VALUE_TYPE_INT32));
-        return;
-    }
-
-    if (a.isInt16()) {
-        stack.push(Value((int16_t)a.getInt16(), VALUE_TYPE_INT16));
-        return;
-    }
-
-    if (a.isInt8()) {
-        stack.push(Value((int8_t)a.getInt8(), VALUE_TYPE_INT8));
+    if (a.isInt32OrLess() && !a.isBoolean()) {
+        stack.push(makeIntegerValue(a.toInt64()));
         return;
     }
 
@@ -816,22 +851,12 @@ static void do_OPERATION_TYPE_UNARY_MINUS(EvalStack &stack) {
     }
 
     if (a.isInt64()) {
-        stack.push(Value((int64_t)-a.getInt64(), VALUE_TYPE_INT64));
+        stack.push(Value(wrappingNeg(a.getInt64()), VALUE_TYPE_INT64));
         return;
     }
 
-    if (a.isInt32()) {
-        stack.push(Value((int)-a.getInt32(), VALUE_TYPE_INT32));
-        return;
-    }
-
-    if (a.isInt16()) {
-        stack.push(Value((int16_t)-a.getInt16(), VALUE_TYPE_INT16));
-        return;
-    }
-
-    if (a.isInt8()) {
-        stack.push(Value((int8_t)-a.getInt8(), VALUE_TYPE_INT8));
+    if (a.isInt32OrLess() && !a.isBoolean()) {
+        stack.push(makeIntegerValue(-a.toInt64()));
         return;
     }
 
@@ -841,23 +866,19 @@ static void do_OPERATION_TYPE_UNARY_MINUS(EvalStack &stack) {
 static void do_OPERATION_TYPE_BINARY_ONE_COMPLEMENT(EvalStack &stack) {
     auto a = stack.pop().getValue();
 
-    if (a.isInt64()) {
+    if (a.getType() == VALUE_TYPE_UINT64) {
         stack.push(Value(~a.uint64Value, VALUE_TYPE_UINT64));
         return;
     }
 
-    if (a.isInt32()) {
-        stack.push(Value(~a.uint32Value, VALUE_TYPE_UINT32));
+    if (a.getType() == VALUE_TYPE_INT64) {
+        stack.push(Value((int64_t)~a.int64Value, VALUE_TYPE_INT64));
         return;
     }
 
-    if (a.isInt16()) {
-        stack.push(Value(~a.uint16Value, VALUE_TYPE_UINT16));
-        return;
-    }
-
-    if (a.isInt8()) {
-        stack.push(Value(~a.uint8Value, VALUE_TYPE_UINT8));
+    // the result is a signed int32, like in JavaScript
+    if (a.isInt32OrLess() && !a.isBoolean()) {
+        stack.push(Value((int)~a.toInt32(), VALUE_TYPE_INT32));
         return;
     }
 
@@ -1002,7 +1023,7 @@ static void do_OPERATION_TYPE_FLOW_MAKE_ARRAY_VALUE(EvalStack &stack) {
     int arrayType = arrayTypeValue.getInt();
 
     int arraySize = arraySizeValue.toInt32(&err);
-    if (err) {
+    if (err || arraySize < 0) {
         popOperands(stack, numInitElements);
         stack.push(Value::makeError());
         return;
@@ -1035,6 +1056,11 @@ static void do_OPERATION_TYPE_FLOW_MAKE_ARRAY_VALUE(EvalStack &stack) {
 #endif
 
     auto arrayValue = Value::makeArrayRef(arraySize, arrayType, 0x837260d4);
+    if (allocationFailed(arrayValue)) {
+        popOperands(stack, numInitElements);
+        stack.push(Value::makeError());
+        return;
+    }
 
     auto array = arrayValue.getArray();
 
@@ -1048,7 +1074,7 @@ static void do_OPERATION_TYPE_FLOW_MAKE_ARRAY_VALUE(EvalStack &stack) {
 
     // init elements that don't fit into the array
     if (numInitElements > arraySize) {
-        popOperands(stack, numInitElements - (arraySize > 0 ? arraySize : 0));
+        popOperands(stack, numInitElements - arraySize);
     }
 
     stack.push(arrayValue);
@@ -1058,6 +1084,10 @@ static void do_OPERATION_TYPE_FLOW_LANGUAGES(EvalStack &stack) {
     auto &languages = stack.flowState->assets->languages;
 
     auto arrayValue = Value::makeArrayRef(languages.count, VALUE_TYPE_STRING, 0xff4787fc);
+    if (allocationFailed(arrayValue)) {
+        stack.push(Value::makeError());
+        return;
+    }
 
     auto array = arrayValue.getArray();
 
@@ -1069,11 +1099,22 @@ static void do_OPERATION_TYPE_FLOW_LANGUAGES(EvalStack &stack) {
 }
 
 static void do_OPERATION_TYPE_FLOW_TRANSLATE(EvalStack &stack) {
-    auto textResourceIndexValue = stack.pop();
+    auto textResourceIndexValue = stack.pop().getValue();
 
     if (textResourceIndexValue.isString()) {
+        // the result must not point into the argument: it can be a string that
+        // is freed when this operation returns
+        if (!g_translateHook) {
+            stack.push(textResourceIndexValue);
+            return;
+        }
         const char *textId = textResourceIndexValue.getString();
-        stack.push(g_translateHook ? g_translateHook(textId) : textId);
+        const char *text = g_translateHook(textId);
+        if (text == textId) {
+            stack.push(textResourceIndexValue);
+            return;
+        }
+        pushAllocated(stack, Value::makeStringRef(text ? text : "", -1, 0x5c3a7e21));
         return;
     }
 
@@ -1102,6 +1143,10 @@ static void do_OPERATION_TYPE_FLOW_THEMES(EvalStack &stack) {
     auto &themes = stack.flowState->assets->colorsDefinition->themes;
 
     auto arrayValue = Value::makeArrayRef(themes.count, VALUE_TYPE_STRING, 0x03906e8f);
+    if (allocationFailed(arrayValue)) {
+        stack.push(Value::makeError());
+        return;
+    }
 
     auto array = arrayValue.getArray();
 
@@ -1249,7 +1294,7 @@ static void do_OPERATION_TYPE_DATE_TO_STRING(EvalStack &stack) {
 
     char str[128];
     date::toString(a.getDouble(), str, sizeof(str));
-    stack.push(Value::makeStringRef(str, -1, 0xbe440ec8));
+    pushAllocated(stack, Value::makeStringRef(str, -1, 0xbe440ec8));
 #else
     stack.push(Value::makeError());
 #endif
@@ -1269,7 +1314,7 @@ static void do_OPERATION_TYPE_DATE_TO_LOCALE_STRING(EvalStack &stack) {
 
     char str[128];
     date::toLocaleString(a.getDouble(), str, sizeof(str));
-    stack.push(Value::makeStringRef(str, -1, 0xbe440ec8));
+    pushAllocated(stack, Value::makeStringRef(str, -1, 0xbe440ec8));
 #else
     stack.push(Value::makeError());
 #endif
@@ -1284,6 +1329,10 @@ static void do_OPERATION_TYPE_DATE_FROM_STRING(EvalStack &stack) {
     }
 
     Value dateStrValue = a.toString(0x99cb1a93);
+    if (!dateStrValue.isString()) {
+        stack.push(Value::makeError());
+        return;
+    }
 
     auto date = (double)date::fromString(dateStrValue.getString());
     stack.push(Value(date, VALUE_TYPE_DATE));
@@ -1435,12 +1484,12 @@ static void do_OPERATION_TYPE_MATH_SIN(EvalStack &stack) {
     }
 
     if (a.isInt64()) {
-        stack.push(Value(sin(a.toInt64()), VALUE_TYPE_FLOAT));
+        stack.push(Value(sin((double)a.toInt64()), VALUE_TYPE_DOUBLE));
         return;
     }
 
     if (a.isInt32OrLess()) {
-        stack.push(Value(sinf(a.int32Value), VALUE_TYPE_FLOAT));
+        stack.push(Value((float)sin((double)a.toInt64()), VALUE_TYPE_FLOAT));
         return;
     }
 
@@ -1465,12 +1514,12 @@ static void do_OPERATION_TYPE_MATH_COS(EvalStack &stack) {
     }
 
     if (a.isInt64()) {
-        stack.push(Value(cos(a.toInt64()), VALUE_TYPE_FLOAT));
+        stack.push(Value(cos((double)a.toInt64()), VALUE_TYPE_DOUBLE));
         return;
     }
 
     if (a.isInt32OrLess()) {
-        stack.push(Value(cosf(a.int32Value), VALUE_TYPE_FLOAT));
+        stack.push(Value((float)cos((double)a.toInt64()), VALUE_TYPE_FLOAT));
         return;
     }
 
@@ -1556,12 +1605,12 @@ static void do_OPERATION_TYPE_MATH_LOG(EvalStack &stack) {
     }
 
     if (a.isInt64()) {
-        stack.push(Value(log(a.toInt64()), VALUE_TYPE_FLOAT));
+        stack.push(Value(log((double)a.toInt64()), VALUE_TYPE_DOUBLE));
         return;
     }
 
     if (a.isInt32OrLess()) {
-        stack.push(Value(logf(a.int32Value), VALUE_TYPE_FLOAT));
+        stack.push(Value((float)log((double)a.toInt64()), VALUE_TYPE_FLOAT));
         return;
     }
 
@@ -1586,12 +1635,12 @@ static void do_OPERATION_TYPE_MATH_LOG10(EvalStack &stack) {
     }
 
     if (a.isInt64()) {
-        stack.push(Value(log10(a.toInt64()), VALUE_TYPE_FLOAT));
+        stack.push(Value(log10((double)a.toInt64()), VALUE_TYPE_DOUBLE));
         return;
     }
 
     if (a.isInt32OrLess()) {
-        stack.push(Value(log10f(a.int32Value), VALUE_TYPE_FLOAT));
+        stack.push(Value((float)log10((double)a.toInt64()), VALUE_TYPE_FLOAT));
         return;
     }
 
@@ -1616,22 +1665,14 @@ static void do_OPERATION_TYPE_MATH_ABS(EvalStack &stack) {
     }
 
     if (a.isInt64()) {
-        stack.push(Value((int64_t)abs(a.getInt64()), VALUE_TYPE_INT64));
+        auto value = a.getInt64();
+        stack.push(Value(value < 0 ? wrappingNeg(value) : value, VALUE_TYPE_INT64));
         return;
     }
 
-    if (a.isInt32()) {
-        stack.push(Value((int)abs(a.getInt32()), VALUE_TYPE_INT32));
-        return;
-    }
-
-    if (a.isInt16()) {
-        stack.push(Value(abs(a.getInt16()), VALUE_TYPE_INT16));
-        return;
-    }
-
-    if (a.isInt8()) {
-        stack.push(Value(abs(a.getInt8()), VALUE_TYPE_INT8));
+    if (a.isInt32OrLess() && !a.isBoolean()) {
+        auto value = a.toInt64();
+        stack.push(makeIntegerValue(value < 0 ? -value : value));
         return;
     }
 
@@ -1868,7 +1909,7 @@ static void do_OPERATION_TYPE_STRING_SUBSTRING(EvalStack &stack) {
 
     if (start < end) {
         Value resultValue = Value::makeStringRef(str + start, end - start, 0x203b08a2);
-        stack.push(resultValue);
+        pushAllocated(stack, resultValue);
         return;
     }
 
@@ -2106,7 +2147,7 @@ static void do_OPERATION_TYPE_STRING_FORMAT(EvalStack &stack) {
     }
     do_string_format(format, length, specifier, b, resultStr, resultStrLen + 1);
 
-    stack.push(Value::makeStringRef(resultStr, -1, 0x1e1227fd));
+    pushAllocated(stack, Value::makeStringRef(resultStr, -1, 0x1e1227fd));
 
     eez::free(resultStr);
 
@@ -2188,8 +2229,14 @@ static void do_OPERATION_TYPE_STRING_PAD_START(EvalStack &stack) {
     }
     int padStrLen = (int)strlen(padStr.getString());
 
+    // nothing to pad, or nothing to pad with: the string as it is
+    if (targetLength == strLen || padStrLen == 0) {
+        stack.push(str);
+        return;
+    }
+
     Value resultValue = Value::makeStringRef("", targetLength, 0xf43b14dd);
-    if (resultValue.type == VALUE_TYPE_NULL) {
+    if (allocationFailed(resultValue)) {
         stack.push(Value::makeError());
         return;
     }
@@ -2233,6 +2280,10 @@ static void do_OPERATION_TYPE_STRING_SPLIT(EvalStack &stack) {
     auto strLen = strlen(str);
 
     char *strCopy = (char *)eez::alloc(strLen + 1, 0xea9d0bc0);
+    if (!strCopy) {
+        stack.push(Value::makeError());
+        return;
+    }
     stringCopy(strCopy, strLen + 1, str);
 
     // get num parts
@@ -2245,15 +2296,30 @@ static void do_OPERATION_TYPE_STRING_SPLIT(EvalStack &stack) {
 
     eez::free(strCopy);
     strCopy = (char *)eez::alloc(strLen + 1, 0xea9d0bc1);
+    if (!strCopy) {
+        stack.push(Value::makeError());
+        return;
+    }
     stringCopy(strCopy, strLen + 1, str);
 
     // make array
     auto arrayValue = Value::makeArrayRef((int)arraySize, VALUE_TYPE_STRING, 0xe82675d4);
+    if (allocationFailed(arrayValue)) {
+        eez::free(strCopy);
+        stack.push(Value::makeError());
+        return;
+    }
     auto array = arrayValue.getArray();
     int i = 0;
     token = strtok(strCopy, delim);
     while (token != NULL) {
-        array->values[i++] = Value::makeStringRef(token, -1, 0x45209ec0);
+        auto element = Value::makeStringRef(token, -1, 0x45209ec0);
+        if (allocationFailed(element)) {
+            eez::free(strCopy);
+            stack.push(Value::makeError());
+            return;
+        }
+        array->values[i++] = element;
         token = strtok(NULL, delim);
     }
 
@@ -2281,7 +2347,7 @@ static void do_OPERATION_TYPE_STRING_FROM_CODE_POINT(EvalStack &stack) {
     utf8catcodepoint(str, charCode, sizeof(str));
 
     Value resultValue = Value::makeStringRef(str, (int)strlen(str), 0x02c2e778);
-    stack.push(resultValue);
+    pushAllocated(stack, resultValue);
     return;
 }
 
@@ -2432,6 +2498,10 @@ static void do_OPERATION_TYPE_ARRAY_SLICE(EvalStack &stack) {
     auto size = to - from;
 
     auto resultArrayValue = Value::makeArrayRef(size, array->arrayType, 0xe2d78c65);
+    if (allocationFailed(resultArrayValue)) {
+        stack.push(Value::makeError());
+        return;
+    }
     auto resultArray = resultArrayValue.getArray();
 
     for (int elementIndex = from; elementIndex < to && elementIndex < (int)array->arraySize; elementIndex++) {
@@ -2449,14 +2519,14 @@ static void do_OPERATION_TYPE_ARRAY_ALLOCATE(EvalStack &stack) {
     }
     int err;
     auto size = sizeValue.toInt32(&err);
-    if (err) {
+    if (err || size < 0) {
         stack.push(Value::makeError());
         return;
     }
 
     auto resultArrayValue = Value::makeArrayRef(size, defs_v3::ARRAY_TYPE_ANY, 0xe2d78c65);
 
-    stack.push(resultArrayValue);
+    pushAllocated(stack, resultArrayValue);
 }
 
 static void do_OPERATION_TYPE_ARRAY_APPEND(EvalStack &stack) {
@@ -2486,6 +2556,10 @@ static void do_OPERATION_TYPE_ARRAY_APPEND(EvalStack &stack) {
 
     auto array = arrayValue.getArray();
     auto resultArrayValue = Value::makeArrayRef(array->arraySize + 1, array->arrayType, 0x664c3199);
+    if (allocationFailed(resultArrayValue)) {
+        stack.push(Value::makeError());
+        return;
+    }
     auto resultArray = resultArrayValue.getArray();
 
     for (uint32_t elementIndex = 0; elementIndex < array->arraySize; elementIndex++) {
@@ -2535,6 +2609,10 @@ static void do_OPERATION_TYPE_ARRAY_INSERT(EvalStack &stack) {
 
     auto array = arrayValue.getArray();
     auto resultArrayValue = Value::makeArrayRef(array->arraySize + 1, array->arrayType, 0xc4fa9cd9);
+    if (allocationFailed(resultArrayValue)) {
+        stack.push(Value::makeError());
+        return;
+    }
     auto resultArray = resultArrayValue.getArray();
 
     if (position < 0) {
@@ -2592,6 +2670,10 @@ static void do_OPERATION_TYPE_ARRAY_REMOVE(EvalStack &stack) {
 
     if (position >= 0 && position < (int32_t)array->arraySize) {
         auto resultArrayValue = Value::makeArrayRef(array->arraySize - 1, array->arrayType, 0x40e9bb4b);
+        if (allocationFailed(resultArrayValue)) {
+            stack.push(Value::makeError());
+            return;
+        }
         auto resultArray = resultArrayValue.getArray();
 
         for (uint32_t elementIndex = 0; (int)elementIndex < position; elementIndex++) {
@@ -2750,7 +2832,7 @@ static void do_OPERATION_TYPE_CRYPTO_SHA256(EvalStack &stack) {
 
     auto result = Value::makeBlobRef(buf, SHA256_BLOCK_SIZE, 0x1f0c0c0c);
 
-    stack.push(result);
+    pushAllocated(stack, result);
 #else
     stack.push(Value::makeError());
 #endif
@@ -2764,14 +2846,14 @@ static void do_OPERATION_TYPE_BLOB_ALLOCATE(EvalStack &stack) {
     }
     int err;
     auto size = sizeValue.toInt32(&err);
-    if (err) {
+    if (err || size < 0) {
         stack.push(Value::makeError());
         return;
     }
 
     auto result = Value::makeBlobRef(nullptr, size, 0xd3de43f1);
 
-    stack.push(result);
+    pushAllocated(stack, result);
 }
 
 static void do_OPERATION_TYPE_BLOB_TO_STRING(EvalStack &stack) {
@@ -2816,7 +2898,7 @@ static void do_OPERATION_TYPE_JSON_GET(EvalStack &stack) {
         return;
     }
 
-    stack.push(Value::makeJsonMemberRef(jsonValue, propertyValue.toString(0xc73d02e7), 0xebcc230a));
+    pushAllocated(stack, Value::makeJsonMemberRef(jsonValue, propertyValue.toString(0xc73d02e7), 0xebcc230a));
 #else
     stack.push(Value::makeError());
 #endif

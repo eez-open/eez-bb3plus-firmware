@@ -128,7 +128,12 @@ extern const char *(*g_translateHook)(const char *textId);
 extern FlowState *g_firstFlowState;
 extern FlowState *g_lastFlowState;
 
+// The flow state of an action. Its components are not queued yet: the caller
+// sets the user properties, then calls startActionFlowState (or frees the flow
+// state if a property failed).
 FlowState *initActionFlowState(int flowIndex, FlowState *parentFlowState, int parentComponentIndex, const Value &value);
+// queues the components of the action flow state that are ready to run (Start)
+void startActionFlowState(FlowState *flowState);
 FlowState *initPageFlowState(Assets *assets, int flowIndex, FlowState *parentFlowState, int parentComponentIndex);
 
 void incRefCounterForFlowState(FlowState *flowState);
@@ -188,6 +193,12 @@ void freeFlowState(FlowState *flowState);
 // frees a flow state that an execution state of its parent component owns (a
 // layout of a user widget), without freeing that execution state
 void freeOwnedFlowState(FlowState *flowState);
+#if EEZ_OPTION_GUI
+// Frees a layout flow state of a user widget component. The execution state of
+// the component keeps the flow states of several layouts: only this one is
+// freed, the execution state goes with its last flow state.
+void freeUserWidgetFlowState(FlowState *flowState);
+#endif
 // frees the children of the flow state, all the flow states if it is nullptr
 void freeAllChildrenFlowStates(FlowState *parentFlowState);
 
@@ -231,6 +242,9 @@ void endAsyncExecution(FlowState *flowState, int componentIndex);
 
 void executeCallAction(FlowState *flowState, unsigned componentIndex, int flowIndex, const Value& value);
 
+// The flow state and the CallAction component of the native action that is
+// running, nullptr outside a native action. The component index is -1 for an
+// action called without a CallAction (a widget event handler).
 extern FlowState *g_executeActionFlowState;
 extern unsigned g_executeActionComponentIndex;
 

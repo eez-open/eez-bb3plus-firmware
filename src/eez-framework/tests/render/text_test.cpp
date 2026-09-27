@@ -466,14 +466,15 @@ TEST("render/text: golden integer, unit and fraction") {
 ////////////////////////////////////////////////////////////////////////////////
 // known bugs
 
-TEST_BUG("render/text: measureStr stops at the NUL after an incomplete UTF-8 sequence", "D2") {
-    // "ab" + lead byte of a 3-byte sequence + NUL: the decoder takes the NUL and
-    // 'X' as continuation bytes and measures "YZ" after the terminator
+TEST("render/text: measureStr stops at the NUL after an incomplete UTF-8 sequence") {
+    // "ab" + lead byte of a 3-byte sequence + NUL: the NUL ends the sequence
+    // (D2: the decoder took the NUL and 'X' as continuation bytes and measured
+    // "YZ" after the terminator)
     const char text[] = "ab\xE2\0XYZ";
     CHECK_EQ(width(text), width("ab"));
 }
 
-TEST_BUG("render/text: drawStr draws nothing after the NUL of an incomplete UTF-8 sequence", "D2") {
+TEST("render/text: drawStr draws nothing after the NUL of an incomplete UTF-8 sequence") {
     render::resetDrawState();
     render::clearRect(0, 0, 199, 99);
     auto font = roboto();
@@ -485,8 +486,9 @@ TEST_BUG("render/text: drawStr draws nothing after the NUL of an incomplete UTF-
     CHECK(bx2 <= 10 + 11);
 }
 
-TEST_BUG("render/text: a font tag at the end of the text does not take the NUL as its index", "D2") {
-    // the tag reads the NUL as the font index and the loop goes on with "AB"
+TEST("render/text: a font tag at the end of the text does not take the NUL as its index") {
+    // the NUL is not a font index (D2: the tag read it and the loop went on
+    // with "AB")
     const char text[] = "A" TAG_START "\0AB";
     CHECK_EQ(width(text), width("A"));
 }

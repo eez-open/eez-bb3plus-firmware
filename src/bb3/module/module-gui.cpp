@@ -465,6 +465,10 @@ void data_slot_channel_labels(DataOperationEnum operation, const WidgetCursor &w
         int numChannels = (int)g_slots[slotIndex]->numChannels;
         value = Value::makeArrayRef(numChannels, flow::defs_v3::ARRAY_TYPE_STRING, 0x6e1c0a5d);
         auto array = value.getArray();
+        if (!array) {
+            // out of memory, the value is null
+            return;
+        }
         for (int i = 0; i < numChannels; i++) {
             ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
             const char *label = labels_and_colors::getChannelLabelOrDefault(channelAddress);
@@ -480,6 +484,10 @@ void data_slot_pin_labels(DataOperationEnum operation, const WidgetCursor &widge
         int numChannels = (int)g_slots[slotIndex]->numChannels;
         value = Value::makeArrayRef(numChannels * NUM_PINS, flow::defs_v3::ARRAY_TYPE_STRING, 0x51d8e3a7);
         auto array = value.getArray();
+        if (!array) {
+            // out of memory, the value is null
+            return;
+        }
         for (int i = 0; i < numChannels; i++) {
             ChannelAddress channelAddress{ (uint8_t)slotIndex, (uint8_t)i };
             for (int pin = 1; pin <= NUM_PINS; pin++) {

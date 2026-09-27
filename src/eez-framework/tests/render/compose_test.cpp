@@ -171,9 +171,23 @@ TEST("render/compose: five small popups are all visible") {
     checkStack(5);
 }
 
+TEST("render/compose: more layers than render buffers don't write past them") {
+    // the main page and six popups need seven render buffers, there are six
+    // (NUM_AUX_BUFFERS): the last layer is drawn into the current buffer
+    render::showPage(PAGE_ID_MAIN);
+    for (int i = 0; i < 6; i++) {
+        harness::appContext()->pushPage(PAGE_ID_RENDER_STACK1 + i);
+    }
+    harness::frame(3);
+    for (int i = 0; i < 5; i++) {
+        uint32_t c = px(20 + i * 125 + 55, 330);
+        CHECK(render::R(c) > render::G(c) && render::G(c) > render::B(c) && render::R(c) > render::B(c) + 0x20);
+    }
+}
+
 TEST_BUG("render/compose: six small popups over a page (seven render buffers)", "D5") {
-    // the main page and six popups take seven render buffers, g_renderBuffers
-    // has six: beginBufferRendering writes past the array
+    // without a free render buffer the top popup is drawn into the main buffer,
+    // below the layers of the other popups
     render::showPage(PAGE_ID_MAIN);
     for (int i = 0; i < 6; i++) {
         harness::appContext()->pushPage(PAGE_ID_RENDER_STACK1 + i);
@@ -251,10 +265,10 @@ TEST("render/compose: a blinking text without radius equals a full redraw") {
     CHECK_EQ(render::compareWithFullRedraw("blink", 20, 20, 200, 50), 0);
 }
 
-TEST_BUG("render/compose: a changing rounded text without a border equals a full redraw", "D4") {
-    // render_dyn_r_nb: opaque, radius 10, no border: counted as opaque, the
-    // background is not redrawn and the antialiased edge is blended again over
-    // the previous edge on every redraw
+TEST("render/compose: a changing rounded text without a border equals a full redraw") {
+    // render_dyn_r_nb: opaque, radius 10, no border: counted as transparent, so
+    // the background is redrawn under the antialiased edge (D4: counted as
+    // opaque, the edge was blended again over the previous one on every redraw)
     render::showPage(PAGE_ID_RENDER_DYNAMIC);
     for (int n = 0; n < 6; n++) {
         change(2, n);
@@ -264,7 +278,7 @@ TEST_BUG("render/compose: a changing rounded text without a border equals a full
     CHECK_EQ(render::compareWithFullRedraw("radius_no_border", 200, 100, 140, 40), 0);
 }
 
-TEST_BUG("render/compose: a blinking rounded text without a border equals a full redraw", "D4") {
+TEST("render/compose: a blinking rounded text without a border equals a full redraw") {
     render::showPage(PAGE_ID_RENDER_BLINK, 1);
     for (int i = 0; i < 3; i++) {
         render::frameToBlink(true);

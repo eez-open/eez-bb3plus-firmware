@@ -137,10 +137,11 @@ TEST("widgets/text: a short text with file ellipsis is drawn whole") {
     CHECK_EQ(diffBlocks(T_ELLIPSIS[0], T_ELLIPSIS[1], T_REF[0], T_REF[1], T_ELLIPSIS[2], T_ELLIPSIS[3]), 0);
 }
 
-TEST_BUG("widgets/text: file ellipsis does not cut a UTF-8 character", "W10") {
+TEST("widgets/text: file ellipsis does not cut a UTF-8 character") {
     // "ooooo" + U+00E9 (2 bytes, no glyph in the font, 0 px) + 15 x "o": the
-    // left end stops after the first byte of U+00E9, which then takes the
-    // first '.' of the ellipsis as its second byte
+    // ends are cut at whole characters (W10: the left end stopped after the
+    // first byte of U+00E9, which took the first '.' of the ellipsis as its
+    // second byte)
     g_native.ell = "ooooo\xC3\xA9ooooooooooooooo";
     g_native.ellOptions = STRING_OPTIONS_FILE_ELLIPSIS;
     g_native.ref = "ooooo...ooooo";
@@ -160,7 +161,7 @@ TEST("widgets/text: overridden style is used on a full redraw") {
     CHECK_EQ(rgb(T_STATIC[0] + 2, T_STATIC[1] + 2), GRAY);
 }
 
-TEST_BUG("widgets/text: a change of the overridden style redraws the text", "W8") {
+TEST("widgets/text: a change of the overridden style redraws the text") {
     g_overrideWidget = pageWidget(PAGE_ID_W_TEXT, 2);
     g_overrideStyle = 0;
     g_hooks.overrideStyle = overrideStyleHook;
@@ -217,9 +218,9 @@ TEST("widgets/mtext: a number is drawn as its text") {
     CHECK(count(RECT(M_DATA), YELLOW) > 0);
 }
 
-TEST_BUG("widgets/mtext: overridden style is used for drawing", "W8") {
-    // MultilineText takes the blink flag from the overridden style, but draws
-    // with the style of the widget
+TEST("widgets/mtext: overridden style is used for drawing") {
+    // MultilineText draws with the overridden style (W8: it took only the
+    // blink flag from it)
     g_overrideWidget = pageWidget(PAGE_ID_W_MTEXT, 2);
     g_overrideStyle = STYLE_ID_W_TXT_ALT;
     g_hooks.overrideStyle = overrideStyleHook;

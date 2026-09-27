@@ -42,20 +42,21 @@ TEST("core/value: float text with base unit") {
     CHECK_STR(text, "2.5 V");
 }
 
-TEST_BUG("core/value: float text with a non-base unit keeps the value", "C1") {
-    // 720 minutes (BB3+ NTP refresh default) is shown as "12 minutes"
+TEST("core/value: float text with a non-base unit keeps the value") {
+    // 720 minutes (BB3+ NTP refresh default) keeps its unit, a derived unit is
+    // chosen only for a value in a base unit (C1: it was "12 minutes")
     char text[64];
     Value(720.0f, UNIT_MINUTE).toText(text, sizeof(text));
     CHECK(strstr(text, "720") != nullptr);
 }
 
-TEST_BUG("core/value: uint8 value reads back as int", "C2") {
+TEST("core/value: uint8 value reads back as int") {
     alignas(Value) unsigned char buffer[sizeof(Value)];
     auto v = constructOverPattern(buffer, (uint8_t)5, VALUE_TYPE_UINT8);
     CHECK_EQ(v->getInt(), 5);
 }
 
-TEST_BUG("core/value: int8 value is sign extended", "C2") {
+TEST("core/value: int8 value is sign extended") {
     alignas(Value) unsigned char buffer[sizeof(Value)];
     auto v = constructOverPattern(buffer, (int8_t)-1, VALUE_TYPE_INT8);
     CHECK_EQ(v->getInt(), -1);
@@ -131,13 +132,13 @@ TEST("core/value: narrow integer getters and conversions use the narrow member")
     CHECK_EQ(u16.toDouble(), 65535.0);
 }
 
-TEST_BUG("core/value: uint16 value reads back as int", "C2") {
+TEST("core/value: uint16 value reads back as int") {
     alignas(Value) unsigned char buffer[sizeof(Value)];
     auto v = constructOverPattern(buffer, (uint16_t)1000, VALUE_TYPE_UINT16);
     CHECK_EQ(v->getInt(), 1000);
 }
 
-TEST_BUG("core/value: int16 value is sign extended", "C2") {
+TEST("core/value: int16 value is sign extended") {
     alignas(Value) unsigned char buffer[sizeof(Value)];
     auto v = constructOverPattern(buffer, (int16_t)-2, VALUE_TYPE_INT16);
     CHECK_EQ(v->getInt(), -2);

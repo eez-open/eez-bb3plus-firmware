@@ -196,8 +196,9 @@ TEST("external/draw: a U+E000 font tag past the main fonts uses the default font
     CHECK_EQ(display::measureStr(TAG_MAIN "\x09" "A", -1, font), dx);
 }
 
-TEST_BUG("external/draw: a U+E002 font tag at the end of a text does not read past the terminator", "D2@san") {
-    // handleFontTag reads the NUL as the font index and goes on after it
+TEST("external/draw: a U+E002 font tag at the end of a text does not read past the terminator") {
+    // the NUL is not a font index (D2: handleFontTag read it as the index and
+    // went on after it)
     loadIntoCursor();
     font::Font font(getFontData(-(int)fwtest_ext::FONT_ID_MOD_ROBOTO));
     static const char source[] = "ab" TAG_EXTERNAL;

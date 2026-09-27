@@ -83,7 +83,7 @@ TEST("widgets/button: disabled button has the disabled style and no action") {
     CHECK_EQ(g_native.clicks2, 1);
 }
 
-TEST_BUG("widgets/button: overridden style is used for drawing", "W8") {
+TEST("widgets/button: overridden style is used for drawing") {
     g_overrideWidget = pageWidget(PAGE_ID_W_BUTTON, 2);
     g_overrideStyle = STYLE_ID_W_SEL;
     g_hooks.overrideStyle = overrideStyleHook;
@@ -152,14 +152,14 @@ TEST("widgets/bgroup: a tap selects the button under the finger") {
     CHECK_EQ(get(V_INT).getInt(), 1);
 }
 
-TEST_BUG("widgets/bgroup: an empty array of labels draws no buttons", "W7") {
+TEST("widgets/bgroup: an empty array of labels draws no buttons") {
     set(V_A, stringArray({}));
     show(PAGE_ID_W_BGROUP);
     // drawButtons divides the width by the count 0
     CHECK_EQ(harness::appContext()->getActivePageId(), (int)PAGE_ID_W_BGROUP);
 }
 
-TEST_BUG("widgets/bgroup: data that is not an array draws no buttons", "W7") {
+TEST("widgets/bgroup: data that is not an array draws no buttons") {
     set(V_A, Value());
     show(PAGE_ID_W_BGROUP);
     // render calls getArray() of an undefined value

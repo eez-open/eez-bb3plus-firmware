@@ -107,7 +107,7 @@ TEST("core/unit: findDerivedUnit keeps the unit for 1 to 999 and 0") {
 
 TEST("core/unit: findDerivedUnit works from the base unit of a derived unit") {
     // pinned: the result is relative to the base unit, the value is not
-    // converted (this is what C1 comes from)
+    // converted (the value text uses it only for a value in a base unit, C1)
     CHECK_EQ(findDerivedUnit(0.5f, UNIT_MILLI_VOLT), UNIT_MILLI_VOLT);
     CHECK_EQ(findDerivedUnit(720.0f, UNIT_MINUTE), UNIT_MINUTE);
     CHECK_EQ(findDerivedUnit(1500.0f, UNIT_KOHM), UNIT_KOHM);

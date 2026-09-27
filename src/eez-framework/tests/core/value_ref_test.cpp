@@ -411,13 +411,21 @@ TEST("core/value refs: module field reads through getModuleFieldHook") {
     CHECK_STR(s.getString(), "module field");
 }
 
-TEST_BUG("core/value refs: getString of a module field string", "C4") {
-    // getString() resolves into a local copy: the string ref the hook made is
-    // freed before the pointer is returned (AddressSanitizer: use after free)
+TEST("core/value refs: getString of a module field string after getValue") {
+    // getString() of a computed value asserts (the string ref the hook makes
+    // is owned only by the temporary result): the caller keeps the result of
+    // getValue() while it uses the string
     flow::getModuleFieldHook = moduleFieldHook;
     Value field(1, VALUE_TYPE_MODULE_FIELD);
-    const char *str = field.getString();
-    CHECK(str != nullptr && strcmp(str, "module field") == 0);
+    Value value = field.getValue();
+    CHECK_STR(value.getString(), "module field");
+}
+
+TEST("core/value refs: getString of a value pointer reads the string in place") {
+    Value str = Value::makeStringRef("in place", -1, 0);
+    Value ptr(&str);
+    CHECK(ptr.getString() == str.getString());
+    CHECK_EQ(str.refValue->refCounter, 1u);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

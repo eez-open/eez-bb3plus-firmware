@@ -168,14 +168,27 @@ void eez_flow_set_delete_screen_func(void (*deleteScreenFunc)(int screenIndex)) 
     g_deleteScreenFunc = deleteScreenFunc;
 }
 
-void eez_flow_set_theme(const char *themeName) {
-    for (uint32_t i = 0; i < g_numThemes; i++) {
-        if (strcmp(themeName, g_themeNames[i]) == 0) {
-            g_selectedThemeIndex = i;
-            if (g_changeColorTheme) {
-                g_changeColorTheme(g_selectedThemeIndex);
+size_t eez_flow_get_num_themes() {
+    return g_numThemes;
+}
+
+int32_t eez_flow_get_theme_index(const char *themeName) {
+    if (themeName) {
+        for (size_t i = 0; i < g_numThemes; i++) {
+            if (strcmp(themeName, g_themeNames[i]) == 0) {
+                return (int32_t)i;
             }
-            return;
+        }
+    }
+    return -1;
+}
+
+void eez_flow_set_theme(const char *themeName) {
+    int32_t themeIndex = eez_flow_get_theme_index(themeName);
+    if (themeIndex != -1) {
+        g_selectedThemeIndex = (uint32_t)themeIndex;
+        if (g_changeColorTheme) {
+            g_changeColorTheme(g_selectedThemeIndex);
         }
     }
 }
@@ -287,6 +300,12 @@ void eez_flow_delete_screen_on_unload(int screenIndex) {
     );
 }
 
+// Called for a flow error that nothing catches (throwError has logged it) and
+// for an End component in a page flow. The flow keeps running.
+static void stopScript() {
+    LV_LOG_ERROR("EEZ-FLOW: uncaught error or End component, the flow keeps running");
+}
+
 // objectsSize and imagesSize are the sizes of the arrays in bytes: the generated
 // code passes sizeof(objects) and sizeof(images)
 extern "C" void eez_flow_init(const uint8_t *assets, uint32_t assetsSize, lv_obj_t **objects, size_t objectsSize, const ext_img_desc_t *images, size_t imagesSize, ActionExecFunc *actions) {
@@ -313,6 +332,7 @@ extern "C" void eez_flow_init(const uint8_t *assets, uint32_t assetsSize, lv_obj
     eez::flow::executeLvglActionHook = executeLvglAction;
     eez::flow::getLvglGroupFromIndexHook = getLvglGroupFromIndex;
     eez::flow::lvglSetColorThemeHook = eez_flow_set_theme;
+    eez::flow::stopScriptHook = stopScript;
 
     eez::flow::start(eez::g_mainAssets);
 
@@ -533,12 +553,14 @@ const char *_evalStringArrayPropertyAndJoin(void *flowState, unsigned componentI
         textValue[0] = 0;
         size_t textPosition = 0;
 
-        size_t separatorLength = strlen(separator);
-
+        // the elements that don't fit into textValue are left out
         for (uint32_t elementIndex = 0; elementIndex < array->arraySize; elementIndex++) {
             if (elementIndex > 0) {
-                eez::stringAppendString(textValue + textPosition, sizeof(textValue) - textPosition, separator);
-                textPosition += separatorLength;
+                eez::stringAppendString(textValue, sizeof(textValue), separator);
+                textPosition = strlen(textValue);
+            }
+            if (textPosition >= sizeof(textValue) - 1) {
+                break;
             }
             array->values[elementIndex].toText(textValue + textPosition, sizeof(textValue) - textPosition);
             textPosition = strlen(textValue);

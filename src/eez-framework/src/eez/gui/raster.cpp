@@ -13,6 +13,7 @@
 #if EEZ_OPTION_GUI
 
 #include <math.h>
+#include <cmath>
 
 #include <eez/gui/raster.h>
 
@@ -25,16 +26,46 @@ static const float PI = 3.14159265358979f;
 // largest distance (pixels) of an arc from the lines that replace it
 static const float ARC_TOLERANCE = 0.05f;
 
+// most lines that replace an arc
+static const int MAX_ARC_SEGMENTS = 1024;
+
+// The coordinates of the points (and half the line width) are limited to this
+// many pixels, an infinite coordinate is this far away. So the arithmetic and
+// the conversions to int stay in range.
+static const float COORD_LIMIT = 1e6f;
+
 static inline float minf(float a, float b) { return a < b ? a : b; }
 static inline float maxf(float a, float b) { return a > b ? a : b; }
 static inline int mini(int a, int b) { return a < b ? a : b; }
 static inline int maxi(int a, int b) { return a > b ? a : b; }
 
+static inline float limitCoord(float v) {
+    return v < -COORD_LIMIT ? -COORD_LIMIT : v > COORD_LIMIT ? COORD_LIMIT : v;
+}
+
+// The point i of the points (x, y), with the coordinates limited to COORD_LIMIT.
+// A point with a NaN coordinate is not drawn: returns false.
+static inline bool getPoint(const float *points, size_t i, float &x, float &y) {
+    x = points[2 * i];
+    y = points[2 * i + 1];
+    if (std::isnan(x) || std::isnan(y)) {
+        return false;
+    }
+    x = limitCoord(x);
+    y = limitCoord(y);
+    return true;
+}
+
 static int arcSegments(float radius, float sweep) {
-    // a line over the angle t is radius * (1 - cos(t / 2)) away from the arc
-    float t = radius > ARC_TOLERANCE ? 2.0f * acosf(1.0f - ARC_TOLERANCE / radius) : PI;
-    int n = (int)ceilf(fabsf(sweep) / t);
-    return n < 1 ? 1 : n;
+    // a line over the angle t is radius * (1 - cos(t / 2)) = 2 * radius * sin(t / 4)^2
+    // away from the arc (the second form keeps the precision for large radii)
+    float t = radius > ARC_TOLERANCE ? 4.0f * asinf(sqrtf(ARC_TOLERANCE / (2.0f * radius))) : PI;
+    float n = ceilf(fabsf(sweep) / t);
+    if (!(n >= 1.0f)) {
+        // also a NaN radius or sweep
+        return 1;
+    }
+    return n < MAX_ARC_SEGMENTS ? (int)n : MAX_ARC_SEGMENTS;
 }
 
 static inline uint32_t colorWithAlpha(uint32_t color, float alpha) {
@@ -288,10 +319,13 @@ void LineCoverage::addSegment(float ax, float ay, float bx, float by, float half
         int col2 = colEnd;
         if (fabsf(dy) > 1E-6f * length) {
             // only the pixels within the reach from the line through a and b
+            // (limited to the columns before the conversion to int)
             float xLine = ax + dx * (py - ay) / dy;
             float halfSpan = reach * length / fabsf(dy);
-            col1 = maxi(col1, (int)floorf(xLine - halfSpan - 0.5f));
-            col2 = mini(col2, (int)ceilf(xLine + halfSpan - 0.5f));
+            float columnMin = (float)(colStart - 1);
+            float columnMax = (float)(colEnd + 1);
+            col1 = maxi(col1, (int)floorf(minf(maxf(xLine - halfSpan - 0.5f, columnMin), columnMax)));
+            col2 = mini(col2, (int)ceilf(minf(maxf(xLine + halfSpan - 0.5f, columnMin), columnMax)));
         }
 
         float *cells = &m_cells[(size_t)row * m_w];
@@ -348,30 +382,38 @@ void blendCoverage(Target &target, const Coverage &coverage, int x, int y, int w
     }
 }
 
-// the rectangle that contains the points, expanded by the margin and clipped
-// to the target, false if empty
+// the rectangle that contains the points (see getPoint), expanded by the margin
+// and clipped to the target, false if empty
 bool getBounds(Target &target, const float *points, size_t numPoints, float margin, int &x1, int &y1, int &x2, int &y2) {
-    if (numPoints == 0) {
+    bool hasPoint = false;
+    float minX = 0, minY = 0, maxX = 0, maxY = 0;
+    for (size_t i = 0; i < numPoints; i++) {
+        float x, y;
+        if (!getPoint(points, i, x, y)) {
+            continue;
+        }
+        if (!hasPoint) {
+            minX = maxX = x;
+            minY = maxY = y;
+            hasPoint = true;
+        } else {
+            minX = minf(minX, x);
+            minY = minf(minY, y);
+            maxX = maxf(maxX, x);
+            maxY = maxf(maxY, y);
+        }
+    }
+
+    if (!hasPoint) {
         return false;
     }
 
-    float minX = points[0];
-    float minY = points[1];
-    float maxX = minX;
-    float maxY = minY;
-    for (size_t i = 1; i < numPoints; i++) {
-        minX = minf(minX, points[2 * i]);
-        minY = minf(minY, points[2 * i + 1]);
-        maxX = maxf(maxX, points[2 * i]);
-        maxY = maxf(maxY, points[2 * i + 1]);
-    }
-
-    // a NaN fails these, the points are then not drawn
     if (!(minX - margin < target.clipX2 + 1 && maxX + margin > target.clipX1 &&
         minY - margin < target.clipY2 + 1 && maxY + margin > target.clipY1)) {
         return false;
     }
 
+    // the coordinates and the margin are limited to COORD_LIMIT, so they fit into int
     x1 = maxi(target.clipX1, (int)floorf(minX - margin));
     y1 = maxi(target.clipY1, (int)floorf(minY - margin));
     x2 = mini(target.clipX2, (int)ceilf(maxX + margin) - 1);
@@ -405,9 +447,27 @@ void fillPath(Target &target, const Path &path, uint32_t color) {
 
     for (auto &contour : path.m_contours) {
         const float *p = &path.m_points[2 * contour.start];
+        // the points that are not drawn (see getPoint) are left out of the
+        // contour, it is closed with the others
+        bool hasPoint = false;
+        float firstX = 0, firstY = 0, lastX = 0, lastY = 0;
         for (uint32_t i = 0; i < contour.count; i++) {
-            uint32_t j = i + 1 < contour.count ? i + 1 : 0;
-            coverage.addLine(p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1]);
+            float x, y;
+            if (!getPoint(p, i, x, y)) {
+                continue;
+            }
+            if (!hasPoint) {
+                firstX = x;
+                firstY = y;
+                hasPoint = true;
+            } else {
+                coverage.addLine(lastX, lastY, x, y);
+            }
+            lastX = x;
+            lastY = y;
+        }
+        if (hasPoint) {
+            coverage.addLine(lastX, lastY, firstX, firstY);
         }
     }
 
@@ -420,7 +480,7 @@ void strokePath(Target &target, const Path &path, float lineWidth, uint32_t colo
         return;
     }
 
-    float halfWidth = lineWidth / 2;
+    float halfWidth = minf(lineWidth / 2, COORD_LIMIT);
 
     int x1, y1, x2, y2;
     if (!getBounds(target, path.m_points.data(), path.m_points.size() / 2, halfWidth + 1.0f, x1, y1, x2, y2)) {
@@ -436,13 +496,20 @@ void strokePath(Target &target, const Path &path, float lineWidth, uint32_t colo
         const float *p = &path.m_points[2 * contour.start];
         if (contour.count == 1) {
             // a dot
-            coverage.addSegment(p[0], p[1], p[0], p[1], halfWidth);
+            float x, y;
+            if (getPoint(p, 0, x, y)) {
+                coverage.addSegment(x, y, x, y, halfWidth);
+            }
             continue;
         }
         uint32_t numSegments = contour.closed ? contour.count : contour.count - 1;
         for (uint32_t i = 0; i < numSegments; i++) {
             uint32_t j = i + 1 < contour.count ? i + 1 : 0;
-            coverage.addSegment(p[2 * i], p[2 * i + 1], p[2 * j], p[2 * j + 1], halfWidth);
+            // a segment to or from a point that is not drawn (see getPoint) is left out
+            float ax, ay, bx, by;
+            if (getPoint(p, i, ax, ay) && getPoint(p, j, bx, by)) {
+                coverage.addSegment(ax, ay, bx, by, halfWidth);
+            }
         }
     }
 

@@ -80,11 +80,11 @@ static void evalExpression(FlowState *flowState, const uint8_t *instructions, in
                             g_stack.push(Value::makeArrayElementRef(arrayValue, elementIndex, 0x132e0e2f));
                         } else {
                             g_stack.push(Value::makeError());
-                            g_stack.setErrorMessage("Array element index out of bounds\n");
+                            g_stack.setErrorMessage("Array element index out of bounds");
                         }
                     } else {
                         g_stack.push(Value::makeError());
-                        g_stack.setErrorMessage("Integer value expected for array element index\n");
+                        g_stack.setErrorMessage("Integer value expected for array element index");
                     }
                 } else if (arrayValue.isDynamicArray()) {
                     auto dynamicArray = arrayValue.getDynamicArray();
@@ -96,11 +96,11 @@ static void evalExpression(FlowState *flowState, const uint8_t *instructions, in
                             g_stack.push(Value::makeArrayElementRef(arrayValue, elementIndex, 0x132e0e2f));
                         } else {
                             g_stack.push(Value::makeError());
-                            g_stack.setErrorMessage("Array element index out of bounds\n");
+                            g_stack.setErrorMessage("Array element index out of bounds");
                         }
                     } else {
                         g_stack.push(Value::makeError());
-                        g_stack.setErrorMessage("Integer value expected for array element index\n");
+                        g_stack.setErrorMessage("Integer value expected for array element index");
                     }
                 } else if (arrayValue.isBlob()) {
                     auto blobRef = arrayValue.getBlob();
@@ -112,16 +112,16 @@ static void evalExpression(FlowState *flowState, const uint8_t *instructions, in
                             g_stack.push(Value::makeArrayElementRef(arrayValue, elementIndex, 0x132e0e2f));
                         } else {
                             g_stack.push(Value::makeError());
-                            g_stack.setErrorMessage("Blob element index out of bounds\n");
+                            g_stack.setErrorMessage("Blob element index out of bounds");
                         }
                     } else {
                         g_stack.push(Value::makeError());
-                        g_stack.setErrorMessage("Integer value expected for blob element index\n");
+                        g_stack.setErrorMessage("Integer value expected for blob element index");
                     }
 
                 } else {
                     g_stack.push(Value::makeError());
-                    g_stack.setErrorMessage("Array value expected\n");
+                    g_stack.setErrorMessage("Array value expected");
                 }
             }
 		} else if (instructionType == EXPR_EVAL_INSTRUCTION_TYPE_OPERATION) {
@@ -178,6 +178,9 @@ bool evalExpression(FlowState *flowState, int componentIndex, const uint8_t *ins
 
 	evalExpression(flowState, instructions, numInstructionBytes, savedSp);
 
+    // why the evaluation failed, nullptr if not known
+    const char *evalErrorMessage = g_stack.errorMessage;
+
 	g_stack.flowState = savedFlowState;
 	g_stack.componentIndex = savedComponentIndex;
 	g_stack.iterators = savedIterators;
@@ -192,7 +195,7 @@ bool evalExpression(FlowState *flowState, int componentIndex, const uint8_t *ins
 
     restoreStack(savedSp);
 
-    FlowError flowError = errorMessage.setDescription(g_stack.errorMessage);
+    FlowError flowError = errorMessage.setDescription(evalErrorMessage);
     throwError(flowState, componentIndex, flowError);
 	return false;
 }
@@ -210,6 +213,9 @@ bool evalAssignableExpression(FlowState *flowState, int componentIndex, const ui
     g_stack.errorMessage = nullptr;
 
 	evalExpression(flowState, instructions, numInstructionBytes, savedSp);
+
+    // why the evaluation failed, nullptr if not known
+    const char *evalErrorMessage = g_stack.errorMessage;
 
 	g_stack.flowState = savedFlowState;
 	g_stack.componentIndex = savedComponentIndex;
@@ -233,8 +239,8 @@ bool evalAssignableExpression(FlowState *flowState, int componentIndex, const ui
 
     restoreStack(savedSp);
 
-    errorMessage.setDescription(g_stack.errorMessage);
-    throwError(flowState, componentIndex, errorMessage);
+    FlowError flowError = errorMessage.setDescription(evalErrorMessage);
+    throwError(flowState, componentIndex, flowError);
 
 	return false;
 }

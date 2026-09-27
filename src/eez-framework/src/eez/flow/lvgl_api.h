@@ -176,6 +176,10 @@ extern int g_eezFlowLvlgMeterTickIndex;
 int compareRollerOptions(lv_roller_t *roller, const char *new_val, const char *cur_val, lv_roller_mode_t mode);
 
 void eez_flow_set_theme(const char *themeName);
+// the number of themes given to eez_flow_init_themes (0 when it wasn't called)
+size_t eez_flow_get_num_themes();
+// the index of the theme in the list given to eez_flow_init_themes, -1 when the list doesn't have it
+int32_t eez_flow_get_theme_index(const char *themeName);
 uint32_t eez_flow_get_selected_theme_index();
 uint32_t eez_flow_get_theme_color(uint32_t colorIndex);
 

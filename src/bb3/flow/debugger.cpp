@@ -22,8 +22,6 @@
 
 #include <eez/core/os.h>
 
-#include <eez/gui/thread.h>
-
 #include <eez/flow/private.h>
 #include <eez/flow/debugger.h>
 
@@ -59,21 +57,31 @@ void flushToDebuggerMessage() {
 	g_toDebuggerMessagePosition = n;
 }
 
+// The buffer is full: the background thread sends it to the debugger, this waits
+// for the room. It runs inside the flow tick (the debugger messages are written
+// while components execute), so it must not process the GUI queue: a nested
+// flow tick or touch event would change the flow states and the message being
+// written. A failed write empties the buffer too, so a disconnected debugger
+// doesn't keep this waiting.
 void dealWithCongestedBufferSituation(const char *buffer, uint32_t length) {
+	if (length > FLOW_TO_DEBUGGER_MESSAGE_BUFFER_SIZE) {
+		// can't fit even into an empty buffer
+		return;
+	}
+
 	sendMessageToBackgroundThread(BACKGROUND_MESSAGE_FLOW_FLUSH_TO_DEBUGGER);
-	
-	do {
-		sleepMs(1);
-		eez::gui::processGuiQueue(0);
 
-		if (!g_debuggerIsConnected) {
-			return;
+	while (g_debuggerIsConnected) {
+		{
+			std::lock_guard<std::mutex> lock(g_toDebuggerMessageMutex);
+			if (g_toDebuggerMessagePosition + length <= FLOW_TO_DEBUGGER_MESSAGE_BUFFER_SIZE) {
+				memcpy(g_toDebuggerMessage + g_toDebuggerMessagePosition, buffer, length);
+				g_toDebuggerMessagePosition += length;
+				return;
+			}
 		}
-	} while (g_toDebuggerMessagePosition + length > FLOW_TO_DEBUGGER_MESSAGE_BUFFER_SIZE);
-
-	std::lock_guard<std::mutex> lock(g_toDebuggerMessageMutex);
-	memcpy(g_toDebuggerMessage + g_toDebuggerMessagePosition, buffer, length);
-	g_toDebuggerMessagePosition += length;
+		sleepMs(1);
+	}
 }
 
 void writeDebuggerBuffer(const char *buffer, uint32_t length) {

@@ -121,7 +121,7 @@ TEST("widgets/dd: x scroll moves the text to the left") {
     CHECK_EQ(countOther(DD_XSCROLL[0] + 160, DD_XSCROLL[1], 40, DD_XSCROLL[3], GRAY), 0);
 }
 
-TEST_BUG("widgets/dd: x scroll above 255 px moves the text", "W3") {
+TEST("widgets/dd: x scroll above 255 px moves the text") {
     g_native.xscrollText = "WWWWWWWWWWWWWWWWWWWWWWWWW";
     g_native.xscroll = 260;
     show(PAGE_ID_W_DD);
@@ -129,7 +129,7 @@ TEST_BUG("widgets/dd: x scroll above 255 px moves the text", "W3") {
     CHECK_EQ(countOther(DD_XSCROLL[0] + 100, DD_XSCROLL[1], 100, DD_XSCROLL[3], GRAY), 0);
 }
 
-TEST_BUG("widgets/dd: x scroll above 255 px is not redrawn in every frame", "W3") {
+TEST("widgets/dd: x scroll above 255 px is not redrawn in every frame") {
     g_native.xscrollText = "abc";
     g_native.xscroll = 300;
     show(PAGE_ID_W_DD);
@@ -162,9 +162,10 @@ TEST_BUG("widgets/dd: refresh rate does not delay the first change after a stabl
     CHECK(diffBlock(shown1, RECT(DD_REFRESH)) > 0);
 }
 
-TEST_BUG("widgets/dd: rounded opaque style looks the same after incremental redraws", "D4") {
-    // w_rounded: red, border radius 12, no border: counted as opaque, so the
-    // background is not drawn under the antialiased corners before each redraw
+TEST("widgets/dd: rounded opaque style looks the same after incremental redraws") {
+    // w_rounded: red, border radius 12, no border: counted as transparent, so
+    // the background is drawn under the antialiased corners before each redraw
+    // (D4: counted as opaque)
     set(V_B, intValue(0));
     show(PAGE_ID_W_DD);
     for (int i = 1; i <= 10; i++) {

@@ -117,13 +117,13 @@ TEST("core/value text: float text is cut to the buffer") {
     CHECK_STR(buffer, "1.5 ");
 }
 
-TEST_BUG("core/value text: float in mV keeps its value", "C1") {
-    // 0.5 mV is divided by the mV factor: "500 mV"
+TEST("core/value text: float in mV keeps its value") {
+    // the value keeps its unit (C1: 0.5 mV was shown as "500 mV")
     CHECK_EQ(text(Value(0.5f, UNIT_MILLI_VOLT)), "0.5 mV");
 }
 
-TEST_BUG("core/value text: float in kOhm keeps its value", "C1") {
-    // 4.7 kOhm is divided by 1000 again
+TEST("core/value text: float in kOhm keeps its value") {
+    // the value keeps its unit (C1: 4.7 kOhm was divided by 1000 again)
     CHECK(text(Value(4.7f, UNIT_KOHM)).rfind("4.7 ", 0) == 0);
 }
 
@@ -148,7 +148,7 @@ TEST_BUG("core/value text: double fixed decimals keep double precision", "C11") 
     CHECK_EQ(text(doubleWithUnit(123456789.12, UNIT_UNKNOWN, FLOAT_OPTIONS_SET_NUM_FIXED_DECIMALS(2))), "123456789.12");
 }
 
-TEST_BUG("core/value text: double in mV keeps its value", "C1") {
+TEST("core/value text: double in mV keeps its value") {
     CHECK_EQ(text(doubleWithUnit(0.5, UNIT_MILLI_VOLT)), "0.5 mV");
 }
 

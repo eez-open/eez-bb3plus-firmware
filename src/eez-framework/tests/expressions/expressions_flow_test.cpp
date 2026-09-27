@@ -171,8 +171,9 @@ TEST("expressions/System.getTick: tick / 1000") {
     CHECK_NEAR(value.getDouble(), harness::now() / 1000.0, 1e-9);
 }
 
-TEST_BUG("expressions/System.getTick: tick / 1000 after 24.8 days of uptime", "O10") {
-    // the uint32 tick is divided as int32: above 2^31 ms the result is negative
+TEST("expressions/System.getTick: tick / 1000 after 24.8 days of uptime") {
+    // the uint32 tick is divided as a 64-bit integer (O10: as int32 the result
+    // was negative above 2^31 ms)
     harness::advance(0x80000000u);
     Value value;
     REQUIRE(evalCase("System.getTick() / 1000", value));
@@ -205,9 +206,9 @@ TEST("expressions/Date.now: the time zone is added") {
     CHECK_EQ(value.getInt(), 12);
 }
 
-TEST_BUG("expressions/Date.now: European DST starts on the last Sunday of March", "O8") {
-    // timeChangeRuleToLocal adds the day offset in seconds to a value in ms,
-    // so DST starts around the 1st of April
+TEST("expressions/Date.now: European DST starts on the last Sunday of March") {
+    // O8: timeChangeRuleToLocal added the day offset in seconds to a value in
+    // ms, so DST started around the 1st of April
     g_dateNow = 1711886400000.0; // 2024-03-31T12:00:00Z, DST since 01:00 UTC
     getDateNowHook = dateNowHook;
     date::g_dstRule = date::DST_RULE_EUROPE;
@@ -252,9 +253,9 @@ TEST("expressions/Flow.translate: no language selected gives an empty string") {
 // Studio passes a string to Flow.translate only in LVGL builds (text resource
 // IDs). These tests run the operation on the instructions of other cases.
 
-TEST_BUG("expressions/Flow.translate: a computed string argument stays valid", "O6") {
-    // the result points into the StringRef of the argument, which is freed
-    // when the operation returns
+TEST("expressions/Flow.translate: a computed string argument stays valid") {
+    // the result keeps the string of the argument alive (O6: it pointed into
+    // the StringRef of the argument after it was freed)
     int caseIndex = requireCase("\"expr_tr_a\" + \"expr_tr_b\"");
     auto instructions = withOperation(expr::instructions(caseIndex), OPERATION_FLOW_TRANSLATE);
     Value value;
@@ -263,9 +264,9 @@ TEST_BUG("expressions/Flow.translate: a computed string argument stays valid", "
     CHECK_STR(value.getString(), "expr_tr_aexpr_tr_b");
 }
 
-TEST_BUG("expressions/Flow.translate: a string variable argument is read", "O6") {
-    // the argument is not getValue()'d: a variable (VALUE_PTR) is not a
-    // string, so it goes to toInt32, which fails on "text"
+TEST("expressions/Flow.translate: a string variable argument is read") {
+    // the argument is resolved with getValue() (O6: a variable (VALUE_PTR) went
+    // to toInt32, which failed on "text")
     int caseIndex = requireCase("g_string + \"!\"");
     auto instructions = expr::instructions(caseIndex);
     // keep the first instruction (push g_string) and the END
@@ -302,8 +303,8 @@ TEST("expressions/Flow.isPageActive: true while the page is shown") {
 // O14 in the main assets: SetColorTheme and SelectLanguage with an expression
 // that is not a string
 
-TEST_BUG("expressions/SetColorTheme: a theme that is not a string is reported", "O14") {
-    // strcmp(themeName, NULL)
+TEST("expressions/SetColorTheme: a theme that is not a string is reported") {
+    // the theme is looked up by its text (O14: strcmp(themeName, NULL))
     showPage(gui::PAGE_ID_EXPR_BAD_THEME);
     CHECK(anyErrorContains("Unknown theme"));
 }

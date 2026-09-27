@@ -161,9 +161,10 @@ TEST("render/golden: a rounded rectangle without a border has transparent corner
     CHECK_EQ(px(200, 60), rgb(0, 0, 0xF8));
 }
 
-TEST_BUG("render/golden: the bottom right radius rounds the bottom right corner", "NEW-render-1") {
+TEST("render/golden: the bottom right radius rounds the bottom right corner") {
     // render_r_br: borderRadius "0 0 20 0" (TL TR BR BL) at (200, 120, 160, 80).
-    // Studio writes the radii TL TR BR BL, the Style struct reads TL TR BL BR.
+    // Studio writes the radii TL TR BR BL, the Style struct has the same order
+    // (NEW-render-1: it read TL TR BL BR).
     render::showPage(PAGE_ID_RENDER_RADIUS);
     uint32_t red = rgb(0xF8, 0, 0);
     CHECK_EQ(px(200, 120), red);

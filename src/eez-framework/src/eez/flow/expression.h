@@ -47,17 +47,21 @@ struct EvalStack {
 
 	bool push(Value *pValue) {
 		if (sp >= STACK_SIZE) {
+			throwError(flowState, componentIndex, "Evaluation stack is full\n");
 			return false;
 		}
 		stack[sp++] = Value(pValue, VALUE_TYPE_VALUE_PTR);
 		return true;
 	}
 
+	// the slot is cleared, so it doesn't keep a reference (e.g. to an array)
 	Value pop() {
         if (sp == 0) {
             return Value::makeError();
         }
-		return stack[--sp];
+		Value value = stack[--sp];
+		stack[sp] = Value();
+		return value;
 	}
 
     void setErrorMessage(const char *str) {

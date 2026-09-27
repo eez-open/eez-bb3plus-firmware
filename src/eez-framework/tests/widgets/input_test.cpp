@@ -156,7 +156,8 @@ TEST("widgets/scrollbar: without anything to scroll only the track is drawn") {
 
 namespace {
 
-// strings for the text inputs (a number in a text input crashes, see W7)
+// strings for the text inputs (a number in a text input is shown as its text,
+// see W7)
 void inputs(const char *text, const char *password, Value number, const char *password2) {
     set(V_A, str(text));
     set(V_B, str(password));
@@ -188,7 +189,7 @@ TEST("widgets/input: password shows one * per character") {
     CHECK(diffBlocks(IN_PW[0], IN_PW[1], IN_PW2[0], IN_PW2[1], IN_PW[2], IN_PW[3]) > 0);
 }
 
-TEST_BUG("widgets/input: password shows one * for a non-ASCII character", "W10") {
+TEST("widgets/input: password shows one * for a non-ASCII character") {
     inputs("", "\xC3\xA9", intValue(0), "a"); // U+00E9, 2 bytes
     show(PAGE_ID_W_INPUT);
     CHECK_EQ(diffBlocks(IN_PW[0], IN_PW[1], IN_PW2[0], IN_PW2[1], IN_PW[2], IN_PW[3]), 0);
@@ -204,8 +205,9 @@ TEST("widgets/input: number input shows the value") {
     CHECK(diffBlock(two, RECT(IN_NUM)) > 0);
 }
 
-TEST_BUG("widgets/input: text input with a number shows the number", "W7") {
-    // getInputWidgetData: makeStringRef(dataValue.getString()) of an integer
+TEST("widgets/input: text input with a number shows the number") {
+    // a number is shown as its text (W7: getInputWidgetData made a string ref
+    // of the getString() of an integer)
     inputs("", "", intValue(0), "");
     set(V_A, intValue(5));
     show(PAGE_ID_W_INPUT);
@@ -225,12 +227,37 @@ TEST("widgets/roller: the selected item in the middle in the selected style") {
     CHECK_EQ(get(V_INT).getInt(), 3);
 }
 
-TEST_BUG("widgets/roller: drawing does not write the bound variable", "W6") {
+TEST("widgets/roller: drawing does not change the bound flow variable") {
+    // render assigns every visible item to the flow variable to evaluate its
+    // text, directly (no change notification), and restores it
+    g_native.rol = 3;
+    set(V_INT, intValue(3));
+    show(PAGE_ID_W_ROLLER);
+    CHECK_EQ(get(V_INT).getType(), VALUE_TYPE_INT32);
+    CHECK_EQ(get(V_INT).getInt(), 3);
+    // the items of the flow roller are the items of the native roller (rows
+    // of 26 px, the selected item at y + 87), and they differ from each other
+    for (int y = 87 - 3 * 26; y + 26 <= 200; y += 26) {
+        CHECK_EQ(diffBlocks(RO_NAT[0], RO_NAT[1] + y, RO_FLOW[0], RO_FLOW[1] + y, 120, 26), 0);
+    }
+    CHECK(diffBlocks(RO_FLOW[0], RO_FLOW[1] + 35, RO_FLOW[0], RO_FLOW[1] + 61, 120, 26) > 0);
+    CHECK_EQ(framesWithDrawing(3), 0);
+}
+
+TEST("widgets/roller: drawing restores a double flow variable exactly") {
+    // the items are assigned as the declared type (integer)
+    set(V_INT, doubleValue(3.0));
+    show(PAGE_ID_W_ROLLER);
+    CHECK_EQ(get(V_INT).getType(), VALUE_TYPE_DOUBLE);
+    CHECK(get(V_INT).getDouble() == 3.0);
+}
+
+TEST("widgets/roller: drawing restores the native variable") {
+    // a native variable is set to every visible item through SET
     g_native.rol = 3;
     g_native.rolSets = 0;
     show(PAGE_ID_W_ROLLER);
-    // render sets the variable to every visible item to evaluate its text
-    CHECK_EQ(g_native.rolSets, 0);
+    CHECK(g_native.rolSets > 0);
     CHECK_EQ(g_native.rol, 3);
 }
 
@@ -248,9 +275,9 @@ TEST("widgets/roller: dragging up by one item selects the next item") {
     CHECK_EQ(framesWithDrawing(3), 0);
 }
 
-TEST_BUG("widgets/roller: a tap below the middle selects the next item", "NEW-widgets-2") {
-    // the touch up event has the position of the SDL mouse (0, 0), not of the
-    // touch (platform/simulator/touch.cpp on CM5), so the tap is "above"
+TEST("widgets/roller: a tap below the middle selects the next item") {
+    // the touch up event has the position of the touch
+    // (platform/simulator/touch.cpp on CM5)
     set(V_INT, intValue(3));
     show(PAGE_ID_W_ROLLER);
     tap(RO_FLOW[0] + 60, RO_FLOW[1] + 180);
@@ -425,7 +452,7 @@ TEST("widgets/checkbox: a tap toggles the boolean") {
     CHECK_EQ(get(V_BOOL).getBoolean(), false);
 }
 
-TEST_BUG("widgets/checkbox: a change of the overridden style redraws it", "W8") {
+TEST("widgets/checkbox: a change of the overridden style redraws it") {
     g_overrideWidget = pageWidget(PAGE_ID_W_CHECK, 1);
     g_overrideStyle = 0;
     g_hooks.overrideStyle = overrideStyleHook;

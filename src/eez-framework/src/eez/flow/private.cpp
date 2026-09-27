@@ -180,7 +180,8 @@ FlowState *getFlowStateById(uint32_t flowStateId) {
     return findFlowStateById(g_firstFlowState, flowStateId);
 }
 
-static FlowState *initFlowState(Assets *assets, int flowIndex, FlowState *parentFlowState, int parentComponentIndex, const Value& inputValue) {
+// Creates the flow state, without queuing its components (pingComponents).
+static FlowState *initFlowState(Assets *assets, int flowIndex, FlowState *parentFlowState, int parentComponentIndex, const Value& inputValue, bool isAction) {
 	auto flowDefinition = static_cast<FlowDefinition *>(assets->flowDefinition);
 	auto flow = flowDefinition->flows[flowIndex];
 
@@ -206,6 +207,7 @@ static FlowState *initFlowState(Assets *assets, int flowIndex, FlowState *parent
     flowState->flowStateId = g_lastFlowStateId;
 	flowState->flow = flowDefinition->flows[flowIndex];
 	flowState->flowIndex = flowIndex;
+	flowState->isAction = isAction;
 	flowState->error = false;
     flowState->deleteOnNextTick = false;
 	flowState->refCounter = 0;
@@ -280,26 +282,27 @@ static FlowState *initFlowState(Assets *assets, int flowIndex, FlowState *parent
 
 	onFlowStateCreated(flowState);
 
-	for (unsigned componentIndex = 0; componentIndex < flow->components.count; componentIndex++) {
+	return flowState;
+}
+
+// queues the components that are ready to run
+static void pingComponents(FlowState *flowState) {
+	for (unsigned componentIndex = 0; componentIndex < flowState->flow->components.count; componentIndex++) {
 		pingComponent(flowState, componentIndex);
 	}
-
-	return flowState;
 }
 
 FlowState *initActionFlowState(int flowIndex, FlowState *parentFlowState, int parentComponentIndex, const Value &inputValue) {
-	auto flowState = initFlowState(parentFlowState->assets, flowIndex, parentFlowState, parentComponentIndex, inputValue);
-	if (flowState) {
-		flowState->isAction = true;
-	}
-	return flowState;
+	return initFlowState(parentFlowState->assets, flowIndex, parentFlowState, parentComponentIndex, inputValue, true);
+}
+
+void startActionFlowState(FlowState *flowState) {
+	pingComponents(flowState);
 }
 
 FlowState *initPageFlowState(Assets *assets, int flowIndex, FlowState *parentFlowState, int parentComponentIndex) {
-	auto flowState = initFlowState(assets, flowIndex, parentFlowState, parentComponentIndex, Value());
-	if (flowState) {
-		flowState->isAction = false;
-	}
+	auto flowState = initFlowState(assets, flowIndex, parentFlowState, parentComponentIndex, Value(), false);
+	pingComponents(flowState);
 	return flowState;
 }
 
@@ -390,9 +393,15 @@ void freeFlowState(FlowState *flowState) {
     if (parentFlowState && flowState->parentComponentIndex != -1) {
         auto componentExecutionState = parentFlowState->componenentExecutionStates[flowState->parentComponentIndex];
         if (componentExecutionState) {
-            // the execution state of the parent component (a user widget) owns
-            // this flow state: freeing it frees this flow state and the other
-            // flow states it owns
+#if EEZ_OPTION_GUI
+            if (flowState->parentComponent->type == defs_v3::COMPONENT_TYPE_USER_WIDGET_WIDGET) {
+                // the user widget keeps the flow states of several layouts
+                freeUserWidgetFlowState(flowState);
+                return;
+            }
+#endif
+            // the execution state of the parent component owns this flow
+            // state: freeing it frees this flow state
             deallocateComponentExecutionState(parentFlowState, flowState->parentComponentIndex);
             return;
         }
@@ -733,19 +742,24 @@ void onEvent(FlowState *flowState, FlowEvent flowEvent, Value eventValue) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool findCatchErrorComponent(FlowState *flowState, FlowState *&catchErrorFlowState, int &catchErrorComponentIndex) {
+// The CatchError component of the flow state (unless skipCatchErrorComponents),
+// the @error output of the component that called the flow (CallAction), then
+// the same for the parent flow states.
+static bool findCatchErrorComponent(FlowState *flowState, bool skipCatchErrorComponents, FlowState *&catchErrorFlowState, int &catchErrorComponentIndex) {
     if (!flowState) {
         return false;
     }
 
-	for (unsigned componentIndex = 0; componentIndex < flowState->flow->components.count; componentIndex++) {
-		auto component = flowState->flow->components[componentIndex];
-		if (component->type == defs_v3::COMPONENT_TYPE_CATCH_ERROR_ACTION) {
-			catchErrorFlowState = flowState;
-			catchErrorComponentIndex = componentIndex;
-			return true;
-		}
-	}
+    if (!skipCatchErrorComponents) {
+        for (unsigned componentIndex = 0; componentIndex < flowState->flow->components.count; componentIndex++) {
+            auto component = flowState->flow->components[componentIndex];
+            if (component->type == defs_v3::COMPONENT_TYPE_CATCH_ERROR_ACTION) {
+                catchErrorFlowState = flowState;
+                catchErrorComponentIndex = componentIndex;
+                return true;
+            }
+        }
+    }
 
     if (flowState->parentFlowState && flowState->parentComponent && flowState->parentComponent->errorCatchOutput != -1) {
         catchErrorFlowState = flowState->parentFlowState;
@@ -753,15 +767,18 @@ static bool findCatchErrorComponent(FlowState *flowState, FlowState *&catchError
         return true;
     }
 
-    return findCatchErrorComponent(flowState->parentFlowState, catchErrorFlowState, catchErrorComponentIndex);
+    return findCatchErrorComponent(flowState->parentFlowState, false, catchErrorFlowState, catchErrorComponentIndex);
 }
 
 void throwError(FlowState *flowState, int componentIndex, const char *errorMessage) {
-    auto component = flowState->flow->components[componentIndex];
-
     if (!g_enableThrowError) {
         return;
     }
+
+    // an invalid component index (e.g. -1, a native action called without a
+    // CallAction) is an error of the flow, not of a component
+    Component *component = componentIndex >= 0 && componentIndex < (int)flowState->flow->components.count ?
+        flowState->flow->components[componentIndex] : nullptr;
 
 #if defined(EEZ_FOR_LVGL)
     LV_LOG_ERROR("EEZ-FLOW error: %s", errorMessage);
@@ -769,7 +786,7 @@ void throwError(FlowState *flowState, int componentIndex, const char *errorMessa
     printf("throwError: %s\n", errorMessage);
 #endif
 
-	if (component->errorCatchOutput != -1) {
+	if (component && component->errorCatchOutput != -1) {
 		propagateValue(
 			flowState,
 			componentIndex,
@@ -781,7 +798,11 @@ void throwError(FlowState *flowState, int componentIndex, const char *errorMessa
 		int catchErrorComponentIndex;
 		if (
             findCatchErrorComponent(
-                component->type == defs_v3::COMPONENT_TYPE_ERROR_ACTION ? flowState->parentFlowState : flowState,
+                flowState,
+                // the Error component throws to the caller of its flow: a
+                // CatchError of the same flow doesn't catch it, the @error
+                // output of the CallAction does
+                component && component->type == defs_v3::COMPONENT_TYPE_ERROR_ACTION,
                 catchErrorFlowState,
                 catchErrorComponentIndex
             )
@@ -792,9 +813,9 @@ void throwError(FlowState *flowState, int componentIndex, const char *errorMessa
                 }
             }
 
-            auto component = catchErrorFlowState->flow->components[catchErrorComponentIndex];
+            auto catchErrorComponent = catchErrorFlowState->flow->components[catchErrorComponentIndex];
 
-            if (component->type == defs_v3::COMPONENT_TYPE_CATCH_ERROR_ACTION) {
+            if (catchErrorComponent->type == defs_v3::COMPONENT_TYPE_CATCH_ERROR_ACTION) {
                 // an error that comes before the component handled the previous
                 // one is added to its messages: the component runs once per error
                 auto catchErrorComponentExecutionState = (CatchErrorComponenentExecutionState *)catchErrorFlowState->componenentExecutionStates[catchErrorComponentIndex];
@@ -818,7 +839,7 @@ void throwError(FlowState *flowState, int componentIndex, const char *errorMessa
                 propagateValue(
                     catchErrorFlowState,
                     catchErrorComponentIndex,
-                    component->errorCatchOutput,
+                    catchErrorComponent->errorCatchOutput,
                     Value::makeStringRef(errorMessage, (int)strlen(errorMessage), 0x9473eef3)
                 );
             }

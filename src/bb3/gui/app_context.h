@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <atomic>
+
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
 
@@ -208,7 +210,13 @@ protected:
     friend struct SelectParams;
     SelectParams m_selectParams;
 
-    bool m_inputReady;
+    // An input asked over SCPI: the SCPI thread waits for m_inputReady. The
+    // page of the input while it is shown, PAGE_ID_NONE otherwise (GUI thread
+    // only).
+    std::atomic<bool> m_inputReady;
+    int m_inputPageId;
+    void inputShown(int pageId);
+    void setInputReady();
 
     int getMainPageId() override;
     void onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) override;
@@ -232,6 +240,7 @@ private:
     void tickToastDismissal();
     void tickSlotSettingsPage();
     void tickFocus();
+    void tickInput();
 
     void doShowProgressPage();
     void doHideProgressPage();

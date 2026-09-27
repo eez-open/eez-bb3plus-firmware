@@ -23,6 +23,10 @@
 // polygon inside the pixel). A line gets, in each pixel, the part of the pixel
 // width that is within half the line width from the line, so the line through
 // the points has round joins and round caps.
+//
+// The coordinates are limited to +-1e6 pixels (an infinite coordinate is that
+// far away). A point with a NaN coordinate is not drawn: a filled contour is
+// closed without it, a line has a gap at it.
 
 namespace eez {
 namespace gui {

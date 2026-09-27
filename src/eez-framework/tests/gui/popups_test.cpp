@@ -291,17 +291,31 @@ TEST_BUG("gui/page: the toast keeps its message when the caller's buffer is free
     ::free(other);
 }
 
-TEST_BUG("gui/page: the toast button label in a stack buffer is the label", "NEW-gui-1") {
-    // the label pointer is stored in an AssetsPtr (32-bit offset from the
-    // widget in the static toast page), the stack is too far away
+TEST("gui/page: the toast button label in a stack buffer is the label") {
+    // the label is copied into the static toast page (the widget text is an
+    // AssetsPtr, a 32-bit offset from the widget, the stack is too far away)
     char label[16];
     strcpy(label, "Settings");
     app()->errorMessageWithAction("error", []() {}, label);
+    strcpy(label, "Changed");
     int x, y;
     WidgetCursor button;
     REQUIRE(findToastButton(activeToast(), x, y, &button));
     const char *text = ((const ButtonWidget *)button.widget)->text;
-    CHECK(text == label);
+    CHECK_STR(text, "Settings");
+}
+
+TEST("gui/page: a long toast button label is cut at a UTF-8 character boundary") {
+    // 47 bytes fit in the label buffer: 45 x 'a' and then a 2-byte character
+    std::string label(45, 'a');
+    label += "\xc3\xb1\xc3\xb1";
+    app()->errorMessageWithAction("error", []() {}, label.c_str());
+    int x, y;
+    WidgetCursor button;
+    REQUIRE(findToastButton(activeToast(), x, y, &button));
+    const char *text = ((const ButtonWidget *)button.widget)->text;
+    std::string expected = std::string(45, 'a') + "\xc3\xb1";
+    CHECK_STR(text, expected.c_str());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -402,14 +416,14 @@ TEST("gui/page: questionDialog keeps a reference to its buttons") {
     CHECK_EQ(buttons.refValue->refCounter, 2u);
 }
 
-TEST_BUG("gui/page: a question with more than four buttons shows at most four", "G6") {
+TEST("gui/page: a question with more than four buttons shows at most four") {
     static const char *labels[] = { "1", "2", "3", "4", "5", "6" };
     app()->questionDialog(Value("Question"), makeButtons(6, labels), nullptr, questionCallback);
     harness::frame(2);
     CHECK(countButtons((InternalPage *)app()->getActivePage(), ACTION_ID_INTERNAL_QUESTION_PAGE_BUTTON) <= 4);
 }
 
-TEST_BUG("gui/page: a question without buttons is lower than one with a button", "G6") {
+TEST("gui/page: a question without buttons is lower than one with a button") {
     static const char *labels[] = { "OK" };
     app()->questionDialog(Value("Question"), makeButtons(1, labels), nullptr, questionCallback);
     int withButton = ((InternalPage *)app()->getActivePage())->height;
@@ -419,14 +433,13 @@ TEST_BUG("gui/page: a question without buttons is lower than one with a button",
     CHECK(withoutButtons < withButton);
 }
 
-TEST_BUG("gui/page: the question button text from a string ref is the button string", "NEW-gui-1@san") {
-    // e.g. a flow ShowMessageBox with buttons built at runtime; the pointer is
-    // stored in an AssetsPtr (32-bit offset from the widget in the static
-    // question page). The AddressSanitizer heap is far from it; without the
-    // sanitizer the glibc heap of the main thread is near and this passes.
+TEST("gui/page: the question button text from a string ref is the button string") {
+    // e.g. a flow ShowMessageBox with buttons built at runtime; the text is
+    // copied into the static question page (the widget text is an AssetsPtr, a
+    // 32-bit offset from the widget)
     Value buttons = Value::makeArrayRef(1, flow::defs_v3::ARRAY_TYPE_STRING, 0);
     buttons.getArray()->values[0] = Value::makeStringRef("Retry", -1, 0);
-    app()->questionDialog(Value("Question"), buttons, nullptr, questionCallback);
+    app()->questionDialog(Value::makeStringRef("Question?", -1, 0), buttons, nullptr, questionCallback);
     auto page = (InternalPage *)app()->getActivePage();
     int x, y;
     WidgetCursor button;
@@ -434,7 +447,115 @@ TEST_BUG("gui/page: the question button text from a string ref is the button str
         return getWidgetAction(wc) == ACTION_ID_INTERNAL_QUESTION_PAGE_BUTTON;
     }, x, y, &button));
     const char *text = ((const TextWidget *)button.widget)->text;
-    CHECK(text == buttons.getArray()->values[0].getString());
+    CHECK_STR(text, "Retry");
+    harness::frame(2);
+}
+
+TEST("gui/page: the menu texts are copies") {
+    static char item[16];
+    static const char *items[] = { item, nullptr };
+    strcpy(item, "Copy");
+    showMenu(app(), "File", MENU_TYPE_BUTTON, items, [](int) {});
+    strcpy(item, "Xxxx");
+    auto page = (InternalPage *)app()->getActivePage();
+    int x, y;
+    WidgetCursor button;
+    REQUIRE(findInternalWidget(page, [](const WidgetCursor &wc) {
+        return getWidgetAction(wc) == ACTION_ID_INTERNAL_MENU_WITH_BUTTONS;
+    }, x, y, &button));
+    CHECK_STR(((const TextWidget *)button.widget)->text, "Copy");
+    harness::frame(2);
+}
+
+TEST("gui/page: a menu without a message") {
+    static const char *items[] = { "A", nullptr };
+    showMenu(app(), nullptr, MENU_TYPE_BUTTON, items, [](int) {});
+    harness::frame(2);
+    CHECK_EQ(activePageId(), (int)INTERNAL_PAGE_ID_MENU_WITH_BUTTONS);
+}
+
+TEST("gui/page: a new question replaces the question shown before, which is dismissed") {
+    static const char *labels[] = { "OK" };
+    static int dismissedCount;
+    static void *dismissedParam;
+    int first, second;
+    app()->questionDialog(Value("First"), makeButtons(1, labels), &first, questionCallback, [](void *userParam) {
+        dismissedCount++;
+        dismissedParam = userParam;
+    });
+    app()->questionDialog(Value("Second"), makeButtons(1, labels), &second, questionCallback);
+    CHECK_EQ(dismissedCount, 1);
+    CHECK(dismissedParam == &first);
+    CHECK_EQ(app()->getNumPagesOnStack(), 2);
+}
+
+TEST("gui/page: a question answered with a button is not dismissed") {
+    static const char *labels[] = { "Yes", "No" };
+    static int dismissedCount;
+    showPageA();
+    app()->questionDialog(Value("Q"), makeButtons(2, labels), nullptr, questionCallback, [](void *) { dismissedCount++; });
+    harness::frame(2);
+    harness::advance(400);
+    int x, y;
+    REQUIRE(questionButtonPosition(0, x, y));
+    tap(x, y);
+    CHECK_EQ(g_questionCallbackCount, 1);
+    CHECK_EQ(dismissedCount, 0);
+}
+
+TEST("gui/page: a question closed by code is dismissed") {
+    static const char *labels[] = { "Yes" };
+    static int dismissedCount;
+    app()->questionDialog(Value("Q"), makeButtons(1, labels), nullptr, questionCallback, [](void *) { dismissedCount++; });
+    app()->popPage();
+    CHECK_EQ(dismissedCount, 1);
+    CHECK_EQ(g_questionCallbackCount, 0);
+}
+
+TEST("gui/page: a toast closed by touching outside is dismissed with the action parameter") {
+    static int dismissedParam;
+    static int actionCount;
+    showPageA();
+    app()->errorMessageWithAction(Value("error"), [](int) { actionCount++; }, "Close", 7, [](int param) { dismissedParam = param; });
+    harness::frame(2);
+    harness::advance(400);
+    tap(A_BTN1_X, A_BTN1_Y);
+    CHECK_EQ(activePageId(), (int)PAGE_ID_GUI_PAGE_A);
+    CHECK_EQ(dismissedParam, 7);
+    CHECK_EQ(actionCount, 0);
+}
+
+TEST("gui/page: a toast closed by its button is not dismissed") {
+    static int dismissedCount;
+    static int actionParam;
+    showPageA();
+    app()->infoMessageWithAction(Value("info"), [](int param) { actionParam = param; }, "Close", 5, [](int) { dismissedCount++; });
+    harness::frame(2);
+    harness::advance(400);
+    int x, y;
+    REQUIRE(findToastButton(activeToast(), x, y));
+    tap(x, y);
+    CHECK_EQ(actionParam, 5);
+    CHECK_EQ(dismissedCount, 0);
+}
+
+TEST("gui/page: a toast replaced by a newer toast is dismissed") {
+    static int dismissedCount;
+    app()->errorMessageWithAction(Value("error"), [](int) {}, "Close", 1, [](int) { dismissedCount++; });
+    app()->errorMessage("second");
+    CHECK_EQ(dismissedCount, 1);
+    app()->popPage();
+    CHECK_EQ(dismissedCount, 1);
+}
+
+TEST("gui/page: a toast not shown on a full page stack is dismissed") {
+    static int dismissedCount;
+    for (int i = 0; i < 9; i++) {
+        app()->pushPage(i % 2 ? PAGE_ID_GUI_PAGE_A : PAGE_ID_GUI_PAGE_B);
+    }
+    REQUIRE(app()->getNumPagesOnStack() == 10);
+    app()->errorMessageWithAction(Value("error"), [](int) {}, "Close", 1, [](int) { dismissedCount++; });
+    CHECK_EQ(dismissedCount, 1);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -466,7 +587,7 @@ TEST("gui/page: showMenu calls the callback with the tapped item, the callback c
     CHECK_EQ(activePageId(), (int)INTERNAL_PAGE_ID_MENU_WITH_BUTTONS);
 }
 
-TEST_BUG("gui/page: a menu with more than four items shows at most four", "G6") {
+TEST("gui/page: a menu with more than four items shows at most four") {
     static const char *items[] = { "1", "2", "3", "4", "5", "6", nullptr };
     showMenu(app(), "Menu", MENU_TYPE_BUTTON, items, [](int) {});
     harness::frame(2);

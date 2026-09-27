@@ -18,11 +18,11 @@ TEST("flow/error: a failing expression in an action goes to the @error output of
     CHECK_EQ(childCount(flowState), 0);
 }
 
-TEST_BUG("flow/error: an Error in an action goes to the @error output of the CallAction", "NEW-flow-1") {
-    // throwError starts the search for an Error component at the parent flow
-    // state, so the @error output of the CallAction (found through the
-    // parentComponent of the action flow state) is skipped: the error goes to
-    // onFlowError
+TEST("flow/error: an Error in an action goes to the @error output of the CallAction") {
+    // the search for a catch starts at the flow state of the Error component:
+    // its CatchError components are skipped, the @error output of the
+    // CallAction is not (NEW-flow-1: the search started at the parent flow
+    // state and the error went to onFlowError)
     runPage(PAGE_ID_FLOW_ERR_CALLACTION_CATCH);
     CHECK(logIndexPrefix("caught boom") != -1);
     CHECK(harness::flowErrors().empty());

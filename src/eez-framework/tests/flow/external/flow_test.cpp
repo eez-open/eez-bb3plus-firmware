@@ -161,13 +161,13 @@ TEST("external/flow: stop(nullptr) for unloaded script assets does not stop the 
     CHECK(!flow::isFlowStopped());
 }
 
-TEST_BUG("external/flow: start with assets without a flow definition returns 0", "F11") {
+TEST("external/flow: start with assets without a flow definition returns 0") {
     Assets *assets = ext::load();
     assets->flowDefinition = nullptr;
     CHECK_EQ(flow::start(assets), 0u);
 }
 
-TEST_BUG("external/flow: starting external assets does not cancel a stop of the main flow", "F11") {
+TEST("external/flow: starting external assets does not cancel a stop of the main flow") {
     Assets *assets = ext::load();
     flow::stop(g_mainAssets);
     flow::start(assets);
@@ -175,7 +175,7 @@ TEST_BUG("external/flow: starting external assets does not cancel a stop of the 
     CHECK(flow::isFlowStopped());
 }
 
-TEST_BUG("external/flow: starting external assets does not restart a stopped engine", "F11") {
+TEST("external/flow: starting external assets does not restart a stopped engine") {
     Assets *assets = ext::load();
     flow::stop(g_mainAssets);
     harness::frame(2);
@@ -204,6 +204,9 @@ TEST_BUG("external/flow: deletePageFlowState of a main page does not delete an e
 TEST("external/flow: an action of an external page runs in the external flow") {
     Assets *assets = ext::setup();
     showPage(assets, fwtest_ext::PAGE_ID_MOD_MAIN);
+    // the second click at the same place is not an accidental double tap after
+    // the page change
+    harness::advance(400);
     click(INC_X, INC_Y);
     CHECK_EQ(globalInt(assets, fwtest_ext::FLOW_GLOBAL_VARIABLE_MOD_COUNTER), 1);
     click(INC_X, INC_Y);

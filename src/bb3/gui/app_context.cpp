@@ -31,6 +31,9 @@
 #include <bb3/keyboard.h>
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
+
+#include <eez/flow/date.h>
+
 #include <bb3/platform/encoder.h>
 
 #include <bb3/scpi/regs.h>
@@ -128,10 +131,15 @@ DeviceAppContext::DeviceAppContext() {
 
     m_pushProgressPage = false;
     m_popProgressPage = false;
+
+    m_inputReady = false;
+    m_inputPageId = PAGE_ID_NONE;
 }
 
 void DeviceAppContext::stateManagment() {
     AppContext::stateManagment();
+
+    tickInput();
 
     if (getActivePageId() == PAGE_ID_WELCOME) {
         playPowerUp(sound::PLAY_POWER_UP_CONDITION_WELCOME_PAGE_IS_ACTIVE);
@@ -699,14 +707,14 @@ uint8_t DeviceAppContext::getTextMessageVersion() {
 
 void TextInputParams::onSet(char *value) {
     g_deviceAppContext.m_textInputParams.m_input = value;
-    g_deviceAppContext.m_inputReady = true;
+    g_deviceAppContext.setInputReady();
 
     popPage();
 }
 
 void TextInputParams::onCancel() {
     g_deviceAppContext.m_textInputParams.m_input = nullptr;
-    g_deviceAppContext.m_inputReady = true;
+    g_deviceAppContext.setInputReady();
 
     popPage();
 }
@@ -730,18 +738,19 @@ const char *DeviceAppContext::textInput(const char *label, size_t minChars, size
 
 void DeviceAppContext::doShowTextInput() {
     startTextKeypad(m_inputLabel, m_textInputParams.m_input, (int)m_textInputParams.m_minChars, (int)m_textInputParams.m_maxChars, false, m_textInputParams.onSet, m_textInputParams.onCancel);
+    inputShown(PAGE_ID_KEYPAD);
 }
 
 void NumberInputParams::onSet(float value) {
     g_deviceAppContext.m_numberInputParams.m_input = value;
-    g_deviceAppContext.m_inputReady = true;
+    g_deviceAppContext.setInputReady();
 
     popPage();
 }
 
 void NumberInputParams::onCancel() {
     g_deviceAppContext.m_numberInputParams.m_input = NAN;
-    g_deviceAppContext.m_inputReady = true;
+    g_deviceAppContext.setInputReady();
 
     popPage();
 }
@@ -773,19 +782,20 @@ float DeviceAppContext::numberInput(const char *label, Unit unit, float min, flo
 
 void DeviceAppContext::doShowNumberInput() {
     startNumericKeypad(this, m_inputLabel, Value(m_numberInputParams.m_input, m_numberInputParams.m_options.editValueUnit), m_numberInputParams.m_options, m_numberInputParams.onSet, nullptr, m_numberInputParams.onCancel);
+    inputShown(m_numberInputParams.m_options.pageId);
 }
 
 void IntegerInputParams::onSet(float value) {
     g_deviceAppContext.m_integerInputParams.m_input = (int32_t)value;
     g_deviceAppContext.m_integerInputParams.canceled = false;
-    g_deviceAppContext.m_inputReady = true;
+    g_deviceAppContext.setInputReady();
 
     popPage();
 }
 
 void IntegerInputParams::onCancel() {
     g_deviceAppContext.m_integerInputParams.canceled = true;
-    g_deviceAppContext.m_inputReady = true;
+    g_deviceAppContext.setInputReady();
 
     popPage();
 }
@@ -822,6 +832,7 @@ bool DeviceAppContext::integerInput(const char *label, int32_t min, int32_t max,
 
 void DeviceAppContext::doShowIntegerInput() {
     startNumericKeypad(this, m_inputLabel, Value((float)m_integerInputParams.m_input, UNIT_UNKNOWN), m_integerInputParams.m_options, m_integerInputParams.onSet, nullptr, m_integerInputParams.onCancel);
+    inputShown(m_integerInputParams.m_options.pageId);
 }
 
 bool DeviceAppContext::dialogOpen(int *err) {
@@ -976,7 +987,7 @@ bool DeviceAppContext::removeExternalPagesFromTheStack(Assets *externalAssets) {
 
 void MenuInputParams::onSet(int value) {
     g_deviceAppContext.m_menuInputParams.m_input = value;
-    g_deviceAppContext.m_inputReady = true;
+    g_deviceAppContext.setInputReady();
 
     popPage();
 }
@@ -999,6 +1010,7 @@ int DeviceAppContext::menuInput(const char *label, MenuType menuType, const char
 
 void DeviceAppContext::doShowMenuInput() {
     showMenu(this, m_inputLabel, m_menuInputParams.m_type, m_menuInputParams.m_items, m_menuInputParams.onSet);
+    inputShown(INTERNAL_PAGE_ID_MENU_WITH_BUTTONS);
 }
 
 int DeviceAppContext::select(const char **options, int defaultSelection) {
@@ -1007,19 +1019,12 @@ int DeviceAppContext::select(const char **options, int defaultSelection) {
 
     m_inputReady = false;
     sendMessageToGuiThread(GUI_QUEUE_MESSAGE_TYPE_SHOW_SELECT);
-    do {
-        sleepMs(1);
-    } while (!isPageOnStack(INTERNAL_PAGE_ID_SELECT_FROM_ENUM));
 
-    while (!m_inputReady && isPageOnStack(INTERNAL_PAGE_ID_SELECT_FROM_ENUM)) {
+    while (!m_inputReady) {
         sleepMs(5);
     }
 
-    if (m_inputReady) {
-        return m_selectParams.m_input;
-    }
-    
-    return 0;
+    return m_selectParams.m_input;
 }
 
 void SelectParams::enumDefinition(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1036,13 +1041,37 @@ void SelectParams::enumDefinition(DataOperationEnum operation, const WidgetCurso
 
 void SelectParams::onSelect(uint16_t value) {
     g_deviceAppContext.m_selectParams.m_input = value;
-    g_deviceAppContext.m_inputReady = true;
+    g_deviceAppContext.setInputReady();
 
     popPage();
 }
 
 void DeviceAppContext::doShowSelect() {
     pushSelectFromEnumPage(SelectParams::enumDefinition, m_selectParams.m_defaultSelection, nullptr, SelectParams::onSelect, false, true);
+    inputShown(INTERNAL_PAGE_ID_SELECT_FROM_ENUM);
+}
+
+void DeviceAppContext::inputShown(int pageId) {
+    m_inputPageId = pageId;
+}
+
+void DeviceAppContext::setInputReady() {
+    m_inputPageId = PAGE_ID_NONE;
+    m_inputReady = true;
+}
+
+// The page of an input asked over SCPI is closed without OK or Cancel (ESC,
+// HOME, a page change) or it wasn't shown: the input is canceled, so the SCPI
+// thread doesn't wait forever.
+void DeviceAppContext::tickInput() {
+    if (m_inputPageId != PAGE_ID_NONE && !isPageOnStack(m_inputPageId)) {
+        m_textInputParams.m_input = nullptr;
+        m_numberInputParams.m_input = NAN;
+        m_integerInputParams.canceled = true;
+        m_menuInputParams.m_input = -1;
+        m_selectParams.m_input = 0;
+        setInputReady();
+    }
 }
 
 bool DeviceAppContext::canExecuteActionWhenTouchedOutsideOfActivePage(int pageId, int action) {
@@ -1474,6 +1503,11 @@ void stateManagmentHook() {
 
 	// before the flow tick, it deletes the stopped flow states
 	modules::stopFlowsAfterError();
+
+	// the Date functions of the flows use the BB3+ settings
+	flow::date::g_timeZone = persist_conf::devConf.timeZone;
+	flow::date::g_dstRule = (flow::date::DstRule)persist_conf::devConf.dstRule;
+	flow::date::g_localeFormat = (flow::date::Format)persist_conf::devConf.dateTimeFormat;
 
 	scripting::flowTick();
 

@@ -133,6 +133,7 @@ void AppContext::doShowPage(int pageId, Page *page, int previousPageId, bool act
     m_pageNavigationStack[m_pageNavigationStackPointer].timelinePosition = 0;
 
     if (page) {
+        page->m_pageAppContext = this;
         page->pageWillAppear();
     }
 
@@ -161,8 +162,9 @@ void AppContext::setPage(int pageId) {
 void AppContext::replacePage(int pageId, Page *page) {
     int previousPageId = getActivePageId();
 
+    // the page that stays on the stack is not freed
     Page *activePage = getActivePage();
-    if (activePage) {
+    if (activePage && activePage != page) {
     	activePage->pageFree();
     }
 
@@ -180,6 +182,10 @@ void AppContext::pushPage(int pageId, Page *page) {
     if (advance && m_pageNavigationStackPointer + 1 >= CONF_GUI_PAGE_NAVIGATION_STACK_SIZE) {
         // the page stack is full: the page is not shown
         printf("pushPage: the page stack is full (%d pages), page %d is not shown\n", CONF_GUI_PAGE_NAVIGATION_STACK_SIZE, pageId);
+        if (page && !isPageObjectOnStack(page)) {
+            // e.g. a toast or a question that waits to be closed is dismissed
+            page->pageFree();
+        }
         return;
     }
 
@@ -190,6 +196,13 @@ void AppContext::pushPage(int pageId, Page *page) {
     // advance stack pointer
     if (advance) {
         m_pageNavigationStackPointer++;
+    } else {
+        // the replaced page is freed, unless it is the pushed page itself (a toast
+        // replaced by a newer toast)
+        Page *replacedPage = getActivePage();
+        if (replacedPage && replacedPage != page && !isPageObjectOnStack(replacedPage, m_pageNavigationStackPointer)) {
+            replacedPage->pageFree();
+        }
     }
 
     doShowPage(pageId, page, previousPageId, false, true);
@@ -245,6 +258,15 @@ Page *AppContext::getPage(int pageId) {
 bool AppContext::isPageOnStack(int pageId) {
     for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
         if (m_pageNavigationStack[i].pageId == pageId) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool AppContext::isPageObjectOnStack(const Page *page, int exceptIndex) {
+    for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
+        if (i != exceptIndex && m_pageNavigationStack[i].page == page) {
             return true;
         }
     }
@@ -530,6 +552,7 @@ int AppContext::getLongTouchActionHook(const WidgetCursor &widgetCursor) {
 enum DeferredMessageKind {
     DEFERRED_INFO,
     DEFERRED_INFO_WITH_ACTION,
+    DEFERRED_INFO_WITH_ACTION_PARAM,
     DEFERRED_ERROR,
     DEFERRED_ERROR_WITH_ACTION,
     DEFERRED_ERROR_WITH_ACTION_PARAM,
@@ -546,6 +569,7 @@ struct DeferredMessage {
     bool autoDismiss = false;
     void (*action)() = nullptr;
     void (*actionWithParam)(int param) = nullptr;
+    void (*dismissed)(int param) = nullptr;
     const char *actionLabel = nullptr;
     int actionParam = 0;
     int yesNoPageId = 0;
@@ -554,6 +578,7 @@ struct DeferredMessage {
     void (*cancelCallback)() = nullptr;
     void *userParam = nullptr;
     void (*questionCallback)(void *userParam, unsigned buttonIndex) = nullptr;
+    void (*questionDismissed)(void *userParam) = nullptr;
 };
 
 // A copy of the value for the GUI thread: the reference counts of Values are not
@@ -598,6 +623,9 @@ void AppContext::showDeferredMessage(void *param) {
     case DEFERRED_INFO_WITH_ACTION:
         appContext->pushToastMessage(ToastMessagePage::create(appContext, INFO_TOAST, message->message, message->action, message->actionLabel));
         break;
+    case DEFERRED_INFO_WITH_ACTION_PARAM:
+        appContext->pushToastMessage(ToastMessagePage::create(appContext, INFO_TOAST, message->message, message->actionWithParam, message->actionLabel, message->actionParam, message->dismissed));
+        break;
     case DEFERRED_ERROR:
         appContext->pushToastMessage(ToastMessagePage::create(appContext, ERROR_TOAST, message->message, message->autoDismiss));
         sound::playBeep();
@@ -607,14 +635,14 @@ void AppContext::showDeferredMessage(void *param) {
         sound::playBeep();
         break;
     case DEFERRED_ERROR_WITH_ACTION_PARAM:
-        appContext->pushToastMessage(ToastMessagePage::create(appContext, ERROR_TOAST, message->message, message->actionWithParam, message->actionLabel, message->actionParam));
+        appContext->pushToastMessage(ToastMessagePage::create(appContext, ERROR_TOAST, message->message, message->actionWithParam, message->actionLabel, message->actionParam, message->dismissed));
         sound::playBeep();
         break;
     case DEFERRED_YES_NO:
         appContext->yesNoDialog(message->yesNoPageId, message->message, message->yesCallback, message->noCallback, message->cancelCallback);
         break;
     case DEFERRED_QUESTION:
-        appContext->questionDialog(message->message, message->buttons, message->userParam, message->questionCallback);
+        appContext->questionDialog(message->message, message->buttons, message->userParam, message->questionCallback, message->questionDismissed);
         break;
     }
 
@@ -732,17 +760,32 @@ void AppContext::errorMessage(Value value) {
     sound::playBeep();
 }
 
-void AppContext::errorMessageWithAction(Value value, void (*action)(int param), const char *actionLabel, int actionParam) {
+void AppContext::infoMessageWithAction(Value value, void (*action)(int param), const char *actionLabel, int actionParam, void (*dismissed)(int param)) {
+    auto deferredMessage = newDeferredMessage(this, DEFERRED_INFO_WITH_ACTION_PARAM, value);
+    if (deferredMessage) {
+        deferredMessage->actionWithParam = action;
+        deferredMessage->actionLabel = actionLabel;
+        deferredMessage->actionParam = actionParam;
+        deferredMessage->dismissed = dismissed;
+        if (deferMessage(deferredMessage)) {
+            return;
+        }
+    }
+    pushToastMessage(ToastMessagePage::create(this, INFO_TOAST, value, action, actionLabel, actionParam, dismissed));
+}
+
+void AppContext::errorMessageWithAction(Value value, void (*action)(int param), const char *actionLabel, int actionParam, void (*dismissed)(int param)) {
     auto deferredMessage = newDeferredMessage(this, DEFERRED_ERROR_WITH_ACTION_PARAM, value);
     if (deferredMessage) {
         deferredMessage->actionWithParam = action;
         deferredMessage->actionLabel = actionLabel;
         deferredMessage->actionParam = actionParam;
+        deferredMessage->dismissed = dismissed;
         if (deferMessage(deferredMessage)) {
             return;
         }
     }
-    AppContext::pushToastMessage(ToastMessagePage::create(this, ERROR_TOAST, value, action, actionLabel, actionParam));
+    AppContext::pushToastMessage(ToastMessagePage::create(this, ERROR_TOAST, value, action, actionLabel, actionParam, dismissed));
     sound::playBeep();
 }
 
@@ -763,17 +806,23 @@ void AppContext::pushToastMessage(ToastMessagePage *toastMessage) {
     pushPage(INTERNAL_PAGE_ID_TOAST_MESSAGE, toastMessage);
 }
 
-void AppContext::questionDialog(Value message, Value buttons, void *userParam, void (*callback)(void *userParam, unsigned buttonIndex)) {
+void AppContext::questionDialog(Value message, Value buttons, void *userParam, void (*callback)(void *userParam, unsigned buttonIndex), void (*dismissed)(void *userParam)) {
     auto deferredMessage = newDeferredMessage(this, DEFERRED_QUESTION, message);
     if (deferredMessage) {
         deferredMessage->buttons = copyForGuiThread(buttons);
         deferredMessage->userParam = userParam;
         deferredMessage->questionCallback = callback;
+        deferredMessage->questionDismissed = dismissed;
         if (deferMessage(deferredMessage)) {
             return;
         }
     }
-    pushPage(INTERNAL_PAGE_ID_QUESTION, QuestionPage::create(this, message, buttons, userParam, callback));
+
+    // the question page is one object: the question shown before is closed (it is
+    // dismissed)
+    removePageFromStack(INTERNAL_PAGE_ID_QUESTION);
+
+    pushPage(INTERNAL_PAGE_ID_QUESTION, QuestionPage::create(this, message, buttons, userParam, callback, dismissed));
 }
 
 void AppContext::getBoundingRect(Rect &rectBounding) {

@@ -101,9 +101,9 @@ TEST("widgets/linechart: without points nothing is drawn") {
     CHECK_EQ(count(RECT(LC), RED), 0);
 }
 
-TEST_BUG("widgets/linechart: a plot lower than one y label is drawn", "W5") {
-    // grid height 50 - 10 - 30 = 10 px: no y tick fits, the tick delta is
-    // infinite and the grid loop never ends
+TEST("widgets/linechart: a plot lower than one y label is drawn") {
+    // grid height 50 - 10 - 30 = 10 px: no y tick fits (W5: the tick delta was
+    // infinite and the grid loop never ended)
     alarm(5);
     chartPoints();
     show(PAGE_ID_W_LCHART_SMALL);
@@ -149,15 +149,17 @@ TEST("widgets/gauge: NaN value and min above max draw an empty bar") {
     CHECK(!gaugeBarAt(170));
 }
 
-TEST_BUG("widgets/gauge: a gauge without a unit is drawn", "W4@san") {
-    // the unit string comes from a temporary freed at the end of the statement
+TEST("widgets/gauge: a gauge without a unit is drawn") {
+    // the unit string is kept while it is used (W4: it came from a temporary
+    // freed at the end of the statement)
     gaugeValues(intValue(50), intValue(0), intValue(100), Value());
     show(PAGE_ID_W_GAUGE);
     CHECK(gaugeBarAt(170));
 }
 
-TEST_BUG("widgets/gauge: a narrow range at a large value is drawn", "W5") {
-    // tick step 2 is below the float spacing (8) at 1e8: the tick loop never ends
+TEST("widgets/gauge: a narrow range at a large value is drawn") {
+    // tick step 2 is below the float spacing (8) at 1e8 (W5: the tick loop
+    // never ended)
     alarm(5);
     gaugeValues(Value(100000004.0f, VALUE_TYPE_FLOAT), Value(100000000.0f, VALUE_TYPE_FLOAT),
         Value(100000008.0f, VALUE_TYPE_FLOAT), str("V"));
@@ -183,8 +185,9 @@ TEST("widgets/qrcode: dark and light modules with a border") {
     CHECK(diffBlock(hello, RECT(QR)) > 0);
 }
 
-TEST_BUG("widgets/qrcode: data that is not a string draws an empty code", "W7") {
-    // qrcodegen_encodeText(nullptr) of data.getString()
+TEST("widgets/qrcode: data that is not a string draws an empty code") {
+    // a value that is not a string is encoded as its text (W7: encodeText got
+    // nullptr from data.getString())
     set(V_A, Value());
     show(PAGE_ID_W_QR);
     CHECK_EQ(harness::appContext()->getActivePageId(), (int)PAGE_ID_W_QR);

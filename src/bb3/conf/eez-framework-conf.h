@@ -145,3 +145,7 @@ static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 #define EEZ_STYLE_ID_FPS_GRAPH 52
 
 #define MIN_TOUCH_DETECTION_SIZE 60
+
+// values on the expression evaluation stack (eez/flow/expression.h), the
+// properties of nested user widgets are evaluated on the same stack
+#define EEZ_FLOW_EVAL_STACK_SIZE 64

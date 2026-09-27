@@ -200,9 +200,7 @@ TEST("gui/event: an action that is executed at touch down is not executed again 
 ////////////////////////////////////////////////////////////////////////////////
 // accidental double tap
 
-// The release position on CM5 is the SDL mouse position (NEW-gui-2), (0, 0)
-// in the tests: these taps are near (0, 0), so that they are within the 50 px
-// radius of the release also when that is fixed.
+// The second tap is within the 50 px radius of the release of the first one.
 static const int CORNER_X = 25, CORNER_Y = 25; // on page_a's "A1" button
 
 TEST("gui/event: a second tap at the same place right after a page change is ignored") {
@@ -224,9 +222,9 @@ TEST("gui/event: a second tap at the same place right after a page change is ign
     CHECK_EQ(app()->getNumPagesOnStack(), 2);
 }
 
-TEST_BUG("gui/event: a second tap in the middle of the screen right after a page change is ignored", "NEW-gui-2") {
-    // the release is at the SDL mouse position, so the second touch is far
-    // from it
+TEST("gui/event: a second tap in the middle of the screen right after a page change is ignored") {
+    // the release is at the position of the touch, so the second touch is near
+    // it
     showPageA();
     g_onAction = [](int actionId) {
         if (actionId == ACTION_ID_GUI_CLICK_A) {
@@ -240,7 +238,7 @@ TEST_BUG("gui/event: a second tap in the middle of the screen right after a page
     CHECK_EQ(g_actions.clickA, 1);
 }
 
-TEST_BUG("gui/touch: the touch up event is at the position where the finger was lifted", "NEW-gui-2") {
+TEST("gui/touch: the touch up event is at the position where the finger was lifted") {
     static Event upEvent;
     g_hooks.getWidgetTouchFunction = [](const WidgetCursor &widgetCursor) -> OnTouchFunctionType {
         if (widgetCursor.widget->type == WIDGET_TYPE_TEXT) {
@@ -322,9 +320,9 @@ TEST("gui/app_context: a tap outside of a popup doesn't click the widget below i
     CHECK_EQ(g_actions.clickA, 0);
 }
 
-TEST_BUG("gui/app_context: a tap inside of a popup, not on a widget, doesn't close it", "NEW-gui-2") {
-    // the release comes at the SDL mouse position (0, 0), outside of the popup,
-    // and onPageTouch checks the popup rect for every event type (G11)
+TEST("gui/app_context: a tap inside of a popup, not on a widget, doesn't close it") {
+    // onPageTouch checks the popup rect for every event type (G11), the release
+    // is at the position of the touch, inside of the popup
     showPageA();
     app()->pushPage(PAGE_ID_GUI_POPUP);
     harness::frame(2);
@@ -506,7 +504,7 @@ TEST("gui/page: SetPage::onSetValue after a touch pops the page and sets the val
     CHECK_EQ(setPage.value, 2.5f);
 }
 
-TEST_BUG("gui/page: SetPage::onSetValue without a touch pops the page and sets the value", "G5") {
+TEST("gui/page: SetPage::onSetValue without a touch pops the page and sets the value") {
     // e.g. the keypad OK by the encoder after the touch was ignored as a double tap
     static TestSetPage setPage;
     app()->pushPage(PAGE_ID_GUI_DIALOG, &setPage);
@@ -517,7 +515,7 @@ TEST_BUG("gui/page: SetPage::onSetValue without a touch pops the page and sets t
     CHECK_EQ(setPage.value, 2.5f);
 }
 
-TEST_BUG("gui/page: Page::discard without a touch pops the page", "G5") {
+TEST("gui/page: Page::discard without a touch pops the page") {
     TestPage page;
     app()->pushPage(PAGE_ID_GUI_DIALOG, &page);
     clearFoundWidgetAtDown();
@@ -525,7 +523,7 @@ TEST_BUG("gui/page: Page::discard without a touch pops the page", "G5") {
     CHECK_EQ(activePageId(), (int)PAGE_ID_MAIN);
 }
 
-TEST_BUG("gui/page: Page::discard after an ignored double tap pops the page", "G5") {
+TEST("gui/page: Page::discard after an ignored double tap pops the page") {
     // the ignored touch sets the found widget to none
     showPageA();
     TestPage page;

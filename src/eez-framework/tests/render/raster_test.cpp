@@ -763,9 +763,9 @@ TEST("render/raster: golden shapes") {
 ////////////////////////////////////////////////////////////////////////////////
 // D8: non-finite and huge coordinates
 
-TEST_BUG("render/raster: fillPath with a NaN y coordinate does not fill the bounding box", "D8") {
-    // (20, NaN) is not the first or last point, so it gets into the edges; a
-    // NaN cell is resolved to coverage 1 and fills the rows of the box
+TEST("render/raster: fillPath with a NaN y coordinate does not fill the bounding box") {
+    // (20, NaN) is not the first or last point: it is left out (D8: it got into
+    // the edges and a NaN cell filled the rows of the box)
     TestTarget t(64, 64);
     Path path;
     path.moveTo(10, 10);
@@ -779,7 +779,7 @@ TEST_BUG("render/raster: fillPath with a NaN y coordinate does not fill the boun
     CHECK_EQ(t.alpha(28, 28), 0);
 }
 
-TEST_BUG("render/raster: strokePath from a NaN point does not fill a square", "D8") {
+TEST("render/raster: strokePath from a NaN point does not fill a square") {
     TestTarget t(64, 64);
     Path path;
     path.moveTo(NAN, NAN);
@@ -790,9 +790,9 @@ TEST_BUG("render/raster: strokePath from a NaN point does not fill a square", "D
     CHECK_EQ(t.alpha(28, 28), 0);
 }
 
-TEST_BUG("render/raster: strokePath to a huge x coordinate draws the visible part", "D8") {
-    // (int)3e9 is undefined (INT_MIN on x86): getBounds overflows and the
-    // segment gets no columns
+TEST("render/raster: strokePath to a huge x coordinate draws the visible part") {
+    // the coordinates are clamped to +-1e6 (D8: (int)3e9 is undefined, INT_MIN
+    // on x86, getBounds overflowed and the segment got no columns)
     TestTarget t(64, 40);
     Path path;
     path.moveTo(10, 20);
@@ -802,11 +802,11 @@ TEST_BUG("render/raster: strokePath to a huge x coordinate draws the visible par
     CHECK_EQ(t.alpha(60, 19), 255);
 }
 
-TEST_BUG("render/raster: arc with a huge radius is not a single chord", "D8") {
-    // radius 1e7: 1 - 0.05 / r rounds to 1, acos gives 0, the number of
-    // segments is (int)inf (INT_MIN on x86, 1 segment; INT_MAX on ARM64, out
-    // of memory). The quarter disc passes through (50, 50) at 45 degrees,
-    // (40, 40) is 14 px inside of it.
+TEST("render/raster: arc with a huge radius is not a single chord") {
+    // radius 1e7: the number of segments is computed with asin, which keeps the
+    // precision, and is at most 1024 (D8: 1 - 0.05 / r rounded to 1, acos gave
+    // 0 and the number was (int)inf). The quarter disc passes through (50, 50)
+    // at 45 degrees, (40, 40) is 14 px inside of it.
     const float r = 1e7f;
     const float d = r * 0.70710678f;
     TestTarget t(100, 100);
@@ -819,9 +819,9 @@ TEST_BUG("render/raster: arc with a huge radius is not a single chord", "D8") {
     CHECK_EQ(t.alpha(60, 60), 0);
 }
 
-TEST_BUG("render/raster: strokePath to an infinite x coordinate draws the visible part", "D8") {
-    // (int)ceilf(inf) is undefined (INT_MIN on x86): getBounds overflows and
-    // the segment gets no columns
+TEST("render/raster: strokePath to an infinite x coordinate draws the visible part") {
+    // an infinite coordinate is clamped to 1e6 (D8: (int)ceilf(inf) is
+    // undefined, getBounds overflowed and the segment got no columns)
     TestTarget t(64, 40);
     Path path;
     path.moveTo(10, 20);

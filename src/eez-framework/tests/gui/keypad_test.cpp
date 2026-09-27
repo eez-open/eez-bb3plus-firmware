@@ -303,7 +303,7 @@ TEST_BUG("gui/keypad: the keypad text of 15 typed digits keeps its unit", "G17")
     CHECK_EQ(keypadText(), std::string("111111111111111 V"));
 }
 
-TEST_BUG("gui/keypad: a value with ten integer digits is greater than max", "G8") {
+TEST("gui/keypad: a value with ten integer digits is greater than max") {
     startNumeric(Value(5.0f, UNIT_VOLT), voltOptions());
     // 4294967300 wraps to 4 in the int accumulator
     typeNumeric("4294967300");
@@ -535,7 +535,7 @@ TEST("gui/keypad: the keypad text cursor position data") {
     CHECK_EQ(data(data_keypad_text, DATA_OPERATION_GET_TEXT_CURSOR_POSITION).getInt(), 5);
 }
 
-TEST_BUG("gui/keypad: a password with a long label and initial text fits the text buffer", "G9") {
+TEST("gui/keypad: a password with a long label and initial text fits the text buffer") {
     // flow ShowKeyboard with password, a label and a long initial text
     std::string label(60, 'L');
     std::string text(100, 'x');

@@ -20,6 +20,8 @@
 
 #include <stdio.h>
 
+#include <atomic>
+
 #include <eez/core/alloc.h>
 #include <bb3/module/module.h>
 #include <bb3/debug_log.h>
@@ -176,6 +178,16 @@ enum ScpiResultStatus {
 
 static const uint32_t TIMEOUT = 5;
 
+// The command the SCPI thread executes for the flow. The GUI thread copies it
+// here and sets g_scpiBusy (release), the SCPI thread executes it, writes the
+// result (g_scpiData, g_lastError) and clears g_scpiBusy (release). The GUI
+// thread reads the result after it sees g_scpiBusy cleared (acquire) and sends
+// the next command only then, so the two threads never use these at the same
+// time, even when the component that sent the command is freed meanwhile.
+static char g_scpiCommand[256];
+static int g_scpiCommandSlotIndex;
+static std::atomic<bool> g_scpiBusy(false);
+
 struct ScpiComponentExecutionState : public ComponenentExecutionState {
 	uint8_t op;
 	int instructionIndex;
@@ -184,8 +196,9 @@ struct ScpiComponentExecutionState : public ComponenentExecutionState {
 	// (for the debug log)
 	int slotIndex;
 
+	// the component whose command the SCPI thread executes, nullptr if none
+	// or if that component is gone
 	static ScpiComponentExecutionState *g_waitingForScpiResult;
-	static bool g_scpiResultIsReady;
 
 	ScpiComponentExecutionState() {
 		instructionIndex = 0;
@@ -199,62 +212,49 @@ struct ScpiComponentExecutionState : public ComponenentExecutionState {
 		}
 	}
 
-	ScpiResultStatus scpi() {
-		if (g_waitingForScpiResult) {
-			if (g_waitingForScpiResult == this) {
-				uint32_t time = millis();
-				while (true) {
-					if (g_scpiResultIsReady) {
-						g_waitingForScpiResult = nullptr;
-						return SCPI_RESULT_STATUS_READY;
-					}
-					if (millis() - time > TIMEOUT) {
-						break;
-					}
-					sleepMs(0);
-				};
+	bool waitForResult() {
+		uint32_t time = millis();
+		while (true) {
+			if (!g_scpiBusy.load(std::memory_order_acquire)) {
+				g_waitingForScpiResult = nullptr;
+				return true;
 			}
-			return SCPI_RESULT_STATUS_NOT_READY;
-		} 
+			if (millis() - time > TIMEOUT) {
+				return false;
+			}
+			sleepMs(0);
+		}
+	}
 
+	ScpiResultStatus scpi(FlowState *flowState, unsigned componentIndex, bool isQuery) {
+		if (g_waitingForScpiResult == this) {
+			return waitForResult() ? SCPI_RESULT_STATUS_READY : SCPI_RESULT_STATUS_NOT_READY;
+		}
+
+		// another component waits for its result, or the SCPI thread still
+		// executes the command of a component that is gone
+		if (g_waitingForScpiResult || g_scpiBusy.load(std::memory_order_acquire)) {
+			return SCPI_RESULT_STATUS_NOT_READY;
+		}
+
+		if (isQuery) {
+			logScpiQuery(flowState, componentIndex, commandOrQueryText);
+		} else {
+			logScpiCommand(flowState, componentIndex, commandOrQueryText);
+		}
+
+		stringCopy(g_scpiCommand, sizeof(g_scpiCommand), commandOrQueryText);
+		g_scpiCommandSlotIndex = slotIndex;
 		g_waitingForScpiResult = this;
-		g_scpiResultIsReady = false;
+		g_scpiBusy.store(true, std::memory_order_release);
 
 		sendMessageToScpiThread(SCPI_MESSAGE_FLOW_EXECUTE);
 
-		uint32_t time = millis();
-		while (true) {
-			sleepMs(0);
-			if (g_scpiResultIsReady) {
-				g_waitingForScpiResult = nullptr;
-				return SCPI_RESULT_STATUS_READY;
-			}
-			if (millis() - time > TIMEOUT) {
-				break;
-			}
-		}
-
-		return SCPI_RESULT_STATUS_QUEUED;
-	}
-
-	ScpiResultStatus scpiSync() {
-		g_scpiDataLen = 0;
-		g_lastError = 0;
-
-		g_scpiUserContext.debugLogSlotIndex = slotIndex;
-		input(g_scpiContext,
-			(const char*)commandOrQueryText,
-			strlen(commandOrQueryText)
-		);
-		input(g_scpiContext, "\r\n", 2);
-		g_scpiUserContext.debugLogSlotIndex = -1;
-
-		return SCPI_RESULT_STATUS_READY;
+		return waitForResult() ? SCPI_RESULT_STATUS_READY : SCPI_RESULT_STATUS_QUEUED;
 	}
 };
 
 ScpiComponentExecutionState *ScpiComponentExecutionState::g_waitingForScpiResult;
-bool ScpiComponentExecutionState::g_scpiResultIsReady;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -270,23 +270,24 @@ void scpiComponentInit() {
 	ScpiComponentExecutionState::g_waitingForScpiResult = nullptr;
 }
 
+// SCPI thread: executes the command in g_scpiCommand.
 void executeScpi() {
-	if (isFlowStopped() || !ScpiComponentExecutionState::g_waitingForScpiResult) {
+	if (!g_scpiBusy.load(std::memory_order_acquire)) {
 		return;
 	}
 
 	g_scpiDataLen = 0;
 	g_lastError = 0;
 
-	g_scpiUserContext.debugLogSlotIndex = ScpiComponentExecutionState::g_waitingForScpiResult->slotIndex;
-	input(g_scpiContext,
-		(const char *)ScpiComponentExecutionState::g_waitingForScpiResult->commandOrQueryText,
-		strlen(ScpiComponentExecutionState::g_waitingForScpiResult->commandOrQueryText)
-	);
-	input(g_scpiContext, "\r\n", 2);
-	g_scpiUserContext.debugLogSlotIndex = -1;
+	// a command sent just before the flow stopped is not executed
+	if (!isFlowStopped()) {
+		g_scpiUserContext.debugLogSlotIndex = g_scpiCommandSlotIndex;
+		input(g_scpiContext, g_scpiCommand, strlen(g_scpiCommand));
+		input(g_scpiContext, "\r\n", 2);
+		g_scpiUserContext.debugLogSlotIndex = -1;
+	}
 
-	ScpiComponentExecutionState::g_scpiResultIsReady = true;
+	g_scpiBusy.store(false, std::memory_order_release);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -310,7 +311,7 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 	auto scpiComponentExecutionState = (ScpiComponentExecutionState *)flowState->componenentExecutionStates[componentIndex];
 
 	if (!scpiComponentExecutionState) {
-		scpiComponentExecutionState = ObjectAllocator<ScpiComponentExecutionState>::allocate(0x38e134d2);
+		scpiComponentExecutionState = allocateComponentExecutionState<ScpiComponentExecutionState>(flowState, componentIndex);
 		scpiComponentExecutionState->op = instructions[scpiComponentExecutionState->instructionIndex++];
 		// Module::boot sets reserved of the module assets to the slot
 		// index
@@ -318,8 +319,6 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 		if (assets->external && assets->reserved < NUM_SLOTS) {
 			scpiComponentExecutionState->slotIndex = assets->reserved;
 		}
-
-		flowState->componenentExecutionStates[componentIndex] = scpiComponentExecutionState;
 	}
 
 	while (true) {
@@ -338,8 +337,7 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 			Value value;
 			int numInstructionBytes;
 			if (!evalExpression(flowState, componentIndex, instructions + scpiComponentExecutionState->instructionIndex, value, FlowError::Plain("Failed to evaluate assignable expression in SCPI"), &numInstructionBytes)) {
-				ObjectAllocator<ScpiComponentExecutionState>::deallocate(scpiComponentExecutionState);
-				flowState->componenentExecutionStates[componentIndex] = nullptr;
+				deallocateComponentExecutionState(flowState, componentIndex);
 
 				return;
 			}
@@ -354,11 +352,7 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 				valueStr
 			);
 		} else if (scpiComponentExecutionState->op == SCPI_PART_QUERY_WITH_ASSIGNMENT) {
-			if (!scpiComponentExecutionState->g_waitingForScpiResult) {
-				logScpiQuery(flowState, componentIndex, scpiComponentExecutionState->commandOrQueryText);
-			}
-
-            auto scpiResultStatus = scpiComponentExecutionState->scpi();
+			auto scpiResultStatus = scpiComponentExecutionState->scpi(flowState, componentIndex, true);
 			if (scpiResultStatus != SCPI_RESULT_STATUS_READY) {
 				if (!addToQueue(flowState, componentIndex, -1, -1, -1, scpiResultStatus == SCPI_RESULT_STATUS_NOT_READY)) {
 					throwError(flowState, componentIndex, "Execution queue is full\n");
@@ -375,8 +369,7 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 
 				throwError(flowState, componentIndex, errorMessage);
 
-				ObjectAllocator<ScpiComponentExecutionState>::deallocate(scpiComponentExecutionState);
-				flowState->componenentExecutionStates[componentIndex] = nullptr;
+				deallocateComponentExecutionState(flowState, componentIndex);
 
 				return;
 			}
@@ -386,8 +379,7 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 			Value dstValue;
 			int numInstructionBytes;
 			if (!evalAssignableExpression(flowState, componentIndex, instructions + scpiComponentExecutionState->instructionIndex, dstValue, FlowError::Plain("Failed to evaluate assignable expression in SCPI"), &numInstructionBytes)) {
-				ObjectAllocator<ScpiComponentExecutionState>::deallocate(scpiComponentExecutionState);
-				flowState->componenentExecutionStates[componentIndex] = nullptr;
+				deallocateComponentExecutionState(flowState, componentIndex);
 
 				return;
 			}
@@ -415,11 +407,7 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 
 			assignValue(flowState, componentIndex, dstValue, srcValue);
 		} else if (scpiComponentExecutionState->op == SCPI_PART_QUERY) {
-			if (!scpiComponentExecutionState->g_waitingForScpiResult) {
-				logScpiQuery(flowState, componentIndex, scpiComponentExecutionState->commandOrQueryText);
-			}
-
-            auto scpiResultStatus = scpiComponentExecutionState->scpi();
+			auto scpiResultStatus = scpiComponentExecutionState->scpi(flowState, componentIndex, true);
 			if (scpiResultStatus != SCPI_RESULT_STATUS_READY) {
 				if (!addToQueue(flowState, componentIndex, -1, -1, -1, scpiResultStatus == SCPI_RESULT_STATUS_NOT_READY)) {
 					throwError(flowState, componentIndex, "Execution queue is full\n");
@@ -436,19 +424,14 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 
 				throwError(flowState, componentIndex, errorMessage);
 
-				ObjectAllocator<ScpiComponentExecutionState>::deallocate(scpiComponentExecutionState);
-				flowState->componenentExecutionStates[componentIndex] = nullptr;
+				deallocateComponentExecutionState(flowState, componentIndex);
 
 				return;
 			}
 
 			scpiComponentExecutionState->commandOrQueryText[0] = 0;
 		} else if (scpiComponentExecutionState->op == SCPI_PART_COMMAND) {
-			if (!scpiComponentExecutionState->g_waitingForScpiResult) {
-				logScpiCommand(flowState, componentIndex, scpiComponentExecutionState->commandOrQueryText);
-			}
-
-            auto scpiResultStatus = scpiComponentExecutionState->scpi();
+			auto scpiResultStatus = scpiComponentExecutionState->scpi(flowState, componentIndex, false);
 			if (scpiResultStatus != SCPI_RESULT_STATUS_READY) {
 				if (!addToQueue(flowState, componentIndex, -1, -1, -1, scpiResultStatus == SCPI_RESULT_STATUS_NOT_READY)) {
 					throwError(flowState, componentIndex, "Execution queue is full\n");
@@ -465,16 +448,14 @@ void executeScpiComponent(FlowState *flowState, unsigned componentIndex) {
 
 				throwError(flowState, componentIndex, errorMessage);
 
-				ObjectAllocator<ScpiComponentExecutionState>::deallocate(scpiComponentExecutionState);
-				flowState->componenentExecutionStates[componentIndex] = nullptr;
+				deallocateComponentExecutionState(flowState, componentIndex);
 
 				return;
 			}
 
 			scpiComponentExecutionState->commandOrQueryText[0] = 0;
 		} else if (scpiComponentExecutionState->op == SCPI_PART_END) {
-			ObjectAllocator<ScpiComponentExecutionState>::deallocate(scpiComponentExecutionState);
-			flowState->componenentExecutionStates[componentIndex] = nullptr;
+			deallocateComponentExecutionState(flowState, componentIndex);
 
 			propagateValueThroughSeqout(flowState, componentIndex);
 			return;

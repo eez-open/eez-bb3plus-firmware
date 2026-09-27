@@ -114,13 +114,17 @@ namespace flow {
 
 struct Value {
   public:
+    // The integer and float constructors set the whole 8-byte payload: an
+    // integer is sign or zero extended to 64 bits (so int32Value of any integer
+    // type up to 32 bits is the value itself), a float leaves the upper bytes 0.
+
     Value()
         : type(VALUE_TYPE_UNDEFINED), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint64Value(0)
     {
     }
 
 	Value(int value)
-        : type(VALUE_TYPE_INT32), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), int32Value(value)
+        : type(VALUE_TYPE_INT32), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), int64Value(value)
     {
     }
 
@@ -148,37 +152,37 @@ struct Value {
     }
 
     Value(int value, ValueType type_)
-        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), int32Value(value)
+        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), int64Value(value)
     {
     }
 
     Value(int value, ValueType type_, uint16_t options_)
-        : type(type_), unit(UNIT_UNKNOWN), options(options_), dstValueType(VALUE_TYPE_UNDEFINED), int32Value(value)
+        : type(type_), unit(UNIT_UNKNOWN), options(options_), dstValueType(VALUE_TYPE_UNDEFINED), int64Value(value)
     {
     }
 
     Value(int8_t value, ValueType type_)
-        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), int8Value(value)
+        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), int64Value(value)
     {
     }
 
     Value(uint8_t value, ValueType type_)
-        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint8Value(value)
+        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint64Value(value)
     {
     }
 
     Value(int16_t value, ValueType type_)
-        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), int16Value(value)
+        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), int64Value(value)
     {
     }
 
     Value(uint16_t value, ValueType type_)
-        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint16Value(value)
+        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint64Value(value)
     {
     }
 
     Value(uint32_t value, ValueType type_)
-        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint32Value(value)
+        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint64Value(value)
     {
     }
 
@@ -193,18 +197,21 @@ struct Value {
     }
 
     Value(float value, Unit unit_)
-        : type(VALUE_TYPE_FLOAT), unit(unit_), options(0), dstValueType(VALUE_TYPE_UNDEFINED), floatValue(value)
+        : type(VALUE_TYPE_FLOAT), unit(unit_), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint64Value(0)
     {
+        floatValue = value;
     }
 
     Value(float value, Unit unit_, uint16_t options_)
-        : type(VALUE_TYPE_FLOAT), unit(unit_), options(options_), dstValueType(VALUE_TYPE_UNDEFINED), floatValue(value)
+        : type(VALUE_TYPE_FLOAT), unit(unit_), options(options_), dstValueType(VALUE_TYPE_UNDEFINED), uint64Value(0)
     {
+        floatValue = value;
     }
 
     Value(float value, ValueType type_)
-        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), floatValue(value)
+        : type(type_), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint64Value(0)
     {
+        floatValue = value;
     }
 
 	Value(double value, ValueType type_)
@@ -446,8 +453,19 @@ struct Value {
 		return doubleValue;
 	}
 
+    // The string of a STRING, STRING_REF or STRING_ASSET value, also through a
+    // variable pointer (VALUE_PTR) or an element of an array; nullptr for other
+    // types. The pointer is valid while the value that owns the string lives.
+    // A computed value (native variable, module field, property ref, element of
+    // a dynamic array or of a dashboard object, JSON member) is not supported
+    // (an assert in debug builds): the caller resolves it with getValue() and
+    // keeps the result while it uses the string. Without the assert the string
+    // of a computed value is returned only when something else also owns it,
+    // otherwise nullptr.
 	const char *getString() const;
 
+    // The array of an ARRAY, ARRAY_ASSET or ARRAY_REF value, nullptr for other
+    // types (also for the NULL value of a failed makeArrayRef).
     const ArrayValue *getArray() const;
     ArrayValue *getArray();
 
@@ -549,6 +567,11 @@ struct Value {
 	int32_t toInt32(int *err = nullptr) const;
 	int64_t toInt64(int *err = nullptr) const;
     bool toBool(int *err = nullptr) const;
+
+    // The functions that allocate (toString of a non-string, concatenateString,
+    // the make*Ref functions, clone of a string or an array) return a NULL value
+    // (VALUE_TYPE_NULL) when the allocation fails: check the type of the result
+    // (isString(), isArray(), ...) before using it.
 
 	Value toString(uint32_t id) const;
 

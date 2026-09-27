@@ -84,6 +84,8 @@ void flowTick() {
 	if (isFlowRunning() && g_state != STATE_STOPPING) {
 		flow::tick();
 	}
+
+	freeRetiredScriptAssets();
 }
 
 void stopFlowScript() {
@@ -95,9 +97,9 @@ void stopFlowScript() {
 
 	gui::hideAsyncOperationInProgress();
 	gui::clearTextMessage();
-	unloadScriptExternalAssets();
-
 	flow::stop(g_scriptExternalAssets);
+
+	unloadScriptExternalAssets();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

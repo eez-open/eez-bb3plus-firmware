@@ -81,7 +81,7 @@ TEST("render/geometry: clipSegment to an infinite end point") {
 
 TEST("render/geometry: clipSegment classifies a NaN point as inside") {
     // pinned: NaN fails every comparison, the segment is accepted with the NaN
-    // (the raster then gets it, see D8)
+    // (the raster leaves the NaN point out, see D8)
     PointF p3 = { NAN, 20 }, p4 = { 50, 20 };
     CHECK(clipSegment(R, p3, p4));
     CHECK(isnan(p3.x));

@@ -106,12 +106,20 @@ static void setFlowStateError(FlowState *flowState) {
     }
 }
 
-void setExternalFlowError(Assets *assets) {
-    for (FlowState *flowState = g_firstFlowState; flowState; flowState = flowState->nextSibling) {
+// The flow states of the assets can be inside the flow states of other assets:
+// the slot views of the modules are user widgets in the BB3+ pages.
+static void setFlowStatesError(FlowState *firstFlowState, Assets *assets) {
+    for (FlowState *flowState = firstFlowState; flowState; flowState = flowState->nextSibling) {
         if (flowState->assets == assets) {
             setFlowStateError(flowState);
+        } else {
+            setFlowStatesError(flowState->firstChild, assets);
         }
     }
+}
+
+void setExternalFlowError(Assets *assets) {
+    setFlowStatesError(g_firstFlowState, assets);
 }
 
 void stopExternalFlow(Assets *assets) {

@@ -40,11 +40,10 @@ TEST_BUG("flow/call_action: the error of a plain user property does not call it 
     CHECK(!errorContains("assignable property"));
 }
 
-TEST_BUG("flow/call_action: the action does not run when a user property fails", "NEW-flow-5") {
-    // the action flow state (with its Start component queued) is created before
-    // the properties are evaluated; a failed property only stops the loop, so
-    // the action runs with the property undefined and its End fires @seqout of
-    // the CallAction
+TEST("flow/call_action: the action does not run when a user property fails") {
+    // the properties are evaluated before the action flow state starts, a
+    // failed property frees it (NEW-flow-5: the action ran with the property
+    // undefined and its End fired @seqout of the CallAction)
     runPage(PAGE_ID_FLOW_CALL_PROPS_BAD);
     CHECK_EQ(logIndexPrefix("props in"), -1);
     CHECK_NOT_LOGGED("props bad after");
@@ -146,8 +145,9 @@ TEST("flow/native_action: getUserPropertyAsync evaluates the property of the Cal
     endAsyncExecution(g_asyncOutAction);
 }
 
-TEST_BUG("flow/native_action: setUserPropertyAsync uses the CallAction of the async action", "F14") {
-    // another native action ran in between: the value goes to its CallAction
+TEST("flow/native_action: setUserPropertyAsync uses the CallAction of the async action") {
+    // another native action ran in between: the value goes to the CallAction
+    // of the async action (F14: it went to the other one)
     runPage(PAGE_ID_FLOW_NATIVE_ASYNC_OUT_CALL);
     REQUIRE(g_asyncOutAction != nullptr);
     runPage(PAGE_ID_FLOW_NATIVE_SYNC_CALL);
@@ -166,12 +166,10 @@ TEST("flow/native_action: a native action called without a CallAction runs") {
     CHECK(harness::flowErrors().empty());
 }
 
-TEST_BUG("flow/native_action: getUserProperty without a CallAction is a flow error", "F10") {
-    // evalProperty reports the invalid index -1 with throwError(flowState, -1),
-    // which reads components[-1] before it checks anything. Here that is a
-    // garbage component (16 bytes before the first one) with errorCatchOutput 1,
-    // so throwError "propagates" to output 1 of component -1, i.e. calls flow 1
-    // as an action, and no error is reported
+TEST("flow/native_action: getUserProperty without a CallAction is a flow error") {
+    // evalProperty reports the invalid index -1 as an error of the flow (F10:
+    // throwError read components[-1], a garbage component, called flow 1 as
+    // an action and reported no error)
     auto flowState = runPage(PAGE_ID_FLOW_SEQ);
     propagateValue(flowState, (unsigned)-1, numFlows() + ACTION_ID_FLOW_NATIVE_GETPROP, Value());
     CHECK_EQ(g_getPropCalls, 1);

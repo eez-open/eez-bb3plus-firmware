@@ -102,6 +102,22 @@ void tap(int x, int y) {
     harness::frame(4);
 }
 
+// the position of a button of the active question page
+bool findQuestionButton(int buttonIndex, int &x, int &y) {
+    auto page = (InternalPage *)harness::appContext()->getActivePage();
+    for (int yy = page->y; yy < page->y + page->height; yy += 2) {
+        for (int xx = page->x; xx < page->x + page->width; xx += 2) {
+            auto widgetCursor = page->findWidgetInternalPage(xx, yy, false);
+            if (widgetCursor.widget && getWidgetAction(widgetCursor) == ACTION_ID_INTERNAL_QUESTION_PAGE_BUTTON && widgetCursor.cursor == buttonIndex) {
+                x = xx + 4;
+                y = yy + 4;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void setLayout(int pageId) {
     auto layout = globalVar("flow_g_layout");
     REQUIRE(layout != nullptr);
@@ -328,14 +344,57 @@ TEST("flow/show_message_box: a question fires the output of the chosen button") 
     CHECK_EQ(harness::appContext()->getActivePageId(), (int)INTERNAL_PAGE_ID_QUESTION);
     int index = findComponent(flowState, defs_v3::COMPONENT_TYPE_SHOW_MESSAGE_BOX_ACTION);
     REQUIRE(index != -1);
-    auto executionState = flowState->componenentExecutionStates[index];
-    REQUIRE(executionState != nullptr);
-    // QuestionPage::executeAction: pop the page, call back with the button
-    harness::appContext()->popPage();
-    questionCallback(executionState, 1);
-    harness::frame(2);
+    REQUIRE(flowState->componenentExecutionStates[index] != nullptr);
+    int x, y;
+    REQUIRE(findQuestionButton(1, x, y));
+    tap(x, y);
     CHECK_LOGGED("q no");
     CHECK_NOT_LOGGED("q yes");
+    CHECK_EQ(harness::appContext()->getActivePageId(), (int)PAGE_ID_MAIN);
+    CHECK(flowState->componenentExecutionStates[index] == nullptr);
+}
+
+TEST("flow/show_message_box: a question closed without a button fires no output, the component ends") {
+    auto flowState = runPage(PAGE_ID_FLOW_MSGBOX_QUESTION);
+    REQUIRE(harness::appContext()->getActivePageId() == (int)INTERNAL_PAGE_ID_QUESTION);
+    int index = findComponent(flowState, defs_v3::COMPONENT_TYPE_SHOW_MESSAGE_BOX_ACTION);
+    REQUIRE(index != -1);
+    // closed by code
+    harness::appContext()->popPage();
+    harness::frame(2);
+    CHECK(flowState->componenentExecutionStates[index] == nullptr);
+    CHECK_NOT_LOGGED("q no");
+    CHECK_NOT_LOGGED("q yes");
+    // a late answer is ignored
+    questionCallback(nullptr, 1);
+    harness::frame(2);
+    CHECK_NOT_LOGGED("q no");
+}
+
+TEST("flow/show_message_box: a newer toast replaces the toast of a message box, the flow continues") {
+    auto flowState = runPage(PAGE_ID_FLOW_MSGBOX_ACTION);
+    REQUIRE(harness::appContext()->getActivePageId() == (int)INTERNAL_PAGE_ID_TOAST_MESSAGE);
+    harness::appContext()->errorMessage("module error");
+    harness::frame(2);
+    CHECK_LOGGED("mb action after");
+    CHECK_EQ(childCount(flowState), 0);
+}
+
+TEST("flow/show_message_box: a page pushed over the toast of a message box, the flow continues") {
+    auto flowState = runPage(PAGE_ID_FLOW_MSGBOX_ACTION);
+    REQUIRE(harness::appContext()->getActivePageId() == (int)INTERNAL_PAGE_ID_TOAST_MESSAGE);
+    harness::appContext()->pushPage(PAGE_ID_NUMERIC_KEYPAD);
+    harness::frame(2);
+    CHECK_LOGGED("mb action after");
+    CHECK_EQ(childCount(flowState), 0);
+}
+
+TEST("flow/show_message_box: the info message toast keeps a computed message") {
+    runPage(PAGE_ID_FLOW_MSGBOX_INFO);
+    REQUIRE(harness::appContext()->getActivePageId() == (int)INTERNAL_PAGE_ID_TOAST_MESSAGE);
+    auto toast = (ToastMessagePage *)harness::appContext()->getActivePage();
+    harness::frame(2);
+    CHECK(toast->messageValue.getString() != nullptr);
 }
 
 TEST("flow/show_message_box: the action stays alive while the box is open, Close frees it") {
@@ -353,7 +412,7 @@ TEST("flow/show_message_box: Buttons that are not an array is a flow error") {
     CHECK(harness::appContext()->getActivePageId() != (int)INTERNAL_PAGE_ID_QUESTION);
 }
 
-TEST_BUG("flow/show_message_box: an error in Buttons does not keep the action alive", "O5") {
+TEST("flow/show_message_box: an error in Buttons does not keep the action alive") {
     // the execution state is allocated (and counted) before Buttons is checked
     auto flowState = runPage(PAGE_ID_FLOW_MSGBOX_BAD);
     CHECK_EQ(childCount(flowState), 0);
@@ -366,7 +425,7 @@ TEST("flow/show_message_box: touching outside closes the toast of a message box"
     CHECK_EQ(harness::appContext()->getActivePageId(), (int)PAGE_ID_MAIN);
 }
 
-TEST_BUG("flow/show_message_box: a toast closed by touching outside does not leave the action waiting", "O5") {
+TEST("flow/show_message_box: a toast closed by touching outside does not leave the action waiting") {
     // the toast is popped without the callback: the action flow state is never
     // freed and the flow never continues
     auto flowState = runPage(PAGE_ID_FLOW_MSGBOX_ACTION);

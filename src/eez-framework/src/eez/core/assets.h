@@ -269,14 +269,15 @@ struct Style {
 
     uint16_t borderColor;
 
+    // in the order Studio writes them: top left, top right, bottom right, bottom left
     uint8_t borderRadiusTLX;
 	uint8_t borderRadiusTLY;
     uint8_t borderRadiusTRX;
 	uint8_t borderRadiusTRY;
-    uint8_t borderRadiusBLX;
-	uint8_t borderRadiusBLY;
     uint8_t borderRadiusBRX;
 	uint8_t borderRadiusBRY;
+    uint8_t borderRadiusBLX;
+	uint8_t borderRadiusBLY;
 
     int8_t font; // > 0 main assets font, < 0 external assets font (see getFontData)
     uint8_t opacity; // 0 - 255

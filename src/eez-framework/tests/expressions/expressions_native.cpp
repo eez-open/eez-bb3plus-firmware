@@ -20,8 +20,8 @@ namespace eez {
 namespace gui {
 
 // A Value as its constructor leaves it when it is built in memory that holds
-// 0xCC bytes: the narrow constructors set only their member of the union, the
-// other bytes keep what was there (C2). The copy keeps all 8 bytes.
+// 0xCC bytes: the constructors set all 8 bytes of the union (C2: the narrow
+// ones set only their member). The copy keeps all 8 bytes.
 template <typename T>
 static Value patternValue(T v, ValueType type) {
     alignas(Value) unsigned char buffer[sizeof(Value)];

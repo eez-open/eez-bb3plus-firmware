@@ -31,8 +31,7 @@ ext::FlowState *extHostFlowState() {
 }
 
 // ext_host (main page) with the external layout mod_uw in its user widget.
-// The flow records are cleared at the end: the first tick reports the error
-// of NEW-external-3 (tests below).
+// The flow records are cleared at the end, unless clearFlowRecords is false.
 Assets *showExternalLayoutInMainPage(bool clearFlowRecords = true) {
     Assets *assets = ext::setup();
     ext::assignProbe(extHostFlowState(), "layout", Value(ext::pageId(assets, fwtest_ext::PAGE_ID_MOD_UW), VALUE_TYPE_INT32));
@@ -105,8 +104,9 @@ TEST("external/user widgets: the flow of an external layout in a main page runs"
     CHECK_EQ(globalInt(assets, fwtest_ext::FLOW_GLOBAL_VARIABLE_MOD_WATCH_HITS), 2);
 }
 
-TEST_BUG("external/user widgets: stop(assets) deletes the flow state of an external layout in a main page", "F6") {
-    // stop(assets) marks only the top level flow states (g_firstFlowState)
+TEST("external/user widgets: stop(assets) deletes the flow state of an external layout in a main page") {
+    // stop(assets) marks the flow states of the assets anywhere in the tree
+    // (F6: only the top level flow states)
     Assets *assets = showExternalLayoutInMainPage();
     harness::appContext()->popPage();
     harness::frame(2);
@@ -115,7 +115,7 @@ TEST_BUG("external/user widgets: stop(assets) deletes the flow state of an exter
     CHECK_EQ(ext::countFlowStates(assets, true), 0);
 }
 
-TEST_BUG("external/user widgets: after stop(assets) the Watch of an external layout does not run", "F6") {
+TEST("external/user widgets: after stop(assets) the Watch of an external layout does not run") {
     Assets *assets = showExternalLayoutInMainPage();
     harness::appContext()->popPage();
     harness::frame(2);
@@ -161,17 +161,18 @@ TEST("external/user widgets: a button of an external layout in a main page runs 
     CHECK(harness::flowErrors().empty());
 }
 
-TEST_BUG("external/user widgets: an external layout with a Start component in a main page reports no flow error", "NEW-external-3") {
+TEST("external/user widgets: an external layout with a Start component in a main page reports no flow error") {
     // the dynamic user widget component (no user widget page: inputsStartIndex
     // 0, no inputs) executes in the first tick after the render created the
-    // layout flow state; executeUserWidgetWidgetComponent passes the Start of
-    // the layout to getCallActionValue: "Invalid input index in Input"
+    // layout flow state, it passes no input values to the layout
+    // (NEW-external-3: it passed the Start of the layout to getCallActionValue,
+    // "Invalid input index in Input")
     showExternalLayoutInMainPage(false);
     ext::printFlowErrors();
     CHECK(harness::flowErrors().empty());
 }
 
-TEST_BUG("external/user widgets: a main layout with a Start component in an external page reports no flow error", "NEW-external-3") {
+TEST("external/user widgets: a main layout with a Start component in an external page reports no flow error") {
     showMainLayoutInExternalPage(false);
     ext::printFlowErrors();
     CHECK(harness::flowErrors().empty());
@@ -217,10 +218,11 @@ TEST("external/user widgets: a user widget that showed the layouts of ten extern
     CHECK(ext::findFlowState(all[9], MOD_UW_INDEX) != nullptr);
 }
 
-TEST_BUG("external/user widgets: an external layout cached during a stop starts again after the restart", "F6") {
+TEST("external/user widgets: an external layout cached during a stop starts again after the restart") {
     // BB3+: after a module flow error the slot view shows another layout, the
-    // module layout flow state goes to the cache of the user widget; after
-    // the restart the cached flow state comes back with its old values
+    // module layout flow state goes to the cache of the user widget;
+    // stop(assets) deletes it, so the layout starts again after the restart
+    // (F6: the cached flow state came back with its old values)
     Assets *assets = showExternalLayoutInMainPage();
     auto flowState = ext::findFlowState(assets, MOD_UW_INDEX);
     REQUIRE(flowState != nullptr);

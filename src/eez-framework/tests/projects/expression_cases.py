@@ -136,9 +136,9 @@ CASES = [
     ('g_string + "!"', "string", "text!"),
     # the instructions of this case are reused by the Flow.translate test
     ('"expr_tr_a" + "expr_tr_b"', "string", "expr_tr_aexpr_tr_b"),
-    # the docs table: string + other type is an error (JS gives "null"); the
-    # framework converts null to "" because of `!a_valid && !b_valid`
-    ('"" + null', "error", None, "O10"),
+    # the docs table: string + other type is an error (JS gives "null"; O10:
+    # null was converted to "" because of `!a_valid && !b_valid`)
+    ('"" + null', "error", None),
     # a double in a string is formatted with %g (6 significant digits)
     ('"x" + 1234567.5', "string", "x1234567.5", "C11"),
     ('"" + Math.PI', "string", "3.141592653589793", "C11"),
@@ -149,15 +149,18 @@ CASES = [
     ("Array.length(Blob.allocate(2) + Blob.allocate(3))", "uint32", 5),
     ("Array.length(Blob.allocate(2) + null)", "uint32", 2),
     ("Blob.allocate(2) + 1", "error", None),
-    # signed int32 overflow is undefined behaviour in op_add
-    ("2147483647 + 1", "number", 2147483648, "O10"),
-    # `!a_valid && !b_valid`: an array or undefined operand is added as raw bits
-    ("1 + g_int_array", "error", None, "O10"),
-    ("g_int + expr_nat_undef", "error", None, "O10"),
-    # raw int32Value reads: uint32 above 2^31 is negative, the narrow types
-    # have the bytes their constructors don't set
-    ("expr_nat_u32 + 1", "number", 3000000001, "O10"),
-    ("expr_nat_u8 + 1", "int32", 201, "O10"),
+    # an int32 overflow gives the exact result as an int64 (O10: undefined
+    # behaviour in op_add)
+    ("2147483647 + 1", "number", 2147483648),
+    # an array or undefined operand is an error (O10: `!a_valid && !b_valid`
+    # added it as raw bits)
+    ("1 + g_int_array", "error", None),
+    ("g_int + expr_nat_undef", "error", None),
+    # the operands are read with toInt64 (O10, C2: raw int32Value reads made a
+    # uint32 above 2^31 negative, the narrow types had the bytes their
+    # constructors didn't set)
+    ("expr_nat_u32 + 1", "number", 3000000001),
+    ("expr_nat_u8 + 1", "int32", 201),
 
     ############################################################################
     # - * /
@@ -169,18 +172,18 @@ CASES = [
     ('"a" - 1', "error", None),
     # pinned: null is not a number for - (JS gives 1, the docs table an error)
     ("1 - null", "error", None),
-    ("-2147483647 - 2", "number", -2147483649, "O10"),
-    ("expr_nat_u32 - 1", "number", 2999999999, "O10"),
-    ("expr_nat_i16 - 1", "int32", -301, "O10"),
+    ("-2147483647 - 2", "number", -2147483649),
+    ("expr_nat_u32 - 1", "number", 2999999999),
+    ("expr_nat_i16 - 1", "int32", -301),
     ("6 * 7", "int32", 42),
     ("1.5 * 2", "double", 3.0),
     ("expr_float * 2", "float", 5.0),
     ("true * 3", "int32", 3),
     ("expr_nat_i64 * 2", "int64", 10000000000),
     ('"a" * 2', "error", None),
-    ("65536 * 65536", "number", 4294967296, "O10"),
-    ("expr_nat_i8 * 2", "int32", -10, "O10"),
-    ("expr_nat_u32 * 2", "number", 6000000000, "O10"),
+    ("65536 * 65536", "number", 4294967296),
+    ("expr_nat_i8 * 2", "int32", -10),
+    ("expr_nat_u32 * 2", "number", 6000000000),
     # integer / integer is a double
     ("7 / 2", "double", 3.5),
     ("6 / 3", "double", 2.0),
@@ -199,7 +202,7 @@ CASES = [
     ("expr_nat_i64 / 0", "error", None),
     # pinned: a numeric string is not a number (JS converts it)
     ('"6" / 2', "error", None),
-    ("expr_nat_u32 / 1000", "double", 3000000.0, "O10"),
+    ("expr_nat_u32 / 1000", "double", 3000000.0),
 
     ############################################################################
     # % (JS: the sign of the dividend)
@@ -215,12 +218,13 @@ CASES = [
     # pinned: integer modulo by zero is an error (JS gives NaN)
     ("7 % 0", "error", None),
     ('"a" % 2', "error", None),
-    # the double and float paths use floor: -7.0 % 3 gives 2
-    ("-7.0 % 3", "double", -1.0, "O10"),
-    ("-expr_float % 2", "float", -0.5, "O10"),
-    # INT_MIN % -1 traps
-    ("(-2147483647 - 1) % -1", "number", 0, "O10"),
-    ("expr_nat_u32 % 7", "number", 3000000000 % 7, "O10"),
+    # the double and float modulo has the sign of the dividend (O10: floor gave
+    # 2 for -7.0 % 3)
+    ("-7.0 % 3", "double", -1.0),
+    ("-expr_float % 2", "float", -0.5),
+    # x % -1 is 0 (O10: INT_MIN % -1 trapped)
+    ("(-2147483647 - 1) % -1", "number", 0),
+    ("expr_nat_u32 % 7", "number", 3000000000 % 7),
 
     ############################################################################
     # shifts and bitwise operators
@@ -241,17 +245,18 @@ CASES = [
     # pinned: bitwise operators need integers (JS converts 1.5 to 1)
     ("1.5 & 1", "error", None),
     ("~1.5", "error", None),
-    # JS masks the shift count to 5 bits, a count of 32 or more is undefined
-    # behaviour here
-    ("1 << 32", "int32", 1, "O10@san"),
-    ("16 >> 33", "int32", 8, "O10@san"),
-    # ~ returns an unsigned type
-    ("~5", "int32", -6, "O11"),
-    ("~0", "int32", -1, "O11"),
-    ("~-1", "int32", 0, "O11"),
-    ("~5 < 0", "boolean", True, "O11"),
-    ("~expr_nat_i64", "int64", -5000000001, "O11"),
-    # works today because + reads the raw int32 bits of the uint32 result
+    # the shift count is masked to 5 bits like in JS (O10: a count of 32 or
+    # more was undefined behaviour)
+    ("1 << 32", "int32", 1),
+    ("16 >> 33", "int32", 8),
+    # ~ of an int32 is an int32, of an int64 an int64 (O11: it returned an
+    # unsigned type)
+    ("~5", "int32", -6),
+    ("~0", "int32", -1),
+    ("~-1", "int32", 0),
+    ("~5 < 0", "boolean", True),
+    ("~expr_nat_i64", "int64", -5000000001),
+    # the int32 result of ~ in integer arithmetic
     ("(~5) + 0", "int32", -6),
 
     ############################################################################
@@ -376,11 +381,12 @@ CASES = [
     # pinned: unary + and - need a number (JS converts strings and booleans)
     ('-"5"', "error", None),
     ("-true", "error", None),
-    # the uint32 and uint8 paths read the signed members
-    ("-expr_nat_u32", "number", -3000000000, "O10"),
-    ("-expr_nat_u8", "number", -200, "O10"),
-    ("+expr_nat_u8", "number", 200, "O10"),
-    ("-(-2147483647 - 1)", "number", 2147483648, "O10"),
+    # unary - and + read the value with toInt64 (O10: the uint32 and uint8
+    # paths read the signed members)
+    ("-expr_nat_u32", "number", -3000000000),
+    ("-expr_nat_u8", "number", -200),
+    ("+expr_nat_u8", "number", 200),
+    ("-(-2147483647 - 1)", "number", 2147483648),
 
     ############################################################################
     # conditional operator
@@ -444,10 +450,10 @@ CASES = [
     ('[Flow.makeValue("struct:expr_Point", {x: 1, y: 2})][0].y', "int32", 2),
     ("expr_points[0]", "array", [1, 2]),
     ('String.split("a,b", ",")[1]', "string", "b"),
-    # the description of the error is lost (F8)
-    ("g_int_array[3]", "error", "Array element index out of bounds", "F8"),
-    ('g_int_array["x"]', "error", "Integer value expected for array element index", "F8"),
-    ("Blob.allocate(2)[2]", "error", "Blob element index out of bounds", "F8"),
+    # the error keeps its description (F8: it was lost)
+    ("g_int_array[3]", "error", "Array element index out of bounds"),
+    ('g_int_array["x"]', "error", "Integer value expected for array element index"),
+    ("Blob.allocate(2)[2]", "error", "Blob element index out of bounds"),
 
     ############################################################################
     # array literals
@@ -456,11 +462,10 @@ CASES = [
     ("[]", "array", []),
     ('[g_int, g_double, "s", true, null]', "array", [5, 2.5, "s", True, None]),
     ("[[1, 2], [3]]", "array", [[1, 2], [3]]),
-    # 17 elements and the 3 values of Flow.makeArrayValue fill the 20 entries
-    # of the evaluation stack
+    # 17 and 18 elements and the 3 values of Flow.makeArrayValue (the tests
+    # configuration has an evaluation stack of 64 entries, F8)
     ("[" + ", ".join(str(i) for i in range(1, 18)) + "]", "array", list(range(1, 18))),
-    # one more element overflows it ("Evaluation stack is full", F8 e)
-    ("[" + ", ".join(str(i) for i in range(1, 19)) + "]", "array", list(range(1, 19)), "F8"),
+    ("[" + ", ".join(str(i) for i in range(1, 19)) + "]", "array", list(range(1, 19))),
     # an element that is an error is stored in the array
     ("[g_int_array[5]]", "error", None, "O13"),
 
@@ -492,8 +497,9 @@ CASES = [
     ("Array.slice(g_int_array[9], 1)", "error", None),
     ("Array.length(Array.allocate(3))", "uint32", 3),
     ("Array.allocate(0)", "array", []),
-    # a negative size is stored as 4294967295 elements in a 1-element array
-    ("Array.allocate(-1)", "error", None, "O7"),
+    # a negative size is an error (O7: it was stored as 4294967295 elements in
+    # a 1-element array)
+    ("Array.allocate(-1)", "error", None),
     ("Array.append(g_int_array, 40)", "array", [10, 20, 30, 40]),
     ('Array.append([], "x")', "array", ["x"]),
     ("Array.append(5, 1)", "error", None),
@@ -562,7 +568,7 @@ CASES = [
     ('String.padStart(5, 3, "0")', "string", "005"),
     ('String.padStart("5", -1, "0")', "string", "5"),
     ('String.padStart("", 3, "ab")', "string", "aba"),
-    ('String.padStart("5", 3, "")', "string", "5", "O9"),
+    ('String.padStart("5", 3, "")', "string", "5"),
     ('String.padStart("\u00b5", 3, "0")', "string", "00\u00b5", "O13"),
     ('String.padStart(g_int_array[9], 3, "0")', "error", None),
     ('String.split("a,b,c", ",")', "array", ["a", "b", "c"]),
@@ -642,9 +648,9 @@ CASES = [
     # result as double
     ("Math.sin(1)", "double", math.sin(1), "NEW-expressions-5"),
     ("Math.log10(100)", "double", 2.0, "NEW-expressions-5"),
-    # the int64 path stores a double into a FLOAT value
-    ("Math.sin(expr_nat_i64)", "number", math.sin(5e9), "O10"),
-    ("Math.log10(expr_nat_u32)", "number", math.log10(3e9), "O10"),
+    # the int64 path gives a double (O10: it stored a double into a FLOAT value)
+    ("Math.sin(expr_nat_i64)", "number", math.sin(5e9)),
+    ("Math.log10(expr_nat_u32)", "number", math.log10(3e9)),
     ("Math.pow(2, 10)", "double", 1024.0),
     ("Math.pow(2.0, 0.5)", "double", math.sqrt(2)),
     # float base and integer exponent: float here, double in Studio's types
@@ -660,7 +666,7 @@ CASES = [
     ("Math.abs(-expr_nat_i64)", "int64", 5000000000),
     ("Math.abs(expr_nat_i8)", "number", 5),
     ('Math.abs("-3")', "error", None),
-    ("Math.abs(-2147483647 - 1)", "number", 2147483648, "O10"),
+    ("Math.abs(-2147483647 - 1)", "number", 2147483648),
     ("Math.floor(2.7)", "double", 2.0),
     ("Math.floor(-2.5)", "double", -3.0),
     ("Math.ceil(2.1)", "double", 3.0),
@@ -725,17 +731,17 @@ CASES = [
     ('Date.getHours(Date.fromString("2024-03-15T10:20:30.456Z"))', "int32", 10),
     ("Date.getYear(5)", "error", None),
     ('Date.toString("x")', "error", None),
-    # milliseconds are printed with %06d
-    ("Date.toString(Date.make(%s))" % DT_ARGS, "prefix", "2024-03-15T10:20:30.456", "O8"),
+    # milliseconds are printed with 3 digits (O8)
+    ("Date.toString(Date.make(%s))" % DT_ARGS, "prefix", "2024-03-15T10:20:30.456"),
     # JS normalizes the month
     ("Date.getYear(Date.make(2024, 13, 1, 0, 0, 0, 0))", "int32", 2025),
-    # month 14 reads monthDays[12]
-    ("Date.getMonth(Date.make(2024, 14, 1, 0, 0, 0, 0))", "int32", 2, "O8"),
-    ("Date.getYear(Date.make(2024, 0, 1, 0, 0, 0, 0))", "int32", 2023, "O8"),
-    # pre-1970: unsigned arithmetic, breakDate never ends (the test times out)
-    ("Date.getYear(Date.make(1960, 1, 1, 0, 0, 0, 0))", "int32", 1960, "O8"),
-    # breakDate keeps the year offset in a uint8_t
-    ("Date.getYear(Date.make(2300, 1, 1, 0, 0, 0, 0))", "int32", 2300, "F20"),
+    # (O8: month 14 read monthDays[12])
+    ("Date.getMonth(Date.make(2024, 14, 1, 0, 0, 0, 0))", "int32", 2),
+    ("Date.getYear(Date.make(2024, 0, 1, 0, 0, 0, 0))", "int32", 2023),
+    # pre-1970 (O8: unsigned arithmetic, breakDate never ended)
+    ("Date.getYear(Date.make(1960, 1, 1, 0, 0, 0, 0))", "int32", 1960),
+    # after 2225 (F20: breakDate kept the year offset in a uint8_t)
+    ("Date.getYear(Date.make(2300, 1, 1, 0, 0, 0, 0))", "int32", 2300),
     # the fraction of a second is read as an integer number of milliseconds
     ('Date.getMilliseconds(Date.fromString("2024-03-15T10:20:30.5"))', "int32", 500, "NEW-expressions-6"),
     ("Date.make(g_int_array[9], 1, 1, 0, 0, 0, 0)", "error", None),
@@ -759,7 +765,7 @@ CASES = [
     ("Flow.pageTimelinePosition()", "float", 0.0),
     ('Flow.makeArrayValue("array:integer", 3)', "array", [UNDEFINED, UNDEFINED, UNDEFINED]),
     ('Flow.makeArrayValue("array:integer", 0)', "array", []),
-    ('Flow.makeArrayValue("array:integer", -1)', "error", None, "O7"),
+    ('Flow.makeArrayValue("array:integer", -1)', "error", None),
     ("Flow.languages()", "array", ["en", "de"]),
     ("Flow.themes()", "array", ["Default"]),
     ('Flow.translate("expr_hello")', "string", "Hello"),

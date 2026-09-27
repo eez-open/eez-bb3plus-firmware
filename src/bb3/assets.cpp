@@ -17,9 +17,13 @@
  */
 
 #include <eez/flow/private.h>
+#include <eez/flow/flow.h>
 #include <eez/conf-internal.h>
 
 #include <assert.h>
+
+#include <mutex>
+#include <vector>
 
 
 #include <eez/gui/gui.h>
@@ -102,9 +106,21 @@ Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *er
 	return assets;
 }
 
+// Script assets that are replaced or unloaded. Any thread can retire assets
+// (loadScriptExternalAssets runs on the background or the SCPI thread), only the
+// GUI thread frees them (freeRetiredScriptAssets): after their pages are removed
+// from the stack and the flow tick has deleted their flow states.
+static std::mutex g_retiredScriptAssetsMutex;
+static std::vector<Assets *> g_retiredScriptAssets;
+
+static void retireScriptAssets(Assets *assets) {
+	std::lock_guard<std::mutex> lock(g_retiredScriptAssetsMutex);
+	g_retiredScriptAssets.push_back(assets);
+}
+
 bool loadScriptExternalAssets(const char *filePath, int *err) {
 	if (g_scriptExternalAssets) {
-		free(g_scriptExternalAssets);
+		retireScriptAssets(g_scriptExternalAssets);
 		g_scriptExternalAssets = nullptr;
 	}
 
@@ -164,20 +180,57 @@ void unloadScriptExternalAssets() {
 
 		eez::gui::g_focusCursor = eez::gui::WidgetCursor();
 
-		// flow::stop deletes the flow states of the assets in the next flow
-		// tick: while one is left, the assets are freed by the next
-		// loadScriptExternalAssets
-		bool isUsed = false;
-		for (auto flowState = flow::g_firstFlowState; flowState; flowState = flowState->nextSibling) {
-			if (flowState->assets == g_scriptExternalAssets) {
-				isUsed = true;
+		retireScriptAssets(g_scriptExternalAssets);
+		g_scriptExternalAssets = nullptr;
+	}
+
+	freeRetiredScriptAssets();
+}
+
+static bool isUsedByFlowState(flow::FlowState *firstFlowState, Assets *assets) {
+	for (auto flowState = firstFlowState; flowState; flowState = flowState->nextSibling) {
+		if (flowState->assets == assets || isUsedByFlowState(flowState->firstChild, assets)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+void freeRetiredScriptAssets() {
+	std::vector<Assets *> retiredAssets;
+	{
+		std::lock_guard<std::mutex> lock(g_retiredScriptAssetsMutex);
+		if (g_retiredScriptAssets.empty()) {
+			return;
+		}
+		retiredAssets.swap(g_retiredScriptAssets);
+	}
+
+	std::vector<Assets *> usedAssets;
+	for (auto assets : retiredAssets) {
+		eez::gui::g_deviceAppContext.removeExternalPagesFromTheStack(assets);
+
+		for (int i = 0; i < EXTERNAL_ASSETS_ARRAY_SIZE; i++) {
+			if (g_externalAssetsArray[i] == assets) {
+				g_externalAssetsArray[i] = nullptr;
 				break;
 			}
 		}
-		if (!isUsed) {
-			free(g_scriptExternalAssets);
-			g_scriptExternalAssets = nullptr;
+
+		// the flow tick deletes the flow states of the assets
+		flow::stop(assets);
+
+		if (isUsedByFlowState(flow::g_firstFlowState, assets)) {
+			usedAssets.push_back(assets);
+		} else {
+			eez::gui::g_focusCursor = eez::gui::WidgetCursor();
+			free(assets);
 		}
+	}
+
+	if (!usedAssets.empty()) {
+		std::lock_guard<std::mutex> lock(g_retiredScriptAssetsMutex);
+		g_retiredScriptAssets.insert(g_retiredScriptAssets.end(), usedAssets.begin(), usedAssets.end());
 	}
 }
 

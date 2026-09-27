@@ -54,6 +54,10 @@ static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 
 #define MIN_TOUCH_DETECTION_SIZE 60
 
+// values on the expression evaluation stack (eez/flow/expression.h), the
+// properties of nested user widgets are evaluated on the same stack
+#define EEZ_FLOW_EVAL_STACK_SIZE 64
+
 // the GUI "thread" is the process main thread (gui/thread.cpp), so isGuiThread()
 // is true in the tests and the harness processes the GUI queue itself
 #define EEZ_GUI_RUNS_ON_MAIN_THREAD 1
