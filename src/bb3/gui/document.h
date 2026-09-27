@@ -315,7 +315,7 @@ enum DataEnum {
     DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT = 279,
     DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_CONFIRMATION = 280,
     DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT_ENABLED = 281,
-    DATA_ID_TEST_AGG_CANVAS = 282,
+    DATA_ID_TEST_DRAWING_CANVAS = 282,
     DATA_ID_TEST_TOUCH_CANVAS = 283,
     DATA_ID_DEBUG_INFO = 284,
     DATA_ID_SLOT_VIEW_CONFIGURATION_LAYOUT = 285,
@@ -630,7 +630,7 @@ void data_function_generator_preview_period_zoom_in_enabled(DataOperationEnum op
 void data_sys_settings_scripting_auto_start_script(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_settings_scripting_auto_start_confirmation(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_settings_scripting_auto_start_script_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_test_agg_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_test_drawing_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_test_touch_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_debug_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_configuration_layout(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -1298,7 +1298,7 @@ enum PagesEnum {
     PAGE_ID_SAVING = 58,
     PAGE_ID_SHUTDOWN = 59,
     PAGE_ID_DISPLAY_OFF = 60,
-    PAGE_ID_TEST_AGG = 61,
+    PAGE_ID_TEST_DRAWING = 61,
     PAGE_ID_DEBUG_INFO = 62,
     PAGE_ID_MAIN_MENU_BUTTONS = 63,
     PAGE_ID_SLOT_COLUMN_VIEW = 64,
@@ -1419,7 +1419,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[251642];
+extern const uint8_t assets[251634];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1706,7 +1706,7 @@ enum DataEnum {
     DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT = 279,
     DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_CONFIRMATION = 280,
     DATA_ID_SYS_SETTINGS_SCRIPTING_AUTO_START_SCRIPT_ENABLED = 281,
-    DATA_ID_TEST_AGG_CANVAS = 282,
+    DATA_ID_TEST_DRAWING_CANVAS = 282,
     DATA_ID_TEST_TOUCH_CANVAS = 283,
     DATA_ID_DEBUG_INFO = 284,
     DATA_ID_SLOT_VIEW_CONFIGURATION_LAYOUT = 285,
@@ -2023,7 +2023,7 @@ void data_function_generator_preview_period_zoom_in_enabled(DataOperationEnum op
 void data_sys_settings_scripting_auto_start_script(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_settings_scripting_auto_start_confirmation(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_settings_scripting_auto_start_script_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_test_agg_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_test_drawing_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_test_touch_canvas(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_debug_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_configuration_layout(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2711,7 +2711,7 @@ enum PagesEnum {
     PAGE_ID_SAVING = 58,
     PAGE_ID_SHUTDOWN = 59,
     PAGE_ID_DISPLAY_OFF = 60,
-    PAGE_ID_TEST_AGG = 61,
+    PAGE_ID_TEST_DRAWING = 61,
     PAGE_ID_DEBUG_INFO = 62,
     PAGE_ID_MAIN_MENU_BUTTONS = 63,
     PAGE_ID_SLOT_COLUMN_VIEW = 64,
@@ -2835,7 +2835,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[280554];
+extern const uint8_t assets[280547];
 
 #endif
 

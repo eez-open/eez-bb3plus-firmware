@@ -30,7 +30,7 @@
 #include <bb3/gui/document.h>
 
 // The test pages opened from the display settings page: the touch page
-// (PAGE_ID_TEST_TOUCH) and the AGG drawing benchmark (PAGE_ID_TEST_AGG). Their
+// (PAGE_ID_TEST_TOUCH) and the drawing benchmark (PAGE_ID_TEST_DRAWING). Their
 // canvases are redrawn on every refresh.
 
 namespace eez {
@@ -56,14 +56,11 @@ void data_test_touch_canvas(DataOperationEnum operation, const WidgetCursor &wid
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// AGG benchmark
+// Drawing benchmark
 
-// the benchmark: a grid of round rectangles with different radii and stroke
-// widths, otherwise an animated scene
-#define TEST_ROUND_RECTS
-
-// draws the benchmark and the frames per second
-static void drawAggBenchmark(const WidgetCursor &widgetCursor) {
+// draws a grid of rounded rectangles with different radii and line widths,
+// and the frames per second
+static void drawRoundedRectsBenchmark(const WidgetCursor &widgetCursor) {
     uint32_t now = millis();
     static uint32_t fpsTick = 0;
     static uint32_t fpsFrames = 0;
@@ -86,39 +83,20 @@ static void drawAggBenchmark(const WidgetCursor &widgetCursor) {
     }
 
     float time = now * 0.001f;
-#ifndef TEST_ROUND_RECTS
-    float centerX = sceneWidth * 0.5f;
-    float centerY = sceneHeight * 0.5f;
-#endif
 
-    display::AggDrawing aggDrawing;
-    display::aggInit(aggDrawing);
-    auto &graphics = aggDrawing.graphics;
+    auto savedClipRect = display::intersectClipRect(widgetCursor.x, widgetCursor.y, widgetCursor.w, widgetCursor.h);
+    auto savedOpacity = display::getOpacity();
 
-    graphics.clipBox(widgetCursor.x, widgetCursor.y, widgetCursor.x + widgetCursor.w, widgetCursor.y + widgetCursor.h);
-    graphics.translate(widgetCursor.x, widgetCursor.y);
-
-    auto addRect = [&](float x, float y, float w, float h, uint8_t r, uint8_t g, uint8_t b, uint8_t a, float rx = 0.0f) {
-        graphics.resetPath();
-        graphics.noLine();
-        graphics.fillColor(r, g, b, a);
-        graphics.roundedRect(x, y, x + w, y + h, rx, rx, rx, rx, rx, rx, rx, rx);
-    };
-
-    auto addStrokeEllipse = [&](float cx, float cy, float rx, float ry, uint8_t r, uint8_t g, uint8_t b, uint8_t a, float strokeWidth) {
-        graphics.resetPath();
-        graphics.noFill();
-        graphics.lineColor(r, g, b, a);
-        graphics.lineWidth(strokeWidth);
-        graphics.ellipse(cx, cy, rx, ry);
-    };
-
-    auto addCircle = [&](float cx, float cy, float radius, uint8_t r, uint8_t g, uint8_t b, uint8_t a, uint8_t sr, uint8_t sg, uint8_t sb, uint8_t sa, float sw) {
-        graphics.resetPath();
-        graphics.fillColor(r, g, b, a);
-        graphics.lineColor(sr, sg, sb, sa);
-        graphics.lineWidth(sw);
-        graphics.ellipse(cx, cy, radius, radius);
+    // rectangle relative to the widget
+    auto addRect = [&](float x, float y, float w, float h, uint8_t r, uint8_t g, uint8_t b, uint8_t a, int radius, int lineWidth = 0, uint8_t lr = 0, uint8_t lg = 0, uint8_t lb = 0) {
+        int x1 = widgetCursor.x + (int)roundf(x);
+        int y1 = widgetCursor.y + (int)roundf(y);
+        int x2 = widgetCursor.x + (int)roundf(x + w) - 1;
+        int y2 = widgetCursor.y + (int)roundf(y + h) - 1;
+        display::setOpacity(a);
+        display::setBackColor(r, g, b);
+        display::setColor(lr, lg, lb);
+        display::fillRoundedRect(x1, y1, x2, y2, lineWidth, radius, lineWidth > 0, true);
     };
 
     auto glyphRows = [](char ch) -> const char * const * {
@@ -162,7 +140,7 @@ static void drawAggBenchmark(const WidgetCursor &widgetCursor) {
             for (int row = 0; row < 5; row++) {
                 for (int col = 0; col < 3; col++) {
                     if (rows[row][col] == '1') {
-                        addRect(cursorX + col * scale, y + row * scale, scale - 1.0f, scale - 1.0f, r, g, b, a, scale * 0.15f);
+                        addRect(cursorX + col * scale, y + row * scale, scale - 1.0f, scale - 1.0f, r, g, b, a, 1);
                     }
                 }
             }
@@ -170,154 +148,67 @@ static void drawAggBenchmark(const WidgetCursor &widgetCursor) {
         }
     };
 
-#ifndef TEST_ROUND_RECTS
-    addRect(0.0f, 0.0f, sceneWidth, sceneHeight, 10, 14, 20, 255);
-    addRect(0.0f, 0.0f, sceneWidth, sceneHeight, 18, 24, 34, 255);
-    addRect(16.0f, 16.0f, sceneWidth - 32.0f, sceneHeight - 32.0f, 14, 18, 26, 255, 20.0f);
+    addRect(0.0f, 0.0f, sceneWidth, sceneHeight, 10, 14, 20, 255, 0);
 
-    for (int i = 0; i < 12; i++) {
-        float alpha = 18.0f + i * 6.0f;
-        float y = 32.0f + i * 30.0f;
-        addRect(32.0f, y, sceneWidth - 64.0f, 1.5f, 70, 100, 140, (uint8_t)alpha);
-    }
+    // columns: radii, rows: line widths
+    static const int s_radii[] = { 0, 6, 12, 24, 48 };
+    static const int s_lineWidths[] = { 0, 1, 2, 4, 8 };
+    const int COLS = 5;
+    const int ROWS = 5;
+    float topOffset = 48.0f;
+    float cellW = sceneWidth / COLS;
+    float cellH = (sceneHeight - topOffset) / ROWS;
+    float pad = 6.0f;
 
-    for (int i = 0; i < 20; i++) {
-        float x = 40.0f + i * 38.0f;
-        addRect(x, 32.0f, 1.5f, sceneHeight - 64.0f, 55, 80, 120, 20);
-    }
+    for (int row = 0; row < ROWS; row++) {
+        for (int col = 0; col < COLS; col++) {
+            float x = col * cellW + pad;
+            float y = topOffset + row * cellH + pad;
+            float w = cellW - pad * 2.0f;
+            float h = cellH - pad * 2.0f;
+            int radius = s_radii[col];
+            int lineWidth = s_lineWidths[row];
 
-    float orbitRadiusX = 230.0f;
-    float orbitRadiusY = 120.0f;
-    float orb1X = centerX + cosf(time * 1.2f) * orbitRadiusX;
-    float orb1Y = centerY + sinf(time * 1.8f) * orbitRadiusY;
-    float orb2X = centerX + cosf(-time * 0.9f + 1.0f) * 170.0f;
-    float orb2Y = centerY + sinf(time * 1.4f + 0.5f) * 150.0f;
-    float orb3X = centerX + cosf(time * 1.7f + 2.2f) * 110.0f;
-    float orb3Y = centerY + sinf(-time * 1.3f + 0.8f) * 80.0f;
+            float hue = fmodf(time * 0.25f + (float)(row * COLS + col) * (1.0f / 25.0f), 1.0f);
+            float hue6 = hue * 6.0f;
+            int hi = (int)hue6;
+            float f = hue6 - (float)hi;
+            float q = 1.0f - f;
+            float tr, tg, tb;
+            switch (hi % 6) {
+                case 0:  tr = 1.0f; tg = f;    tb = 0.0f; break;
+                case 1:  tr = q;    tg = 1.0f; tb = 0.0f; break;
+                case 2:  tr = 0.0f; tg = 1.0f; tb = f;    break;
+                case 3:  tr = 0.0f; tg = q;    tb = 1.0f; break;
+                case 4:  tr = f;    tg = 0.0f; tb = 1.0f; break;
+                default: tr = 1.0f; tg = 0.0f; tb = q;    break;
+            }
+            uint8_t cr = (uint8_t)(tr * 180.0f + 40.0f);
+            uint8_t cg = (uint8_t)(tg * 180.0f + 40.0f);
+            uint8_t cb = (uint8_t)(tb * 180.0f + 40.0f);
 
-    addStrokeEllipse(centerX, centerY, orbitRadiusX, orbitRadiusY, 70, 120, 190, 110, 2.0f);
-
-    graphics.resetPath();
-    graphics.noFill();
-    graphics.lineColor(110, 220, 180, 150);
-    graphics.lineWidth(3.0f);
-    {
-        float startX = 40.0f;
-        float baseline = sceneHeight - 78.0f;
-        graphics.moveTo(startX, baseline);
-        for (int i = 1; i <= 64; i++) {
-            float t = i / 64.0f;
-            float x = 40.0f + t * (sceneWidth - 80.0f);
-            float y = baseline + sinf(t * 8.0f + time * 2.8f) * 18.0f + cosf(t * 17.0f - time * 1.6f) * 10.0f;
-            graphics.lineTo(x, y);
-        }
-    }
-    graphics.drawPath();
-
-    graphics.resetPath();
-    graphics.noFill();
-    graphics.lineColor(255, 255, 255, 90);
-    graphics.lineWidth(4.0f);
-    {
-        float r = 72.0f;
-        for (int i = 0; i < 6; i++) {
-            float angle = time + i * 1.0471976f;
-            float x = centerX + cosf(angle) * r;
-            float y = centerY + sinf(angle) * r;
-            if (i == 0) {
-                graphics.moveTo(x, y);
+            if (lineWidth > 0) {
+                addRect(x, y, w, h, cr / 3, cg / 3, cb / 3, 255, radius, lineWidth, cr, cg, cb);
             } else {
-                graphics.lineTo(x, y);
+                addRect(x, y, w, h, cr, cg, cb, 220, radius);
             }
         }
-        graphics.closePolygon();
     }
-    graphics.drawPath();
-
-    addCircle(orb1X, orb1Y, 30.0f, 255, 110, 90, 220, 255, 255, 255, 180, 2.0f);
-    addCircle(orb2X, orb2Y, 24.0f, 80, 210, 255, 210, 255, 255, 255, 160, 2.0f);
-    addCircle(orb3X, orb3Y, 18.0f, 140, 255, 140, 210, 255, 255, 255, 150, 2.0f);
 
     float cardX = (sceneWidth - 124.0f) / 2.0f;
-    float cardY = 24.0f;
-    addRect(cardX, cardY, 124.0f, 50.0f, 12, 18, 28, 220, 12.0f);
-    addRect(cardX + 8.0f, cardY + 8.0f, 108.0f, 34.0f, 20, 30, 44, 255, 8.0f);
-
+    float cardY = 4.0f;
+    addRect(cardX, cardY, 124.0f, 38.0f, 12, 18, 28, 220, 10);
     char fpsText[16];
     snprintf(fpsText, sizeof(fpsText), "FPS %lu", (unsigned long)fpsValue);
-    drawBitmapText(fpsText, cardX + 14.0f, cardY + 14.0f, 6.0f, 230, 245, 255, 255);
-#else
-    // Round rect benchmark - grid of round rects with varying radii (columns) and stroke widths (rows)
-    {
-        addRect(0.0f, 0.0f, sceneWidth, sceneHeight, 10, 14, 20, 255);
+    drawBitmapText(fpsText, cardX + 10.0f, cardY + 7.0f, 5.0f, 230, 245, 255, 255);
 
-        static const float s_radii[]        = { 0.0f, 6.0f, 12.0f, 24.0f, 48.0f };
-        static const float s_strokeWidths[] = { 0.0f, 1.0f,  2.0f,  4.0f,  8.0f };
-        const int COLS = 5;
-        const int ROWS = 5;
-        float topOffset = 48.0f;
-        float cellW = sceneWidth / COLS;
-        float cellH = (sceneHeight - topOffset) / ROWS;
-        float pad   = 6.0f;
-
-        for (int row = 0; row < ROWS; row++) {
-            for (int col = 0; col < COLS; col++) {
-                float x  = col * cellW + pad;
-                float y  = topOffset + row * cellH + pad;
-                float w  = cellW - pad * 2.0f;
-                float h  = cellH - pad * 2.0f;
-                float rx = s_radii[col];
-                float sw = s_strokeWidths[row];
-
-                float hue  = fmodf(time * 0.25f + (float)(row * COLS + col) * (1.0f / 25.0f), 1.0f);
-                float hue6 = hue * 6.0f;
-                int   hi   = (int)hue6;
-                float f    = hue6 - (float)hi;
-                float q    = 1.0f - f;
-                float tr, tg, tb;
-                switch (hi % 6) {
-                    case 0:  tr=1.0f; tg=f;    tb=0.0f; break;
-                    case 1:  tr=q;    tg=1.0f; tb=0.0f; break;
-                    case 2:  tr=0.0f; tg=1.0f; tb=f;    break;
-                    case 3:  tr=0.0f; tg=q;    tb=1.0f; break;
-                    case 4:  tr=f;    tg=0.0f; tb=1.0f; break;
-                    default: tr=1.0f; tg=0.0f; tb=q;    break;
-                }
-                uint8_t cr = (uint8_t)(tr * 180.0f + 40.0f);
-                uint8_t cg = (uint8_t)(tg * 180.0f + 40.0f);
-                uint8_t cb = (uint8_t)(tb * 180.0f + 40.0f);
-
-                graphics.resetPath();
-                if (sw > 0.0f) {
-                    graphics.fillColor(cr / 3, cg / 3, cb / 3, 200);
-                    graphics.lineColor(cr, cg, cb, 255);
-                    graphics.lineWidth(sw);
-                } else {
-                    graphics.fillColor(cr, cg, cb, 220);
-                    graphics.noLine();
-                }
-                graphics.roundedRect(x, y, x + w, y + h, rx, rx, rx, rx, rx, rx, rx, rx);
-            }
-        }
-
-        float cardX = (sceneWidth - 124.0f) / 2.0f;
-        float cardY  = 4.0f;
-        addRect(cardX, cardY, 124.0f, 38.0f, 12, 18, 28, 220, 10.0f);
-        char fpsText[16];
-        snprintf(fpsText, sizeof(fpsText), "FPS %lu", (unsigned long)fpsValue);
-        drawBitmapText(fpsText, cardX + 10.0f, cardY + 7.0f, 5.0f, 230, 245, 255, 255);
-    }
-#endif
-
-    graphics.translate(-widgetCursor.x, -widgetCursor.y);
-    graphics.clipBox(0, 0, aggDrawing.rbuf.width(), aggDrawing.rbuf.height());
-
-    display::markRenderBufferDirty();
+    display::setOpacity(savedOpacity);
+    display::restoreClipRect(savedClipRect);
 }
 
-void data_test_agg_canvas(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_test_drawing_canvas(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value((void *)drawAggBenchmark, VALUE_TYPE_POINTER);
+        value = Value((void *)drawRoundedRectsBenchmark, VALUE_TYPE_POINTER);
     } else if (operation == DATA_OPERATION_GET_CANVAS_REFRESH_STATE) {
         static int refresh;
         value = refresh++;

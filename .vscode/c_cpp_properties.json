@@ -30,7 +30,6 @@
                 "${workspaceFolder}/src/bb3/conf",
                 "${workspaceFolder}/src/bb3/scpi",
                 "${workspaceFolder}/src/eez-framework/src",
-                "${workspaceFolder}/src/eez-framework/src/eez/libs/agg",
                 "${workspaceFolder}/src/eez-framework/src/eez/libs/libscpi/inc",
                 "${workspaceFolder}/src/eez-framework/src/eez/platform/simulator",
                 "${workspaceFolder}/src/bb3/libs/mqtt",

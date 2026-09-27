@@ -2122,7 +2122,7 @@
       },
       {
         "objID": "65946a79-acc2-48f0-b4f2-85c1673ba3cc",
-        "name": "test_agg_canvas",
+        "name": "test_drawing_canvas",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -29107,7 +29107,7 @@
               "height": 70,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"Test AGG\"",
+              "data": "\"Test drawing\"",
               "style": {
                 "objID": "ba5722fe-0a06-4a8a-b3e6-fe6e04f89ff8",
                 "useStyle": "edit_value_active_S_center",
@@ -29693,7 +29693,7 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "test_agg"
+          "page": "test_drawing"
         }
       ],
       "connectionLines": [
@@ -50185,7 +50185,7 @@
           "height": 424,
           "customInputs": [],
           "customOutputs": [],
-          "data": "test_agg_canvas",
+          "data": "test_drawing_canvas",
           "style": {
             "objID": "92c5b779-86d8-458b-b463-0c2d373de60a",
             "useStyle": "default",
@@ -50257,7 +50257,7 @@
               "height": 56,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"Test AGG\"",
+              "data": "\"Test drawing\"",
               "style": {
                 "objID": "85b638c3-2e4a-4db5-e7bc-296adb34510f",
                 "useStyle": "system_settings_title",
@@ -50282,7 +50282,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "test_agg",
+      "name": "test_drawing",
       "left": 0,
       "top": 0,
       "width": 800,
