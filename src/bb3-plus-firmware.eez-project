@@ -11443,6 +11443,7 @@
           },
           "allowOutside": false,
           "allowOverlapping": true,
+          "hiddenInEditor": false,
           "timeline": [],
           "eventHandlers": [],
           "widgets": [
@@ -11464,6 +11465,7 @@
                 "childStyles": [],
                 "backgroundColor": "transparent"
               },
+              "hiddenInEditor": false,
               "timeline": [],
               "eventHandlers": [],
               "widgets": [
@@ -11484,6 +11486,7 @@
                     "color": "transparent",
                     "backgroundColor": "transparent"
                   },
+                  "hiddenInEditor": false,
                   "timeline": [],
                   "eventHandlers": [],
                   "widgets": [],
@@ -11505,6 +11508,7 @@
                     "childStyles": [],
                     "backgroundColor": "transparent"
                   },
+                  "hiddenInEditor": false,
                   "timeline": [],
                   "eventHandlers": [],
                   "widgets": [],
@@ -11527,6 +11531,7 @@
                     "childStyles": [],
                     "backgroundColor": "transparent"
                   },
+                  "hiddenInEditor": false,
                   "timeline": [],
                   "eventHandlers": [],
                   "itemWidget": {
@@ -11544,6 +11549,7 @@
                       "conditionalStyles": [],
                       "childStyles": []
                     },
+                    "hiddenInEditor": false,
                     "timeline": [],
                     "eventHandlers": [],
                     "userWidgetPageName": "slot_settings_main_menu_row",
@@ -11573,6 +11579,7 @@
                     "childStyles": [],
                     "backgroundColor": "transparent"
                   },
+                  "hiddenInEditor": false,
                   "timeline": [],
                   "eventHandlers": [],
                   "itemWidget": {
@@ -11590,6 +11597,7 @@
                       "conditionalStyles": [],
                       "childStyles": []
                     },
+                    "hiddenInEditor": false,
                     "timeline": [],
                     "eventHandlers": [],
                     "userWidgetPageName": "slot_settings_main_menu_row",
@@ -11619,6 +11627,7 @@
                     "color": "transparent",
                     "backgroundColor": "transparent"
                   },
+                  "hiddenInEditor": false,
                   "timeline": [],
                   "eventHandlers": [],
                   "widgets": [],
@@ -11647,6 +11656,7 @@
             "backgroundColor": "transparent"
           },
           "allowOverlapping": true,
+          "hiddenInEditor": false,
           "timeline": [],
           "eventHandlers": [],
           "userWidgetPageName": "main_menu_buttons",
@@ -11673,6 +11683,7 @@
             "backgroundColor": "transparent"
           },
           "allowOverlapping": true,
+          "hiddenInEditor": true,
           "timeline": [],
           "eventHandlers": [],
           "userWidgetPageName": "main_menu_buttons",
@@ -11940,7 +11951,7 @@
           "height": 124,
           "customInputs": [],
           "customOutputs": [],
-          "data": "SLOT_VIEW_LAYOUTS",
+          "data": "SLOT_VIEW_DISPLAY_MODES",
           "style": {
             "objID": "33455709-baf9-44b6-8605-f7d6ac82b3bc",
             "useStyle": "default",
@@ -56406,7 +56417,8 @@
                   "id": 16,
                   "name": "encoder_cursor_14_enabled",
                   "conditionalStyles": [],
-                  "childStyles": []
+                  "childStyles": [],
+                  "borderSize": "1"
                 },
                 {
                   "objID": "2b103e1b-4535-9c40-9839-627808bc7f16",
