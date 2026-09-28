@@ -26,7 +26,6 @@
 #include <bb3/dlog/dlog_bookmarks.h>
 #include <bb3/dlog/dlog_file.h>
 #include <bb3/event_queue.h>
-#include <bb3/memory.h>
 #include <bb3/storage/storage.h>
 #include <bb3/storage/file.h>
 
@@ -34,6 +33,7 @@ namespace eez {
 namespace dlog_bookmarks {
 
 static const uint32_t COPY_CHUNK_SIZE = 64 * 1024;
+static uint8_t g_copyBuffer[COPY_CHUNK_SIZE];
 
 static char g_dlogFilePath[MAX_PATH_LENGTH + 1];
 static bool g_filesOpened;
@@ -114,8 +114,7 @@ static bool appendFile(storage::File &dlogFile, storage::File &file, const char 
     bool ok = true;
     for (uint32_t i = 0; ok && i < fileSize; i += COPY_CHUNK_SIZE) {
         uint32_t n = MIN(COPY_CHUNK_SIZE, fileSize - i);
-        // the recording is finished, its buffer is free
-        ok = file.read(DLOG_RECORD_BUFFER, n) == n && dlogFile.write(DLOG_RECORD_BUFFER, n) == n;
+        ok = file.read(g_copyBuffer, n) == n && dlogFile.write(g_copyBuffer, n) == n;
     }
 
     file.close();

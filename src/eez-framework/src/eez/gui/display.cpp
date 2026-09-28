@@ -222,6 +222,11 @@ static std::atomic<bool> g_screenshotAllocated;
 static std::atomic<bool> g_screenshotLocked;
 #endif
 
+// the RGB copy of the frame (see takeScreenshot)
+static uint8_t *g_screenshotBuffer;
+static int g_screenshotWidth;
+static int g_screenshotHeight;
+
 Color g_fc, g_bc;
 uint8_t g_opacity = 255;
 
@@ -244,8 +249,27 @@ inline void setDirty() {
 }
 inline bool isDirty() { return g_dirty; }
 
-// one for each page and overlay drawn in a frame (see beginBufferRendering)
-RenderBuffer g_renderBuffers[NUM_AUX_BUFFERS];
+// The render buffers, one for each page and overlay drawn in a frame (see
+// beginBufferRendering). NUM_AUX_BUFFERS of them are allocated by init, the
+// others when they are needed the first time, and then kept.
+#ifndef NUM_AUX_BUFFERS
+#if defined(EEZ_PLATFORM_STM32)
+// allocated at the start, before the heap is fragmented
+#define NUM_AUX_BUFFERS 6
+#else
+#define NUM_AUX_BUFFERS 0
+#endif
+#endif
+
+// the most layers drawn in a frame, a layer above them is drawn into the
+// current buffer
+#ifndef MAX_RENDER_BUFFERS
+#define MAX_RENDER_BUFFERS 32
+#endif
+
+static_assert(NUM_AUX_BUFFERS <= MAX_RENDER_BUFFERS, "NUM_AUX_BUFFERS is greater than MAX_RENDER_BUFFERS");
+
+RenderBuffer g_renderBuffers[MAX_RENDER_BUFFERS];
 static VideoBuffer g_mainBufferPointer;
 static int g_numBuffersToDraw;
 // render buffer currently drawn into (-1 for the main buffer)
@@ -325,7 +349,7 @@ struct LayerInfo {
             opacity == other.opacity && hasBackdrop == other.hasBackdrop;
     }
 };
-static LayerInfo g_lastLayers[NUM_AUX_BUFFERS];
+static LayerInfo g_lastLayers[MAX_RENDER_BUFFERS];
 static int g_lastNumLayers = -1;
 // layers changed in the previous frame
 static bool g_lastLayersChanged = true;
@@ -430,20 +454,44 @@ static inline uint32_t blendColor(uint32_t fgColor, uint32_t bgColor) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static uint32_t getVideoBufferSize() {
+    return DISPLAY_WIDTH * DISPLAY_HEIGHT * DISPLAY_BPP / 8;
+}
+
+// the pixels of the render buffer, false if there is not enough memory
+static bool allocRenderBuffer(int bufferIndex) {
+    RenderBuffer &renderBuffer = g_renderBuffers[bufferIndex];
+    if (!renderBuffer.bufferPointer) {
+        renderBuffer.bufferPointer = (VideoBuffer)allocBuffer(getVideoBufferSize());
+    }
+    return renderBuffer.bufferPointer != nullptr;
+}
+
 void init() {
     onLuminocityChanged();
     onThemeChanged();
 
-    g_renderBuffer1 = (VideoBuffer)VRAM_BUFFER1_START_ADDRESS;
-    g_renderBuffer2 = (VideoBuffer)VRAM_BUFFER2_START_ADDRESS;
+    uint32_t videoBufferSize = getVideoBufferSize();
+
+    g_renderBuffer1 = (VideoBuffer)allocBuffer(videoBufferSize);
+    g_renderBuffer2 = (VideoBuffer)allocBuffer(videoBufferSize);
+    assert(g_renderBuffer1 && g_renderBuffer2);
 
 #if EEZ_OPTION_GUI_ANIMATIONS
-    g_animationBuffer1 = (VideoBuffer)VRAM_ANIMATION_BUFFER1_START_ADDRESS;
-    g_animationBuffer2 = (VideoBuffer)VRAM_ANIMATION_BUFFER2_START_ADDRESS;
+    // one block: the screenshot is copied into it (see update), the RGB copy
+    // of a 16-bit frame doesn't fit into one animation buffer
+    uint8_t *animationBuffers = allocBuffer(2 * videoBufferSize);
+    assert(animationBuffers);
+    g_animationBuffer1 = (VideoBuffer)animationBuffers;
+    g_animationBuffer2 = (VideoBuffer)(animationBuffers + videoBufferSize);
+    g_screenshotBuffer = animationBuffers;
+#else
+    g_screenshotBuffer = allocBuffer(2 * videoBufferSize);
+    assert(g_screenshotBuffer);
 #endif
 
-    for (size_t i = 0; i < NUM_AUX_BUFFERS; i++) {
-        g_renderBuffers[i].bufferPointer = (VideoBuffer)(VRAM_AUX_BUFFER_START_ADDRESSES[i]);
+    for (int i = 0; i < NUM_AUX_BUFFERS; i++) {
+        allocRenderBuffer(i);
     }
 
     initDriver();
@@ -693,7 +741,15 @@ const uint8_t *takeScreenshot() {
     }
 #endif
 
-    return SCREENSHOOT_BUFFER_START_ADDRESS;
+    return g_screenshotBuffer;
+}
+
+int getScreenshotWidth() {
+    return g_screenshotWidth;
+}
+
+int getScreenshotHeight() {
+    return g_screenshotHeight;
 }
 
 void releaseScreenshot() {
@@ -739,10 +795,10 @@ void beginRendering() {
 static int g_maxNumBuffersToDraw = 0;
 
 int beginBufferRendering() {
-    if (g_numBuffersToDraw >= (int)NUM_AUX_BUFFERS) {
-        // No free render buffer (more pages and overlays than NUM_AUX_BUFFERS):
-        // it is drawn into the current buffer, endBufferRendering with -1 does
-        // nothing.
+    if (g_numBuffersToDraw >= MAX_RENDER_BUFFERS || !allocRenderBuffer(g_numBuffersToDraw)) {
+        // No render buffer (more layers than MAX_RENDER_BUFFERS or not enough
+        // memory): it is drawn into the current buffer, endBufferRendering with
+        // -1 does nothing.
         return -1;
     }
 
@@ -1117,8 +1173,8 @@ static void composeRenderBuffer(const RenderBuffer &renderBuffer) {
 // the backdrop is not the same as the part of the blurred backdrop (and it is
 // slow), so the background is blurred all at once and the parts redrawn later
 // are taken from here.
-static std::vector<uint32_t> g_blurredBackground[NUM_AUX_BUFFERS];
-static bool g_blurredBackgroundValid[NUM_AUX_BUFFERS];
+static std::vector<uint32_t> g_blurredBackground[MAX_RENDER_BUFFERS];
+static bool g_blurredBackgroundValid[MAX_RENDER_BUFFERS];
 #endif
 
 static bool isBufferBackgroundChanged(int bufferIndex, int x, int y, int width, int height, Rect *backdrop) {
@@ -2403,12 +2459,23 @@ static void bitBltRGB888(uint16_t *src, uint8_t *dst, int x, int y, int width, i
 static void copySyncedBufferToScreenshotBuffer() {
 #if EEZ_USE_SDL
 
+    // the rectangle of the device app context (in the simulator a part of the
+    // window)
     auto appContext = getAppContextFromId(APP_CONTEXT_ID_DEVICE);
-    uint8_t *src = (uint8_t *)(g_renderBuffer + appContext->rect.y * DISPLAY_WIDTH + appContext->rect.x);
-    uint8_t *dst = SCREENSHOOT_BUFFER_START_ADDRESS;
+    int x1 = MAX(appContext->rect.x, 0);
+    int y1 = MAX(appContext->rect.y, 0);
+    int x2 = MIN(appContext->rect.x + appContext->rect.w, (int)DISPLAY_WIDTH);
+    int y2 = MIN(appContext->rect.y + appContext->rect.h, (int)DISPLAY_HEIGHT);
+    g_screenshotWidth = MAX(x2 - x1, 0);
+    g_screenshotHeight = MAX(y2 - y1, 0);
 
-    for (int y = 0; y < DISPLAY_HEIGHT; y++) {
-        for (int x = 0; x < DISPLAY_WIDTH; x++) {
+    // the presented frame (the render buffer before the first frame)
+    VideoBuffer frame = g_syncedBuffer ? g_syncedBuffer : g_renderBuffer;
+    uint8_t *dst = g_screenshotBuffer;
+
+    for (int y = 0; y < g_screenshotHeight; y++) {
+        uint8_t *src = (uint8_t *)(frame + (y1 + y) * DISPLAY_WIDTH + x1);
+        for (int x = 0; x < g_screenshotWidth; x++) {
             uint8_t r = *src++;
             uint8_t g = *src++;
             uint8_t b = *src++;
@@ -2424,7 +2491,9 @@ static void copySyncedBufferToScreenshotBuffer() {
 
 #if defined(EEZ_PLATFORM_STM32)
 
-    bitBltRGB888(g_syncedBuffer, SCREENSHOOT_BUFFER_START_ADDRESS, 0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+    g_screenshotWidth = DISPLAY_WIDTH;
+    g_screenshotHeight = DISPLAY_HEIGHT;
+    bitBltRGB888(g_syncedBuffer, g_screenshotBuffer, 0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
     DMA2D_WAIT;
 
 #endif

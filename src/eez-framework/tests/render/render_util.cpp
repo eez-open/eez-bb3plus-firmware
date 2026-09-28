@@ -53,6 +53,12 @@ void data_render_text_d(DataOperationEnum operation, const WidgetCursor &, Value
 void data_render_text_e(DataOperationEnum operation, const WidgetCursor &, Value &value) { getText(4, operation, value); }
 void data_render_text_f(DataOperationEnum operation, const WidgetCursor &, Value &value) { getText(5, operation, value); }
 
+namespace display {
+// the two buffers drawn into in turn (display.cpp)
+extern VideoBuffer g_renderBuffer1;
+extern VideoBuffer g_renderBuffer2;
+} // namespace display
+
 } // namespace gui
 } // namespace eez
 
@@ -318,8 +324,8 @@ static const uint32_t MARKER = 0xFF03FE01; // R 1, G 254, B 3
 
 static uint32_t *nextRenderBuffer() {
     uint32_t *presented = display::getBufferPointer();
-    uint32_t *buffer1 = (uint32_t *)VRAM_BUFFER1_START_ADDRESS;
-    uint32_t *buffer2 = (uint32_t *)VRAM_BUFFER2_START_ADDRESS;
+    uint32_t *buffer1 = display::g_renderBuffer1;
+    uint32_t *buffer2 = display::g_renderBuffer2;
     return presented == buffer1 ? buffer2 : buffer1;
 }
 

@@ -24,6 +24,8 @@
 #include <bb3/libs/image/bitmap.h>
 #include <bb3/libs/image/jpeg.h>
 
+alignas(8) uint8_t IMAGE_DECODE_BUFFER[IMAGE_DECODE_BUFFER_SIZE];
+
 ImageDecodeResult imageDecode(const char *filePath, eez::Image *image) {
     if (eez::endsWithNoCase(filePath, ".bmp")) {
         return bitmapDecode(filePath, image);

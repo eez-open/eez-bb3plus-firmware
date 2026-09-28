@@ -33,13 +33,12 @@ namespace flow {
 
 static std::mutex g_toDebuggerMessageMutex;
 
-char *g_toDebuggerMessage;
+// the messages to the debugger not sent yet
+static const uint32_t FLOW_TO_DEBUGGER_MESSAGE_BUFFER_SIZE = 1024 * 1024;
+static char g_toDebuggerMessage[FLOW_TO_DEBUGGER_MESSAGE_BUFFER_SIZE];
 uint32_t g_toDebuggerMessagePosition = 0;
 
 void startToDebuggerMessage() {
-	if (!g_toDebuggerMessage) {
-		g_toDebuggerMessage = (char *)FLOW_TO_DEBUGGER_MESSAGE_BUFFER;
-	}
 }
 
 void flushToDebuggerMessage() {

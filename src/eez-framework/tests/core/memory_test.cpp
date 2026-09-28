@@ -1,5 +1,5 @@
 /*
- * eez-framework tests: core/memory (the static buffer layout, allocBuffer) and
+ * eez-framework tests: core/memory (allocBuffer, no memory pool on a PC) and
  * core/alloc on the CM5 path (alloc and free are malloc and free)
  */
 
@@ -18,82 +18,48 @@ using namespace eez;
 namespace {
 
 const uint32_t KB = 1024;
-const uint32_t VRAM_BUFFER_SIZE = DISPLAY_WIDTH * DISPLAY_HEIGHT * DISPLAY_BPP / 8;
-
-uint32_t roundUpKB(uint32_t size) {
-    return (size + KB - 1) / KB * KB;
-}
 
 } // namespace
 
 ////////////////////////////////////////////////////////////////////////////////
-// memory layout
+// memory
 
-TEST("core/memory: the buffers are laid out in g_memory in order") {
-    uint8_t *p = g_memory;
-    CHECK(DECOMPRESSED_ASSETS_START_ADDRESS == p);
-    p += roundUpKB(MAX_DECOMPRESSED_ASSETS_SIZE);
-    CHECK(FLOW_TO_DEBUGGER_MESSAGE_BUFFER == p);
-    p += roundUpKB(FLOW_TO_DEBUGGER_MESSAGE_BUFFER_SIZE);
-    CHECK(VRAM_BUFFER1_START_ADDRESS == p);
-    p += roundUpKB(VRAM_BUFFER_SIZE);
-    CHECK(VRAM_BUFFER2_START_ADDRESS == p);
-    p += roundUpKB(VRAM_BUFFER_SIZE);
-    for (size_t i = 0; i < NUM_AUX_BUFFERS; i++) {
-        CHECK(VRAM_AUX_BUFFER_START_ADDRESSES[i] == p);
-        p += roundUpKB(VRAM_BUFFER_SIZE);
-    }
-#if EEZ_OPTION_GUI_ANIMATIONS
-    CHECK(VRAM_ANIMATION_BUFFER1_START_ADDRESS == p);
-    p += roundUpKB(VRAM_BUFFER_SIZE);
-    CHECK(VRAM_ANIMATION_BUFFER2_START_ADDRESS == p);
-    p += roundUpKB(VRAM_BUFFER_SIZE);
-    CHECK(SCREENSHOOT_BUFFER_START_ADDRESS == VRAM_ANIMATION_BUFFER1_START_ADDRESS);
-#endif
-    CHECK(GUI_STATE_BUFFER == p);
-    p += roundUpKB(GUI_STATE_BUFFER_SIZE);
-    // the rest is the heap of the custom allocator (not used on CM5)
-    CHECK(ALLOC_BUFFER == p);
-    CHECK_EQ((uint64_t)ALLOC_BUFFER_SIZE, (uint64_t)(g_memory + MEMORY_SIZE - p));
-}
-
-TEST("core/memory: allocBuffer rounds up to 1 KB") {
-    uint8_t *start = ALLOC_BUFFER;
-    uint32_t size = ALLOC_BUFFER_SIZE;
-    uint8_t *a = allocBuffer(1);
-    uint8_t *b = allocBuffer(KB);
-    uint8_t *c = allocBuffer(KB + 1);
-    CHECK(a == start);
-    CHECK(b == start + KB);
-    CHECK(c == start + 2 * KB);
-    CHECK(ALLOC_BUFFER == start + 4 * KB);
-    CHECK_EQ(ALLOC_BUFFER_SIZE, size - 4 * KB);
-}
-
-TEST("core/memory: allocBuffer of 0 bytes returns the current position") {
-    uint8_t *start = ALLOC_BUFFER;
-    CHECK(allocBuffer(0) == start);
-    CHECK(ALLOC_BUFFER == start);
-}
-
-TEST("core/memory: allocBuffer of all but 1 KB of the rest") {
-    uint32_t size = ALLOC_BUFFER_SIZE;
-    uint8_t *start = ALLOC_BUFFER;
-    CHECK(allocBuffer(size - KB) == start);
-    CHECK_EQ(ALLOC_BUFFER_SIZE, KB);
-}
-
-TEST_BUG("core/memory: allocBuffer of exactly the rest of the memory", "CM1") {
-    // assert(ALLOC_BUFFER_SIZE > size) should be >=: an exact fit aborts
-    uint32_t size = ALLOC_BUFFER_SIZE;
-    uint8_t *start = ALLOC_BUFFER;
-    CHECK(allocBuffer(size) == start);
+TEST("core/memory: EEZ-GUI on a PC has no memory pool") {
+    CHECK(ALLOC_BUFFER == nullptr);
     CHECK_EQ(ALLOC_BUFFER_SIZE, 0u);
 }
 
-TEST("core/memory: the decompressed assets buffer holds the test assets") {
-    CHECK(MAX_DECOMPRESSED_ASSETS_SIZE == CONF_MAX_DECOMPRESSED_ASSETS_SIZE);
-    CHECK(MEMORY_SIZE == (uint32_t)CONF_MEMORY_SIZE);
+TEST("core/memory: allocBuffer gives a zero-filled buffer aligned to 64 bytes") {
+    const uint32_t sizes[] = { 1, 63, 64, 1000, 100 * KB };
+    for (uint32_t size : sizes) {
+        uint8_t *buffer = allocBuffer(size);
+        REQUIRE(buffer != nullptr);
+        CHECK_EQ((uint64_t)((uintptr_t)buffer % 64), (uint64_t)0);
+        uint32_t nonZero = 0;
+        for (uint32_t i = 0; i < size; i++) {
+            nonZero += buffer[i] != 0;
+        }
+        CHECK_EQ(nonZero, 0u);
+        // the whole buffer can be written (AddressSanitizer)
+        memset(buffer, 0xA5, size);
+    }
+}
+
+TEST("core/memory: the buffers of allocBuffer don't overlap") {
+    uint8_t *a = allocBuffer(KB);
+    uint8_t *b = allocBuffer(KB);
+    REQUIRE(a != nullptr);
+    REQUIRE(b != nullptr);
+    CHECK(a + KB <= b || b + KB <= a);
+}
+
+TEST("core/memory: initAllocHeap does nothing on a PC") {
+    uint8_t *p = (uint8_t *)eez::alloc(100, 0x1234);
+    REQUIRE(p != nullptr);
+    memset(p, 0x5A, 100);
+    eez::initAllocHeap(nullptr, 0);
+    CHECK_EQ((int)p[99], 0x5A);
+    eez::free(p);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

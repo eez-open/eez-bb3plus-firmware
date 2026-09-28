@@ -70,7 +70,7 @@ static void doSaveScreenshot() {
 
     unsigned char *imageData;
     size_t imageDataSize;
-    if (jpegEncode(screenshotPixels, &imageData, &imageDataSize)) {
+    if (jpegEncode(screenshotPixels, display::getScreenshotWidth(), display::getScreenshotHeight(), &imageData, &imageDataSize)) {
         event_queue::pushEvent(SCPI_ERROR_OUT_OF_MEMORY_FOR_REQ_OP);
         display::releaseScreenshot();
         return;

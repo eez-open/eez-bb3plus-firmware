@@ -29,7 +29,7 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/touch.h>
 
-#include <bb3/memory.h>
+#include <eez/core/memory.h>
 #include <bb3/firmware.h>
 #include <bb3/debug_log.h>
 #include <bb3/module/module.h>
@@ -88,7 +88,7 @@ void boot() {
     // first: the configuration and every other file are in the storage
     storage::init();
 
-    eez::bb3::initMemory();
+    eez::initMemory();
     uart::init();
     dlog_view::init();
     dlog_record::init();
@@ -103,8 +103,6 @@ void boot() {
     ethernet::initScpi();
 
     event_queue::init();
-
-    initAllocHeap(ALLOC_BUFFER, ALLOC_BUFFER_SIZE);
 
     platform::init();
 

@@ -138,7 +138,7 @@ scpi_result_t scpi_cmd_displayDataQ(scpi_t *context) {
     unsigned char* imageData;
     size_t imageDataSize;
 
-    if (jpegEncode(screenshotPixels, &imageData, &imageDataSize)) {
+    if (jpegEncode(screenshotPixels, display::getScreenshotWidth(), display::getScreenshotHeight(), &imageData, &imageDataSize)) {
     	SCPI_ErrorPush(context, SCPI_ERROR_OUT_OF_MEMORY_FOR_REQ_OP);
         display::releaseScreenshot();
     	return SCPI_RES_ERR;

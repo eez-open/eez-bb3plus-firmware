@@ -20,6 +20,6 @@
 
 #include <bb3/libs/image/image.h>
 
-int jpegEncode(const uint8_t *screenshotPixels, unsigned char **imageData, size_t *imageDataSize);
+int jpegEncode(const uint8_t *screenshotPixels, int width, int height, unsigned char **imageData, size_t *imageDataSize);
 
 ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image);

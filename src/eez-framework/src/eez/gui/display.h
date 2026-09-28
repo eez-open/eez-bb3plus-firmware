@@ -104,7 +104,11 @@ void endDamageProbe(DamageProbe &probe);
 
 VideoBuffer getBufferPointer();
 
+// The RGB pixels (3 bytes each) of the frame of the device app context,
+// getScreenshotWidth() x getScreenshotHeight(). Valid until releaseScreenshot.
 const uint8_t *takeScreenshot();
+int getScreenshotWidth();
+int getScreenshotHeight();
 void releaseScreenshot();
 
 #ifdef GUI_CALC_FPS

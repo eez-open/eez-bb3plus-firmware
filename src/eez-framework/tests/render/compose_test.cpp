@@ -149,16 +149,20 @@ TEST("render/compose: a toast is the same as its full redraw") {
 }
 
 // The top popup is sharp. The ones below it are behind the blurred and tinted
-// backdrops of all the popups above them (darker the lower they are), still
-// orange: e.g. 77 54 30, 100 67 32, 133 87 37, 180 121 56 for five popups.
+// backdrops of all the popups above them, still orange and darker the lower
+// they are: e.g. 77 54 30, 100 67 32, 133 87 37, 180 121 56 for five popups,
+// 62 46 30 for the lowest of six.
 static void checkStack(int n) {
+    int previousR = -1;
     for (int i = 0; i < n; i++) {
         uint32_t c = px(20 + i * 125 + 55, 330);
         if (i == n - 1) {
             CHECK_EQ(c, rgb(0xF8, 0x80, 0));
         } else {
-            CHECK(render::R(c) > render::G(c) && render::G(c) > render::B(c) && render::R(c) > render::B(c) + 0x20);
+            CHECK(render::R(c) > render::G(c) && render::G(c) > render::B(c));
+            CHECK((int)render::R(c) > previousR);
         }
+        previousR = render::R(c);
     }
 }
 
@@ -171,23 +175,9 @@ TEST("render/compose: five small popups are all visible") {
     checkStack(5);
 }
 
-TEST("render/compose: more layers than render buffers don't write past them") {
-    // the main page and six popups need seven render buffers, there are six
-    // (NUM_AUX_BUFFERS): the last layer is drawn into the current buffer
-    render::showPage(PAGE_ID_MAIN);
-    for (int i = 0; i < 6; i++) {
-        harness::appContext()->pushPage(PAGE_ID_RENDER_STACK1 + i);
-    }
-    harness::frame(3);
-    for (int i = 0; i < 5; i++) {
-        uint32_t c = px(20 + i * 125 + 55, 330);
-        CHECK(render::R(c) > render::G(c) && render::G(c) > render::B(c) && render::R(c) > render::B(c) + 0x20);
-    }
-}
-
-TEST_BUG("render/compose: six small popups over a page (seven render buffers)", "D5") {
-    // without a free render buffer the top popup is drawn into the main buffer,
-    // below the layers of the other popups
+TEST("render/compose: six small popups over a page (seven render buffers)") {
+    // the render buffers are allocated when they are needed (D5: six of them
+    // and the seventh layer was drawn past the array)
     render::showPage(PAGE_ID_MAIN);
     for (int i = 0; i < 6; i++) {
         harness::appContext()->pushPage(PAGE_ID_RENDER_STACK1 + i);

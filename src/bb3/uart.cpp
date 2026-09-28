@@ -25,7 +25,6 @@
 #include <string>
 
 #include <bb3/firmware.h>
-#include <bb3/memory.h>
 #include <bb3/tasks.h>
 #include <bb3/uart.h>
 
@@ -125,6 +124,8 @@ private:
 	bool m_full = false;
 };
 
+static const uint32_t INPUT_BUFFER_MEMORY_SIZE = 256 * 1024;
+static uint8_t g_inputBufferMemory[INPUT_BUFFER_MEMORY_SIZE];
 CircularBuffer g_inputBuffer;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -148,7 +149,7 @@ static std::atomic<bool> g_scpiInputPending(false);
 ////////////////////////////////////////////////////////////////////////////////
 
 void init() {
-    g_inputBuffer.setBuffer(UART_BUFFER_MEMORY, UART_BUFFER_MEMORY_SIZE);
+    g_inputBuffer.setBuffer(g_inputBufferMemory, INPUT_BUFFER_MEMORY_SIZE);
 }
 
 void onScpiInputAvailable() {

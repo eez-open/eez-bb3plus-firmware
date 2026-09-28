@@ -30,29 +30,32 @@
 #include <eez/core/util.h>
 #include <bb3/storage/file.h>
 
-#include <bb3/memory.h>
 #include <bb3/libs/image/jpeg.h>
+
+// the JPEG of a screenshot (jpegEncode)
+static const uint32_t SCREENSHOT_JPEG_BUFFER_SIZE = 256 * 1024;
+static uint8_t g_screenshotJpegBuffer[SCREENSHOT_JPEG_BUFFER_SIZE];
 
 static size_t g_imageDataSize;
 static bool g_imageDataOverflow;
 
 void WRITE_ONE_BYTE(unsigned char byte) {
-	if (g_imageDataSize < eez::SCREENSHOT_JPEG_BUFFER_SIZE) {
-		eez::SCREENSHOT_JPEG_BUFFER[g_imageDataSize++] = byte;
+	if (g_imageDataSize < SCREENSHOT_JPEG_BUFFER_SIZE) {
+		g_screenshotJpegBuffer[g_imageDataSize++] = byte;
 	} else {
 		g_imageDataOverflow = true;
 	}
 }
 
-// returns 0 on success, 1 if the image doesn't fit in SCREENSHOT_JPEG_BUFFER
-int jpegEncode(const uint8_t *screenshotPixels, unsigned char **imageData, size_t *imageDataSize) {
+// returns 0 on success, 1 if the image doesn't fit in g_screenshotJpegBuffer
+int jpegEncode(const uint8_t *screenshotPixels, int width, int height, unsigned char **imageData, size_t *imageDataSize) {
 	g_imageDataSize = 0;
 	g_imageDataOverflow = false;
-	TooJpeg::writeJpeg(WRITE_ONE_BYTE, screenshotPixels, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+	TooJpeg::writeJpeg(WRITE_ONE_BYTE, screenshotPixels, width, height);
 	if (g_imageDataOverflow) {
 		return 1;
 	}
-    *imageData = eez::SCREENSHOT_JPEG_BUFFER;
+    *imageData = g_screenshotJpegBuffer;
     *imageDataSize = g_imageDataSize;
     return 0;
 }
@@ -112,12 +115,12 @@ ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
         return IMAGE_DECODE_ERR_FILE_READ;
     }
 
-    if (fileSize > eez::FILE_VIEW_BUFFER_SIZE) {
+    if (fileSize > IMAGE_DECODE_BUFFER_SIZE) {
         file.close();
         return IMAGE_DECODE_ERR_NOT_ENOUGH_MEMORY;
     }    
 
-    g_fileData = eez::FILE_VIEW_BUFFER + eez::FILE_VIEW_BUFFER_SIZE - ((fileSize + 3) / 4) * 4;
+    g_fileData = IMAGE_DECODE_BUFFER + IMAGE_DECODE_BUFFER_SIZE - ((fileSize + 3) / 4) * 4;
     uint32_t bytesRead = file.read(g_fileData, fileSize);
     file.close();
 
@@ -125,7 +128,7 @@ ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
         return IMAGE_DECODE_ERR_FILE_READ;
     }
 
-    g_decodeDynamicMemory = eez::FILE_VIEW_BUFFER;
+    g_decodeDynamicMemory = IMAGE_DECODE_BUFFER;
 
     njInit();
 

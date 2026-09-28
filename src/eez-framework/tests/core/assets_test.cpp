@@ -90,9 +90,10 @@ TEST("core/assets: the test assets are compressed v3 firmware assets") {
     CHECK_EQ((int)testHeader()->assetsType, (int)ASSETS_TYPE_FIRMWARE);
 }
 
-TEST("core/assets: loadMainAssets decompressed into the assets buffer") {
-    CHECK(g_mainAssets == (Assets *)DECOMPRESSED_ASSETS_START_ADDRESS);
+TEST("core/assets: loadMainAssets decompressed into a buffer of their size") {
+    REQUIRE(g_mainAssets != nullptr);
     CHECK(g_mainAssetsAreMutable);
+    CHECK_EQ(g_mainAssets->reserved, 0u);
     CHECK_EQ((int)g_mainAssets->external, 0);
     CHECK_EQ((int)g_mainAssets->projectMajorVersion, (int)PROJECT_VERSION_V3);
     CHECK_EQ((int)g_mainAssets->assetsType, (int)ASSETS_TYPE_FIRMWARE);

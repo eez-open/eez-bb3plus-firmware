@@ -106,7 +106,6 @@ void init() {
     setenv("SDL_RENDER_DRIVER", "software", 0);
 
     eez::initMemory();
-    eez::initAllocHeap(eez::ALLOC_BUFFER, eez::ALLOC_BUFFER_SIZE);
 
     eez::flow::onFlowErrorHook = onFlowError;
     eez::flow::stopScriptHook = stopScript;

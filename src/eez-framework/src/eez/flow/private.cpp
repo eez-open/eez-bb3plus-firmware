@@ -199,12 +199,19 @@ static FlowState *initFlowState(Assets *assets, int flowIndex, FlowState *parent
 
 	flowState->assets = assets;
 
-    flowState->flowStateIndex = (int)((uint8_t *)flowState - ALLOC_BUFFER);
     if (++g_lastFlowStateId == 0) {
         // after 2^32 flow states: 0 is no flow state
         g_lastFlowStateId = 1;
     }
     flowState->flowStateId = g_lastFlowStateId;
+#if defined(EEZ_FOR_LVGL) || defined(EEZ_DASHBOARD_API)
+    // the offset in the heap, the Dashboard API finds the flow state by it
+    // (getFlowStateFromFlowStateIndex)
+    flowState->flowStateIndex = (int)((uint8_t *)flowState - ALLOC_BUFFER);
+#else
+    // the id of the flow state in the debugger messages
+    flowState->flowStateIndex = flowState->flowStateId;
+#endif
 	flowState->flow = flowDefinition->flows[flowIndex];
 	flowState->flowIndex = flowIndex;
 	flowState->isAction = isAction;

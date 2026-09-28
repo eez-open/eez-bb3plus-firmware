@@ -272,6 +272,8 @@ void enumWidget();
 void enumNoneWidget();
 
 extern bool g_foundWidgetAtDownInvalid;
+// the largest size of the widget states so far (the limit is GUI_STATE_BUFFER_SIZE)
+extern uint32_t g_maxGuiStateSize;
 void freeWidgetStates(WidgetState *topWidgetState);
 
 // called around the enumeration of all widgets in updateScreen

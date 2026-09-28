@@ -82,6 +82,8 @@ struct CatchErrorComponenentExecutionState : public ComponenentExecutionState {
 struct FlowState {
 	Assets *assets;
 
+    // the flow state in the debugger messages: in LVGL and Dashboard builds the
+    // offset in the heap, in EEZ-GUI builds flowStateId
     uint32_t flowStateIndex;
     // unique for the flow states created since the start, never reused (0 is no
     // flow state): a weak reference to the flow state, see getFlowStateById

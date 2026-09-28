@@ -61,7 +61,6 @@
 #include <bb3/firmware.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/io_pins.h>
-#include <bb3/memory.h>
 #include <bb3/module/module-scpi-client.h>
 #include <bb3/power_channels.h>
 #include <bb3/scpi/scpi.h>
@@ -80,6 +79,10 @@ namespace dlog_record {
 // the bytes not saved yet are written when there are this many of them, or
 // after CONF_DLOG_SYNC_FILE_TIME_MS
 static const uint32_t CHUNK_SIZE = 64 * 1024;
+
+// 2.7 s of U, I and P of one channel at 128 kSPS
+static const uint32_t DLOG_RECORD_BUFFER_SIZE = 4 * 1024 * 1024;
+static uint8_t DLOG_RECORD_BUFFER[DLOG_RECORD_BUFFER_SIZE];
 static const uint32_t CONF_DLOG_SYNC_FILE_TIME_MS = 10000;
 
 // fileWrite writes for at most this long, the rest in the next tick
@@ -119,7 +122,7 @@ static double g_traceTime;
 static double g_rowPeriod;
 
 static dlog_file::Writer g_writer;
-static uint8_t *g_saveBuffer;
+static uint8_t g_saveBuffer[CHUNK_SIZE];
 static uint32_t g_lastSavedBufferIndex;
 static uint32_t g_lastSavedBufferTickCount;
 
@@ -679,7 +682,6 @@ void reset() {
 
 void init() {
     g_writer.setBuffer(DLOG_RECORD_BUFFER, DLOG_RECORD_BUFFER_SIZE);
-    g_saveBuffer = DLOG_RECORD_SAVE_BUFFER;
 }
 
 void tick() {

@@ -26,7 +26,6 @@
 
 #include <bb3/system.h>
 #include <bb3/scripting/scripting.h>
-#include <bb3/memory.h>
 
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
@@ -79,6 +78,9 @@ struct FileItem {
     const char *description;
 };
 
+// the loaded directory: the file items from the start, their names from the end
+static const uint32_t FILE_MANAGER_MEMORY_SIZE = 256 * 1024;
+alignas(8) static uint8_t FILE_MANAGER_MEMORY[FILE_MANAGER_MEMORY_SIZE];
 static uint8_t *g_frontBufferPosition;
 static uint8_t *g_backBufferPosition;
 

@@ -36,7 +36,6 @@
 #include <eez/core/os.h>
 
 #include <bb3/debug_log.h>
-#include <bb3/memory.h>
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
 

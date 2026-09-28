@@ -16,9 +16,6 @@ static const uint32_t DISPLAY_HEIGHT = 480;
 // RGBA8888
 #define DISPLAY_BPP 32
 
-#define CONF_MEMORY_SIZE (128 * 1024 * 1024)
-#define CONF_MAX_DECOMPRESSED_ASSETS_SIZE (16 * 1024 * 1024)
-
 static const char *TITLE = "eez-framework tests";
 static const char *ICON = "eez.png";
 

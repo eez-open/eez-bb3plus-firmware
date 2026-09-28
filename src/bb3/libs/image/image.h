@@ -10,7 +10,14 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #include <eez/gui/image.h>
+
+// The decoded image (bitmapDecode, jpegDecode) and the decoder memory: one
+// image at a time, the pixels of the image decoded before are overwritten.
+static const uint32_t IMAGE_DECODE_BUFFER_SIZE = 3 * 512 * 1024;
+extern uint8_t IMAGE_DECODE_BUFFER[IMAGE_DECODE_BUFFER_SIZE];
 
 enum ImageDecodeResult {
     IMAGE_DECODE_OK,

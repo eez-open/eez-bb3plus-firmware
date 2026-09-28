@@ -44,8 +44,6 @@
 
 #include <bb3/storage/file.h>
 
-#include <bb3/memory.h>
-
 #include <bb3/gui/document.h>
 
 namespace eez {
@@ -74,6 +72,11 @@ static char g_filePath[MAX_PATH_LENGTH + 1];
 Recording g_dlogFile;
 static Recording g_previousDlogFile;
 uint32_t g_refreshCounter;
+
+// the rows, the bookmarks and the block elements of the view of a file (see
+// init), first the header and the meta fields of the file (openFile)
+static const uint32_t VIEW_BUFFER_SIZE = 3 * 512 * 1024;
+alignas(8) static uint8_t g_viewBuffer[VIEW_BUFFER_SIZE];
 
 static uint8_t *g_rowDataStart;
 static const uint32_t ROW_DATA_BUFFER_SIZE = 65536;
@@ -121,7 +124,7 @@ static void loadVisibleBookmarks(uint32_t positionStart, uint32_t positionEnd);
 ////////////////////////////////////////////////////////////////////////////////
 
 void init() {
-    g_rowDataStart = FILE_VIEW_BUFFER;
+    g_rowDataStart = g_viewBuffer;
     g_bookmarksDataStart = g_rowDataStart + ROW_DATA_BUFFER_SIZE;
     g_bookmarks = (Bookmark *)g_bookmarksDataStart;
     g_visibleBookmarksBuffer = g_bookmarksDataStart + BOOKMARKS_DATA_SIZE;
@@ -1056,13 +1059,13 @@ bool openFile(const char *filePath, int *err) {
 
     storage::File file;
     if (file.open(g_filePath, storage::File::MODE_READ)) {
-        // the header and the meta fields, the file view buffer is free until
-        // the rows are loaded
-        uint8_t *buffer = FILE_VIEW_BUFFER;
+        // the header and the meta fields, the view buffer is free until the
+        // rows are loaded
+        uint8_t *buffer = g_viewBuffer;
         dlog_file::Reader reader(buffer);
         bool result = file.read(buffer, dlog_file::HEADER_SIZE) == dlog_file::HEADER_SIZE &&
             reader.readHeader() &&
-            reader.getDataOffset() <= FILE_VIEW_BUFFER_SIZE;
+            reader.getDataOffset() <= VIEW_BUFFER_SIZE;
         if (result) {
             uint32_t metaFieldsSize = reader.getDataOffset() - dlog_file::HEADER_SIZE;
             result = file.read(buffer + dlog_file::HEADER_SIZE, metaFieldsSize) == metaFieldsSize &&
