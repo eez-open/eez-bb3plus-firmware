@@ -937,10 +937,18 @@ void MenuWithButtonsPage::init(AppContext *appContext, const char *message, cons
         xButtonTextWidget += maxMenuItemWidth + styleButton->paddingLeft;
     }
 
+    m_dirty = true;
 }
 
 void MenuWithButtonsPage::updateInternalPage() {
     WidgetCursor &widgetCursor = g_widgetCursor;
+
+    if (widgetCursor.hasPreviousState && !m_dirty && g_activeWidget == m_lastActiveWidget) {
+        return;
+    }
+
+    m_dirty = false;
+    m_lastActiveWidget = g_activeWidget;
 
     auto savedWidgetCursor = widgetCursor;
 
@@ -1137,10 +1145,19 @@ void QuestionPage::init(AppContext *appContext, const Value &message, const Valu
         m_buttonTextWidgets[i].width = maxMenuItemWidth;
         xButtonTextWidget += maxMenuItemWidth + styleButton->paddingLeft;
     }
+
+    m_dirty = true;
 }
 
 void QuestionPage::updateInternalPage() {
     WidgetCursor &widgetCursor = g_widgetCursor;
+
+    if (widgetCursor.hasPreviousState && !m_dirty && g_activeWidget == m_lastActiveWidget) {
+        return;
+    }
+
+    m_dirty = false;
+    m_lastActiveWidget = g_activeWidget;
 
     auto savedWidgetCursor = widgetCursor;
 

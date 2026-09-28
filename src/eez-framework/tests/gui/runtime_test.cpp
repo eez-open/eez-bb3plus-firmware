@@ -140,14 +140,14 @@ TEST("gui/data: getName of a static string") {
     CHECK_STR(getName(WidgetCursor(), DATA_ID_GUI_NAME), "Voltage");
 }
 
-TEST_BUG("gui/data: getName of a string ref returns a valid string", "G17") {
+TEST_BUG("gui/data: getName of a string ref returns a valid string", "G17@san") {
     g_nameData = [](DataOperationEnum operation, Value &value) {
         if (operation == DATA_OPERATION_GET_NAME) {
             value = Value::makeStringRef("Voltage", -1, 0);
         }
     };
     const char *name = getName(WidgetCursor(), DATA_ID_GUI_NAME);
-    // the freed memory is used again (seen also without AddressSanitizer)
+    // the freed memory is used again
     char *other = (char *)malloc(8);
     strcpy(other, "Xxxxxxx");
     CHECK_STR(name, "Voltage");
@@ -159,7 +159,7 @@ TEST("gui/data: isValidValue returns nullptr for a valid value") {
     CHECK(isValidValue(WidgetCursor(), DATA_ID_GUI_NAME, Value(5)) == nullptr);
 }
 
-TEST_BUG("gui/data: isValidValue with a string ref error message returns a valid string", "G17") {
+TEST_BUG("gui/data: isValidValue with a string ref error message returns a valid string", "G17@san") {
     g_nameData = [](DataOperationEnum operation, Value &value) {
         if (operation == DATA_OPERATION_IS_VALID_VALUE) {
             value = Value::makeStringRef("Out of range", -1, 0);

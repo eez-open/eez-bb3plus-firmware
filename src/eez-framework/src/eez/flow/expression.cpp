@@ -126,6 +126,57 @@ static void evalExpression(FlowState *flowState, const uint8_t *instructions, in
             }
 		} else if (instructionType == EXPR_EVAL_INSTRUCTION_TYPE_OPERATION) {
 			g_evalOperations[instructionArg](g_stack);
+		} else if ((instruction & EXPR_EVAL_INSTRUCTION_TYPE_JUMP_MASK) == EXPR_EVAL_INSTRUCTION_TYPE_JUMP && instruction <= EXPR_EVAL_INSTRUCTION_JUMP_OR) {
+            // the operand is a forward offset in 16-bit words, counted from the
+            // word after the operand
+            int next = i + 4;
+            int target = next + 2 * (instructions[i + 2] + (instructions[i + 3] << 8));
+
+            if (instruction == EXPR_EVAL_INSTRUCTION_JUMP) {
+                i = target;
+            } else if (instruction == EXPR_EVAL_INSTRUCTION_JUMP_IF_FALSE) {
+                // t ? c : a, the target is the JUMP over the alternate. The test is
+                // popped and checked like the CONDITIONAL operation does it, an
+                // error is the result.
+                auto conditionValue = g_stack.sp > baseSp ? g_stack.pop() : Value::makeError();
+                if (conditionValue.isError()) {
+                    g_stack.push(conditionValue);
+                    i = target;
+                } else {
+                    int err;
+                    auto condition = conditionValue.toBool(&err);
+                    if (err != 0) {
+                        g_stack.push(Value::makeError());
+                        i = target;
+                    } else if (condition) {
+                        i = next;
+                    } else {
+                        // the alternate, after the JUMP instruction and its operand
+                        i = target + 4;
+                    }
+                }
+            } else {
+                // a && b, a || b: when the left operand decides the result, it is
+                // replaced with the result and the right operand and the
+                // LOGICAL_AND / LOGICAL_OR operation are skipped
+                if (g_stack.sp <= baseSp) {
+                    g_stack.push(Value::makeError());
+                    i = target;
+                } else {
+                    Value &top = g_stack.stack[g_stack.sp - 1];
+                    top = top.getValue();
+                    bool isOr = instruction == EXPR_EVAL_INSTRUCTION_JUMP_OR;
+                    if (top.isError()) {
+                        i = target;
+                    } else if (top.toBool() == isOr) {
+                        top = Value(isOr, VALUE_TYPE_BOOLEAN);
+                        i = target;
+                    } else {
+                        i = next;
+                    }
+                }
+            }
+            continue;
 		} else {
             if (instruction == EXPR_EVAL_INSTRUCTION_TYPE_END_WITH_DST_VALUE_TYPE) {
     			i += 2;

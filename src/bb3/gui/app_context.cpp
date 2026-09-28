@@ -1501,7 +1501,8 @@ void stateManagmentHook() {
 #endif
     g_deviceAppContext.stateManagment();
 
-	// before the flow tick, it deletes the stopped flow states
+	// before the flow tick of the frame (guiTick ticks the flow after this
+	// hook), which deletes the stopped flow states
 	modules::stopFlowsAfterError();
 
 	// the Date functions of the flows use the BB3+ settings
@@ -1509,7 +1510,8 @@ void stateManagmentHook() {
 	flow::date::g_dstRule = (flow::date::DstRule)persist_conf::devConf.dstRule;
 	flow::date::g_localeFormat = (flow::date::Format)persist_conf::devConf.dateTimeFormat;
 
-	scripting::flowTick();
+	// the script assets that no flow state uses after the previous flow tick
+	freeRetiredScriptAssets();
 
 }
 

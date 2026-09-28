@@ -169,13 +169,18 @@ void sendMessageToGuiThread(uint8_t messageType, uint32_t messageParam, uint32_t
 void sendTouchEventToGuiThread(Event &touchEvent) {
 	touchEvent.time = millis();
 
+    if (isGuiThread()) {
+        // read by the display update (touch::tick): processed in guiTick right
+        // after it, not behind the VSYNC message of the next frame
+        postTouchEvent(touchEvent);
+        return;
+    }
+
 #if EEZ_OPTION_THREADS
     guiMessageQueueObject obj;
     obj.type = GUI_QUEUE_MESSAGE_TYPE_TOUCH_EVENT;
     obj.touchEvent = touchEvent;
 	EEZ_MESSAGE_QUEUE_PUT(gui, obj, 0);
-#else
-	processTouchEvent(touchEvent);
 #endif
 }
 

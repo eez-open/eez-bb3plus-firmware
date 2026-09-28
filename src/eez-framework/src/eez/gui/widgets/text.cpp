@@ -89,7 +89,13 @@ void TextWidget_autoSize(TextWidget& widget) {
 }
 
 bool TextWidgetState::updateState() {
-    WIDGET_STATE_START(TextWidget);
+    WIDGET_STATE_START_EVEN_IF_HIDDEN(TextWidget);
+
+    // "Fit to content" sets the size also while hidden: the area of a hidden
+    // widget is cleared (see RENDER_WIDGET)
+    if (!(widget->flags & (FIT_TO_CONTENT_WIDTH_FLAG | FIT_TO_CONTENT_HEIGHT_FLAG))) {
+        WIDGET_STATE_RETURN_IF_HIDDEN();
+    }
 
     WIDGET_STATE(styleId, overrideStyle(widgetCursor, widget->style));
     const Style *style = getStyle(styleId);
@@ -110,22 +116,26 @@ bool TextWidgetState::updateState() {
 
         // must be kept in sync with TextWidget_autoSize
         if (widget->flags & FIT_TO_CONTENT_WIDTH_FLAG) {
-            int textWidth = 0;
-            if (font) {
-                if (text && text[0]) {
-                    textWidth = display::measureStr(text, -1, font, 0);
-                } else if (widget->data) {
-                    if (data.isString()) {
-                        const char *str = data.getString();
-                        textWidth = str ? display::measureStr(str, -1, font, 0) : 0;
-                    } else {
-                        char textBuffer[MAX_TEXT_LEN + 1];
-                        data.toText(textBuffer, sizeof(textBuffer));
-                        textWidth = display::measureStr(textBuffer, -1, font, 0);
+            // the width depends only on the text, the data and the style, so
+            // it is measured only for a new state or after a change above
+            if (!hasPreviousState) {
+                int textWidth = 0;
+                if (font) {
+                    if (text && text[0]) {
+                        textWidth = display::measureStr(text, -1, font, 0);
+                    } else if (widget->data) {
+                        if (data.isString()) {
+                            const char *str = data.getString();
+                            textWidth = str ? display::measureStr(str, -1, font, 0) : 0;
+                        } else {
+                            char textBuffer[MAX_TEXT_LEN + 1];
+                            data.toText(textBuffer, sizeof(textBuffer));
+                            textWidth = display::measureStr(textBuffer, -1, font, 0);
+                        }
                     }
                 }
+                fitW = (int16_t)(style->borderSizeLeft + style->paddingLeft + textWidth + style->paddingRight + style->borderSizeRight);
             }
-            WIDGET_STATE(fitW, (int16_t)(style->borderSizeLeft + style->paddingLeft + textWidth + style->paddingRight + style->borderSizeRight));
         } else {
             fitW = widgetCursor.w;
         }

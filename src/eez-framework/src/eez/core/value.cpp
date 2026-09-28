@@ -16,6 +16,7 @@
 #include <inttypes.h>
 #include <ctype.h>
 #include <assert.h>
+#include <limits.h>
 #include <stdint.h>
 
 #include <eez/core/util.h>
@@ -188,8 +189,10 @@ static const char *UINT64_value_type_name(const Value &value) {
     return "uint64";
 }
 
+// a NaN is the same as another NaN (see Value::operator==)
 static bool compare_FLOAT_value(const Value &a, const Value &b) {
-    return a.type == b.type && a.getUnit() == b.getUnit() && a.getFloat() == b.getFloat() && a.getOptions() == b.getOptions();
+    return a.type == b.type && a.getUnit() == b.getUnit() && a.getOptions() == b.getOptions() &&
+        (a.getFloat() == b.getFloat() || (isNaN(a.getFloat()) && isNaN(b.getFloat())));
 }
 
 static void FLOAT_value_to_text(const Value &value, char *text, int count) {
@@ -287,8 +290,10 @@ static const char *FLOAT_value_type_name(const Value &value) {
     return "float";
 }
 
+// a NaN is the same as another NaN (see Value::operator==)
 static bool compare_DOUBLE_value(const Value &a, const Value &b) {
-    return a.type == b.type && a.getUnit() == b.getUnit() && a.getDouble() == b.getDouble() && a.getOptions() == b.getOptions();
+    return a.type == b.type && a.getUnit() == b.getUnit() && a.getOptions() == b.getOptions() &&
+        (a.getDouble() == b.getDouble() || (isNaN(a.getDouble()) && isNaN(b.getDouble())));
 }
 
 static void DOUBLE_value_to_text(const Value &value, char *text, int count) {
@@ -601,8 +606,9 @@ static void PROPERTY_REF_value_to_text(const Value &value, char *text, int count
         (void *)value.getPropertyRef()->flowState, value.getPropertyRef()->componentIndex, value.getPropertyRef()->propertyIndex);
 }
 
+// an invalid date (NaN) is the same as another invalid date (see Value::operator==)
 static bool compare_DATE_value(const Value &a, const Value &b) {
-    return a.type == b.type && a.doubleValue == b.doubleValue;
+    return a.type == b.type && (a.doubleValue == b.doubleValue || (isNaN(a.doubleValue) && isNaN(b.doubleValue)));
 }
 
 static void DATE_value_to_text(const Value &value, char *text, int count) {
@@ -1551,25 +1557,43 @@ Value Value::toString(uint32_t id) const {
 }
 
 Value Value::makeStringRef(const char *str, int len, uint32_t id) {
-    auto stringRef = ObjectAllocator<StringRef>::allocate(id);
-	if (stringRef == nullptr) {
-		return Value(0, VALUE_TYPE_NULL);
-	}
-
 	if (len == -1) {
 		len = (int)strlen(str);
 	}
 
-    stringRef->str = (char *)alloc(len + 1, id + 1);
-    if (stringRef->str == nullptr) {
-        ObjectAllocator<StringRef>::deallocate(stringRef);
+    char *chars;
+    Value value = makeStringRefBuffer(len, id, &chars);
+    if (chars == nullptr) {
+        return value;
+    }
+
+    stringCopyLength(chars, len + 1, str, len);
+	chars[len] = 0;
+
+	return value;
+}
+
+Value Value::makeStringRefBuffer(int len, uint32_t id, char **str) {
+    *str = nullptr;
+
+    // a negative length, or one whose allocation size doesn't fit in size_t,
+    // fails like an allocation
+    if (len < 0 || (size_t)len > SIZE_MAX - sizeof(StringRef) - 1) {
         return Value(0, VALUE_TYPE_NULL);
     }
 
-    stringCopyLength(stringRef->str, len + 1, str, len);
-	stringRef->str[len] = 0;
+    // the StringRef and the characters in one allocation
+    auto ptr = alloc(sizeof(StringRef) + len + 1, id);
+    if (ptr == nullptr) {
+        return Value(0, VALUE_TYPE_NULL);
+    }
 
+    StringRef *stringRef = new (ptr) StringRef;
+    stringRef->str = (char *)(stringRef + 1);
+    stringRef->str[0] = 0;
     stringRef->refCounter = 1;
+
+    *str = stringRef->str;
 
     Value value;
 
@@ -1588,28 +1612,21 @@ Value Value::concatenateString(const Value &str1, const Value &str2) {
         return Value(0, VALUE_TYPE_NULL);
     }
 
-    auto stringRef = ObjectAllocator<StringRef>::allocate(0xbab14c6a);
-	if (stringRef == nullptr) {
-		return Value(0, VALUE_TYPE_NULL);
-	}
-
-    auto newStrLen = strlen(s1) + strlen(s2) + 1;
-    stringRef->str = (char *)alloc(newStrLen, 0xb5320162);
-    if (stringRef->str == nullptr) {
-        ObjectAllocator<StringRef>::deallocate(stringRef);
+    size_t len1 = strlen(s1);
+    size_t len2 = strlen(s2);
+    if (len1 + len2 > INT_MAX) {
         return Value(0, VALUE_TYPE_NULL);
     }
 
-    stringCopy(stringRef->str, newStrLen, s1);
-    stringAppendString(stringRef->str, newStrLen, s2);
+    char *chars;
+    Value value = makeStringRefBuffer((int)(len1 + len2), 0xbab14c6a, &chars);
+    if (chars == nullptr) {
+        return value;
+    }
 
-    stringRef->refCounter = 1;
-
-    Value value;
-
-    value.type = VALUE_TYPE_STRING_REF;
-    value.options = VALUE_OPTIONS_REF;
-    value.refValue = stringRef;
+    memcpy(chars, s1, len1);
+    memcpy(chars + len1, s2, len2);
+    chars[len1 + len2] = 0;
 
 	return value;
 }

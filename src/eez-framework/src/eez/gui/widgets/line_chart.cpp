@@ -371,7 +371,9 @@ void LineChartWidgetState::render() {
             );
 
             {
-                Path path;
+                // reused, the path keeps its memory between the draws
+                static Path path;
+                path.clear();
                 path.arc(x + (LEGEND_ICON_WIDTH - 4) / 2.0f, y + legendLineHeight / 2.0f, 3, 3, 0, 6.2831853f);
                 setColorByValue(getColorFromIndex(color));
                 fillPath(path);
@@ -572,7 +574,8 @@ void LineChartWidgetState::render() {
 
     // draw lines
     {
-        Path path;
+        // reused, the path keeps its memory between the draws
+        static Path path;
 
         for (uint32_t lineIndex = 0; lineIndex < executionState->numLines; lineIndex++) {
             path.clear();

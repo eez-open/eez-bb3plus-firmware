@@ -309,9 +309,9 @@ TEST("render/compose: opening a popup composes the whole frame") {
     CHECK_EQ(render::countMarkers(), 0);
 }
 
-TEST_BUG("render/compose: two small changes far apart compose only their parts", "DP2") {
-    // one damage rectangle per frame: text a (top left) and text b (bottom
-    // right) make it nearly the whole frame
+TEST("render/compose: two small changes far apart compose only their parts") {
+    // text a (top left) and text b (bottom right) are two damage rectangles
+    // (DP2: one rectangle per frame made it nearly the whole frame)
     render::showPage(PAGE_ID_RENDER_DYNAMIC);
     settle(changeAB);
     float share = composedShare(changeAB, 0);
@@ -319,8 +319,9 @@ TEST_BUG("render/compose: two small changes far apart compose only their parts",
     CHECK(share < 0.1f);
 }
 
-TEST_BUG("render/compose: a small change on a popup with backdrop composes only its part", "DP1") {
-    // any layer with a backdrop makes every dirty frame a full compose with blur
+TEST("render/compose: a small change on a popup with backdrop composes only its part") {
+    // the layers below the popup and its blurred backdrop come from the backdrop
+    // cache (DP1: every dirty frame was a full compose with blur)
     render::showPage(PAGE_ID_RENDER_DYNAMIC);
     render::pushPage(PAGE_ID_RENDER_POPUP1);
     settle(changeF);

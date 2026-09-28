@@ -73,7 +73,9 @@ void QRCodeWidgetState::render() {
     double xPadding = (widgetCursor.w - sizePx * size) / 2;
     double yPadding = (widgetCursor.h - sizePx * size) / 2;
 
-    display::Path path;
+    // reused, the path keeps its memory between the draws
+    static display::Path path;
+    path.clear();
 
     for (int y = 0; y < size; y++) {
 		for (int x = 0; x < size; x++) {

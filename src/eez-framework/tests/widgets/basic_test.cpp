@@ -82,11 +82,12 @@ TEST("widgets/visible: children of a hidden container are not evaluated") {
     CHECK_EQ(g_native.counterB, 0);
 }
 
-TEST_BUG("widgets/visible: data of a hidden widget is not evaluated in every frame", "WP2") {
+TEST("widgets/visible: data of a hidden widget is not evaluated in every frame") {
     show(PAGE_ID_W_RECT);
     int before = g_native.counterA;
     harness::frame(5);
-    // the hidden Text runs its whole updateState (data GET) in every frame
+    // a hidden widget returns from updateState after its visibility
+    // (WIDGET_STATE_START; WP2: the whole updateState ran in every frame)
     CHECK_EQ(g_native.counterA - before, 0);
 }
 

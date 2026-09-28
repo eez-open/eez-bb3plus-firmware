@@ -45,6 +45,16 @@ struct EvalStack {
 		return true;
 	}
 
+	// a temporary is moved onto the stack (no reference counting)
+	bool push(Value &&value) {
+		if (sp >= STACK_SIZE) {
+			throwError(flowState, componentIndex, "Evaluation stack is full\n");
+			return false;
+		}
+		stack[sp++] = static_cast<Value &&>(value);
+		return true;
+	}
+
 	bool push(Value *pValue) {
 		if (sp >= STACK_SIZE) {
 			throwError(flowState, componentIndex, "Evaluation stack is full\n");
@@ -54,14 +64,13 @@ struct EvalStack {
 		return true;
 	}
 
-	// the slot is cleared, so it doesn't keep a reference (e.g. to an array)
+	// the value is moved out, the slot is left undefined, so it doesn't keep a
+	// reference (e.g. to an array)
 	Value pop() {
         if (sp == 0) {
             return Value::makeError();
         }
-		Value value = stack[--sp];
-		stack[sp] = Value();
-		return value;
+		return static_cast<Value &&>(stack[--sp]);
 	}
 
     void setErrorMessage(const char *str) {

@@ -23,8 +23,6 @@ namespace scripting {
 
 bool loadFlowScript(int *err);
 
-void flowTick();
-
 void startFlowScript();
 void stopFlowScript();
 

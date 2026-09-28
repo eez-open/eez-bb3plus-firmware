@@ -293,12 +293,13 @@ TEST("widgets/list: data from an expression with a native variable") {
     CHECK_EQ(countOther(10, 60, 200, 50, BLUE), 0);
 }
 
-TEST_BUG("widgets/list: the data of a list is evaluated once per frame", "WP2") {
+TEST("widgets/list: the data of a list is evaluated once per frame") {
     g_native.counterArrSize = 2;
     show(PAGE_ID_W_LIST_COUNT);
     int before = g_native.counterArrGets;
     harness::frame(5);
-    // COUNT and YT_DATA_GET_SIZE (isYtDataSupported) both evaluate the expression
+    // COUNT only: YT_DATA_GET_SIZE is asked for a new state or after a change
+    // (WP2: both evaluated the expression in every frame)
     CHECK(g_native.counterArrGets - before <= 5);
 }
 

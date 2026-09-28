@@ -41,6 +41,7 @@ void Keypad::pageAlloc() {
 
 void Keypad::pageFree() {
     m_appContext = nullptr;
+    m_keypadTextValue = Value();
 }
 
 void Keypad::init(AppContext *appContext, const char *label_) {
@@ -67,7 +68,13 @@ void Keypad::init(AppContext *appContext, const char *label_) {
 Value Keypad::getKeypadTextValue() {
     char text[MAX_KEYPAD_TEXT_LENGTH + 2];
     getKeypadText(text, sizeof(text));
-    return Value::makeStringRef(text, (int)strlen(text), 0x893cbf99);
+
+    const char *lastText = m_keypadTextValue.getString();
+    if (!lastText || strcmp(lastText, text) != 0) {
+        m_keypadTextValue = Value::makeStringRef(text, (int)strlen(text), 0x893cbf99);
+    }
+
+    return m_keypadTextValue;
 }
 
 const char *Keypad::getKeypadLabel() {

@@ -148,8 +148,12 @@ void GaugeWidgetState::render() {
 	auto BAR_WIDTH = BORDER_WIDTH / 2;
 
 	auto radBorderInner = radBorderOuter - BORDER_WIDTH;
+
+	// reused, the path keeps its memory between the draws
+	static Path path;
+
 	{
-		Path path;
+		path.clear();
 		arcBar(path, x0 + xCenter, y0 + yCenter, radBorderOuter, radBorderInner, 0);
 		setColorByValue(colorBorder);
 		strokePath(path, 1.5f);
@@ -160,7 +164,7 @@ void GaugeWidgetState::render() {
 	auto radBarInner = radBarOuter - BAR_WIDTH;
 	auto angle = remap(value, min, 180.0f, max, 0.0f);
 	{
-		Path path;
+		path.clear();
 		arcBar(path, x0 + xCenter, y0 + yCenter, radBarOuter, radBarInner, angle);
 		setColorByValue(colorBar);
 		fillPath(path);

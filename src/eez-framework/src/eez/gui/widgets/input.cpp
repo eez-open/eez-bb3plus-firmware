@@ -13,6 +13,7 @@
 #if EEZ_OPTION_GUI
 
 #include <math.h>
+#include <string.h>
 
 #include <eez/core/alloc.h>
 #include <eez/core/util.h>
@@ -76,6 +77,10 @@ Value getInputWidgetInfo(const gui::WidgetCursor &widgetCursor) {
 	return get(widgetCursor, ((const InputWidget*)widgetCursor.widget)->info);
 }
 
+// set while InputWidgetState::updateState reads the data: the string is
+// returned without a copy, the state copies it only when it is changed
+static bool g_readStringInPlace;
+
 Value getInputWidgetData(const gui::WidgetCursor &widgetCursor, const Value &dataValue) {
 	auto widget = (const InputWidget*)widgetCursor.widget;
 
@@ -85,6 +90,9 @@ Value getInputWidgetData(const gui::WidgetCursor &widgetCursor, const Value &dat
 		auto baseUnit = getBaseUnit(unit);
     	return Value(dataValue.toFloat() * factor, baseUnit);
 	} else if (dataValue.isString()) {
+		if (g_readStringInPlace) {
+			return dataValue;
+		}
 		// a copy: the string of the data can be in a buffer that is reused
 		const char *str = dataValue.getString();
         return Value::makeStringRef(str ? str : "", -1, 0xa3d4f1d4);
@@ -105,7 +113,28 @@ bool InputWidgetState::updateState() {
 	WIDGET_STATE(flags.blinking, g_isBlinkTime && styleIsBlink(style));
 	WIDGET_STATE(color,       flags.focused ? style->focusColor           : g_hooks.overrideStyleColor(widgetCursor, style));
 	WIDGET_STATE(activeColor, flags.focused ? style->focusBackgroundColor : g_hooks.overrideActiveStyleColor(widgetCursor, style));
-	WIDGET_STATE(data, get(widgetCursor, widget->data));
+
+	// A string is compared where it is (no copy in every frame) and copied
+	// only when it is changed: the string of a VALUE_TYPE_STRING value can be
+	// in a buffer that is reused, the string of a string asset and of a
+	// string ref doesn't change.
+	g_readStringInPlace = true;
+	Value newData = get(widgetCursor, widget->data);
+	g_readStringInPlace = false;
+	if (newData.isString()) {
+		const char *str = newData.getString();
+		const char *oldStr = data.isString() ? data.getString() : nullptr;
+		if (!hasPreviousState || !oldStr || strcmp(oldStr, str ? str : "") != 0) {
+			hasPreviousState = false;
+			if (newData.getType() == VALUE_TYPE_STRING || !str) {
+				data = Value::makeStringRef(str ? str : "", -1, 0xa3d4f1d4);
+			} else {
+				data = newData;
+			}
+		}
+	} else {
+		WIDGET_STATE(data, newData);
+	}
 
     WIDGET_STATE_END()
 }

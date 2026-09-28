@@ -31,7 +31,7 @@ const int DL[] = { 10, 10, 200, 40 };       // w_ddl
 
 } // namespace
 
-TEST_BUG("widgets/text: NaN data is not redrawn in every frame", "WP1") {
+TEST("widgets/text: NaN data is not redrawn in every frame") {
     set(V_A, Value(NAN, VALUE_TYPE_FLOAT));
     show(PAGE_ID_W_TEXT);
     CHECK_EQ(framesWithDrawing(5), 0);

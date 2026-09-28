@@ -257,7 +257,7 @@ TEST("core/hmi: a touch is activity") {
     hmi::tick();
     CHECK_EQ(hmi::getInactivityPeriodMs(), 60000u);
     harness::touch(400, 300);
-    // the touch reaches the event processing in the third frame
+    // the touch reaches the event processing in the first frame
     harness::frame(4);
     CHECK(hmi::getInactivityPeriodMs() <= 2 * harness::FRAME_MS);
     harness::release();

@@ -121,7 +121,7 @@ TEST("widgets/bargraph: a value below min shows no bar") {
     CHECK_EQ(countOther(RECT(BAR_LR), BLUE), 0);
 }
 
-TEST_BUG("widgets/bargraph: NaN value is not redrawn in every frame", "WP1") {
+TEST("widgets/bargraph: NaN value is not redrawn in every frame") {
     set(V_A, Value(NAN, VALUE_TYPE_FLOAT));
     noLines();
     show(PAGE_ID_W_BAR);
@@ -189,9 +189,9 @@ TEST("widgets/ytgraph: static graph is redrawn when the position changes") {
     CHECK_EQ(diffWithFullRedraw(), 0);
 }
 
-TEST_BUG("widgets/ytgraph: a graph outside of a list is not redrawn in every frame", "NEW-widgets-1") {
-    // YTGraphWidgetState::iChannel is uint8_t, widgetCursor.cursor is -1
-    // outside of a list: WIDGET_STATE compares 255 with -1 in every frame
+TEST("widgets/ytgraph: a graph outside of a list is not redrawn in every frame") {
+    // the widget cursor is -1 outside of a list, iChannel is an int
+    // (NEW-widgets-1: a uint8_t, WIDGET_STATE compared 255 with -1 in every frame)
     ytStatic(30.0f);
     show(PAGE_ID_W_YT);
     CHECK_EQ(framesWithDrawing(3), 0);
@@ -221,8 +221,8 @@ TEST("widgets/ytgraph: a touch of a static graph goes to the graph") {
     CHECK(g_native.yt.touchDrags > 0);
 }
 
-TEST_BUG("widgets/ytgraph: NaN div is not redrawn in every frame", "WP1") {
-    // in a list (see NEW-widgets-1) and without values (see W13)
+TEST("widgets/ytgraph: NaN div is not redrawn in every frame") {
+    // in a list and without values (see W13); a NaN div is the same NaN
     set(V_STRS, stringArray({ "a" }));
     ytStatic(30.0f);
     g_native.yt.size = 0;

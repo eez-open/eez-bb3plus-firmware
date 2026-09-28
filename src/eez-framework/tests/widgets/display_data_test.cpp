@@ -101,7 +101,7 @@ TEST("widgets/dd: undefined data draws the background only") {
     CHECK_EQ(countOther(RECT(DD_OPTION[0]), GRAY), 0);
 }
 
-TEST_BUG("widgets/dd: NaN data is not redrawn in every frame", "WP1") {
+TEST("widgets/dd: NaN data is not redrawn in every frame") {
     set(V_A, Value(NAN, VALUE_TYPE_FLOAT));
     show(PAGE_ID_W_DD);
     // NaN != NaN in the state comparison

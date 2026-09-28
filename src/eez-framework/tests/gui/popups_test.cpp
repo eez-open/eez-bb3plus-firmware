@@ -387,12 +387,11 @@ TEST("gui/page: a tap outside of the question doesn't close it") {
 
 // A string ref whose text is in static memory: a heap pointer is too far from
 // the page objects for the 32-bit offsets of the widget texts (NEW-gui-1).
-// It is never freed (the destructor would free the static text).
+// It is never freed.
 static Value makeStaticStringRef(const char *text) {
     static char staticText[64];
     Value value = Value::makeStringRef(text, -1, 0);
     auto stringRef = (StringRef *)value.refValue;
-    eez::free(stringRef->str);
     strncpy(staticText, text, sizeof(staticText) - 1);
     stringRef->str = staticText;
     stringRef->refCounter++;

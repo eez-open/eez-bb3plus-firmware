@@ -80,14 +80,6 @@ void startFlowScript() {
 	gui::g_deviceAppContext.dialogOpen(nullptr);
 }
 
-void flowTick() {
-	if (isFlowRunning() && g_state != STATE_STOPPING) {
-		flow::tick();
-	}
-
-	freeRetiredScriptAssets();
-}
-
 void stopFlowScript() {
 	if (!isGuiThread()) {
 		sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_FLOW_STOP);

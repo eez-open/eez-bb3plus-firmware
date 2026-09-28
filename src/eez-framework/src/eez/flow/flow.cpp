@@ -157,11 +157,10 @@ void tick() {
             freeFlowState(flowState);
         }
 
-        if ((i + 1) % 5 == 0) {
-            if (millis() - startTickCount >= FLOW_TICK_MAX_DURATION_MS) {
-                g_tick_max_duration_count++;
-                break;
-            }
+        // the time budget of the tick is checked after every task
+        if (millis() - startTickCount >= FLOW_TICK_MAX_DURATION_MS) {
+            g_tick_max_duration_count++;
+            break;
         }
 	}
 

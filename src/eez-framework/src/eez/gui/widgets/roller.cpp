@@ -83,7 +83,8 @@ static Value *getFlowVariable(const WidgetCursor &widgetCursor, uint32_t &type) 
 }
 
 bool RollerWidgetState::updateState() {
-    WIDGET_STATE_START(RollerWidget);
+    // also while hidden: a running roller (and the clear from the flow) sets the data
+    WIDGET_STATE_START_EVEN_IF_HIDDEN(RollerWidget);
 
 	const Style* selectedValueStyle = getStyle(widget->selectedValueStyle);
 	font::Font fontSelectedValue = styleGetFont(selectedValueStyle);

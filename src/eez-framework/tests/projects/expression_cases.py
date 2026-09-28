@@ -349,8 +349,8 @@ CASES = [
     # pinned: an empty array is false (in JS it is truthy)
     ("expr_empty_array || false", "boolean", False),
     ("null || false", "boolean", False),
-    # both sides are evaluated, an error on the side that isn't needed is
-    # ignored
+    # the side that isn't needed is not evaluated (Studio compiles && and ||
+    # with jumps, O16), so its error doesn't matter
     ("false && g_int_array[5]", "boolean", False),
     ("true || g_int_array[5]", "boolean", True),
     ("true && g_int_array[5]", "error", None),
@@ -409,6 +409,14 @@ CASES = [
     # an error inside Math.min must not leave an operand on the stack, which
     # the conditional would take as its condition (O1)
     ("g_int < 0 ? Math.min(g_int_array[5], 1) : 0", "int32", 0),
+    # ?:, && and || inside other expressions (jumps, O16)
+    ("g_bool ? (g_int > 3 && g_int < 10) : false", "boolean", True),
+    ('(g_int > 3 || g_bool) ? "a" : "b"', "string", "a"),
+    ("(false ? 1 : 2) + 1", "int32", 3),
+    ('String.format("%d", g_bool ? 1 : 2)', "string", "1"),
+    ("g_bool && (g_int == 5 || g_int_array[5])", "boolean", True),
+    ("false || (g_int_array[5] && true)", "error", None),
+    ("!g_bool ? g_int_array[5] : g_int", "int32", 5),
 
     ############################################################################
     # array elements and struct fields

@@ -104,6 +104,18 @@ void endDamageProbe(DamageProbe &probe);
 
 VideoBuffer getBufferPointer();
 
+// What the last frame cost (for tests and tuning): the pixels composed from
+// the render buffers into the frame, transferred to the screen and of the
+// backdrop blurred, and the number of rectangles composed and transferred.
+struct FrameStats {
+    uint32_t composedPixels;
+    uint32_t composedRects;
+    uint32_t presentedPixels;
+    uint32_t presentedRects;
+    uint32_t blurredPixels;
+};
+const FrameStats &getFrameStats();
+
 // The RGB pixels (3 bytes each) of the frame of the device app context,
 // getScreenshotWidth() x getScreenshotHeight(). Valid until releaseScreenshot.
 const uint8_t *takeScreenshot();

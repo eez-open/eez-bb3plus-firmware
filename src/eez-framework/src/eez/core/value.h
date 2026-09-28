@@ -236,9 +236,16 @@ struct Value {
     }
 
 	Value(const Value& value)
-		: type(VALUE_TYPE_UNDEFINED), unit(UNIT_UNKNOWN), options(0), dstValueType(VALUE_TYPE_UNDEFINED), uint64Value(0)
+		: dstValueType(VALUE_TYPE_UNDEFINED)
 	{
-		*this = value;
+		copyFrom(value);
+	}
+
+	// the source is left undefined, its reference moves to this value
+	Value(Value &&value) noexcept
+		: dstValueType(VALUE_TYPE_UNDEFINED)
+	{
+		moveFrom(value);
 	}
 
 #if EEZ_OPTION_GUI
@@ -272,13 +279,36 @@ struct Value {
 #endif
     }
 
-    Value& operator = (const Value &value) {
-        freeRef();
+  private:
+    // copies the fields, the reference is not counted
+    void copyFields(const Value &value) {
+        type = value.type;
+        unit = value.unit;
+        options = value.options;
+        dstValueType = value.dstValueType;
+        memcpy((void *)&int64Value, (const void *)&value.int64Value, sizeof(int64_t));
+    }
 
+    // leaves this value undefined, the reference is not released
+    void clearFields() {
+        type = VALUE_TYPE_UNDEFINED;
+        unit = UNIT_UNKNOWN;
+        options = 0;
+        dstValueType = VALUE_TYPE_UNDEFINED;
+        uint64Value = 0;
+    }
+
+    // Copies the value into this value, whose reference is not released (it
+    // is being constructed or its old value is kept elsewhere). A string or an
+    // array in the assets becomes a STRING or ARRAY value that points to it
+    // (dstValueType is not changed), the reference of any other value is
+    // counted.
+    void copyFrom(const Value &value) {
         if (value.type == VALUE_TYPE_STRING_ASSET) {
             type = VALUE_TYPE_STRING;
             unit = 0;
             options = 0;
+            uint64Value = 0;
 
             DIAG_PUSH
             DIAG_IGNORE("-Wdangling-pointer")
@@ -288,36 +318,68 @@ struct Value {
             type = VALUE_TYPE_ARRAY;
             unit = 0;
             options = 0;
+            uint64Value = 0;
 
             DIAG_PUSH
             DIAG_IGNORE("-Wdangling-pointer")
             arrayValue = (ArrayValue *)((uint8_t *)&value.int32Value + value.int32Value);
             DIAG_POP
         } else {
-            type = value.type;
-            unit = value.unit;
-            options = value.options;
-            dstValueType = value.dstValueType;
-            memcpy((void *)&int64Value, (const void *)&value.int64Value, sizeof(int64_t));
+            copyFields(value);
 
             if (options & VALUE_OPTIONS_REF) {
                 refValue->refCounter++;
-            } /* else if (type == VALUE_TYPE_VALUE_PTR) {
-                if (pValueValue->options & VALUE_OPTIONS_REF) {
-                    pValueValue->refValue->refCounter++;
-                }
-            }*/
+            }
 
 #if defined(EEZ_DASHBOARD_API)
             if (type == VALUE_TYPE_JSON || type == VALUE_TYPE_STREAM) {
-                flow::dashboardObjectValueIncRef(value.int32Value);;
+                flow::dashboardObjectValueIncRef(value.int32Value);
             }
 #endif
         }
+    }
 
+    // Moves the value into this value, whose reference is not released: the
+    // reference of the source (also of a dashboard object) is not counted, it
+    // moves with the value, and the source is left undefined. A string or an
+    // array in the assets is copied (copyFrom), the source is not changed.
+    void moveFrom(Value &value) {
+        if (value.type == VALUE_TYPE_STRING_ASSET || value.type == VALUE_TYPE_ARRAY_ASSET) {
+            copyFrom(value);
+            return;
+        }
+        copyFields(value);
+        value.clearFields();
+    }
+
+  public:
+    Value& operator = (const Value &value) {
+        // the old value is released last: the source can be owned by it (the
+        // value itself, or an element of its array)
+        Value old;
+        old.copyFields(*this);
+        copyFrom(value);
         return *this;
     }
 
+    // the source is left undefined, its reference moves to this value
+    Value& operator = (Value &&value) noexcept {
+        if (this != &value) {
+            // the old value is released last: the source can be owned by it
+            // (an element of its array)
+            Value old;
+            old.copyFields(*this);
+            moveFrom(value);
+        }
+        return *this;
+    }
+
+    // The same value: the change detection of the widgets (WIDGET_STATE) and
+    // of the flow (propagated values, Watch Variable, user widget input
+    // actions) compares with these. A FLOAT, DOUBLE or DATE NaN is the same as
+    // another NaN, so a widget that shows NaN is not redrawn every frame. The
+    // == of the expressions (flow/operations.cpp) keeps a NaN not equal to
+    // anything (isNaNNumber).
     bool operator==(const Value &other) const {
 		return g_valueTypeCompareFunctions[type](*this, other);
 	}
@@ -325,6 +387,17 @@ struct Value {
 
     bool operator!=(const Value &other) const {
         return !(*this == other);
+    }
+
+    // a FLOAT, DOUBLE or DATE value that is NaN
+    bool isNaNNumber() const {
+        if (type == VALUE_TYPE_FLOAT) {
+            return floatValue != floatValue;
+        }
+        if (type == VALUE_TYPE_DOUBLE || type == VALUE_TYPE_DATE) {
+            return doubleValue != doubleValue;
+        }
+        return false;
     }
 
     ValueType getType() const {
@@ -575,7 +648,13 @@ struct Value {
 
 	Value toString(uint32_t id) const;
 
+	// a copy of the string (len -1: strlen(str)), one allocation
 	static Value makeStringRef(const char *str, int len, uint32_t id);
+	// A STRING_REF value with room for len characters and the terminating 0,
+	// for the caller to write the string into: *str is set to the characters
+	// (an empty string until the caller writes it). One allocation; on
+	// failure the NULL value and *str is nullptr.
+	static Value makeStringRefBuffer(int len, uint32_t id, char **str);
 	static Value concatenateString(const Value &str1, const Value &str2);
 
     static Value makeArrayRef(int arraySize, int arrayType, uint32_t id);
@@ -638,12 +717,9 @@ struct Value {
 	};
 };
 
+// The characters follow the StringRef in the same allocation (str points to
+// them), so the string is freed with the StringRef.
 struct StringRef : public Ref {
-    ~StringRef() {
-        if (str) {
-            eez::free(str);
-        }
-    }
 	char *str;
 };
 

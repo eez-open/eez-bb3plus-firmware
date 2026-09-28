@@ -110,16 +110,18 @@ TEST("core/value refs: assignment releases the old ref") {
     CHECK_EQ(b.getType(), VALUE_TYPE_INT32);
 }
 
-TEST_BUG("core/value refs: self assignment keeps the value", "C5") {
-    // operator= frees before it copies: the only ref is freed, then read
+TEST("core/value refs: self assignment keeps the value") {
+    // operator= releases the old value last (C5: it freed the only ref, then
+    // read it)
     Value a = Value::makeStringRef("self", -1, 0);
     Value &alias = a;
     a = alias;
     CHECK_STR(a.getString(), "self");
 }
 
-TEST_BUG("core/value refs: assigning an element of the array to the array", "C5") {
-    // arr is the only owner: freeRef frees the array before the element is read
+TEST("core/value refs: assigning an element of the array to the array") {
+    // operator= releases the old value last (C5: freeRef freed the array before
+    // the element was read)
     Value arr = Value::makeArrayRef(1, ARRAY_TYPE_STRING, 0);
     arr.getArray()->values[0] = Value::makeStringRef("element", -1, 0);
     arr = arr.getArray()->values[0];

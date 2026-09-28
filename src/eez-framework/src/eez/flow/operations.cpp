@@ -140,10 +140,6 @@ Value op_add(const Value& a1, const Value& b1) {
         if (allocationFailed(res)) {
             return Value::makeError();
         }
-
-        char str1[128];
-        res.toText(str1, sizeof(str1));
-
         return res;
     }
 
@@ -499,7 +495,9 @@ static bool is_equal(const Value& a1, const Value& b1) {
     }
 
     if (a.getType() == b.getType()) {
-        return a == b;
+        // a NaN is not equal to anything, also not to another NaN (operator==
+        // takes two NaNs as the same value, for the change detection)
+        return !a.isNaNNumber() && a == b;
     }
 
     if (a.isInt32OrLess() && b.isInt32OrLess()) {
@@ -2134,22 +2132,29 @@ static void do_OPERATION_TYPE_STRING_FORMAT(EvalStack &stack) {
         return;
     }
 
-    int resultStrLen = do_string_format(format, length, specifier, b, NULL, 0);
+    // the result is formatted into a stack buffer, a longer result again into a
+    // heap buffer of its length
+    char buffer[128];
+    int resultStrLen = do_string_format(format, length, specifier, b, buffer, sizeof(buffer));
     if (resultStrLen < 0) {
         stack.push(Value::makeError());
         return;
     }
 
-    char *resultStr = (char *)eez::alloc(resultStrLen + 1, 0x987ee4eb);
-    if (!resultStr) {
-        stack.push(Value::makeError());
-        return;
+    if ((size_t)resultStrLen < sizeof(buffer)) {
+        pushAllocated(stack, Value::makeStringRef(buffer, -1, 0x1e1227fd));
+    } else {
+        char *resultStr = (char *)eez::alloc(resultStrLen + 1, 0x987ee4eb);
+        if (!resultStr) {
+            stack.push(Value::makeError());
+            return;
+        }
+        do_string_format(format, length, specifier, b, resultStr, resultStrLen + 1);
+
+        pushAllocated(stack, Value::makeStringRef(resultStr, -1, 0x1e1227fd));
+
+        eez::free(resultStr);
     }
-    do_string_format(format, length, specifier, b, resultStr, resultStrLen + 1);
-
-    pushAllocated(stack, Value::makeStringRef(resultStr, -1, 0x1e1227fd));
-
-    eez::free(resultStr);
 
 #if defined(EEZ_DASHBOARD_API)
     }

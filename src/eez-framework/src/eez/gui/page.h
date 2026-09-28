@@ -293,6 +293,10 @@ private:
     char m_messageBuffer[MAX_MENU_MESSAGE_LENGTH];
     char m_buttonTextBuffers[MAX_MENU_ITEMS][MAX_MENU_ITEM_LENGTH];
 
+    // drawn again only after init or when another button is pressed
+    bool m_dirty;
+    WidgetCursor m_lastActiveWidget;
+
     void init(AppContext *appContext, const char *message, const char **menuItems, void(*callback)(int));
 };
 
@@ -328,6 +332,10 @@ private:
 
     char m_messageBuffer[MAX_MENU_MESSAGE_LENGTH];
     char m_buttonTextBuffers[MAX_MENU_ITEMS][MAX_MENU_ITEM_LENGTH];
+
+    // drawn again only after init or when another button is pressed
+    bool m_dirty;
+    WidgetCursor m_lastActiveWidget;
 
     void init(AppContext *appContext, const Value &message, const Value &buttons, void *userParam, void (*callback)(void *userParam, unsigned buttonIndex), void (*dismissed)(void *userParam));
     void dismiss();

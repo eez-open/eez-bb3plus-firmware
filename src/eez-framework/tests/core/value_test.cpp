@@ -468,14 +468,15 @@ TEST("core/value: dates compare by milliseconds") {
     CHECK(Value(1000.0, VALUE_TYPE_DATE) != Value(1000.0, VALUE_TYPE_DOUBLE));
 }
 
-TEST_BUG("core/value: a float NaN equals the same NaN, no redraw every frame", "CP3") {
-    // display_data compares the old and the new value: a NaN is always "changed"
+TEST("core/value: a float NaN equals the same NaN, no redraw every frame") {
+    // display_data compares the old and the new value: a NaN is the same NaN
+    // (CP3: a NaN was always "changed")
     Value a(NAN, UNIT_VOLT);
     Value b(NAN, UNIT_VOLT);
     CHECK(a == b);
 }
 
-TEST_BUG("core/value: a double NaN equals the same NaN", "CP3") {
+TEST("core/value: a double NaN equals the same NaN") {
     Value a((double)NAN, VALUE_TYPE_DOUBLE);
     CHECK(a == a);
 }
