@@ -83,6 +83,7 @@
       {
         "objID": "2c42692c-c610-4892-bc6f-7dbca7a2fef6",
         "name": "ch_u_set",
+        "tags": "source",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -93,6 +94,7 @@
       {
         "objID": "2a212974-6685-433c-8ff9-5f8c1eadff1f",
         "name": "ch_i_set",
+        "tags": "source",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -103,6 +105,7 @@
       {
         "objID": "16651d05-61e9-4c4e-b342-1b1d03508be2",
         "name": "ch_u_step",
+        "tags": "source",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -113,6 +116,7 @@
       {
         "objID": "896a35e1-7be7-4758-bcdf-7591a84ebf78",
         "name": "ch_i_step",
+        "tags": "source",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -123,6 +127,7 @@
       {
         "objID": "3b84c640-a14f-40c0-b847-41e9ca0a5b04",
         "name": "ch_u_limit",
+        "tags": "source",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -133,6 +138,7 @@
       {
         "objID": "400d0f06-70fc-498b-8b6c-6290389e027c",
         "name": "ch_i_limit",
+        "tags": "source",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -143,6 +149,7 @@
       {
         "objID": "cdb1adbf-d1fa-4bf7-b73c-0d104b837cb8",
         "name": "ch_p_limit",
+        "tags": "source",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -153,6 +160,7 @@
       {
         "objID": "7958dbb6-8929-41eb-8be8-df2843820088",
         "name": "ch_ovp_state",
+        "tags": "protection",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -162,6 +170,7 @@
       {
         "objID": "5cd90d76-44de-4aa4-8879-83743cbb669d",
         "name": "ch_ovp_type",
+        "tags": "protection",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -173,6 +182,7 @@
       {
         "objID": "28ddf36c-9500-452d-a60c-32793d0d4c5d",
         "name": "ch_ovp_level",
+        "tags": "protection",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -183,6 +193,7 @@
       {
         "objID": "e649cbcd-cdcf-488d-a638-0459ab4562fe",
         "name": "ch_ovp_delay",
+        "tags": "protection",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -193,6 +204,7 @@
       {
         "objID": "b04ef9c0-b60e-4720-ae02-7dad22d8b1f7",
         "name": "ch_ocp_state",
+        "tags": "protection",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -202,6 +214,7 @@
       {
         "objID": "aeb77cb0-6efc-4a0c-8a2b-0107e31d86d9",
         "name": "ch_ocp_delay",
+        "tags": "protection",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -212,6 +225,7 @@
       {
         "objID": "652e97e7-5de5-424d-8fec-4599ec4d77ca",
         "name": "ch_opp_state",
+        "tags": "protection",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -221,6 +235,7 @@
       {
         "objID": "b3b2bc32-480f-4bd4-a4d9-bb5535ebcaf3",
         "name": "ch_opp_level",
+        "tags": "protection",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -231,6 +246,7 @@
       {
         "objID": "18550bff-8b38-4ee0-bf40-e640b63a6442",
         "name": "ch_opp_delay",
+        "tags": "protection",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -241,6 +257,7 @@
       {
         "objID": "ffc0e015-c26c-45a5-8629-827861369e9a",
         "name": "ch_rsense",
+        "tags": "remote-sense",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -250,6 +267,7 @@
       {
         "objID": "20dcf0f8-694f-408c-bbd2-7c852a1da714",
         "name": "ch_rprog",
+        "tags": "remote-prog",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -259,6 +277,7 @@
       {
         "objID": "01791d64-9acb-4afe-8718-3593a8881c9c",
         "name": "ch_current_range_selection",
+        "tags": "ranges",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -270,6 +289,7 @@
       {
         "objID": "3bd0f3eb-8335-405f-97b2-b37f5a92a379",
         "name": "ch_auto_range",
+        "tags": "ranges",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -279,6 +299,7 @@
       {
         "objID": "fad23025-f2fa-4634-ae69-3ea0f944fcbf",
         "name": "ch_cal_enabled",
+        "tags": "calibration",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": false,
@@ -288,6 +309,7 @@
       {
         "objID": "6600b35e-d820-49e0-8082-bf79134d8197",
         "name": "ch_clear_protection",
+        "tags": "protection",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": false,
@@ -297,6 +319,7 @@
       {
         "objID": "5a93a6f0-e0a7-4d51-9824-00fc526a0ac9",
         "name": "ch_u_trigger_mode",
+        "tags": "trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -308,6 +331,7 @@
       {
         "objID": "34788bdc-bb54-4ee7-bd3e-1d1c448ec990",
         "name": "ch_i_trigger_mode",
+        "tags": "trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -319,6 +343,7 @@
       {
         "objID": "fe61a8e7-d2c9-4a26-99b6-840297e56b3b",
         "name": "ch_u_trigger_level",
+        "tags": "trigger",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -329,6 +354,7 @@
       {
         "objID": "15da83a9-3297-4142-bfe9-7a410549896a",
         "name": "ch_i_trigger_level",
+        "tags": "trigger",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -339,6 +365,7 @@
       {
         "objID": "c2c8a398-a916-4e61-9b70-75ed864d843e",
         "name": "ch_u_ramp_duration",
+        "tags": "ramp",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -351,6 +378,7 @@
       {
         "objID": "a4fb86cb-30e8-4c71-850f-64890e0ea9f4",
         "name": "ch_i_ramp_duration",
+        "tags": "ramp",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -363,6 +391,7 @@
       {
         "objID": "b940841b-adc2-49f4-a15c-b16ae6e9363b",
         "name": "ch_output_delay",
+        "tags": "ramp",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -375,6 +404,7 @@
       {
         "objID": "3a6bd9e3-26e0-4c21-a4f5-621038614ac2",
         "name": "ch_trigger_output_state",
+        "tags": "output, trigger",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -384,6 +414,7 @@
       {
         "objID": "429d0e18-af31-4660-b312-8eebe8e81e8c",
         "name": "ch_trigger_on_list_stop",
+        "tags": "trigger, lists",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -395,6 +426,7 @@
       {
         "objID": "0ff10b6a-1ddb-4343-84ed-2f18f94119bb",
         "name": "ch_u_func_waveform",
+        "tags": "funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -406,6 +438,7 @@
       {
         "objID": "c4fdd5bb-14b8-49eb-b95e-948841443ef5",
         "name": "ch_u_func_frequency",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -418,6 +451,7 @@
       {
         "objID": "dbd0ca0f-6bd1-482e-8437-bf99fbb6ced9",
         "name": "ch_u_func_phase_shift",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -430,6 +464,7 @@
       {
         "objID": "2f9d6e23-c6c9-4069-af20-959831473b64",
         "name": "ch_u_func_amplitude",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -440,6 +475,7 @@
       {
         "objID": "0eef0a53-5cd5-48d1-80bf-4d6ec974696e",
         "name": "ch_u_func_offset",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -450,6 +486,7 @@
       {
         "objID": "f81aa288-a758-4fee-a53c-f195749adb06",
         "name": "ch_u_func_duty",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -462,6 +499,7 @@
       {
         "objID": "45349356-eadc-46e3-a6a4-74312dca57c4",
         "name": "ch_i_func_waveform",
+        "tags": "funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -473,6 +511,7 @@
       {
         "objID": "8b4bf401-6e23-4612-8e6b-bb7307a82132",
         "name": "ch_i_func_frequency",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -485,6 +524,7 @@
       {
         "objID": "26a304a0-bcf9-407e-a311-181d131ab11f",
         "name": "ch_i_func_phase_shift",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -497,6 +537,7 @@
       {
         "objID": "16040022-b54e-402d-83f8-66c454875c25",
         "name": "ch_i_func_amplitude",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -507,6 +548,7 @@
       {
         "objID": "b0ee9554-f4bb-4ce3-90d9-9a4e388e61c3",
         "name": "ch_i_func_offset",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -517,6 +559,7 @@
       {
         "objID": "2b1dd52a-a535-4726-9c70-52f2a6e8e3f0",
         "name": "ch_i_func_duty",
+        "tags": "funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -529,6 +572,7 @@
       {
         "objID": "9d3c2f41-1b5d-4752-a4dd-4dab37fc9e3c",
         "name": "ch_dv1_type",
+        "tags": "display-view",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -540,6 +584,7 @@
       {
         "objID": "09d23c42-4a14-40e0-8a37-de32ece36174",
         "name": "ch_dv1_scale",
+        "tags": "display-view",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -551,6 +596,7 @@
       {
         "objID": "1786abe9-6494-42b7-aad4-d8cdc2d03080",
         "name": "ch_dv1_range",
+        "tags": "ranges, display-view",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -560,6 +606,7 @@
       {
         "objID": "121b3240-bd65-41f7-8f77-9959f2a254a6",
         "name": "ch_dv2_type",
+        "tags": "display-view",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -571,6 +618,7 @@
       {
         "objID": "582d3cb2-f60e-437b-b24b-922c4a4ec7e7",
         "name": "ch_dv2_scale",
+        "tags": "display-view",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -582,6 +630,7 @@
       {
         "objID": "4b2ee639-59bd-4d41-9344-a70d6c1722de",
         "name": "ch_dv2_range",
+        "tags": "ranges, display-view",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -591,6 +640,7 @@
       {
         "objID": "39e17c2e-65f2-4914-99d7-dc2bd2e4b39c",
         "name": "ch_yt_view_rate",
+        "tags": "yt-view",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -602,6 +652,7 @@
       {
         "objID": "74039007-fe61-4285-9d7a-da6961eb880a",
         "name": "ch_output_enable",
+        "tags": "output",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": false,
@@ -611,6 +662,7 @@
       {
         "objID": "2cc30ede-0548-4e81-8bff-8352ce475f83",
         "name": "ch_status",
+        "tags": "status",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -620,6 +672,7 @@
       {
         "objID": "9d2014ff-05da-4174-bf69-a5ba3f0beb2a",
         "name": "ch_u_mon",
+        "tags": "measure",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -634,6 +687,7 @@
       {
         "objID": "be2cd90a-2328-46c3-815c-e965d6416e1c",
         "name": "ch_i_mon",
+        "tags": "measure",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -648,6 +702,7 @@
       {
         "objID": "9a868d16-f198-4370-ad5b-00ec71c36393",
         "name": "ch_p_mon",
+        "tags": "measure",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -659,6 +714,7 @@
       {
         "objID": "d37a62ec-9a09-400a-a0ad-38256eea3888",
         "name": "ch_temperature",
+        "tags": "temperature",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -670,6 +726,7 @@
       {
         "objID": "09efdeb3-746d-42cc-8fe5-fd330f623849",
         "name": "ch_i_max_limit",
+        "tags": "source, protection",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -680,6 +737,7 @@
       {
         "objID": "f89de635-4d46-4196-a4b4-fcff3cd35472",
         "name": "ch_u_func_freq_max",
+        "tags": "funcgen",
         "description": "max. function generator frequency of the voltage (Hz)",
         "type": "float",
         "defaultValue": "0",
@@ -691,6 +749,7 @@
       {
         "objID": "534fe846-8d3f-4966-80d7-ebabc4dae858",
         "name": "ch_i_func_freq_max",
+        "tags": "funcgen",
         "description": "max. function generator frequency of the current (Hz)",
         "type": "float",
         "defaultValue": "0",
@@ -702,6 +761,7 @@
       {
         "objID": "8d2aab4f-445f-4510-82ae-387b247c26fc",
         "name": "channel_refresh_rate",
+        "tags": "slot-view",
         "type": "integer",
         "defaultValue": "250",
         "persistent": false,
@@ -710,6 +770,7 @@
       {
         "objID": "013ecba5-7b1d-4a36-8a9a-78c8bc996738",
         "name": "dv_edit_index",
+        "tags": "display-view",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -721,6 +782,7 @@
       {
         "objID": "768a9d9e-59e3-43b9-fb15-262cd068a3c3",
         "name": "Channel_output_state",
+        "tags": "output",
         "members": [
           {
             "objID": "00a44395-754c-4f81-a467-8a8abdb47fbd",
@@ -739,6 +801,7 @@
       {
         "objID": "6ebb7ff9-34e3-4d6c-9f7f-4ffe9f91920c",
         "name": "Channel_protection_ovp_type",
+        "tags": "protection",
         "members": [
           {
             "objID": "70d4d203-6536-4113-af34-95d79e3b1470",
@@ -769,6 +832,7 @@
       {
         "objID": "f10fd95b-aa1d-450b-d3b2-814b53b86362",
         "name": "Channel_trigger_mode",
+        "tags": "trigger",
         "members": [
           {
             "objID": "0f433264-adb6-45bd-96a1-5949dd87f3e1",
@@ -799,6 +863,7 @@
       {
         "objID": "af9c3d03-388b-4604-96c4-d5e3cb6be6bc",
         "name": "Ocp",
+        "tags": "protection",
         "members": [
           {
             "objID": "8e9de17e-0583-48eb-926e-d03c82626336",
@@ -823,6 +888,7 @@
       {
         "objID": "c41235db-bc02-4e43-8dec-94e7b4e6c3b5",
         "name": "Opp",
+        "tags": "protection",
         "members": [
           {
             "objID": "00f5f484-5b1d-4c82-de6e-db3b9f61b646",
@@ -847,6 +913,7 @@
       {
         "objID": "63a0d802-d7ac-4c0a-beda-d407b537b696",
         "name": "Otp_ch",
+        "tags": "protection, temperature",
         "members": [
           {
             "objID": "5daf2bc9-3a34-4372-ec04-f7499dff1e3a",
@@ -871,6 +938,7 @@
       {
         "objID": "a0586320-fa57-4919-f448-1ae9f7c3fa4c",
         "name": "Ovp",
+        "tags": "protection",
         "members": [
           {
             "objID": "6491cfde-f0f1-42e2-b607-571bed998f6a",
@@ -895,6 +963,7 @@
       {
         "objID": "1f2e5d4c-4732-49f7-f8ea-b6ae680add5b",
         "name": "SlotViewConfigurationDisplayMode",
+        "tags": "slot-view",
         "members": [
           {
             "objID": "f782cf24-d1a6-40f1-ab1f-cec243499de1",
@@ -928,6 +997,7 @@
       {
         "objID": "b65d09b1-5cd8-430c-b915-4bd3b716cb6d",
         "name": "Channel_calibration_state",
+        "tags": "calibration",
         "members": [
           {
             "objID": "605bed8c-d320-42ad-9cf3-e6ed0da48f5d",
@@ -946,6 +1016,7 @@
       {
         "objID": "1c189734-38f7-4243-c332-3eb93fca9044",
         "name": "Channel_calibration_status",
+        "tags": "calibration",
         "members": [
           {
             "objID": "cec55892-8df5-4c20-d9f3-edd30dac2168",
@@ -964,6 +1035,7 @@
       {
         "objID": "35575431-4c15-44b5-8312-57fd5265cdd0",
         "name": "Channel_calibration_value_type",
+        "tags": "calibration",
         "members": [
           {
             "objID": "f26b348c-11ab-4d6b-f1ba-f0a45459b011",
@@ -994,6 +1066,7 @@
       {
         "objID": "0fed15ad-1b20-477c-ec5c-4b49e7e788ac",
         "name": "Channel_display_view_settings_display_value",
+        "tags": "display-view",
         "members": [
           {
             "objID": "8df2764e-c762-40b6-9aad-9b20894c1845",
@@ -1018,6 +1091,7 @@
       {
         "objID": "a9cf4815-116d-47b0-c237-2c872934eada",
         "name": "Channel_protection_ocp_max_current_limit_cause",
+        "tags": "protection",
         "members": [
           {
             "objID": "2f8b3b54-e7d9-4435-b2cf-d9af35453ece",
@@ -1042,6 +1116,7 @@
       {
         "objID": "12ea3f1f-2f94-4113-f91d-3a6e41ec0901",
         "name": "Channel_protection_ocp_state",
+        "tags": "protection",
         "members": [
           {
             "objID": "b14a553e-1766-4b48-cd89-e653f74375e9",
@@ -1060,6 +1135,7 @@
       {
         "objID": "0eeaa986-6aee-455f-d15c-656d9e1f92b8",
         "name": "Channel_protection_opp_state",
+        "tags": "protection",
         "members": [
           {
             "objID": "91fb3a22-17dd-46a3-f067-aef405593af6",
@@ -1078,6 +1154,7 @@
       {
         "objID": "e7f9d8d0-e7c9-4e1b-9b64-787db997d322",
         "name": "Channel_protection_otp_installed",
+        "tags": "protection, temperature",
         "members": [
           {
             "objID": "f290ff58-ae1c-457f-a2ad-b27b95426468",
@@ -1096,6 +1173,7 @@
       {
         "objID": "90a4777d-beeb-457d-d9b4-be369d8c04cc",
         "name": "Channel_protection_otp_state",
+        "tags": "protection, temperature",
         "members": [
           {
             "objID": "c0426597-f17c-4ac6-dce3-55fd3e33d4a2",
@@ -1114,6 +1192,7 @@
       {
         "objID": "17a23f14-bc22-4eee-f6bd-4d4170ba960b",
         "name": "Channel_protection_ovp_state",
+        "tags": "protection",
         "members": [
           {
             "objID": "56506cc6-9845-4d10-807e-1fd6566b360b",
@@ -1132,6 +1211,7 @@
       {
         "objID": "fd962671-3d88-41e7-aa7e-955313bbc8b9",
         "name": "Channel_ranges_mode",
+        "tags": "ranges",
         "members": [
           {
             "objID": "cc8bd460-c98a-4d47-8bc6-7c0e5d6d534d",
@@ -1156,6 +1236,7 @@
       {
         "objID": "c3f129e4-7d64-4d23-c6e8-be7f5ad46336",
         "name": "Channel_rprog_installed",
+        "tags": "remote-prog",
         "members": [
           {
             "objID": "ab1923f5-8b15-4da6-f409-75d32e956998",
@@ -1174,6 +1255,7 @@
       {
         "objID": "9a42e20b-3d24-438c-9bdb-fd2600aca757",
         "name": "Channel_rprog_status",
+        "tags": "remote-prog",
         "members": [
           {
             "objID": "9c567964-e036-44b4-a7bf-8286394d92db",
@@ -1192,6 +1274,7 @@
       {
         "objID": "26ab435e-f678-4cb6-9efc-24bf8d19ddba",
         "name": "Channel_rsense_status",
+        "tags": "remote-sense",
         "members": [
           {
             "objID": "830f6843-72fd-4bac-b9b1-551b1bfada83",
@@ -1210,6 +1293,7 @@
       {
         "objID": "71fd0484-66ab-4616-e483-996fb0b3f226",
         "name": "Channel_temp_status",
+        "tags": "temperature",
         "members": [
           {
             "objID": "6cf394df-eb39-4bbe-d0d4-63430116918f",
@@ -1234,6 +1318,7 @@
       {
         "objID": "893db1c2-0ea4-4d17-c8a5-af081670a1e8",
         "name": "Channel_trigger_on_list_stop",
+        "tags": "trigger, lists",
         "members": [
           {
             "objID": "44bb75ad-c387-4506-f507-d5bdc9dcb734",
@@ -1264,6 +1349,7 @@
       {
         "objID": "31982b2a-5e34-474b-984f-949b57d1c62b",
         "name": "Trigger_state",
+        "tags": "trigger",
         "members": [
           {
             "objID": "b87f69b5-7a9a-45b9-913d-b33b8ce2e78b",
@@ -1294,6 +1380,7 @@
       {
         "objID": "24307a77-7330-4839-9002-bbaf2006c427",
         "name": "Channel_status",
+        "tags": "status",
         "members": [
           {
             "objID": "d8592d3e-0c2e-4777-b564-24ba318c293c",
@@ -1440,6 +1527,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ch_settings_adv_ranges_select_mode",
+      "tags": "ranges",
       "implementationType": "flow"
     },
     {
@@ -1480,6 +1568,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_ch_settings_prot_ocp",
+      "tags": "protection, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -1520,6 +1609,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_ch_settings_prot_opp",
+      "tags": "protection, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -1560,6 +1650,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_ch_settings_prot_otp",
+      "tags": "protection, temperature, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -1600,6 +1691,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_ch_settings_prot_ovp",
+      "tags": "protection, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -1640,6 +1732,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_ch_settings_trigger",
+      "tags": "trigger, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -1686,6 +1779,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ch_settings_adv_ranges_toggle_auto_ranging",
+      "tags": "ranges",
       "implementationType": "flow"
     },
     {
@@ -1732,6 +1826,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ch_settings_adv_remote_toggle_programming",
+      "tags": "remote-prog",
       "implementationType": "flow"
     },
     {
@@ -1778,6 +1873,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ch_settings_adv_remote_toggle_sense",
+      "tags": "remote-sense",
       "implementationType": "flow"
     },
     {
@@ -1824,6 +1920,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ch_settings_ocp_prot_clear",
+      "tags": "protection",
       "implementationType": "flow"
     },
     {
@@ -1870,6 +1967,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ch_settings_opp_prot_clear",
+      "tags": "protection",
       "implementationType": "flow"
     },
     {
@@ -1916,6 +2014,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ch_settings_ovp_prot_clear",
+      "tags": "protection",
       "implementationType": "flow"
     },
     {
@@ -1962,6 +2061,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ch_settings_prot_clear",
+      "tags": "protection, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2013,6 +2113,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ch_settings_trigger_edit_trigger_mode",
+      "tags": "trigger",
       "implementationType": "flow"
     },
     {
@@ -2053,6 +2154,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_ch_settings_adv_options",
+      "tags": "remote-sense, remote-prog, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2093,6 +2195,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_ch_settings_adv_view",
+      "tags": "display-view, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2133,6 +2236,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_ch_settings_info",
+      "tags": "slot-settings, info",
       "implementationType": "flow"
     },
     {
@@ -2179,6 +2283,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "toggle_ch_ovp_state",
+      "tags": "protection",
       "description": "toggle OVP state",
       "implementationType": "flow"
     },
@@ -2226,6 +2331,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "toggle_ch_ocp_state",
+      "tags": "protection",
       "description": "toggle OCP state",
       "implementationType": "flow"
     },
@@ -2273,6 +2379,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "toggle_ch_opp_state",
+      "tags": "protection",
       "description": "toggle OPP state",
       "implementationType": "flow"
     },
@@ -2320,6 +2427,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "toggle_ch_ovp_type",
+      "tags": "protection",
       "description": "toggle OVP type (HW/SW)",
       "implementationType": "flow"
     },
@@ -2380,6 +2488,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dv_select_type",
+      "tags": "display-view",
       "description": "next display value type",
       "implementationType": "flow"
     },
@@ -2440,6 +2549,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dv_select_scale",
+      "tags": "display-view",
       "description": "next display value scale",
       "implementationType": "flow"
     },
@@ -2553,6 +2663,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dv_edit_range",
+      "tags": "ranges, display-view",
       "description": "edit the custom full scale of a display value",
       "implementationType": "flow"
     },
@@ -2629,6 +2740,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "edit_ch_yt_view_rate",
+      "tags": "yt-view",
       "description": "edit ch_yt_view_rate with the keypad",
       "implementationType": "flow"
     },
@@ -2967,6 +3079,7 @@
         {
           "objID": "8984f5f3-b1d8-41af-8eb1-71f97a536371",
           "name": "trigger_mode_enabled",
+          "tags": "output, trigger",
           "type": "boolean",
           "defaultValue": "false",
           "persistent": false,
@@ -2976,6 +3089,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "channel_toggle_output",
+      "tags": "output",
       "description": "output button of the channel: output on/off, or trigger initiate/abort when a trigger mode (voltage or current) is not fixed; the module switches the output on when the transient starts (trigger output state)",
       "implementationType": "flow"
     },
@@ -3045,6 +3159,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_calibration",
+      "tags": "calibration, slot-settings",
       "description": "Opens the BB3+ calibration pages of the power channel",
       "implementationType": "flow"
     }
@@ -6765,6 +6880,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_view_",
+      "tags": "slot-view",
       "left": 0,
       "top": 0,
       "width": 800,
@@ -8205,6 +8321,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_settings",
+      "tags": "slot-settings",
       "description": "Clear, disable and define channel's protection parameters",
       "style": "default",
       "left": 0,
@@ -8810,6 +8927,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "settings_adv_options",
+      "tags": "remote-sense, remote-prog, slot-settings",
       "description": "Output voltage remote sensing and programming settings",
       "style": "default",
       "left": 0,
@@ -9244,6 +9362,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "settings_adv_ranges",
+      "tags": "ranges, slot-settings",
       "description": "Channel current ranges settings (Power board r5B12 only)",
       "style": "default",
       "left": 0,
@@ -9698,6 +9817,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "settings_adv_view",
+      "tags": "display-view, slot-settings",
       "description": "Channel display view settings\n",
       "style": "default",
       "left": 0,
@@ -10234,6 +10354,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "settings_info",
+      "tags": "slot-settings, info",
       "description": "Retrieve channel's informations such as how long channel output is active, sensor temperature, self-test result and calibration status (CAL:STAT command). \"Calib. params:\" can be ON, OFF, Uncalibrated, Corrupted. Selecting this option when it's uncalibrated or calibration data is corrupted will lead to Calibration wizard.",
       "style": "default",
       "left": 0,
@@ -10922,6 +11043,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "settings_prot_ocp",
+      "tags": "protection, slot-settings",
       "description": "Channel over-current protection settings",
       "style": "default",
       "left": 0,
@@ -11561,6 +11683,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "settings_prot_opp",
+      "tags": "protection, slot-settings",
       "description": "Channel over-power protection settings",
       "style": "default",
       "left": 0,
@@ -12137,6 +12260,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "settings_prot_otp",
+      "tags": "protection, temperature, slot-settings",
       "description": "Channel over-temperature protection settings\n",
       "style": "default",
       "left": 0,
@@ -13207,6 +13331,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "settings_prot_ovp",
+      "tags": "protection, slot-settings",
       "description": "Channel over-voltage protection settings",
       "style": "default",
       "left": 0,
@@ -13851,6 +13976,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "settings_trigger",
+      "tags": "trigger, slot-settings",
       "description": "Channel trigger settings",
       "style": "default",
       "left": 0,
@@ -13868,17 +13994,20 @@
       "objID": "a1917633-785b-4a05-c8d4-7365c36c4d38",
       "id": 1,
       "name": "default",
+      "tags": "common",
       "description": "",
       "conditionalStyles": [],
       "childStyles": [
         {
           "objID": "3f081eb7-a622-457b-8297-f16d3829fef1",
           "name": "channel_off_button",
+          "tags": "output",
           "conditionalStyles": [],
           "childStyles": [
             {
               "objID": "8a80a357-5b22-41b6-f516-3b18a516984c",
               "name": "channel_off_button_20",
+              "tags": "output",
               "conditionalStyles": [],
               "childStyles": [],
               "font": "Oswald20"
@@ -13892,6 +14021,7 @@
         {
           "objID": "09fb8d84-1910-4d2a-a492-09831c07e7df",
           "name": "option_toggle_L_center",
+          "tags": "remote-sense, remote-prog, slot-settings",
           "conditionalStyles": [],
           "childStyles": [],
           "font": "Oswald24",
@@ -13905,6 +14035,7 @@
         {
           "objID": "1652a824-044b-4463-a2f5-293521934de8",
           "name": "bar_graph_I_default",
+          "tags": "slot-view, bar-graph",
           "description": "",
           "conditionalStyles": [],
           "childStyles": [],
@@ -13919,6 +14050,7 @@
         {
           "objID": "932f65bd-2f4a-47bd-b777-c9969c0e3a56",
           "name": "bar_graph_U_default",
+          "tags": "slot-view, bar-graph",
           "description": "",
           "conditionalStyles": [],
           "childStyles": [],
@@ -13933,6 +14065,7 @@
         {
           "objID": "891b8856-ebaa-4963-9455-b1b3cbcf4102",
           "name": "bar_graph_text",
+          "tags": "slot-view, bar-graph",
           "description": "",
           "conditionalStyles": [],
           "childStyles": [],
@@ -13948,6 +14081,7 @@
         {
           "objID": "ad174f67-865e-45d0-e346-8e22ee5be6f8",
           "name": "bar_graph_set_line",
+          "tags": "slot-view, bar-graph",
           "conditionalStyles": [],
           "childStyles": [],
           "font": "Oswald14",
@@ -13960,6 +14094,7 @@
         {
           "objID": "a4aa9cd7-3e40-41c6-e297-55ae68873aad",
           "name": "bar_graph_limit_line",
+          "tags": "slot-view, bar-graph",
           "conditionalStyles": [],
           "childStyles": [],
           "color": "status_warning",
@@ -13973,11 +14108,13 @@
         {
           "objID": "f017586d-f5a0-4aa2-c915-8dac8423775e",
           "name": "trigger_button",
+          "tags": "trigger",
           "conditionalStyles": [],
           "childStyles": [
             {
               "objID": "031b3e9f-57d1-497f-b4cb-abb108e88cca",
               "name": "trigger_button_24",
+              "tags": "trigger",
               "conditionalStyles": [],
               "childStyles": [],
               "font": "Oswald24",
@@ -13994,6 +14131,7 @@
         {
           "objID": "6afe5c26-1666-41e5-ee21-82f29f009deb",
           "name": "button_bgnd",
+          "tags": "slot-view",
           "conditionalStyles": [],
           "childStyles": [],
           "font": "Oswald14",
@@ -14005,6 +14143,7 @@
         {
           "objID": "b84f6bca-913e-4357-b8a2-0ba3ee465b9a",
           "name": "ch_prot_off",
+          "tags": "protection",
           "conditionalStyles": [],
           "childStyles": [],
           "font": "Oswald14",
@@ -14016,6 +14155,7 @@
         {
           "objID": "a45a984c-d7df-4ce6-b041-470577c22efd",
           "name": "ch_prot_on",
+          "tags": "protection",
           "conditionalStyles": [],
           "childStyles": [],
           "font": "Oswald14",
@@ -14027,6 +14167,7 @@
         {
           "objID": "ab36579a-09d5-437f-d822-bc8efb6c7cfd",
           "name": "ch_prot_tripped",
+          "tags": "protection",
           "conditionalStyles": [],
           "childStyles": [],
           "font": "Oswald14",
@@ -14038,6 +14179,7 @@
         {
           "objID": "acc24798-5946-4072-df85-6177fb9c4b53",
           "name": "channel_on_background",
+          "tags": "output, slot-view",
           "useStyle": "default",
           "conditionalStyles": [],
           "childStyles": [],
@@ -14047,12 +14189,14 @@
         {
           "objID": "e2d5d127-1b90-46a9-f98a-11bda0efc185",
           "name": "mon_value",
+          "tags": "measure, slot-view",
           "useStyle": "default",
           "conditionalStyles": [],
           "childStyles": [
             {
               "objID": "fe6b4ad4-a6b6-4851-c634-a5d8b7df2f0a",
               "name": "mon_value_48_right",
+              "tags": "measure, slot-view",
               "conditionalStyles": [],
               "childStyles": [],
               "font": "Oswald48",
@@ -14061,6 +14205,7 @@
             {
               "objID": "d001b408-198f-4983-8168-1ce80ac20d30",
               "name": "mon_value_38_right",
+              "tags": "measure, slot-view",
               "conditionalStyles": [],
               "childStyles": [],
               "font": "Oswald38",
@@ -14093,6 +14238,7 @@
     {
       "objID": "d5c45b55-22b8-47bb-fe90-4e928c9ab87b",
       "name": "Iout",
+      "tags": "measure",
       "image": "data:image/png;base64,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",
       "bpp": 32,
       "lvglBinaryOutputFormat": 3,
@@ -14101,6 +14247,7 @@
     {
       "objID": "fcb3d44e-4e11-4ca8-abe7-2f06ceb01b03",
       "name": "Pout",
+      "tags": "measure",
       "image": "data:image/png;base64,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",
       "bpp": 32,
       "lvglBinaryOutputFormat": 3,
@@ -14109,6 +14256,7 @@
     {
       "objID": "ade4d51f-0f99-42c4-a249-88dac5edb1af",
       "name": "Vout",
+      "tags": "measure",
       "image": "data:image/png;base64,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",
       "bpp": 32,
       "lvglBinaryOutputFormat": 3,
@@ -14117,6 +14265,7 @@
     {
       "objID": "9e564413-cb81-42c1-f09c-dc15819c1eda",
       "name": "Vset",
+      "tags": "source",
       "image": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAD8AAAAYCAYAAABN9iVRAAAMx0lEQVR4AcxYa4xd1XX+vn3OuXdm7p33jMdvBmwDLQ+blyEi4AGDESTm6RkCpKqjJo6SqI8/lfpzqkpVVTVBrdoSqaJNivIoJgkFEVqpEo5aUCEpNSRgamxsY+NhPDP33rnvufecvfqdwY/BdnHzK1na656z93rstfZae+19rhsvF/ZNzBcPjM8Xj0yUS1+6v1jsG3vppRAXgEkzt9OsY0dl/qvj5eLBiUrx5xOVwjcfrM+tvoDorw3ZAZwyoAKHyANDURCMDI+NRbgAvAVkS6XScrENgIjMrAy4OdR8orFfeXugXB4cL5Wu21EtbZ2oFG97oFJZNmb2saA6M/6PLJ2FocMRFxniDSiXOzX2iS2sTOUy5HoHW53KApymw/uWzbbwawAuSNaCdi+9fQWeu0JrresGMktNk/PJ60a8r0GaYS3BS9FuX9D5RsK8p/2GmV8lWSUNDiVtHAi7uxfU/5U3l/gOgMOALTfaMjDo7CkUPh55R3tDaXsUQGLwq8xsg8tkcpPa0xo7fzNjNszmpfgyGEckv2B0hwm8J4HTkU/TbOehQx2/ZZa7d2am+16z7u1mXeNmGc0jdnF/QhNfsFN1JZW/e26uJ5VP31OdKe0cUdk1pnp197vvZuktB4degD0AumGW99ls506zjrvNsim6TmYOOuMHBEs0dpNcnaA99NbMTJeEztvGgcgb+uT0JZogB48Zpf/xjmbzxBVADMGkmVtTrQ5UhnrWNaqlGzJdmU9nKsUt2UphE8oza79w+HB2cnLSifW8bfzppwNtv95KrXhpKt8VcUumUtnSrlZvaAz1rm9WpvrlEJcK7wSyK667rK9nZOQihJlVoqcBimSndqitbHu/rlarbchXC+u6KnMXu293dxcA/6EYDgkTgkOBcW3UHQ0uVXz63YxhrdavSK8g3DLIWXN20Js/8dTy5bVJ0j9SLg/tq5WuaqJ1K+nuFM9Wmt3mnBuDqc/MltpgzzVv/uHXRkT7WFNEM+Pz8wPBZ+682nx7TBHcJpvuCMjbyeQOj+ROT27rQOaWB0qlqx8tlfolE6RKarWZvpZl1nn4W3wS3wAoK8FOGPJmuAZMbje/cBdkk6O7w5E0GTYD4nW9z6qTM/DyuB2c98hS1F3MeLUzXKJFywFIi+UbCVHU+2JLQlyWGCcA92Vp3yX998NwpyV2Ox0fBuwLZvy8s+iqRYElP3GlorqE9TozHmMY/B7BL4r8oAF3ALwLwA4YvwwLvhIF9mgS4eLm1FRWUaZvRyuIYLPeH5HcZzXPxUhTHuwD3F00/jbhdsFjFwy7HFLIBjOK3H9rH85pUM7b5UZ/Xuf7pQV0qqRYBzBrqvJm2Bsu+OJOO9TxudrMSiT+Kjl8k3RFMuQd8f+zeJ42creZf8GA17QIs2jb6fowqW2yyyyKmFxN57d7wybJhyR/RsOPAX7fYN+XQ/9q3u9XsLqk73rEdmumq+s306BIbwE6vcxhj/S/Kt5pAA09q0DyuhH/JnyR4IsG96ITEQuN4pyM2ivhWRKqkriUlqxJDYKJPWU6ia3DhwPzdpF418mASHt92iJ7sznYKtbKA10xs6MedqXYryRwAuALyPd+45nu3j9jd++fhwvJ4wz4HXPB6wxD0bEIx4GgiGKXN9ss3CE71mjuY3D2XQv9X+3O9/7plfm+P6EFf+3onjOzNNM2WIDbXYRrqwcOhIW9ez8oN5svdzTjJ32SPAPwXQDzMBTE/yzb/m8zMb5hrfhxuvDxReejvtF609em5chxM5RAqkq65Qfq9ZHtU1Onj700MnODg3nxrQYwpEWYMePxXGe7WMGKVhg0I7bjfhq0HUQ1myXciWqhsFgEdwO+NtQuhYk74l2yt53Py2cswsz0dL+VeA2h7WTMaPBN4X+Yc/tQjQuyySYB83E8nSD+dziX0uUUVmu+0aivL5VBa2RkYb7dnndEWdnXSkWkJ3FhpoyOjkK73Z5rDg4WkcvNLzq/m2y90Lu2pFQ7plWaEnNWOLKQJKNht1PFVE+tWCx2ZdgeAbgcOrJk6FEzf/wpLq/tIRcdBAIQMietJWTkLc71dqL31CI+z5X17/X0zP6ws//Is2QJJyHs7Oxxzq4AuIqEbOd7Zra/3bRiczj22+1413ZMdTb7m+1Wd0v3Ev8BgDSqA/C2PNvZmRseG3OpHc+vXFnX4jREl030oDjMmu2FhdruZcuqz5N1+dxwYjjdXBgcltA+gHWQw2C8yVk4gJPgnBsKEFyhmA6AqBnxFh2PnSTDLYQNpdtR9dPaERp5nTNu8y1s7s7lVo0BgRaNop/b/ELeYJcAHIDCJb7UeGS7whVdlfzqs5FaWPHUhAayQ88BFIuns1Q6LtjcUg5bSI7aYjGxulZ9CIZNRCY1BinEGQ5pDdMKreqJCo37ELk0AikZhUJhoSuKPiTsbQ28Jl6Y4+XCbbHF9w1VS/fuqBQ+NV4qXfy7ZlnNcWYhXDZDukHA56BJtRCXuyDYkrST+z3iB89GersW4KByJPIeAcgMgiDALwHuNC9pbc4fNfj9cromqwZh3OQQ62nqAow5rLerldU9opW9nJ8vNaZwEl7csGFh3de/PuvbXpUWz4jvqJlfCfA+7d2v0vOPyHCCQXDtsUolfxtw2liLGHroJkaXgalmkFvN7Ity8vcl/wdno9HdDWA9DV1UEdKVXN1frp1xXnJR32jdWTCrVTysbhXEkCdWfq4+uyL91CX8iMZGQVZJHHbasy0VGPGebrq1eX0ZTjmGr5LuH13gnjDyRwC1nUzz2UZYfG/oks8vr8/rODMihbgNkvJfrsPqJF4C7Nt6fpOGJ85Bb38D4i/F8xcSfyYOw+O5np663v/fTcac4VURaPkOFAk7CLIgiqo+V8WJG43ieATeq9BhhS4JBR1H74VBUEkLDM6C7/b1Ff+pu3tfX773OcfoKTnwQ3n4MggVVFtmwM3S8VCSYOPdQGbSzAVKOalpae4EYJ0er3ifPG1B9u+j2D95PsRC8qRx4e/QaP3Lj/L5mW+RTXwCpHt1KfljzqeETBzWQB0vsLRwyRZdaIybLIquJp1SWFyKusH2x7nWJ04m5iTpKhRDhG8ag2fp3BNahFdApFV6ldFWdzYaw28BWVjQovdFM6SFjroxBipiSXdnZ7E1MDB3PkSjUajmq+WZ4eEmSK2pbDvVVOdtcSwdJpgkrtVHniKnz3Ocr+VydYttvwSPSmFC2hoQm+Cwyaj9S7Q0zRFHO5hD/wKWQHrHFnYKF7/aJkm/m2sa38vnp3fn8/vCnL2mRTsIQwVkXs/ewMW5hdnZMHZxHXTvazw9/kKqVpDBcOXYsVj3g6aysnEOrl7dzGN9rFMk3S5LLIHWzbx5pHtJmWTOImatFmaWMp3jvP6OaaDXH6AxTdEWDKsIt1FF5RoZN6J+zcwfRSN5fxRoYQnkgCgpFAbjygfdf7xnT2BmZ1aa0lhQohNVLWRaTzwIxu2Ww9AQosDKgN9H2AmQWTi30TlclYvj7CRAnAc+Gj+WUXWNziYngcUk6jDGkg4QJ72tOJaJZzjdmdeP3vYAyQz6a5bE6b34gGb1gI3QMColzpTuMJvBnj0NRTbNKZyCcn2232Xc5hC57W9ft+mxiXLhrofn5256qFi8Zrw896l2R7QFhqvgqSMNRZAnOthRGDh8uF2vo5JkgncAp3+WLL35DRrcTbX+3olfVIr3SNfND9VK1z88P3/DRLl88/h84TNvl4sPWy0/3l0t3Zj+d3DKjvQZBNQ9hEdlexWGbmN4Y+CwdUe5cMuO0ty2h8uFz57jvAyytIiZ47Sc/LmZ1aWsR8/l6rdI94aP3OzuiQmlk9SKeKoF3vU7440Ex0X5murYuIfbFjpskdxdliT3gdysfJBjdtzBH70sl5v51ujownPDw5UfZHsOmPlfAHxHc2VguB6Ov0O6R6TnniDBVh/YVsDfA7hHjfwSPXaK99O63QRYAkGbFRcGBzVUAJEj7FaDv4/etjvntDPx2LnOizttZsGHhuA/DTwIRQjgtBneNbOfRvSzOB8wKRjsZQ/oI8lmSVsF8GbvqKLOm/S+UnhIhvxYF6B/oEX/NQm5KEakkD4994r/O3LsB3L8VQ03YH4NYTd7szuR+DGDbRRrl2jHzPAT00dSA0iDoaGPWr2vb476flDvFc3wMxirZhzRdtos+RED+H86752b93F8kNqDSvkyHObF/2GiQtfsdBWcD3KoeiT76f0RS4sa2A9ig1g3CteT6IdBH0N4Ixt1/KQzn9cfKNIu4ql2RW/vkaTlX3EW/FQGpsUxrSsDWqNL6XgFyMvFuxZgRvrmnOM+Z+0jY4DHEngOqE5ne494mAKGQyI1hTq6sR50PXAO/wsAAP//9F/0NAAAAAZJREFUAwCXIYntm4AjYwAAAABJRU5ErkJggg==",
       "bpp": 32,
       "lvglBinaryOutputFormat": 3,
@@ -14125,6 +14274,7 @@
     {
       "objID": "b5e07372-3bca-4d83-81ec-611ab6519689",
       "name": "protection_curve",
+      "tags": "protection",
       "image": "data:image/png;base64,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",
       "bpp": 32,
       "lvglBinaryOutputFormat": 3,
@@ -14133,6 +14283,7 @@
     {
       "objID": "65b1429d-55d9-4430-8319-779235ba99a2",
       "name": "protection_delay",
+      "tags": "protection",
       "image": "data:image/png;base64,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",
       "bpp": 32,
       "lvglBinaryOutputFormat": 3,
@@ -14141,6 +14292,7 @@
     {
       "objID": "67a62fff-e752-459c-b9f9-58fa58a60874",
       "name": "protection_hw_trip_level",
+      "tags": "protection",
       "image": "data:image/png;base64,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",
       "bpp": 32,
       "lvglBinaryOutputFormat": 3,
@@ -14149,6 +14301,7 @@
     {
       "objID": "5bd61468-e174-4bff-ef37-7d622728afb4",
       "name": "protection_trip_level",
+      "tags": "protection",
       "image": "data:image/png;base64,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",
       "bpp": 32,
       "lvglBinaryOutputFormat": 3,
@@ -14161,10 +14314,12 @@
       {
         "objID": "d4058756-7c26-413e-ba86-5c3bf7b02edc",
         "name": "Source",
+        "tags": "source",
         "commands": [
           {
             "objID": "e8f58bab-9c37-499c-b612-f42be64459d7",
             "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]",
+            "tags": "source",
             "description": "Sets the output voltage.",
             "parameters": [
               {
@@ -14195,6 +14350,7 @@
           {
             "objID": "13c633be-059b-425f-b051-41ee12f07834",
             "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?",
+            "tags": "source",
             "description": "The output voltage, or its MIN, MAX or DEF value.",
             "parameters": [
               {
@@ -14230,6 +14386,7 @@
           {
             "objID": "d8a01cff-8fc8-4324-b391-72dd05fe99f1",
             "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]",
+            "tags": "source",
             "description": "Sets the output current.",
             "parameters": [
               {
@@ -14260,6 +14417,7 @@
           {
             "objID": "e63f77d3-f2ac-4735-abda-2c0e7263d616",
             "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?",
+            "tags": "source",
             "description": "The output current, or its MIN, MAX or DEF value.",
             "parameters": [
               {
@@ -14295,6 +14453,7 @@
           {
             "objID": "f6626055-4f65-44ec-9654-4cc07e053664",
             "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate]:STEP[:INCRement]",
+            "tags": "source",
             "description": "Sets the voltage step (UP, DOWN).",
             "parameters": [
               {
@@ -14325,6 +14484,7 @@
           {
             "objID": "2582bdca-cb89-4c62-bee3-970f2698b6fc",
             "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate]:STEP[:INCRement]?",
+            "tags": "source",
             "description": "The voltage step.",
             "parameters": [
               {
@@ -14360,6 +14520,7 @@
           {
             "objID": "d8b54eb3-5031-4538-8eaf-aed52ea7a3ec",
             "name": "[SOURce#]:CURRent[:LEVel][:IMMediate]:STEP[:INCRement]",
+            "tags": "source",
             "description": "Sets the current step (UP, DOWN).",
             "parameters": [
               {
@@ -14390,6 +14551,7 @@
           {
             "objID": "82e6af29-e41f-436c-9b38-210df28b1671",
             "name": "[SOURce#]:CURRent[:LEVel][:IMMediate]:STEP[:INCRement]?",
+            "tags": "source",
             "description": "The current step.",
             "parameters": [
               {
@@ -14425,6 +14587,7 @@
           {
             "objID": "850127e1-9c23-440e-bbd3-35580d3f9182",
             "name": "[SOURce#]:VOLTage:LIMit[:POSitive][:IMMediate][:AMPLitude]",
+            "tags": "source",
             "description": "Sets the voltage limit.",
             "parameters": [
               {
@@ -14455,6 +14618,7 @@
           {
             "objID": "869bf548-178f-4acf-880d-4819727d6152",
             "name": "[SOURce#]:VOLTage:LIMit[:POSitive][:IMMediate][:AMPLitude]?",
+            "tags": "source",
             "description": "The voltage limit, or its MIN, MAX or DEF value.",
             "parameters": [
               {
@@ -14490,6 +14654,7 @@
           {
             "objID": "4658cb2e-3938-4f80-8727-7c4a9d7e0bca",
             "name": "[SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]",
+            "tags": "source",
             "description": "Sets the current limit.",
             "parameters": [
               {
@@ -14520,6 +14685,7 @@
           {
             "objID": "e4c103e7-6550-44cd-85eb-e68a1869fbf5",
             "name": "[SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]?",
+            "tags": "source",
             "description": "The current limit, or its MIN, MAX or DEF value.",
             "parameters": [
               {
@@ -14555,6 +14721,7 @@
           {
             "objID": "d65ab05d-62a6-437a-beee-71bb23787220",
             "name": "[SOURce#]:POWer:LIMit",
+            "tags": "source",
             "description": "Sets the power limit.",
             "parameters": [
               {
@@ -14585,6 +14752,7 @@
           {
             "objID": "c8b7bf45-5240-4018-b062-0753ff3fdd45",
             "name": "[SOURce#]:POWer:LIMit?",
+            "tags": "source",
             "description": "The power limit, or its MIN, MAX or DEF value.",
             "parameters": [
               {
@@ -14620,6 +14788,7 @@
           {
             "objID": "ea056fef-9969-48f1-b725-67a96a06dd22",
             "name": "[SOURce#]:VOLTage:SENSe[:SOURce]",
+            "tags": "remote-sense",
             "description": "Remote sense: INTernal (off) or EXTernal (on).",
             "parameters": [
               {
@@ -14649,6 +14818,7 @@
           {
             "objID": "5b3738f2-52b7-43fe-98ab-1bd65fb45614",
             "name": "[SOURce#]:VOLTage:SENSe[:SOURce]?",
+            "tags": "remote-sense",
             "description": "Is remote sense on.",
             "parameters": [],
             "response": {
@@ -14670,6 +14840,7 @@
           {
             "objID": "a3231159-7d2d-4840-b7d8-3b2f9023d6a1",
             "name": "[SOURce#]:VOLTage:PROGram[:SOURce]",
+            "tags": "remote-prog",
             "description": "Remote programming: INTernal (off) or EXTernal (on).",
             "parameters": [
               {
@@ -14699,6 +14870,7 @@
           {
             "objID": "9c026142-daee-492f-b3e8-9c6a8df263bc",
             "name": "[SOURce#]:VOLTage:PROGram[:SOURce]?",
+            "tags": "remote-prog",
             "description": "Is remote programming on.",
             "parameters": [],
             "response": {
@@ -14722,10 +14894,12 @@
       {
         "objID": "f59b027d-8bd5-48dd-a55b-76d4080912e9",
         "name": "Protection",
+        "tags": "protection",
         "commands": [
           {
             "objID": "47c06fb3-b33b-420e-936e-66a5aa69eafd",
             "name": "[SOURce#]:VOLTage:PROTection[:LEVel]",
+            "tags": "protection",
             "description": "Sets the OVP level.",
             "parameters": [
               {
@@ -14756,6 +14930,7 @@
           {
             "objID": "f1bb5bb0-11e0-4df5-933d-7d09c0268abe",
             "name": "[SOURce#]:VOLTage:PROTection[:LEVel]?",
+            "tags": "protection",
             "description": "The OVP level, or its MIN, MAX or DEF value.",
             "parameters": [
               {
@@ -14791,6 +14966,7 @@
           {
             "objID": "06f32ca1-b6fa-4c3d-a61a-244a0e51a29d",
             "name": "[SOURce#]:VOLTage:PROTection:DELay[:TIME]",
+            "tags": "protection",
             "description": "Sets the OVP delay.",
             "parameters": [
               {
@@ -14821,6 +14997,7 @@
           {
             "objID": "1c3abc23-49f7-4df7-8a6a-f5b93765887c",
             "name": "[SOURce#]:VOLTage:PROTection:DELay[:TIME]?",
+            "tags": "protection",
             "description": "The OVP delay.",
             "parameters": [],
             "response": {
@@ -14843,6 +15020,7 @@
           {
             "objID": "5903c972-753b-43b7-a415-40c4645a867a",
             "name": "[SOURce#]:VOLTage:PROTection:STATe",
+            "tags": "protection",
             "description": "Enables or disables the OVP.",
             "parameters": [
               {
@@ -14871,6 +15049,7 @@
           {
             "objID": "9d4019ec-fe5b-40d9-8893-c8573615e729",
             "name": "[SOURce#]:VOLTage:PROTection:STATe?",
+            "tags": "protection",
             "description": "The OVP state.",
             "parameters": [],
             "response": {
@@ -14892,6 +15071,7 @@
           {
             "objID": "9956644d-09a7-4034-a6e7-a6b60c34f134",
             "name": "[SOURce#]:VOLTage:PROTection:TRIPped?",
+            "tags": "protection",
             "description": "Has the OVP tripped.",
             "parameters": [],
             "response": {
@@ -14913,6 +15093,7 @@
           {
             "objID": "903bafdd-2d44-41c0-a3d2-39b9c96f350e",
             "name": "[SOURce#]:VOLTage:PROTection:TYPE",
+            "tags": "protection",
             "description": "OVP type: HW (hardware) or SW (software).",
             "parameters": [
               {
@@ -14942,6 +15123,7 @@
           {
             "objID": "86579f4f-7877-4847-9ff2-252004a0dc08",
             "name": "[SOURce#]:VOLTage:PROTection:TYPE?",
+            "tags": "protection",
             "description": "The OVP type.",
             "parameters": [],
             "response": {
@@ -14964,6 +15146,7 @@
           {
             "objID": "f4ab43a5-24a8-4059-8956-42f85527d506",
             "name": "[SOURce#]:CURRent:PROTection:DELay[:TIME]",
+            "tags": "protection",
             "description": "Sets the OCP delay.",
             "parameters": [
               {
@@ -14994,6 +15177,7 @@
           {
             "objID": "b72d83cf-2a8f-4346-ba0c-5d47ba415e8e",
             "name": "[SOURce#]:CURRent:PROTection:DELay[:TIME]?",
+            "tags": "protection",
             "description": "The OCP delay.",
             "parameters": [],
             "response": {
@@ -15016,6 +15200,7 @@
           {
             "objID": "e1c890e5-bc3f-40dc-885a-e58bee2e4e98",
             "name": "[SOURce#]:CURRent:PROTection:STATe",
+            "tags": "protection",
             "description": "Enables or disables the OCP.",
             "parameters": [
               {
@@ -15044,6 +15229,7 @@
           {
             "objID": "8f49ffbf-38fd-47b4-bb28-1e4115c96239",
             "name": "[SOURce#]:CURRent:PROTection:STATe?",
+            "tags": "protection",
             "description": "The OCP state.",
             "parameters": [],
             "response": {
@@ -15065,6 +15251,7 @@
           {
             "objID": "17bc4daf-4df2-4164-ac4c-46981f406130",
             "name": "[SOURce#]:CURRent:PROTection:TRIPped?",
+            "tags": "protection",
             "description": "Has the OCP tripped.",
             "parameters": [],
             "response": {
@@ -15086,6 +15273,7 @@
           {
             "objID": "824fb451-282b-4a12-995c-5d7d6d8ff374",
             "name": "[SOURce#]:POWer:PROTection[:LEVel]",
+            "tags": "protection",
             "description": "Sets the OPP level.",
             "parameters": [
               {
@@ -15116,6 +15304,7 @@
           {
             "objID": "6a99f470-a327-4ac7-a628-f5df284f616e",
             "name": "[SOURce#]:POWer:PROTection[:LEVel]?",
+            "tags": "protection",
             "description": "The OPP level, or its MIN, MAX or DEF value.",
             "parameters": [
               {
@@ -15151,6 +15340,7 @@
           {
             "objID": "9c0b681b-b86f-4c6a-95ac-765570c2b04d",
             "name": "[SOURce#]:POWer:PROTection:DELay[:TIME]",
+            "tags": "protection",
             "description": "Sets the OPP delay.",
             "parameters": [
               {
@@ -15181,6 +15371,7 @@
           {
             "objID": "55194f0a-a3a7-4450-b3d0-63b7efacad39",
             "name": "[SOURce#]:POWer:PROTection:DELay[:TIME]?",
+            "tags": "protection",
             "description": "The OPP delay.",
             "parameters": [],
             "response": {
@@ -15203,6 +15394,7 @@
           {
             "objID": "02ffc161-5f49-4332-bcce-38d2ab2eae50",
             "name": "[SOURce#]:POWer:PROTection:STATe",
+            "tags": "protection",
             "description": "Enables or disables the OPP.",
             "parameters": [
               {
@@ -15231,6 +15423,7 @@
           {
             "objID": "90fc6c25-ce34-45c2-85cb-d529d9beb122",
             "name": "[SOURce#]:POWer:PROTection:STATe?",
+            "tags": "protection",
             "description": "The OPP state.",
             "parameters": [],
             "response": {
@@ -15252,6 +15445,7 @@
           {
             "objID": "cac0ad03-ef35-436e-b8ea-bbcaa8befff3",
             "name": "[SOURce#]:POWer:PROTection:TRIPped?",
+            "tags": "protection",
             "description": "Has the OPP tripped.",
             "parameters": [],
             "response": {
@@ -15275,10 +15469,12 @@
       {
         "objID": "99645759-7c13-4610-8455-0dba4016b464",
         "name": "Output",
+        "tags": "output",
         "commands": [
           {
             "objID": "e67521fa-72b2-43f6-8a63-77d5a7c18938",
             "name": "OUTPut[:STATe]",
+            "tags": "output",
             "description": "Enables or disables the output, in all the modules at the same time (sync).",
             "parameters": [
               {
@@ -15319,6 +15515,7 @@
           {
             "objID": "eccb9b0d-6111-41fe-8566-7e3e20dd7f10",
             "name": "OUTPut[:STATe]?",
+            "tags": "output",
             "description": "Is the output enabled.",
             "parameters": [
               {
@@ -15353,6 +15550,7 @@
           {
             "objID": "c4fc263b-5eea-4b03-8735-8157968eb626",
             "name": "OUTPut:MODE?",
+            "tags": "output",
             "description": "Output mode: CV, CC or UR.",
             "parameters": [
               {
@@ -15387,6 +15585,7 @@
           {
             "objID": "2cc92bdf-1c74-44cc-9f3d-6281490e2a55",
             "name": "OUTPut:PROTection:CLEar",
+            "tags": "protection",
             "description": "Clears the tripped protections.",
             "parameters": [
               {
@@ -15416,6 +15615,7 @@
           {
             "objID": "1ce4b6d6-cfa8-4cac-b2e4-8c5ca989edee",
             "name": "APPLy",
+            "tags": "source, output",
             "description": "Sets the voltage and the current.",
             "parameters": [
               {
@@ -15471,6 +15671,7 @@
           {
             "objID": "5031e661-d1f6-470a-9d00-5196360f142c",
             "name": "APPLy?",
+            "tags": "source, output",
             "description": "Channel ratings and the set values, or only the set current or voltage.",
             "parameters": [
               {
@@ -15519,10 +15720,12 @@
       {
         "objID": "57a4477d-22eb-4af5-989a-24079220fd46",
         "name": "Measure",
+        "tags": "measure",
         "commands": [
           {
             "objID": "70e6ee16-6f1a-40d6-a1ca-35d55d4c0357",
             "name": "MEASure[:SCALar][:VOLTage][:DC]?",
+            "tags": "measure",
             "description": "Measured output voltage.",
             "parameters": [
               {
@@ -15558,6 +15761,7 @@
           {
             "objID": "347b3456-8579-4941-a956-56b48457245f",
             "name": "MEASure[:SCALar]:CURRent[:DC]?",
+            "tags": "measure",
             "description": "Measured output current.",
             "parameters": [
               {
@@ -15593,6 +15797,7 @@
           {
             "objID": "a82a2722-fc1a-496b-8872-6695be4fbb7e",
             "name": "MEASure[:SCALar]:POWer[:DC]?",
+            "tags": "measure",
             "description": "Measured output power.",
             "parameters": [
               {
@@ -15628,6 +15833,7 @@
           {
             "objID": "34a75591-49d6-42b6-8296-34e8b701b0de",
             "name": "SENSe:CURRent[:DC]:RANGe",
+            "tags": "ranges",
             "description": "Current range selection: LOW, HIGH, BEST (automatic) or the range max current.",
             "parameters": [
               {
@@ -15673,6 +15879,7 @@
           {
             "objID": "4e60a54c-0440-4b0a-8d54-7577d43657b0",
             "name": "SENSe:CURRent[:DC]:RANGe?",
+            "tags": "ranges",
             "description": "Current range selection: the range max current or \"BEST\".",
             "parameters": [
               {
@@ -15712,6 +15919,7 @@
           {
             "objID": "ac59a98c-9121-4c8d-ac64-ec411da809d3",
             "name": "MEASure[:SCALar]:TEMPerature[:DC]?",
+            "tags": "measure, temperature",
             "description": "Measured temperature of the channel.",
             "parameters": [
               {
@@ -15749,10 +15957,12 @@
       {
         "objID": "842ff1df-33a6-4185-b190-a832b39c4266",
         "name": "Transient",
+        "tags": "trigger, ramp, lists, funcgen",
         "commands": [
           {
             "objID": "cfcfc390-5215-4070-a7db-abdb36b2205b",
             "name": "[SOURce#]:VOLTage:MODE",
+            "tags": "trigger",
             "description": "Trigger mode.",
             "parameters": [
               {
@@ -15782,6 +15992,7 @@
           {
             "objID": "4d59fd5d-7942-4040-9fcd-64ffb54ada4c",
             "name": "[SOURce#]:VOLTage:MODE?",
+            "tags": "trigger",
             "description": "Trigger mode.",
             "parameters": [],
             "response": {
@@ -15804,6 +16015,7 @@
           {
             "objID": "5b73319b-48d2-431d-9f7a-d6cbfa0f92df",
             "name": "[SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]",
+            "tags": "trigger",
             "description": "Level set by the trigger in the STEP mode.",
             "parameters": [
               {
@@ -15834,6 +16046,7 @@
           {
             "objID": "46518fb1-c5b3-486e-bcf9-251f2844cf7f",
             "name": "[SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]?",
+            "tags": "trigger",
             "description": "Level set by the trigger in the STEP mode.",
             "parameters": [
               {
@@ -15869,6 +16082,7 @@
           {
             "objID": "8d67d6db-24ec-4589-8221-f25317a7eb26",
             "name": "[SOURce#]:VOLTage:RAMP:DURation",
+            "tags": "ramp",
             "description": "Ramp duration in the STEP mode.",
             "parameters": [
               {
@@ -15899,6 +16113,7 @@
           {
             "objID": "0f56efd9-112e-4058-a9e4-25b40708e0de",
             "name": "[SOURce#]:VOLTage:RAMP:DURation?",
+            "tags": "ramp",
             "description": "Ramp duration in the STEP mode.",
             "parameters": [
               {
@@ -15934,6 +16149,7 @@
           {
             "objID": "1c6e5764-d080-4f35-ad8e-a769fb3f1f8d",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe",
+            "tags": "funcgen",
             "description": "Function generator waveform.",
             "parameters": [
               {
@@ -15963,6 +16179,7 @@
           {
             "objID": "6f4a29c3-c819-4049-acbf-03d0973ef2eb",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe?",
+            "tags": "funcgen",
             "description": "Function generator waveform.",
             "parameters": [],
             "response": {
@@ -15985,6 +16202,7 @@
           {
             "objID": "ddb17c0c-6a5e-4b12-a573-096ad0532e7d",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency",
+            "tags": "funcgen",
             "description": "Function generator frequency.",
             "parameters": [
               {
@@ -16015,6 +16233,7 @@
           {
             "objID": "8ae6d710-c1e3-404c-8990-c0693e1ff31e",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency?",
+            "tags": "funcgen",
             "description": "Function generator frequency.",
             "parameters": [
               {
@@ -16051,6 +16270,7 @@
           {
             "objID": "176800d3-54ed-4361-a16f-86ea5f057ede",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift",
+            "tags": "funcgen",
             "description": "Function generator phase shift in degrees.",
             "parameters": [
               {
@@ -16080,6 +16300,7 @@
           {
             "objID": "3f72e694-5266-4bcf-9a44-3ca5d4400a44",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift?",
+            "tags": "funcgen",
             "description": "Function generator phase shift in degrees.",
             "parameters": [
               {
@@ -16115,6 +16336,7 @@
           {
             "objID": "e1622e66-d79a-4f0b-ad0a-a1baa36c4fad",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude",
+            "tags": "funcgen",
             "description": "Function generator amplitude (the level of the DC waveform).",
             "parameters": [
               {
@@ -16145,6 +16367,7 @@
           {
             "objID": "e9bb9273-a0c1-44ec-aad5-d8c753c83e99",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude?",
+            "tags": "funcgen",
             "description": "Function generator amplitude.",
             "parameters": [
               {
@@ -16181,6 +16404,7 @@
           {
             "objID": "a3ca44d2-a345-47c2-b973-29fbc834b3ad",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet",
+            "tags": "funcgen",
             "description": "Function generator offset.",
             "parameters": [
               {
@@ -16211,6 +16435,7 @@
           {
             "objID": "b69bed2d-1f04-4ba4-82ce-cde01c384fc5",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet?",
+            "tags": "funcgen",
             "description": "Function generator offset.",
             "parameters": [
               {
@@ -16247,6 +16472,7 @@
           {
             "objID": "2efaa015-3d87-4239-911e-26cb34bbbb80",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY",
+            "tags": "funcgen",
             "description": "Function generator duty cycle of the pulse waveform in %.",
             "parameters": [
               {
@@ -16276,6 +16502,7 @@
           {
             "objID": "722659ad-7ad7-4f49-8af3-ade266994ceb",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY?",
+            "tags": "funcgen",
             "description": "Function generator duty cycle.",
             "parameters": [
               {
@@ -16311,6 +16538,7 @@
           {
             "objID": "76405e56-103a-4427-a977-203a0b9ab88b",
             "name": "[SOURce#]:CURRent:MODE",
+            "tags": "trigger",
             "description": "Trigger mode.",
             "parameters": [
               {
@@ -16340,6 +16568,7 @@
           {
             "objID": "48af709a-a1f3-4560-b9bc-eb782220fbf7",
             "name": "[SOURce#]:CURRent:MODE?",
+            "tags": "trigger",
             "description": "Trigger mode.",
             "parameters": [],
             "response": {
@@ -16362,6 +16591,7 @@
           {
             "objID": "d60a6c95-a0d5-428e-b0ae-a7d0bdd8de4e",
             "name": "[SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]",
+            "tags": "trigger",
             "description": "Level set by the trigger in the STEP mode.",
             "parameters": [
               {
@@ -16392,6 +16622,7 @@
           {
             "objID": "f46db17d-788a-4470-a518-d25e4bc05343",
             "name": "[SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]?",
+            "tags": "trigger",
             "description": "Level set by the trigger in the STEP mode.",
             "parameters": [
               {
@@ -16427,6 +16658,7 @@
           {
             "objID": "9c8b59c2-5fa5-4bdb-8c44-7f182d9f4b03",
             "name": "[SOURce#]:CURRent:RAMP:DURation",
+            "tags": "ramp",
             "description": "Ramp duration in the STEP mode.",
             "parameters": [
               {
@@ -16457,6 +16689,7 @@
           {
             "objID": "74f3be08-c126-4a9d-9aa7-678adce25d98",
             "name": "[SOURce#]:CURRent:RAMP:DURation?",
+            "tags": "ramp",
             "description": "Ramp duration in the STEP mode.",
             "parameters": [
               {
@@ -16492,6 +16725,7 @@
           {
             "objID": "9a7fdb53-626a-4137-840a-bf2a154e4603",
             "name": "[SOURce#]:CURRent:FUNCtion:SHAPe",
+            "tags": "funcgen",
             "description": "Function generator waveform.",
             "parameters": [
               {
@@ -16521,6 +16755,7 @@
           {
             "objID": "ed6fdb24-497a-4b84-95f8-e04fee63c674",
             "name": "[SOURce#]:CURRent:FUNCtion:SHAPe?",
+            "tags": "funcgen",
             "description": "Function generator waveform.",
             "parameters": [],
             "response": {
@@ -16543,6 +16778,7 @@
           {
             "objID": "0333004e-0b98-471b-ade7-a407a8181110",
             "name": "[SOURce#]:CURRent:FUNCtion:FREQuency",
+            "tags": "funcgen",
             "description": "Function generator frequency.",
             "parameters": [
               {
@@ -16573,6 +16809,7 @@
           {
             "objID": "a9ec80c0-35f3-4014-af9c-474c9a1b4952",
             "name": "[SOURce#]:CURRent:FUNCtion:FREQuency?",
+            "tags": "funcgen",
             "description": "Function generator frequency.",
             "parameters": [
               {
@@ -16609,6 +16846,7 @@
           {
             "objID": "5cc1b075-99f0-463e-b20d-45c5750ea819",
             "name": "[SOURce#]:CURRent:FUNCtion:PHASeshift",
+            "tags": "funcgen",
             "description": "Function generator phase shift in degrees.",
             "parameters": [
               {
@@ -16638,6 +16876,7 @@
           {
             "objID": "a1fee990-d3eb-43ed-a713-4cf1524ec6ed",
             "name": "[SOURce#]:CURRent:FUNCtion:PHASeshift?",
+            "tags": "funcgen",
             "description": "Function generator phase shift in degrees.",
             "parameters": [
               {
@@ -16673,6 +16912,7 @@
           {
             "objID": "ddd0df42-fb58-4da8-8799-203beffd1380",
             "name": "[SOURce#]:CURRent:FUNCtion:AMPLitude",
+            "tags": "funcgen",
             "description": "Function generator amplitude (the level of the DC waveform).",
             "parameters": [
               {
@@ -16703,6 +16943,7 @@
           {
             "objID": "d9c2c234-e377-4959-a56c-4cf565f10c4c",
             "name": "[SOURce#]:CURRent:FUNCtion:AMPLitude?",
+            "tags": "funcgen",
             "description": "Function generator amplitude.",
             "parameters": [
               {
@@ -16739,6 +16980,7 @@
           {
             "objID": "02dece82-8373-4055-93e4-c3ee671399be",
             "name": "[SOURce#]:CURRent:FUNCtion:OFFSet",
+            "tags": "funcgen",
             "description": "Function generator offset.",
             "parameters": [
               {
@@ -16769,6 +17011,7 @@
           {
             "objID": "6afac8d8-796d-4e23-a27b-227383c34f10",
             "name": "[SOURce#]:CURRent:FUNCtion:OFFSet?",
+            "tags": "funcgen",
             "description": "Function generator offset.",
             "parameters": [
               {
@@ -16805,6 +17048,7 @@
           {
             "objID": "c849f3d5-e9f3-4ac9-8876-d125aa7f848f",
             "name": "[SOURce#]:CURRent:FUNCtion:DUTY",
+            "tags": "funcgen",
             "description": "Function generator duty cycle of the pulse waveform in %.",
             "parameters": [
               {
@@ -16834,6 +17078,7 @@
           {
             "objID": "efc35472-9836-40fd-bf8a-5390a9f27444",
             "name": "[SOURce#]:CURRent:FUNCtion:DUTY?",
+            "tags": "funcgen",
             "description": "Function generator duty cycle.",
             "parameters": [
               {
@@ -16869,6 +17114,7 @@
           {
             "objID": "8b01d61a-bb29-4141-a15e-d289411d64cb",
             "name": "OUTPut[:STATe]:TRIGgered",
+            "tags": "output, trigger",
             "description": "Output state set by the trigger.",
             "parameters": [
               {
@@ -16909,6 +17155,7 @@
           {
             "objID": "4fb4fe2f-b934-4b63-83d8-57f30734bd2b",
             "name": "OUTPut[:STATe]:TRIGgered?",
+            "tags": "output, trigger",
             "description": "Output state set by the trigger.",
             "parameters": [
               {
@@ -16943,6 +17190,7 @@
           {
             "objID": "310a0595-733c-44f6-a531-f9457963d21d",
             "name": "OUTPut:DELay:DURation",
+            "tags": "ramp",
             "description": "Output delay before the ramp in the STEP mode.",
             "parameters": [
               {
@@ -16985,6 +17233,7 @@
           {
             "objID": "98a990c0-7834-4d0c-acb9-ab6f8a58dd46",
             "name": "OUTPut:DELay:DURation?",
+            "tags": "ramp",
             "description": "Output delay before the ramp in the STEP mode.",
             "parameters": [
               {
@@ -17032,6 +17281,7 @@
           {
             "objID": "e3ceee3c-4600-4596-9a7e-fc490ae8fd1d",
             "name": "TRIGger[:SEQuence]:EXIT:CONDition",
+            "tags": "trigger, lists",
             "description": "What is done at the end of the list.",
             "parameters": [
               {
@@ -17073,6 +17323,7 @@
           {
             "objID": "51a7ec8b-df1c-4a49-a4dc-ee3b476d0408",
             "name": "TRIGger[:SEQuence]:EXIT:CONDition?",
+            "tags": "trigger, lists",
             "description": "What is done at the end of the list.",
             "parameters": [
               {
@@ -17108,6 +17359,7 @@
           {
             "objID": "8807a2be-cf56-4998-a0e0-bbc62a7d577e",
             "name": "[SOURce#]:LIST:BUFFer:CAPability?",
+            "tags": "lists",
             "description": "List buffer size in steps, min and max dwell time.",
             "parameters": [],
             "response": {
@@ -17157,6 +17409,7 @@
           {
             "objID": "1b0192db-304a-4bf6-94d5-eb88e28d0da8",
             "name": "[SOURce#]:LIST:BUFFer:DEFine",
+            "tags": "lists",
             "description": "The list run, sent before INITiate: number of steps (0 infinite), max current (current range), first and last step (exit condition), cyclic length if the steps fit in the buffer (sent once, the module loops over them).",
             "parameters": [
               {
@@ -17256,6 +17509,7 @@
           {
             "objID": "ea94691a-e0ff-48e3-ad01-ec8e5ab84047",
             "name": "[SOURce#]:LIST:BUFFer:DATA",
+            "tags": "lists",
             "description": "Steps from the first step: N x (f32 voltage, f32 current, f32 dwell), little endian. Only the steps the module needs and has room for are taken.",
             "parameters": [
               {
@@ -17295,6 +17549,7 @@
           {
             "objID": "d8ed23d9-bc40-4373-9d74-0b6a4f15193a",
             "name": "[SOURce#]:LIST:BUFFer:STATe?",
+            "tags": "lists",
             "description": "Step being executed, next step needed, free steps in the buffer, underrun.",
             "parameters": [],
             "response": {
@@ -17352,6 +17607,7 @@
           {
             "objID": "08686e0f-85c0-41a5-9b71-2a77cdadc347",
             "name": "SYSTem:CHANnel:FUNCtion[:CATalog]?",
+            "tags": "funcgen",
             "description": "Function generator resources of the channel: pairs of the type (\"U\", \"I\", \"UI\", \"DIG\") and the default label.",
             "parameters": [
               {
@@ -17389,10 +17645,12 @@
       {
         "objID": "28e50869-1454-4f4f-b21e-7f56a5d2b228",
         "name": "Calibration",
+        "tags": "calibration",
         "commands": [
           {
             "objID": "4a345925-ae97-4450-b961-88eee5a3b567",
             "name": "CALibration[:MODE]",
+            "tags": "calibration",
             "description": "Starts (ON) or stops (OFF) the calibration of the selected channel, the output must be enabled.",
             "parameters": [
               {
@@ -17434,6 +17692,7 @@
           {
             "objID": "efa2d22f-f876-4353-90e7-9eed9d8c614c",
             "name": "CALibration[:MODE]?",
+            "tags": "calibration",
             "description": "Is the calibration in progress.",
             "parameters": [],
             "response": {
@@ -17455,6 +17714,7 @@
           {
             "objID": "5f2d2573-e233-4418-b422-d2dd7c84b134",
             "name": "CALibration:VOLTage:LEVel",
+            "tags": "calibration",
             "description": "Selects the calibration point and sets the output voltage (not calibrated).",
             "parameters": [
               {
@@ -17496,6 +17756,7 @@
           {
             "objID": "ac592f6a-0017-4995-92f0-3a38f45dc6c2",
             "name": "CALibration:VOLTage[:DATA]",
+            "tags": "calibration",
             "description": "Measured output voltage at the selected calibration point.",
             "parameters": [
               {
@@ -17525,6 +17786,7 @@
           {
             "objID": "e13beb3b-d6f7-4d17-a7fc-a35e3ae22d43",
             "name": "CALibration:CURRent:LEVel",
+            "tags": "calibration",
             "description": "Selects the calibration point and sets the output current (not calibrated).",
             "parameters": [
               {
@@ -17566,6 +17828,7 @@
           {
             "objID": "53319701-942f-4148-a13d-b057e4b63c41",
             "name": "CALibration:CURRent[:DATA]",
+            "tags": "calibration",
             "description": "Measured output current at the selected calibration point.",
             "parameters": [
               {
@@ -17595,6 +17858,7 @@
           {
             "objID": "63c01d46-3d18-41b7-8ad7-abc7c8da3d22",
             "name": "CALibration:CURRent:RANGe",
+            "tags": "ranges, calibration",
             "description": "Current range to calibrate.",
             "parameters": [
               {
@@ -17624,6 +17888,7 @@
           {
             "objID": "3e2be489-700b-4454-b40e-be647f285eb5",
             "name": "CALibration:REMark",
+            "tags": "calibration",
             "description": "Calibration remark.",
             "parameters": [
               {
@@ -17652,6 +17917,7 @@
           {
             "objID": "9c648a5f-066e-4910-be88-48c30abdec9c",
             "name": "CALibration:REMark?",
+            "tags": "calibration",
             "description": "Calibration remark.",
             "parameters": [],
             "response": {
@@ -17673,6 +17939,7 @@
           {
             "objID": "357792d6-0f9f-4202-bd7d-e37dec66148d",
             "name": "CALibration:SAVE",
+            "tags": "calibration",
             "description": "Saves the calibration.",
             "parameters": [],
             "response": {
@@ -17689,6 +17956,7 @@
           {
             "objID": "3ddb57ce-d1e1-4252-bfde-b5c40e690569",
             "name": "CALibration:STATe",
+            "tags": "calibration",
             "description": "Enables or disables the calibration.",
             "parameters": [
               {
@@ -17717,6 +17985,7 @@
           {
             "objID": "6008eb57-dd6a-4aab-b0fe-359f87322623",
             "name": "CALibration:STATe?",
+            "tags": "calibration",
             "description": "Is the calibration enabled.",
             "parameters": [],
             "response": {
@@ -17738,6 +18007,7 @@
           {
             "objID": "7bfccd77-d1f6-44e0-b0b9-624844dbf26c",
             "name": "CALibration:CLEar",
+            "tags": "calibration",
             "description": "Clears the calibration.",
             "parameters": [
               {
@@ -17768,6 +18038,7 @@
           {
             "objID": "f7454ac0-b3d4-438c-ba9b-12717b2fa0bb",
             "name": "CALibration:VALue:CATalog?",
+            "tags": "calibration",
             "description": "Names of the calibrated values of the channel (e.g. voltage and the current ranges), the index in this list is the value in the other CALibration:VALue and CALibration:POINt commands.",
             "parameters": [],
             "response": {
@@ -17790,6 +18061,7 @@
           {
             "objID": "b29be7ca-7fac-45e8-be44-db605700533f",
             "name": "CALibration:VALue",
+            "tags": "calibration",
             "description": "Selects the calibrated value of the CALibration:POINt commands, while calibrating. The level is set to its first point.",
             "parameters": [
               {
@@ -17819,6 +18091,7 @@
           {
             "objID": "66c6490d-f660-4740-850b-3b0b9e861920",
             "name": "CALibration:VALue?",
+            "tags": "calibration",
             "description": "The calibrated value of the CALibration:POINt commands.",
             "parameters": [],
             "response": {
@@ -17840,6 +18113,7 @@
           {
             "objID": "c397028e-e9c5-483b-8a63-abc67cfd7544",
             "name": "CALibration:VALue:INFO?",
+            "tags": "calibration",
             "description": "Information about the calibrated value: unit (\"V\" or \"A\"), level min and max, resolution, max number of points, source (0 - the measured value is entered with CALibration:POINt:DATA <value>, 1 - the module measures it) and the channel mode needed (0 - any, 1 - CV, 2 - CC).",
             "parameters": [
               {
@@ -17940,6 +18214,7 @@
           {
             "objID": "12d7097c-f439-493e-bd35-702849bc6282",
             "name": "CALibration:POINt:LEVel",
+            "tags": "calibration",
             "description": "Sets the level of the selected value while calibrating: the output is set to it (not calibrated), or it is the value applied to the input.",
             "parameters": [
               {
@@ -17968,6 +18243,7 @@
           {
             "objID": "efda00ca-223c-4ae8-b285-5e61698bfa83",
             "name": "CALibration:POINt:LEVel?",
+            "tags": "calibration",
             "description": "The level of the selected value.",
             "parameters": [],
             "response": {
@@ -17989,6 +18265,7 @@
           {
             "objID": "d33a3a70-a4c3-43c8-ae1d-d3c59bb9497b",
             "name": "CALibration:POINt:DATA",
+            "tags": "calibration",
             "description": "Adds the point at the level of the selected value, or replaces the point at that level. The value is the measured value, without it the module measures it (source 1 in CALibration:VALue:INFO?).",
             "parameters": [
               {
@@ -18017,6 +18294,7 @@
           {
             "objID": "9b4ee88b-cd5b-4864-953a-f4699446c187",
             "name": "CALibration:POINt:DELete",
+            "tags": "calibration",
             "description": "Deletes the point at the level of the selected value.",
             "parameters": [],
             "response": {
@@ -18033,6 +18311,7 @@
           {
             "objID": "979c131c-9129-496c-a933-01379cce3974",
             "name": "CALibration:POINt:CATalog?",
+            "tags": "calibration",
             "description": "Points of the value sorted by the level, the level and the measured value of each point: the edited points while calibrating, otherwise the saved calibration (no points if the value is not calibrated).",
             "parameters": [
               {
@@ -18068,6 +18347,7 @@
           {
             "objID": "0e3874e8-046d-4117-b59d-361a51da2068",
             "name": "CALibration:POINt:MEASure?",
+            "tags": "calibration",
             "description": "The selected value measured by the module now (not calibrated while calibrating).",
             "parameters": [],
             "response": {
@@ -18089,6 +18369,7 @@
           {
             "objID": "e46c442c-90eb-448e-810b-cb98e8f4413b",
             "name": "CALibration:DATE?",
+            "tags": "calibration",
             "description": "Date of the saved calibration, seconds since 1970 (0 if unknown).",
             "parameters": [],
             "response": {
@@ -18110,6 +18391,7 @@
           {
             "objID": "e9739bcc-b883-43e1-8d4c-48695f2a639d",
             "name": "DIAGnostic[:INFOrmation]:CALibration?",
+            "tags": "calibration",
             "description": "Calibration remark, date and points (BB3 format).",
             "parameters": [
               {
@@ -18145,6 +18427,7 @@
           {
             "objID": "04ae9a53-b09e-4699-8f49-20cc6a6e0714",
             "name": "DIAGnostic[:INFOrmation]:ADC?",
+            "tags": "diagnostic",
             "description": "Set (DAC) and measured (ADC) values.",
             "parameters": [
               {
@@ -18182,10 +18465,12 @@
       {
         "objID": "5d2fb49a-4823-4102-a352-527dc21ee5ba",
         "name": "Status",
+        "tags": "status, info",
         "commands": [
           {
             "objID": "64ab21a3-59e2-4902-a7fa-6c18bf8c5d49",
             "name": "SYSTem:CHANnel:CATalog?",
+            "tags": "info",
             "description": "For every module channel its type: 0 power, 1 digital input, 2 digital output, 3 analog input, 4 analog output, 5 PWM source, 6 relay, 7 route, 8 temperature. BB3+ reads it at boot.",
             "parameters": [],
             "response": {
@@ -18208,6 +18493,7 @@
           {
             "objID": "d53d3607-2f62-418b-9c54-a491f502738b",
             "name": "SYSTem:SNO?",
+            "tags": "info",
             "description": "Serial number of the module for BB3+: the unique device ID of the MCU as hexadecimal digits. BB3+ reads it at boot.",
             "parameters": [],
             "response": {
@@ -18229,6 +18515,7 @@
           {
             "objID": "ac3ed46c-4ba6-4c1e-b1a6-b19dc94f13d3",
             "name": "*STB?",
+            "tags": "status",
             "description": "Status byte for BB3+: event queue not empty (bit 2), QUEStionable (bit 3) and OPERation (bit 7) status of a channel changed.",
             "parameters": [],
             "response": {
@@ -18250,6 +18537,7 @@
           {
             "objID": "def8fb58-5b8f-44f3-92e4-1a9098784f40",
             "name": "STATus:INSTrument:ISUMmary?",
+            "tags": "status",
             "description": "For every module channel: QUEStionable condition, QUEStionable event, OPERation condition, OPERation event (BB3 INSTrument summary bits). The event registers are cleared.",
             "parameters": [],
             "response": {
@@ -18272,6 +18560,7 @@
           {
             "objID": "e6871831-21db-4717-aa75-38de7baa72bf",
             "name": "SYSTem:EVENt[:NEXT]?",
+            "tags": "status",
             "description": "The oldest event: type (0 none, 1 info, 2 warning, 3 error), module channel (255 for the module) and the text without the channel.",
             "parameters": [],
             "response": {
@@ -18321,10 +18610,12 @@
       {
         "objID": "04e5f26b-3bfd-4085-9dbb-dac7b072ae46",
         "name": "Trigger",
+        "tags": "trigger",
         "commands": [
           {
             "objID": "858e36b0-9ae0-4b4f-9cee-39c6c9b99e41",
             "name": "INITiate[:IMMediate]",
+            "tags": "trigger",
             "description": "The channels in a non-fixed trigger mode wait for the trigger, error if they can't.",
             "parameters": [],
             "response": {
@@ -18341,6 +18632,7 @@
           {
             "objID": "187b3509-2989-4c8c-9b39-ddf19af3fe2d",
             "name": "*TRG",
+            "tags": "trigger",
             "description": "Starts the execution at the sync pulse that follows the next SYNC field.",
             "parameters": [],
             "response": {
@@ -18357,6 +18649,7 @@
           {
             "objID": "f6f679bd-b678-4101-9c8c-a346e422f607",
             "name": "ABORt",
+            "tags": "trigger",
             "description": "Stops the execution, back to the idle state.",
             "parameters": [],
             "response": {
@@ -18373,6 +18666,7 @@
           {
             "objID": "aa3e89e0-4632-4ea5-99c1-80a0cb641e84",
             "name": "TRIGger:STATe?",
+            "tags": "trigger",
             "description": "Trigger state: 0 idle, 1 initiated, 2 executing, 3 finished.",
             "parameters": [],
             "response": {
@@ -18396,10 +18690,12 @@
       {
         "objID": "c75907d1-6769-4ba7-bdf9-c7cf68150d46",
         "name": "System",
+        "tags": "reset",
         "commands": [
           {
             "objID": "386a6487-d04f-4cb1-ade1-9e529e4a5a61",
             "name": "*RST",
+            "tags": "reset",
             "description": "Resets the module channels to the defaults.",
             "parameters": [],
             "response": {
@@ -18418,10 +18714,12 @@
       {
         "objID": "59cc2f5a-72f1-404a-981f-730ecd5e37ba",
         "name": "Simulator",
+        "tags": "simulator",
         "commands": [
           {
             "objID": "ff14ad4f-eb49-408a-a20e-5ffac0ec7bef",
             "name": "SIMUlator:LOAD",
+            "tags": "simulator",
             "description": "Sets the resistive load on the output, in the simulator only. 0 is a short circuit, INF an open circuit.",
             "parameters": [
               {
@@ -18452,6 +18750,7 @@
           {
             "objID": "e9920527-cf32-4d54-854e-1f6551aec900",
             "name": "SIMUlator:LOAD?",
+            "tags": "simulator",
             "description": "The resistive load on the output, or its MIN, MAX or DEF value, in the simulator only.",
             "parameters": [
               {
@@ -18491,6 +18790,7 @@
       {
         "objID": "1b9b8720-7e16-4c8e-977b-9e51a68b7c0f",
         "name": "OvpType",
+        "tags": "protection",
         "members": [
           {
             "objID": "264cc612-c430-4532-a708-9ae9d484404f",
@@ -18507,6 +18807,7 @@
       {
         "objID": "718711a8-0838-4753-ac3d-cc5f7f402f2f",
         "name": "InternalExternal",
+        "tags": "remote-sense, remote-prog",
         "members": [
           {
             "objID": "d51f9d7c-6731-46ac-bd6a-089e9a876d66",
@@ -18523,6 +18824,7 @@
       {
         "objID": "9d907cc6-72ca-49f4-8b47-f953ffcbbdaa",
         "name": "CurrentRangeSelection",
+        "tags": "ranges",
         "members": [
           {
             "objID": "8c7258f4-ad1e-4d22-a4d6-cc77f4912c3a",
@@ -18544,6 +18846,7 @@
       {
         "objID": "1aa93ddb-1968-469a-aa26-c0c3ed7a71a6",
         "name": "CurrentRange",
+        "tags": "ranges, calibration",
         "members": [
           {
             "objID": "65b99b46-ab2d-41c2-a15d-a3a4cbad7c2c",
@@ -18560,6 +18863,7 @@
       {
         "objID": "f356b703-27be-4e55-a933-b2f868b3de60",
         "name": "ApplyValue",
+        "tags": "source, output",
         "members": [
           {
             "objID": "01623233-5e24-4452-ab7a-85356f8c289a",
@@ -18576,6 +18880,7 @@
       {
         "objID": "3ebef1f6-6a8d-43c5-b3d5-eb9e135e1bca",
         "name": "TriggerMode",
+        "tags": "trigger",
         "members": [
           {
             "objID": "fa82af22-f81e-4b12-a87f-4cb147d1a79e",
@@ -18602,6 +18907,7 @@
       {
         "objID": "3836297f-b5f1-4bd7-b921-349b3a8a4929",
         "name": "Waveform",
+        "tags": "funcgen",
         "members": [
           {
             "objID": "bedb5e40-0c30-4a9e-b2dd-4883afc5f221",
@@ -18648,6 +18954,7 @@
       {
         "objID": "e9b78c15-6648-42b8-a20e-8b340fd90bce",
         "name": "ListStop",
+        "tags": "lists, trigger",
         "members": [
           {
             "objID": "9b7339bf-fe72-4927-9509-40f5448a30ed",
