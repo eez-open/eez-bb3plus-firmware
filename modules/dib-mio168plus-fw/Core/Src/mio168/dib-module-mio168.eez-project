@@ -83,6 +83,7 @@
       {
         "objID": "90c71f68-ca76-4b2f-91a5-bed9f87ec1ad",
         "name": "din",
+        "tags": "din",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -95,6 +96,7 @@
       {
         "objID": "dece06bc-41f0-43f6-acd8-fba7f5131707",
         "name": "din_range",
+        "tags": "din",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -104,6 +106,7 @@
       {
         "objID": "3298bdcc-5022-493d-b75b-c853dcc342dd",
         "name": "din_speed",
+        "tags": "din",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -113,6 +116,7 @@
       {
         "objID": "4717f6fa-2f2a-403e-a8b9-a40e01f1f914",
         "name": "dout",
+        "tags": "dout",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -124,6 +128,7 @@
       {
         "objID": "45399843-af3c-448f-9ed1-5dc858353c5d",
         "name": "dout1_trigger_mode",
+        "tags": "dout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -135,6 +140,7 @@
       {
         "objID": "3da06032-9895-4be6-affd-7faa82264fc6",
         "name": "dout1_func_waveform",
+        "tags": "dout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -146,6 +152,7 @@
       {
         "objID": "cb6c5cb8-c58b-4a41-8d55-580f1ab37126",
         "name": "dout1_func_frequency",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -156,6 +163,7 @@
       {
         "objID": "2676c7fe-da83-4959-840d-6da49e5e3f06",
         "name": "dout1_func_phase_shift",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -168,6 +176,7 @@
       {
         "objID": "121c1af8-5935-41e4-a9d5-a4e44cd8710c",
         "name": "dout1_func_amplitude",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -177,6 +186,7 @@
       {
         "objID": "33b54381-3480-47a3-b912-446c7130e850",
         "name": "dout1_func_offset",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -186,6 +196,7 @@
       {
         "objID": "ad67ba53-57c4-46d1-a677-7023b8201b44",
         "name": "dout1_func_duty",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -198,6 +209,7 @@
       {
         "objID": "648e9bbb-f0f4-4afc-a7fe-0b5ac967f945",
         "name": "dout2_trigger_mode",
+        "tags": "dout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -209,6 +221,7 @@
       {
         "objID": "5db896df-a6dd-487f-9ff2-502e7d6106f1",
         "name": "dout2_func_waveform",
+        "tags": "dout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -220,6 +233,7 @@
       {
         "objID": "05c480aa-3ce2-49a8-a714-c2d98b540bfe",
         "name": "dout2_func_frequency",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -230,6 +244,7 @@
       {
         "objID": "df374e70-ac60-4ad1-a8af-09c03d365b2e",
         "name": "dout2_func_phase_shift",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -242,6 +257,7 @@
       {
         "objID": "da421e39-3790-4d26-afa2-f2402a0d81f8",
         "name": "dout2_func_amplitude",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -251,6 +267,7 @@
       {
         "objID": "424243cf-c403-42c7-89a7-569158ffdf66",
         "name": "dout2_func_offset",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -260,6 +277,7 @@
       {
         "objID": "1eb05510-f696-4fec-a892-53639553ba03",
         "name": "dout2_func_duty",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -272,6 +290,7 @@
       {
         "objID": "cec6737f-dadd-472c-90f2-41c3381dc881",
         "name": "dout3_trigger_mode",
+        "tags": "dout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -283,6 +302,7 @@
       {
         "objID": "8417ece2-3882-4a16-9304-01f73dd6ed38",
         "name": "dout3_func_waveform",
+        "tags": "dout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -294,6 +314,7 @@
       {
         "objID": "fd2e02f0-cdc7-4aad-9c02-f9eb52fe8b5f",
         "name": "dout3_func_frequency",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -304,6 +325,7 @@
       {
         "objID": "2f9ebd88-d855-46ee-a363-527f817bc72a",
         "name": "dout3_func_phase_shift",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -316,6 +338,7 @@
       {
         "objID": "d3cfcb5e-97c0-4a46-b247-e2fd8f0103fa",
         "name": "dout3_func_amplitude",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -325,6 +348,7 @@
       {
         "objID": "0615aa9b-e17f-45ce-afb4-d86f1068d0bc",
         "name": "dout3_func_offset",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -334,6 +358,7 @@
       {
         "objID": "107cdcc8-cfd6-4428-9844-9c644fe09a75",
         "name": "dout3_func_duty",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -346,6 +371,7 @@
       {
         "objID": "2bbbe77e-52c0-47e0-aa48-fc4c0d5f21d7",
         "name": "dout4_trigger_mode",
+        "tags": "dout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -357,6 +383,7 @@
       {
         "objID": "8e63b768-692f-4f64-a206-66e34d2497f7",
         "name": "dout4_func_waveform",
+        "tags": "dout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -368,6 +395,7 @@
       {
         "objID": "257aa220-4053-4714-827d-eac2290a2b3e",
         "name": "dout4_func_frequency",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -378,6 +406,7 @@
       {
         "objID": "a3b39055-1cd2-467a-81ba-e7a454157536",
         "name": "dout4_func_phase_shift",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -390,6 +419,7 @@
       {
         "objID": "6024f174-b9bc-436e-ae29-e65ea2d0c288",
         "name": "dout4_func_amplitude",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -399,6 +429,7 @@
       {
         "objID": "c06e1942-4d96-4c9e-bc9b-b7ba25a80673",
         "name": "dout4_func_offset",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -408,6 +439,7 @@
       {
         "objID": "5811e619-00e1-473f-af5a-26729ddeead1",
         "name": "dout4_func_duty",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -420,6 +452,7 @@
       {
         "objID": "48b45811-43f3-4e48-b04c-6b2b1cceb03e",
         "name": "dout5_trigger_mode",
+        "tags": "dout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -431,6 +464,7 @@
       {
         "objID": "5b16d78c-7a78-4142-91f3-1d6960a6a317",
         "name": "dout5_func_waveform",
+        "tags": "dout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -442,6 +476,7 @@
       {
         "objID": "09445066-2daf-42bf-95da-afb296098ac8",
         "name": "dout5_func_frequency",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -452,6 +487,7 @@
       {
         "objID": "da40eddf-b983-44f4-88ce-b7a5256a71fa",
         "name": "dout5_func_phase_shift",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -464,6 +500,7 @@
       {
         "objID": "a4b09481-55fb-4e9d-a6fa-252eceed904a",
         "name": "dout5_func_amplitude",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -473,6 +510,7 @@
       {
         "objID": "3f3ee843-a943-4a3f-8355-3feae66a5e53",
         "name": "dout5_func_offset",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -482,6 +520,7 @@
       {
         "objID": "0a01fc8f-9d5c-4467-8cb4-70e1710282cd",
         "name": "dout5_func_duty",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -494,6 +533,7 @@
       {
         "objID": "0e2d76ca-8e02-4eb3-8f11-911d7dec0755",
         "name": "dout6_trigger_mode",
+        "tags": "dout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -505,6 +545,7 @@
       {
         "objID": "3ce05fc1-77e1-4429-9653-04c97c3d59c5",
         "name": "dout6_func_waveform",
+        "tags": "dout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -516,6 +557,7 @@
       {
         "objID": "9e97716a-9b26-4c17-9060-af62afe13b74",
         "name": "dout6_func_frequency",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -526,6 +568,7 @@
       {
         "objID": "3b0e217c-4fe2-4ee3-828d-588d561d9cf7",
         "name": "dout6_func_phase_shift",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -538,6 +581,7 @@
       {
         "objID": "310c8a86-e42b-4f0a-a2e5-4866c698c286",
         "name": "dout6_func_amplitude",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -547,6 +591,7 @@
       {
         "objID": "7f07c4b1-e78d-4053-8f5c-88ab9ca0072d",
         "name": "dout6_func_offset",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -556,6 +601,7 @@
       {
         "objID": "579b2515-b93a-4bcd-a2e8-3879e78300ba",
         "name": "dout6_func_duty",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -568,6 +614,7 @@
       {
         "objID": "664b9545-8ea6-4aa1-b607-c33871ab1a8a",
         "name": "dout7_trigger_mode",
+        "tags": "dout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -579,6 +626,7 @@
       {
         "objID": "01d4ff8e-fd9d-4b06-9e7f-091dc8d511ec",
         "name": "dout7_func_waveform",
+        "tags": "dout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -590,6 +638,7 @@
       {
         "objID": "e97980bb-aca9-43d6-ae33-8765386030e2",
         "name": "dout7_func_frequency",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -600,6 +649,7 @@
       {
         "objID": "bef16bb1-2bef-41f5-8e9d-fb7df721e85a",
         "name": "dout7_func_phase_shift",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -612,6 +662,7 @@
       {
         "objID": "be44d836-4ccd-4146-ae29-e7c7634f0984",
         "name": "dout7_func_amplitude",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -621,6 +672,7 @@
       {
         "objID": "ce73e897-1e2d-4e1a-9f31-ff2590bb4002",
         "name": "dout7_func_offset",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -630,6 +682,7 @@
       {
         "objID": "cff860f5-b508-4ddf-a43a-18935668963e",
         "name": "dout7_func_duty",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -642,6 +695,7 @@
       {
         "objID": "857c6a93-5eda-4a35-a241-86cdc3e64682",
         "name": "dout8_trigger_mode",
+        "tags": "dout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -653,6 +707,7 @@
       {
         "objID": "817c8287-d5d4-4bab-a16b-697a9cfa7de0",
         "name": "dout8_func_waveform",
+        "tags": "dout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -664,6 +719,7 @@
       {
         "objID": "2f3c2996-ed4b-4296-bda7-49026b84dab4",
         "name": "dout8_func_frequency",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -674,6 +730,7 @@
       {
         "objID": "8cf16144-f486-4566-b06f-2463336cc755",
         "name": "dout8_func_phase_shift",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -686,6 +743,7 @@
       {
         "objID": "0b7566b6-f6b3-410f-aac3-92cc9d51f4fa",
         "name": "dout8_func_amplitude",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -695,6 +753,7 @@
       {
         "objID": "0a3a5545-426d-477e-87ff-ac0b92a4bedd",
         "name": "dout8_func_offset",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -704,6 +763,7 @@
       {
         "objID": "474cb109-da49-4a5b-92b2-51e0e6737ed1",
         "name": "dout8_func_duty",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -716,6 +776,7 @@
       {
         "objID": "5a11024e-8207-41f4-9f1a-3ea1bb2622d0",
         "name": "aout1_trigger_mode",
+        "tags": "aout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -727,6 +788,7 @@
       {
         "objID": "9e2303ed-0fd5-4b25-b535-4771665fa055",
         "name": "aout1_func_waveform",
+        "tags": "aout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -738,6 +800,7 @@
       {
         "objID": "51583611-f924-4bf6-8367-420f44d3071f",
         "name": "aout1_func_frequency",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -748,6 +811,7 @@
       {
         "objID": "09c9779a-4152-4da7-8d3a-1862246a85b7",
         "name": "aout1_func_phase_shift",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -760,6 +824,7 @@
       {
         "objID": "3745cbf7-a2c3-4fcd-ac4a-f96b57099052",
         "name": "aout1_func_amplitude",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -769,6 +834,7 @@
       {
         "objID": "a0f94d49-23e9-4934-8b93-2deccab25beb",
         "name": "aout1_func_offset",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -778,6 +844,7 @@
       {
         "objID": "c8e98d02-752e-4c5c-baea-13295262d8e2",
         "name": "aout1_func_duty",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -790,6 +857,7 @@
       {
         "objID": "42a4ff04-a4da-4b65-95e9-e6c98d7a8ebd",
         "name": "aout2_trigger_mode",
+        "tags": "aout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -801,6 +869,7 @@
       {
         "objID": "ba72c284-2d98-4f3f-adb4-8e1dd787b45c",
         "name": "aout2_func_waveform",
+        "tags": "aout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -812,6 +881,7 @@
       {
         "objID": "9316dd3e-0f81-4944-97a8-88a1af14f9c2",
         "name": "aout2_func_frequency",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -822,6 +892,7 @@
       {
         "objID": "88874dd7-2713-465a-85ae-bebce5a76839",
         "name": "aout2_func_phase_shift",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -834,6 +905,7 @@
       {
         "objID": "c8ded4cf-8bf5-42af-9cd5-5605e5413f96",
         "name": "aout2_func_amplitude",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -843,6 +915,7 @@
       {
         "objID": "8b095fce-e914-4d8c-b7f4-722be4cc7572",
         "name": "aout2_func_offset",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -852,6 +925,7 @@
       {
         "objID": "ed9d1370-0f99-4f9e-82af-ca9ad636f032",
         "name": "aout2_func_duty",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -864,6 +938,7 @@
       {
         "objID": "15f83d30-7464-4f6d-911a-b6bed413533f",
         "name": "aout3_trigger_mode",
+        "tags": "aout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -875,6 +950,7 @@
       {
         "objID": "e7861811-63d9-4c73-adb8-728ad0eea35c",
         "name": "aout3_func_waveform",
+        "tags": "aout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -886,6 +962,7 @@
       {
         "objID": "36765efa-b456-4f15-a1ea-5e2224f5f5e5",
         "name": "aout3_func_frequency",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -896,6 +973,7 @@
       {
         "objID": "4a32bef8-bfd1-4b14-a02d-38e4b9ee7094",
         "name": "aout3_func_phase_shift",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -908,6 +986,7 @@
       {
         "objID": "54303cbf-a611-43a7-9246-089407569e1e",
         "name": "aout3_func_amplitude",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -918,6 +997,7 @@
       {
         "objID": "28a4b31d-054a-4ef6-850e-a4715094b742",
         "name": "aout3_func_offset",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -928,6 +1008,7 @@
       {
         "objID": "ec33efba-83df-4f75-8918-fe35c7be1687",
         "name": "aout3_func_duty",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -940,6 +1021,7 @@
       {
         "objID": "cdaa2a8b-08c6-4fb1-9d12-0b45cb0a4ead",
         "name": "aout4_trigger_mode",
+        "tags": "aout, trigger",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -951,6 +1033,7 @@
       {
         "objID": "c197e299-8a10-4681-8887-815c24f7b6e7",
         "name": "aout4_func_waveform",
+        "tags": "aout, funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -962,6 +1045,7 @@
       {
         "objID": "52f9fd98-d632-4558-9233-134c972a8c61",
         "name": "aout4_func_frequency",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -972,6 +1056,7 @@
       {
         "objID": "a0b21b31-5acf-4e36-871e-77ad0156abf6",
         "name": "aout4_func_phase_shift",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -984,6 +1069,7 @@
       {
         "objID": "e4aecb70-831d-451b-bb71-4fe0069269ce",
         "name": "aout4_func_amplitude",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -994,6 +1080,7 @@
       {
         "objID": "18535aa8-6546-4f14-887d-b46641ae3916",
         "name": "aout4_func_offset",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1004,6 +1091,7 @@
       {
         "objID": "096106ae-7e2a-4dd6-8242-bed73ee86eb9",
         "name": "aout4_func_duty",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1016,6 +1104,7 @@
       {
         "objID": "5af53547-90f6-4b74-a7a3-6bea263bc830",
         "name": "dout_func_freq_max",
+        "tags": "dout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1026,6 +1115,7 @@
       {
         "objID": "9e5fc9c4-78b3-49a1-a16c-2e809b03102b",
         "name": "aout1_func_freq_max",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1036,6 +1126,7 @@
       {
         "objID": "c392eecb-d2cc-4946-8850-ae6d904752ea",
         "name": "aout1_func_amp_min",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1045,6 +1136,7 @@
       {
         "objID": "cdf74a5f-0b4d-4bac-be6d-e2686197bd47",
         "name": "aout1_func_amp_max",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1054,6 +1146,7 @@
       {
         "objID": "89d8c279-1eae-40ee-997b-818fb9c8aa5b",
         "name": "aout2_func_freq_max",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1064,6 +1157,7 @@
       {
         "objID": "4d5a267d-013b-4660-9096-017a939256a9",
         "name": "aout2_func_amp_min",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1073,6 +1167,7 @@
       {
         "objID": "63313cda-3e6a-43da-9f8f-6a1a7f2c211f",
         "name": "aout2_func_amp_max",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1082,6 +1177,7 @@
       {
         "objID": "49351550-fe51-4f6e-a91d-20d85aa528f6",
         "name": "aout3_func_freq_max",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1092,6 +1188,7 @@
       {
         "objID": "d1cb40f2-a1bb-4962-abb9-a7e4862e8646",
         "name": "aout3_func_amp_min",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1101,6 +1198,7 @@
       {
         "objID": "9148563b-d723-48ec-8971-44ed16abfff1",
         "name": "aout3_func_amp_max",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1110,6 +1208,7 @@
       {
         "objID": "64cb9b72-dc0d-4d6b-a9df-43ff21b2342e",
         "name": "aout4_func_freq_max",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1120,6 +1219,7 @@
       {
         "objID": "aa2dc31c-3d36-41af-a63e-981f5f92c82f",
         "name": "aout4_func_amp_min",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1129,6 +1229,7 @@
       {
         "objID": "83dd9fe7-d9c7-41a9-811a-c14fc6d4071f",
         "name": "aout4_func_amp_max",
+        "tags": "aout, funcgen",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1138,6 +1239,7 @@
       {
         "objID": "528f97aa-35af-498e-8158-3fbf1568ef78",
         "name": "funcgen_running",
+        "tags": "funcgen",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1147,6 +1249,7 @@
       {
         "objID": "40179ae3-780d-4be0-9d9c-9f0b3f64fca5",
         "name": "ain1",
+        "tags": "ain",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1161,6 +1264,7 @@
       {
         "objID": "724f4054-af59-4d6c-99b1-a672f4552df1",
         "name": "ain1_range",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1170,6 +1274,7 @@
       {
         "objID": "f78ba67e-c213-4f54-b176-a31ab22498fc",
         "name": "ain1_active_range",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1179,6 +1284,7 @@
       {
         "objID": "2b9bc3ba-a5df-428d-bc08-132bd0aaedbb",
         "name": "ain1_nplc",
+        "tags": "ain",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1190,6 +1296,7 @@
       {
         "objID": "8baaa2c1-b368-4ac4-b7f6-f49055606255",
         "name": "ain2",
+        "tags": "ain",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1204,6 +1311,7 @@
       {
         "objID": "c3c90b68-2e3d-4426-9e96-7f49adc50773",
         "name": "ain2_range",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1213,6 +1321,7 @@
       {
         "objID": "64fd045c-75a1-46ee-996e-7e3ade7801a2",
         "name": "ain2_active_range",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1222,6 +1331,7 @@
       {
         "objID": "86e3f951-255b-4d5b-abd7-d162ae46789c",
         "name": "ain2_nplc",
+        "tags": "ain",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1233,6 +1343,7 @@
       {
         "objID": "37a4b726-51e9-42eb-8f85-7b8464dfd8d6",
         "name": "ain3",
+        "tags": "ain",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1247,6 +1358,7 @@
       {
         "objID": "17b06eca-84a2-4ea0-b37e-4e1a284c6269",
         "name": "ain3_range",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1256,6 +1368,7 @@
       {
         "objID": "57a5600d-7f25-4b28-b9eb-2f88f86d2830",
         "name": "ain3_active_range",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1265,6 +1378,7 @@
       {
         "objID": "5bbd92d9-bda3-4926-b2af-259699779da5",
         "name": "ain3_nplc",
+        "tags": "ain",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1276,6 +1390,7 @@
       {
         "objID": "c6836dd4-e0ec-485a-9725-805ef111c139",
         "name": "ain4",
+        "tags": "ain",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1290,6 +1405,7 @@
       {
         "objID": "ae9f0039-750f-4035-b903-262f8c1ea937",
         "name": "ain4_range",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1299,6 +1415,7 @@
       {
         "objID": "56d78aff-7923-4ff2-9663-f74f40655e71",
         "name": "ain4_active_range",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1308,6 +1425,7 @@
       {
         "objID": "9be2a907-fcce-45a4-b6d2-297c39783b6f",
         "name": "ain4_nplc",
+        "tags": "ain",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1319,6 +1437,7 @@
       {
         "objID": "98ce45dd-d4ea-47a1-b335-50cbe0c45dce",
         "name": "ain_line_frequency",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1330,6 +1449,7 @@
       {
         "objID": "51b90cb3-2ca4-413c-9ebb-22bb393311b0",
         "name": "ain_overflow",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1339,6 +1459,7 @@
       {
         "objID": "dfcd38e4-dd61-4c40-8721-0f1d156fd44e",
         "name": "afe_id",
+        "tags": "ain",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1348,6 +1469,7 @@
       {
         "objID": "d338dc93-f0de-487f-8086-d26b63e99765",
         "name": "ain_efficiency_formula",
+        "tags": "ain, ac-analysis",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -1357,6 +1479,7 @@
       {
         "objID": "9e2d2dc5-5e54-4896-9c79-7e01fc5b411b",
         "name": "acan_enabled",
+        "tags": "ain, ac-analysis",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": false,
@@ -1366,6 +1489,7 @@
       {
         "objID": "60849483-22df-43c7-b550-ce574e8136b7",
         "name": "acan_pair",
+        "tags": "ain, ac-analysis",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1377,6 +1501,7 @@
       {
         "objID": "b8536585-ac00-4d99-b624-47fa82a238fe",
         "name": "acan_reset",
+        "tags": "ain, ac-analysis",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": false,
@@ -1386,6 +1511,7 @@
       {
         "objID": "4612b714-f3ff-4817-a70e-a8a31a05560b",
         "name": "acan_efficiency_formula",
+        "tags": "ain, ac-analysis",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -1395,6 +1521,7 @@
       {
         "objID": "04ac1543-5522-4c37-a2c3-b6823f3a3286",
         "name": "acan_valid",
+        "tags": "ain, ac-analysis",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": false,
@@ -1404,6 +1531,7 @@
       {
         "objID": "a74d4054-4ccc-49cb-ba89-1008ebfc70a8",
         "name": "acan_voltage_rms",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1415,6 +1543,7 @@
       {
         "objID": "f13e5d99-d7e8-4249-89e1-a2d9bd31cef2",
         "name": "acan_current_rms",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1426,6 +1555,7 @@
       {
         "objID": "a38ab7b9-d630-468c-b1d4-5d5cd0e0c410",
         "name": "acan_active_power",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1437,6 +1567,7 @@
       {
         "objID": "90f6e2f8-d87c-4af9-902a-b08851130172",
         "name": "acan_reactive_power",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1447,6 +1578,7 @@
       {
         "objID": "2a4d9d55-cb10-4d4e-9acd-3058536ccce4",
         "name": "acan_apparent_power",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1457,6 +1589,7 @@
       {
         "objID": "b972ef44-b800-43e8-87f6-10ee49251965",
         "name": "acan_power_factor",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1467,6 +1600,7 @@
       {
         "objID": "9235e346-36bb-4ee2-911d-856ef5b190f1",
         "name": "acan_charge_ah",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1477,6 +1611,7 @@
       {
         "objID": "14b92401-9d59-4bfe-ba6c-539cfe658bf3",
         "name": "acan_energy_wh",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1487,6 +1622,7 @@
       {
         "objID": "cc875609-91be-41d3-8d47-999500409e8e",
         "name": "acan_running_time",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1498,6 +1634,7 @@
       {
         "objID": "f301b9ad-e637-445f-a774-d02f0a3030ef",
         "name": "acan_efficiency",
+        "tags": "ain, ac-analysis",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1509,6 +1646,7 @@
       {
         "objID": "98629606-9805-4e52-afe8-3174f7797f75",
         "name": "aout1_mode",
+        "tags": "aout",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1520,6 +1658,7 @@
       {
         "objID": "2a807b00-fa69-4c40-8d7f-4ef8d4b3225c",
         "name": "aout1_voltage_range",
+        "tags": "aout",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1531,6 +1670,7 @@
       {
         "objID": "c0b6a5a9-9d33-4298-8783-4816f61a3712",
         "name": "aout1_current_range",
+        "tags": "aout",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1542,6 +1682,7 @@
       {
         "objID": "b7a92ff8-4ca9-4af4-9a2b-64e505e5c0ab",
         "name": "aout1_voltage",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1552,6 +1693,7 @@
       {
         "objID": "156eac75-2e0a-4430-bfe3-55a4be589174",
         "name": "aout1_current",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1562,6 +1704,7 @@
       {
         "objID": "0173dab0-7b47-4176-b04c-9f6e9c439991",
         "name": "aout1_output_enabled",
+        "tags": "aout",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": false,
@@ -1571,6 +1714,7 @@
       {
         "objID": "c314b831-1c55-4384-8020-44c4523aab49",
         "name": "aout1_output_range",
+        "tags": "aout",
         "type": "integer",
         "defaultValue": "7",
         "persistent": false,
@@ -1582,6 +1726,7 @@
       {
         "objID": "8760fd75-8f24-499e-b4a2-f90e714998b8",
         "name": "aout1_u_min",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1592,6 +1737,7 @@
       {
         "objID": "5ad73c9c-117f-44ae-ba97-a482b71c8c8a",
         "name": "aout1_u_max",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1602,6 +1748,7 @@
       {
         "objID": "96369c76-9842-4164-aeaa-02faa9bf0f03",
         "name": "aout1_i_min",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1612,6 +1759,7 @@
       {
         "objID": "57f68a9e-1a3f-48eb-b2f3-82f8d7c3226b",
         "name": "aout1_i_max",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1622,6 +1770,7 @@
       {
         "objID": "8655102f-cf6c-475a-a3eb-e17a8f1ac4d3",
         "name": "aout2_mode",
+        "tags": "aout",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1633,6 +1782,7 @@
       {
         "objID": "04702bfc-789a-435e-8896-c8e425a667b0",
         "name": "aout2_voltage_range",
+        "tags": "aout",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1644,6 +1794,7 @@
       {
         "objID": "3f6e2194-2cf2-4667-8ac4-c61f7152c9cb",
         "name": "aout2_current_range",
+        "tags": "aout",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -1655,6 +1806,7 @@
       {
         "objID": "2657503e-2e1f-4e40-aa43-f029cd29f941",
         "name": "aout2_voltage",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1665,6 +1817,7 @@
       {
         "objID": "d69cb11c-1c68-4a5d-9981-cdad6e3b81ee",
         "name": "aout2_current",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1675,6 +1828,7 @@
       {
         "objID": "5f9c44af-7ffb-4a2a-a5c2-fb73c4b6896f",
         "name": "aout2_output_enabled",
+        "tags": "aout",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": false,
@@ -1684,6 +1838,7 @@
       {
         "objID": "0c6bd3a2-8738-40a7-8e94-ac7fa5de8eb0",
         "name": "aout2_output_range",
+        "tags": "aout",
         "type": "integer",
         "defaultValue": "7",
         "persistent": false,
@@ -1695,6 +1850,7 @@
       {
         "objID": "6581c8fc-4340-4339-b7e0-c2a4871be9e7",
         "name": "aout2_u_min",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1705,6 +1861,7 @@
       {
         "objID": "145cef07-04a7-4f62-a152-9091dbd02513",
         "name": "aout2_u_max",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1715,6 +1872,7 @@
       {
         "objID": "a2cc33b9-ede2-4f82-8c31-7a47a7e700bd",
         "name": "aout2_i_min",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1725,6 +1883,7 @@
       {
         "objID": "3f92a7e4-fa17-4f0c-92d2-ea3099def408",
         "name": "aout2_i_max",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1735,6 +1894,7 @@
       {
         "objID": "ca67ece9-287d-44ba-b913-6906b6d48183",
         "name": "aout3_voltage",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1745,6 +1905,7 @@
       {
         "objID": "130efb0b-9e3d-4478-a000-4c817dd53d0e",
         "name": "aout3_u_min",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1755,6 +1916,7 @@
       {
         "objID": "c96f8c06-09e0-49cc-9cff-12406f3c64b3",
         "name": "aout3_u_max",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1765,6 +1927,7 @@
       {
         "objID": "88258e32-a66a-43e9-9e11-99bdf351c0e5",
         "name": "aout4_voltage",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1775,6 +1938,7 @@
       {
         "objID": "c0ddd611-e065-4da7-a8b5-0503b92dfcd4",
         "name": "aout4_u_min",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1785,6 +1949,7 @@
       {
         "objID": "ecbbe183-4efa-4c24-bd29-69fb29cd4db9",
         "name": "aout4_u_max",
+        "tags": "aout",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -1795,6 +1960,7 @@
       {
         "objID": "480f22e2-f71f-4322-9885-6d551fe56609",
         "name": "pwm_frequency",
+        "tags": "pwm",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1807,6 +1973,7 @@
       {
         "objID": "0f4d95d8-3d6f-4247-96b7-4e28f6a90e35",
         "name": "pwm1_duty",
+        "tags": "pwm",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1819,6 +1986,7 @@
       {
         "objID": "26dae3be-978c-4755-b708-70a45b7a7a35",
         "name": "pwm1_state",
+        "tags": "pwm",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -1828,6 +1996,7 @@
       {
         "objID": "f27506f3-ec17-4f63-8b28-df0cc7092413",
         "name": "pwm2_duty",
+        "tags": "pwm",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1840,6 +2009,7 @@
       {
         "objID": "fd43c437-3174-4bbd-bab1-171855557e19",
         "name": "pwm2_state",
+        "tags": "pwm",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -1849,6 +2019,7 @@
       {
         "objID": "d0e8593b-a538-4575-8fc3-7fe3968d810e",
         "name": "bias_enabled",
+        "tags": "bias, pwm",
         "type": "boolean",
         "defaultValue": "false",
         "persistent": true,
@@ -1858,6 +2029,7 @@
       {
         "objID": "e284d3d3-15c2-4b4a-83a8-e7f246ed329a",
         "name": "cal_valid",
+        "tags": "calibration",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1867,6 +2039,7 @@
       {
         "objID": "a17bed88-6fb6-48d5-8315-b476d55e0597",
         "name": "cal_enabled",
+        "tags": "calibration",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1876,6 +2049,7 @@
       {
         "objID": "58948cda-7362-4b31-9708-f192da101532",
         "name": "cal_channel",
+        "tags": "calibration",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1885,6 +2059,7 @@
       {
         "objID": "bee7ae5c-2c4f-4669-8a64-fa9e0ae4b072",
         "name": "page_vert",
+        "tags": "slot-view",
         "type": "struct:$ScrollbarState",
         "defaultValue": "{\n  numItems: 7,\n  itemsPerPage: 1,\n  positionIncrement: 1,\n  position: 0\n}",
         "persistent": true,
@@ -1893,6 +2068,7 @@
       {
         "objID": "c0470dbb-8325-4854-94e1-9b350a4e6922",
         "name": "page_horz",
+        "tags": "slot-view",
         "type": "struct:$ScrollbarState",
         "defaultValue": "{numItems: 7, itemsPerPage: 1, positionIncrement: 1, position: 0}",
         "persistent": true,
@@ -1901,6 +2077,7 @@
       {
         "objID": "b58ce386-aa5a-4e8e-ab13-64c5426a16ce",
         "name": "page_max",
+        "tags": "slot-view",
         "type": "struct:$ScrollbarState",
         "defaultValue": "{numItems: 8, itemsPerPage: 1, positionIncrement: 1, position: 0}",
         "persistent": true,
@@ -1909,6 +2086,7 @@
       {
         "objID": "4b16eafd-1ab4-4b84-8c89-c1cf3b23d0cf",
         "name": "sel_ch",
+        "tags": "slot-view",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -1917,6 +2095,7 @@
       {
         "objID": "830fe17f-d819-45dd-8bd0-f0f6dcd16f27",
         "name": "label_edit",
+        "tags": "labels",
         "type": "string",
         "defaultValue": "\"\"",
         "persistent": false,
@@ -1925,6 +2104,7 @@
       {
         "objID": "21e115fb-b468-4a7d-a94a-1080e7e714d7",
         "name": "yt_view_rate",
+        "tags": "yt-view",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -1936,6 +2116,7 @@
       {
         "objID": "064915e9-4f28-4aeb-d8bb-0a06b706e104",
         "name": "AIN_RANGES",
+        "tags": "ain",
         "type": "array:array:string",
         "size": null,
         "defaultValue": "[\n  [\"Auto range\", \"½50 V\", \"½450 V\"],\n  [\"Auto range\", \"½1 A\", \"½5 A\"],\n  [\"Auto range\", \"½2.4 V\", \"½48 V\", \"½240 V\"],\n  [\"Auto range\", \"½24 mA\", \"½1 A\", \"½5 A\"]\n]",
@@ -1945,6 +2126,7 @@
       {
         "objID": "d38ecbec-0cf4-4f2f-aa0d-27ebf92f54a9",
         "name": "AOUT_RANGES",
+        "tags": "aout",
         "type": "array:string",
         "size": null,
         "defaultValue": "[\"0-5 V\", \"0-10 V\", \"½5 V\", \"½10 V\", \"4-20 mA\", \"0-20 mA\", \"0-24 mA\", \"OFF\"]",
@@ -1954,6 +2136,7 @@
       {
         "objID": "62f3907b-024a-4bc4-bc90-a14c29dac6ee",
         "name": "AOUT_RANGES_LONG",
+        "tags": "aout",
         "type": "array:string",
         "size": null,
         "defaultValue": "[\"0 V - 5 V\", \"0 V - 10 V\", \"½5 V\", \"½10 V\", \"4 mA - 20 mA\", \"0 mA - 20 mA\", \"0 mA - 24 mA\", \"OFF\"]",
@@ -1963,6 +2146,7 @@
       {
         "objID": "f4a4a0d6-8497-4aee-a07f-cebd531b4c00",
         "name": "channel_refresh_rate",
+        "tags": "slot-view",
         "type": "integer",
         "defaultValue": "250",
         "persistent": false,
@@ -1974,6 +2158,7 @@
       {
         "objID": "75cc3f16-6fe3-4159-a518-9c7fbdbf23e1",
         "name": "SlotViewConfigurationDisplayMode",
+        "tags": "slot-view",
         "members": [
           {
             "objID": "9198e07d-3f45-49ea-e2ab-7da850f691ed",
@@ -2045,6 +2230,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "din_show_configuration",
+      "tags": "din, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2085,6 +2271,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dout_show_configuration",
+      "tags": "dout, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2125,6 +2312,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_info",
+      "tags": "info, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2165,6 +2353,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_channel_labels",
+      "tags": "labels, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2205,6 +2394,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_din_channel_labels",
+      "tags": "din, labels, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2245,6 +2435,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_dout_channel_labels",
+      "tags": "dout, labels, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2324,6 +2515,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ain_show_configuration",
+      "tags": "ain, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2452,6 +2644,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "aout_show_configuration",
+      "tags": "aout, slot-settings",
       "implementationType": "flow"
     },
     {
@@ -2513,6 +2706,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "pager_select_page",
+      "tags": "slot-view",
       "description": "page of the max view",
       "implementationType": "flow"
     },
@@ -2558,6 +2752,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dout_show_function",
+      "tags": "dout, funcgen",
       "implementationType": "flow"
     },
     {
@@ -2602,6 +2797,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "aout_show_function",
+      "tags": "aout, funcgen",
       "implementationType": "flow"
     },
     {
@@ -2648,6 +2844,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "din_select_range",
+      "tags": "din",
       "implementationType": "flow"
     },
     {
@@ -2694,6 +2891,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "din_select_speed",
+      "tags": "din",
       "implementationType": "flow"
     },
     {
@@ -2755,6 +2953,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dout_toggle_state",
+      "tags": "dout",
       "implementationType": "flow"
     },
     {
@@ -3075,6 +3274,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dout_select_trigger_mode",
+      "tags": "dout, trigger",
       "implementationType": "flow"
     },
     {
@@ -3248,6 +3448,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "change_din_label",
+      "tags": "din, labels",
       "implementationType": "flow"
     },
     {
@@ -3421,6 +3622,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "change_dout_label",
+      "tags": "dout, labels",
       "implementationType": "flow"
     },
     {
@@ -3482,6 +3684,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dout_toggle_state_hi",
+      "tags": "dout",
       "implementationType": "flow"
     },
     {
@@ -3802,6 +4005,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dout_select_trigger_mode_hi",
+      "tags": "dout, trigger",
       "implementationType": "flow"
     },
     {
@@ -3975,6 +4179,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "change_din_label_hi",
+      "tags": "din, labels",
       "implementationType": "flow"
     },
     {
@@ -4148,6 +4353,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "change_dout_label_hi",
+      "tags": "dout, labels",
       "implementationType": "flow"
     },
     {
@@ -4194,6 +4400,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ain_toggle_efficiency_formula",
+      "tags": "ain, ac-analysis",
       "implementationType": "flow"
     },
     {
@@ -4240,6 +4447,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ain_toggle_ac_analysis",
+      "tags": "ain, ac-analysis",
       "implementationType": "flow"
     },
     {
@@ -4286,6 +4494,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ain_ac_analysis_toggle_channel",
+      "tags": "ain, ac-analysis",
       "implementationType": "flow"
     },
     {
@@ -4332,6 +4541,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ain_ac_analysis_toggle_efficiency",
+      "tags": "ain, ac-analysis",
       "implementationType": "flow"
     },
     {
@@ -4433,6 +4643,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "aout_toggle_output_enabled",
+      "tags": "aout",
       "implementationType": "flow"
     },
     {
@@ -4573,6 +4784,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "aout_toggle_output_enabled_item",
+      "tags": "aout",
       "implementationType": "flow"
     },
     {
@@ -4734,6 +4946,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "aout_select_trigger_mode",
+      "tags": "aout, trigger",
       "implementationType": "flow"
     },
     {
@@ -4874,6 +5087,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "toggle_pwm_state",
+      "tags": "pwm",
       "implementationType": "flow"
     },
     {
@@ -5047,6 +5261,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ain_change_label",
+      "tags": "ain, labels",
       "implementationType": "flow"
     },
     {
@@ -5220,6 +5435,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "aout_change_label",
+      "tags": "aout, labels",
       "implementationType": "flow"
     },
     {
@@ -5393,6 +5609,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "pwm_change_label",
+      "tags": "pwm, labels",
       "implementationType": "flow"
     },
     {
@@ -5461,6 +5678,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ain_show_calibration",
+      "tags": "ain, calibration",
       "implementationType": "flow"
     },
     {
@@ -5529,6 +5747,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "aout_show_calibration",
+      "tags": "aout, calibration",
       "implementationType": "flow"
     }
   ],
@@ -10080,6 +10299,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_view_vert",
+      "tags": "slot-view",
       "left": 0,
       "top": 0,
       "width": 266,
@@ -14727,6 +14947,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_view_horz",
+      "tags": "slot-view",
       "left": 0,
       "top": 0,
       "width": 714,
@@ -22301,6 +22522,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_view_max",
+      "tags": "slot-view",
       "left": 0,
       "top": 0,
       "width": 800,
@@ -22839,6 +23061,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_settings",
+      "tags": "slot-settings",
       "description": "Clear, disable and define channel's protection parameters",
       "style": "default",
       "left": 0,
@@ -23420,6 +23643,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "channel_labels",
+      "tags": "labels, slot-settings",
       "left": 0,
       "top": 0,
       "width": 800,
@@ -23749,6 +23973,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "din_channel_labels",
+      "tags": "din, labels, slot-settings",
       "left": 0,
       "top": 0,
       "width": 800,
@@ -24078,6 +24303,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dout_channel_labels",
+      "tags": "dout, labels, slot-settings",
       "left": 0,
       "top": 0,
       "width": 800,
@@ -24762,6 +24988,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "din_configuration",
+      "tags": "din, slot-settings",
       "description": "Retrieve channel's informations such as how long channel output is active, sensor temperature, self-test result and calibration status (CAL:STAT command). \"Calib. params:\" can be ON, OFF, Uncalibrated, Corrupted. Selecting this option when it's uncalibrated or calibration data is corrupted will lead to Calibration wizard.",
       "style": "default",
       "left": 0,
@@ -25264,6 +25491,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dout_configuration",
+      "tags": "dout, slot-settings",
       "description": "",
       "style": "default",
       "left": 0,
@@ -25954,6 +26182,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "ain_configuration",
+      "tags": "ain, slot-settings",
       "description": "Retrieve channel's informations such as how long channel output is active, sensor temperature, self-test result and calibration status (CAL:STAT command). \"Calib. params:\" can be ON, OFF, Uncalibrated, Corrupted. Selecting this option when it's uncalibrated or calibration data is corrupted will lead to Calibration wizard.",
       "style": "default",
       "left": 0,
@@ -26497,6 +26726,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "aout_dac7760_configuration",
+      "tags": "aout, slot-settings",
       "description": "Retrieve channel's informations such as how long channel output is active, sensor temperature, self-test result and calibration status (CAL:STAT command). \"Calib. params:\" can be ON, OFF, Uncalibrated, Corrupted. Selecting this option when it's uncalibrated or calibration data is corrupted will lead to Calibration wizard.",
       "style": "default",
       "left": 0,
@@ -26863,6 +27093,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "aout_dac7563_configuration",
+      "tags": "aout, slot-settings",
       "description": "Retrieve channel's informations such as how long channel output is active, sensor temperature, self-test result and calibration status (CAL:STAT command). \"Calib. params:\" can be ON, OFF, Uncalibrated, Corrupted. Selecting this option when it's uncalibrated or calibration data is corrupted will lead to Calibration wizard.",
       "style": "default",
       "left": 0,
@@ -27304,6 +27535,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "info",
+      "tags": "info, slot-settings",
       "description": "Retrieve channel's informations such as how long channel output is active, sensor temperature, self-test result and calibration status (CAL:STAT command). \"Calib. params:\" can be ON, OFF, Uncalibrated, Corrupted. Selecting this option when it's uncalibrated or calibration data is corrupted will lead to Calibration wizard.",
       "style": "default",
       "left": 0,
@@ -27320,6 +27552,7 @@
     {
       "objID": "a4d64eb4-c499-4570-ad28-2ede47e910c4",
       "name": "trigger_button",
+      "tags": "trigger",
       "conditionalStyles": [],
       "childStyles": [],
       "font": "Oswald14",
@@ -27332,12 +27565,14 @@
     {
       "objID": "1c6a54f1-208c-4113-e57a-a093435b54a0",
       "name": "mon_value",
+      "tags": "slot-view",
       "useStyle": "default",
       "conditionalStyles": [],
       "childStyles": [
         {
           "objID": "f4cac76c-a5a0-4259-8a78-6295187e84e1",
           "name": "mon_value_48_right",
+          "tags": "slot-view",
           "conditionalStyles": [],
           "childStyles": [],
           "font": "Oswald48",
@@ -27346,6 +27581,7 @@
         {
           "objID": "84b940c0-d3c2-4bd1-8317-e1f1eda01328",
           "name": "mon_value_14_center",
+          "tags": "slot-view",
           "conditionalStyles": [],
           "childStyles": [],
           "font": "Oswald14"
@@ -27353,6 +27589,7 @@
         {
           "objID": "7189f8f3-924d-4596-e57d-2940b7c20146",
           "name": "mon_value_20_left",
+          "tags": "slot-view",
           "conditionalStyles": [],
           "childStyles": [],
           "font": "Oswald20",
@@ -27379,10 +27616,12 @@
       {
         "objID": "ccab043a-7c73-43fb-aa61-6af33e135ed6",
         "name": "Digital I/O",
+        "tags": "din, dout",
         "commands": [
           {
             "objID": "8f55b06e-ac04-4503-9863-9288214f74b1",
             "name": "MEASure:DIGital[:BYTE]?",
+            "tags": "din",
             "description": "Reads all eight digital inputs (bit 0 is DIN1).",
             "parameters": [
               {
@@ -27416,6 +27655,7 @@
           {
             "objID": "b2450e9d-538c-4a5e-9771-132bba4adab8",
             "name": "SOURce:DIGital:DATA[:BYTE]",
+            "tags": "dout",
             "description": "Sets all eight digital outputs (bit 0 is DOUT1) of the selected channel.",
             "parameters": [
               {
@@ -27443,6 +27683,7 @@
           {
             "objID": "a845f9c2-a0cc-4139-b7ca-d4603b828956",
             "name": "SOURce:DIGital:DATA[:BYTE]?",
+            "tags": "dout",
             "description": "Returns the digital outputs of the selected channel.",
             "parameters": [],
             "response": {
@@ -27465,10 +27706,12 @@
       {
         "objID": "0861534a-3a2e-4fee-be5e-e921f410836d",
         "name": "Analog input",
+        "tags": "ain",
         "commands": [
           {
             "objID": "5513905a-12b4-485b-8f56-6ac70ce6ce5d",
             "name": "MEASure[:SCALar][:VOLTage][:DC]?",
+            "tags": "ain",
             "description": "Measured voltage of each voltage input (AIN1, AIN3) in the channel list.",
             "parameters": [
               {
@@ -27504,6 +27747,7 @@
           {
             "objID": "02cbffdd-ab62-4287-b890-4e60e658d577",
             "name": "MEASure[:SCALar]:CURRent[:DC]?",
+            "tags": "ain",
             "description": "Measured current of each current input (AIN2, AIN4) in the channel list.",
             "parameters": [
               {
@@ -27539,6 +27783,7 @@
           {
             "objID": "572bc932-7f36-4f17-8c52-73534320a3d0",
             "name": "SENSe:FUNCtion[:ON]",
+            "tags": "ain",
             "description": "Measurement function. It is fixed for each input (AIN1, AIN3: VOLTage, AIN2, AIN4: CURRent), so only that function is accepted.",
             "parameters": [
               {
@@ -27579,6 +27824,7 @@
           {
             "objID": "3ca19aa2-067c-4732-99f0-58fdf31b2cd1",
             "name": "SENSe:FUNCtion[:ON]?",
+            "tags": "ain",
             "description": "Measurement function of the input.",
             "parameters": [
               {
@@ -27613,6 +27859,7 @@
           {
             "objID": "2769c10b-ead6-42ea-ab82-d974268af166",
             "name": "SENSe:VOLTage[:DC]:RANGe",
+            "tags": "ain",
             "description": "Range of the voltage input: 0 - auto, AIN1 1: +-50 V, 2: +-450 V; AIN3 1: +-2.4 V, 2: +-48 V, 3: +-240 V.",
             "parameters": [
               {
@@ -27652,6 +27899,7 @@
           {
             "objID": "bd77a392-9929-4226-9458-3ea9469124b7",
             "name": "SENSe:VOLTage[:DC]:RANGe?",
+            "tags": "ain",
             "description": "Range of the voltage input, 0 if auto range is on.",
             "parameters": [
               {
@@ -27685,6 +27933,7 @@
           {
             "objID": "64418561-00f6-4558-9833-1eef93231222",
             "name": "SENSe:CURRent[:DC]:RANGe",
+            "tags": "ain",
             "description": "Range of the current input: 0 - auto, AIN2 1: +-1 A, 2: +-5 A; AIN4 1: +-24 mA, 2: +-1 A, 3: +-5 A.",
             "parameters": [
               {
@@ -27724,6 +27973,7 @@
           {
             "objID": "822e4b8d-1656-432e-912e-bad80b4fe351",
             "name": "SENSe:CURRent[:DC]:RANGe?",
+            "tags": "ain",
             "description": "Range of the current input, 0 if auto range is on.",
             "parameters": [
               {
@@ -27757,6 +28007,7 @@
           {
             "objID": "2969936c-60ad-464c-b047-886c9d453e06",
             "name": "SENSe:AVERage:COUNt",
+            "tags": "ain",
             "description": "Number of ADC samples (1 kSPS) in the moving average of the input (1 - 512, 1 means no averaging). Same window as NPLC.",
             "parameters": [
               {
@@ -27796,6 +28047,7 @@
           {
             "objID": "47c0d382-c250-42ab-ad5f-220c88d355ce",
             "name": "SENSe:AVERage:COUNt?",
+            "tags": "ain",
             "description": "Number of ADC samples in the moving average of the input.",
             "parameters": [
               {
@@ -27829,6 +28081,7 @@
           {
             "objID": "bd6bd495-c23b-417e-92ef-6aa2e6ab4ca4",
             "name": "SENSe:NPLCycles",
+            "tags": "ain",
             "description": "Integration time of the input in number of power line cycles (0 - 25), see SENSe:LFRequency. Same window as AVERage:COUNt.",
             "parameters": [
               {
@@ -27868,6 +28121,7 @@
           {
             "objID": "bc2c9b2e-2932-48d6-b981-22822022423a",
             "name": "SENSe:NPLCycles?",
+            "tags": "ain",
             "description": "Integration time of the input in number of power line cycles.",
             "parameters": [
               {
@@ -27901,6 +28155,7 @@
           {
             "objID": "30d3e09e-e7a6-4094-a57c-f67a2fc87737",
             "name": "SENSe:APERture",
+            "tags": "ain",
             "description": "Integration time of the input (0 - 25 power line cycles).",
             "parameters": [
               {
@@ -27941,6 +28196,7 @@
           {
             "objID": "89ebcf17-2ce0-4d6f-9167-9e79faa53728",
             "name": "SENSe:APERture?",
+            "tags": "ain",
             "description": "Integration time of the input.",
             "parameters": [
               {
@@ -27975,6 +28231,7 @@
           {
             "objID": "1d2c363b-a5cb-415d-b3e7-ea0313938962",
             "name": "SENSe:VOLTage[:DC]:RANGe:UPPer?",
+            "tags": "ain",
             "description": "Full scale of the range in use (the measured values are -full scale .. full scale).",
             "parameters": [
               {
@@ -28010,6 +28267,7 @@
           {
             "objID": "a2f67d5f-91c7-4143-80c5-71bf2264019d",
             "name": "SENSe:CURRent[:DC]:RANGe:UPPer?",
+            "tags": "ain",
             "description": "Full scale of the range in use (the measured values are -full scale .. full scale).",
             "parameters": [
               {
@@ -28047,11 +28305,13 @@
       {
         "objID": "0f618792-0dc1-47c2-b144-3951a8f0eff6",
         "name": "Module",
+        "tags": "din, ain, bias",
         "description": "Settings of the whole module, diagnostics.",
         "commands": [
           {
             "objID": "0223efb6-8067-4fe3-9bc7-b06a221fd824",
             "name": "SENSe:DIGital:RANGe",
+            "tags": "din",
             "description": "Threshold of all the digital inputs: LOW or HIGH. Unlike in BB3 MIO168, it is one setting for all the pins.",
             "parameters": [
               {
@@ -28080,6 +28340,7 @@
           {
             "objID": "209a7aea-f940-4f2d-ae80-4a5a77d8319d",
             "name": "SENSe:DIGital:RANGe?",
+            "tags": "din",
             "description": "Threshold of the digital inputs.",
             "parameters": [],
             "response": {
@@ -28101,6 +28362,7 @@
           {
             "objID": "21e4bd1b-3bf3-4253-b015-3349b3618f44",
             "name": "SENSe:DIGital:SPEed",
+            "tags": "din",
             "description": "Speed of the digital inputs DIN1 and DIN2: FAST or SLOW (low pass filter). Unlike in BB3 MIO168, it is one setting for both pins.",
             "parameters": [
               {
@@ -28129,6 +28391,7 @@
           {
             "objID": "9b7dfa70-ca6c-43bd-957a-bc69699c75ef",
             "name": "SENSe:DIGital:SPEed?",
+            "tags": "din",
             "description": "Speed of the digital inputs DIN1 and DIN2.",
             "parameters": [],
             "response": {
@@ -28150,6 +28413,7 @@
           {
             "objID": "7f5ae7d0-0a9d-4d1f-9e6b-bac194d7cccf",
             "name": "SOURce:BIAS[:STATe]",
+            "tags": "bias, pwm",
             "description": "Sensor bias outputs: +15 V on the PWM1 pin and -15 V on the PWM2 pin. Can't be turned on while a PWM output is on (and the other way around).",
             "parameters": [
               {
@@ -28177,6 +28441,7 @@
           {
             "objID": "935c3677-c149-4389-ba97-08aea502631c",
             "name": "SOURce:BIAS[:STATe]?",
+            "tags": "bias, pwm",
             "description": "Sensor bias outputs state.",
             "parameters": [],
             "response": {
@@ -28197,6 +28462,7 @@
           {
             "objID": "ab93d80c-acd0-496c-b2ec-839fdbf767bf",
             "name": "DIAGnostic:AFE?",
+            "tags": "ain",
             "description": "AFE diagnostics: AFE ID (1 - AFE3+, -1 - not detected), AIN1 isolated amplifier fault, AIN2 isolated amplifier fault.",
             "parameters": [],
             "response": {
@@ -28246,6 +28512,7 @@
           {
             "objID": "d01f7452-3457-47a6-86a3-a9e30f72a80c",
             "name": "DIAGnostic:AOUT:ALARm?",
+            "tags": "aout",
             "description": "DAC7760 (AOUT1, AOUT2) alarm: 1 if active (e.g. open current loop, over temperature).",
             "parameters": [],
             "response": {
@@ -28266,6 +28533,7 @@
           {
             "objID": "f9ee8c37-1b90-40f8-aaf9-aba2d6c6bf97",
             "name": "SENSe:LFRequency",
+            "tags": "ain",
             "description": "Power line frequency used for the analog inputs NPLC: 50 or 60 (Hz).",
             "parameters": [
               {
@@ -28293,6 +28561,7 @@
           {
             "objID": "cb2fb5ff-7761-43b7-9f21-800dbe1a06d0",
             "name": "SENSe:LFRequency?",
+            "tags": "ain",
             "description": "Power line frequency used for NPLC.",
             "parameters": [],
             "response": {
@@ -28315,11 +28584,13 @@
       {
         "objID": "5f40adea-d395-418c-a5b0-8dc73aab56b8",
         "name": "Analog output",
+        "tags": "aout",
         "description": "AOUT1, AOUT2 (voltage or current) and AOUT3, AOUT4 (voltage, +-10 V).",
         "commands": [
           {
             "objID": "4a0cb7f1-6569-443a-a7a5-bab663bb76a8",
             "name": "SOURce:FUNCtion[:ON]",
+            "tags": "aout",
             "description": "Source mode of the output: VOLTage or CURRent (AOUT1, AOUT2 only).",
             "parameters": [
               {
@@ -28360,6 +28631,7 @@
           {
             "objID": "fb3a1d10-fa20-43ba-bbee-0b7d7b78c881",
             "name": "SOURce:FUNCtion[:ON]?",
+            "tags": "aout",
             "description": "Source mode of the output.",
             "parameters": [
               {
@@ -28394,6 +28666,7 @@
           {
             "objID": "065cb29c-c3c2-4737-a95c-8c7c65d6c636",
             "name": "SOURce:VOLTage[:DC]:RANGe",
+            "tags": "aout",
             "description": "Voltage range of AOUT1, AOUT2: 1: 0 - 5 V, 2: 0 - 10 V, 3: +-5 V, 4: +-10 V.",
             "parameters": [
               {
@@ -28433,6 +28706,7 @@
           {
             "objID": "4ae81439-62d7-4929-a0c4-d9dfba04a816",
             "name": "SOURce:VOLTage[:DC]:RANGe?",
+            "tags": "aout",
             "description": "Voltage range of AOUT1, AOUT2.",
             "parameters": [
               {
@@ -28466,6 +28740,7 @@
           {
             "objID": "be63ab99-1a30-4875-ae3c-9937e4c09deb",
             "name": "SOURce:CURRent[:DC]:RANGe",
+            "tags": "aout",
             "description": "Current range of AOUT1, AOUT2: 1: 4 - 20 mA, 2: 0 - 20 mA, 3: 0 - 24 mA.",
             "parameters": [
               {
@@ -28505,6 +28780,7 @@
           {
             "objID": "40e63b91-2d6f-4061-af36-5daed786d9ad",
             "name": "SOURce:CURRent[:DC]:RANGe?",
+            "tags": "aout",
             "description": "Current range of AOUT1, AOUT2.",
             "parameters": [
               {
@@ -28538,6 +28814,7 @@
           {
             "objID": "69147b05-ea81-4d56-8832-8026cb3cf28f",
             "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]",
+            "tags": "aout",
             "description": "Output voltage, within the limits of the voltage range. The channel is the selected one (INSTrument), the header suffix is the power channel number.",
             "parameters": [
               {
@@ -28567,6 +28844,7 @@
           {
             "objID": "73ef248e-b238-4681-bdaf-671def74641e",
             "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?",
+            "tags": "aout",
             "description": "Output voltage, or its MIN, MAX, DEF value.",
             "parameters": [
               {
@@ -28602,6 +28880,7 @@
           {
             "objID": "cb8e2f9d-be9b-42d3-a589-f92871ddc673",
             "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]",
+            "tags": "aout",
             "description": "Output current of AOUT1, AOUT2, within the limits of the current range.",
             "parameters": [
               {
@@ -28631,6 +28910,7 @@
           {
             "objID": "43e91866-bc65-4795-af5b-116d400d74ab",
             "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?",
+            "tags": "aout",
             "description": "Output current, or its MIN, MAX, DEF value.",
             "parameters": [
               {
@@ -28666,6 +28946,7 @@
           {
             "objID": "c3a74b6d-40b5-4d29-be41-e63b6daf705f",
             "name": "OUTPut[:STATe]",
+            "tags": "aout",
             "description": "Output enable of AOUT1, AOUT2 (AOUT3, AOUT4 are always enabled).",
             "parameters": [
               {
@@ -28705,6 +28986,7 @@
           {
             "objID": "2389b96d-8be5-466c-8a93-4440ac558ca1",
             "name": "OUTPut[:STATe]?",
+            "tags": "aout",
             "description": "Output enable state.",
             "parameters": [
               {
@@ -28741,11 +29023,13 @@
       {
         "objID": "68e4ae9b-f510-4ace-803c-982cad7c585a",
         "name": "PWM",
+        "tags": "pwm",
         "description": "PWM1, PWM2 outputs. Both outputs have the same frequency (one timer).",
         "commands": [
           {
             "objID": "a163840b-37dc-4198-ab77-a1c3f3be8216",
             "name": "SOURce:PWM:STATe",
+            "tags": "pwm",
             "description": "PWM output state, off is low. Can't be turned on while the sensor bias (SOURce:BIAS) is on.",
             "parameters": [
               {
@@ -28785,6 +29069,7 @@
           {
             "objID": "7a5cc8e9-2d62-4c51-b2ec-0c75fae0c389",
             "name": "SOURce:PWM:STATe?",
+            "tags": "pwm",
             "description": "PWM output state.",
             "parameters": [
               {
@@ -28818,6 +29103,7 @@
           {
             "objID": "dc81a7ed-2574-4d8e-8e7b-7a572329a4d9",
             "name": "SOURce:PWM:FREQuency",
+            "tags": "pwm",
             "description": "PWM frequency (0.1 Hz - 1 MHz), of both outputs.",
             "parameters": [
               {
@@ -28858,6 +29144,7 @@
           {
             "objID": "d244d1fd-5945-4bd6-9b6f-76095ce9f84a",
             "name": "SOURce:PWM:FREQuency?",
+            "tags": "pwm",
             "description": "PWM frequency.",
             "parameters": [
               {
@@ -28892,6 +29179,7 @@
           {
             "objID": "9761986d-2125-4438-ac18-101904886b90",
             "name": "SOURce:PWM:DUTY",
+            "tags": "pwm",
             "description": "PWM duty cycle in percent (0 - 100).",
             "parameters": [
               {
@@ -28931,6 +29219,7 @@
           {
             "objID": "9d7bb725-5832-4f4d-87d0-899cb4cdae68",
             "name": "SOURce:PWM:DUTY?",
+            "tags": "pwm",
             "description": "PWM duty cycle in percent.",
             "parameters": [
               {
@@ -28966,11 +29255,13 @@
       {
         "objID": "c63a5244-ca3c-4973-a5e4-426b25590d7e",
         "name": "Function generator",
+        "tags": "funcgen",
         "description": "Waveforms on the analog outputs and the digital output pins, as in BB3. They run while the trigger is executing (INITiate, TRIGger) and stop on ABORt.",
         "commands": [
           {
             "objID": "c8b180fa-c62d-4888-b48d-694b5ab71cf7",
             "name": "[SOURce#]:VOLTage:MODE",
+            "tags": "aout, funcgen, trigger",
             "description": "Trigger mode of the selected analog output (AOUT1 .. AOUT4 in voltage mode): FIXed or FUNCgen (LIST and STEP are not supported). Can't be changed while the trigger is initiated.",
             "parameters": [
               {
@@ -28999,6 +29290,7 @@
           {
             "objID": "a39ade44-08e6-4932-98dc-e078bb3a51e3",
             "name": "[SOURce#]:VOLTage:MODE?",
+            "tags": "aout, funcgen, trigger",
             "description": "Trigger mode of the selected analog output.",
             "parameters": [],
             "response": {
@@ -29020,6 +29312,7 @@
           {
             "objID": "2fcb8fb5-3504-488e-a5d9-921c66b090c3",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe",
+            "tags": "aout, funcgen",
             "description": "Waveform of the selected analog output (AOUT1 .. AOUT4 in voltage mode).",
             "parameters": [
               {
@@ -29048,6 +29341,7 @@
           {
             "objID": "c8da1aa3-5c5c-47fc-a61e-be06d5afe11b",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe?",
+            "tags": "aout, funcgen",
             "description": "Waveform of the selected analog output.",
             "parameters": [],
             "response": {
@@ -29069,6 +29363,7 @@
           {
             "objID": "0ea8a9af-4cfc-423a-b885-366c0b339bc7",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency",
+            "tags": "aout, funcgen",
             "description": "Waveform frequency: 0.01 - 120 Hz (AOUT1, AOUT2), 0.01 - 200 Hz (AOUT3, AOUT4).",
             "parameters": [
               {
@@ -29098,6 +29393,7 @@
           {
             "objID": "2d8ab888-998e-4309-b69a-8d40f7d53ab3",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency?",
+            "tags": "aout, funcgen",
             "description": "Waveform frequency.",
             "parameters": [
               {
@@ -29133,6 +29429,7 @@
           {
             "objID": "f1fdfd47-338f-44dc-be44-c61c5978e2c8",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift",
+            "tags": "aout, funcgen",
             "description": "Waveform phase shift in degrees (0 - 360).",
             "parameters": [
               {
@@ -29161,6 +29458,7 @@
           {
             "objID": "722dcfaf-e4bc-4378-adf2-ca20fbf18b11",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift?",
+            "tags": "aout, funcgen",
             "description": "Waveform phase shift in degrees.",
             "parameters": [
               {
@@ -29195,6 +29493,7 @@
           {
             "objID": "3e924726-3e22-420a-b8ec-9d82cebd7d3f",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude",
+            "tags": "aout, funcgen",
             "description": "Waveform amplitude, peak to peak (DC: the voltage, rectified: from the offset up).",
             "parameters": [
               {
@@ -29224,6 +29523,7 @@
           {
             "objID": "e3f423cb-f440-4bbe-99df-6b5efd36b4b9",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude?",
+            "tags": "aout, funcgen",
             "description": "Waveform amplitude.",
             "parameters": [
               {
@@ -29259,6 +29559,7 @@
           {
             "objID": "b5a8fb09-e446-409f-8ec1-c736c9dae1f3",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet",
+            "tags": "aout, funcgen",
             "description": "Waveform offset (not for DC).",
             "parameters": [
               {
@@ -29288,6 +29589,7 @@
           {
             "objID": "0683453f-05ec-4598-828d-fb045d9916f1",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet?",
+            "tags": "aout, funcgen",
             "description": "Waveform offset.",
             "parameters": [
               {
@@ -29323,6 +29625,7 @@
           {
             "objID": "f3ab365b-88fe-4daf-bc9d-c5cf07867ab5",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY",
+            "tags": "aout, funcgen",
             "description": "PULSe waveform duty cycle in percent (0 - 100).",
             "parameters": [
               {
@@ -29351,6 +29654,7 @@
           {
             "objID": "b7f9ccc6-2048-4823-9329-5a52740ab2e8",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY?",
+            "tags": "aout, funcgen",
             "description": "PULSe waveform duty cycle in percent.",
             "parameters": [
               {
@@ -29385,6 +29689,7 @@
           {
             "objID": "dc6d3956-2724-4e11-8a72-7b8fb27da60f",
             "name": "[SOURce#]:CURRent:MODE",
+            "tags": "aout, funcgen, trigger",
             "description": "Trigger mode of the selected analog output (AOUT1, AOUT2 in current mode): FIXed or FUNCgen (LIST and STEP are not supported). Can't be changed while the trigger is initiated.",
             "parameters": [
               {
@@ -29413,6 +29718,7 @@
           {
             "objID": "74ea5994-f398-4077-9987-614949b86c10",
             "name": "[SOURce#]:CURRent:MODE?",
+            "tags": "aout, funcgen, trigger",
             "description": "Trigger mode of the selected analog output.",
             "parameters": [],
             "response": {
@@ -29434,6 +29740,7 @@
           {
             "objID": "1c2622cb-caa5-45f6-a19f-8dccf5417d46",
             "name": "[SOURce#]:CURRent:FUNCtion:SHAPe",
+            "tags": "aout, funcgen",
             "description": "Waveform of the selected analog output (AOUT1, AOUT2 in current mode).",
             "parameters": [
               {
@@ -29462,6 +29769,7 @@
           {
             "objID": "9f5b1e2f-5624-49d4-9fb4-f572c51f7e69",
             "name": "[SOURce#]:CURRent:FUNCtion:SHAPe?",
+            "tags": "aout, funcgen",
             "description": "Waveform of the selected analog output.",
             "parameters": [],
             "response": {
@@ -29483,6 +29791,7 @@
           {
             "objID": "a90ad3e7-adb2-4cc5-bed7-d21fbc121219",
             "name": "[SOURce#]:CURRent:FUNCtion:FREQuency",
+            "tags": "aout, funcgen",
             "description": "Waveform frequency: 0.01 - 120 Hz (AOUT1, AOUT2), 0.01 - 200 Hz (AOUT3, AOUT4).",
             "parameters": [
               {
@@ -29512,6 +29821,7 @@
           {
             "objID": "013c820d-7793-43b5-a89f-6043349fe41a",
             "name": "[SOURce#]:CURRent:FUNCtion:FREQuency?",
+            "tags": "aout, funcgen",
             "description": "Waveform frequency.",
             "parameters": [
               {
@@ -29547,6 +29857,7 @@
           {
             "objID": "24f966c5-904f-40d6-83ed-4200ab4142d3",
             "name": "[SOURce#]:CURRent:FUNCtion:PHASeshift",
+            "tags": "aout, funcgen",
             "description": "Waveform phase shift in degrees (0 - 360).",
             "parameters": [
               {
@@ -29575,6 +29886,7 @@
           {
             "objID": "e7f4851c-41c6-4b79-ae44-daa70fccba27",
             "name": "[SOURce#]:CURRent:FUNCtion:PHASeshift?",
+            "tags": "aout, funcgen",
             "description": "Waveform phase shift in degrees.",
             "parameters": [
               {
@@ -29609,6 +29921,7 @@
           {
             "objID": "3f6b5871-9342-4de3-8012-41750f9392c9",
             "name": "[SOURce#]:CURRent:FUNCtion:AMPLitude",
+            "tags": "aout, funcgen",
             "description": "Waveform amplitude, peak to peak (DC: the current, rectified: from the offset up).",
             "parameters": [
               {
@@ -29638,6 +29951,7 @@
           {
             "objID": "c6a53ffa-3d8d-4714-88c4-5fa3e24545c1",
             "name": "[SOURce#]:CURRent:FUNCtion:AMPLitude?",
+            "tags": "aout, funcgen",
             "description": "Waveform amplitude.",
             "parameters": [
               {
@@ -29673,6 +29987,7 @@
           {
             "objID": "e6a1bb54-6d6e-4079-bae2-36475b2e1f11",
             "name": "[SOURce#]:CURRent:FUNCtion:OFFSet",
+            "tags": "aout, funcgen",
             "description": "Waveform offset (not for DC).",
             "parameters": [
               {
@@ -29702,6 +30017,7 @@
           {
             "objID": "3a91561d-7d4d-4527-a4c4-e08e4f53091c",
             "name": "[SOURce#]:CURRent:FUNCtion:OFFSet?",
+            "tags": "aout, funcgen",
             "description": "Waveform offset.",
             "parameters": [
               {
@@ -29737,6 +30053,7 @@
           {
             "objID": "fa9c5fbb-28bc-487d-81f8-a59e817aa4f8",
             "name": "[SOURce#]:CURRent:FUNCtion:DUTY",
+            "tags": "aout, funcgen",
             "description": "PULSe waveform duty cycle in percent (0 - 100).",
             "parameters": [
               {
@@ -29765,6 +30082,7 @@
           {
             "objID": "0f47e0b3-502d-4d3e-90a4-d434f33a690b",
             "name": "[SOURce#]:CURRent:FUNCtion:DUTY?",
+            "tags": "aout, funcgen",
             "description": "PULSe waveform duty cycle in percent.",
             "parameters": [
               {
@@ -29799,6 +30117,7 @@
           {
             "objID": "ed964822-0a39-4087-bf31-8973673ff7fe",
             "name": "SOURce:DIGital:MODE",
+            "tags": "dout, funcgen, trigger",
             "description": "Trigger mode of the pin of the selected digital output channel: FIXed or FUNCgen. Can't be changed while the trigger is initiated.",
             "parameters": [
               {
@@ -29839,6 +30158,7 @@
           {
             "objID": "28944fa8-eef8-4855-a8ba-e1f038047c9f",
             "name": "SOURce:DIGital:MODE?",
+            "tags": "dout, funcgen, trigger",
             "description": "Trigger mode of the pin.",
             "parameters": [
               {
@@ -29873,6 +30193,7 @@
           {
             "objID": "1cde85a3-5080-48fe-9db6-0570073d03de",
             "name": "SOURce:DIGital:FUNCtion:SHAPe",
+            "tags": "dout, funcgen",
             "description": "Waveform of the pin: DC (high), SQUare or PULSe.",
             "parameters": [
               {
@@ -29913,6 +30234,7 @@
           {
             "objID": "b93f6d03-486e-48ba-9191-85d2acbf0a6c",
             "name": "SOURce:DIGital:FUNCtion:SHAPe?",
+            "tags": "dout, funcgen",
             "description": "Waveform of the pin.",
             "parameters": [
               {
@@ -29947,6 +30269,7 @@
           {
             "objID": "8b9383cf-a09d-47e0-a477-944d6c4252e6",
             "name": "SOURce:DIGital:FUNCtion:FREQuency",
+            "tags": "dout, funcgen",
             "description": "Waveform frequency of the pin (0.01 - 8000 Hz).",
             "parameters": [
               {
@@ -29988,6 +30311,7 @@
           {
             "objID": "6391a4c7-6006-42bf-9a93-02e22078a971",
             "name": "SOURce:DIGital:FUNCtion:FREQuency?",
+            "tags": "dout, funcgen",
             "description": "Waveform frequency of the pin.",
             "parameters": [
               {
@@ -30035,6 +30359,7 @@
           {
             "objID": "6f8f1a99-77aa-40b9-b37a-6fd2c5e84032",
             "name": "SOURce:DIGital:FUNCtion:PHASeshift",
+            "tags": "dout, funcgen",
             "description": "Waveform phase shift of the pin in degrees (0 - 360).",
             "parameters": [
               {
@@ -30075,6 +30400,7 @@
           {
             "objID": "f3fad9fa-4938-4008-b92a-92899f3b7f87",
             "name": "SOURce:DIGital:FUNCtion:PHASeshift?",
+            "tags": "dout, funcgen",
             "description": "Waveform phase shift of the pin in degrees.",
             "parameters": [
               {
@@ -30121,6 +30447,7 @@
           {
             "objID": "599b4d55-b2a2-4725-a3d0-6aa97e7e5df7",
             "name": "SOURce:DIGital:FUNCtion:DUTY",
+            "tags": "dout, funcgen",
             "description": "PULSe waveform duty cycle of the pin in percent (0 - 100).",
             "parameters": [
               {
@@ -30161,6 +30488,7 @@
           {
             "objID": "a4aa2219-660d-4190-a47a-14c85efd2f32",
             "name": "SOURce:DIGital:FUNCtion:DUTY?",
+            "tags": "dout, funcgen",
             "description": "PULSe waveform duty cycle of the pin in percent.",
             "parameters": [
               {
@@ -30207,6 +30535,7 @@
           {
             "objID": "9e9652fa-21e7-4cdf-a383-4afb87f3b5bd",
             "name": "SYSTem:CHANnel:FUNCtion[:CATalog]?",
+            "tags": "funcgen",
             "description": "Function generator resources of the channel: pairs of the type (\"U\", \"I\", \"UI\", \"DIG\") and the default label.",
             "parameters": [
               {
@@ -30244,11 +30573,13 @@
       {
         "objID": "278b21ed-b47b-4f95-bb15-8fd4f9bf57e2",
         "name": "Calibration",
+        "tags": "calibration",
         "description": "Calibration of the analog inputs and outputs, stored in the module EEPROM: two points for each range. The commands work on the selected channel, as in BB3.",
         "commands": [
           {
             "objID": "e7966057-fd3a-4277-9382-1a9861ae13d8",
             "name": "CALibration[:MODE]",
+            "tags": "calibration",
             "description": "Starts (ON) or stops (OFF) the calibration of the selected analog input or output, in its current mode and range.",
             "parameters": [
               {
@@ -30289,6 +30620,7 @@
           {
             "objID": "e799a830-2a65-4605-a81b-11e7ee50fba7",
             "name": "CALibration[:MODE]?",
+            "tags": "calibration",
             "description": "Is the calibration in progress.",
             "parameters": [],
             "response": {
@@ -30309,6 +30641,7 @@
           {
             "objID": "1ca6be42-7b47-4ddb-9084-09a7fa278673",
             "name": "CALibration:VOLTage:LEVel",
+            "tags": "calibration",
             "description": "Calibration point (1 or 2) and its level: an analog output is set to the level (not calibrated), for an analog input it is the value applied to the input.",
             "parameters": [
               {
@@ -30348,6 +30681,7 @@
           {
             "objID": "be9b9f37-ee40-49cf-b526-000e21c703a4",
             "name": "CALibration:VOLTage[:DATA]",
+            "tags": "calibration",
             "description": "Analog output: the measured output value of the current calibration point.",
             "parameters": [
               {
@@ -30376,6 +30710,7 @@
           {
             "objID": "bba339bb-f03a-4fbc-879f-f3dbd4dbd75d",
             "name": "CALibration:VOLTage:MEASure?",
+            "tags": "calibration",
             "description": "Analog input: measures the input of the current calibration point, 1 if measured.",
             "parameters": [],
             "response": {
@@ -30396,6 +30731,7 @@
           {
             "objID": "1e7fed54-1d74-4e19-8983-459dcd6f02e9",
             "name": "CALibration:CURRent:LEVel",
+            "tags": "calibration",
             "description": "Calibration point (1 or 2) and its level: an analog output is set to the level (not calibrated), for an analog input it is the value applied to the input.",
             "parameters": [
               {
@@ -30435,6 +30771,7 @@
           {
             "objID": "824bab75-7495-4531-810a-162b2fc92f4b",
             "name": "CALibration:CURRent[:DATA]",
+            "tags": "calibration",
             "description": "Analog output: the measured output value of the current calibration point.",
             "parameters": [
               {
@@ -30463,6 +30800,7 @@
           {
             "objID": "9408f8ef-e62e-47e5-a474-ab85c9d55189",
             "name": "CALibration:CURRent:MEASure?",
+            "tags": "calibration",
             "description": "Analog input: measures the input of the current calibration point, 1 if measured.",
             "parameters": [],
             "response": {
@@ -30483,6 +30821,7 @@
           {
             "objID": "2874d2c2-9ce3-4252-a997-736037ebd80b",
             "name": "CALibration:REMark",
+            "tags": "calibration",
             "description": "Calibration remark (up to 28 characters), required to save.",
             "parameters": [
               {
@@ -30510,6 +30849,7 @@
           {
             "objID": "43002a1e-2c1e-4690-ae40-8252ea5ec09e",
             "name": "CALibration:REMark?",
+            "tags": "calibration",
             "description": "Remark of the calibration in progress, or of the saved calibration of the current range.",
             "parameters": [],
             "response": {
@@ -30530,6 +30870,7 @@
           {
             "objID": "679e7bd9-22a8-4118-932d-4b2366456454",
             "name": "CALibration:SAVE",
+            "tags": "calibration",
             "description": "Saves the calibration to the module EEPROM, with the BB3+ date.",
             "parameters": [],
             "response": {
@@ -30545,6 +30886,7 @@
           {
             "objID": "9ae179a2-3c43-430a-a192-8b24998c9a35",
             "name": "CALibration:STATe",
+            "tags": "calibration",
             "description": "Enables or disables the saved calibration of the current range.",
             "parameters": [
               {
@@ -30572,6 +30914,7 @@
           {
             "objID": "90ba3ae7-7901-4463-be4e-070e98a91416",
             "name": "CALibration:STATe?",
+            "tags": "calibration",
             "description": "Is the calibration of the current range enabled.",
             "parameters": [],
             "response": {
@@ -30592,6 +30935,7 @@
           {
             "objID": "2191c5ac-b5a3-4c67-aed8-1a3f9c830f93",
             "name": "CALibration:CLEar",
+            "tags": "calibration",
             "description": "Clears the calibration of the current range.",
             "parameters": [
               {
@@ -30621,6 +30965,7 @@
           {
             "objID": "9626a30b-af79-47ad-8966-d5c457968f7c",
             "name": "CALibration:VALue:CATalog?",
+            "tags": "calibration",
             "description": "Names of the calibrated values of the channel (e.g. voltage and the current ranges), the index in this list is the value in the other CALibration:VALue and CALibration:POINt commands.",
             "parameters": [],
             "response": {
@@ -30643,6 +30988,7 @@
           {
             "objID": "3ebbac95-03c1-412b-a948-f77ce0f5e22b",
             "name": "CALibration:VALue",
+            "tags": "calibration",
             "description": "Selects the calibrated value of the CALibration:POINt commands, while calibrating. The level is set to its first point.",
             "parameters": [
               {
@@ -30672,6 +31018,7 @@
           {
             "objID": "4c4c8372-aed8-4267-81b3-b3e72318afe0",
             "name": "CALibration:VALue?",
+            "tags": "calibration",
             "description": "The calibrated value of the CALibration:POINt commands.",
             "parameters": [],
             "response": {
@@ -30693,6 +31040,7 @@
           {
             "objID": "df68399c-71d7-4fed-96d1-ddc23121aa3d",
             "name": "CALibration:VALue:INFO?",
+            "tags": "calibration",
             "description": "Information about the calibrated value: unit (\"V\" or \"A\"), level min and max, resolution, max number of points, source (0 - the measured value is entered with CALibration:POINt:DATA <value>, 1 - the module measures it) and the channel mode needed (0 - any, 1 - CV, 2 - CC).",
             "parameters": [
               {
@@ -30793,6 +31141,7 @@
           {
             "objID": "69a6cbb0-7d4b-4b40-b324-50ac41302c57",
             "name": "CALibration:POINt:LEVel",
+            "tags": "calibration",
             "description": "Sets the level of the selected value while calibrating: the output is set to it (not calibrated), or it is the value applied to the input.",
             "parameters": [
               {
@@ -30821,6 +31170,7 @@
           {
             "objID": "0008fb1a-0c15-487a-8c49-77eb86cbf9ad",
             "name": "CALibration:POINt:LEVel?",
+            "tags": "calibration",
             "description": "The level of the selected value.",
             "parameters": [],
             "response": {
@@ -30842,6 +31192,7 @@
           {
             "objID": "64858a8d-720b-4e69-b208-0ced3a1fc9f4",
             "name": "CALibration:POINt:DATA",
+            "tags": "calibration",
             "description": "Adds the point at the level of the selected value, or replaces the point at that level. The value is the measured value, without it the module measures it (source 1 in CALibration:VALue:INFO?).",
             "parameters": [
               {
@@ -30870,6 +31221,7 @@
           {
             "objID": "9444fecf-232b-401a-93a4-29a26592d316",
             "name": "CALibration:POINt:DELete",
+            "tags": "calibration",
             "description": "Deletes the point at the level of the selected value.",
             "parameters": [],
             "response": {
@@ -30886,6 +31238,7 @@
           {
             "objID": "f38c2743-807e-4128-a50a-13f65b1eedbd",
             "name": "CALibration:POINt:CATalog?",
+            "tags": "calibration",
             "description": "Points of the value sorted by the level, the level and the measured value of each point: the edited points while calibrating, otherwise the saved calibration (no points if the value is not calibrated).",
             "parameters": [
               {
@@ -30921,6 +31274,7 @@
           {
             "objID": "40856869-cca8-4088-a633-3ddeceff9c9c",
             "name": "CALibration:POINt:MEASure?",
+            "tags": "calibration",
             "description": "The selected value measured by the module now (not calibrated while calibrating).",
             "parameters": [],
             "response": {
@@ -30942,6 +31296,7 @@
           {
             "objID": "0214ee20-5568-4247-b2fc-4b368498932d",
             "name": "CALibration:DATE?",
+            "tags": "calibration",
             "description": "Date of the saved calibration, seconds since 1970 (0 if unknown).",
             "parameters": [],
             "response": {
@@ -30963,6 +31318,7 @@
           {
             "objID": "a41daef1-62b5-4579-8f94-b84d1bee476a",
             "name": "DIAGnostic[:INFOrmation]:CALibration?",
+            "tags": "calibration",
             "description": "Calibration of the current range: remark, date and points (BB3 format).",
             "parameters": [
               {
@@ -30999,11 +31355,13 @@
       {
         "objID": "af3bc046-46b2-4ab4-9d12-4c90fa23824e",
         "name": "AC analysis",
+        "tags": "ac-analysis, ain",
         "description": "AC power analysis of one input pair (as on the BB3 MIO168 page): P1 is AIN1 (voltage) and AIN2 (current), P2 is AIN3 and AIN4. Computed from the 1 kSPS ADC samples over 0.6 s windows, see SENSe:LFRequency.",
         "commands": [
           {
             "objID": "6166cf3a-981c-4747-9207-752c217db179",
             "name": "SENSe:ACANalysis[:STATe]",
+            "tags": "ac-analysis",
             "description": "Enables or disables the AC analysis, the results are reset.",
             "parameters": [
               {
@@ -31031,6 +31389,7 @@
           {
             "objID": "e5e6c444-664a-4583-9e1f-b9ef58423c28",
             "name": "SENSe:ACANalysis[:STATe]?",
+            "tags": "ac-analysis",
             "description": "Is the AC analysis enabled.",
             "parameters": [],
             "response": {
@@ -31051,6 +31410,7 @@
           {
             "objID": "6d3509ce-7c0e-4a8b-9b58-6e910e224f19",
             "name": "SENSe:ACANalysis:PAIR",
+            "tags": "ac-analysis",
             "description": "Input pair: P1 (AIN1, AIN2) or P2 (AIN3, AIN4), the results are reset.",
             "parameters": [
               {
@@ -31079,6 +31439,7 @@
           {
             "objID": "ebacf91c-4ffc-4b7d-bf90-348fca79cd64",
             "name": "SENSe:ACANalysis:PAIR?",
+            "tags": "ac-analysis",
             "description": "Input pair.",
             "parameters": [],
             "response": {
@@ -31100,6 +31461,7 @@
           {
             "objID": "ca2f2ea3-a342-43d8-9726-50399ab75e20",
             "name": "SENSe:ACANalysis:RESet",
+            "tags": "ac-analysis",
             "description": "Resets the results, the charge, energy and running time.",
             "parameters": [],
             "response": {
@@ -31115,6 +31477,7 @@
           {
             "objID": "6373f983-0d14-4f3b-8d80-6fe0c9b9cef8",
             "name": "MEASure:ACANalysis?",
+            "tags": "ac-analysis",
             "description": "AC analysis results: voltage RMS, current RMS, active power (W), reactive power (var), apparent power (VA), power factor, charge (Ah), energy (Wh), running time (s). -221 if the AC analysis is off, -230 if there are no results yet.",
             "parameters": [],
             "response": {
@@ -31234,6 +31597,7 @@
           {
             "objID": "a61c55dd-cd36-4f95-b425-6ff91bce3b4b",
             "name": "MEASure:ACANalysis:EFFiciency?",
+            "tags": "ac-analysis",
             "description": "Efficiency in percent between the AC active power of the analysed pair and the DC power (voltage times current) of the other pair: ACDC - AC / DC (e.g. an inverter), DCAC - DC / AC (e.g. a rectifier).",
             "parameters": [
               {
@@ -31269,10 +31633,12 @@
       {
         "objID": "f00ae0d9-0e4c-465f-9f0f-55bdbe7bc346",
         "name": "Status",
+        "tags": "status, info",
         "commands": [
           {
             "objID": "9cd48b66-b8a4-487e-8f6a-bcc208f50ebd",
             "name": "SYSTem:CHANnel:CATalog?",
+            "tags": "info",
             "description": "For every module channel its type: 0 power, 1 digital input, 2 digital output, 3 analog input, 4 analog output, 5 PWM source, 6 relay, 7 route, 8 temperature. BB3+ reads it at boot.",
             "parameters": [],
             "response": {
@@ -31295,6 +31661,7 @@
           {
             "objID": "218e8a1d-7905-498a-92a7-a67f25071dd4",
             "name": "SYSTem:SNO?",
+            "tags": "info",
             "description": "Serial number of the module for BB3+: the unique device ID of the MCU as hexadecimal digits. BB3+ reads it at boot.",
             "parameters": [],
             "response": {
@@ -31316,6 +31683,7 @@
           {
             "objID": "92c05e5d-6610-490a-819f-a5fc0f3fd824",
             "name": "*STB?",
+            "tags": "status",
             "description": "Status byte for BB3+: event queue not empty (bit 2), QUEStionable (bit 3) and OPERation (bit 7) status of a channel changed.",
             "parameters": [],
             "response": {
@@ -31337,6 +31705,7 @@
           {
             "objID": "251f00e7-71ec-4670-bf5c-ce8b59d2a713",
             "name": "STATus:INSTrument:ISUMmary?",
+            "tags": "status",
             "description": "For every module channel: QUEStionable condition, QUEStionable event, OPERation condition, OPERation event (BB3 INSTrument summary bits). The event registers are cleared.",
             "parameters": [],
             "response": {
@@ -31359,6 +31728,7 @@
           {
             "objID": "94da160a-8560-4aab-a928-a058c090b122",
             "name": "SYSTem:EVENt[:NEXT]?",
+            "tags": "status",
             "description": "The oldest event: type (0 none, 1 info, 2 warning, 3 error), module channel (255 for the module) and the text without the channel.",
             "parameters": [],
             "response": {
@@ -31408,10 +31778,12 @@
       {
         "objID": "e680b0bc-9c77-4ff6-a6d7-072ac259fc9d",
         "name": "Trigger",
+        "tags": "trigger",
         "commands": [
           {
             "objID": "0990857b-e23f-4690-8f22-263a32e1bdff",
             "name": "INITiate[:IMMediate]",
+            "tags": "trigger",
             "description": "The channels in a non-fixed trigger mode wait for the trigger, error if they can't.",
             "parameters": [],
             "response": {
@@ -31428,6 +31800,7 @@
           {
             "objID": "c5a2049e-cdd1-4275-8513-3a3446d06ff5",
             "name": "*TRG",
+            "tags": "trigger",
             "description": "Starts the execution at the sync pulse that follows the next SYNC field.",
             "parameters": [],
             "response": {
@@ -31444,6 +31817,7 @@
           {
             "objID": "579b1f61-f4d8-46d5-88cd-dc9f01a42e03",
             "name": "ABORt",
+            "tags": "trigger",
             "description": "Stops the execution, back to the idle state.",
             "parameters": [],
             "response": {
@@ -31460,6 +31834,7 @@
           {
             "objID": "8a330fab-6182-4b2a-b396-b69336a878e6",
             "name": "TRIGger:STATe?",
+            "tags": "trigger",
             "description": "Trigger state: 0 idle, 1 initiated, 2 executing, 3 finished.",
             "parameters": [],
             "response": {
@@ -31483,10 +31858,12 @@
       {
         "objID": "8302584f-6194-4bc0-bde3-7d94052ae290",
         "name": "System",
+        "tags": "reset",
         "commands": [
           {
             "objID": "c5b85821-7ba5-430a-aa74-3da81833152c",
             "name": "*RST",
+            "tags": "reset",
             "description": "Resets the module channels to the defaults.",
             "parameters": [],
             "response": {
@@ -31507,6 +31884,7 @@
       {
         "objID": "f61d3751-0fb8-4307-9ebd-27210b5d16c8",
         "name": "SenseFunction",
+        "tags": "ain",
         "members": [
           {
             "objID": "878dd530-6e3c-40b6-be2a-3991ad27682c",
@@ -31523,6 +31901,7 @@
       {
         "objID": "291ba759-bc74-43c4-8e96-b6ee8768da0d",
         "name": "DigitalRange",
+        "tags": "din",
         "members": [
           {
             "objID": "f17055e7-0812-43e5-98d8-fb6246c778d2",
@@ -31539,6 +31918,7 @@
       {
         "objID": "2b2ed6fb-a80c-488f-84c2-5b2833fd0acf",
         "name": "DigitalSpeed",
+        "tags": "din",
         "members": [
           {
             "objID": "377f2bce-1e27-4e6d-aa5f-7eb6b6ddeee3",
@@ -31555,6 +31935,7 @@
       {
         "objID": "85230b0c-ce1d-4b9d-8774-0c01771aea3b",
         "name": "SourceMode",
+        "tags": "aout",
         "members": [
           {
             "objID": "ec95a91d-137c-4406-80f5-d8b581eb0422",
@@ -31571,6 +31952,7 @@
       {
         "objID": "ce6a95e6-fa6e-4d4d-8e96-457b013ecc9c",
         "name": "TriggerMode",
+        "tags": "trigger, aout, funcgen",
         "members": [
           {
             "objID": "b153877f-8041-41ba-b314-6f22f343bd57",
@@ -31597,6 +31979,7 @@
       {
         "objID": "74fac84f-2cd4-4a9a-94ba-adb4afacd0f6",
         "name": "DigitalTriggerMode",
+        "tags": "dout, trigger, funcgen",
         "members": [
           {
             "objID": "48567cad-1a71-459f-89a9-abd845c39e17",
@@ -31613,6 +31996,7 @@
       {
         "objID": "c8eac038-4066-439a-9db5-dae7fb1e3ca7",
         "name": "Waveform",
+        "tags": "funcgen, aout",
         "members": [
           {
             "objID": "0aebceac-0306-4149-ba83-21c84a251bb0",
@@ -31659,6 +32043,7 @@
       {
         "objID": "57ddc351-9491-477e-99e7-ace7ef0cd6ca",
         "name": "DigitalWaveform",
+        "tags": "dout, funcgen",
         "members": [
           {
             "objID": "1b5f7e5c-84ba-4609-a54c-5ddb4b4f9ad5",
@@ -31680,6 +32065,7 @@
       {
         "objID": "5811008f-4425-4a61-8b51-d0fd290bff5d",
         "name": "AcPair",
+        "tags": "ac-analysis",
         "members": [
           {
             "objID": "a82f73e8-059a-44e5-a259-7646137d157a",
@@ -31696,6 +32082,7 @@
       {
         "objID": "0a8bf384-2f6f-4af9-8b08-cdaeb4826e66",
         "name": "AcEfficiency",
+        "tags": "ac-analysis",
         "members": [
           {
             "objID": "4bd287db-851a-4118-869e-543e2be3a24d",
