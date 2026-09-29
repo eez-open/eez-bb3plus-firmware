@@ -135,6 +135,17 @@ void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &wid
     }
 }
 
+void data_slot_design_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto slotIndex = hmi::g_selectedSlotIndex;
+        if (!isErrorSlot(slotIndex)) {
+            value = g_slots[slotIndex]->getDesignSlotView();
+        } else {
+            value = PAGE_ID_DESIGN_SLOT_STATE;
+        }
+    }
+}
+
 void data_slot_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_TITLE);

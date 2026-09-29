@@ -438,6 +438,19 @@ int Module::getSlotView() {
     return findPage("slot_view_horz", 2);
 }
 
+// The column of the main page in the new design (GUI redesign, test page
+// design_main): the module page design_slot_view, or the BB3+ user widget
+// design_slot_state when the module has no such page or isn't running.
+int Module::getDesignSlotView() {
+    if (moduleType != MODULE_TYPE_NONE && started) {
+        int pageId = findPage("design_slot_view", EEZ_PAGE_ID_NONE);
+        if (pageId != EEZ_PAGE_ID_NONE) {
+            return pageId;
+        }
+    }
+    return PAGE_ID_DESIGN_SLOT_STATE;
+}
+
 int Module::getSlotSettingsPageId() {
     return findPage("slot_settings", 3);
 }
