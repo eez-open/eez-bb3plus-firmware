@@ -73,6 +73,7 @@
       {
         "objID": "8eaaa8e1-e4be-4742-e34b-028559fb78a3",
         "name": "var1",
+        "tags": "slot-view",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
@@ -84,6 +85,7 @@
       {
         "objID": "e1558c66-a6e9-49fc-8211-f72e068d1080",
         "name": "var2",
+        "tags": "slot-view",
         "type": "float",
         "defaultValue": "0",
         "persistent": false,
@@ -263,6 +265,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_view_",
+      "tags": "slot-view",
       "style": "default",
       "left": 0,
       "top": 0,
@@ -488,6 +491,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_settings",
+      "tags": "slot-settings",
       "description": "Clear, disable and define channel's protection parameters",
       "style": "default",
       "left": 0,
@@ -505,6 +509,7 @@
     {
       "objID": "a31e7d7d-18a7-4524-8fb6-6d7603487e1c",
       "name": "RebotoMono40",
+      "tags": "slot-settings",
       "renderingEngine": "opentype",
       "source": {
         "objID": "c2ea4952-f3c5-4da6-e90a-fad87ce75ff7",
@@ -2454,6 +2459,7 @@
     {
       "objID": "604dfee4-e67a-458b-c1bb-1fc6b6cc27e9",
       "name": "my_module_color",
+      "tags": "slot-settings",
       "themeValues": {
         "Legacy": "#cc6161",
         "Light": "#470606",

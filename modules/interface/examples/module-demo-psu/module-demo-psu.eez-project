@@ -83,6 +83,7 @@
       {
         "objID": "1e487f93-ae3d-56f1-8bcc-a47cfebcb8de",
         "name": "u_set",
+        "tags": "source",
         "description": "Set voltage",
         "type": "float",
         "defaultValue": "5",
@@ -96,6 +97,7 @@
       {
         "objID": "67940b66-2069-55bd-920b-3d823dc8af26",
         "name": "i_set",
+        "tags": "source",
         "description": "Set current",
         "type": "float",
         "defaultValue": "1",
@@ -109,6 +111,7 @@
       {
         "objID": "2ba0ab2e-45c6-5f35-a9b6-84d16207469e",
         "name": "output_enable",
+        "tags": "output",
         "description": "The output is on",
         "type": "boolean",
         "defaultValue": "false",
@@ -119,6 +122,7 @@
       {
         "objID": "5351c1ba-bf5d-5a66-92f0-00675bd3dba2",
         "name": "ovp_state",
+        "tags": "protection",
         "description": "Over-voltage protection is enabled",
         "type": "boolean",
         "defaultValue": "false",
@@ -129,6 +133,7 @@
       {
         "objID": "443f28c1-1ddd-56a0-81cf-7580b36b5023",
         "name": "ovp_level",
+        "tags": "protection",
         "description": "Over-voltage protection level",
         "type": "float",
         "defaultValue": "42",
@@ -142,6 +147,7 @@
       {
         "objID": "756bc71e-b9dd-5143-bd37-353f55f6fd3a",
         "name": "ocp_state",
+        "tags": "protection",
         "description": "Over-current protection is enabled",
         "type": "boolean",
         "defaultValue": "false",
@@ -152,6 +158,7 @@
       {
         "objID": "7d48119e-7e02-5d08-9508-12d74de97e89",
         "name": "clear_protection",
+        "tags": "protection",
         "description": "A command: set to true to clear the tripped protections, the module sets it back to false",
         "type": "boolean",
         "defaultValue": "false",
@@ -162,6 +169,7 @@
       {
         "objID": "8aa32306-25a1-52d3-b7aa-f16dfe43d5fb",
         "name": "load_r",
+        "tags": "simulator",
         "description": "Simulated load",
         "type": "float",
         "defaultValue": "10",
@@ -175,6 +183,7 @@
       {
         "objID": "a7b019fe-b94d-5900-a8f9-3528bd261d18",
         "name": "trigger_mode",
+        "tags": "trigger",
         "description": "Trigger mode: 0 fixed, 1 list, 2 step, 3 function generator",
         "type": "integer",
         "defaultValue": "0",
@@ -187,6 +196,7 @@
       {
         "objID": "1d80f857-11cb-43f4-b471-a01991575378",
         "name": "list_stop",
+        "tags": "lists, trigger",
         "description": "What is done at the end of the list (TRIGger:EXIT:CONDition): 0 output off, 1 first step, 2 last step, 3 standby",
         "type": "integer",
         "defaultValue": "0",
@@ -199,6 +209,7 @@
       {
         "objID": "3f3fb68f-9b69-5264-8017-b6aaaec9623a",
         "name": "yt_rate",
+        "tags": "yt-view",
         "description": "Seconds per sample of the YT graph. It is the YT rate field in the module metadata.",
         "type": "float",
         "defaultValue": "0.01",
@@ -212,6 +223,7 @@
       {
         "objID": "7726a2c4-741c-5f83-bbec-19d3ccd829b6",
         "name": "state",
+        "tags": "output, status",
         "description": "For the pages: 0 off, 1 CV, 2 CC, 3 OVP tripped, 4 OCP tripped",
         "type": "integer",
         "defaultValue": "0",
@@ -222,6 +234,7 @@
       {
         "objID": "3bebba81-6136-5505-9be8-5804e7c9eb0a",
         "name": "u_mon",
+        "tags": "measure",
         "description": "Measured voltage",
         "type": "float",
         "defaultValue": "0",
@@ -237,6 +250,7 @@
       {
         "objID": "3d449a17-ff4a-56bd-8f00-2d4ffc286ebb",
         "name": "i_mon",
+        "tags": "measure",
         "description": "Measured current",
         "type": "float",
         "defaultValue": "0",
@@ -252,6 +266,7 @@
       {
         "objID": "eec8c8ca-5a4a-5155-88be-1b93945d78f8",
         "name": "p_mon",
+        "tags": "measure",
         "description": "Measured power",
         "type": "float",
         "defaultValue": "0",
@@ -264,6 +279,7 @@
       {
         "objID": "4f2aa6d0-a664-5d7d-bd7d-677e7930e0ad",
         "name": "temperature",
+        "tags": "temperature, measure",
         "description": "Temperature of the power stage",
         "type": "float",
         "defaultValue": "25",
@@ -276,6 +292,7 @@
       {
         "objID": "4e0e3c5a-42f9-599b-a9ce-d937da53144e",
         "name": "din",
+        "tags": "din",
         "description": "Digital input pins, bit 0 is the first pin",
         "type": "integer",
         "defaultValue": "0",
@@ -292,6 +309,7 @@
       {
         "objID": "80ede414-3248-557f-8851-44e197ea70b1",
         "name": "SlotViewConfigurationDisplayMode",
+        "tags": "slot-view",
         "members": [
           {
             "objID": "3ac5e0ea-0b2c-56d6-b2b1-17e5167d842a",
@@ -540,6 +558,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "toggle_output",
+      "tags": "output",
       "description": "Output button: turns the output on or off. In a trigger mode it starts the trigger, and the module turns the output on when the run starts.",
       "implementationType": "flow"
     },
@@ -587,6 +606,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "toggle_ovp",
+      "tags": "protection",
       "implementationType": "flow"
     },
     {
@@ -633,6 +653,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "toggle_ocp",
+      "tags": "protection",
       "implementationType": "flow"
     },
     {
@@ -679,6 +700,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "clear_tripped",
+      "tags": "protection",
       "description": "The module clears the protections and sets the field back to false",
       "implementationType": "flow"
     }
@@ -1244,6 +1266,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_view_",
+      "tags": "slot-view",
       "style": "default",
       "left": 0,
       "top": 0,
@@ -1884,6 +1907,7 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "slot_settings",
+      "tags": "slot-settings, protection",
       "description": "Protections and settings of the channel",
       "style": "default",
       "left": 0,
@@ -1900,6 +1924,7 @@
     {
       "objID": "b572f191-9a19-4bbe-8da5-21dab05a6287",
       "name": "mon_value",
+      "tags": "measure, slot-view",
       "useStyle": "default",
       "conditionalStyles": [],
       "childStyles": [],
@@ -1927,10 +1952,12 @@
       {
         "objID": "8dd4f020-342f-5426-9a10-0db1f4e1580d",
         "name": "Source",
+        "tags": "source",
         "commands": [
           {
             "objID": "b2b7ac91-701d-566d-943e-e8ad805dbb9a",
             "name": "[SOURce#]:VOLTage[:LEVel]",
+            "tags": "source",
             "description": "Set voltage.",
             "parameters": [
               {
@@ -1961,6 +1988,7 @@
           {
             "objID": "10a34953-70c0-5aff-aafe-a41bfa408dda",
             "name": "[SOURce#]:VOLTage[:LEVel]?",
+            "tags": "source",
             "description": "Set voltage.",
             "parameters": [
               {
@@ -1996,6 +2024,7 @@
           {
             "objID": "9af76ec9-46d4-588c-8eb3-7c4457c596ef",
             "name": "[SOURce#]:CURRent[:LEVel]",
+            "tags": "source",
             "description": "Set current.",
             "parameters": [
               {
@@ -2026,6 +2055,7 @@
           {
             "objID": "5ba47cd2-0e71-5fd2-bf03-c096a28d483b",
             "name": "[SOURce#]:CURRent[:LEVel]?",
+            "tags": "source",
             "description": "Set current.",
             "parameters": [
               {
@@ -2061,6 +2091,7 @@
           {
             "objID": "358724a5-2494-5da4-8ad2-62d05fe8eafa",
             "name": "[SOURce#]:VOLTage:LIMit?",
+            "tags": "source",
             "description": "The highest voltage of the channel, BB3+ checks the lists against it.",
             "parameters": [
               {
@@ -2096,6 +2127,7 @@
           {
             "objID": "ceefea1c-a29a-5388-933e-cea5f4a300b4",
             "name": "[SOURce#]:CURRent:LIMit?",
+            "tags": "source",
             "description": "The highest current of the channel, BB3+ checks the lists against it.",
             "parameters": [
               {
@@ -2131,6 +2163,7 @@
           {
             "objID": "ce92fe88-fe5a-5630-b2d2-3d36c858d27b",
             "name": "[SOURce#]:POWer:LIMit?",
+            "tags": "source",
             "description": "The highest power of the channel, BB3+ checks the lists against it and uses it for the data logging range.",
             "parameters": [
               {
@@ -2168,10 +2201,12 @@
       {
         "objID": "c8e6ce2e-54b4-5837-b8df-a08534b54f7d",
         "name": "Protection",
+        "tags": "protection",
         "commands": [
           {
             "objID": "70527252-0f8a-57af-b59e-05e13d71d72e",
             "name": "[SOURce#]:VOLTage:PROTection[:LEVel]",
+            "tags": "protection",
             "description": "OVP level.",
             "parameters": [
               {
@@ -2202,6 +2237,7 @@
           {
             "objID": "e89fc12f-0483-517f-a941-ce0ba5a58036",
             "name": "[SOURce#]:VOLTage:PROTection[:LEVel]?",
+            "tags": "protection",
             "description": "OVP level.",
             "parameters": [
               {
@@ -2237,6 +2273,7 @@
           {
             "objID": "c0f48482-2c2b-5e92-b1da-b20b243c4b68",
             "name": "[SOURce#]:VOLTage:PROTection:STATe",
+            "tags": "protection",
             "description": "OVP is enabled.",
             "parameters": [
               {
@@ -2265,6 +2302,7 @@
           {
             "objID": "1ce232b4-07ca-520c-aa7b-ee27fefadfc1",
             "name": "[SOURce#]:VOLTage:PROTection:STATe?",
+            "tags": "protection",
             "description": "OVP is enabled.",
             "parameters": [],
             "response": {
@@ -2286,6 +2324,7 @@
           {
             "objID": "4a6eace8-a79e-5ea7-b58a-55e755afecf3",
             "name": "[SOURce#]:VOLTage:PROTection:TRIPped?",
+            "tags": "protection",
             "description": "Has the OVP tripped.",
             "parameters": [],
             "response": {
@@ -2307,6 +2346,7 @@
           {
             "objID": "d66592db-54c5-577c-b66b-ab0ed2920ac9",
             "name": "[SOURce#]:CURRent:PROTection:STATe",
+            "tags": "protection",
             "description": "OCP is enabled.",
             "parameters": [
               {
@@ -2335,6 +2375,7 @@
           {
             "objID": "e5ffb102-1b8d-5e43-b3d8-ebfe8cbd234a",
             "name": "[SOURce#]:CURRent:PROTection:STATe?",
+            "tags": "protection",
             "description": "OCP is enabled.",
             "parameters": [],
             "response": {
@@ -2356,6 +2397,7 @@
           {
             "objID": "d0748622-91b9-5738-a492-400634fa41be",
             "name": "[SOURce#]:CURRent:PROTection:TRIPped?",
+            "tags": "protection",
             "description": "Has the OCP tripped.",
             "parameters": [],
             "response": {
@@ -2377,6 +2419,7 @@
           {
             "objID": "9863d23b-1c76-5f42-9cb5-73dcffb00240",
             "name": "OUTPut:PROTection:CLEar",
+            "tags": "protection",
             "description": "Clears the tripped protections.",
             "parameters": [
               {
@@ -2408,10 +2451,12 @@
       {
         "objID": "d15d4bc1-7743-555b-82dc-060519155211",
         "name": "Output",
+        "tags": "output",
         "commands": [
           {
             "objID": "dcf0099a-a879-577f-8a55-864d74d261a7",
             "name": "OUTPut[:STATe]",
+            "tags": "output",
             "description": "Turns the output on or off. All the modules do it at the same moment, at the sync pulse.",
             "parameters": [
               {
@@ -2452,6 +2497,7 @@
           {
             "objID": "25ac05fc-fd6e-52df-8afd-2d02c4d6a132",
             "name": "OUTPut[:STATe]?",
+            "tags": "output",
             "description": "Is the output on.",
             "parameters": [
               {
@@ -2488,10 +2534,12 @@
       {
         "objID": "8b972144-0788-5d58-9c77-b4874bc21ba9",
         "name": "Measure",
+        "tags": "measure, din",
         "commands": [
           {
             "objID": "08313f7a-ca17-5753-b543-1f5943ab9ded",
             "name": "MEASure[:SCALar][:VOLTage][:DC]?",
+            "tags": "measure",
             "description": "Measured voltage.",
             "parameters": [
               {
@@ -2527,6 +2575,7 @@
           {
             "objID": "8095f162-0e10-5a05-8028-47803df5f687",
             "name": "MEASure[:SCALar]:CURRent[:DC]?",
+            "tags": "measure",
             "description": "Measured current.",
             "parameters": [
               {
@@ -2562,6 +2611,7 @@
           {
             "objID": "490baf5a-f0c9-578c-9315-cc3a97618596",
             "name": "MEASure[:SCALar]:POWer[:DC]?",
+            "tags": "measure",
             "description": "Measured power.",
             "parameters": [
               {
@@ -2597,6 +2647,7 @@
           {
             "objID": "c2e6f814-5694-5518-bbd1-fa20161fce59",
             "name": "MEASure[:SCALar]:TEMPerature[:DC]?",
+            "tags": "measure, temperature",
             "description": "Measured temperature, NaN if the module doesn't measure it.",
             "parameters": [
               {
@@ -2632,6 +2683,7 @@
           {
             "objID": "28c6df81-d235-5529-94cc-71e1f91443f0",
             "name": "MEASure:DIGital[:BYTE]?",
+            "tags": "measure, din",
             "description": "The digital input pins.",
             "parameters": [
               {
@@ -2668,10 +2720,12 @@
       {
         "objID": "bbf41b93-2d0e-5532-ba89-ef5f5f08f438",
         "name": "Simulator",
+        "tags": "simulator",
         "commands": [
           {
             "objID": "ebc0ba30-4659-5325-a5e4-c8a434f058f7",
             "name": "SIMUlator:LOAD",
+            "tags": "simulator",
             "description": "The simulated load of the selected channel.",
             "parameters": [
               {
@@ -2701,6 +2755,7 @@
           {
             "objID": "06ae002e-f4b2-5e58-a95c-ba406b940c9d",
             "name": "SIMUlator:LOAD?",
+            "tags": "simulator",
             "description": "The simulated load of the selected channel.",
             "parameters": [],
             "response": {
@@ -2723,6 +2778,7 @@
           {
             "objID": "a084558b-beaf-5fec-aca7-6f5377c86353",
             "name": "SIMUlator:TEMPerature:AMBient",
+            "tags": "temperature, simulator",
             "description": "The simulated ambient temperature.",
             "parameters": [
               {
@@ -2752,6 +2808,7 @@
           {
             "objID": "944d3dda-5a4b-5712-a789-225f6dbcf0c9",
             "name": "SIMUlator:TEMPerature:AMBient?",
+            "tags": "temperature, simulator",
             "description": "The simulated ambient temperature.",
             "parameters": [],
             "response": {
@@ -2774,6 +2831,7 @@
           {
             "objID": "803a8ab6-5015-5375-8960-a8f71adcbb67",
             "name": "SIMUlator#:READings?",
+            "tags": "simulator",
             "description": "The number of the simulated ADC readings taken so far. The number in the header is the slot.",
             "parameters": [],
             "response": {
@@ -2797,10 +2855,12 @@
       {
         "objID": "93a3634d-15e0-547a-82f0-5f1d9ab22575",
         "name": "Transient",
+        "tags": "trigger, ramp, lists, funcgen",
         "commands": [
           {
             "objID": "6933299f-e92d-5197-a140-45298d523dde",
             "name": "[SOURce#]:VOLTage:MODE",
+            "tags": "trigger",
             "description": "Trigger mode.",
             "parameters": [
               {
@@ -2830,6 +2890,7 @@
           {
             "objID": "c21da235-833a-5696-af6f-694602bc05c3",
             "name": "[SOURce#]:VOLTage:MODE?",
+            "tags": "trigger",
             "description": "Trigger mode.",
             "parameters": [],
             "response": {
@@ -2852,6 +2913,7 @@
           {
             "objID": "f8cdf29a-546b-5220-a11a-28735a70a79e",
             "name": "[SOURce#]:CURRent:MODE",
+            "tags": "trigger",
             "description": "Trigger mode.",
             "parameters": [
               {
@@ -2881,6 +2943,7 @@
           {
             "objID": "1794d6c5-b181-5ac6-a70a-31aa502deff0",
             "name": "[SOURce#]:CURRent:MODE?",
+            "tags": "trigger",
             "description": "Trigger mode.",
             "parameters": [],
             "response": {
@@ -2903,6 +2966,7 @@
           {
             "objID": "85c2ecf7-77df-517e-b56a-7384298ce4b1",
             "name": "[SOURce#]:VOLTage:TRIGgered",
+            "tags": "trigger",
             "description": "Voltage after the trigger, in the step mode.",
             "parameters": [
               {
@@ -2933,6 +2997,7 @@
           {
             "objID": "b53ab981-f566-5119-9a15-879604255d0d",
             "name": "[SOURce#]:VOLTage:TRIGgered?",
+            "tags": "trigger",
             "description": "Voltage after the trigger, in the step mode.",
             "parameters": [
               {
@@ -2968,6 +3033,7 @@
           {
             "objID": "c88a5487-98ad-5fed-8ecd-5633b6f8a651",
             "name": "[SOURce#]:CURRent:TRIGgered",
+            "tags": "trigger",
             "description": "Current after the trigger, in the step mode.",
             "parameters": [
               {
@@ -2998,6 +3064,7 @@
           {
             "objID": "2ebde7c1-256d-5845-a3bf-7e84c8a8de9f",
             "name": "[SOURce#]:CURRent:TRIGgered?",
+            "tags": "trigger",
             "description": "Current after the trigger, in the step mode.",
             "parameters": [
               {
@@ -3033,6 +3100,7 @@
           {
             "objID": "36d6065e-aa29-5592-91fc-6ec58f96b286",
             "name": "[SOURce#]:VOLTage:RAMP:DURation",
+            "tags": "ramp",
             "description": "How long the voltage takes to reach its level, in the step mode.",
             "parameters": [
               {
@@ -3063,6 +3131,7 @@
           {
             "objID": "972adc81-5c69-5f11-872e-13d69de262e8",
             "name": "[SOURce#]:VOLTage:RAMP:DURation?",
+            "tags": "ramp",
             "description": "How long the voltage takes to reach its level, in the step mode.",
             "parameters": [
               {
@@ -3098,6 +3167,7 @@
           {
             "objID": "3ab068d9-7a60-5ea3-b745-0d83e5187f6c",
             "name": "[SOURce#]:CURRent:RAMP:DURation",
+            "tags": "ramp",
             "description": "How long the current takes to reach its level, in the step mode.",
             "parameters": [
               {
@@ -3128,6 +3198,7 @@
           {
             "objID": "2ac94ccd-3d66-52a2-a127-94e0bf60f20c",
             "name": "[SOURce#]:CURRent:RAMP:DURation?",
+            "tags": "ramp",
             "description": "How long the current takes to reach its level, in the step mode.",
             "parameters": [
               {
@@ -3163,6 +3234,7 @@
           {
             "objID": "b1084f7a-edb9-579d-8975-842eab9b9eca",
             "name": "OUTPut:DELay:DURation",
+            "tags": "ramp",
             "description": "The delay before the ramps, in the step mode.",
             "parameters": [
               {
@@ -3205,6 +3277,7 @@
           {
             "objID": "6114d35f-7e49-5ad0-9e0f-dc9e2ae76add",
             "name": "OUTPut:DELay:DURation?",
+            "tags": "ramp",
             "description": "The delay before the ramps, in the step mode.",
             "parameters": [
               {
@@ -3252,6 +3325,7 @@
           {
             "objID": "7c509cf7-fb52-5eaf-83bf-39219e3057ec",
             "name": "OUTPut[:STATe]:TRIGgered",
+            "tags": "output, trigger",
             "description": "The output state after the trigger.",
             "parameters": [
               {
@@ -3292,6 +3366,7 @@
           {
             "objID": "2880e33f-0589-5877-bd35-3070e561408c",
             "name": "OUTPut[:STATe]:TRIGgered?",
+            "tags": "output, trigger",
             "description": "The output state after the trigger.",
             "parameters": [
               {
@@ -3326,6 +3401,7 @@
           {
             "objID": "9332b65e-900b-5908-a60b-70772aee69b1",
             "name": "TRIGger[:SEQuence]:EXIT:CONDition",
+            "tags": "trigger, lists",
             "description": "What is done at the end of the list.",
             "parameters": [
               {
@@ -3367,6 +3443,7 @@
           {
             "objID": "f734506e-c392-51f1-b132-0273d97f5d1b",
             "name": "TRIGger[:SEQuence]:EXIT:CONDition?",
+            "tags": "trigger, lists",
             "description": "What is done at the end of the list.",
             "parameters": [
               {
@@ -3402,6 +3479,7 @@
           {
             "objID": "0f216841-1a1c-5202-891c-838ff8758a35",
             "name": "[SOURce#]:LIST:BUFFer:CAPability?",
+            "tags": "lists",
             "description": "Size of the step buffer, the shortest and the longest dwell.",
             "parameters": [],
             "response": {
@@ -3449,6 +3527,7 @@
           {
             "objID": "2e61f296-57a7-5529-864a-4a5c403a3a28",
             "name": "[SOURce#]:LIST:BUFFer:DEFine",
+            "tags": "lists",
             "description": "Describes the list before the run. BB3+ sends the steps with LIST:BUFFer:DATA.",
             "parameters": [
               {
@@ -3548,6 +3627,7 @@
           {
             "objID": "7453f76b-7cd0-59d5-a00f-5cdde8c753a0",
             "name": "[SOURce#]:LIST:BUFFer:DATA",
+            "tags": "lists",
             "description": "Steps from the first step: N x (f32 voltage, f32 current, f32 dwell), little endian. Only the steps the module needs and has room for are taken.",
             "parameters": [
               {
@@ -3587,6 +3667,7 @@
           {
             "objID": "9cfdcb09-bde6-5bc0-b6b4-9b75f3707813",
             "name": "[SOURce#]:LIST:BUFFer:STATe?",
+            "tags": "lists",
             "description": "Step being executed, next step needed, free steps in the buffer, underrun.",
             "parameters": [],
             "response": {
@@ -3644,6 +3725,7 @@
           {
             "objID": "42857b0e-ff62-5cb1-8010-864840ef91f8",
             "name": "SYSTem:CHANnel:FUNCtion[:CATalog]?",
+            "tags": "funcgen",
             "description": "Function generator resources of the channel: pairs of the type (\"U\", \"I\", \"UI\", \"DIG\") and the default label.",
             "parameters": [
               {
@@ -3679,6 +3761,7 @@
           {
             "objID": "edf99de4-018e-5b21-afe6-8ca2b1ee6d65",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe",
+            "tags": "funcgen",
             "description": "Function generator waveform.",
             "parameters": [
               {
@@ -3708,6 +3791,7 @@
           {
             "objID": "96cad165-03e5-54cf-a06a-5a6581933b9e",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe?",
+            "tags": "funcgen",
             "description": "Function generator waveform.",
             "parameters": [],
             "response": {
@@ -3730,6 +3814,7 @@
           {
             "objID": "5ca4602b-90ec-5197-827d-f945ab1db296",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency",
+            "tags": "funcgen",
             "description": "Function generator frequency.",
             "parameters": [
               {
@@ -3760,6 +3845,7 @@
           {
             "objID": "409a9a88-da93-5700-97ea-1fb23b9bf5b1",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency?",
+            "tags": "funcgen",
             "description": "Function generator frequency.",
             "parameters": [
               {
@@ -3795,6 +3881,7 @@
           {
             "objID": "7feb39c0-a2c8-54ba-a384-d28bad5698c6",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift",
+            "tags": "funcgen",
             "description": "Function generator phase shift.",
             "parameters": [
               {
@@ -3825,6 +3912,7 @@
           {
             "objID": "9b28fac3-f745-5218-b382-de5e97daef7c",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift?",
+            "tags": "funcgen",
             "description": "Function generator phase shift.",
             "parameters": [
               {
@@ -3860,6 +3948,7 @@
           {
             "objID": "151d40dc-a602-5ae5-a56c-e137aca9a673",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude",
+            "tags": "funcgen",
             "description": "Function generator amplitude.",
             "parameters": [
               {
@@ -3890,6 +3979,7 @@
           {
             "objID": "f0669f61-4e42-5035-a6cf-ecd061c14501",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude?",
+            "tags": "funcgen",
             "description": "Function generator amplitude.",
             "parameters": [
               {
@@ -3925,6 +4015,7 @@
           {
             "objID": "8a8386a7-f2a2-55c2-8fb9-b592c577eb04",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet",
+            "tags": "funcgen",
             "description": "Function generator offset.",
             "parameters": [
               {
@@ -3955,6 +4046,7 @@
           {
             "objID": "6e13aff7-fd2a-5a3e-b780-457bc5ed8526",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet?",
+            "tags": "funcgen",
             "description": "Function generator offset.",
             "parameters": [
               {
@@ -3990,6 +4082,7 @@
           {
             "objID": "9077823f-5ef2-5ae6-80b2-5bf3ee107450",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY",
+            "tags": "funcgen",
             "description": "Function generator duty cycle.",
             "parameters": [
               {
@@ -4020,6 +4113,7 @@
           {
             "objID": "9e741929-7f5c-529a-993e-92e6e6bb7512",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY?",
+            "tags": "funcgen",
             "description": "Function generator duty cycle.",
             "parameters": [
               {
@@ -4057,10 +4151,12 @@
       {
         "objID": "250621c9-3457-5734-84c8-a5cf8a81f78b",
         "name": "Status",
+        "tags": "status, info",
         "commands": [
           {
             "objID": "c81bdab0-4001-5283-8ddf-c2e0e170163c",
             "name": "*STB?",
+            "tags": "status",
             "description": "Status byte for BB3+: event queue not empty (bit 2), QUEStionable (bit 3) and OPERation (bit 7) status of a channel changed.",
             "parameters": [],
             "response": {
@@ -4082,6 +4178,7 @@
           {
             "objID": "057408e2-6141-5706-a0e9-fd2ab2adade2",
             "name": "STATus:INSTrument:ISUMmary?",
+            "tags": "status",
             "description": "For every module channel: QUES condition, QUES event, OPER condition, OPER event.",
             "parameters": [],
             "response": {
@@ -4104,6 +4201,7 @@
           {
             "objID": "f7dfc67c-57ec-5d7d-8bc7-0603fdc5c697",
             "name": "SYSTem:EVENt[:NEXT]?",
+            "tags": "status",
             "description": "The oldest event: type (0 none, 1 info, 2 warning, 3 error), module channel (255 for the module) and the text without the channel.",
             "parameters": [],
             "response": {
@@ -4153,10 +4251,12 @@
       {
         "objID": "c81813e1-e7db-51c9-9371-03b143440850",
         "name": "Trigger",
+        "tags": "trigger",
         "commands": [
           {
             "objID": "9c600260-e603-5b57-a8c4-ebcc44382736",
             "name": "INITiate[:IMMediate]",
+            "tags": "trigger",
             "description": "The channels in a non-fixed trigger mode wait for the trigger, error if they can't.",
             "parameters": [],
             "response": {
@@ -4173,6 +4273,7 @@
           {
             "objID": "4b3443a4-2b7c-5266-a537-b57c63ea1bdd",
             "name": "*TRG",
+            "tags": "trigger",
             "description": "Starts the execution at the sync pulse that follows the next SYNC field.",
             "parameters": [],
             "response": {
@@ -4189,6 +4290,7 @@
           {
             "objID": "6a537542-c5b1-5888-979f-45be3ba9a9e4",
             "name": "ABORt",
+            "tags": "trigger",
             "description": "Stops the execution and goes back to idle.",
             "parameters": [],
             "response": {
@@ -4205,6 +4307,7 @@
           {
             "objID": "33a25b3d-9718-57e3-a7fa-7f3de181e32a",
             "name": "TRIGger:STATe?",
+            "tags": "trigger",
             "description": "Trigger state: 0 idle, 1 initiated, 2 executing, 3 finished.",
             "parameters": [],
             "response": {
@@ -4228,10 +4331,12 @@
       {
         "objID": "12079cb9-403d-5c2f-a850-7b0cb89c930c",
         "name": "System",
+        "tags": "info, reset",
         "commands": [
           {
             "objID": "6cec3f46-93fa-5a0f-8a11-8a3634e6dad3",
             "name": "SYSTem:CHANnel:CATalog?",
+            "tags": "info",
             "description": "For every module channel its type: 0 power, 1 digital input, 2 digital output, 3 analog input, 4 analog output, 5 PWM source, 6 relay, 7 route, 8 temperature. BB3+ reads it at boot.",
             "parameters": [],
             "response": {
@@ -4254,6 +4359,7 @@
           {
             "objID": "4f713738-58e9-47c0-9810-97e8333574e4",
             "name": "SYSTem:SNO?",
+            "tags": "info",
             "description": "Serial number of the module for BB3+: the unique device ID of the MCU as hexadecimal digits. BB3+ reads it at boot.",
             "parameters": [],
             "response": {
@@ -4275,6 +4381,7 @@
           {
             "objID": "cdc7665d-7a85-5771-840e-c5ead66cd6b6",
             "name": "*RST",
+            "tags": "reset",
             "description": "Resets the module channels to the defaults.",
             "parameters": [],
             "response": {
@@ -4295,6 +4402,7 @@
       {
         "objID": "ca9e0794-6802-5d78-be28-ab19a1934679",
         "name": "TriggerMode",
+        "tags": "trigger",
         "members": [
           {
             "objID": "a76a3c4a-b986-5180-bb84-9e736d7b5a7c",
@@ -4321,6 +4429,7 @@
       {
         "objID": "1369a9d0-2bbc-501b-b4c2-223eb2ce01b0",
         "name": "ListStop",
+        "tags": "lists, trigger",
         "members": [
           {
             "objID": "7764e803-039b-5b65-876e-e5c87747c8c8",
@@ -4347,6 +4456,7 @@
       {
         "objID": "05bb75e3-bd57-5bf4-92db-af531c27f41a",
         "name": "Waveform",
+        "tags": "funcgen",
         "members": [
           {
             "objID": "f88774e4-ddaa-5edf-82b3-cd507f07c237",
