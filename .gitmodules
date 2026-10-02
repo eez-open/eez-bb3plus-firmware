@@ -1,3 +1,6 @@
 [submodule "eez-bb3plus-module-interface"]
 	path = eez-bb3plus-module-interface
 	url = https://github.com/eez-open/eez-bb3plus-module-interface.git
+[submodule "src/eez-framework"]
+	path = src/eez-framework
+	url = https://github.com/eez-open/eez-framework.git
