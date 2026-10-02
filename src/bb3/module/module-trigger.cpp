@@ -33,7 +33,7 @@ namespace modules {
 
 static const uint32_t SYNC_TIMEOUT_MS = 200;
 
-int initiateModules(bool &armed) {
+int initiateModules(bool &armed, int &errorPowerChannelIndex) {
     armed = false;
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
@@ -54,7 +54,7 @@ int initiateModules(bool &armed) {
 
         int err = scpi.command("INIT");
         if (!err) {
-            err = power_channels::startLists(slotIndex);
+            err = power_channels::startLists(slotIndex, errorPowerChannelIndex);
         }
         if (err) {
             abortModules();

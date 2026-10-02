@@ -292,12 +292,14 @@ void pushEvent(int16_t eventId) {
         sound::playBeep();
 
         if (isErrorMessageAllowed()) {
-            showErrorMessage(MakeLogEventMessageValue(eventId));
+            // the text of the event list (a string constant)
+            const char *message = findEventMessage(eventId);
+            showErrorMessage(Value(message ? message : ""));
         }
     }
 }
 
-void pushModuleEvent(int eventType, const char *text, int slotIndex, int powerChannelIndex) {
+void pushModuleEvent(int eventType, const char *text, int slotIndex) {
     int16_t eventId =
         eventType == EVENT_TYPE_ERROR ? EVENT_ERROR_MODULE :
         eventType == EVENT_TYPE_WARNING ? EVENT_WARNING_MODULE :
@@ -321,7 +323,7 @@ void pushModuleEvent(int eventType, const char *text, int slotIndex, int powerCh
         sound::playBeep();
 
         if (isErrorMessageAllowed()) {
-            gui::moduleErrorMessage(text, slotIndex, powerChannelIndex);
+            gui::moduleErrorMessage(text, slotIndex);
         }
     }
 }
@@ -766,37 +768,6 @@ namespace gui {
 
 using namespace event_queue;
 
-static event_queue::Event *getEventFromValue(const Value &value) {
-    for (int i = 0; i < EVENTS_BUFFER_SIZE; i++) {
-        if (g_events[i].logOffset == value.getUInt32()) {
-            return &g_events[i];
-        }
-    }
-    return nullptr;
-}
-
-bool compareEventValues(const Value &a, const Value &b) {
-    return a.getUInt32() == b.getUInt32();
-}
-
-void eventValueToText(const Value &value, char *text, int count) {
-    auto event = getEventFromValue(value);
-    if (event) {
-        getEventInfoText(event, text, count);
-    } else {
-        text[0] = 0;
-    }
-}
-
-static Value MakeLogEventValue(event_queue::Event *e) {
-    Value value;
-    value.type = VALUE_TYPE_LOG_EVENT;
-    value.options = 0;
-    value.unit = UNIT_UNKNOWN;
-    value.uint32Value = e->logOffset;
-    return value;
-}
-
 void data_event_queue_last_event_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = Value(getEventType(getLastErrorEventId()));
@@ -828,7 +799,16 @@ void data_event_queue_event_type(DataOperationEnum operation, const WidgetCursor
 void data_event_queue_event_message(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = MakeLogEventValue(getEvent(cursor));
+        // empty while the events of a new position are not read yet (getEvent
+        // gives an empty event)
+        static char text[128];
+        event_queue::Event *event = getEvent(cursor);
+        if (getEventType(event) != EVENT_TYPE_NONE) {
+            getEventInfoText(event, text, sizeof(text));
+        } else {
+            text[0] = 0;
+        }
+        value = text;
     }
 }
 

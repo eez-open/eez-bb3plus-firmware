@@ -255,13 +255,13 @@ void data_dlog_toggle_state(DataOperationEnum operation, const WidgetCursor &wid
 
 void data_dlog_period(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = MakeValue(DlogParamsPage::g_parameters.period, UNIT_SECOND);
+        value = Value(DlogParamsPage::g_parameters.period, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         value = UNIT_SECOND;
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(dlog_record::getMinPeriod(), UNIT_SECOND);
+        value = Value(dlog_record::getMinPeriod(), UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = MakeValue(MIN(DlogParamsPage::g_parameters.duration, PERIOD_MAX), UNIT_SECOND);
+        value = Value(MIN(DlogParamsPage::g_parameters.duration, PERIOD_MAX), UNIT_SECOND);
     } else if (operation == DATA_OPERATION_SET) {
         DlogParamsPage::g_parameters.period = value.getFloat();
     } else if (operation == DATA_OPERATION_GET_NAME) {
@@ -271,13 +271,13 @@ void data_dlog_period(DataOperationEnum operation, const WidgetCursor &widgetCur
 
 void data_dlog_frequency(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = MakeValue(1.0f / DlogParamsPage::g_parameters.period, UNIT_HERTZ);
+        value = Value(1.0f / DlogParamsPage::g_parameters.period, UNIT_HERTZ);
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         value = UNIT_HERTZ;
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(1.0f / MIN(DlogParamsPage::g_parameters.duration, PERIOD_MAX), UNIT_HERTZ);
+        value = Value(1.0f / MIN(DlogParamsPage::g_parameters.duration, PERIOD_MAX), UNIT_HERTZ);
     } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = MakeValue(1.0f / dlog_record::getMinPeriod(), UNIT_HERTZ);
+        value = Value(1.0f / dlog_record::getMinPeriod(), UNIT_HERTZ);
     } else if (operation == DATA_OPERATION_SET) {
         DlogParamsPage::g_parameters.period = 1.0f / value.getFloat();
     } else if (operation == DATA_OPERATION_GET_NAME) {
@@ -287,13 +287,13 @@ void data_dlog_frequency(DataOperationEnum operation, const WidgetCursor &widget
 
 void data_dlog_duration(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = MakeValue(DlogParamsPage::g_parameters.duration, UNIT_SECOND);
+        value = Value(DlogParamsPage::g_parameters.duration, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         value = UNIT_SECOND;
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(MAX(DURATION_MIN, DlogParamsPage::g_parameters.period), UNIT_SECOND);
+        value = Value(MAX(DURATION_MIN, DlogParamsPage::g_parameters.period), UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = MakeValue(INFINITY, UNIT_SECOND);
+        value = Value(INFINITY, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_SET) {
         DlogParamsPage::g_parameters.duration = value.getFloat();
     } else if (operation == DATA_OPERATION_GET_NAME) {
@@ -322,15 +322,16 @@ void data_dlog_items(DataOperationEnum operation, const WidgetCursor &widgetCurs
         int channelIndex;
         int resourceIndex;
         if (DlogParamsPage::findResource(cursor, slotIndex, channelIndex, resourceIndex)) {
-            value.type = VALUE_TYPE_CHANNEL_ID;
+            // the slot and the channel for DATA_OPERATION_DESELECT
+            value.type = VALUE_TYPE_UINT32;
             value.pairOfUint16Value.first = slotIndex;
             value.pairOfUint16Value.second = channelIndex;
-            
+
             hmi::g_selectedSlotIndex = slotIndex;
             hmi::g_selectedChannelIndex = channelIndex;
         }
     } else if (operation == DATA_OPERATION_DESELECT) {
-        if (value.getType() == VALUE_TYPE_CHANNEL_ID) {
+        if (value.getType() == VALUE_TYPE_UINT32) {
             hmi::g_selectedSlotIndex = value.pairOfUint16Value.first;
             hmi::g_selectedChannelIndex = value.pairOfUint16Value.second;
         }
@@ -387,9 +388,10 @@ void data_dlog_item_channel(DataOperationEnum operation, const WidgetCursor &wid
         int channelIndex;
         int resourceIndex;
         if (DlogParamsPage::findResource(cursor, slotIndex, channelIndex, resourceIndex)) {
-            value.type = VALUE_TYPE_CHANNEL_ID;
-            value.pairOfUint16Value.first = slotIndex;
-            value.pairOfUint16Value.second = channelIndex;
+            // "<slot number><channel number, 2 digits>", e.g. 101
+            static char text[16];
+            snprintf(text, sizeof(text), "%d%02d", slotIndex + 1, channelIndex + 1);
+            value = text;
         }
     }
 }

@@ -40,7 +40,7 @@ Value getCurrentValue();
 const Value &getMin();
 const Value &getMax();
 Unit getUnit();
-bool setValue(float value);
+void setValue(float value);
 
 void getInfoText(char *infoText, int count);
 // appends " [min - max]"

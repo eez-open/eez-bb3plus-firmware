@@ -28,7 +28,6 @@
 using namespace eez::gui;
 
 #include <bb3/gui/data.h>
-#include <bb3/gui/value_types.h>
 #include <bb3/gui/keypad.h>
 
 namespace eez {
@@ -49,10 +48,12 @@ bool isFocusChanged();
 bool getFocusedEditValue(const WidgetCursor &widgetCursor, int16_t dataId, Value &value);
 
 void showErrorMessage(const Value &value);
+// the error of a SCPI error code, "Ch<n>: <message>" for the error of a power
+// channel
+void scpiErrorMessage(int16_t err, int powerChannelIndex = -1);
 // The error event of a module: the message with the action that opens the
-// settings page of the module. If the power channel is tripped, the message
-// closes when the trip is cleared.
-void moduleErrorMessage(const char *text, int slotIndex, int powerChannelIndex);
+// settings page of the module.
+void moduleErrorMessage(const char *text, int slotIndex);
 
 bool isEncoderEnabledInActivePage();
 
@@ -155,7 +156,6 @@ public:
     void setTextMessage(const char *message, unsigned int len);
     void clearTextMessage();
     const char *getTextMessage();
-    uint8_t getTextMessageVersion();
 
     const char *textInput(const char *label, size_t minChars, size_t maxChars, const char *value);
     float numberInput(const char *label, Unit unit, float min, float max, float value);
@@ -187,7 +187,6 @@ protected:
     bool m_popProgressPage;
 
     char m_textMessage[MAX_TEXT_MESSAGE_LEN + 1];
-    uint8_t m_textMessageVersion;
     bool m_showTextMessage;
     bool m_clearTextMessage;
 
@@ -237,7 +236,6 @@ private:
     bool tickDisplayState(int activePageId);
     bool tickWelcomePage(int activePageId);
     void tickDisplayOffPage(uint32_t tickCount);
-    void tickToastDismissal();
     void tickSlotSettingsPage();
     void tickFocus();
     void tickInput();
@@ -377,10 +375,6 @@ inline void clearTextMessage() {
 
 inline const char *getTextMessage() {
     return g_deviceAppContext.getTextMessage();
-}
-
-inline uint8_t getTextMessageVersion() {
-    return g_deviceAppContext.getTextMessageVersion();
 }
 
 enum {

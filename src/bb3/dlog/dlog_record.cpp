@@ -657,7 +657,7 @@ void toggleStart() {
 			int err = trigger::startImmediately();
 			if (err != SCPI_ERROR_NO_ERROR && err != SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE) {
 				g_recordingParameters.filePath[0] = 0;
-				eez::gui::showErrorMessage(MakeScpiErrorValue(err));
+				eez::gui::scpiErrorMessage(err);
 				return;
 			}
 		}

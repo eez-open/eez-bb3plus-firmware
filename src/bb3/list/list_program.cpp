@@ -162,17 +162,14 @@ int checkLimits(int powerChannelIndex) {
         float current = g_channelsLists[powerChannelIndex].currentList[j % currentListLength];
 
         if (voltage > uLimit) {
-            g_errorPowerChannelIndex = powerChannelIndex;
             return SCPI_ERROR_VOLTAGE_LIMIT_EXCEEDED;
         }
 
         if (current > iLimit) {
-            g_errorPowerChannelIndex = powerChannelIndex;
             return SCPI_ERROR_CURRENT_LIMIT_EXCEEDED;
         }
 
         if (voltage * current > pLimit) {
-            g_errorPowerChannelIndex = powerChannelIndex;
             return SCPI_ERROR_POWER_LIMIT_EXCEEDED;
         }
     }

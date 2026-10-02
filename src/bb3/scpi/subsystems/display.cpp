@@ -532,7 +532,7 @@ scpi_result_t scpi_cmd_displayWindowDialogData(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        Value dataValue = eez::gui::MakeValue(value, (Unit)unit);
+        Value dataValue = Value(value, (Unit)unit);
         gui::g_deviceAppContext.dialogSetDataItemValue(dataId, dataValue);
     } else if (type == VALUE_TYPE_INT32) {
         int32_t value;

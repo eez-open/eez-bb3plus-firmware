@@ -62,9 +62,6 @@ static_assert(sizeof(TRIGGER_ON_LIST_STOP_MNEMONICS) / sizeof(TRIGGER_ON_LIST_ST
 static const float RAMP_DURATION_MIN_VALUE = 0.002f;
 static const float RAMP_DURATION_MAX_VALUE = 10.0f;
 
-/// Absolute channel index of the last channel error (e.g. "CH1 list is empty").
-extern int g_errorPowerChannelIndex;
-
 namespace power_channels {
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -86,10 +83,11 @@ void onChannelStatus(modules::ModuleChannel *channel, uint16_t quesCondition, ui
 /// (module-trigger.cpp, the module SCPI commands, so not from the control
 /// thread): startLists after INITiate (the lists of the channels in the
 /// trigger mode LIST are defined in the module and their first steps sent, 0
-/// or the SCPI error), runLists after *TRG (the steps are fed while the
+/// or the SCPI error and the power channel of the error in
+/// errorPowerChannelIndex), runLists after *TRG (the steps are fed while the
 /// module runs), stopLists at ABORt, when the module finished and before
 /// INITiate.
-int startLists(int slotIndex);
+int startLists(int slotIndex, int &errorPowerChannelIndex);
 void runLists(int slotIndex);
 void stopLists(int slotIndex);
 /// A power channel in the trigger mode LIST has the exit condition STANDBY

@@ -53,6 +53,8 @@ uint32_t nowUtc();
 
 uint32_t makeTime(int year, int month, int day, int hour, int minute, int second);
 void breakTime(uint32_t time, int &resultYear, int &resultMonth, int &resultDay, int &resultHour, int &resultMinute, int &resultSecond);
+// "dd - mm - yyyy" (dmy) or "mm - dd - yyyy"
+void formatDate(uint32_t time, bool dmy, char *text, int count);
 
 enum DstRule { DST_RULE_OFF, DST_RULE_EUROPE, DST_RULE_USA, DST_RULE_AUSTRALIA };
 enum Format { FORMAT_DMY_24, FORMAT_MDY_24, FORMAT_DMY_12, FORMAT_MDY_12 };

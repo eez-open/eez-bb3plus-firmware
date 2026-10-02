@@ -87,12 +87,6 @@
 
 using namespace eez::gui;
 
-namespace eez {
-namespace gui {
-static bool isTripCleared(const Value &message);
-}
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 namespace eez {
@@ -196,8 +190,6 @@ void DeviceAppContext::stateManagment() {
         m_asyncOperationInProgressParams.checkStatus();
     }
 
-    tickToastDismissal();
-
     tickSlotSettingsPage();
 
     tickFocus();
@@ -223,8 +215,6 @@ void DeviceAppContext::showTextMessagePage() {
         m_showTextMessage = false;
         if (!isPageOnStack(PAGE_ID_TEXT_MESSAGE)) {
             pushPage(PAGE_ID_TEXT_MESSAGE);
-        } else {
-            ++m_textMessageVersion;
         }
     }
 }
@@ -337,37 +327,6 @@ void DeviceAppContext::tickDisplayOffPage(uint32_t tickCount) {
             eez::gui::display::turnOff();
             m_showPageTime = tickCount;
         }
-    }
-}
-
-static_assert(
-    event_queue::EVENT_ERROR_SLOT1_COMM_ERROR + NUM_SLOTS - 1 == event_queue::EVENT_ERROR_SLOT5_COMM_ERROR,
-    "a communication error event for each slot"
-);
-
-// An error toast closes when its cause is gone: the communication error of a slot when
-// the slot is OK again, the message of a tripped power channel when the trip
-// is cleared.
-void DeviceAppContext::tickToastDismissal() {
-    if (getActivePageId() != INTERNAL_PAGE_ID_TOAST_MESSAGE) {
-        return;
-    }
-
-    ToastMessagePage *page = (ToastMessagePage *)getActivePage();
-
-    bool dismissPage = false;
-
-    if (page->messageValue.getType() == VALUE_TYPE_LOG_EVENT_MESSAGE) {
-        int slotIndex = page->messageValue.getFirstInt16() - event_queue::EVENT_ERROR_SLOT1_COMM_ERROR;
-        if (slotIndex >= 0 && slotIndex < NUM_SLOTS) {
-            dismissPage = g_slots[slotIndex]->getTestResult() == TEST_OK;
-        }
-    } else {
-        dismissPage = isTripCleared(page->messageValue);
-    }
-
-    if (dismissPage) {
-        popPage();
     }
 }
 
@@ -629,10 +588,12 @@ void DeviceAppContext::showProgressPageWithoutAbort(const char *message) {
 }
 
 bool DeviceAppContext::updateProgressPage(size_t processedSoFar, size_t totalSize) {
+    // plain numbers (this can be called outside of the GUI thread):
+    // data_progress shows an INT32 as the percentage, an UINT32 as the size
     if (totalSize > 0) {
-        g_progress = Value((int)round((processedSoFar * 1.0f / totalSize) * 100.0f), VALUE_TYPE_PERCENTAGE);
+        g_progress = Value((int)round((processedSoFar * 1.0f / totalSize) * 100.0f), VALUE_TYPE_INT32);
     } else {
-        g_progress = Value((uint32_t)processedSoFar, VALUE_TYPE_SIZE);
+        g_progress = Value((uint32_t)processedSoFar, VALUE_TYPE_UINT32);
     }
 
     if (m_pushProgressPage) {
@@ -699,10 +660,6 @@ void DeviceAppContext::clearTextMessage() {
 
 const char *DeviceAppContext::getTextMessage() {
     return m_textMessage;
-}
-
-uint8_t DeviceAppContext::getTextMessageVersion() {
-    return m_textMessageVersion;
 }
 
 void TextInputParams::onSet(char *value) {
@@ -1088,33 +1045,25 @@ static void showSlotSettings(int slotIndex) {
     showPage(g_slots[slotIndex]->getSlotSettingsPageId());
 }
 
-// the message of a tripped power channel (a new message replaces the shown one)
-static struct {
-    int powerChannelIndex = -1;
-    char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
-} g_tripMessage;
-
-void moduleErrorMessage(const char *text, int slotIndex, int powerChannelIndex) {
-    if (powerChannelIndex != -1 && power_channels::isTripped(powerChannelIndex)) {
-        stringCopy(g_tripMessage.text, sizeof(g_tripMessage.text), text);
-        g_tripMessage.powerChannelIndex = powerChannelIndex;
-    }
+void moduleErrorMessage(const char *text, int slotIndex) {
     g_deviceAppContext.errorMessageWithAction(Value::makeStringRef(text, -1, 0x3a5c91e2), showSlotSettings, "Settings", slotIndex);
-}
-
-static bool isTripCleared(const Value &message) {
-    if (g_tripMessage.powerChannelIndex == -1 || !message.isString() || strcmp(message.getString(), g_tripMessage.text) != 0) {
-        return false;
-    }
-    if (power_channels::isTripped(g_tripMessage.powerChannelIndex)) {
-        return false;
-    }
-    g_tripMessage.powerChannelIndex = -1;
-    return true;
 }
 
 void showErrorMessage(const Value &value) {
 	g_deviceAppContext.errorMessage(value);
+}
+
+void scpiErrorMessage(int16_t err, int powerChannelIndex) {
+    const char *message = SCPI_ErrorTranslate(err);
+    if (powerChannelIndex == -1) {
+        // a string constant
+        g_deviceAppContext.errorMessage(Value(message));
+        return;
+    }
+
+    char text[128];
+    snprintf(text, sizeof(text), "Ch%d: %s", powerChannelIndex + 1, message);
+    g_deviceAppContext.errorMessage(Value::makeStringRef(text, -1, 0x6e2d4a17));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1407,13 +1356,10 @@ void onEncoder(int counter, bool clicked) {
             }
 
             if (persist_conf::devConf.encoderConfirmationMode) {
-                g_focusEditValue = MakeValue(newValue, value.getUnit());
+                g_focusEditValue = Value(newValue, value.getUnit());
                 g_focusEditValueChangedTime = millis();
             } else {
-                Value result = set(g_focusCursor, g_focusDataId, MakeValue(newValue, value.getUnit()));
-                if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-                    showErrorMessage(result);
-                }
+                set(g_focusCursor, g_focusDataId, Value(newValue, value.getUnit()));
             }
         }
 
@@ -1438,12 +1384,8 @@ void onEncoder(int counter, bool clicked) {
         } else if (isEncoderEnabledInActivePage()) {
             if (isFocusChanged()) {
                 // confirmation
-                Value result = set(g_focusCursor, g_focusDataId, g_focusEditValue);
-                if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-                    showErrorMessage(result);
-                } else {
-                    g_focusEditValue = Value();
-                }
+                set(g_focusCursor, g_focusDataId, g_focusEditValue);
+                g_focusEditValue = Value();
             } else {
                 moveToNextFocusCursor();
             }
@@ -1469,9 +1411,10 @@ void onEncoder(int counter, bool clicked) {
 ////////////////////////////////////////////////////////////////////////////////
 
 static void initiateTrigger() {
-    int err = trigger::initiate();
+    int powerChannelIndex = -1;
+    int err = trigger::initiate(&powerChannelIndex);
     if (err) {
-        g_deviceAppContext.errorMessage(MakeScpiErrorValue(err));
+        scpiErrorMessage(err, powerChannelIndex);
     }
 }
 

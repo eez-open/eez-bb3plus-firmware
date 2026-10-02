@@ -244,7 +244,7 @@ void UserProfilesPage::doEditName() {
 void UserProfilesPage::onAsyncOperationFinished(int16_t err) {
     hideProgressPage();
     if (err != SCPI_ERROR_NO_ERROR) {
-		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(err);
     }
 }
 
@@ -290,14 +290,15 @@ void data_profile_status(DataOperationEnum operation, const WidgetCursor &widget
     }
 }
 
+// the profile location (number), the list shows "[ <location> ]"
 void data_profile_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
         int selectedProfileLocation = UserProfilesPage::getSelectedProfileLocation();
         if (selectedProfileLocation != -1) {
-            value = Value(selectedProfileLocation, VALUE_TYPE_USER_PROFILE_LABEL);
+            value = selectedProfileLocation;
         } else if (cursor >= 0) {
-            value = Value(cursor, VALUE_TYPE_USER_PROFILE_LABEL);
+            value = cursor;
         }
     }
 }
@@ -313,7 +314,9 @@ void data_profile_name(DataOperationEnum operation, const WidgetCursor &widgetCu
                 value = Value(profile->name);
             }
         } else if (cursor >= 0) {
-            value = Value(cursor, VALUE_TYPE_USER_PROFILE_NAME);
+            static char name[PROFILE_NAME_MAX_LENGTH + 1];
+            profile::getName(cursor, name, sizeof(name));
+            value = name;
         }
     }
 }

@@ -1170,9 +1170,9 @@ enum StylesEnum {
 };
 
 enum ThemesEnum {
-    THEME_ID_LEGACY = 0,
+    THEME_ID_DARK = 0,
     THEME_ID_LIGHT = 1,
-    THEME_ID_DARK = 2
+    THEME_ID_LEGACY = 2
 };
 
 enum ColorsEnum {
@@ -1482,7 +1482,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[360619];
+extern const uint8_t assets[361055];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2639,9 +2639,9 @@ enum StylesEnum {
 };
 
 enum ThemesEnum {
-    THEME_ID_LEGACY = 0,
+    THEME_ID_DARK = 0,
     THEME_ID_LIGHT = 1,
-    THEME_ID_DARK = 2
+    THEME_ID_LEGACY = 2
 };
 
 enum ColorsEnum {
@@ -2961,7 +2961,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[389357];
+extern const uint8_t assets[389882];
 
 #endif
 

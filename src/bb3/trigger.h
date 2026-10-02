@@ -52,7 +52,9 @@ bool isInitiated(Source source);
 // These return SCPI_ERROR_NO_ERROR (0) or the SCPI error.
 int generateTrigger(Source source, bool checkImmediately = true);
 int startImmediately();
-int initiate();
+// the power channel of an error in the lists of the power channels is set in
+// errorPowerChannelIndex (-1 for the other errors)
+int initiate(int *errorPowerChannelIndex = nullptr);
 int enableInitiateContinuous(bool enable);
 
 void startImmediatelyInControlThread();

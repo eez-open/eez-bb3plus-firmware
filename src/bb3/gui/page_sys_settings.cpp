@@ -344,16 +344,22 @@ void data_date_time_date(DataOperationEnum operation, const WidgetCursor &widget
         if (page && page->ntpEnabled) {
             uint32_t nowUtc = datetime::nowUtc();
             uint32_t nowLocal = datetime::utcToLocal(nowUtc, page->timeZone, page->dstRule);
-            value = Value(nowLocal, page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_DMY_12 ? VALUE_TYPE_DATE_DMY : VALUE_TYPE_DATE_MDY);
+            bool dmy = page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_DMY_12;
+            static char text[32];
+            datetime::formatDate(nowLocal, dmy, text, sizeof(text));
+            value = text;
         }
     }
 }
+
+// The date and time fields of the page without NTP are numbers, the page shows
+// them with two digits (except the year).
 
 void data_date_time_year(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
         if (page && !page->ntpEnabled) {
-            value = Value(datetime::DateTime::now().year, VALUE_TYPE_YEAR);
+            value = (int)datetime::DateTime::now().year;
         }
     }
 }
@@ -362,7 +368,7 @@ void data_date_time_month(DataOperationEnum operation, const WidgetCursor &widge
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
         if (page && !page->ntpEnabled) {
-            value = Value(datetime::DateTime::now().month, VALUE_TYPE_MONTH);
+            value = (int)datetime::DateTime::now().month;
         }
     }
 }
@@ -371,18 +377,29 @@ void data_date_time_day(DataOperationEnum operation, const WidgetCursor &widgetC
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
         if (page && !page->ntpEnabled) {
-            value = Value(datetime::DateTime::now().day, VALUE_TYPE_DAY);
+            value = (int)datetime::DateTime::now().day;
         }
     }
 }
 
+// "hh : mm : ss", with AM or PM in a 12 hour format
 void data_date_time_time(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
         if (page && page->ntpEnabled) {
             uint32_t nowUtc = datetime::nowUtc();
             uint32_t nowLocal = datetime::utcToLocal(nowUtc, page->timeZone, page->dstRule);
-            value = Value(nowLocal, page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_MDY_24 ? VALUE_TYPE_TIME : VALUE_TYPE_TIME12);
+            int year, month, day, hour, minute, second;
+            datetime::breakTime(nowLocal, year, month, day, hour, minute, second);
+            static char text[32];
+            if (page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_MDY_24) {
+                snprintf(text, sizeof(text), "%02d : %02d : %02d", hour, minute, second);
+            } else {
+                bool am;
+                datetime::convertTime24to12(hour, am);
+                snprintf(text, sizeof(text), "%02d : %02d : %02d %s", hour, minute, second, am ? "AM" : "PM");
+            }
+            value = text;
         }
     }
 }
@@ -393,12 +410,12 @@ void data_date_time_hour(DataOperationEnum operation, const WidgetCursor &widget
         if (page && !page->ntpEnabled) {
             datetime::DateTime dateTime = datetime::DateTime::now();
             if (page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_MDY_24) {
-                value = Value(dateTime.hour, VALUE_TYPE_HOUR);
+                value = (int)dateTime.hour;
             } else {
                 uint8_t hour = dateTime.hour;
                 bool am;
                 datetime::convertTime24to12(hour, am);
-                value = Value(hour, VALUE_TYPE_HOUR);
+                value = (int)hour;
             }
         }
     }
@@ -408,7 +425,7 @@ void data_date_time_minute(DataOperationEnum operation, const WidgetCursor &widg
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
         if (page && !page->ntpEnabled) {
-            value = Value(datetime::DateTime::now().minute, VALUE_TYPE_MINUTE);
+            value = (int)datetime::DateTime::now().minute;
         }
     }
 }
@@ -417,7 +434,7 @@ void data_date_time_second(DataOperationEnum operation, const WidgetCursor &widg
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
         if (page && !page->ntpEnabled) {
-            value = Value(datetime::DateTime::now().second, VALUE_TYPE_SECOND);
+            value = (int)datetime::DateTime::now().second;
         }
     }
 }
@@ -503,7 +520,7 @@ void data_ntp_refresh_frequency(DataOperationEnum operation, const WidgetCursor 
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
         if (page) {
-            value = MakeValue((float)page->ntpRefreshFrequency, UNIT_MINUTE);
+            value = Value((float)page->ntpRefreshFrequency, UNIT_MINUTE);
         }
     }
 }
@@ -598,7 +615,7 @@ void SysSettingsEthernetPage::editScpiPort() {
 
     options.enableDefButton();
 
-    startNumericKeypad(0, Value((int)m_scpiPort, VALUE_TYPE_PORT), options, onSetScpiPort, 0, 0);
+    startNumericKeypad(0, Value((int)m_scpiPort), options, onSetScpiPort, 0, 0);
 }
 
 int SysSettingsEthernetPage::getDirty() {
@@ -682,7 +699,7 @@ void data_ethernet_scpi_port(DataOperationEnum operation, const WidgetCursor &wi
     if (operation == DATA_OPERATION_GET) {
         auto page = getEthernetPage();
         if (page) {
-            value = Value((uint16_t)page->m_scpiPort, VALUE_TYPE_PORT);
+            value = (int)page->m_scpiPort;
         }
     }
 }
@@ -694,11 +711,12 @@ void data_ethernet_is_connected(DataOperationEnum operation, const WidgetCursor 
 }
 
 void data_ethernet_mac(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    static uint8_t g_macAddressData[6];
-
     if (operation == DATA_OPERATION_GET) {
-        platform::ethernet::getMacAddress(g_macAddressData);
-        value = MakeMacAddressValue(g_macAddressData);
+        uint8_t macAddress[6];
+        platform::ethernet::getMacAddress(macAddress);
+        static char text[32];
+        macAddressToString(macAddress, text);
+        value = text;
     }
 }
 
@@ -918,12 +936,12 @@ void action_edit_system_password() {
 void SysSettingsTemperaturePage::pageAlloc() {
     origState = state = temperature::sensors[temp_sensor::AUX].prot_conf.state ? 1 : 0;
 
-    origLevel = level = MakeValue(temperature::sensors[temp_sensor::AUX].prot_conf.level, UNIT_CELSIUS);
+    origLevel = level = Value(temperature::sensors[temp_sensor::AUX].prot_conf.level, UNIT_CELSIUS);
     minLevel = OTP_AUX_MIN_LEVEL;
     maxLevel = OTP_AUX_MAX_LEVEL;
     defaultLevel = OTP_AUX_DEFAULT_LEVEL;
 
-    origDelay = delay = MakeValue(temperature::sensors[temp_sensor::AUX].prot_conf.delay, UNIT_SECOND);
+    origDelay = delay = Value(temperature::sensors[temp_sensor::AUX].prot_conf.delay, UNIT_SECOND);
     minDelay = OTP_AUX_MIN_DELAY;
     maxDelay = OTP_AUX_MAX_DELAY;
     defaultDelay = OTP_AUX_DEFAULT_DELAY;
@@ -951,7 +969,7 @@ void SysSettingsTemperaturePage::toggleState() {
 void SysSettingsTemperaturePage::onLevelSet(float value) {
     popPage();
     SysSettingsTemperaturePage *page = (SysSettingsTemperaturePage *)getActivePage();
-    page->level = MakeValue(value, page->level.getUnit());
+    page->level = Value(value, page->level.getUnit());
 }
 
 void SysSettingsTemperaturePage::editLevel() {
@@ -974,7 +992,7 @@ void SysSettingsTemperaturePage::editLevel() {
 void SysSettingsTemperaturePage::onDelaySet(float value) {
     popPage();
     SysSettingsTemperaturePage *page = (SysSettingsTemperaturePage *)getActivePage();
-    page->delay = MakeValue(value, page->delay.getUnit());
+    page->delay = Value(value, page->delay.getUnit());
 }
 
 void SysSettingsTemperaturePage::editDelay() {
@@ -1062,7 +1080,7 @@ void data_sys_temp_aux(DataOperationEnum operation, const WidgetCursor &widgetCu
         if (tempSensor.isInstalled() && tempSensor.isTestOK()) {
             auxTemperature = tempSensor.temperature;
         }
-        value = MakeValue(auxTemperature, UNIT_CELSIUS);
+        value = Value(auxTemperature, UNIT_CELSIUS);
     }
 }
 
@@ -1076,7 +1094,7 @@ void data_sys_info_fan_speed(DataOperationEnum operation, const WidgetCursor &wi
 #if OPTION_FAN
     if (operation == DATA_OPERATION_GET) {
         if (aux_ps::fan::g_testResult == TEST_OK) {
-            value = MakeValue((float)aux_ps::fan::g_rpm, UNIT_RPM);
+            value = Value((float)aux_ps::fan::g_rpm, UNIT_RPM);
         }
     }
 #endif
@@ -1091,7 +1109,7 @@ void data_sys_fan_mode(DataOperationEnum operation, const WidgetCursor &widgetCu
 
 void data_sys_fan_speed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = MakeValue(100.0f, UNIT_PERCENT);
+        value = Value(100.0f, UNIT_PERCENT);
     }
 }
 
@@ -1331,7 +1349,7 @@ void SysSettingsTriggerPage::editDelay() {
     options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
 
-    startNumericKeypad(0, MakeValue(m_delay, UNIT_SECOND), options, onDelaySet, 0, 0);
+    startNumericKeypad(0, Value(m_delay, UNIT_SECOND), options, onDelaySet, 0, 0);
 }
 
 void SysSettingsTriggerPage::toggleInitiateContinuously() {
@@ -1374,7 +1392,7 @@ void data_trigger_delay(DataOperationEnum operation, const WidgetCursor &widgetC
     if (operation == DATA_OPERATION_GET) {
         auto page = getTriggerPage();
         if (page) {
-            value = MakeValue(page->m_delay, UNIT_SECOND);
+            value = Value(page->m_delay, UNIT_SECOND);
         }
     }
 }
@@ -1951,7 +1969,7 @@ void SysSettingsRampAndDelayPage::set() {
 
     int err = power_channels::setRampAndDelay(rampAndDelay);
     if (err) {
-        showErrorMessage(MakeScpiErrorValue(err));
+        scpiErrorMessage(err);
         return;
     }
 
@@ -2077,7 +2095,7 @@ static void triggerValueOperation(Unit unit, DataOperationEnum operation, const 
     if (operation == DATA_OPERATION_GET || operation == DATA_OPERATION_GET_EDIT_VALUE) {
         auto page = getRampAndDelayPage();
         if (page) {
-            value = MakeValue(isVoltage ? page->triggerVoltage[cursor] : page->triggerCurrent[cursor], unit);
+            value = Value(isVoltage ? page->triggerVoltage[cursor] : page->triggerCurrent[cursor], unit);
         }
     } else if (operation == DATA_OPERATION_SET) {
         auto page = getRampAndDelayPage();
@@ -2093,12 +2111,12 @@ static void triggerValueOperation(Unit unit, DataOperationEnum operation, const 
     } else if (operation == DATA_OPERATION_GET_MIN) {
         auto page = getRampAndDelayPage();
         if (page) {
-            value = MakeValue(isVoltage ? page->triggerVoltageMin[cursor] : page->triggerCurrentMin[cursor], unit);
+            value = Value(isVoltage ? page->triggerVoltageMin[cursor] : page->triggerCurrentMin[cursor], unit);
         }
     } else if (operation == DATA_OPERATION_GET_MAX || operation == DATA_OPERATION_GET_LIMIT) {
         auto page = getRampAndDelayPage();
         if (page) {
-            value = MakeValue(isVoltage ? page->triggerVoltageMax[cursor] : page->triggerCurrentMax[cursor], unit);
+            value = Value(isVoltage ? page->triggerVoltageMax[cursor] : page->triggerCurrentMax[cursor], unit);
         }
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         value = unit;
@@ -2184,7 +2202,7 @@ static void rampAndDelayDurationOperation(const RampAndDelayDuration &duration, 
     if (operation == DATA_OPERATION_GET || operation == DATA_OPERATION_GET_EDIT_VALUE) {
         auto page = getRampAndDelayPage();
         if (page) {
-            value = MakeValue((page->*duration.durations)[cursor], UNIT_SECOND);
+            value = Value((page->*duration.durations)[cursor], UNIT_SECOND);
         }
     } else if (operation == DATA_OPERATION_SET) {
         auto page = getRampAndDelayPage();
@@ -2196,11 +2214,11 @@ static void rampAndDelayDurationOperation(const RampAndDelayDuration &duration, 
     } else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
         value = duration.allowZero ? 1 : 0;
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(RAMP_DURATION_MIN_VALUE, UNIT_SECOND);
+        value = Value(RAMP_DURATION_MIN_VALUE, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = MakeValue(RAMP_DURATION_MAX_VALUE, UNIT_SECOND);
+        value = Value(RAMP_DURATION_MAX_VALUE, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_LIMIT) {
-        value = MakeValue(RAMP_DURATION_MAX_VALUE, UNIT_SECOND);
+        value = Value(RAMP_DURATION_MAX_VALUE, UNIT_SECOND);
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         value = UNIT_SECOND;
     } else if (operation == DATA_OPERATION_GET_IS_CHANNEL_DATA) {
@@ -2217,7 +2235,7 @@ void data_channel_voltage_ramp_duration(DataOperationEnum operation, const Widge
         // the minimum of the module
         auto page = getRampAndDelayPage();
         if (page) {
-            value = MakeValue(page->voltageRampDurationMin[widgetCursor.cursor], UNIT_SECOND);
+            value = Value(page->voltageRampDurationMin[widgetCursor.cursor], UNIT_SECOND);
         }
     } else {
         rampAndDelayDurationOperation(VOLTAGE_RAMP_DURATION, operation, widgetCursor, value);
@@ -2361,7 +2379,7 @@ void data_sys_info_serial_no(DataOperationEnum operation, const WidgetCursor &wi
 
 void data_sys_info_cpu(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(0, VALUE_TYPE_MASTER_INFO);
+        value = CPU_NAME " R1B1";
     }
 }
 
@@ -2387,7 +2405,7 @@ void data_sys_info_battery_status(DataOperationEnum operation, const WidgetCurso
 
 void data_battery(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = MakeValue(platform::battery::g_battery, UNIT_VOLT);
+        value = Value(platform::battery::g_battery, UNIT_VOLT);
     }
 }
 
@@ -2405,15 +2423,17 @@ void data_sys_info_storage_status(DataOperationEnum operation, const WidgetCurso
 
 void data_sys_on_time_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value =
-            Value((uint32_t)ontime::g_systemCounter.getTotalTime(), VALUE_TYPE_ON_TIME_COUNTER);
+        static char text[64];
+        ontime::counterToString(text, sizeof(text), ontime::g_systemCounter.getTotalTime());
+        value = text;
     }
 }
 
 void data_sys_on_time_last(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value =
-            Value((uint32_t)ontime::g_systemCounter.getLastTime(), VALUE_TYPE_ON_TIME_COUNTER);
+        static char text[64];
+        ontime::counterToString(text, sizeof(text), ontime::g_systemCounter.getLastTime());
+        value = text;
     }
 }
 

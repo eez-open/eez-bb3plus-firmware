@@ -163,7 +163,7 @@ void data_ch_trigger_on_list_stop(DataOperationEnum operation, const WidgetCurso
 
         int err = modules::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).command("TRIG:EXIT:COND", { TRIGGER_ON_LIST_STOP_MNEMONICS[triggerOnListStop] });
         if (err) {
-            showErrorMessage(MakeScpiErrorValue(err));
+            scpiErrorMessage(err);
             return;
         }
 

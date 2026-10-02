@@ -73,10 +73,8 @@ bool removeDir(const char *dirPath, int *err);
 bool getModifiedTime(const char *path, uint32_t &modifiedTime, int *err);
 
 // The space of the file system the storage folder is on. fromCache: the
-// result of the last call that wasn't fromCache, getInfoVersion() counts those
-// calls.
+// result of the last call that wasn't fromCache.
 bool getInfo(uint64_t &usedSpace, uint64_t &freeSpace, bool fromCache);
-uint16_t getInfoVersion();
 
 } // namespace storage
 

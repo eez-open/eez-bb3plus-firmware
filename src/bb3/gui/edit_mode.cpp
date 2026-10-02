@@ -135,19 +135,14 @@ Unit getUnit() {
     return getMin().getUnit();
 }
 
-bool setValue(float floatValue) {
+void setValue(float floatValue) {
 	WidgetCursor widgetCursor;
     int16_t dataId;
     getEditTarget(widgetCursor, dataId);
 
-    Value value = MakeValue(floatValue, getUnit());
-    Value result = set(widgetCursor, dataId, value);
-    if (result.getType() == VALUE_TYPE_SCPI_ERROR) {
-        showErrorMessage(result);
-        return false;
-    }
+    Value value = Value(floatValue, getUnit());
+    set(widgetCursor, dataId, value);
     g_editValue = value;
-    return true;
 }
 
 void appendRangeText(char *text, int count, const Value &minValue, const Value &maxValue) {
@@ -226,13 +221,13 @@ static Unit getEditValueUnit() {
 
 static void onSetFloatValue(float value) {
     popPage();
-    set(g_editValueWidgetCursor, g_editValueDataId, MakeValue(value, getEditValueUnit()));
+    set(g_editValueWidgetCursor, g_editValueDataId, Value(value, getEditValueUnit()));
     clearEditValue();
 }
 
 void onSetInfinityValue() {
     popPage();
-	set(g_editValueWidgetCursor, g_editValueDataId, MakeValue(INFINITY, getEditValueUnit()));
+	set(g_editValueWidgetCursor, g_editValueDataId, Value(INFINITY, getEditValueUnit()));
     clearEditValue();
 }
 
@@ -310,9 +305,8 @@ namespace edit_mode_keypad {
 ////////////////////////////////////////////////////////////////////////////////
 
 void onKeypadOk(float value) {
-    if (edit_mode::setValue(value)) {
-        g_numericKeypad.getAppContext()->popPage();
-    }
+    edit_mode::setValue(value);
+    g_numericKeypad.getAppContext()->popPage();
 }
 
 void enter(const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue) {
@@ -643,7 +637,9 @@ void data_edit_value(DataOperationEnum operation, const WidgetCursor &widgetCurs
 
 void data_edit_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(0, VALUE_TYPE_EDIT_INFO);
+        static char text[128];
+        g_numericKeypad.getInfoText(text, sizeof(text));
+        value = text;
     }
 }
 

@@ -48,8 +48,6 @@ namespace eez {
 
 int CH_NUM = 0;
 
-int g_errorPowerChannelIndex;
-
 namespace power_channels {
 
 using namespace modules;
@@ -220,7 +218,7 @@ void tick() {
     }
 }
 
-int startLists(int slotIndex) {
+int startLists(int slotIndex, int &errorPowerChannelIndex) {
     for (int i = 0; i < CH_NUM; i++) {
         ModuleChannel *channel = g_powerChannels[i];
         if (channel->channelAddress.slotIndex != slotIndex) {
@@ -241,6 +239,7 @@ int startLists(int slotIndex) {
 
         int err = g_listFeeders[i].start(channel->channelAddress, i);
         if (err) {
+            errorPowerChannelIndex = i;
             return err;
         }
 

@@ -179,7 +179,7 @@ static const char *getResourceLabel(const Resource &resource) {
 
 static void showError(int err) {
 	if (err) {
-		showErrorMessage(MakeScpiErrorValue(err));
+		scpiErrorMessage(err);
 	}
 }
 
@@ -725,7 +725,8 @@ void action_show_sys_settings_function_generator_select_channel() {
 static void selectItemChannel(int cursor, Value &value) {
 	Resource resource;
 	if (getItemResource(cursor, resource)) {
-		value.type = VALUE_TYPE_CHANNEL_ID;
+		// the slot and the channel for deselectItemChannel
+		value.type = VALUE_TYPE_UINT32;
 		value.pairOfUint16Value.first = resource.slotIndex;
 		value.pairOfUint16Value.second = resource.channelIndex;
 
@@ -735,7 +736,7 @@ static void selectItemChannel(int cursor, Value &value) {
 }
 
 static void deselectItemChannel(Value &value) {
-	if (value.getType() == VALUE_TYPE_CHANNEL_ID) {
+	if (value.getType() == VALUE_TYPE_UINT32) {
 		hmi::g_selectedSlotIndex = value.pairOfUint16Value.first;
 		hmi::g_selectedChannelIndex = value.pairOfUint16Value.second;
 	}
@@ -763,11 +764,11 @@ void data_function_generator_channels(DataOperationEnum operation, const WidgetC
 		}
 		// scrollbar encoder support
 		else if (operation == DATA_OPERATION_GET) {
-			value = MakeValue(1.0f * g_functionGeneratorPage.getScrollPosition(), UNIT_NONE);
+			value = Value(1.0f * g_functionGeneratorPage.getScrollPosition(), UNIT_NONE);
 		} else if (operation == DATA_OPERATION_GET_MIN) {
-			value = MakeValue(0, UNIT_NONE);
+			value = Value(0, UNIT_NONE);
 		} else if (operation == DATA_OPERATION_GET_MAX) {
-			value = MakeValue(1.0f * (getNumFuncgenResources() - FunctionGeneratorPage::ITEMS_PER_PAGE), UNIT_NONE);
+			value = Value(1.0f * (getNumFuncgenResources() - FunctionGeneratorPage::ITEMS_PER_PAGE), UNIT_NONE);
 		} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
 			auto stepValues = getStepValues(value);
 
@@ -821,9 +822,10 @@ void data_function_generator_channel(DataOperationEnum operation, const WidgetCu
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
 		if (getItemResource(widgetCursor.cursor, resource)) {
-			value.type = VALUE_TYPE_CHANNEL_ID;
-			value.pairOfUint16Value.first = resource.slotIndex;
-			value.pairOfUint16Value.second = resource.channelIndex;
+			// "<slot number><channel number, 2 digits>", e.g. 101
+			static char text[16];
+			snprintf(text, sizeof(text), "%d%02d", (int)resource.slotIndex + 1, (int)resource.channelIndex + 1);
+			value = text;
 		}
 	}
 }
@@ -902,12 +904,13 @@ void data_function_generator_is_max_checked(DataOperationEnum operation, const W
 	}
 }
 
-// the number of the checked resources, of at most MAX_NUM_FUNCGEN_RESOURCES
+// "<checked> of <max> selected", the number of the checked resources, of at
+// most MAX_NUM_FUNCGEN_RESOURCES
 void data_function_generator_num_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
-		value.type = VALUE_TYPE_NUM_SELECTED;
-		value.pairOfUint16Value.first = g_functionGeneratorSelectChannelsPage.getNumCheckedResources();
-		value.pairOfUint16Value.second = MIN(MAX_NUM_FUNCGEN_RESOURCES, getNumResources());
+		static char text[32];
+		snprintf(text, sizeof(text), "%d of %d selected", (int)g_functionGeneratorSelectChannelsPage.getNumCheckedResources(), (int)MIN(MAX_NUM_FUNCGEN_RESOURCES, getNumResources()));
+		value = text;
 	}
 }
 
@@ -1063,14 +1066,14 @@ void data_function_generator_frequency(DataOperationEnum operation, const Widget
 
 	if (operation == DATA_OPERATION_GET) {
         if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_FREQUENCY, value)) {
-            value = MakeValue(g_options.isFreq ? resource.frequency : (1.0f / resource.frequency), unit);
+            value = Value(g_options.isFreq ? resource.frequency : (1.0f / resource.frequency), unit);
         }
     } else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
         value = 0;
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = MakeValue(min, unit);
+        value = Value(min, unit);
     } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = MakeValue(max, unit);
+        value = Value(max, unit);
     } else if (operation == DATA_OPERATION_GET_NAME) {
         value = g_options.isFreq ? "Frequency" : "Duration";
     } else if (operation == DATA_OPERATION_GET_UNIT) {
@@ -1122,14 +1125,14 @@ void data_function_generator_phase_shift(DataOperationEnum operation, const Widg
 
 	if (operation == DATA_OPERATION_GET) {
 		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_PHASE_SHIFT, value)) {
-			value = MakeValue(g_options.isFreq ? resource.phaseShift : (resource.phaseShift * max / 360.0f), unit);
+			value = Value(g_options.isFreq ? resource.phaseShift : (resource.phaseShift * max / 360.0f), unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
 		value = 1;
 	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(0, unit);
+		value = Value(0, unit);
 	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(max, unit);
+		value = Value(max, unit);
 	} else if (operation == DATA_OPERATION_GET_NAME) {
 		value = "Phase shift";
 	} else if (operation == DATA_OPERATION_GET_UNIT) {
@@ -1193,21 +1196,21 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 	if (operation == DATA_OPERATION_GET) {
 		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_AMPLITUDE, value)) {
 			if (g_options.isAmpl || resource.waveform == BB3_WAVEFORM_DC) {
-				value = MakeValue(resource.amplitude, unit);
+				value = Value(resource.amplitude, unit);
 			} else {
 				float min, max;
 				getMinMax(resource, min, max);
-				value = MakeValue(min, unit);
+				value = Value(min, unit);
 			}
 			value.floatValue = roundPrec(value.floatValue, stepValues.values[0]);
 		}
 	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
 		value = 0;
 	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(g_options.isAmpl && resource.waveform != BB3_WAVEFORM_DC ? 0 : min, unit);
+		value = Value(g_options.isAmpl && resource.waveform != BB3_WAVEFORM_DC ? 0 : min, unit);
 	} else if (operation == DATA_OPERATION_GET_MAX) {
 		if (resource.waveform == BB3_WAVEFORM_DC) {
-			value = MakeValue(max, unit);
+			value = Value(max, unit);
 		} else if (g_options.isAmpl) {
 			// the largest amplitude with this offset
 			float low, high;
@@ -1216,12 +1219,12 @@ void data_function_generator_amplitude(DataOperationEnum operation, const Widget
 			if (low < 0) {
 				amplitudeMax = MIN(amplitudeMax, (min - resource.offset) / low);
 			}
-			value = MakeValue(amplitudeMax, unit);
+			value = Value(amplitudeMax, unit);
 		} else {
 			// the minimum goes up to the maximum
 			float rangeMin, rangeMax;
 			getMinMax(resource, rangeMin, rangeMax);
-			value = MakeValue(rangeMax, unit);
+			value = Value(rangeMax, unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_NAME) {
 		value = g_options.isAmpl ? "Amplitude" : "Minimum";
@@ -1275,11 +1278,11 @@ void data_function_generator_offset(DataOperationEnum operation, const WidgetCur
 	if (operation == DATA_OPERATION_GET) {
 		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_OFFSET, value)) {
 			if (g_options.isAmpl) {
-				value = MakeValue(resource.offset, unit);
+				value = Value(resource.offset, unit);
 			} else {
 				float min, max;
 				getMinMax(resource, min, max);
-				value = MakeValue(max, unit);
+				value = Value(max, unit);
 			}
 			value.floatValue = roundPrec(value.floatValue, stepValues.values[0]);
 		}
@@ -1290,21 +1293,21 @@ void data_function_generator_offset(DataOperationEnum operation, const WidgetCur
 			// the lowest offset with this amplitude
 			float low, high;
 			getRangeFactors(resource, low, high);
-			value = MakeValue(min - resource.amplitude * low, unit);
+			value = Value(min - resource.amplitude * low, unit);
 		} else {
 			// the maximum goes down to the minimum
 			float rangeMin, rangeMax;
 			getMinMax(resource, rangeMin, rangeMax);
-			value = MakeValue(rangeMin, unit);
+			value = Value(rangeMin, unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_MAX) {
 		if (g_options.isAmpl) {
 			// the highest offset with this amplitude
 			float low, high;
 			getRangeFactors(resource, low, high);
-			value = MakeValue(max - resource.amplitude * high, unit);
+			value = Value(max - resource.amplitude * high, unit);
 		} else {
-			value = MakeValue(max, unit);
+			value = Value(max, unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_NAME) {
 		value = g_options.isAmpl ? "Offset" : "Maximum";
@@ -1358,12 +1361,12 @@ void data_function_generator_duty_cycle(DataOperationEnum operation, const Widge
 
 	if (operation == DATA_OPERATION_GET) {
 		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_DUTY_CYCLE, value)) {
-			value = MakeValue(g_options.isFreq ? resource.dutyCycle : (resource.dutyCycle * max / 100.0f), unit);
+			value = Value(g_options.isFreq ? resource.dutyCycle : (resource.dutyCycle * max / 100.0f), unit);
 		}
 	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(0.0f, unit);
+		value = Value(0.0f, unit);
 	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(max, unit);
+		value = Value(max, unit);
 	} else if (operation == DATA_OPERATION_GET_NAME) {
 		value = g_options.isFreq ? "Duty cycle" : "Pulse width";
 	} else if (operation == DATA_OPERATION_GET_UNIT) {
@@ -1525,14 +1528,14 @@ void data_function_generator_preview_overlay(DataOperationEnum operation, const 
 void data_function_generator_preview_period(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		if (!getFocusedEditValue(widgetCursor, DATA_ID_FUNCTION_GENERATOR_PREVIEW_PERIOD, value)) {
-			value = MakeValue(g_previewPeriod, UNIT_SECOND);
+			value = Value(g_previewPeriod, UNIT_SECOND);
 		}
 	} else if (operation == DATA_OPERATION_GET_ALLOW_ZERO) {
 		value = 0;
 	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(PREVIEW_PERIOD_MIN, UNIT_SECOND);
+		value = Value(PREVIEW_PERIOD_MIN, UNIT_SECOND);
 	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(PREVIEW_PERIOD_MAX, UNIT_SECOND);
+		value = Value(PREVIEW_PERIOD_MAX, UNIT_SECOND);
 	} else if (operation == DATA_OPERATION_GET_NAME) {
 		value = "Preview period";
 	} else if (operation == DATA_OPERATION_GET_UNIT) {

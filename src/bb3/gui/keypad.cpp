@@ -18,6 +18,8 @@
 
 #include <eez/conf-internal.h>
 
+#include <stdio.h>
+
 #include <eez/core/sound.h>
 
 #include <eez/gui/keypad.h>
@@ -71,10 +73,34 @@ void DeviceNumericKeypad::getInfoText(char *text, int count) {
 	stringCopy(text, count, m_label);
 
 	if (!isnan(m_options.min) && !isnan(m_options.max)) {
-		Value minValue = m_startValue.isFloat() ? MakeValue(m_options.min, m_startValue.getUnit()) : Value((int)m_options.min);
-		Value maxValue = m_startValue.isFloat() ? MakeValue(m_options.max, m_startValue.getUnit()) : Value((int)m_options.max);
+		Value minValue = m_startValue.isFloat() ? Value(m_options.min, m_startValue.getUnit()) : Value((int)m_options.min);
+		Value maxValue = m_startValue.isFloat() ? Value(m_options.max, m_startValue.getUnit()) : Value((int)m_options.max);
 		edit_mode::appendRangeText(text, count, minValue, maxValue);
 	}
+}
+
+// "<message> <limit>", the limit in the type of the edited value
+static Value makeRangeErrorMessage(const char *message, float limit, const Value &editedValue, const char *timeZoneLimit) {
+	char limitText[64];
+	if (editedValue.getType() == VALUE_TYPE_INT32) {
+		snprintf(limitText, sizeof(limitText), "%d", int(limit));
+	} else if (editedValue.getType() == VALUE_TYPE_TIME_ZONE) {
+		stringCopy(limitText, sizeof(limitText), timeZoneLimit);
+	} else {
+		Value(limit, editedValue.getUnit()).toText(limitText, sizeof(limitText));
+	}
+
+	char text[128];
+	snprintf(text, sizeof(text), "%s %s", message, limitText);
+	return Value::makeStringRef(text, -1, 0x2f6b8d41);
+}
+
+static Value MakeLessThanMinMessageValue(float min, const Value &editedValue) {
+	return makeRangeErrorMessage("Value is less than", min, editedValue, "-12:00");
+}
+
+static Value MakeGreaterThanMaxMessageValue(float max, const Value &editedValue) {
+	return makeRangeErrorMessage("Value is greater than", max, editedValue, "+14:00");
 }
 
 void DeviceNumericKeypad::showLessThanMinErrorMessage() {
@@ -104,7 +130,7 @@ void DeviceNumericKeypad::onEncoder(int counter) {
 			float newValue = m_startValue.getFloat() + counter * precision;
 			newValue = roundPrec(newValue, precision);
 			newValue = clamp(newValue, m_options.min, m_options.max);
-			m_startValue = MakeValue(newValue, m_startValue.getUnit());
+			m_startValue = Value(newValue, m_startValue.getUnit());
 			return;
 		} else if (m_startValue.getType() == VALUE_TYPE_INT32) {
 			int newValue = m_startValue.getInt() + counter;

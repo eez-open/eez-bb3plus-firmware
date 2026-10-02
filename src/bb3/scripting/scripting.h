@@ -58,7 +58,5 @@ void setProfileParameters(const profile::Parameters &profileParams);
 bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameters &profileParams);
 bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &profileParams);
 
-void getAutoStartConfirmationMessage(char *text, int count);
-
 } // scripting
 } // eez

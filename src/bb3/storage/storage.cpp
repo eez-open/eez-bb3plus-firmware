@@ -42,8 +42,6 @@ namespace storage {
 
 TestResult g_testResult = TEST_FAILED;
 
-static uint16_t g_getInfoVersion;
-
 static void setError(int *err, int error) {
     if (err) {
         *err = error;
@@ -372,16 +370,11 @@ bool getInfo(uint64_t &usedSpace, uint64_t &freeSpace, bool fromCache) {
             g_usedSpace = info.capacity - info.available;
             g_freeSpace = info.available;
         }
-        ++g_getInfoVersion;
     }
 
     usedSpace = g_usedSpace;
     freeSpace = g_freeSpace;
     return g_result;
-}
-
-uint16_t getInfoVersion() {
-    return g_getInfoVersion;
 }
 
 } // namespace storage

@@ -95,7 +95,6 @@ int ListFeeder::start(ChannelAddress channelAddress_, int powerChannelIndex_) {
     float *dwellList = list::getDwellList(powerChannelIndex, &dwellListLength);
     list::getVoltageList(powerChannelIndex, &voltageListLength);
     if (voltageListLength == 0 || currentListLength == 0 || dwellListLength == 0) {
-        g_errorPowerChannelIndex = powerChannelIndex;
         return SCPI_ERROR_LIST_IS_EMPTY;
     }
 
@@ -143,7 +142,6 @@ int ListFeeder::start(ChannelAddress channelAddress_, int powerChannelIndex_) {
 
     for (uint16_t j = 0; j < dwellListLength; j++) {
         if (dwellList[j] < minDwell || dwellList[j] > maxDwell || dwellList[j] < minFeedDwell) {
-            g_errorPowerChannelIndex = powerChannelIndex;
             return SCPI_ERROR_CANNOT_SET_LIST_VALUE;
         }
     }

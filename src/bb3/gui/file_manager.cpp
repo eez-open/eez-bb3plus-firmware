@@ -68,8 +68,6 @@ static uint32_t g_loadingStartTickCount;
 
 static char g_currentDirectory[MAX_PATH_LENGTH + 1];
 
-static uint32_t g_currentDirectoryTitleVersion;
-
 struct FileItem {
     FileType type;
     const char *name;
@@ -332,8 +330,6 @@ void loadDirectory() {
     g_savedFilesStartPosition = g_filesStartPosition;
     g_filesStartPosition = 0;
     g_loadingStartTickCount = millis();
-
-    g_currentDirectoryTitleVersion++;
 
     if (!isBackgroundThread()) {
         using namespace scpi;
@@ -653,10 +649,10 @@ void selectFile(uint32_t fileIndex) {
                             if (makeAbsolutePath(fileName, filePath)) {
                                 scripting::startScript(filePath);
                             } else {
-								g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+								scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
                             }
                         } else {
-							g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+							scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
                         }
                     } else {
 						g_deviceAppContext.infoMessage("Script is already running!");
@@ -696,7 +692,7 @@ void openFile() {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, filePath)) {
-		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
         return;
     }
 
@@ -755,13 +751,13 @@ void uploadFile() {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, filePath)) {
-		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
         return;
     }
 
     int err;
     if (!file_transfer::upload(filePath, context, &err)) {
-		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(err);
     }
 }
 
@@ -788,7 +784,7 @@ void doRenameFile() {
     // source file path
     char srcFilePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, srcFilePath)) {
-		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
         return;
     }
 
@@ -798,7 +794,7 @@ void doRenameFile() {
     char dstFileName[MAX_PATH_LENGTH + 1];
     
     if (strlen(g_fileNameWithoutExtension) + (extension ? strlen(extension) : 0) > MAX_PATH_LENGTH) {
-		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
         return;
     }
     
@@ -809,13 +805,13 @@ void doRenameFile() {
     
     char dstFilePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(dstFileName, dstFilePath)) {
-		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
         return;
     }
 
     int err;
     if (!storage::moveFile(srcFilePath, dstFilePath, &err)) {
-		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(err);
     }
 }
 
@@ -856,13 +852,13 @@ void deleteFile() {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, filePath)) {
-		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
         return;
     }
 
     int err;
     if (!storage::deleteFile(filePath, &err)) {
-		g_deviceAppContext.errorMessage(Value(err, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(err);
     }
 }
 
@@ -902,7 +898,7 @@ void FileBrowserPage::set() {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileItem->name, filePath)) {
-		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
         return;
     }
 
@@ -938,7 +934,7 @@ void onNewFileOk(char *fileNameWithoutExtension) {
 
     char fileName[MAX_PATH_LENGTH + 1];
     if (strlen(fileNameWithoutExtension) + strlen(extension) > MAX_PATH_LENGTH) {
-		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
         return;
     }
 
@@ -947,7 +943,7 @@ void onNewFileOk(char *fileNameWithoutExtension) {
 
     char filePath[MAX_PATH_LENGTH + 1];
     if (!makeAbsolutePath(fileName, filePath)) {
-		g_deviceAppContext.errorMessage(Value(SCPI_ERROR_FILE_NAME_ERROR, VALUE_TYPE_SCPI_ERROR));
+		scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
         return;
     }
 
@@ -974,13 +970,39 @@ bool isStorageAlarm() {
     return true;
 }
 
+// "<free> (<percent>%) free of <total>", from the cached storage info
+static void getStorageInfoText(char *text, int count) {
+    uint64_t usedSpace;
+    uint64_t freeSpace;
+    if (!storage::getInfo(usedSpace, freeSpace, true)) {
+        stringCopy(text, count, "Calculating storage info...");
+        return;
+    }
+
+    auto totalSpace = usedSpace + freeSpace;
+
+    char freeText[32];
+    formatBytes(freeSpace, freeText, sizeof(freeText));
+    char totalText[32];
+    formatBytes(totalSpace, totalText, sizeof(totalText));
+    int percent = totalSpace > 0 ? (int)floor(100.0 * freeSpace / totalSpace) : 0;
+
+    snprintf(text, count, "%s (%d%%) free of %s", freeText, percent, totalText);
+}
+
+// the storage info in the root directory (or when the storage is almost full),
+// otherwise the number of items in the directory
 void getStorageInfo(Value& value) {
     if (!g_fileBrowserMode && g_state == STATE_READY) {
+        static char text[96];
         if (isStorageAlarm() || isRootDirectory()) {
-            value = Value((uint32_t)storage::getInfoVersion() << 16, VALUE_TYPE_STORAGE_INFO);
+            getStorageInfoText(text, sizeof(text));
+        } else if (g_filesCount == 1) {
+            stringCopy(text, sizeof(text), "1 item");
         } else {
-            value = Value(g_filesCount, VALUE_TYPE_FOLDER_INFO);
+            snprintf(text, sizeof(text), "%u items ", (unsigned int)g_filesCount);
         }
+        value = text;
     }
 }
 
@@ -990,7 +1012,9 @@ using namespace file_manager;
 
 void data_file_manager_current_directory(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(g_currentDirectoryTitleVersion, VALUE_TYPE_CURRENT_DIRECTORY_TITLE);
+        static char text[MAX_PATH_LENGTH + 1];
+        getCurrentDirectoryTitle(text, sizeof(text));
+        value = text;
     }
 }
 
@@ -1072,7 +1096,36 @@ void data_file_manager_file_size(DataOperationEnum operation, const WidgetCursor
         if (fileType == FILE_TYPE_DIRECTORY) {
             value = "<dir>";
         } else if (fileType != FILE_TYPE_NONE) {
-            value = Value(getFileSize(cursor), VALUE_TYPE_FILE_LENGTH);
+            static char text[32];
+            formatBytes(getFileSize(cursor), text, sizeof(text));
+            value = text;
+        }
+    }
+}
+
+// the time of a file changed today ("hh:mm:ss", with AM or PM in a 12 hour
+// format), otherwise its date ("dd-mm-yy" or "mm-dd-yy")
+static void getFileDateTimeText(uint32_t dateTime, char *text, int count) {
+    int year, month, day, hour, minute, second;
+    datetime::breakTime(dateTime, year, month, day, hour, minute, second);
+
+    int yearNow, monthNow, dayNow, hourNow, minuteNow, secondNow;
+    datetime::breakTime(datetime::now(), yearNow, monthNow, dayNow, hourNow, minuteNow, secondNow);
+
+    auto format = persist_conf::devConf.dateTimeFormat;
+    if (yearNow == year && monthNow == month && dayNow == day) {
+        if (format == datetime::FORMAT_DMY_24 || format == datetime::FORMAT_MDY_24) {
+            snprintf(text, count, "%02d:%02d:%02d", hour, minute, second);
+        } else {
+            bool am;
+            datetime::convertTime24to12(hour, am);
+            snprintf(text, count, "%02d:%02d:%02d %s", hour, minute, second, am ? "AM" : "PM");
+        }
+    } else {
+        if (format == datetime::FORMAT_DMY_24 || format == datetime::FORMAT_DMY_12) {
+            snprintf(text, count, "%02d-%02d-%02d", day, month, year % 100);
+        } else {
+            snprintf(text, count, "%02d-%02d-%02d", month, day, year % 100);
         }
     }
 }
@@ -1082,7 +1135,9 @@ void data_file_manager_file_date_time(DataOperationEnum operation, const WidgetC
     if (operation == DATA_OPERATION_GET) {
         auto fileType = getFileType(cursor);
         if (fileType != FILE_TYPE_NONE) {
-            value = Value(getFileDateTime(cursor), VALUE_TYPE_FILE_DATE_TIME);
+            static char text[32];
+            getFileDateTimeText(getFileDateTime(cursor), text, sizeof(text));
+            value = text;
         }
     }
 }

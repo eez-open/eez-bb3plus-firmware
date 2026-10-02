@@ -70,10 +70,14 @@ void skipAutoStart() {
 	g_autoStartScriptIsRunning = false;
 }
 
-void getAutoStartConfirmationMessage(char *text, int count) {
+// the message of the auto start confirmation dialog, it stays while the
+// dialog is shown
+static const char *getAutoStartConfirmationMessage() {
+	static char text[MAX_PATH_LENGTH + 32];
 	char fileName[MAX_PATH_LENGTH + 1];
 	getFileName(g_scriptingParameters.autoStartScript, fileName, sizeof(fileName));
-	snprintf(text, count, "Start \"%s\" script?", fileName);
+	snprintf(text, sizeof(text), "Start \"%s\" script?", fileName);
+	return text;
 }
 
 void clearAutoStartScript() {
@@ -98,7 +102,7 @@ void autoStart() {
 				if (storage::exists(g_scriptingParameters.autoStartScript, nullptr)) {
 					g_autoStartScriptIsRunning = true;
 					if (g_scriptingParameters.options.autoStartConfirmation) {
-						gui::g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO_AUTO_START, Value(0, VALUE_TYPE_AUTO_START_SCRIPT_CONFIRMATION_MESSAGE), doAutoStart, skipAutoStart, skipAutoStart);
+						gui::g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO_AUTO_START, getAutoStartConfirmationMessage(), doAutoStart, skipAutoStart, skipAutoStart);
                     } else {
 						startScript(g_scriptingParameters.autoStartScript);
                     }

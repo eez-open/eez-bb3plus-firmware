@@ -563,7 +563,7 @@ void Module::stopFlowAfterError() {
     char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
     snprintf(text, sizeof(text), "Slot %d flow error: ", slotIndex + 1);
     stringAppendString(text, sizeof(text), flowErrorMessage);
-    event_queue::pushModuleEvent(event_queue::EVENT_TYPE_ERROR, text, slotIndex, -1);
+    event_queue::pushModuleEvent(event_queue::EVENT_TYPE_ERROR, text, slotIndex);
 
     client.post([this] {
         resetAfterFlowError();

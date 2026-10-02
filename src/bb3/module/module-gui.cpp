@@ -148,14 +148,15 @@ void data_slot_design_view(DataOperationEnum operation, const WidgetCursor &widg
 
 void data_slot_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_TITLE);
+        value = labels_and_colors::getSlotLabelOrDefault(hmi::g_selectedSlotIndex);
     }
 }
 
+// the slot index of the power channel, the page shows "#<slot number>"
 void data_slot_title_short(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto channelAddress = power_channels::getChannelAddress(widgetCursor.cursor);
-        value = Value(channelAddress.slotIndex, VALUE_TYPE_SLOT_TITLE_SHORT);
+        value = channelAddress.slotIndex;
     }
 }
 
@@ -205,19 +206,23 @@ void data_slot_info_brand(DataOperationEnum operation, const WidgetCursor &widge
 
 void data_slot_serial_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(hmi::g_selectedSlotIndex, VALUE_TYPE_MODULE_SERIAL_INFO);
+        value = g_slots[hmi::g_selectedSlotIndex]->getSerialNumber();
     }
 }
 
 void data_slot_on_time_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value((uint32_t)ontime::g_moduleCounters[hmi::g_selectedSlotIndex].getTotalTime(), VALUE_TYPE_ON_TIME_COUNTER);
+        static char text[64];
+        ontime::counterToString(text, sizeof(text), ontime::g_moduleCounters[hmi::g_selectedSlotIndex].getTotalTime());
+        value = text;
     }
 }
 
 void data_slot_on_time_last(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value((uint32_t)ontime::g_moduleCounters[hmi::g_selectedSlotIndex].getLastTime(), VALUE_TYPE_ON_TIME_COUNTER);
+        static char text[64];
+        ontime::counterToString(text, sizeof(text), ontime::g_moduleCounters[hmi::g_selectedSlotIndex].getLastTime());
+        value = text;
     }
 }
 
@@ -229,7 +234,10 @@ void data_slot_has_firmware_update(DataOperationEnum operation, const WidgetCurs
 
 void data_slot_firmware_version(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = MakeFirmwareVersionValue(g_slots[hmi::g_selectedSlotIndex]->firmwareMajorVersion, g_slots[hmi::g_selectedSlotIndex]->firmwareMinorVersion);
+        static char text[16];
+        auto slot = g_slots[hmi::g_selectedSlotIndex];
+        snprintf(text, sizeof(text), "%d.%d", (int)slot->firmwareMajorVersion, (int)slot->firmwareMinorVersion);
+        value = text;
     }
 }
 
@@ -273,31 +281,58 @@ void data_slots(DataOperationEnum operation, const WidgetCursor &widgetCursor, V
     }
 }
 
+// the slot index, the page shows "Slot #<slot number>:"
 void data_slot_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = Value(cursor, VALUE_TYPE_SLOT_INDEX);
+        value = cursor;
     }
 }
 
+// "<module name> R<revision>B<build>", "Not installed" for an empty slot
 void data_slot_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = Value(cursor != -1 ? cursor : hmi::g_selectedSlotIndex, VALUE_TYPE_SLOT_INFO);
+        static char text[64];
+        auto slot = g_slots[cursor != -1 ? cursor : hmi::g_selectedSlotIndex];
+        if (slot->moduleType != MODULE_TYPE_NONE) {
+            snprintf(text, sizeof(text), "%s R%dB%d", slot->moduleName, (int)(slot->moduleRevision >> 8), (int)(slot->moduleRevision & 0xFF));
+        } else {
+            stringCopy(text, sizeof(text), "Not installed");
+        }
+        value = text;
     }
 }
 
+// the slot info with the firmware version of the module: "v<major>.<minor>",
+// "---" when a started module has no version
 void data_slot_info_with_fw_ver(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = Value(cursor | (g_slots[cursor]->firmwareMajorVersion << 8) | (g_slots[cursor]->firmwareMinorVersion << 16), VALUE_TYPE_SLOT_INFO_WITH_FW_VER);
+        static char text[64];
+        auto slot = g_slots[cursor];
+        if (slot->moduleType != MODULE_TYPE_NONE) {
+            int revision = (int)(slot->moduleRevision >> 8);
+            int build = (int)(slot->moduleRevision & 0xFF);
+            if (slot->isStarted() && (slot->firmwareMajorVersion != 0 || slot->firmwareMinorVersion != 0)) {
+                snprintf(text, sizeof(text), "%s R%dB%d v%d.%d", slot->moduleName, revision, build, (int)slot->firmwareMajorVersion, (int)slot->firmwareMinorVersion);
+            } else if (slot->isStarted()) {
+                snprintf(text, sizeof(text), "%s R%dB%d ---", slot->moduleName, revision, build);
+            } else {
+                snprintf(text, sizeof(text), "%s R%dB%d", slot->moduleName, revision, build);
+            }
+        } else {
+            stringCopy(text, sizeof(text), "Not installed");
+        }
+        value = text;
     }
 }
 
+// the TestResult of the module, the Select widget shows a child for each
 void data_slot_test_result(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = Value((int)g_slots[cursor]->getTestResult(), VALUE_TYPE_TEST_RESULT);
+        value = (int)g_slots[cursor]->getTestResult();
     }
 }
 

@@ -170,8 +170,9 @@ void triggerFinished() {
 }
 
 // The lists of the power channels in the trigger mode LIST are kept on BB3+,
-// checked here (the modules check the rest at INITiate).
-static int checkLists() {
+// checked here (the modules check the rest at INITiate). The power channel of
+// an error is set in errorPowerChannelIndex.
+static int checkLists(int &errorPowerChannelIndex) {
     for (int i = 0; i < CH_NUM; ++i) {
         if (!power_channels::isOk(i)) {
             continue;
@@ -184,17 +185,16 @@ static int checkLists() {
             continue;
         }
 
+        int err;
         if (list::isListEmpty(i)) {
-            g_errorPowerChannelIndex = i;
-            return SCPI_ERROR_LIST_IS_EMPTY;
+            err = SCPI_ERROR_LIST_IS_EMPTY;
+        } else if (!list::areListLengthsEquivalent(i)) {
+            err = SCPI_ERROR_LIST_LENGTHS_NOT_EQUIVALENT;
+        } else {
+            err = list::checkLimits(i);
         }
-
-        if (!list::areListLengthsEquivalent(i)) {
-            return SCPI_ERROR_LIST_LENGTHS_NOT_EQUIVALENT;
-        }
-
-        int err = list::checkLimits(i);
         if (err) {
+            errorPowerChannelIndex = i;
             return err;
         }
     }
@@ -230,7 +230,7 @@ void startImmediatelyInControlThread() {
 	function_generator::executionStart();
 }
 
-int initiate() {
+int initiate(int *errorPowerChannelIndex) {
     if (isControlThread()) {
         // e.g. the continuous initiation, the modules are initiated by the
         // job
@@ -243,19 +243,20 @@ int initiate() {
         return SCPI_ERROR_NO_ERROR;
     }
 
-    int err = checkLists();
-    if (err) {
-        return err;
+    int powerChannelIndex = -1;
+    int err = checkLists(powerChannelIndex);
+    if (!err) {
+        bool armed;
+        err = modules::initiateModules(armed, powerChannelIndex);
+        if (!err && !armed) {
+            err = SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE;
+        }
     }
-
-    bool armed;
-    err = modules::initiateModules(armed);
     if (err) {
+        if (errorPowerChannelIndex) {
+            *errorPowerChannelIndex = powerChannelIndex;
+        }
         return err;
-    }
-
-    if (!armed) {
-        return SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE;
     }
 
     setState(STATE_INITIATED);

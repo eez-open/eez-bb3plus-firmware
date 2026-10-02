@@ -180,10 +180,9 @@ void setFilter(int filter);
 
 void pushEvent(int16_t eventId);
 // Event of a module (SYSTem:EVENt?) with its text, the type is
-// EVENT_TYPE_ERROR, EVENT_TYPE_WARNING or EVENT_TYPE_INFO. The power channel
-// is -1 if the event is not for a power channel. An error is shown with
-// gui::moduleErrorMessage.
-void pushModuleEvent(int eventType, const char *text, int slotIndex, int powerChannelIndex);
+// EVENT_TYPE_ERROR, EVENT_TYPE_WARNING or EVENT_TYPE_INFO. An error is shown
+// with gui::moduleErrorMessage.
+void pushModuleEvent(int eventType, const char *text, int slotIndex);
 
 void markAsRead();
 void moveToTop();
@@ -191,16 +190,5 @@ void moveToTop();
 void onEncoder(int counter);
 
 } // namespace event_queue
-
-struct Value;
-
-namespace gui {
-
-// the compare and text functions of VALUE_TYPE_LOG_EVENT (the value is the
-// log offset of the event)
-bool compareEventValues(const Value &a, const Value &b);
-void eventValueToText(const Value &value, char *text, int count);
-
-} // namespace gui
 
 } // namespace eez

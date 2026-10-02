@@ -109,7 +109,7 @@ static bool isPowerChannel() {
 }
 
 static void showScpiError(int err) {
-    showErrorMessage(MakeScpiErrorValue((int16_t)err));
+    scpiErrorMessage((int16_t)err);
 }
 
 struct CalibrationPoint {
@@ -946,7 +946,7 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
     int labelTextWidth;
     int xLabelText;
 
-    MakeValue(min, unit).toText(text, sizeof(text));
+    Value(min, unit).toText(text, sizeof(text));
     labelTextWidth = display::measureStr(text, -1, font);
     xLabelText = x + MARGIN - labelTextWidth / 2;
     if (xLabelText < x) {
@@ -958,7 +958,7 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
         x, y, x + w - 1, y + h - 1,
         font, -1);
 
-    MakeValue(max, unit).toText(text, sizeof(text));
+    Value(max, unit).toText(text, sizeof(text));
     labelTextWidth = display::measureStr(text, -1, font);
     xLabelText = x + w - MARGIN - labelTextWidth / 2;
     if (xLabelText + labelTextWidth > x + w) {
@@ -1089,7 +1089,9 @@ void data_channel_calibration_date(DataOperationEnum operation, const WidgetCurs
             value = "-";
         } else {
             bool dmy = persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_12;
-            value = Value(date, dmy ? VALUE_TYPE_DATE_DMY : VALUE_TYPE_DATE_MDY);
+            static char text[32];
+            datetime::formatDate(date, dmy, text, sizeof(text));
+            value = text;
         }
     }
 }
@@ -1143,13 +1145,13 @@ void data_calibration_point_set_value(DataOperationEnum operation, const WidgetC
     if (editPage) {
         auto &info = editPage->getInfo();
         if (operation == DATA_OPERATION_GET) {
-            value = MakeValue(editPage->getLevel(), info.unit);
+            value = Value(editPage->getLevel(), info.unit);
         } else if (operation == DATA_OPERATION_GET_MIN) {
-            value = MakeValue(info.min, info.unit);
+            value = Value(info.min, info.unit);
         } else if (operation == DATA_OPERATION_GET_MAX) {
-            value = MakeValue(info.max, info.unit);
+            value = Value(info.max, info.unit);
         } else if (operation == DATA_OPERATION_GET_PRECISION) {
-            value = MakeValue(info.resolution, info.unit);
+            value = Value(info.resolution, info.unit);
         } else if (operation == DATA_OPERATION_GET_NAME) {
             value = info.unit == UNIT_VOLT ? "Voltage" : "Current";
         } else if (operation == DATA_OPERATION_GET_UNIT) {
@@ -1164,7 +1166,7 @@ void data_calibration_point_set_value(DataOperationEnum operation, const WidgetC
             if (isnan(level)) {
                 value = "-";
             } else {
-                value = MakeValue(level, viewPage->getInfo().unit);
+                value = Value(level, viewPage->getInfo().unit);
             }
         }
     }
@@ -1175,13 +1177,13 @@ void data_calibration_point_measured_value(DataOperationEnum operation, const Wi
     if (editPage) {
         auto &info = editPage->getInfo();
         if (operation == DATA_OPERATION_GET) {
-            value = MakeValue(editPage->getMeasuredValue(), info.unit);
+            value = Value(editPage->getMeasuredValue(), info.unit);
         } else if (operation == DATA_OPERATION_GET_MIN) {
-            value = MakeValue(roundPrec(info.min - fabsf(info.max - info.min) * 0.1f, 1E-4f), info.unit);
+            value = Value(roundPrec(info.min - fabsf(info.max - info.min) * 0.1f, 1E-4f), info.unit);
         } else if (operation == DATA_OPERATION_GET_MAX) {
-            value = MakeValue(roundPrec(info.max + fabsf(info.max - info.min) * 0.1f, 1E-4f), info.unit);
+            value = Value(roundPrec(info.max + fabsf(info.max - info.min) * 0.1f, 1E-4f), info.unit);
         } else if (operation == DATA_OPERATION_GET_PRECISION) {
-            value = MakeValue(info.resolution, info.unit);
+            value = Value(info.resolution, info.unit);
         } else if (operation == DATA_OPERATION_GET_NAME) {
             value = info.unit == UNIT_VOLT ? "Voltage" : "Current";
         } else if (operation == DATA_OPERATION_GET_UNIT) {
@@ -1196,7 +1198,7 @@ void data_calibration_point_measured_value(DataOperationEnum operation, const Wi
             if (isnan(measuredValue)) {
                 value = "-";
             } else {
-                value = MakeValue(measuredValue, viewPage->getInfo().unit);
+                value = Value(measuredValue, viewPage->getInfo().unit);
             }
         }
     }
@@ -1210,7 +1212,7 @@ void data_calibration_point_live_measured_value(DataOperationEnum operation, con
             if (isnan(liveValue)) {
                 value = "";
             } else {
-                value = MakeValue(liveValue, editPage->getInfo().unit);
+                value = Value(liveValue, editPage->getInfo().unit);
             }
         }
     }

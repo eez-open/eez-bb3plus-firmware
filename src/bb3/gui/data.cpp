@@ -33,8 +33,7 @@
 // have no code of their own: the general pages (progress, messages, the page
 // stack), the welcome page, the main page and the main menu. The data and
 // action handlers of the other pages are next to their code (page_*.cpp,
-// file_manager.cpp, module/module-gui.cpp, dlog/, function-generator/, ...);
-// the value types are in value_types.cpp.
+// file_manager.cpp, module/module-gui.cpp, dlog/, function-generator/, ...).
 
 namespace eez {
 namespace gui {
@@ -73,13 +72,22 @@ void data_is_single_page_on_stack(DataOperationEnum operation, const WidgetCurso
 
 void data_text_message(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(getTextMessageVersion(), VALUE_TYPE_TEXT_MESSAGE);
+        value = getTextMessage();
     }
 }
 
+// the progress of updateProgressPage: the percentage, or the processed size
+// when the total size is not known
 void data_progress(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = g_progress;
+        Value progress = g_progress;
+        if (progress.getType() == VALUE_TYPE_INT32) {
+            static char text[16];
+            snprintf(text, sizeof(text), "%d%%", progress.getInt());
+            value = text;
+        } else {
+            value = progress;
+        }
     }
 }
 
@@ -113,13 +121,16 @@ void data_alert_message_is_set(DataOperationEnum operation, const WidgetCursor &
 
 void data_master_info_with_fw_ver(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(0, VALUE_TYPE_MASTER_INFO_WITH_FW_VER);
+        static char text[64];
+        snprintf(text, sizeof(text), "%s R1B1 v%s", CPU_NAME, FIRMWARE_VERSION_STRING);
+        value = text;
     }
 }
 
+// the TestResult of the BB3+, the Select widget shows a child for each
 void data_master_test_result(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value((int)g_masterTestResult, VALUE_TYPE_TEST_RESULT);
+        value = (int)g_masterTestResult;
     }
 }
 

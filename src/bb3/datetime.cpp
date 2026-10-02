@@ -249,6 +249,16 @@ void breakTime(uint32_t time, int &resultYear, int &resultMonth, int &resultDay,
     resultDay = time + 1;    // day of month
 }
 
+void formatDate(uint32_t time, bool dmy, char *text, int count) {
+    int year, month, day, hour, minute, second;
+    breakTime(time, year, month, day, hour, minute, second);
+    if (dmy) {
+        snprintf(text, count, "%02d - %02d - %d", day, month, year);
+    } else {
+        snprintf(text, count, "%02d - %02d - %d", month, day, year);
+    }
+}
+
 uint8_t dayOfWeek(int y, int m, int d) {
     static int t[] = { 0, 3, 2, 5, 0, 3, 5, 1, 4, 6, 2, 4 };
     if (m < 3) {

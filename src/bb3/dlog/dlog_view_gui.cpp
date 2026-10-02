@@ -560,7 +560,9 @@ void data_dlog_visible_value_label(DataOperationEnum operation, const WidgetCurs
     if (operation == DATA_OPERATION_GET) {
         auto &recording = dlog_view::getRecording();
         int dlogValueIndex = getSelectedDlogValueIndex(recording, cursor);
-        value = Value(dlogValueIndex, VALUE_TYPE_DLOG_VALUE_LABEL);
+        static char text[64];
+        dlog_view::getLabel(recording, dlogValueIndex, text, sizeof(text));
+        value = text;
     }
 }
 
@@ -853,15 +855,53 @@ void data_dlog_visible_value_cursor(DataOperationEnum operation, const WidgetCur
 	data_dlog_value_cursor(operation, dlogValueCursorWidgetCursor, value);
 }
 
+// the time of the recording: "1d 2h", "1h 2m", "1m 2s" or "1.234s"
+static void printTime(double time, char *text, int count) {
+    unsigned int d = (unsigned int)floor(time / (24 * 3600));
+    time -= d * (24 * 3600);
+
+    unsigned int h = (unsigned int)floor(time / 3600);
+    time -= h * 3600;
+
+    unsigned int m = (unsigned int)floor(time / 60);
+    time -= m * 60;
+
+    float s = (float)(floor(time * 1000) / 1000);
+
+    if (d > 0) {
+        if (h > 0) {
+            snprintf(text, count, "%ud %uh", d, h);
+        } else if (m > 0) {
+            snprintf(text, count, "%ud %um", d, m);
+        } else {
+            snprintf(text, count, "%ud %ds", d, (unsigned int)floor(s));
+        }
+    } else if (h > 0) {
+        if (m > 0) {
+            snprintf(text, count, "%uh %um", h, m);
+        } else {
+            snprintf(text, count, "%uh %ds", h, (unsigned int)floor(s));
+        }
+    } else if (m > 0) {
+        snprintf(text, count, "%um %us", m, (unsigned int)floor(s));
+    } else {
+        snprintf(text, count, "%gs", s);
+    }
+}
+
 void data_dlog_current_time(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(0, VALUE_TYPE_DLOG_CURRENT_TIME);
+        static char text[32];
+        printTime(dlog_record::getCurrentTime(), text, sizeof(text));
+        value = text;
     }
 }
 
 void data_dlog_file_length(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(dlog_record::getFileLength(), VALUE_TYPE_FILE_LENGTH);
+        static char text[32];
+        formatBytes(dlog_record::getFileLength(), text, sizeof(text));
+        value = text;
     }
 }
 
@@ -924,11 +964,11 @@ void data_dlog_bookmarks(DataOperationEnum operation, const WidgetCursor &widget
     } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
         value = Value(BOOKMARKS_PER_PAGE, VALUE_TYPE_UINT32);
 	} else if (operation == DATA_OPERATION_GET) {
-		value = MakeValue(1.0f * g_bookmarksScrollPosition, UNIT_NONE);
+		value = Value(1.0f * g_bookmarksScrollPosition, UNIT_NONE);
 	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(0, UNIT_NONE);
+		value = Value(0, UNIT_NONE);
 	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(1.0f * (bookmarksSize - BOOKMARKS_PER_PAGE), UNIT_NONE);
+		value = Value(1.0f * (bookmarksSize - BOOKMARKS_PER_PAGE), UNIT_NONE);
 	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
  		auto stepValues = getStepValues(value);
 
@@ -1055,11 +1095,11 @@ void data_dlog_y_values(DataOperationEnum operation, const WidgetCursor &widgetC
     } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
         value = Value(Y_VALUES_PER_PAGE, VALUE_TYPE_UINT32);
 	} else if (operation == DATA_OPERATION_GET) {
-		value = MakeValue(1.0f * g_yValuesScrollPosition, UNIT_NONE);
+		value = Value(1.0f * g_yValuesScrollPosition, UNIT_NONE);
 	} else if (operation == DATA_OPERATION_GET_MIN) {
-		value = MakeValue(0, UNIT_NONE);
+		value = Value(0, UNIT_NONE);
 	} else if (operation == DATA_OPERATION_GET_MAX) {
-		value = MakeValue(1.0f * (recording.parameters.numYAxes - Y_VALUES_PER_PAGE), UNIT_NONE);
+		value = Value(1.0f * (recording.parameters.numYAxes - Y_VALUES_PER_PAGE), UNIT_NONE);
 	} else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
  		auto stepValues = getStepValues(value);
 
@@ -1085,7 +1125,9 @@ void data_dlog_y_values(DataOperationEnum operation, const WidgetCursor &widgetC
 void data_dlog_y_value_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        value = Value(cursor, VALUE_TYPE_DLOG_VALUE_LABEL);
+        static char text[64];
+        dlog_view::getLabel(dlog_view::getRecording(), cursor, text, sizeof(text));
+        value = text;
     }
 }
 
