@@ -17,7 +17,7 @@
       "displayWidth": 800,
       "displayHeight": 480,
       "displayBorderRadius": 0,
-      "colorBpp": "16",
+      "colorBpp": "32",
       "bitmapColorFormat": "BGR",
       "resourceFiles": [],
       "hiddenWidgetLines": "dimmed",
