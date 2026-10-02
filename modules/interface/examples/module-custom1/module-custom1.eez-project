@@ -13,7 +13,7 @@
       "displayWidth": 480,
       "displayHeight": 272,
       "displayBorderRadius": 0,
-      "colorBpp": "16",
+      "colorBpp": "32",
       "bitmapColorFormat": "RGB",
       "resourceFiles": [],
       "commandsProtocol": "SCPI",
