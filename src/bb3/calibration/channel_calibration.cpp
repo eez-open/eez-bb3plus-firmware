@@ -93,10 +93,8 @@ static const int CAL_MODE_ANY = 0;
 static const int CAL_MODE_CV = 1;
 static const int CAL_MODE_CC = 2;
 
-// glyphs: the point marker of the chart font (FONT_ID_ROBOTO_CONDENSED),
-// the warning sign before the channel mode (Oswald17 text) and the zoom sign
-// before the zoom factor (Oswald14 text), both from the icon fonts
-static const uint8_t GLYPH_MARKER = 0x80;
+// glyphs: the warning sign before the channel mode (Oswald17 text) and the
+// zoom sign before the zoom factor (Oswald14 text), both from the icon fonts
 #define GLYPH_WARNING FONT_TAG_ICONS_MISC_MEDIUM "\u0081" FONT_TAG_END
 #define GLYPH_ZOOM FONT_TAG_ICONS_MISC_SMALL "\u00b8" FONT_TAG_END
 
@@ -860,33 +858,26 @@ static CalibrationPointsPage *getPointsPage() {
 // The chart: the measured value over the level, the points and the current
 // level (BB3 drawCalibrationChart)
 
-enum Align {
-    ALIGN_LEFT = 0,
-    ALIGN_TOP = 0,
-    ALIGN_CENTER = 1,
-    ALIGN_RIGHT = 2,
-    ALIGN_BOTTOM = 2,
-};
+// The height of a digit of the label font: the glyph of a bitmap font, the
+// ascent of a vector font (it has no glyphs in the assets).
+static int getDigitHeight(font::Font &font) {
+    auto glyph = font.getGlyph('0');
+    return glyph ? glyph->height : font.getAscent();
+}
 
-static void drawGlyph(font::Font &font, const GlyphData &glyph, uint8_t encoding, int x, int y, Align horz, Align vert, int clip_x1, int clip_y1, int clip_x2, int clip_y2) {
-    x -= glyph.x;
-    y -= font.getAscent() - (glyph.y + glyph.height);
+// A point of the chart: a dot centered on x, y.
+static const int MARKER_SIZE = 6;
 
-    if (horz == ALIGN_CENTER) {
-        x -= glyph.width / 2;
-    } else if (horz == ALIGN_RIGHT) {
-        x -= glyph.width;
-    }
-
-    if (vert == ALIGN_CENTER) {
-        y -= glyph.height / 2;
-    } else if (vert == ALIGN_BOTTOM) {
-        y -= glyph.height;
-    }
-
-    char str[2] = { (char)encoding, 0 };
-
-    display::drawStr(str, 1, x, y, clip_x1, clip_y1, clip_x2, clip_y2, font, -1);
+static void drawMarker(uint16_t colorIndex, int x, int y, int clip_x1, int clip_y1, int clip_x2, int clip_y2) {
+    display::setBackColor(colorIndex);
+    int x1 = x - MARKER_SIZE / 2;
+    int y1 = y - MARKER_SIZE / 2;
+    display::fillRoundedRect(
+        x1, y1, x1 + MARKER_SIZE - 1, y1 + MARKER_SIZE - 1,
+        0, MARKER_SIZE / 2,
+        false, true,
+        clip_x1, clip_y1, clip_x2, clip_y2
+    );
 }
 
 static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
@@ -910,11 +901,11 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
     drawRectangle(x, y, w, h, style);
 
     font::Font font(getFontData(FONT_ID_ROBOTO_CONDENSED));
-    auto glyphLabel = font.getGlyph('0');
+    const int digitHeight = getDigitHeight(font);
 
     static const int GAP_BETWEEN_LABEL_AND_AXIS = 4;
     static const int GAP_BETWEEN_LABEL_AND_EDGE = 4;
-    const int MARGIN = GAP_BETWEEN_LABEL_AND_AXIS + glyphLabel->height + GAP_BETWEEN_LABEL_AND_EDGE;
+    const int MARGIN = GAP_BETWEEN_LABEL_AND_AXIS + digitHeight + GAP_BETWEEN_LABEL_AND_EDGE;
 
     float minLimit = info->min;
     float maxLimit = info->max;
@@ -954,7 +945,7 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
     }
     display::drawStr(text, -1,
         xLabelText,
-        y + h - MARGIN + GAP_BETWEEN_LABEL_AND_AXIS - (font.getAscent() - glyphLabel->height),
+        y + h - MARGIN + GAP_BETWEEN_LABEL_AND_AXIS - (font.getAscent() - digitHeight),
         x, y, x + w - 1, y + h - 1,
         font, -1);
 
@@ -966,7 +957,7 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
     }
     display::drawStr(text, -1,
         xLabelText,
-        y + h - MARGIN + GAP_BETWEEN_LABEL_AND_AXIS - (font.getAscent() - glyphLabel->height),
+        y + h - MARGIN + GAP_BETWEEN_LABEL_AND_AXIS - (font.getAscent() - digitHeight),
         x, y, x + w - 1, y + h - 1,
         font, -1);
 
@@ -1010,17 +1001,13 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
         }
     }
 
-    auto markerGlyph = font.getGlyph(GLYPH_MARKER);
-
     for (size_t i = 0; i < numPoints; i++) {
         if (xPoints[i + 1] >= 0.0f && xPoints[i + 1] <= 1.0f * (w - 2 * MARGIN - 1) &&
             yPoints[i + 1] >= 0.0f && yPoints[i + 1] <= 1.0f * (h - 2 * MARGIN - 1))
         {
-            drawGlyph(font, *markerGlyph, GLYPH_MARKER,
+            drawMarker(COLOR_ID_YT_GRAPH_Y1,
                 x + MARGIN + (int)roundf(xPoints[i + 1]),
                 y + h - MARGIN - 1 - (int)roundf(yPoints[i + 1]),
-                ALIGN_CENTER,
-                ALIGN_CENTER,
                 x, y, x + w - 1, y + h - 1
             );
         }
@@ -1044,11 +1031,9 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
 
             auto y1 = (h - 2 * MARGIN - 1) * scale(remapLevel(*points, info->resolution, level));
             if (y1 >= 0.0f && y1 <= 1.0f * (h - 2 * MARGIN - 1)) {
-                drawGlyph(font, *markerGlyph, GLYPH_MARKER,
+                drawMarker(COLOR_ID_YT_GRAPH_Y2,
                     x + MARGIN + (int)roundf(x1),
                     y + h - MARGIN - 1 - (int)roundf(y1),
-                    ALIGN_CENTER,
-                    ALIGN_CENTER,
                     x, y, x + w - 1, y + h - 1
                 );
             }
