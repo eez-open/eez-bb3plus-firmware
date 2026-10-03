@@ -53,6 +53,9 @@ static const char *ICON = "eez.png";
 
 #define UTF8_SUPPORT 1
 
+// fonts drawn from font files at runtime (FreeType, HarfBuzz)
+#define EEZ_OPTION_GUI_VECTOR_FONTS 1
+
 static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 
 #define OPTION_KEYPAD 1

@@ -77,3 +77,7 @@ find_package(Threads REQUIRED)
 target_link_libraries(${PROJECT_NAME} Threads::Threads)
 
 target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})
+
+# FreeType and HarfBuzz of the vector fonts (EEZ_OPTION_GUI_VECTOR_FONTS)
+add_subdirectory(../eez-framework/third_party ${CMAKE_BINARY_DIR}/eez-third-party)
+target_link_libraries(${PROJECT_NAME} eez-harfbuzz eez-freetype)

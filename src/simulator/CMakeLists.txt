@@ -118,6 +118,10 @@ endif ()
 
 target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})
 
+# FreeType and HarfBuzz of the vector fonts (EEZ_OPTION_GUI_VECTOR_FONTS)
+add_subdirectory(../eez-framework/third_party ${CMAKE_BINARY_DIR}/eez-third-party)
+target_link_libraries(${PROJECT_NAME} eez-harfbuzz eez-freetype)
+
 if(WIN32)
     if(CMAKE_SIZEOF_VOID_P EQUAL 8)
         set(SDL2_ARCH x64)
