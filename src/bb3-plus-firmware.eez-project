@@ -53196,12 +53196,13 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald14",
-      "color": "text_regular",
-      "backgroundColor": "popup_background_info",
-      "borderColor": "#D3D3D3",
-      "padding": "20",
-      "margin": "20"
+      "font": "RobotoRegular17",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "1",
+      "borderRadius": "12",
+      "borderColor": "line_strong",
+      "padding": "16"
     },
     {
       "isStateStyle": false,
@@ -53211,12 +53212,13 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald14",
-      "color": "text_regular",
-      "backgroundColor": "popup_background_warning",
-      "borderColor": "#D3D3D3",
-      "padding": "20",
-      "margin": "20"
+      "font": "RobotoRegular17",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "2",
+      "borderRadius": "12",
+      "borderColor": "error",
+      "padding": "16"
     },
     {
       "isStateStyle": false,
@@ -53226,12 +53228,26 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald14",
-      "color": "action_color",
-      "backgroundColor": "popup_background_warning",
-      "borderColor": "#D3D3D3",
-      "padding": "10 20 10 20",
-      "margin": "20"
+      "font": "RobotoMedium17",
+      "alignHorizontal": "center",
+      "alignVertical": "center",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "1",
+      "borderRadius": "8",
+      "borderColor": "line_strong",
+      "padding": "8 16"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "c95db229-fa3e-465b-ab62-2a8c4c98178f",
+      "name": "error_alert_button_pressed",
+      "tags": "dialog",
+      "useStyle": "error_alert_button",
+      "state": "pressed",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "backgroundColor": "surface_high"
     },
     {
       "isStateStyle": false,
@@ -53306,13 +53322,13 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald17",
+      "font": "RobotoRegular17",
+      "alignHorizontal": "center",
       "alignVertical": "top",
-      "color": "text_regular",
-      "backgroundColor": "popup_background_info",
-      "borderColor": "#D3D3D3",
-      "padding": "0 0 10 0",
-      "margin": "0"
+      "color": "fg",
+      "backgroundColor": "transparent",
+      "borderSize": "0",
+      "padding": "0 0 16 0"
     },
     {
       "isStateStyle": false,
@@ -53322,12 +53338,13 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald17",
-      "color": "text_regular",
-      "backgroundColor": "popup_background_info",
-      "borderColor": "#D3D3D3",
-      "padding": "20",
-      "margin": "20"
+      "font": "RobotoRegular17",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "1",
+      "borderRadius": "12",
+      "borderColor": "line_strong",
+      "padding": "16"
     },
     {
       "isStateStyle": false,
@@ -53337,13 +53354,26 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald17",
-      "alignVertical": "bottom",
-      "color": "action_color",
-      "backgroundColor": "popup_background_info",
-      "borderColor": "#D3D3D3",
-      "padding": "0 4",
-      "margin": "0"
+      "font": "RobotoMedium17",
+      "alignHorizontal": "center",
+      "alignVertical": "center",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "1",
+      "borderRadius": "8",
+      "borderColor": "line_strong",
+      "padding": "8 16"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "7277956d-486d-40bb-93b7-4819cf927bfd",
+      "name": "menu_with_buttons_button_pressed",
+      "tags": "dialog",
+      "useStyle": "menu_with_buttons_button",
+      "state": "pressed",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "backgroundColor": "surface_high"
     },
     {
       "isStateStyle": false,
@@ -53353,11 +53383,13 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald17",
-      "color": "text_regular",
-      "backgroundColor": "popup_background_regular",
-      "borderColor": "#D3D3D3",
-      "padding": "12"
+      "font": "RobotoRegular17",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "1",
+      "borderRadius": "12",
+      "borderColor": "line_strong",
+      "padding": "8"
     },
     {
       "isStateStyle": false,
@@ -53367,12 +53399,14 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald17",
+      "font": "RobotoRegular17",
       "alignHorizontal": "left",
-      "color": "text_regular",
-      "backgroundColor": "popup_background_regular",
-      "borderColor": "#D3D3D3",
-      "padding": "6"
+      "alignVertical": "center",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "0",
+      "borderRadius": "8",
+      "padding": "8 12"
     },
     {
       "isStateStyle": false,
@@ -53382,7 +53416,30 @@
       "state": "disabled",
       "conditionalStyles": [],
       "childStyles": [],
-      "color": "text_disabled"
+      "color": "fg_disabled"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "d905c401-c0b6-4f23-bbdf-3e81e596bd7b",
+      "name": "select_enum_item_popup_item_pressed",
+      "tags": "dialog",
+      "useStyle": "select_enum_item_popup_item",
+      "state": "pressed",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "backgroundColor": "surface_high"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "fc45c0a0-a728-480f-b45e-ca24df49ca22",
+      "name": "select_enum_item_popup_item_selected",
+      "tags": "dialog",
+      "useStyle": "select_enum_item_popup_item",
+      "state": "selected",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "on_primary",
+      "backgroundColor": "primary"
     },
     {
       "isStateStyle": false,
@@ -53392,12 +53449,14 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald17",
+      "font": "RobotoRegular17",
       "alignHorizontal": "left",
-      "color": "text_disabled",
-      "backgroundColor": "popup_background_regular",
-      "borderColor": "#D3D3D3",
-      "padding": "6"
+      "alignVertical": "center",
+      "color": "fg_disabled",
+      "backgroundColor": "surface_raised",
+      "borderSize": "0",
+      "borderRadius": "8",
+      "padding": "8 12"
     },
     {
       "isStateStyle": false,
@@ -53407,12 +53466,14 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald14",
+      "font": "RobotoRegular17",
       "alignHorizontal": "left",
-      "color": "text_disabled",
-      "backgroundColor": "popup_background_regular",
-      "borderColor": "#D3D3D3",
-      "padding": "6"
+      "alignVertical": "center",
+      "color": "fg_disabled",
+      "backgroundColor": "surface_raised",
+      "borderSize": "0",
+      "borderRadius": "8",
+      "padding": "4 12"
     },
     {
       "isStateStyle": false,
@@ -53422,12 +53483,37 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald14",
+      "font": "RobotoRegular17",
       "alignHorizontal": "left",
-      "color": "text_regular",
-      "backgroundColor": "popup_background_regular",
-      "borderColor": "#D3D3D3",
-      "padding": "6"
+      "alignVertical": "center",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "0",
+      "borderRadius": "8",
+      "padding": "4 12"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "2595c7bb-e913-49d9-a1fa-9889c2a4b61a",
+      "name": "select_enum_item_popup_item_S_pressed",
+      "tags": "dialog",
+      "useStyle": "select_enum_item_popup_item_S",
+      "state": "pressed",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "backgroundColor": "surface_high"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "8a42db8c-c68f-4a77-9171-ad752d5f82b7",
+      "name": "select_enum_item_popup_item_S_selected",
+      "tags": "dialog",
+      "useStyle": "select_enum_item_popup_item_S",
+      "state": "selected",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "on_primary",
+      "backgroundColor": "primary"
     },
     {
       "isStateStyle": false,
@@ -53437,11 +53523,13 @@
       "conditionalStyles": [],
       "childStyles": [],
       "alwaysBuild": true,
-      "font": "Oswald14",
-      "color": "text_regular",
-      "backgroundColor": "popup_background_regular",
-      "borderColor": "#D3D3D3",
-      "padding": "12"
+      "font": "RobotoRegular17",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "1",
+      "borderRadius": "12",
+      "borderColor": "line_strong",
+      "padding": "4"
     },
     {
       "isStateStyle": false,
@@ -55582,7 +55670,7 @@
       "borderSize": "1",
       "borderRadius": "8",
       "borderColor": "line_strong",
-      "padding": "0 10 8 10"
+      "padding": "0 7 1 7"
     },
     {
       "isStateStyle": false,
