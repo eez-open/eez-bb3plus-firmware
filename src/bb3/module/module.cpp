@@ -681,8 +681,10 @@ static int profileFieldSlots(ModuleFieldMetadata *moduleField) {
     return (moduleField->size + sizeof(uint32_t) - 1) / sizeof(uint32_t);
 }
 
-// Value of a field from its raw bytes (little endian, of the field type)
-static Value rawToValue(uint16_t valueType, uint16_t unit, const uint8_t *raw) {
+// Value of a field from its raw bytes (little endian, of the field type); a
+// float field with a resolution gets its decimals (FLOAT_OPTIONS_FIXED_DECIMALS)
+static Value rawToValue(uint16_t valueType, uint16_t unit, float resolution, const uint8_t *raw) {
+    uint16_t options = resolution > 0 ? FLOAT_OPTIONS_SET_NUM_FIXED_DECIMALS(getPrecisionDecimals(resolution)) : 0;
     switch (valueType) {
     case VALUE_TYPE_BOOLEAN: return Value((int)(raw[0] != 0), VALUE_TYPE_BOOLEAN);
     case VALUE_TYPE_INT8: { int8_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_INT8); }
@@ -693,8 +695,8 @@ static Value rawToValue(uint16_t valueType, uint16_t unit, const uint8_t *raw) {
     case VALUE_TYPE_UINT32: { uint32_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_UINT32); }
     case VALUE_TYPE_INT64: { int64_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_INT64); }
     case VALUE_TYPE_UINT64: { uint64_t v; memcpy(&v, raw, sizeof(v)); return Value(v, VALUE_TYPE_UINT64); }
-    case VALUE_TYPE_FLOAT: { float v; memcpy(&v, raw, sizeof(v)); return Value(v, (Unit)unit); }
-    case VALUE_TYPE_DOUBLE: { double v; memcpy(&v, raw, sizeof(v)); Value value(v, VALUE_TYPE_DOUBLE); value.unit = (uint8_t)unit; return value; }
+    case VALUE_TYPE_FLOAT: { float v; memcpy(&v, raw, sizeof(v)); return Value(v, (Unit)unit, options); }
+    case VALUE_TYPE_DOUBLE: { double v; memcpy(&v, raw, sizeof(v)); Value value(v, VALUE_TYPE_DOUBLE); value.unit = (uint8_t)unit; value.options = options; return value; }
     }
     return Value();
 }
@@ -723,7 +725,7 @@ static bool isSupportedFieldType(uint16_t valueType) {
 
 // the field value as a profile property (text), by its type
 static bool writeFieldProperty(profile::WriteContext &ctx, const char *name, uint16_t valueType, const uint8_t *raw) {
-    Value value = rawToValue(valueType, UNIT_NONE, raw);
+    Value value = rawToValue(valueType, UNIT_NONE, 0, raw);
     switch (valueType) {
     case VALUE_TYPE_UINT32: return ctx.property(name, (unsigned int)value.getUInt32());
     case VALUE_TYPE_INT64: return ctx.property(name, value.getInt64());
@@ -1166,7 +1168,7 @@ Value Module::getModuleField(int fieldIndex) {
             std::lock_guard<std::mutex> lock(moduleFieldsMutex);
             memcpy(raw, moduleFields + moduleField->offset, moduleField->size);
         }
-        return rawToValue(moduleField->valueType, moduleField->unit, raw);
+        return rawToValue(moduleField->valueType, moduleField->unit, moduleField->resolution, raw);
     }
 
     modules::reportModuleError(slotIndex, "getModuleField: field %d (%s), unsupported value type %d",
@@ -1175,7 +1177,7 @@ Value Module::getModuleField(int fieldIndex) {
 }
 
 Value Module::getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw) {
-    return rawToValue(moduleField->valueType, moduleField->unit, raw);
+    return rawToValue(moduleField->valueType, moduleField->unit, moduleField->resolution, raw);
 }
 
 void Module::setModuleField(int fieldIndex, const Value &sourceValue) {

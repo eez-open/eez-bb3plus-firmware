@@ -46,6 +46,10 @@ struct ModuleFieldMetadata {
     // samples per second, the module can stream the sampled field up to this
     // rate (0 if not sampled)
     float maxSampleRate;
+    // the smallest step of a float field in its unit (0 if not set): its values
+    // are shown with the decimals of it (FLOAT_OPTIONS_FIXED_DECIMALS), the
+    // default of the widgets without a precision (see getValueInUnit)
+    float resolution;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
