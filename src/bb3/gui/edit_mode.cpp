@@ -171,7 +171,8 @@ void getInfoText(char *infoText, int count) {
         
         stringAppendString(infoText, count, dataName);
     } else {
-        stringAppendString(infoText, count, dataName);
+        // the buffer has the text of the last call (data_edit_info)
+        stringCopy(infoText, count, dataName);
     }
 
     appendRangeText(infoText, count, minValue, maxValue);
