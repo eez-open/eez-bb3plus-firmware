@@ -89,7 +89,8 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "volt"
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldResolution": 0.005
       },
       {
         "objID": "2a212974-6685-433c-8ff9-5f8c1eadff1f",
@@ -133,7 +134,8 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "volt"
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldResolution": 0.005
       },
       {
         "objID": "400d0f06-70fc-498b-8b6c-6290389e027c",
@@ -188,7 +190,8 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "volt"
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldResolution": 0.005
       },
       {
         "objID": "e649cbcd-cdcf-488d-a638-0459ab4562fe",
@@ -349,7 +352,8 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "volt"
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldResolution": 0.005
       },
       {
         "objID": "15da83a9-3297-4142-bfe9-7a410549896a",
@@ -682,7 +686,8 @@
         "bb3ModuleFieldMaxSampleRate": 128000,
         "bb3ModuleFieldMeasurement": "voltage",
         "bb3ModuleFieldMeasurementChannel": 0,
-        "bb3ModuleFieldUpdatePeriod": 20
+        "bb3ModuleFieldUpdatePeriod": 20,
+        "bb3ModuleFieldResolution": 0.005
       },
       {
         "objID": "be2cd90a-2328-46c3-815c-e965d6416e1c",
@@ -14523,7 +14528,9 @@
                             "childStyles": []
                           },
                           "displayOption": 5,
-                          "refreshRate": "channel_refresh_rate"
+                          "refreshRate": "channel_refresh_rate",
+                          "displayUnit": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? \"mA\" : \"A\"",
+                          "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.005 : 0.0005"
                         },
                         {
                           "objID": "c373eb3c-655b-4530-94a7-c31eb2b8dc82",
@@ -14551,7 +14558,9 @@
                             "childStyles": []
                           },
                           "displayOption": 4,
-                          "refreshRate": "channel_refresh_rate"
+                          "refreshRate": "channel_refresh_rate",
+                          "displayUnit": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? \"mA\" : \"A\"",
+                          "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.005 : 0.0005"
                         },
                         {
                           "objID": "de7ae395-1c09-4f8f-a5fa-2a263be9dedf",
@@ -15151,7 +15160,8 @@
                           "max": "Math.min(ch_i_limit, ch_p_limit / ch_u_set)",
                           "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.000005 : 0.0005",
                           "unit": "\"A\"",
-                          "info": "\"Current\""
+                          "info": "\"Current\"",
+                          "displayUnit": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? \"mA\" : \"A\""
                         },
                         {
                           "objID": "e19d129e-5f21-4972-892f-744275f5b914",
