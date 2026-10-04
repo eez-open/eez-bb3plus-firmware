@@ -1593,10 +1593,6 @@ uint16_t overrideStyleColorHook(const WidgetCursor &widgetCursor, const Style *s
     return getStyleWithColor(widgetCursor, style)->color;
 }
 
-uint16_t overrideActiveStyleColorHook(const WidgetCursor &widgetCursor, const Style *style) {
-    return getStyleWithColor(widgetCursor, style)->activeColor;
-}
-
 // COLOR_ID_CHANNEL1 and COLOR_ID_CHANNEL1_TEXT are the colors of the selected
 // slot or channel, the color rules are in labels-and-colors.h
 uint16_t transformColorHook(uint16_t color) {
@@ -1748,7 +1744,6 @@ void initHooks() {
     g_hooks.isEventHandlingDisabled = isEventHandlingDisabledHook;
     g_hooks.overrideStyle = overrideStyleHook;
     g_hooks.overrideStyleColor = overrideStyleColorHook;
-    g_hooks.overrideActiveStyleColor = overrideActiveStyleColorHook;
     g_hooks.transformColor = transformColorHook;
     g_hooks.styleGetSmallerFont = styleGetSmallerFontHook;
     g_hooks.getDisplayBackgroundLuminosityStep = display::getDisplayBackgroundLuminosityStepHook;
