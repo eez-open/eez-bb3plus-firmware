@@ -8646,7 +8646,8 @@
                                           "backgroundColor": "text_disabled_background",
                                           "activeColor": "text_disabled_background",
                                           "activeBackgroundColor": "text_disabled",
-                                          "margin": "0"
+                                          "margin": "0",
+                                          "padding": "0"
                                         },
                                         "timeline": [],
                                         "eventHandlers": [],
@@ -8679,7 +8680,8 @@
                                           "backgroundColor": "text_enable_background",
                                           "activeColor": "text_enable_background",
                                           "activeBackgroundColor": "action_color",
-                                          "margin": "0"
+                                          "margin": "0",
+                                          "padding": "0"
                                         },
                                         "timeline": [],
                                         "eventHandlers": [
@@ -13397,7 +13399,8 @@
                                           "backgroundColor": "text_disabled_background",
                                           "activeColor": "text_disabled_background",
                                           "activeBackgroundColor": "text_disabled",
-                                          "margin": "0"
+                                          "margin": "0",
+                                          "padding": "0"
                                         },
                                         "timeline": [],
                                         "eventHandlers": [],
@@ -13430,7 +13433,8 @@
                                           "backgroundColor": "text_enable_background",
                                           "activeColor": "text_enable_background",
                                           "activeBackgroundColor": "action_color",
-                                          "margin": "0"
+                                          "margin": "0",
+                                          "padding": "0"
                                         },
                                         "timeline": [],
                                         "eventHandlers": [
@@ -19502,7 +19506,8 @@
                                           "backgroundColor": "text_disabled_background",
                                           "activeColor": "text_disabled_background",
                                           "activeBackgroundColor": "text_disabled",
-                                          "margin": "0"
+                                          "margin": "0",
+                                          "padding": "0"
                                         },
                                         "timeline": [],
                                         "eventHandlers": [],
@@ -19535,7 +19540,8 @@
                                           "backgroundColor": "text_enable_background",
                                           "activeColor": "text_enable_background",
                                           "activeBackgroundColor": "action_color",
-                                          "margin": "0"
+                                          "margin": "0",
+                                          "padding": "0"
                                         },
                                         "timeline": [],
                                         "eventHandlers": [
@@ -19599,7 +19605,8 @@
                                       "backgroundColor": "text_enable_background",
                                       "activeColor": "text_enable_background",
                                       "activeBackgroundColor": "action_color",
-                                      "margin": "0"
+                                      "margin": "0",
+                                      "padding": "0"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [
@@ -19729,7 +19736,8 @@
                                   "childStyles": [],
                                   "font": "Oswald14",
                                   "alignHorizontal": "center",
-                                  "margin": "0"
+                                  "margin": "0",
+                                  "padding": "0"
                                 },
                                 "timeline": [],
                                 "eventHandlers": [
@@ -20032,7 +20040,7 @@
                                       "alignHorizontal": "left",
                                       "backgroundColor": "text_enable_background",
                                       "activeColor": "text_enable_background",
-                                      "padding": "3 0 0 1"
+                                      "padding": "0 0 0 1"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -20154,7 +20162,7 @@
                                       "alignHorizontal": "left",
                                       "backgroundColor": "text_enable_background",
                                       "activeColor": "text_enable_background",
-                                      "padding": "3 0 0 1"
+                                      "padding": "0 0 0 1"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -20399,7 +20407,7 @@
                                       "alignHorizontal": "left",
                                       "backgroundColor": "text_enable_background",
                                       "activeColor": "text_enable_background",
-                                      "padding": "3 0 0 1"
+                                      "padding": "0 0 0 1"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -20521,7 +20529,7 @@
                                       "alignHorizontal": "left",
                                       "backgroundColor": "text_enable_background",
                                       "activeColor": "text_enable_background",
-                                      "padding": "3 0 0 1"
+                                      "padding": "0 0 0 1"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -20611,7 +20619,7 @@
                                       "alignHorizontal": "left",
                                       "backgroundColor": "text_enable_background",
                                       "activeColor": "text_enable_background",
-                                      "padding": "3 0 0 2"
+                                      "padding": "0 0 0 2"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -21084,7 +21092,8 @@
                                       "childStyles": [],
                                       "font": "Oswald14",
                                       "alignHorizontal": "center",
-                                      "margin": "0"
+                                      "margin": "0",
+                                      "padding": "0"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [
