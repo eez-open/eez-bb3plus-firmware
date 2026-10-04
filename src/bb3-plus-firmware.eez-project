@@ -52386,7 +52386,7 @@
       "backgroundColor": "surface_raised",
       "borderSize": "0",
       "borderRadius": "8",
-      "padding": "8 12"
+      "padding": "12 24"
     },
     {
       "isStateStyle": false,
@@ -52436,7 +52436,7 @@
       "backgroundColor": "surface_raised",
       "borderSize": "0",
       "borderRadius": "8",
-      "padding": "8 12"
+      "padding": "12 24"
     },
     {
       "isStateStyle": false,
@@ -52453,7 +52453,7 @@
       "backgroundColor": "surface_raised",
       "borderSize": "0",
       "borderRadius": "8",
-      "padding": "4 12"
+      "padding": "8 24"
     },
     {
       "isStateStyle": false,
@@ -52470,7 +52470,7 @@
       "backgroundColor": "surface_raised",
       "borderSize": "0",
       "borderRadius": "8",
-      "padding": "4 12"
+      "padding": "8 24"
     },
     {
       "isStateStyle": false,
