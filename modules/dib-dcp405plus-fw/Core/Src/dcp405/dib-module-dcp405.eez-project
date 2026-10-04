@@ -15262,7 +15262,7 @@
                       "data": "ch_u_set",
                       "style": {
                         "objID": "ab8e61a3-aff3-43a0-bc5e-8e39ae43f8fc",
-                        "useStyle": "ui_field",
+                        "useStyle": "ui_field_voltage",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -15277,14 +15277,7 @@
                       "info": "\"Voltage\"",
                       "label": "\"U SET\"",
                       "labelStyle": {
-                        "useStyle": "ui_label",
-                        "padding": "0 2 0 2"
-                      },
-                      "lineStyle": {
-                        "borderSize": "0 0 2 0",
-                        "borderColor": "voltage",
-                        "backgroundColor": "transparent",
-                        "padding": "0 3 1 3"
+                        "useStyle": "ui_label"
                       }
                     },
                     {
@@ -15299,7 +15292,7 @@
                       "data": "ch_i_set",
                       "style": {
                         "objID": "4870a488-7afe-4fd7-8050-2ba9858d91e3",
-                        "useStyle": "ui_field",
+                        "useStyle": "ui_field_current",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -15315,14 +15308,7 @@
                       "displayUnit": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? \"mA\" : \"A\"",
                       "label": "\"I SET\"",
                       "labelStyle": {
-                        "useStyle": "ui_label",
-                        "padding": "0 2 0 2"
-                      },
-                      "lineStyle": {
-                        "borderSize": "0 0 2 0",
-                        "borderColor": "current",
-                        "backgroundColor": "transparent",
-                        "padding": "0 3 1 3"
+                        "useStyle": "ui_label"
                       }
                     }
                   ],
