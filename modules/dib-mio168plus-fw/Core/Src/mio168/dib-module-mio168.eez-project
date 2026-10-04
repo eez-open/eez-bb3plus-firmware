@@ -28230,7 +28230,7 @@
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
-                                "useStyle": "ui_field"
+                                "useStyle": "ui_field_current"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -28243,14 +28243,7 @@
                               "info": "\"Current\"",
                               "label": "slot_channel_labels[6] + (aout1_output_enabled ? \"\" : \" (off)\")",
                               "labelStyle": {
-                                "useStyle": "ui_label",
-                                "padding": "0 2 0 2"
-                              },
-                              "lineStyle": {
-                                "borderSize": "0 0 2 0",
-                                "borderColor": "current",
-                                "backgroundColor": "transparent",
-                                "padding": "0 3 1 3"
+                                "useStyle": "ui_label"
                               },
                               "displayUnit": "\"mA\""
                             },
@@ -28264,7 +28257,7 @@
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
-                                "useStyle": "ui_field"
+                                "useStyle": "ui_field_voltage"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -28277,14 +28270,7 @@
                               "info": "\"Voltage\"",
                               "label": "slot_channel_labels[6] + (aout1_output_enabled ? \"\" : \" (off)\")",
                               "labelStyle": {
-                                "useStyle": "ui_label",
-                                "padding": "0 2 0 2"
-                              },
-                              "lineStyle": {
-                                "borderSize": "0 0 2 0",
-                                "borderColor": "voltage",
-                                "backgroundColor": "transparent",
-                                "padding": "0 3 1 3"
+                                "useStyle": "ui_label"
                               }
                             }
                           ]
@@ -28315,7 +28301,7 @@
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
-                                "useStyle": "ui_field"
+                                "useStyle": "ui_field_current"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -28328,14 +28314,7 @@
                               "info": "\"Current\"",
                               "label": "slot_channel_labels[7] + (aout2_output_enabled ? \"\" : \" (off)\")",
                               "labelStyle": {
-                                "useStyle": "ui_label",
-                                "padding": "0 2 0 2"
-                              },
-                              "lineStyle": {
-                                "borderSize": "0 0 2 0",
-                                "borderColor": "current",
-                                "backgroundColor": "transparent",
-                                "padding": "0 3 1 3"
+                                "useStyle": "ui_label"
                               },
                               "displayUnit": "\"mA\""
                             },
@@ -28349,7 +28328,7 @@
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
-                                "useStyle": "ui_field"
+                                "useStyle": "ui_field_voltage"
                               },
                               "timeline": [],
                               "eventHandlers": [],
@@ -28362,14 +28341,7 @@
                               "info": "\"Voltage\"",
                               "label": "slot_channel_labels[7] + (aout2_output_enabled ? \"\" : \" (off)\")",
                               "labelStyle": {
-                                "useStyle": "ui_label",
-                                "padding": "0 2 0 2"
-                              },
-                              "lineStyle": {
-                                "borderSize": "0 0 2 0",
-                                "borderColor": "voltage",
-                                "backgroundColor": "transparent",
-                                "padding": "0 3 1 3"
+                                "useStyle": "ui_label"
                               }
                             }
                           ]
@@ -28403,7 +28375,7 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "style": {
-                            "useStyle": "ui_field"
+                            "useStyle": "ui_field_voltage"
                           },
                           "timeline": [],
                           "eventHandlers": [],
@@ -28416,14 +28388,7 @@
                           "info": "\"Voltage\"",
                           "label": "slot_channel_labels[8]",
                           "labelStyle": {
-                            "useStyle": "ui_label",
-                            "padding": "0 2 0 2"
-                          },
-                          "lineStyle": {
-                            "borderSize": "0 0 2 0",
-                            "borderColor": "voltage",
-                            "backgroundColor": "transparent",
-                            "padding": "0 3 1 3"
+                            "useStyle": "ui_label"
                           }
                         },
                         {
@@ -28436,7 +28401,7 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "style": {
-                            "useStyle": "ui_field"
+                            "useStyle": "ui_field_voltage"
                           },
                           "timeline": [],
                           "eventHandlers": [],
@@ -28449,14 +28414,7 @@
                           "info": "\"Voltage\"",
                           "label": "slot_channel_labels[9]",
                           "labelStyle": {
-                            "useStyle": "ui_label",
-                            "padding": "0 2 0 2"
-                          },
-                          "lineStyle": {
-                            "borderSize": "0 0 2 0",
-                            "borderColor": "voltage",
-                            "backgroundColor": "transparent",
-                            "padding": "0 3 1 3"
+                            "useStyle": "ui_label"
                           }
                         }
                       ]
@@ -28520,14 +28478,7 @@
                       "info": "\"Frequency\"",
                       "label": "\"PWM frequency\"",
                       "labelStyle": {
-                        "useStyle": "ui_label",
-                        "padding": "0 2 0 2"
-                      },
-                      "lineStyle": {
-                        "borderSize": "0 0 2 0",
-                        "borderColor": "fg_muted",
-                        "backgroundColor": "transparent",
-                        "padding": "0 3 1 3"
+                        "useStyle": "ui_label"
                       }
                     },
                     {
@@ -28570,14 +28521,7 @@
                           "info": "\"Duty cycle\"",
                           "label": "slot_channel_labels[10] + (pwm1_state ? \"\" : \" (off)\")",
                           "labelStyle": {
-                            "useStyle": "ui_label",
-                            "padding": "0 2 0 2"
-                          },
-                          "lineStyle": {
-                            "borderSize": "0 0 2 0",
-                            "borderColor": "fg_muted",
-                            "backgroundColor": "transparent",
-                            "padding": "0 3 1 3"
+                            "useStyle": "ui_label"
                           }
                         },
                         {
@@ -28603,14 +28547,7 @@
                           "info": "\"Duty cycle\"",
                           "label": "slot_channel_labels[11] + (pwm2_state ? \"\" : \" (off)\")",
                           "labelStyle": {
-                            "useStyle": "ui_label",
-                            "padding": "0 2 0 2"
-                          },
-                          "lineStyle": {
-                            "borderSize": "0 0 2 0",
-                            "borderColor": "fg_muted",
-                            "backgroundColor": "transparent",
-                            "padding": "0 3 1 3"
+                            "useStyle": "ui_label"
                           }
                         }
                       ]
