@@ -720,6 +720,7 @@
           "customOutputs": [],
           "data": "state == 0 ? channel_off_label : state == 1 ? \"CV\" : state == 2 ? \"CC\" : state == 3 ? \"OVP\" : \"OCP\"",
           "style": {
+            "isStateStyle": false,
             "objID": "9adf94a6-273f-558c-87ef-054a98d540fb",
             "useStyle": "button_M",
             "conditionalStyles": [],
@@ -749,12 +750,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "710fbf0d-df0f-5fbe-aea0-d41d2b11ff02",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -768,6 +763,7 @@
           "customOutputs": [],
           "data": "temperature",
           "style": {
+            "isStateStyle": false,
             "objID": "b526e60f-a23a-5ab5-893a-469cb718bb82",
             "useStyle": "default_S",
             "conditionalStyles": [],
@@ -789,14 +785,20 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "80f4eee2-83d0-5a73-96e9-d150df42b529",
-            "useStyle": "default",
+          "displayOption": 0,
+          "refreshRate": "250",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "f0e24273-dac1-106b-186a-ad1edd81eb50",
             "conditionalStyles": [],
             "childStyles": []
           },
-          "displayOption": 0,
-          "refreshRate": "250"
+          "unitStyle": {
+            "isStateStyle": false,
+            "objID": "d650b741-d663-79bc-f031-1679b112d4cf",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         },
         {
           "objID": "8f9855c7-723e-532b-9c73-e75d4aaa9ee0",
@@ -809,6 +811,7 @@
           "customOutputs": [],
           "data": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScroll || slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0",
           "style": {
+            "isStateStyle": false,
             "objID": "f1a0974a-e88e-54ea-83c3-7229f074f29d",
             "useStyle": "default",
             "conditionalStyles": [],
@@ -841,6 +844,7 @@
               "customInputs": [],
               "customOutputs": [],
               "style": {
+                "isStateStyle": false,
                 "objID": "32fce584-4a8f-502f-b715-38eeb6f267a4",
                 "useStyle": "default",
                 "conditionalStyles": [],
@@ -875,6 +879,7 @@
                   "customOutputs": [],
                   "data": "u_mon",
                   "style": {
+                    "isStateStyle": false,
                     "objID": "97e36e81-b54a-5249-bd5a-33c54c7d9e49",
                     "useStyle": "mon_value",
                     "conditionalStyles": [],
@@ -902,14 +907,20 @@
                   "timeline": [],
                   "eventHandlers": [],
                   "preview": "12.451V",
-                  "focusStyle": {
-                    "objID": "e376dfac-8b01-53da-a2e8-b64569b1fcf8",
-                    "useStyle": "default",
+                  "displayOption": 0,
+                  "refreshRate": "250",
+                  "labelStyle": {
+                    "isStateStyle": false,
+                    "objID": "bbc8f49f-7cf3-d1b7-066f-ff88503ad726",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
-                  "displayOption": 0,
-                  "refreshRate": "250"
+                  "unitStyle": {
+                    "isStateStyle": false,
+                    "objID": "2a0258b7-5a26-f98b-2af7-36e8b87e01db",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  }
                 },
                 {
                   "objID": "6323f9d6-8e0c-575a-9418-dc7a1d9f3cc8",
@@ -922,6 +933,7 @@
                   "customOutputs": [],
                   "data": "i_mon",
                   "style": {
+                    "isStateStyle": false,
                     "objID": "2bb0dbac-034f-5b2b-8fb3-c5fc4db02bd1",
                     "useStyle": "mon_value",
                     "conditionalStyles": [],
@@ -948,14 +960,20 @@
                   "timeline": [],
                   "eventHandlers": [],
                   "preview": "1.2451A",
-                  "focusStyle": {
-                    "objID": "6d57655a-6711-5e47-803e-4d4a82c79c2f",
-                    "useStyle": "default",
+                  "displayOption": 0,
+                  "refreshRate": "250",
+                  "labelStyle": {
+                    "isStateStyle": false,
+                    "objID": "5e691fba-4e02-6a29-46b5-51206014800a",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
-                  "displayOption": 0,
-                  "refreshRate": "250"
+                  "unitStyle": {
+                    "isStateStyle": false,
+                    "objID": "cec416da-21c9-f1f6-e456-403ac7b2606f",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  }
                 }
               ],
               "layout": "static"
@@ -970,6 +988,7 @@
               "customInputs": [],
               "customOutputs": [],
               "style": {
+                "isStateStyle": false,
                 "objID": "ca5c524d-9f1c-56f9-b1ef-f734fa147a28",
                 "useStyle": "yt_graph",
                 "conditionalStyles": [],
@@ -1034,6 +1053,7 @@
           "customOutputs": [],
           "data": "\"U Set\"",
           "style": {
+            "isStateStyle": false,
             "objID": "3dc724a8-8c8e-5825-b156-0f29033b099c",
             "useStyle": "default_S",
             "conditionalStyles": [],
@@ -1055,12 +1075,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "3ce8b977-23aa-56b5-8360-7f5af5ca42fd",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1074,6 +1088,7 @@
           "customOutputs": [],
           "data": "u_set",
           "style": {
+            "isStateStyle": false,
             "objID": "58108e1c-5caf-56ff-817c-6b2591f93ecc",
             "useStyle": "edit_value_active_M_center",
             "conditionalStyles": [],
@@ -1100,7 +1115,13 @@
           "max": "40",
           "precision": "0.01",
           "unit": "\"V\"",
-          "info": "\"Voltage\""
+          "info": "\"Voltage\"",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "54577414-4bc5-517e-e42f-b84602e9f854",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         },
         {
           "objID": "13a432fe-05d2-5f8a-bda1-acfdf35db0f0",
@@ -1113,6 +1134,7 @@
           "customOutputs": [],
           "data": "\"I Set\"",
           "style": {
+            "isStateStyle": false,
             "objID": "b40756ea-e824-552f-8e93-54c487718c30",
             "useStyle": "default_S",
             "conditionalStyles": [],
@@ -1134,12 +1156,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "37fe8f33-6657-58e8-98aa-414f4284eb9c",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1153,6 +1169,7 @@
           "customOutputs": [],
           "data": "i_set",
           "style": {
+            "isStateStyle": false,
             "objID": "81d4a8a1-1970-5363-a7ed-5090afab1cb5",
             "useStyle": "edit_value_active_M_center",
             "conditionalStyles": [],
@@ -1179,7 +1196,13 @@
           "max": "5",
           "precision": "0.01",
           "unit": "\"A\"",
-          "info": "\"Current\""
+          "info": "\"Current\"",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "46fd7a6c-088d-1773-441b-4b4ae745a89a",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         },
         {
           "objID": "f1dca138-d977-57ac-98d3-35775500a1f5",
@@ -1192,6 +1215,7 @@
           "customOutputs": [],
           "data": "\"Load\"",
           "style": {
+            "isStateStyle": false,
             "objID": "b4b0f567-f342-5d1a-8b9c-980f0b2cf4e8",
             "useStyle": "default_S",
             "conditionalStyles": [],
@@ -1213,12 +1237,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "632f70aa-3bee-597e-b26f-0f09d9a93354",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1232,6 +1250,7 @@
           "customOutputs": [],
           "data": "load_r",
           "style": {
+            "isStateStyle": false,
             "objID": "04eb8b52-9cb5-5b80-a614-17b0a534b622",
             "useStyle": "edit_value_active_M_center",
             "conditionalStyles": [],
@@ -1258,7 +1277,13 @@
           "max": "1000",
           "precision": "0.1",
           "unit": "\"\\u00b4\"",
-          "info": "\"Simulated load\""
+          "info": "\"Simulated load\"",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "33e8cb41-930d-eb0e-c85e-16db5653b78f",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         }
       ],
       "connectionLines": [],
@@ -1310,6 +1335,7 @@
           "customOutputs": [],
           "data": "\"Protections\"",
           "style": {
+            "isStateStyle": false,
             "objID": "43f729c9-0645-5606-a9c3-bb95b85a2f50",
             "useStyle": "edit_value_S_centered",
             "conditionalStyles": [],
@@ -1317,12 +1343,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "dbd0ca95-47dc-518d-9705-f23a245969be",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1336,6 +1356,7 @@
           "customOutputs": [],
           "data": "\"OVP\"",
           "style": {
+            "isStateStyle": false,
             "objID": "146e7f85-3766-5d57-b54e-21afdfeb6176",
             "useStyle": "default_M_left",
             "conditionalStyles": [],
@@ -1343,12 +1364,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "0e67030f-54ce-5092-912a-88fbb5992841",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1362,6 +1377,7 @@
           "customOutputs": [],
           "data": "ovp_state ? \"ON\" : \"OFF\"",
           "style": {
+            "isStateStyle": false,
             "objID": "6def227d-0b13-53b1-ba42-6f54e25314b5",
             "useStyle": "button_S",
             "conditionalStyles": [],
@@ -1377,12 +1393,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "238df2b9-fcca-5334-be50-36f789214675",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1396,6 +1406,7 @@
           "customOutputs": [],
           "data": "ovp_level",
           "style": {
+            "isStateStyle": false,
             "objID": "c9d2ed95-1948-54c6-b9c8-5acffcb4a07d",
             "useStyle": "edit_value_active_M_center",
             "conditionalStyles": [],
@@ -1408,7 +1419,13 @@
           "max": "42",
           "precision": "0.01",
           "unit": "\"V\"",
-          "info": "\"OVP level\""
+          "info": "\"OVP level\"",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "b7de9445-32ea-f45b-06ac-85651f8fc4a5",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         },
         {
           "objID": "429d6439-cfc8-5649-b042-3a7562e97a2f",
@@ -1421,6 +1438,7 @@
           "customOutputs": [],
           "data": "\"OCP\"",
           "style": {
+            "isStateStyle": false,
             "objID": "c4a7bef4-9235-542c-93ec-29f049ba677c",
             "useStyle": "default_M_left",
             "conditionalStyles": [],
@@ -1428,12 +1446,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "45dba7aa-19d8-59c6-ba3f-857df2954398",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1447,6 +1459,7 @@
           "customOutputs": [],
           "data": "ocp_state ? \"ON\" : \"OFF\"",
           "style": {
+            "isStateStyle": false,
             "objID": "a84ca61f-db58-5a52-b24f-2da44dabb46e",
             "useStyle": "button_S",
             "conditionalStyles": [],
@@ -1462,12 +1475,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "f812b011-0ac0-5030-9fd8-eb7fcec103d3",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1481,6 +1488,7 @@
           "customOutputs": [],
           "data": "\"Clear protection\"",
           "style": {
+            "isStateStyle": false,
             "objID": "4b7c19b2-6df7-5079-8c7e-d97e3399b6b9",
             "useStyle": "button_S",
             "conditionalStyles": [],
@@ -1496,13 +1504,7 @@
               "userData": 0
             }
           ],
-          "enabled": "state >= 3",
-          "disabledStyle": {
-            "objID": "08920b19-da58-5dcc-afe3-1da4141ef02e",
-            "useStyle": "button_S_disabled",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
+          "enabled": "state >= 3"
         },
         {
           "objID": "fc8d94d5-fc8b-51df-afb3-fee9fee4aa22",
@@ -1515,6 +1517,7 @@
           "customOutputs": [],
           "data": "\"Settings\"",
           "style": {
+            "isStateStyle": false,
             "objID": "4eb7bdd1-1b7d-574e-ac34-dae3adbfc24b",
             "useStyle": "edit_value_S_centered",
             "conditionalStyles": [],
@@ -1522,12 +1525,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "a1e8bc78-e6f8-54a4-920d-5774d7f9b540",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1541,6 +1538,7 @@
           "customOutputs": [],
           "data": "\"Trigger mode\"",
           "style": {
+            "isStateStyle": false,
             "objID": "b1f97467-ecb2-5672-9702-71f8c4f55b11",
             "useStyle": "default_M_left",
             "conditionalStyles": [],
@@ -1548,12 +1546,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "450d2d2c-ee0d-5376-977e-e0cbbe9543b9",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1567,6 +1559,7 @@
           "customOutputs": [],
           "data": "trigger_mode",
           "style": {
+            "isStateStyle": false,
             "objID": "25eb13a5-b008-51ab-bf1d-32a413441b57",
             "useStyle": "edit_value_active_M_center",
             "conditionalStyles": [],
@@ -1588,6 +1581,7 @@
           "data": "\"<font name='Icons_MiscMedium'>\\u00a1</font> Edit lists\"",
           "visible": "trigger_mode == 1",
           "style": {
+            "isStateStyle": false,
             "objID": "909dd792-9a6a-42d6-b9f9-130ed367bef7",
             "useStyle": "edit_value_active_M_center",
             "conditionalStyles": [],
@@ -1603,12 +1597,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "9f115a66-82fb-4265-da52-7131a038f113",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1622,6 +1610,7 @@
           "customOutputs": [],
           "data": "\"Load\"",
           "style": {
+            "isStateStyle": false,
             "objID": "413a330d-9296-5586-977b-e09a4dfe514f",
             "useStyle": "default_M_left",
             "conditionalStyles": [],
@@ -1629,12 +1618,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "790ce220-f04d-5912-b629-674c74f848ee",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1648,6 +1631,7 @@
           "customOutputs": [],
           "data": "load_r",
           "style": {
+            "isStateStyle": false,
             "objID": "cc3c65fb-7b21-538a-985e-317c2f250dcb",
             "useStyle": "edit_value_active_M_center",
             "conditionalStyles": [],
@@ -1660,7 +1644,13 @@
           "max": "1000",
           "precision": "0.1",
           "unit": "\"\\u00b4\"",
-          "info": "\"Simulated load\""
+          "info": "\"Simulated load\"",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "01736223-b968-75a6-7dfa-eee0c65c056e",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         },
         {
           "objID": "605bb1af-4f92-5377-97b0-2f4ab5ae6d6c",
@@ -1673,6 +1663,7 @@
           "customOutputs": [],
           "data": "\"YT period\"",
           "style": {
+            "isStateStyle": false,
             "objID": "eaa51bff-0b2c-5471-a942-66928070e25d",
             "useStyle": "default_M_left",
             "conditionalStyles": [],
@@ -1680,12 +1671,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "b690501f-e0bd-5ad9-a18c-62d4a7ce34d8",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1699,6 +1684,7 @@
           "customOutputs": [],
           "data": "yt_rate",
           "style": {
+            "isStateStyle": false,
             "objID": "4771bf8a-6dcb-52fe-ada4-2ff27f4ac664",
             "useStyle": "edit_value_active_M_center",
             "conditionalStyles": [],
@@ -1711,7 +1697,13 @@
           "max": "300",
           "precision": "0.001",
           "unit": "\"s\"",
-          "info": "\"Seconds per sample\""
+          "info": "\"Seconds per sample\"",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "d6815413-412a-76de-56bc-7440b2fdf778",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         },
         {
           "objID": "a7a5d91d-9a93-5b89-ac3c-ad00e9e8943e",
@@ -1724,6 +1716,7 @@
           "customOutputs": [],
           "data": "\"Temperature\"",
           "style": {
+            "isStateStyle": false,
             "objID": "b67bab15-3925-5348-8973-325681755d29",
             "useStyle": "default_M_left",
             "conditionalStyles": [],
@@ -1731,12 +1724,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "9e7319b0-ffd4-57c6-9a39-1e4523f9ec3d",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1750,6 +1737,7 @@
           "customOutputs": [],
           "data": "temperature",
           "style": {
+            "isStateStyle": false,
             "objID": "ae3e0431-15e7-5236-891c-010bcfb86cb9",
             "useStyle": "default_M_left",
             "conditionalStyles": [],
@@ -1757,14 +1745,20 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "32f953c2-c730-5635-ab4e-f37774b7314d",
-            "useStyle": "default",
+          "displayOption": 0,
+          "refreshRate": "250",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "b7524a04-2568-c878-4031-bdd0bab7c4d3",
             "conditionalStyles": [],
             "childStyles": []
           },
-          "displayOption": 0,
-          "refreshRate": "250"
+          "unitStyle": {
+            "isStateStyle": false,
+            "objID": "25f370e1-b62c-f227-aad5-1ceaa79a07fc",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         },
         {
           "objID": "87867db6-09d7-57ae-9ab0-6495385e531c",
@@ -1777,6 +1771,7 @@
           "customOutputs": [],
           "data": "\"Digital input\"",
           "style": {
+            "isStateStyle": false,
             "objID": "d7dcf834-7e69-5f74-8e62-76f80c91ed09",
             "useStyle": "default_M_left",
             "conditionalStyles": [],
@@ -1784,12 +1779,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "6ad63eb5-9867-5cc5-ae4a-c089c67a08e4",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1803,6 +1792,7 @@
           "customOutputs": [],
           "data": "din",
           "style": {
+            "isStateStyle": false,
             "objID": "895ce346-9949-5d4d-8f30-1437bfd48915",
             "useStyle": "default_M_left",
             "conditionalStyles": [],
@@ -1810,14 +1800,20 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "1cf68ed2-be5d-5e2e-8b8f-929b8b2a0bb1",
-            "useStyle": "default",
+          "displayOption": 0,
+          "refreshRate": "250",
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "536b9161-e633-0fe1-ffa6-3d26d1dc5248",
             "conditionalStyles": [],
             "childStyles": []
           },
-          "displayOption": 0,
-          "refreshRate": "250"
+          "unitStyle": {
+            "isStateStyle": false,
+            "objID": "8668f1fe-1e34-4cc3-c2fd-8367fd29b53c",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         },
         {
           "objID": "74d3951b-7b28-50bc-99c8-c26cecc07616",
@@ -1829,6 +1825,7 @@
           "customInputs": [],
           "customOutputs": [],
           "style": {
+            "isStateStyle": false,
             "objID": "4923d2ea-3679-5a35-af1f-a8452d2e3156",
             "useStyle": "default",
             "conditionalStyles": [],
@@ -1849,8 +1846,9 @@
               "customOutputs": [],
               "data": "\"H\"",
               "style": {
+                "isStateStyle": false,
                 "objID": "474a49f4-8998-522c-ac14-b446fa591db1",
-                "useStyle": "slot_settings_title",
+                "useStyle": "slot_settings_title_icon",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -1864,12 +1862,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "575a3917-2ae1-546e-a3f1-dc6b7c1ab68f",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -1883,6 +1875,7 @@
               "customOutputs": [],
               "data": "`${slot_title}: Settings`",
               "style": {
+                "isStateStyle": false,
                 "objID": "8bb17d64-26e8-59aa-94ee-9079d8a9fb65",
                 "useStyle": "slot_settings_title",
                 "conditionalStyles": [],
@@ -1890,12 +1883,6 @@
               },
               "timeline": [],
               "eventHandlers": [],
-              "focusStyle": {
-                "objID": "4b726ee1-b0c6-526f-b788-a939c6f73168",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             }
           ],
@@ -1922,16 +1909,29 @@
   "userWidgets": [],
   "styles": [
     {
+      "isStateStyle": false,
       "objID": "b572f191-9a19-4bbe-8da5-21dab05a6287",
       "name": "mon_value",
       "tags": "measure, slot-view",
-      "useStyle": "default",
       "conditionalStyles": [],
       "childStyles": [],
       "font": "Oswald48",
       "alignHorizontal": "right",
       "color": "text_regular",
-      "activeBackgroundColor": "text_regular"
+      "backgroundColor": "background",
+      "borderColor": "#D3D3D3",
+      "padding": "0"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "cec169a7-4d56-3455-b577-8dca40bccdbc",
+      "name": "mon_value_pressed",
+      "useStyle": "mon_value",
+      "state": "pressed",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "#000000",
+      "backgroundColor": "text_regular"
     }
   ],
   "fonts": [],
