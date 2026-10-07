@@ -47024,7 +47024,7 @@
               "left": 0,
               "top": 0,
               "width": 800,
-              "height": 456,
+              "height": 480,
               "customInputs": [],
               "customOutputs": [],
               "data": "slots_scrollbar_state",
@@ -47067,35 +47067,6 @@
               "pageDotsStyle": {
                 "useStyle": "ui_page_dot"
               }
-            },
-            {
-              "objID": "00db4405-d3bf-43b8-8eb7-7a2b2f8dc312",
-              "type": "Text",
-              "left": 12,
-              "top": 456,
-              "width": 160,
-              "height": 24,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Exit design test\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "f52a0148-d8e3-4c36-a3b9-266bedcd79dc",
-                "useStyle": "ui_caption",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "721018a8-c3dd-494b-8608-37df38fa6247",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_main_page",
-                  "userData": 0
-                }
-              ],
-              "fitToContent": "none"
             }
           ],
           "layout": "static"
@@ -54753,6 +54724,90 @@
       "name": "ui_field_current_focused",
       "tags": "design",
       "useStyle": "ui_field_current",
+      "state": "focused",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "focusRingWidth": 2,
+      "focusRingColor": "focus"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "407bb1ec-f0b2-40a9-abdf-dc90393ccd73",
+      "id": 67,
+      "name": "ui_field_wide_voltage",
+      "description": "a set field of a voltage as wide as the column: the label left (Input Label position Left), the value right aligned, the quantity line is the bottom border",
+      "tags": "design",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "font": "RobotoCondensedMedium18",
+      "alignHorizontal": "right",
+      "alignVertical": "center",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "1 1 2 1",
+      "borderRadius": "8",
+      "borderColor": "line_strong line_strong voltage line_strong",
+      "padding": "0 12 0 12"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "606b8130-d302-4fc2-a6a3-c22c06c388d5",
+      "name": "ui_field_wide_voltage_pressed",
+      "tags": "design",
+      "useStyle": "ui_field_wide_voltage",
+      "state": "pressed",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "backgroundColor": "surface_high"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "361ec9bc-2a6b-4bd2-ad30-5a7dd303b8a3",
+      "name": "ui_field_wide_voltage_focused",
+      "tags": "design",
+      "useStyle": "ui_field_wide_voltage",
+      "state": "focused",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "focusRingWidth": 2,
+      "focusRingColor": "focus"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "fa0a5eca-6e6a-47c1-9b02-c6fca6c996a1",
+      "id": 68,
+      "name": "ui_field_wide_current",
+      "description": "a set field of a current as wide as the column: the label left (Input Label position Left), the value right aligned, the quantity line is the bottom border",
+      "tags": "design",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "font": "RobotoCondensedMedium18",
+      "alignHorizontal": "right",
+      "alignVertical": "center",
+      "color": "fg",
+      "backgroundColor": "surface_raised",
+      "borderSize": "1 1 2 1",
+      "borderRadius": "8",
+      "borderColor": "line_strong line_strong current line_strong",
+      "padding": "0 12 0 12"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "8ab0e168-40ee-4094-904b-a7eba611ed9c",
+      "name": "ui_field_wide_current_pressed",
+      "tags": "design",
+      "useStyle": "ui_field_wide_current",
+      "state": "pressed",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "backgroundColor": "surface_high"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "3238e164-b866-4275-8893-4dcd14de39ba",
+      "name": "ui_field_wide_current_focused",
+      "tags": "design",
+      "useStyle": "ui_field_wide_current",
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
