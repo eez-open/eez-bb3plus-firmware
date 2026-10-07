@@ -120,13 +120,6 @@ private:
     float m_periodOrig;
 };
 
-class SysSettingsProtectionsPage : public Page {
-  public:
-    static void toggleOutputProtectionCouple();
-    static void toggleShutdownWhenProtectionTripped();
-    static void toggleForceDisablingAllOutputsOnPowerUp();
-};
-
 /// The AUX temperature protection and the fan. BB3+ has no fan control yet
 /// (fan.cpp is a stub that reports the fan as not installed), the page shows
 /// the stored fan settings (persist_conf) and doesn't change them.

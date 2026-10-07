@@ -1488,7 +1488,6 @@ static EventQueuePage g_EventQueuePage;
 static SysSettingsDateTimePage g_SysSettingsDateTimePage;
 static SysSettingsEthernetPage g_SysSettingsEthernetPage;
 static SysSettingsMqttPage g_SysSettingsMqttPage;
-static SysSettingsProtectionsPage g_SysSettingsProtectionsPage;
 static SysSettingsTriggerPage g_SysSettingsTriggerPage;
 static SysSettingsIOPinsPage g_SysSettingsIOPinsPage;
 static SysSettingsTemperaturePage g_SysSettingsTemperaturePage;
@@ -1516,9 +1515,6 @@ Page *getPageFromIdHook(int pageId) {
         break;
     case PAGE_ID_SYS_SETTINGS_MQTT:
         page = &g_SysSettingsMqttPage;
-        break;
-    case PAGE_ID_SYS_SETTINGS_PROTECTIONS:
-        page = &g_SysSettingsProtectionsPage;
         break;
     case PAGE_ID_SYS_SETTINGS_TRIGGER:
         page = &g_SysSettingsTriggerPage;

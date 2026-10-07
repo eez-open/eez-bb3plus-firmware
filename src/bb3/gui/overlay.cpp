@@ -279,7 +279,7 @@ void data_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor,
 				}
 
 				// the position until the overlay is moved: the bottom right
-				// corner of the working area
+				// corner, WORKING_AREA_HEIGHT from the top of the main page
 				overlay.x = SCREEN_WIDTH - overlay.width;
 				overlay.y = WORKING_AREA_HEIGHT - overlay.height;
 

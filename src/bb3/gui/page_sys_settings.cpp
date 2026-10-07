@@ -868,58 +868,30 @@ void action_mqtt_toggle() {
 ////////////////////////////////////////////////////////////////////////////////
 // System protection (PAGE_ID_SYS_SETTINGS_PROTECTIONS)
 
-void SysSettingsProtectionsPage::toggleOutputProtectionCouple() {
-    if (persist_conf::isOutputProtectionCoupleEnabled()) {
-        persist_conf::enableOutputProtectionCouple(false);
-    } else {
-        persist_conf::enableOutputProtectionCouple(true);
-    }
-}
-
-void SysSettingsProtectionsPage::toggleShutdownWhenProtectionTripped() {
-    if (persist_conf::isShutdownWhenProtectionTrippedEnabled()) {
-        persist_conf::enableShutdownWhenProtectionTripped(false);
-    } else {
-        persist_conf::enableShutdownWhenProtectionTripped(true);
-    }
-}
-
-void SysSettingsProtectionsPage::toggleForceDisablingAllOutputsOnPowerUp() {
-    if (persist_conf::isForceDisablingAllOutputsOnPowerUpEnabled()) {
-        persist_conf::enableForceDisablingAllOutputsOnPowerUp(false);
-    } else {
-        persist_conf::enableForceDisablingAllOutputsOnPowerUp(true);
-    }
-}
+// The switches of the page set these data items.
 
 void data_sys_output_protection_coupled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = persist_conf::isOutputProtectionCoupleEnabled();
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::enableOutputProtectionCouple(value.getInt() != 0);
     }
 }
 
 void data_sys_shutdown_when_protection_tripped(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = persist_conf::isShutdownWhenProtectionTrippedEnabled();
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::enableShutdownWhenProtectionTripped(value.getInt() != 0);
     }
 }
 
 void data_sys_force_disabling_all_outputs_on_power_up(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = persist_conf::isForceDisablingAllOutputsOnPowerUpEnabled();
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::enableForceDisablingAllOutputsOnPowerUp(value.getInt() != 0);
     }
-}
-
-void action_sys_settings_protections_toggle_output_protection_couple() {
-    SysSettingsProtectionsPage::toggleOutputProtectionCouple();
-}
-
-void action_sys_settings_protections_toggle_shutdown_when_protection_tripped() {
-    SysSettingsProtectionsPage::toggleShutdownWhenProtectionTripped();
-}
-
-void action_sys_settings_protections_toggle_force_disabling_all_outputs_on_power_up() {
-    SysSettingsProtectionsPage::toggleForceDisablingAllOutputsOnPowerUp();
 }
 
 void action_edit_calibration_password() {
