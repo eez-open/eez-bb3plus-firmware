@@ -104,7 +104,7 @@ static void slotContextOperation(int slotIndex, DataOperationEnum operation, con
     }
 }
 
-// the slot of the item of the slot lists (main page, main menu)
+// the slot of the item of the slot lists of the main page
 void data_slot_list_context(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto slotIndex = getVisibleSlotIndex(widgetCursor.iterators[0]);
     // no slot for an item after the visible slots (it crashed without this
@@ -161,7 +161,7 @@ void data_slot_title_short(DataOperationEnum operation, const WidgetCursor &widg
 }
 
 // A power channel of the module is tripped: the Select widget of slot_row_view
-// (its children in this order) and the icon of the slot buttons of the main menu.
+// (its children in this order).
 enum ProtectionStatus {
     PROTECTION_STATUS_NOT_TRIPPED,
     PROTECTION_STATUS_TRIPPED
@@ -170,6 +170,28 @@ enum ProtectionStatus {
 void data_channel_protection_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = power_channels::isModuleTripped(hmi::g_selectedSlotIndex) ? PROTECTION_STATUS_TRIPPED : PROTECTION_STATUS_NOT_TRIPPED;
+    }
+}
+
+// The slot button of the main menu: the Select widget shows its children in
+// this order.
+enum SlotMenuState {
+    SLOT_MENU_STATE_EMPTY,
+    SLOT_MENU_STATE_MODULE,
+    // a power channel of the module is tripped or the module is in error
+    SLOT_MENU_STATE_MODULE_ALERT
+};
+
+void data_slot_menu_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        int slotIndex = hmi::g_selectedSlotIndex;
+        if (g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
+            value = SLOT_MENU_STATE_EMPTY;
+        } else if (isErrorSlot(slotIndex) || power_channels::isModuleTripped(slotIndex)) {
+            value = SLOT_MENU_STATE_MODULE_ALERT;
+        } else {
+            value = SLOT_MENU_STATE_MODULE;
+        }
     }
 }
 
@@ -418,18 +440,16 @@ static const DynamicArrayValue g_slotsScrollbarState = {
     getSlotsScrollbarStateElement, setSlotsScrollbarStateElement
 };
 
-// The scroll state of a list of the slots. The lists share the scroll position.
-// The size of a scrollable list is the number of the visible slots. The list
-// of the main menu (a page over the main page) shows the slots of the main
-// page at their scroll position and is not scrolled itself: its size is one
-// page, so it can't be scrolled by touch.
-static void slotsScrollbarStateOperation(bool isScrollable, DataOperationEnum operation, Value &value) {
+// The scroll state of the slot lists of the main page (and of the design test
+// page): they share the scroll position, the size is the number of the
+// visible slots.
+void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = Value::makeDynamicArray(&g_slotsScrollbarState);
     } else if (operation == DATA_OPERATION_COUNT) {
         value = getNumVisibleSlots();
     } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
-        value = Value(isScrollable ? getNumVisibleSlots() : getSlotsPerPage(), VALUE_TYPE_UINT32);
+        value = Value(getNumVisibleSlots(), VALUE_TYPE_UINT32);
     } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
         value = Value(getSlotsPerPage(), VALUE_TYPE_UINT32);
     } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
@@ -439,16 +459,6 @@ static void slotsScrollbarStateOperation(bool isScrollable, DataOperationEnum op
     } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
         setSlotsScrollPosition(value.toInt32());
     }
-}
-
-// the slot list of the main page
-void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
-    slotsScrollbarStateOperation(true, operation, value);
-}
-
-// the slot list of the main menu
-void data_settings_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
-    slotsScrollbarStateOperation(false, operation, value);
 }
 
 void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {

@@ -323,7 +323,7 @@ enum DataEnum {
     DATA_ID_SLOTS_SCROLLBAR_STATE = 287,
     DATA_ID_SLOT_VIEW_HIDE_ERROR_SLOTS = 288,
     DATA_ID_SLOT_VIEW_HIDE_NOTIFICATIONS_BAR = 289,
-    DATA_ID_SETTINGS_SLOTS_SCROLLBAR_STATE = 290,
+    DATA_ID_SLOT_MENU_STATE = 290,
     DATA_ID_DLOG_X_AXIS_IS_TIME = 291,
     DATA_ID_DLOG_FREQUENCY = 292,
     DATA_ID_CH_TRIGGER_ON_LIST_STOP = 293,
@@ -639,7 +639,7 @@ void data_slot_list_context(DataOperationEnum operation, const WidgetCursor &cur
 void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_hide_notifications_bar(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_settings_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot_menu_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_x_axis_is_time(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_frequency(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ch_trigger_on_list_stop(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -1077,7 +1077,8 @@ enum FontsEnum {
     FONT_ID_ROBOTO_MEDIUM17 = 22,
     FONT_ID_ROBOTO_MEDIUM14 = 23,
     FONT_ID_ROBOTO_REGULAR17 = 24,
-    FONT_ID_ROBOTO_REGULAR12 = 25
+    FONT_ID_ROBOTO_REGULAR12 = 25,
+    FONT_ID_ICONS_UI24 = 26
 };
 
 enum BitmapsEnum {
@@ -1365,22 +1366,20 @@ enum PagesEnum {
     PAGE_ID_TEST_DRAWING = 61,
     PAGE_ID_DEBUG_INFO = 62,
     PAGE_ID_DESIGN_MAIN = 63,
-    PAGE_ID_MAIN_MENU_BUTTONS = 64,
-    PAGE_ID_SLOT_COLUMN_VIEW = 65,
-    PAGE_ID_SLOT_ROW_VIEW = 66,
-    PAGE_ID_SLOT_MAX_VIEW = 67,
-    PAGE_ID_SLOT_ERROR = 68,
-    PAGE_ID_SLOT_NOT_INSTALLED = 69,
-    PAGE_ID_SLOT_NO_FIRMWARE = 70,
-    PAGE_ID_SLOT_LABELS_AND_COLORS = 71,
-    PAGE_ID_SLOT_SETTINGS_MAIN_MENU_COLUMN = 72,
-    PAGE_ID_SLOT_SETTINGS_MAIN_MENU_ROW = 73,
-    PAGE_ID_DLOG_VIEW_DRAWER = 74,
-    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 75,
-    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 76,
-    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 77,
-    PAGE_ID_DESIGN_SLOT_COLUMN = 78,
-    PAGE_ID_DESIGN_SLOT_STATE = 79
+    PAGE_ID_SLOT_COLUMN_VIEW = 64,
+    PAGE_ID_SLOT_ROW_VIEW = 65,
+    PAGE_ID_SLOT_MAX_VIEW = 66,
+    PAGE_ID_SLOT_ERROR = 67,
+    PAGE_ID_SLOT_NOT_INSTALLED = 68,
+    PAGE_ID_SLOT_NO_FIRMWARE = 69,
+    PAGE_ID_SLOT_LABELS_AND_COLORS = 70,
+    PAGE_ID_DLOG_VIEW_DRAWER = 71,
+    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 72,
+    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 73,
+    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 74,
+    PAGE_ID_DESIGN_SLOT_COLUMN = 75,
+    PAGE_ID_DESIGN_SLOT_STATE = 76,
+    PAGE_ID_MAIN_MENU_SLOT = 77
 };
 
 enum FlowStructures {
@@ -1486,7 +1485,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[574252];
+extern const uint8_t assets[575186];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1781,7 +1780,7 @@ enum DataEnum {
     DATA_ID_SLOTS_SCROLLBAR_STATE = 287,
     DATA_ID_SLOT_VIEW_HIDE_ERROR_SLOTS = 288,
     DATA_ID_SLOT_VIEW_HIDE_NOTIFICATIONS_BAR = 289,
-    DATA_ID_SETTINGS_SLOTS_SCROLLBAR_STATE = 290,
+    DATA_ID_SLOT_MENU_STATE = 290,
     DATA_ID_DLOG_X_AXIS_IS_TIME = 291,
     DATA_ID_DLOG_FREQUENCY = 292,
     DATA_ID_CH_TRIGGER_ON_LIST_STOP = 293,
@@ -2099,7 +2098,7 @@ void data_slot_list_context(DataOperationEnum operation, const WidgetCursor &cur
 void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_view_hide_notifications_bar(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_settings_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot_menu_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_x_axis_is_time(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_frequency(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_ch_trigger_on_list_stop(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2549,7 +2548,8 @@ enum FontsEnum {
     FONT_ID_ROBOTO_MEDIUM17 = 22,
     FONT_ID_ROBOTO_MEDIUM14 = 23,
     FONT_ID_ROBOTO_REGULAR17 = 24,
-    FONT_ID_ROBOTO_REGULAR12 = 25
+    FONT_ID_ROBOTO_REGULAR12 = 25,
+    FONT_ID_ICONS_UI24 = 26
 };
 
 enum BitmapsEnum {
@@ -2844,25 +2844,23 @@ enum PagesEnum {
     PAGE_ID_TEST_DRAWING = 61,
     PAGE_ID_DEBUG_INFO = 62,
     PAGE_ID_DESIGN_MAIN = 63,
-    PAGE_ID_MAIN_MENU_BUTTONS = 64,
-    PAGE_ID_SLOT_COLUMN_VIEW = 65,
-    PAGE_ID_SLOT_ROW_VIEW = 66,
-    PAGE_ID_SLOT_MAX_VIEW = 67,
-    PAGE_ID_SLOT_ERROR = 68,
-    PAGE_ID_SLOT_NOT_INSTALLED = 69,
-    PAGE_ID_SLOT_NO_FIRMWARE = 70,
-    PAGE_ID_SLOT_LABELS_AND_COLORS = 71,
-    PAGE_ID_SLOT_SETTINGS_MAIN_MENU_COLUMN = 72,
-    PAGE_ID_SLOT_SETTINGS_MAIN_MENU_ROW = 73,
-    PAGE_ID_DLOG_VIEW_DRAWER = 74,
-    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 75,
-    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 76,
-    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 77,
-    PAGE_ID_DESIGN_SLOT_COLUMN = 78,
-    PAGE_ID_DESIGN_SLOT_STATE = 79,
-    PAGE_ID_FRONT_PANEL = 80,
-    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 81,
-    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 82
+    PAGE_ID_SLOT_COLUMN_VIEW = 64,
+    PAGE_ID_SLOT_ROW_VIEW = 65,
+    PAGE_ID_SLOT_MAX_VIEW = 66,
+    PAGE_ID_SLOT_ERROR = 67,
+    PAGE_ID_SLOT_NOT_INSTALLED = 68,
+    PAGE_ID_SLOT_NO_FIRMWARE = 69,
+    PAGE_ID_SLOT_LABELS_AND_COLORS = 70,
+    PAGE_ID_DLOG_VIEW_DRAWER = 71,
+    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 72,
+    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 73,
+    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 74,
+    PAGE_ID_DESIGN_SLOT_COLUMN = 75,
+    PAGE_ID_DESIGN_SLOT_STATE = 76,
+    PAGE_ID_MAIN_MENU_SLOT = 77,
+    PAGE_ID_FRONT_PANEL = 78,
+    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 79,
+    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 80
 };
 
 enum FlowStructures {
@@ -2968,7 +2966,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[603077];
+extern const uint8_t assets[604012];
 
 #endif
 
