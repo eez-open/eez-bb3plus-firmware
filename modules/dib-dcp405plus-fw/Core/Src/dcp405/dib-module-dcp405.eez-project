@@ -14246,7 +14246,7 @@
                   "left": 12,
                   "top": 62,
                   "width": 242,
-                  "height": 308,
+                  "height": 262,
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped)) != 0 ? 2 : (ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
@@ -14265,7 +14265,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 242,
-                      "height": 308,
+                      "height": 262,
                       "customInputs": [],
                       "customOutputs": [],
                       "name": "Output off",
@@ -14437,7 +14437,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 242,
-                      "height": 308,
+                      "height": 262,
                       "customInputs": [],
                       "customOutputs": [],
                       "name": "Output on",
@@ -14464,7 +14464,7 @@
                           "left": 0,
                           "top": 0,
                           "width": 242,
-                          "height": 18,
+                          "height": 4,
                           "customInputs": [],
                           "customOutputs": [],
                           "style": {
@@ -14514,7 +14514,7 @@
                           "left": 0,
                           "top": 0,
                           "width": 242,
-                          "height": 9,
+                          "height": 1,
                           "customInputs": [],
                           "customOutputs": [],
                           "style": {
@@ -14609,7 +14609,7 @@
                           "left": 0,
                           "top": 0,
                           "width": 242,
-                          "height": 12,
+                          "height": 2,
                           "customInputs": [],
                           "customOutputs": [],
                           "style": {
@@ -14629,7 +14629,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 242,
-                      "height": 308,
+                      "height": 262,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "(ch_status & Channel_status.OvpTripped) != 0 ? 0 : (ch_status & Channel_status.OcpTripped) != 0 ? 1 : 2",
@@ -14648,7 +14648,7 @@
                           "left": 0,
                           "top": 0,
                           "width": 242,
-                          "height": 308,
+                          "height": 262,
                           "customInputs": [],
                           "customOutputs": [],
                           "style": {
@@ -14845,7 +14845,7 @@
                           "left": 0,
                           "top": 0,
                           "width": 242,
-                          "height": 308,
+                          "height": 262,
                           "customInputs": [],
                           "customOutputs": [],
                           "style": {
@@ -15042,7 +15042,7 @@
                           "left": 0,
                           "top": 0,
                           "width": 242,
-                          "height": 308,
+                          "height": 262,
                           "customInputs": [],
                           "customOutputs": [],
                           "style": {
@@ -15243,9 +15243,9 @@
                   "left": 0,
                   "top": 0,
                   "width": 242,
-                  "height": 66,
+                  "height": 112,
                   "name": "set fields",
-                  "layout": "horizontal",
+                  "layout": "vertical",
                   "style": {
                     "useStyle": "ui"
                   },
@@ -15254,15 +15254,15 @@
                       "objID": "7890ca2f-26da-44a4-ad61-3f060dbd0e22",
                       "type": "InputEmbeddedWidget",
                       "left": 12,
-                      "top": 380,
-                      "width": 116,
-                      "height": 66,
+                      "top": 334,
+                      "width": 242,
+                      "height": 52,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "ch_u_set",
                       "style": {
                         "objID": "ab8e61a3-aff3-43a0-bc5e-8e39ae43f8fc",
-                        "useStyle": "ui_field_voltage",
+                        "useStyle": "ui_field_wide_voltage",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -15276,6 +15276,7 @@
                       "unit": "\"V\"",
                       "info": "\"Voltage\"",
                       "label": "\"U SET\"",
+                      "labelPosition": "left",
                       "labelStyle": {
                         "useStyle": "ui_label"
                       }
@@ -15283,16 +15284,16 @@
                     {
                       "objID": "d9554d2b-cf08-439d-9739-e8517848f410",
                       "type": "InputEmbeddedWidget",
-                      "left": 138,
-                      "top": 380,
-                      "width": 116,
-                      "height": 66,
+                      "left": 12,
+                      "top": 394,
+                      "width": 242,
+                      "height": 52,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "ch_i_set",
                       "style": {
                         "objID": "4870a488-7afe-4fd7-8050-2ba9858d91e3",
-                        "useStyle": "ui_field_current",
+                        "useStyle": "ui_field_wide_current",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -15307,12 +15308,13 @@
                       "info": "\"Current\"",
                       "displayUnit": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? \"mA\" : \"A\"",
                       "label": "\"I SET\"",
+                      "labelPosition": "left",
                       "labelStyle": {
                         "useStyle": "ui_label"
                       }
                     }
                   ],
-                  "gap": 10
+                  "gap": 8
                 }
               ],
               "gap": 10,
