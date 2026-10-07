@@ -276,12 +276,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "80c1b5c2-05c2-4db6-db3f-cfc921c92dd2",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -310,12 +304,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "47335b91-7382-4c0c-e15a-f9b1f31f0433",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -344,12 +332,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "abf666a9-ff66-47f1-e1a8-2fb233e73cfb",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -378,12 +360,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "40f5d55c-5c6b-419e-e220-c176829fa8f4",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -412,12 +388,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "cc0c3bf1-2cbb-4d48-f323-f6ac5eb12aa4",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -625,12 +595,6 @@
           },
           "timeline": [],
           "eventHandlers": [],
-          "focusStyle": {
-            "objID": "c90c74b5-03b8-4779-f4db-ecd3b556eb8f",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "displayOption": 0,
           "refreshRate": "0"
         },
@@ -685,12 +649,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "0ebc6992-fb9a-49a9-e4ea-61a42d5fc44a",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -724,12 +682,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "4956f086-c991-456d-b7d2-b9bf2c17222c",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -763,12 +715,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "8d0fd31d-d74a-47db-88e5-8ed69f5331c5",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -802,12 +748,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "f4418d30-3c41-4614-86d1-71614b2e2d5b",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -841,12 +781,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "1ac6126f-1b88-4e58-f2c1-96627c10742f",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -880,12 +814,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "7f7daa7d-59ff-4b1a-a79e-3bff1b31a47a",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -919,12 +847,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "5f0df0ac-e53a-4708-e5bf-d3922e2d70f2",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -1003,12 +925,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "791a6725-8050-4956-b694-e0d9a3639aac",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -1042,12 +958,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "d54ef910-219c-45dd-fa54-e9a5e3a72fbc",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -1081,12 +991,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "1562fe51-64a1-4621-e1ca-9b475fb5875e",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -1166,12 +1070,6 @@
                   "userData": 0
                 }
               ],
-              "focusStyle": {
-                "objID": "f8d32adf-b871-4f16-e54d-2e8af1ba518f",
-                "useStyle": "default",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
               "fitToContent": "none"
             },
             {
@@ -1363,12 +1261,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "dd2af788-392c-47e5-b4d8-3435c8256bd1",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         },
         {
@@ -1401,12 +1293,6 @@
               "userData": 0
             }
           ],
-          "focusStyle": {
-            "objID": "0e12d549-fb58-44ef-9b84-afa6c5834fb3",
-            "useStyle": "default",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
           "fitToContent": "none"
         }
       ],
@@ -1482,7 +1368,7 @@
       "tags": "simulator",
       "conditionalStyles": [],
       "childStyles": [],
-      "font": "Oswald14",
+      "font": "RobotoCondensedMedium18",
       "color": "text_regular",
       "backgroundColor": "background",
       "activeColor": "background",
@@ -1491,25 +1377,13 @@
       "padding": 0
     },
     {
-      "objID": "f27bce00-7fd3-9cce-8a2a-f51c211d7f35",
-      "name": "front_panel_module",
-      "tags": "simulator, slots",
-      "useStyle": "default",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "#f2f2f2",
-      "backgroundColor": "#ffffff",
-      "activeColor": "#ffffff",
-      "activeBackgroundColor": "#f2f2f2"
-    },
-    {
       "objID": "5b2ce0ba-852c-45fb-87e5-9b4e10cb3644",
       "name": "front_panel_select_slot_button",
       "tags": "simulator, slots",
       "useStyle": "default",
       "conditionalStyles": [],
       "childStyles": [],
-      "font": "Oswald14",
+      "font": "RobotoCondensedMedium18",
       "alignHorizontal": "center",
       "color": "#9b9b00",
       "backgroundColor": "#ffffff",

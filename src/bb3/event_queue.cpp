@@ -622,7 +622,8 @@ static void getEventInfoText(Event *e, char *text, int count) {
 static void updateIsLongMessageText(Event &event) {
     char text[256];
     getEventInfoText(&event, text, sizeof(text));
-    eez::gui::font::Font font(getFontData(FONT_ID_OSWALD14));
+    // the font of the event texts (ui_text_ok, ui_text_warning, ui_text_error)
+    eez::gui::font::Font font(getFontData(FONT_ID_ROBOTO_MEDIUM17));
     event.isLongMessageText = display::measureStr(text, -1, font) > CONF_EVENT_LINE_WIDTH_PX;
 }
 

@@ -900,7 +900,7 @@ static void drawCalibrationChart(const WidgetCursor &widgetCursor) {
 
     drawRectangle(x, y, w, h, style);
 
-    font::Font font(getFontData(FONT_ID_ROBOTO_CONDENSED));
+    font::Font font(getFontData(FONT_ID_ROBOTO_CONDENSED_MEDIUM14));
     const int digitHeight = getDigitHeight(font);
 
     static const int GAP_BETWEEN_LABEL_AND_AXIS = 4;

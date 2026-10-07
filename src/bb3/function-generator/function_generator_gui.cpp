@@ -940,8 +940,11 @@ void data_function_generator_waveform_label(DataOperationEnum operation, const W
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
 		if (getCurrentItemResource(resource)) {
-			// the label for the font of the widget
-			const EnumItem *labels = getStyle(widgetCursor.widget->style)->font == FONT_ID_ROBOTO_CONDENSED ? g_waveformLabelsS : g_waveformEnumDefinition;
+			// the label for the font of the widget: the small icons with the small fonts
+			int font = getStyle(widgetCursor.widget->style)->font;
+			bool small = font == FONT_ID_ROBOTO_CONDENSED_MEDIUM14 || font == FONT_ID_ROBOTO_CONDENSED_MEDIUM11 ||
+				font == FONT_ID_ROBOTO_MEDIUM14 || font == FONT_ID_ROBOTO_REGULAR12;
+			const EnumItem *labels = small ? g_waveformLabelsS : g_waveformEnumDefinition;
 			// no label for BB3_WAVEFORM_NONE
 			const char *label = getWaveformLabel(labels, resource.waveform);
 			if (label) {

@@ -1458,25 +1458,28 @@ void stateManagmentHook() {
 
 }
 
+// the next smaller font of the type scale, for a text that doesn't fit
 static bool styleGetSmallerFontHook(font::Font &font) {
-    if (font.fontData == getFontData(FONT_ID_OSWALD48)) {
-        font.fontData = getFontData(FONT_ID_OSWALD38);
-    } else if (font.fontData == getFontData(FONT_ID_OSWALD38)) {
-        font.fontData = getFontData(FONT_ID_OSWALD24);
-    } else if (font.fontData == getFontData(FONT_ID_OSWALD24)) {
-        font.fontData = getFontData(FONT_ID_OSWALD20);
-    } else if (font.fontData == getFontData(FONT_ID_OSWALD20)) {
-        font.fontData = getFontData(FONT_ID_OSWALD17);
-    } else if (font.fontData == getFontData(FONT_ID_OSWALD17)) {
-        font.fontData = getFontData(FONT_ID_OSWALD14);
-    } else if (font.fontData == getFontData(FONT_ID_OSWALD14)) {
-        font.fontData = getFontData(FONT_ID_OSWALD12);
-    } else if (font.fontData == getFontData(FONT_ID_OSWALD12)) {
-        font.fontData = getFontData(FONT_ID_ROBOTO_CONDENSED);
-    } else {
-        return false;
+    static const struct {
+        int fontId;
+        int smallerFontId;
+    } SMALLER_FONTS[] = {
+        { FONT_ID_ROBOTO_CONDENSED_MEDIUM46, FONT_ID_ROBOTO_CONDENSED_MEDIUM29 },
+        { FONT_ID_ROBOTO_CONDENSED_MEDIUM29, FONT_ID_ROBOTO_CONDENSED_MEDIUM18 },
+        { FONT_ID_ROBOTO_CONDENSED_MEDIUM18, FONT_ID_ROBOTO_CONDENSED_MEDIUM14 },
+        { FONT_ID_ROBOTO_CONDENSED_MEDIUM14, FONT_ID_ROBOTO_CONDENSED_MEDIUM11 },
+        { FONT_ID_ROBOTO_MEDIUM20, FONT_ID_ROBOTO_MEDIUM17 },
+        { FONT_ID_ROBOTO_MEDIUM17, FONT_ID_ROBOTO_MEDIUM14 },
+        { FONT_ID_ROBOTO_MEDIUM14, FONT_ID_ROBOTO_CONDENSED_MEDIUM14 },
+        { FONT_ID_ROBOTO_REGULAR17, FONT_ID_ROBOTO_REGULAR12 },
+    };
+    for (const auto &smaller : SMALLER_FONTS) {
+        if (font.fontData == getFontData(smaller.fontId)) {
+            font.fontData = getFontData(smaller.smallerFontId);
+            return true;
+        }
     }
-    return true;
+    return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1565,20 +1568,6 @@ Page *getPageFromIdHook(int pageId) {
     }
 
     return page;
-}
-
-int overrideStyleHook(const WidgetCursor &widgetCursor, int styleId) {
-
-    auto action = getWidgetAction(widgetCursor);        
-
-    if (action != ACTION_ID_NONE && !g_deviceAppContext.isWidgetActionEnabled(widgetCursor)) {
-        if (styleId == STYLE_ID_ENCODER_CURSOR_14_ENABLED) {
-            return STYLE_ID_ENCODER_CURSOR_14_DISABLED;
-        } else if (styleId == STYLE_ID_EDIT_VALUE_ACTIVE_M_CENTER) {
-            return STYLE_ID_DEFAULT_M_LEFT;
-        }
-    }
-    return styleId;
 }
 
 // the dlog legend labels have the colors of their traces
@@ -1742,7 +1731,6 @@ void initHooks() {
     g_hooks.stateManagment = stateManagmentHook;
     g_hooks.activePageHasBackdrop = activePageHasBackdropHook;
     g_hooks.isEventHandlingDisabled = isEventHandlingDisabledHook;
-    g_hooks.overrideStyle = overrideStyleHook;
     g_hooks.overrideStyleColor = overrideStyleColorHook;
     g_hooks.transformColor = transformColorHook;
     g_hooks.styleGetSmallerFont = styleGetSmallerFontHook;
