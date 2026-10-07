@@ -294,9 +294,11 @@ static void get_level_limits(const channel_info_t *info, float *min, float *max)
     }
 }
 
+// U+00B1 in UTF-8
+#define PLUS_MINUS "\xc2\xb1"
+
 // "Voltage [<range>]" or "Current [<range>]", the range as in the module
-// pages ("\xbd" is the +- sign in the BB3+ fonts), the numbers as "%g"
-// (bb3_format_g)
+// pages, the numbers as "%g" (bb3_format_g)
 bool cal_get_value_name(uint8_t channel, char *name, size_t size) {
     channel_info_t info;
     if (!get_channel_info(channel, &info)) {
@@ -310,10 +312,10 @@ bool cal_get_value_name(uint8_t channel, char *name, size_t size) {
         float nominal = ain_get_nominal_range(info.index, ain_get_range(info.index));
         if (nominal < 1) {
             bb3_format_g(a, sizeof(a), nominal * 1000);
-            snprintf(name, size, "%s [\xbd%s m%s]", kind, a, info.is_voltage ? "V" : "A");
+            snprintf(name, size, "%s [" PLUS_MINUS "%s m%s]", kind, a, info.is_voltage ? "V" : "A");
         } else {
             bb3_format_g(a, sizeof(a), nominal);
-            snprintf(name, size, "%s [\xbd%s %s]", kind, a, info.is_voltage ? "V" : "A");
+            snprintf(name, size, "%s [" PLUS_MINUS "%s %s]", kind, a, info.is_voltage ? "V" : "A");
         }
         return true;
     }
@@ -323,7 +325,7 @@ bool cal_get_value_name(uint8_t channel, char *name, size_t size) {
     if (info.is_voltage) {
         bb3_format_g(b, sizeof(b), max);
         if (min == -max) {
-            snprintf(name, size, "%s [\xbd%s V]", kind, b);
+            snprintf(name, size, "%s [" PLUS_MINUS "%s V]", kind, b);
         } else {
             bb3_format_g(a, sizeof(a), min);
             snprintf(name, size, "%s [%s - %s V]", kind, a, b);
