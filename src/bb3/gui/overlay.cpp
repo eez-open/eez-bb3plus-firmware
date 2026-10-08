@@ -40,9 +40,13 @@
 namespace eez {
 namespace gui {
 
-void data_is_overlay_hidden(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// the Show overlay switch of the display settings
+void data_overlay_visible(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = (persist_conf::devConf.overlayVisibility & OVERLAY_HIDDEN) != 0;
+        value = (persist_conf::devConf.overlayVisibility & OVERLAY_HIDDEN) == 0;
+    } else if (operation == DATA_OPERATION_SET) {
+        auto visibility = persist_conf::devConf.overlayVisibility;
+        persist_conf::setOverlayVisibility(value.getInt() ? visibility & ~OVERLAY_HIDDEN : visibility | OVERLAY_HIDDEN);
     }
 }
 
@@ -307,14 +311,6 @@ void action_hide_overlay_long_touch() {
     if (g_isLongTouch) {
 	    persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility | OVERLAY_HIDDEN);
     }
-}
-
-void action_toggle_overlay_visibility() {
-	if (persist_conf::devConf.overlayVisibility & OVERLAY_HIDDEN) {
-		persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility & ~OVERLAY_HIDDEN);
-	} else {
-		persist_conf::setOverlayVisibility(persist_conf::devConf.overlayVisibility | OVERLAY_HIDDEN);
-	}
 }
 
 } // namespace gui
