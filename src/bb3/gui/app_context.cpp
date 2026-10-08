@@ -1730,7 +1730,6 @@ void initHooks() {
     g_hooks.overrideStyleColor = overrideStyleColorHook;
     g_hooks.transformColor = transformColorHook;
     g_hooks.styleGetSmallerFont = styleGetSmallerFontHook;
-    g_hooks.getDisplayBackgroundLuminosityStep = display::getDisplayBackgroundLuminosityStepHook;
     g_hooks.getSelectedThemeIndex = display::getSelectedThemeIndexHook;
     g_hooks.turnOnDisplayStart = display::turnOnDisplayStartHook;
     g_hooks.turnOnDisplayTick = display::turnOnDisplayTickHook;

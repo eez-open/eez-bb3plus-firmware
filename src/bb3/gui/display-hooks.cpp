@@ -30,10 +30,6 @@ namespace eez {
 namespace gui {
 namespace display {
 
-uint8_t getDisplayBackgroundLuminosityStepHook() {
-	return persist_conf::devConf.displayBackgroundLuminosityStep;
-}
-
 uint8_t getSelectedThemeIndexHook() {
 	// /config.txt can be edited by hand
 	auto themeIndex = persist_conf::devConf.selectedThemeIndex;

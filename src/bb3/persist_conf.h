@@ -111,7 +111,6 @@ struct DeviceConfiguration {
     // display
     bool displayState; // false: the display is off
     uint8_t displayBrightness;
-    uint8_t displayBackgroundLuminosityStep;
     uint8_t selectedThemeIndex;
     float animationsDuration; // in seconds
 
@@ -229,7 +228,6 @@ void setEncoderSettings(uint8_t confirmationMode, uint8_t movingSpeedDown, uint8
 
 void setDisplayState(unsigned state);
 void setDisplayBrightness(uint8_t displayBrightness);
-void setDisplayBackgroundLuminosityStep(uint8_t displayBackgroundLuminosityStep);
 
 const char *validateEthernetHostName(const char *hostName);
 bool setEthernetHostName(const char *hostName);

@@ -22,7 +22,6 @@ namespace eez {
 namespace gui {
 namespace display {
 
-uint8_t getDisplayBackgroundLuminosityStepHook();
 uint8_t getSelectedThemeIndexHook();
 void turnOnDisplayStartHook();
 void turnOnDisplayTickHook();

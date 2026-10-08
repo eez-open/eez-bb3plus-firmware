@@ -200,7 +200,6 @@ static void initDefaultDevConf() {
 
     conf.displayState = true;
     conf.displayBrightness = DISPLAY_BRIGHTNESS_DEFAULT;
-    conf.displayBackgroundLuminosityStep = DISPLAY_BACKGROUND_LUMINOSITY_STEP_DEFAULT;
     conf.selectedThemeIndex = THEME_ID_DARK;
     conf.animationsDuration = CONF_DEFAULT_ANIMATIONS_DURATION;
 
@@ -376,7 +375,6 @@ static const Property PROPERTIES[] = {
 
     PROPERTY("display", "on", displayState),
     RANGE_PROPERTY("display", "brightness", displayBrightness, DISPLAY_BRIGHTNESS_MIN, DISPLAY_BRIGHTNESS_MAX),
-    RANGE_PROPERTY("display", "backgroundLuminosityStep", displayBackgroundLuminosityStep, DISPLAY_BACKGROUND_LUMINOSITY_STEP_MIN, DISPLAY_BACKGROUND_LUMINOSITY_STEP_MAX),
     // the number of themes is in the assets, display::getSelectedThemeIndexHook
     // checks it
     PROPERTY("display", "theme", selectedThemeIndex),
@@ -830,13 +828,6 @@ void setDisplayBrightness(uint8_t displayBrightness) {
     g_devConf.displayBrightness = displayBrightness;
 
     updateBrightness();
-}
-
-void setDisplayBackgroundLuminosityStep(uint8_t displayBackgroundLuminosityStep) {
-    g_devConf.displayBackgroundLuminosityStep = displayBackgroundLuminosityStep;
-
-    onLuminocityChanged();
-    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_REFRESH_SCREEN);
 }
 
 bool enableEthernet(bool enable) {

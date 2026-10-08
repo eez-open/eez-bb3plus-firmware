@@ -47,10 +47,6 @@ static const char *ICON = "eez.png";
 
 #define OPTION_KEYBOARD 1
 
-#define DISPLAY_BACKGROUND_LUMINOSITY_STEP_MIN 0
-#define DISPLAY_BACKGROUND_LUMINOSITY_STEP_MAX 20
-#define DISPLAY_BACKGROUND_LUMINOSITY_STEP_DEFAULT 10
-
 #define UTF8_SUPPORT 1
 
 // fonts drawn from font files at runtime (FreeType, HarfBuzz)

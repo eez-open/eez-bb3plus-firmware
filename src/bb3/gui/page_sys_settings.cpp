@@ -2232,18 +2232,6 @@ void action_channel_toggle_ramp_state() {
 ////////////////////////////////////////////////////////////////////////////////
 // Display (PAGE_ID_SYS_SETTINGS_DISPLAY, PAGE_ID_SYS_SETTINGS_DISPLAY_TEST)
 
-void data_sys_display_background_luminosity_step(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = Value(persist_conf::devConf.displayBackgroundLuminosityStep);
-    } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = DISPLAY_BACKGROUND_LUMINOSITY_STEP_MIN;
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = DISPLAY_BACKGROUND_LUMINOSITY_STEP_MAX;
-    } else if (operation == DATA_OPERATION_SET) {
-        persist_conf::setDisplayBackgroundLuminosityStep((uint8_t)value.getInt());
-    }
-}
-
 void data_selected_theme(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		value = getThemeName(persist_conf::devConf.selectedThemeIndex);
