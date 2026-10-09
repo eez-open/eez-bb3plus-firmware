@@ -124,14 +124,23 @@ void data_slot_context(DataOperationEnum operation, const WidgetCursor &widgetCu
 ////////////////////////////////////////////////////////////////////////////////
 // The slot view
 
+static int getSlotViewPageId(int slotIndex) {
+    return isErrorSlot(slotIndex) ? PAGE_ID_SLOT_ERROR : g_slots[slotIndex]->getSlotView();
+}
+
 void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto slotIndex = hmi::g_selectedSlotIndex;
-        if (!isErrorSlot(slotIndex)) {
-            value = g_slots[slotIndex]->getSlotView();
-        } else {
-            value = PAGE_ID_SLOT_ERROR;
-        }
+        value = getSlotViewPageId(hmi::g_selectedSlotIndex);
+    }
+}
+
+// The slot view is a page of the module: it has the slot title bar, so
+// slot_column_view, slot_row_view and slot_max_view show the title bar only
+// around the BB3+ pages of a slot without a running module.
+void data_slot_module_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        int pageId = getSlotViewPageId(hmi::g_selectedSlotIndex);
+        value = pageId != PAGE_ID_SLOT_ERROR && pageId != PAGE_ID_SLOT_NOT_INSTALLED && pageId != PAGE_ID_SLOT_NO_FIRMWARE;
     }
 }
 
@@ -512,6 +521,26 @@ static int getModuleSlotIndex(const WidgetCursor &widgetCursor) {
 void data_slot_number(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = getModuleSlotIndex(widgetCursor) + 1;
+    }
+}
+
+// the name next to the slot number in the slot title bar: the label of the
+// slot (Labels & Colors) or the module name
+void data_slot_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        int slotIndex = getModuleSlotIndex(widgetCursor);
+        if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
+            value = "";
+            return;
+        }
+        const char *label = labels_and_colors::getSlotLabel(slotIndex);
+        if (*label) {
+            value = label;
+        } else if (g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
+            value = "Empty";
+        } else {
+            value = g_slots[slotIndex]->moduleName;
+        }
     }
 }
 
