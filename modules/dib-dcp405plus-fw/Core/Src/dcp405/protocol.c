@@ -199,10 +199,6 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         ch_set_current_range_selection_mode((uint8_t)value->i32);
         value->i32 = ch.current_range_selection_mode;
         return true;
-    case MODULE_FIELD_CH_AUTO_RANGE:
-        ch_set_auto_select_current_range(value->b);
-        value->b = ch.auto_select_current_range;
-        return true;
     case MODULE_FIELD_CH_CAL_ENABLED:
         if (value->b != ch.cal_enabled) {
             cal_set_state(value->b);
@@ -299,7 +295,6 @@ static void update_fields(void) {
     module_fields.ch_rsense = ch.rsense_enabled;
     module_fields.ch_rprog = ch.rprog_enabled;
     module_fields.ch_current_range_selection = ch.current_range_selection_mode;
-    module_fields.ch_auto_range = ch.auto_select_current_range;
     module_fields.ch_cal_enabled = ch.cal_enabled;
 
     module_fields.ch_u_trigger_mode = ch.trigger_mode[CH_RESOURCE_U];

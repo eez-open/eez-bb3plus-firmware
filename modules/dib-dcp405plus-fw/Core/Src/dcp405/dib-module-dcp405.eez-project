@@ -290,14 +290,14 @@
         "bb3ModuleFieldMax": 2
       },
       {
-        "objID": "3bd0f3eb-8335-405f-97b2-b37f5a92a379",
-        "name": "ch_auto_range",
+        "objID": "9e02a8f6-444a-4375-b6d2-53251c5a8d01",
+        "name": "CURRENT_RANGES",
         "tags": "ranges",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": "input-output"
+        "type": "array:string",
+        "size": null,
+        "defaultValue": "[\"Best\", \"5A\", \"50mA\"]",
+        "persistent": false,
+        "native": false
       },
       {
         "objID": "fad23025-f2fa-4634-ae69-3ea0f944fcbf",
@@ -1531,7 +1531,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "ch_settings_adv_ranges_select_mode",
+      "name": "ch_select_current_range",
       "tags": "ranges",
       "implementationType": "flow"
     },
@@ -1738,53 +1738,6 @@
       "userProperties": [],
       "name": "show_ch_settings_trigger",
       "tags": "trigger, slot-settings",
-      "implementationType": "flow"
-    },
-    {
-      "objID": "b8979ae9-8162-4b78-8c71-68c7db5367c1",
-      "components": [
-        {
-          "objID": "785e0949-3267-4162-9b38-adf58c3f5f74",
-          "type": "StartActionComponent",
-          "left": -148,
-          "top": 0,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "2d76ab12-8390-4828-87c6-c901cc89f259",
-          "type": "SetVariableActionComponent",
-          "left": 2,
-          "top": 0,
-          "width": 306,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "769a8715-9a79-44f1-94ae-21de2ec8009e",
-              "variable": "ch_auto_range",
-              "value": "ch_auto_range != 0 ? 0 : 1"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "f686a960-4b71-41d0-86eb-2c85e0925cf2",
-          "source": "785e0949-3267-4162-9b38-adf58c3f5f74",
-          "output": "@seqout",
-          "target": "2d76ab12-8390-4828-87c6-c901cc89f259",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_adv_ranges_toggle_auto_ranging",
-      "tags": "ranges",
       "implementationType": "flow"
     },
     {
@@ -14664,7 +14617,7 @@
                               "objID": "fde4a28f-7737-493d-8da9-74d11bb41158",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "ch_settings_adv_ranges_select_mode",
+                              "action": "ch_select_current_range",
                               "userData": 0
                             }
                           ],
@@ -16772,31 +16725,22 @@
                       "fitToContent": "none"
                     },
                     {
-                      "objID": "832048a4-1ce0-4110-d5fd-c402bc192fb2",
-                      "type": "Text",
+                      "objID": "98ae92f5-667a-466f-8928-1e353f6cbe46",
+                      "type": "DropDownListWidget",
                       "left": 573,
                       "top": 0,
                       "width": 166,
                       "height": 88,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(ch_current_range_selection == 0 ? 0 : ch_current_range_selection == 2 ? 1 : 2) == 0 ? \"Best\" : (ch_current_range_selection == 0 ? 0 : ch_current_range_selection == 2 ? 1 : 2) == 1 ? \"50mA\" : \"5A\"",
+                      "data": "ch_current_range_selection",
                       "style": {
-                        "objID": "2d57465c-e427-4617-dca9-dac93dca6541",
+                        "objID": "20a8e291-127d-47cc-94fd-8b1f6e0a05c5",
                         "useStyle": "ui_value"
                       },
                       "timeline": [],
-                      "eventHandlers": [
-                        {
-                          "objID": "51b1dec3-0955-48eb-9783-8b79af563678",
-                          "eventName": "CLICKED",
-                          "handlerType": "action",
-                          "action": "ch_settings_adv_ranges_select_mode",
-                          "userData": 0
-                        }
-                      ],
-                      "text": "",
-                      "fitToContent": "none"
+                      "eventHandlers": [],
+                      "options": "CURRENT_RANGES"
                     }
                   ],
                   "layout": "static"
@@ -17182,354 +17126,6 @@
       "name": "settings_adv_options",
       "tags": "remote-sense, remote-prog, slot-settings",
       "description": "Output voltage remote sensing and programming settings",
-      "style": "ui_screen",
-      "left": 0,
-      "top": 0,
-      "width": 800,
-      "height": 480,
-      "isUsedAsUserWidget": false,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "821911a4-00e1-4161-8836-b9f19e2e8b03",
-      "components": [
-        {
-          "objID": "1db50794-c03d-4065-ec86-f1d6579b99e2",
-          "type": "Container",
-          "left": 13,
-          "top": 70,
-          "width": 480,
-          "height": 202,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "objID": "adcb7403-8e90-49bc-ec9d-476f0933e671",
-            "useStyle": "ui_screen"
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "name": "Body",
-          "widgets": [
-            {
-              "objID": "7520bc7e-1fc6-4e1a-e56c-af7131fa34ce",
-              "type": "Text",
-              "left": 0,
-              "top": 0,
-              "width": 238,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Current range:\"",
-              "style": {
-                "objID": "acb2f824-6c81-4fdf-e237-e408987f5624",
-                "useStyle": "ui_body_muted"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "8ef3bb35-11b5-488b-8613-948f027f92c6",
-              "type": "Text",
-              "left": 238,
-              "top": 0,
-              "width": 238,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "(ch_current_range_selection == 0 ? 0 : ch_current_range_selection == 2 ? 1 : 2) == 0 ? \"Best\" : (ch_current_range_selection == 0 ? 0 : ch_current_range_selection == 2 ? 1 : 2) == 1 ? \"50mA\" : \"5A\"",
-              "style": {
-                "objID": "3a52bae2-a3dd-4c39-8e10-b46bbb6d4d28",
-                "useStyle": "ui_value"
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "bd24e672-e77c-4030-8d79-987b43fae5f4",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "ch_settings_adv_ranges_select_mode",
-                  "userData": 0
-                }
-              ],
-              "text": "",
-              "fitToContent": "none"
-            },
-            {
-              "objID": "90b93a2f-f99a-4ef7-f06f-5a5b21dcd201",
-              "type": "Text",
-              "left": 0,
-              "top": 63,
-              "width": 191,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Autoranging:\"",
-              "style": {
-                "objID": "8c224ab7-5e1e-4d40-fdfd-ae28615656a7",
-                "useStyle": "ui_body_muted"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "a9678730-fe74-4be3-e52c-e2d129e425c1",
-              "type": "Select",
-              "left": 238,
-              "top": 63,
-              "width": 80,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "ch_auto_range",
-              "style": {
-                "objID": "f543f549-3873-4f70-fb0c-661726b1cea5",
-                "useStyle": "ui_screen"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "bdd3b984-9260-464c-8f06-9b3890a36d74",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 80,
-                  "height": 56,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"OFF\"",
-                  "style": {
-                    "objID": "1c4d305a-ba13-4aff-cff0-d6871749d137",
-                    "useStyle": "ui_value"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "8bd9fb8e-a517-4829-d4fb-4d04468910bb",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "ch_settings_adv_ranges_toggle_auto_ranging",
-                      "userData": 0
-                    }
-                  ],
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "85f4ae93-1d7a-4a91-ff5e-2854903bc4a1",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 80,
-                  "height": 56,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"ON\"",
-                  "style": {
-                    "objID": "e43a18cf-df8d-4455-d764-143d294bf25f",
-                    "useStyle": "ui_value"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "2c3c953d-aeee-4dce-bb75-144bccad2c53",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "ch_settings_adv_ranges_toggle_auto_ranging",
-                      "userData": 0
-                    }
-                  ],
-                  "fitToContent": "none"
-                }
-              ]
-            },
-            {
-              "objID": "540160a7-4fe5-42b2-b233-3bf37c65279d",
-              "type": "Select",
-              "left": 0,
-              "top": 127,
-              "width": 456,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
-              "style": {
-                "objID": "fc9d8725-397c-476b-9f3e-ded548d3a4bf",
-                "useStyle": "ui_screen"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "b903a9b7-7f3a-4936-9370-5f82b67f5ac8",
-                  "type": "Rectangle",
-                  "left": 0,
-                  "top": 0,
-                  "width": 456,
-                  "height": 56,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "style": {
-                    "objID": "a97660ee-dc01-4259-d7e6-32069d03f45d",
-                    "useStyle": "ui_screen"
-                  },
-                  "timeline": [],
-                  "eventHandlers": []
-                },
-                {
-                  "objID": "fb474ff4-f2f6-4fd8-9d42-6f77f517f0e5",
-                  "type": "Container",
-                  "left": 0,
-                  "top": 0,
-                  "width": 456,
-                  "height": 56,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "style": {
-                    "objID": "9fae6210-a992-4248-c593-a00cc5024aa6",
-                    "useStyle": "ui_screen"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "widgets": [
-                    {
-                      "objID": "8f5c5536-7167-46f4-a062-51d7c389f2f8",
-                      "type": "Text",
-                      "left": 0,
-                      "top": 0,
-                      "width": 301,
-                      "height": 56,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"Currently selected:\"",
-                      "style": {
-                        "objID": "6a639be6-2c46-4e41-a9fe-ed1d5744b2be",
-                        "useStyle": "ui_body_muted"
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "fitToContent": "none"
-                    },
-                    {
-                      "objID": "ee0aecd2-ac5b-4d61-e030-0d0fe77c39c7",
-                      "type": "Text",
-                      "left": 306,
-                      "top": 0,
-                      "width": 150,
-                      "height": 56,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "(ch_current_range_selection == 0 ? \"Best \" : \"\") + ((ch_status & Channel_status.CurrentRangeLow) != 0 ? \"50mA\" : \"5A\")",
-                      "style": {
-                        "objID": "2d1dfed2-8abd-4710-eb58-bb9c41c2b00a",
-                        "useStyle": "ui_readonly"
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "text": "",
-                      "fitToContent": "none"
-                    }
-                  ],
-                  "layout": "static"
-                }
-              ]
-            }
-          ],
-          "layout": "static"
-        },
-        {
-          "objID": "68c17d34-8178-48fc-cfe9-f085dab9c1d0",
-          "type": "Container",
-          "left": 0,
-          "top": 0,
-          "width": 800,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "useStyle": "ui_status_bar"
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "name": "Status line",
-          "widgets": [
-            {
-              "objID": "e4b8f3c9-da69-4310-bb32-fbc75b9d0ded",
-              "type": "Container",
-              "left": 0,
-              "top": 0,
-              "width": 800,
-              "height": 55,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "objID": "4ede2836-e9c2-4264-e505-9f1df1352663",
-                "useStyle": "ui_text"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "widgets": [
-                {
-                  "objID": "1e2dd15a-7281-4ad8-fe7c-2798fa88007a",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 68,
-                  "height": 55,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"E\"",
-                  "style": {
-                    "objID": "0d02493a-6e8a-41a1-c3fd-cae82929f36e",
-                    "useStyle": "ui_status_icon_slot"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "19de3322-89fc-4890-89b4-34292b377152",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "show_previous_page",
-                      "userData": 0
-                    }
-                  ],
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "8623d172-203e-4608-e46e-063d521c2d61",
-                  "type": "Text",
-                  "left": 68,
-                  "top": 0,
-                  "width": 732,
-                  "height": 55,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "`${slot_title}: Current Ranges`",
-                  "style": {
-                    "objID": "6681c098-1c16-4897-ddc2-3a11f24d64f2",
-                    "useStyle": "ui_status_title_slot"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "text": "",
-                  "fitToContent": "none"
-                }
-              ],
-              "layout": "static"
-            }
-          ],
-          "layout": "static"
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "settings_adv_ranges",
-      "tags": "ranges, slot-settings",
-      "description": "Channel current ranges settings (Power board r5B12 only)",
       "style": "ui_screen",
       "left": 0,
       "top": 0,

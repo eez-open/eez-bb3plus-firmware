@@ -105,7 +105,7 @@ extern const ch_params_t ch_params;
 #define CH_CURRENT_RANGE_HIGH 0
 #define CH_CURRENT_RANGE_LOW 1
 
-// BB3 CurrentRangeSelectionMode
+// BB3 CurrentRangeSelectionMode; USE_BOTH (Best): the range of I_SET
 #define CH_CURRENT_RANGE_SELECTION_USE_BOTH 0
 #define CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH 1
 #define CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW 2
@@ -260,7 +260,6 @@ typedef struct {
     bool rprog_enabled;
 
     uint8_t current_range_selection_mode; // CH_CURRENT_RANGE_SELECTION_...
-    bool auto_select_current_range;
     uint8_t current_range; // CH_CURRENT_RANGE_..., in use
 
     bool cal_enabled;
@@ -299,7 +298,6 @@ typedef struct {
 
     // internal
     uint32_t last_mon_ms;
-    uint32_t auto_range_check_ms;
     bool hw_ovp_active;
     bool falling_edge;
     uint32_t falling_edge_timeout_ms;
@@ -390,7 +388,6 @@ void ch_set_remote_sense(bool enable);
 void ch_set_remote_programming(bool enable);
 
 void ch_set_current_range_selection_mode(uint8_t mode);
-void ch_set_auto_select_current_range(bool enable);
 // Used by the calibration procedure to select the range directly.
 void ch_set_current_range(uint8_t range);
 

@@ -37,49 +37,48 @@ enum ModuleFieldIndex {
     MODULE_FIELD_CH_RSENSE = 16, // input-output, persistent, boolean
     MODULE_FIELD_CH_RPROG = 17, // input-output, persistent, boolean
     MODULE_FIELD_CH_CURRENT_RANGE_SELECTION = 18, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_AUTO_RANGE = 19, // input-output, persistent, boolean
-    MODULE_FIELD_CH_CAL_ENABLED = 20, // input-output, boolean
-    MODULE_FIELD_CH_CLEAR_PROTECTION = 21, // input-output, boolean
-    MODULE_FIELD_CH_U_TRIGGER_MODE = 22, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_CH_I_TRIGGER_MODE = 23, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_CH_U_TRIGGER_LEVEL = 24, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_I_TRIGGER_LEVEL = 25, // input-output, persistent, float [amper]
-    MODULE_FIELD_CH_U_RAMP_DURATION = 26, // input-output, persistent, float [second], 0 .. 10
-    MODULE_FIELD_CH_I_RAMP_DURATION = 27, // input-output, persistent, float [second], 0 .. 10
-    MODULE_FIELD_CH_OUTPUT_DELAY = 28, // input-output, persistent, float [second], 0 .. 10
-    MODULE_FIELD_CH_TRIGGER_OUTPUT_STATE = 29, // input-output, persistent, boolean
-    MODULE_FIELD_CH_TRIGGER_ON_LIST_STOP = 30, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_CH_U_FUNC_WAVEFORM = 31, // input-output, persistent, integer, 1 .. 8
-    MODULE_FIELD_CH_U_FUNC_FREQUENCY = 32, // input-output, persistent, float [hertz], 0.01 .. 200
-    MODULE_FIELD_CH_U_FUNC_PHASE_SHIFT = 33, // input-output, persistent, float [degree], 0 .. 360
-    MODULE_FIELD_CH_U_FUNC_AMPLITUDE = 34, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_U_FUNC_OFFSET = 35, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_U_FUNC_DUTY = 36, // input-output, persistent, float [percent], 0 .. 100
-    MODULE_FIELD_CH_I_FUNC_WAVEFORM = 37, // input-output, persistent, integer, 1 .. 8
-    MODULE_FIELD_CH_I_FUNC_FREQUENCY = 38, // input-output, persistent, float [hertz], 0.01 .. 200
-    MODULE_FIELD_CH_I_FUNC_PHASE_SHIFT = 39, // input-output, persistent, float [degree], 0 .. 360
-    MODULE_FIELD_CH_I_FUNC_AMPLITUDE = 40, // input-output, persistent, float [amper]
-    MODULE_FIELD_CH_I_FUNC_OFFSET = 41, // input-output, persistent, float [amper]
-    MODULE_FIELD_CH_I_FUNC_DUTY = 42, // input-output, persistent, float [percent], 0 .. 100
-    MODULE_FIELD_CH_DV1_TYPE = 43, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_DV1_SCALE = 44, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_DV1_RANGE = 45, // input-output, persistent, float
-    MODULE_FIELD_CH_DV2_TYPE = 46, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_DV2_SCALE = 47, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_DV2_RANGE = 48, // input-output, persistent, float
-    MODULE_FIELD_CH_YT_VIEW_RATE = 49, // input-output, persistent, float, 0.001 .. 300
-    MODULE_FIELD_CH_OUTPUT_ENABLE = 50, // input-output, boolean
-    MODULE_FIELD_CH_STATUS = 51, // output, integer
-    MODULE_FIELD_CH_U_MON = 52, // output, float [volt], every 20 ms, sampled up to 128000 S/s
-    MODULE_FIELD_CH_I_MON = 53, // output, float [amper], every 20 ms, sampled up to 128000 S/s
-    MODULE_FIELD_CH_P_MON = 54, // output, float [watt], every 20 ms
-    MODULE_FIELD_CH_TEMPERATURE = 55, // output, float [celsius], every 20 ms
-    MODULE_FIELD_CH_I_MAX_LIMIT = 56, // output, float [amper]
-    MODULE_FIELD_CH_U_FUNC_FREQ_MAX = 57, // output, float [hertz]
-    MODULE_FIELD_CH_I_FUNC_FREQ_MAX = 58, // output, float [hertz]
+    MODULE_FIELD_CH_CAL_ENABLED = 19, // input-output, boolean
+    MODULE_FIELD_CH_CLEAR_PROTECTION = 20, // input-output, boolean
+    MODULE_FIELD_CH_U_TRIGGER_MODE = 21, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_CH_I_TRIGGER_MODE = 22, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_CH_U_TRIGGER_LEVEL = 23, // input-output, persistent, float [volt]
+    MODULE_FIELD_CH_I_TRIGGER_LEVEL = 24, // input-output, persistent, float [amper]
+    MODULE_FIELD_CH_U_RAMP_DURATION = 25, // input-output, persistent, float [second], 0 .. 10
+    MODULE_FIELD_CH_I_RAMP_DURATION = 26, // input-output, persistent, float [second], 0 .. 10
+    MODULE_FIELD_CH_OUTPUT_DELAY = 27, // input-output, persistent, float [second], 0 .. 10
+    MODULE_FIELD_CH_TRIGGER_OUTPUT_STATE = 28, // input-output, persistent, boolean
+    MODULE_FIELD_CH_TRIGGER_ON_LIST_STOP = 29, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_CH_U_FUNC_WAVEFORM = 30, // input-output, persistent, integer, 1 .. 8
+    MODULE_FIELD_CH_U_FUNC_FREQUENCY = 31, // input-output, persistent, float [hertz], 0.01 .. 200
+    MODULE_FIELD_CH_U_FUNC_PHASE_SHIFT = 32, // input-output, persistent, float [degree], 0 .. 360
+    MODULE_FIELD_CH_U_FUNC_AMPLITUDE = 33, // input-output, persistent, float [volt]
+    MODULE_FIELD_CH_U_FUNC_OFFSET = 34, // input-output, persistent, float [volt]
+    MODULE_FIELD_CH_U_FUNC_DUTY = 35, // input-output, persistent, float [percent], 0 .. 100
+    MODULE_FIELD_CH_I_FUNC_WAVEFORM = 36, // input-output, persistent, integer, 1 .. 8
+    MODULE_FIELD_CH_I_FUNC_FREQUENCY = 37, // input-output, persistent, float [hertz], 0.01 .. 200
+    MODULE_FIELD_CH_I_FUNC_PHASE_SHIFT = 38, // input-output, persistent, float [degree], 0 .. 360
+    MODULE_FIELD_CH_I_FUNC_AMPLITUDE = 39, // input-output, persistent, float [amper]
+    MODULE_FIELD_CH_I_FUNC_OFFSET = 40, // input-output, persistent, float [amper]
+    MODULE_FIELD_CH_I_FUNC_DUTY = 41, // input-output, persistent, float [percent], 0 .. 100
+    MODULE_FIELD_CH_DV1_TYPE = 42, // input-output, persistent, integer, 0 .. 2
+    MODULE_FIELD_CH_DV1_SCALE = 43, // input-output, persistent, integer, 0 .. 2
+    MODULE_FIELD_CH_DV1_RANGE = 44, // input-output, persistent, float
+    MODULE_FIELD_CH_DV2_TYPE = 45, // input-output, persistent, integer, 0 .. 2
+    MODULE_FIELD_CH_DV2_SCALE = 46, // input-output, persistent, integer, 0 .. 2
+    MODULE_FIELD_CH_DV2_RANGE = 47, // input-output, persistent, float
+    MODULE_FIELD_CH_YT_VIEW_RATE = 48, // input-output, persistent, float, 0.001 .. 300
+    MODULE_FIELD_CH_OUTPUT_ENABLE = 49, // input-output, boolean
+    MODULE_FIELD_CH_STATUS = 50, // output, integer
+    MODULE_FIELD_CH_U_MON = 51, // output, float [volt], every 20 ms, sampled up to 128000 S/s
+    MODULE_FIELD_CH_I_MON = 52, // output, float [amper], every 20 ms, sampled up to 128000 S/s
+    MODULE_FIELD_CH_P_MON = 53, // output, float [watt], every 20 ms
+    MODULE_FIELD_CH_TEMPERATURE = 54, // output, float [celsius], every 20 ms
+    MODULE_FIELD_CH_I_MAX_LIMIT = 55, // output, float [amper]
+    MODULE_FIELD_CH_U_FUNC_FREQ_MAX = 56, // output, float [hertz]
+    MODULE_FIELD_CH_I_FUNC_FREQ_MAX = 57, // output, float [hertz]
 };
 
-#define MODULE_NUM_FIELDS 59
+#define MODULE_NUM_FIELDS 58
 
 typedef struct {
     float ch_u_set;
@@ -101,7 +100,6 @@ typedef struct {
     bool ch_rsense;
     bool ch_rprog;
     int32_t ch_current_range_selection;
-    bool ch_auto_range;
     bool ch_cal_enabled;
     bool ch_clear_protection;
     int32_t ch_u_trigger_mode;

@@ -62,8 +62,6 @@ ch_t ch;
 // the current set when the output is off, to prevent both CC and CV LEDs on
 #define CURRENT_WHEN_CHANNEL_IS_OFF 0.002f
 
-#define CURRENT_AUTO_RANGE_SWITCHING_DELAY_MS 5
-
 // HW OVP is activated only above this set voltage
 #define HW_OVP_VOLTAGE_THRESHOLD 1.0f
 
@@ -804,50 +802,10 @@ void ch_set_current_range_selection_mode(uint8_t mode) {
     ch_set_current(ch.i_set);
 }
 
-void ch_set_auto_select_current_range(bool enable) {
-    ch.auto_select_current_range = enable;
-    if (!enable) {
-        ch_set_current(ch.i_set);
-    }
-}
-
 void ch_set_current_range(uint8_t range) {
     if (range != ch.current_range) {
         ch.current_range = range;
         ch_apply_dacs();
-    }
-}
-
-static void auto_select_current_range(void) {
-    if (cal_is_active() || !ch.output_enabled || ch.inhibited || tr_is_running()) {
-        ch.auto_range_check_ms = 0;
-        return;
-    }
-
-    uint32_t now = hw_tick_ms();
-    if (ch.auto_range_check_ms == 0) {
-        ch.auto_range_check_ms = now;
-        return;
-    }
-
-    if (now - ch.auto_range_check_ms <= CURRENT_AUTO_RANGE_SWITCHING_DELAY_MS) {
-        return;
-    }
-    ch.auto_range_check_ms = now;
-
-    if (!ch.auto_select_current_range || ch.current_range_selection_mode != CH_CURRENT_RANGE_SELECTION_USE_BOTH) {
-        return;
-    }
-
-    if (ch.current_range == CH_CURRENT_RANGE_LOW) {
-        if (ch.i_set > ch_params.I_LOW_RANGE_MAX && ch.cc_mode) {
-            do_set_current(ch.i_set);
-        }
-    } else if (ch.i_mon.measured && ch.i_mon.last < ch_params.I_LOW_RANGE_MAX) {
-        // the low range at its max current (I_SET is above it)
-        ch.current_range = CH_CURRENT_RANGE_LOW;
-        set_hw_current_range(CH_CURRENT_RANGE_LOW);
-        hw_set_i_dac((uint16_t)CH_DAC_MAX);
     }
 }
 
@@ -989,8 +947,6 @@ void ch_tick(void) {
 
     hw_ovp_tick();
 
-    auto_select_current_range();
-
     tr_tick();
 }
 
@@ -1051,7 +1007,6 @@ void ch_reset(void) {
 
     ch.current_range = CH_CURRENT_RANGE_HIGH;
     ch.current_range_selection_mode = CH_CURRENT_RANGE_SELECTION_USE_BOTH;
-    ch.auto_select_current_range = false;
 
     ch.u_step = ch_params.U_DEF_STEP;
     ch.i_step = ch_params.I_DEF_STEP;
