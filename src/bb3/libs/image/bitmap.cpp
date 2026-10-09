@@ -96,41 +96,44 @@ ImageDecodeResult bitmapDecode(const char *filePath, eez::Image *image) {
         return IMAGE_DECODE_ERR_FILE_READ;
     }
 
+    if (bmpHeader[0] != 'B' || bmpHeader[1] != 'M') {
+        file.close();
+        return IMAGE_DECODE_ERR_DECODE;
+    }
+
     uint32_t offset = readUint32(bmpHeader + 10);
 
     uint32_t width = readUint32(dibHeader + 4);
-    if (width > 480) {
-        file.close();
-        return IMAGE_DECODE_ERR_FILE_READ;
-    }
 
-    uint32_t height = readUint32(dibHeader + 8);
-    if (height > 272) {
-        file.close();
-        return IMAGE_DECODE_ERR_FILE_READ;
-    }
+    // positive: the bottom line first, negative: the top line first
+    int32_t signedHeight = (int32_t)readUint32(dibHeader + 8);
+    bool bottomUp = signedHeight > 0;
+    uint32_t height = bottomUp ? (uint32_t)signedHeight : (uint32_t)-(int64_t)signedHeight;
 
     uint16_t numColorPlanes = readUint16(dibHeader + 12);
-    if (numColorPlanes != 1) {
+    uint16_t bitsPerPixel = readUint16(dibHeader + 14);
+    uint32_t compression = readUint32(dibHeader + 16);
+
+    // only 24 bits per pixel without compression (BI_RGB)
+    if (numColorPlanes != 1 || bitsPerPixel != 24 || compression != 0) {
         file.close();
-        return IMAGE_DECODE_ERR_FILE_READ;
+        return IMAGE_DECODE_ERR_DECODE;
     }
 
-    uint16_t bitsPerPixel = readUint16(dibHeader + 14);
-    if (bitsPerPixel != 24) {
+    if (width == 0 || width > IMAGE_MAX_WIDTH || height == 0 || height > IMAGE_MAX_HEIGHT) {
         file.close();
-        return IMAGE_DECODE_ERR_FILE_READ;
+        return IMAGE_DECODE_ERR_IMAGE_SIZE_UNSUPPORTED;
     }
 
     uint32_t lineBytes = width * 3;
-
-    offset += height * lineBytes;
+    // the lines in the file are padded to a multiple of 4 bytes
+    uint32_t fileLineBytes = (lineBytes + 3) & ~3u;
 
     auto lineBuffer = IMAGE_DECODE_BUFFER;
 
     for (uint32_t line = 0; line < height; line++) {
-        offset -= lineBytes;
-        if (!file.seek(offset)) {
+        uint32_t fileLine = bottomUp ? height - 1 - line : line;
+        if (!file.seek(offset + fileLine * fileLineBytes)) {
             file.close();
             return IMAGE_DECODE_ERR_FILE_READ;
         }
@@ -141,6 +144,7 @@ ImageDecodeResult bitmapDecode(const char *filePath, eez::Image *image) {
             return IMAGE_DECODE_ERR_FILE_READ;
         }
 
+        // BGR in the file
         for (uint32_t i = 0; i < lineBytes; i += 3) {
             auto temp = lineBuffer[i];
             lineBuffer[i] = lineBuffer[i + 2];

@@ -14928,108 +14928,6 @@
       "deleteOnScreenUnload": false
     },
     {
-      "objID": "849b665b-8e76-e99a-16bc-bec836988453",
-      "components": [
-        {
-          "objID": "2b9d1843-3563-43b1-b87f-7be39e5f82b3",
-          "type": "MultilineText",
-          "left": 24,
-          "top": 24,
-          "width": 552,
-          "height": 64,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "alert_message",
-          "style": {
-            "isStateStyle": false,
-            "objID": "52c2d250-5ea5-4301-86c3-8e944e67d2dc",
-            "useStyle": "ui_text",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "text": "",
-          "firstLineIndent": 0,
-          "hangingIndent": 0
-        },
-        {
-          "objID": "dd5ae3f4-9c32-4772-894f-cf591966ef43",
-          "type": "Text",
-          "left": 328,
-          "top": 112,
-          "width": 120,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"No\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "8e92df7e-2a47-608c-6b64-f673a30812d0",
-            "useStyle": "ui_button",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "fc8798a3-5660-474a-8e09-fde789b06e83",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "no",
-              "userData": 0
-            }
-          ],
-          "text": "",
-          "fitToContent": "none"
-        },
-        {
-          "objID": "733eada4-895d-4b57-9fea-d568638563e6",
-          "type": "Text",
-          "left": 456,
-          "top": 112,
-          "width": 120,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"Yes\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "0788654f-92e4-8675-210a-2394bd699045",
-            "useStyle": "ui_button_primary",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "ea0ca2ea-1d67-4795-aaa1-225180270702",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "yes",
-              "userData": 0
-            }
-          ],
-          "text": "",
-          "fitToContent": "none"
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "yes_no_L",
-      "tags": "dialog",
-      "description": "Confirmation message",
-      "style": "ui_dialog",
-      "left": 100,
-      "top": 144,
-      "width": 600,
-      "height": 192,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
       "objID": "188c52b0-ebc9-e82c-4393-8c9b24e70651",
       "components": [
         {
@@ -15150,108 +15048,6 @@
       "top": 121,
       "width": 520,
       "height": 237,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "8940e476-2f44-227f-b31b-73542002908c",
-      "components": [
-        {
-          "objID": "88061a23-d9a9-4646-9d00-09c1b3162646",
-          "type": "MultilineText",
-          "left": 24,
-          "top": 24,
-          "width": 512,
-          "height": 96,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"All modules will be disabled during firmware downloading. Please remove wiring from all modules before continue.\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "9360ebd4-9c27-eb25-5c83-0470cf63aaaa",
-            "useStyle": "ui_text",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "text": "",
-          "firstLineIndent": 0,
-          "hangingIndent": 0
-        },
-        {
-          "objID": "6ea46cd8-100a-4ad7-9fe9-fafe19fe375b",
-          "type": "Text",
-          "left": 288,
-          "top": 144,
-          "width": 120,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"Cancel\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "7e3f4a27-49d0-0904-a0f5-c26d440e887d",
-            "useStyle": "ui_button",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "f6a675cc-910c-4911-b042-0b99656795ac",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "no",
-              "userData": 0
-            }
-          ],
-          "text": "",
-          "fitToContent": "none"
-        },
-        {
-          "objID": "44d47a72-fb0a-4627-b2af-feaf02652b5f",
-          "type": "Text",
-          "left": 416,
-          "top": 144,
-          "width": 120,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"Continue\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "f0f5777c-ad7c-cc1c-f80e-0d7df3b0de41",
-            "useStyle": "ui_button_primary",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "276130c1-52d5-4d88-9bdc-01500ff4b08b",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "yes",
-              "userData": 0
-            }
-          ],
-          "text": "",
-          "fitToContent": "none"
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "yes_no_flash_slave",
-      "tags": "dialog, slots",
-      "description": "Confirmation message",
-      "style": "ui_dialog",
-      "left": 120,
-      "top": 128,
-      "width": 560,
-      "height": 224,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -49938,7 +49734,8 @@
                 "objID": "a3794e22-479a-fd43-d77f-f7c36987c96c",
                 "useStyle": "ui_screen",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "alignHorizontal": "center"
               },
               "timeline": [],
               "eventHandlers": [

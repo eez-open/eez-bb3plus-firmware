@@ -14,8 +14,14 @@
 
 #include <eez/gui/image.h>
 
-// The decoded image (bitmapDecode, jpegDecode) and the decoder memory: one
-// image at a time, the pixels of the image decoded before are overwritten.
+// The largest image: the BB3+ display (DISPLAY_WIDTH and DISPLAY_HEIGHT of the
+// simulator are the size of its window).
+static const uint32_t IMAGE_MAX_WIDTH = 800;
+static const uint32_t IMAGE_MAX_HEIGHT = 480;
+
+// The pixels of the decoded image (bitmapDecode, jpegDecode), 24 bits per
+// pixel: one image at a time, the pixels of the image decoded before are
+// overwritten. jpegDecode also reads the file into it.
 static const uint32_t IMAGE_DECODE_BUFFER_SIZE = 3 * 512 * 1024;
 extern uint8_t IMAGE_DECODE_BUFFER[IMAGE_DECODE_BUFFER_SIZE];
 

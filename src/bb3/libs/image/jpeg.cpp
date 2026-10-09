@@ -60,49 +60,14 @@ int jpegEncode(const uint8_t *screenshotPixels, int width, int height, unsigned 
     return 0;
 }
 
-uint8_t *g_fileData;
-
-#if defined(EEZ_PLATFORM_CM5_RASPI)
+// nanojpeg.c is compiled on its own (with malloc and free), here only its
+// declarations
 #define _NJ_INCLUDE_HEADER_ONLY
 extern "C" {
 #include "nanojpeg.c"
 }
-#elif !defined(EEZ_PLATFORM_SIMULATOR)
-#define NJ_USE_LIBC 0
-#define NJ_USE_WIN32 0
-extern "C" {
-#include "nanojpeg.c"
-}
-#endif
-
-uint8_t *g_decodeDynamicMemory;
-
-extern "C" void* njAllocMem(int size) {
-    if (g_decodeDynamicMemory + size > g_fileData) {
-        return nullptr;
-    }
-    auto temp = g_decodeDynamicMemory;
-    g_decodeDynamicMemory += size;
-
-    // DebugLog(eez::debug_log::LEVEL_BASIC, "jpeg", "alloc %d %p", size, temp);
-
-    return temp;
-}
-
-extern "C" void njFreeMem(void* block) {
-    // DebugLog(eez::debug_log::LEVEL_BASIC, "jpeg", "free %p", block);
-}
-
-extern "C" void njFillMem(void* block, unsigned char byte, int size) {
-    memset(block, byte, size);
-}
-
-extern "C" void njCopyMem(void* dest, const void* src, int size) {
-    memcpy(dest, src, size);
-}
 
 ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
-#if defined(EEZ_PLATFORM_CM5_RASPI)
     eez::storage::File file;
     if (!file.open(filePath, eez::storage::File::MODE_READ)) {
         return IMAGE_DECODE_ERR_FILE_NOT_FOUND;
@@ -118,38 +83,44 @@ ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image) {
     if (fileSize > IMAGE_DECODE_BUFFER_SIZE) {
         file.close();
         return IMAGE_DECODE_ERR_NOT_ENOUGH_MEMORY;
-    }    
+    }
 
-    g_fileData = IMAGE_DECODE_BUFFER + IMAGE_DECODE_BUFFER_SIZE - ((fileSize + 3) / 4) * 4;
-    uint32_t bytesRead = file.read(g_fileData, fileSize);
+    uint32_t bytesRead = file.read(IMAGE_DECODE_BUFFER, fileSize);
     file.close();
 
     if (bytesRead != fileSize) {
         return IMAGE_DECODE_ERR_FILE_READ;
     }
 
-    g_decodeDynamicMemory = IMAGE_DECODE_BUFFER;
+    ImageDecodeResult result = IMAGE_DECODE_OK;
 
-    njInit();
+    if (njDecode(IMAGE_DECODE_BUFFER, fileSize) != NJ_OK) {
+        result = IMAGE_DECODE_ERR_DECODE;
+    } else if ((uint32_t)njGetWidth() > IMAGE_MAX_WIDTH || (uint32_t)njGetHeight() > IMAGE_MAX_HEIGHT) {
+        result = IMAGE_DECODE_ERR_IMAGE_SIZE_UNSUPPORTED;
+    } else {
+        // the file isn't needed any more, the pixels (RGB) take its place
+        const uint8_t *src = njGetImage();
+        if (njIsColor()) {
+            memcpy(IMAGE_DECODE_BUFFER, src, njGetImageSize());
+        } else {
+            uint8_t *dst = IMAGE_DECODE_BUFFER;
+            for (int i = 0, n = njGetImageSize(); i < n; i++) {
+                *dst++ = src[i];
+                *dst++ = src[i];
+                *dst++ = src[i];
+            }
+        }
 
-    if (njDecode(g_fileData, fileSize) != NJ_OK) {
-        return IMAGE_DECODE_ERR_DECODE;
+        image->width = njGetWidth();
+        image->height = njGetHeight();
+        image->bpp = 24;
+        image->lineOffset = 0;
+        image->pixels = IMAGE_DECODE_BUFFER;
     }
 
-    if (njGetWidth() > DISPLAY_WIDTH || njGetHeight() > DISPLAY_HEIGHT || !njIsColor() ||
-        njGetImageSize() > DISPLAY_WIDTH * DISPLAY_HEIGHT * 3) {
-        return IMAGE_DECODE_ERR_IMAGE_SIZE_UNSUPPORTED;
-    }
+    // frees the decoder memory
+    njDone();
 
-    image->width = njGetWidth();
-    image->height = njGetHeight();
-    image->bpp = 24;
-    image->lineOffset = 0;
-    image->pixels = njGetImage();
-
-    return IMAGE_DECODE_OK;
-
-#else
-    return IMAGE_DECODE_ERR_DECODE;
-#endif
+    return result;
 }
