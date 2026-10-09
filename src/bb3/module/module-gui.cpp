@@ -144,17 +144,6 @@ void data_slot_module_view(DataOperationEnum operation, const WidgetCursor &widg
     }
 }
 
-void data_slot_design_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto slotIndex = hmi::g_selectedSlotIndex;
-        if (!isErrorSlot(slotIndex)) {
-            value = g_slots[slotIndex]->getDesignSlotView();
-        } else {
-            value = PAGE_ID_DESIGN_SLOT_STATE;
-        }
-    }
-}
-
 void data_slot_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = labels_and_colors::getSlotLabelOrDefault(hmi::g_selectedSlotIndex);
@@ -449,9 +438,8 @@ static const DynamicArrayValue g_slotsScrollbarState = {
     getSlotsScrollbarStateElement, setSlotsScrollbarStateElement
 };
 
-// The scroll state of the slot lists of the main page (and of the design test
-// page): they share the scroll position, the size is the number of the
-// visible slots.
+// The scroll state of the slot lists of the main page: they share the scroll
+// position, the size is the number of the visible slots.
 void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = Value::makeDynamicArray(&g_slotsScrollbarState);

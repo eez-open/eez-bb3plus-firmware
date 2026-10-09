@@ -29,31 +29,11 @@
 
 #include <bb3/gui/document.h>
 
-// The test pages opened from the display settings page: the touch page
-// (PAGE_ID_TEST_TOUCH) and the drawing benchmark (PAGE_ID_TEST_DRAWING). Their
-// canvases are redrawn on every refresh.
+// The test page opened from the display settings page: the drawing benchmark
+// (PAGE_ID_TEST_DRAWING). Its canvas is redrawn on every refresh.
 
 namespace eez {
 namespace gui {
-
-////////////////////////////////////////////////////////////////////////////////
-// Touch test
-
-// draws nothing: on BB3 it was a drawing test of the STM32 GPU (NemaGFX), which
-// BB3+ doesn't have
-static void drawTouchTest(const WidgetCursor &widgetCursor) {
-    (void)widgetCursor;
-    return;
-}
-
-void data_test_touch_canvas(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = Value((void *)drawTouchTest, VALUE_TYPE_POINTER);
-    } else if (operation == DATA_OPERATION_GET_CANVAS_REFRESH_STATE) {
-        static int refresh;
-        value = refresh++;
-    }
-}
 
 ////////////////////////////////////////////////////////////////////////////////
 // Drawing benchmark

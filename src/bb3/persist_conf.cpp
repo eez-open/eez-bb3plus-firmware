@@ -389,7 +389,7 @@ static const Property PROPERTIES[] = {
 
     RANGE_PROPERTY("user_switch", "action", userSwitchAction, USER_SWITCH_ACTION_NONE, USER_SWITCH_ACTION_STANDBY),
 
-    RANGE_PROPERTY("slot_view", "layout", slotViewLayout, 0, SLOT_VIEW_CONFIGURATION_LAYOUT_MAX - 1),
+    RANGE_PROPERTY("slot_view", "layout", slotViewLayout, SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS, SLOT_VIEW_CONFIGURATION_LAYOUT_MAX),
     RANGE_PROPERTY("slot_view", "displayMode", slotViewDisplayMode, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN),
     PROPERTY("slot_view", "hideErrorSlots", slotViewHideErrorSlots),
     PROPERTY("slot_view", "hideNotificationsBar", slotViewHideNotificationsBar),

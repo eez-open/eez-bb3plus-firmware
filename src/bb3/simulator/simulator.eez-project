@@ -881,18 +881,7 @@
                 }
               ],
               "enabled": "keypad_unit_enabled",
-              "disabledStyle": {
-                "objID": "cb971d63-d600-4622-b92c-895169e7b69b",
-                "useStyle": "key_disabled",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "#d5cdbd",
-                "backgroundColor": "#d5cdbd",
-                "activeColor": "#d5cdbd",
-                "activeBackgroundColor": "#d5cdbd",
-                "borderColor": "#a08f6b",
-                "padding": 0
-              }
+              "disabledStyle": null
             },
             {
               "objID": "9c59c5d1-9c5b-44a8-fb96-beda1d7237e8",
@@ -1026,18 +1015,7 @@
               ],
               "text": "",
               "enabled": "keypad_option1_enabled",
-              "disabledStyle": {
-                "objID": "cec6f18a-0d04-4938-90ac-d47ffa54e1f7",
-                "useStyle": "key_disabled",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "#d5cdbd",
-                "backgroundColor": "#d5cdbd",
-                "activeColor": "#d5cdbd",
-                "activeBackgroundColor": "#d5cdbd",
-                "borderColor": "#a08f6b",
-                "padding": 0
-              }
+              "disabledStyle": null
             },
             {
               "objID": "8e1bae25-c6ea-43fb-9a8b-6abe73c8cb9c",
@@ -1104,18 +1082,7 @@
                 }
               ],
               "enabled": "keypad_dot_enabled",
-              "disabledStyle": {
-                "objID": "ae8494dc-0380-486b-84d7-a76180a9939b",
-                "useStyle": "key_disabled",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "#d5cdbd",
-                "backgroundColor": "#d5cdbd",
-                "activeColor": "#d5cdbd",
-                "activeBackgroundColor": "#d5cdbd",
-                "borderColor": "#a08f6b",
-                "padding": 0
-              }
+              "disabledStyle": null
             },
             {
               "objID": "952c1e30-ba89-4d05-eef6-26b50a75ecba",
@@ -1149,18 +1116,7 @@
                 }
               ],
               "enabled": "keypad_sign_enabled",
-              "disabledStyle": {
-                "objID": "7f8a80d6-07af-4b51-8b6d-9c5b2f38fbea",
-                "useStyle": "key_disabled",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "#d5cdbd",
-                "backgroundColor": "#d5cdbd",
-                "activeColor": "#d5cdbd",
-                "activeBackgroundColor": "#d5cdbd",
-                "borderColor": "#a08f6b",
-                "padding": 0
-              }
+              "disabledStyle": null
             },
             {
               "objID": "15cdba6c-d922-410e-ebbb-e14b4ef1c7e7",
@@ -1195,18 +1151,7 @@
               ],
               "text": "",
               "enabled": "keypad_option2_enabled",
-              "disabledStyle": {
-                "objID": "466f8e3d-2878-4bd0-cc14-5c6e55b1bf5c",
-                "useStyle": "key_disabled",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "color": "#d5cdbd",
-                "backgroundColor": "#d5cdbd",
-                "activeColor": "#d5cdbd",
-                "activeBackgroundColor": "#d5cdbd",
-                "borderColor": "#a08f6b",
-                "padding": 0
-              }
+              "disabledStyle": null
             }
           ],
           "layout": "static"
@@ -1222,7 +1167,7 @@
           "customOutputs": [],
           "style": {
             "objID": "76775c65-ca5d-4b03-8e76-c71afab906f0",
-            "useStyle": "bottom_button_background",
+            "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": [],
             "backgroundColor": "#f2f0ec",
@@ -1240,10 +1185,10 @@
           "height": 63,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"\\u0058\"",
+          "data": "\"Cancel\"",
           "style": {
             "objID": "9cc3f3ff-09f9-4bbb-c423-3917e553669a",
-            "useStyle": "bottom_button",
+            "useStyle": "key",
             "conditionalStyles": [],
             "childStyles": [],
             "color": "#555555",
@@ -1272,10 +1217,10 @@
           "height": 63,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"\\u004f\"",
+          "data": "\"OK\"",
           "style": {
             "objID": "f84426a9-e5a7-41a2-e0be-0ca43c698670",
-            "useStyle": "bottom_button",
+            "useStyle": "key",
             "conditionalStyles": [],
             "childStyles": [],
             "color": "#555555",

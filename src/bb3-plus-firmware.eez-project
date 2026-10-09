@@ -2416,15 +2416,6 @@
         "native": true
       },
       {
-        "objID": "aef5635f-078c-4f9d-eb04-ae24a83b54a1",
-        "name": "test_touch_canvas",
-        "tags": "debug",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": true
-      },
-      {
         "objID": "3d6db65e-7a4e-4b5f-8ff3-2c68aa30a879",
         "name": "debug_info",
         "tags": "debug",
@@ -2853,16 +2844,6 @@
         "description": "zoom of the calibration chart",
         "type": "string",
         "defaultValue": "\"\"",
-        "native": true
-      },
-      {
-        "objID": "a7d32c17-8151-459b-a67b-dd5fee47a559",
-        "name": "slot_design_view",
-        "tags": "slots, design",
-        "description": "page of the selected slot in the new design's main page: the module page design_slot_view, or design_slot_state",
-        "type": "string",
-        "defaultValue": "\"\"",
-        "persistent": false,
         "native": true
       }
     ],
@@ -5631,17 +5612,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "keypad_back",
-      "tags": "keypad",
-      "implementationType": "native"
-    },
-    {
-      "objID": "194d87f8-befd-ba05-eba9-062981d99de4",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "keypad_clear",
       "tags": "keypad",
       "implementationType": "native"
     },
@@ -31562,7 +31532,7 @@
           "left": 16,
           "top": 334,
           "width": 768,
-          "height": 131,
+          "height": 66,
           "customInputs": [],
           "customOutputs": [],
           "style": {
@@ -31650,81 +31620,6 @@
               "layout": "horizontal",
               "gap": 12,
               "alignItems": "center"
-            },
-            {
-              "objID": "bef0cc38-2740-4739-aca0-407af3c62356",
-              "type": "Container",
-              "left": 0,
-              "top": 0,
-              "width": 766,
-              "height": 64,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "isStateStyle": false,
-                "objID": "8503f31e-159b-4359-9765-7680777998c0",
-                "useStyle": "ui_nav_row",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "dff6eb16-4fe9-482b-bb28-05ef44d5823f",
-                  "eventName": "CLICKED",
-                  "handlerType": "flow",
-                  "action": "",
-                  "userData": 0
-                }
-              ],
-              "widgets": [
-                {
-                  "objID": "313585d4-7b71-4cd4-a3d1-dbb45d048b62",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 100,
-                  "height": 64,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "c4a719d3-307d-4a07-92b8-4884e54d5d7b",
-                    "useStyle": "ui_row_label",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "data": "\"Design test\"",
-                  "flexGrow": true,
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "f4b1bcbc-9188-439c-85db-21eff033277f",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 24,
-                  "height": 24,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "40d6f876-fcdc-4583-967a-a4d0850d2799",
-                    "useStyle": "ui_chevron",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "data": "\">\"",
-                  "fitToContent": "none"
-                }
-              ],
-              "layout": "horizontal",
-              "gap": 12,
-              "alignItems": "center"
             }
           ],
           "layout": "vertical",
@@ -31742,17 +31637,6 @@
           "customInputs": [],
           "customOutputs": [],
           "page": "test_drawing"
-        },
-        {
-          "objID": "3e9518c6-88cb-4920-8f15-114caba0187a",
-          "type": "ShowPageActionComponent",
-          "left": 600,
-          "top": 517,
-          "width": 94,
-          "height": 54,
-          "customInputs": [],
-          "customOutputs": [],
-          "page": "design_main"
         }
       ],
       "connectionLines": [
@@ -31761,13 +31645,6 @@
           "source": "75b3708a-cb47-4afe-fe1f-fee6cd99188a",
           "output": "CLICKED",
           "target": "519f117b-cdce-44b7-8b9b-76a5f11e18ac",
-          "input": "@seqin"
-        },
-        {
-          "objID": "8b7531d2-4913-4490-a738-76ca2879b58d",
-          "source": "bef0cc38-2740-4739-aca0-407af3c62356",
-          "output": "CLICKED",
-          "target": "3e9518c6-88cb-4920-8f15-114caba0187a",
           "input": "@seqin"
         }
       ],
@@ -52033,101 +51910,6 @@
       "isUsedAsUserWidget": false,
       "createAtStart": true,
       "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "3b7fca98-ff14-45cc-98fc-9b63669814a3",
-      "components": [
-        {
-          "objID": "26d2be31-2687-43c5-ba28-365c0dc3ca24",
-          "type": "Container",
-          "left": 0,
-          "top": 0,
-          "width": 800,
-          "height": 480,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "isStateStyle": false,
-            "objID": "b9c2d320-d09e-438d-883e-634a0fdd2a12",
-            "useStyle": "ui_screen",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "474825df-a84c-435c-9a6e-fcfbe9b5dd3b",
-              "type": "ListWidget",
-              "left": 0,
-              "top": 0,
-              "width": 800,
-              "height": 480,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "slots_scrollbar_state",
-              "style": {
-                "isStateStyle": false,
-                "objID": "72e61f67-fa25-447a-9640-eca490ec0e7d",
-                "useStyle": "ui_screen",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "itemWidget": {
-                "objID": "529be482-49c2-4449-b237-23a5ef168242",
-                "type": "UserWidgetWidget",
-                "left": 0,
-                "top": 0,
-                "width": 266,
-                "height": 456,
-                "customInputs": [],
-                "customOutputs": [],
-                "style": {
-                  "isStateStyle": false,
-                  "objID": "6b552d17-8eb2-4d57-8d97-379195715dfa",
-                  "useStyle": "ui",
-                  "conditionalStyles": [],
-                  "childStyles": []
-                },
-                "timeline": [],
-                "eventHandlers": [],
-                "userWidgetPageName": "design_slot_column",
-                "userPropertyValues": {
-                  "objID": "92badd65-999d-42a4-8343-1165b6ef9f64",
-                  "values": {}
-                },
-                "context": "slot_list_context"
-              },
-              "listType": "horizontal",
-              "gap": 1,
-              "pageDotsStyle": {
-                "isStateStyle": false,
-                "objID": "76dd0afc-2b06-6b59-f35b-358a5df73c07",
-                "useStyle": "ui_page_dot",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            }
-          ],
-          "layout": "static"
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "design_main",
-      "tags": "design",
-      "description": "GUI redesign test page: the main page in the new design (design/guidelines.md in eez-bb3plus-dev-notes)",
-      "left": 0,
-      "top": 0,
-      "width": 800,
-      "height": 480,
-      "isUsedAsUserWidget": false,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
     }
   ],
   "userWidgets": [
@@ -55890,287 +55672,6 @@
       "deleteOnScreenUnload": false
     },
     {
-      "objID": "281443d3-b981-465d-a13c-be917a8241e3",
-      "components": [
-        {
-          "objID": "cd15867a-b8ec-407a-8c4d-17c5bf51b446",
-          "type": "UserWidgetWidget",
-          "left": 0,
-          "top": 0,
-          "width": 266,
-          "height": 456,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "slot_design_view",
-          "style": {
-            "isStateStyle": false,
-            "objID": "cd4e96e7-6fa1-4b1f-ab57-b592d685b59c",
-            "useStyle": "ui",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "userPropertyValues": {
-            "objID": "1a29cab6-2635-4c88-b2f6-591147617f09",
-            "values": {}
-          }
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "design_slot_column",
-      "tags": "slots, design",
-      "left": 0,
-      "top": 0,
-      "width": 266,
-      "height": 456,
-      "isUsedAsUserWidget": true,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "e606e451-12c7-43de-a77d-0338b240e9d6",
-      "components": [
-        {
-          "objID": "ad7cecc4-ecef-490f-9129-f7c35bc44420",
-          "type": "Container",
-          "left": 0,
-          "top": 0,
-          "width": 266,
-          "height": 456,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "isStateStyle": false,
-            "objID": "93793a37-1a09-4248-b9b2-242749cc4492",
-            "useStyle": "ui",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "widgets": [
-            {
-              "objID": "10e97f76-3aca-4246-8ae2-854a6578be72",
-              "type": "ContainerWidget",
-              "left": 0,
-              "top": 0,
-              "width": 266,
-              "height": 52,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "isStateStyle": false,
-                "objID": "2165e636-fea8-474c-d2a3-4c1719640409",
-                "useStyle": "ui",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "padding": "12"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "name": "header",
-              "widgets": [
-                {
-                  "objID": "c9eeb200-9f85-48a0-b5f3-039b3ef6f303",
-                  "type": "Text",
-                  "left": 12,
-                  "top": 12,
-                  "width": 28,
-                  "height": 28,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "slot_number",
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "eb26c7f1-f854-4afc-a9dd-7c4be55cb885",
-                    "useStyle": "ui_badge",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "975ae3c5-3339-4229-8886-7470a83728ba",
-                  "type": "Text",
-                  "left": 48,
-                  "top": 12,
-                  "width": 206,
-                  "height": 28,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "slot_title",
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "8dbb2ede-1999-472c-9160-c32e2dbaabbb",
-                    "useStyle": "ui_body_strong",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "flexGrow": true,
-                  "fitToContent": "none"
-                }
-              ],
-              "layout": "horizontal",
-              "gap": 8
-            },
-            {
-              "objID": "5c9eb026-b144-45ce-9a02-27bdee385f6d",
-              "type": "Rectangle",
-              "left": 0,
-              "top": 52,
-              "width": 266,
-              "height": 1,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "isStateStyle": false,
-                "objID": "664a94c1-da73-4a92-9a93-eb0918d40c60",
-                "useStyle": "ui_divider",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": []
-            },
-            {
-              "objID": "9a641535-f721-4e2f-a7d6-f9e7e43c4245",
-              "type": "ContainerWidget",
-              "left": 0,
-              "top": 0,
-              "width": 266,
-              "height": 403,
-              "customInputs": [],
-              "customOutputs": [],
-              "style": {
-                "isStateStyle": false,
-                "objID": "29969cb2-0c35-9979-3872-a8b64467edbf",
-                "useStyle": "ui",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "padding": "9 12 10 12"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "flexGrow": true,
-              "name": "body",
-              "widgets": [
-                {
-                  "objID": "05fe51b3-7281-40e4-8d9c-e27370dbf882",
-                  "type": "Container",
-                  "left": 12,
-                  "top": 62,
-                  "width": 242,
-                  "height": 384,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "239c1668-e6b4-4041-9c39-b9e220da45e5",
-                    "useStyle": "ui_readout_off",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "widgets": [
-                    {
-                      "objID": "48e88210-1826-439a-8f6b-5cb5959e7f3d",
-                      "type": "Rectangle",
-                      "left": 0,
-                      "top": 0,
-                      "width": 242,
-                      "height": 1,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "412f2d98-3cd5-cde5-47ff-3a24454ef740",
-                        "useStyle": "ui_text",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "flexGrow": true
-                    },
-                    {
-                      "objID": "7cac0cfc-a0ee-451d-b891-edd2c4355bee",
-                      "type": "Text",
-                      "left": 0,
-                      "top": 160,
-                      "width": 242,
-                      "height": 32,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"No new view yet\"",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "5ab048c0-5017-4c71-836d-66bb3e801e5d",
-                        "useStyle": "ui_body_muted_center",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "fitToContent": "none"
-                    },
-                    {
-                      "objID": "603ab878-ac14-4ba4-8808-ba6596bd774d",
-                      "type": "Rectangle",
-                      "left": 0,
-                      "top": 0,
-                      "width": 242,
-                      "height": 1,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "75f62eb7-1a6d-1646-2f10-798ee4b925c4",
-                        "useStyle": "ui_text",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "flexGrow": true
-                    }
-                  ],
-                  "layout": "vertical",
-                  "gap": 0,
-                  "alignItems": "stretch"
-                }
-              ],
-              "layout": "vertical",
-              "gap": 10
-            }
-          ],
-          "layout": "vertical",
-          "gap": 0
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "design_slot_state",
-      "tags": "slots, design",
-      "left": 0,
-      "top": 0,
-      "width": 266,
-      "height": 456,
-      "isUsedAsUserWidget": true,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
       "objID": "1c406364-5e3f-4732-ab33-5469800810c7",
       "components": [
         {
@@ -56808,21 +56309,6 @@
     },
     {
       "isStateStyle": false,
-      "objID": "5e3621b6-ad53-77c5-ecc7-32db79a72916",
-      "name": "key_disabled",
-      "tags": "keypad",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoCondensedMedium29",
-      "alignHorizontal": "center",
-      "alignVertical": "center",
-      "color": "text_regular",
-      "backgroundColor": "text_enable_background",
-      "borderColor": "#D3D3D3",
-      "padding": "0"
-    },
-    {
-      "isStateStyle": false,
       "objID": "7e373b5b-16c3-0a49-3400-6cc7d4bb3d57",
       "name": "key_icons",
       "tags": "keypad",
@@ -57335,38 +56821,8 @@
     },
     {
       "isStateStyle": false,
-      "objID": "8cbe71a9-9264-436d-bcae-b541698d00f3",
-      "id": 17,
-      "name": "ui_caption",
-      "tags": "design",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoRegular12",
-      "alignHorizontal": "left",
-      "alignVertical": "center",
-      "color": "fg_muted",
-      "backgroundColor": "transparent",
-      "borderSize": "0",
-      "borderRadius": "0",
-      "borderColor": "line_strong",
-      "padding": "0",
-      "ellipsis": true
-    },
-    {
-      "isStateStyle": false,
-      "objID": "0b1b9f39-cee9-70d5-dcde-17be1ce4c45b",
-      "name": "ui_caption_focused",
-      "useStyle": "ui_caption",
-      "state": "focused",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "fg",
-      "backgroundColor": "surface_high"
-    },
-    {
-      "isStateStyle": false,
       "objID": "9b348326-cbb1-4a9f-b24b-238f7bb72679",
-      "id": 18,
+      "id": 17,
       "name": "ui_hint_center",
       "tags": "design",
       "conditionalStyles": [],
@@ -57395,7 +56851,7 @@
     {
       "isStateStyle": false,
       "objID": "fda046ed-0d1b-44f6-a181-0a55d7d9433f",
-      "id": 19,
+      "id": 18,
       "name": "ui_hint_on",
       "tags": "design",
       "conditionalStyles": [],
@@ -57425,7 +56881,7 @@
     {
       "isStateStyle": false,
       "objID": "1629433c-9125-4b39-b39e-31f8da71f3d4",
-      "id": 20,
+      "id": 19,
       "name": "ui_unit_voltage",
       "tags": "design",
       "conditionalStyles": [],
@@ -57455,7 +56911,7 @@
     {
       "isStateStyle": false,
       "objID": "29b87093-7172-478f-ae6e-1add57f9ec00",
-      "id": 21,
+      "id": 20,
       "name": "ui_unit_current",
       "tags": "design",
       "conditionalStyles": [],
@@ -57485,7 +56941,7 @@
     {
       "isStateStyle": false,
       "objID": "fce38d98-cf1c-4f82-9050-af0e3f77392e",
-      "id": 22,
+      "id": 21,
       "name": "ui_readout_xl_voltage",
       "tags": "design",
       "conditionalStyles": [],
@@ -57515,7 +56971,7 @@
     {
       "isStateStyle": false,
       "objID": "e60f9f6c-8e11-4e9e-bebe-e5ca2d051636",
-      "id": 23,
+      "id": 22,
       "name": "ui_readout_xl_current",
       "tags": "design",
       "conditionalStyles": [],
@@ -57545,7 +57001,7 @@
     {
       "isStateStyle": false,
       "objID": "e9aeb693-2e00-470c-918d-86ca072c00e7",
-      "id": 24,
+      "id": 23,
       "name": "ui_readout_xl_off",
       "tags": "design",
       "conditionalStyles": [],
@@ -57575,7 +57031,7 @@
     {
       "isStateStyle": false,
       "objID": "245d9b71-8837-434a-8844-e05b2f3c73d8",
-      "id": 25,
+      "id": 24,
       "name": "ui_readout_xl_error",
       "tags": "design",
       "conditionalStyles": [],
@@ -57605,7 +57061,7 @@
     {
       "isStateStyle": false,
       "objID": "3ae2a2d4-5b78-4b25-a252-223777eda396",
-      "id": 26,
+      "id": 25,
       "name": "ui_badge",
       "tags": "design",
       "conditionalStyles": [],
@@ -57632,7 +57088,7 @@
     {
       "isStateStyle": false,
       "objID": "6a28c94f-f48d-469c-bd3b-49c7f948d4ed",
-      "id": 133,
+      "id": 128,
       "name": "ui_badge_slot",
       "tags": "design",
       "description": "the slot number in the slot title bar of a slot view, in the slot color",
@@ -57651,7 +57107,7 @@
     {
       "isStateStyle": false,
       "objID": "3d1471a7-3178-47bb-b228-e74f33ff8acf",
-      "id": 27,
+      "id": 26,
       "name": "ui_chip",
       "tags": "design",
       "conditionalStyles": [],
@@ -57689,7 +57145,7 @@
     {
       "isStateStyle": false,
       "objID": "1c26f9f5-a48f-4cc7-b7f1-2b5646ecf0fb",
-      "id": 28,
+      "id": 27,
       "name": "ui_chip_voltage",
       "tags": "design",
       "conditionalStyles": [],
@@ -57727,7 +57183,7 @@
     {
       "isStateStyle": false,
       "objID": "7861033f-2810-452b-95d7-d6fd8425444b",
-      "id": 29,
+      "id": 28,
       "name": "ui_chip_current",
       "tags": "design",
       "conditionalStyles": [],
@@ -57765,7 +57221,7 @@
     {
       "isStateStyle": false,
       "objID": "517f8ebd-d2d5-4639-9d74-baca90a5ab01",
-      "id": 30,
+      "id": 29,
       "name": "ui_chip_error",
       "tags": "design",
       "conditionalStyles": [],
@@ -57803,7 +57259,7 @@
     {
       "isStateStyle": false,
       "objID": "b7ab3559-0f74-488b-91a6-66cf07eaaae0",
-      "id": 31,
+      "id": 30,
       "name": "ui_divider",
       "tags": "design",
       "conditionalStyles": [],
@@ -57840,7 +57296,7 @@
     {
       "isStateStyle": false,
       "objID": "51333c14-4583-4748-bbb7-379abc6d4475",
-      "id": 32,
+      "id": 31,
       "name": "ui_readout_on",
       "tags": "design",
       "conditionalStyles": [],
@@ -57879,7 +57335,7 @@
     {
       "isStateStyle": false,
       "objID": "f80f6cb3-cc4d-4b8d-95db-e140943a052e",
-      "id": 33,
+      "id": 32,
       "name": "ui_readout_off",
       "tags": "design",
       "conditionalStyles": [],
@@ -57918,7 +57374,7 @@
     {
       "isStateStyle": false,
       "objID": "f9b5bab7-c656-473e-9402-c6382adf32ec",
-      "id": 34,
+      "id": 33,
       "name": "ui_readout_fault",
       "tags": "design",
       "conditionalStyles": [],
@@ -57957,7 +57413,7 @@
     {
       "isStateStyle": false,
       "objID": "f866add1-25f7-4207-bd0c-744330aba294",
-      "id": 35,
+      "id": 34,
       "name": "ui_field",
       "tags": "design",
       "conditionalStyles": [],
@@ -57998,7 +57454,7 @@
     {
       "isStateStyle": false,
       "objID": "4c9d180b-0eb5-4aa0-b4ea-65099ecc80c6",
-      "id": 39,
+      "id": 36,
       "name": "ui_field_voltage",
       "tags": "design",
       "description": "a set field of a voltage, the quantity line is the bottom border",
@@ -58040,7 +57496,7 @@
     {
       "isStateStyle": false,
       "objID": "41aa6084-9352-4611-ac6f-7bc407dd29fb",
-      "id": 40,
+      "id": 37,
       "name": "ui_field_current",
       "tags": "design",
       "description": "a set field of a current, the quantity line is the bottom border",
@@ -58082,7 +57538,7 @@
     {
       "isStateStyle": false,
       "objID": "407bb1ec-f0b2-40a9-abdf-dc90393ccd73",
-      "id": 41,
+      "id": 38,
       "name": "ui_field_wide_voltage",
       "tags": "design",
       "description": "a set field of a voltage as wide as the column: the label left (Input Label position Left), the value right aligned, the quantity line is the bottom border",
@@ -58124,7 +57580,7 @@
     {
       "isStateStyle": false,
       "objID": "fa0a5eca-6e6a-47c1-9b02-c6fca6c996a1",
-      "id": 42,
+      "id": 39,
       "name": "ui_field_wide_current",
       "tags": "design",
       "description": "a set field of a current as wide as the column: the label left (Input Label position Left), the value right aligned, the quantity line is the bottom border",
@@ -58165,82 +57621,8 @@
     },
     {
       "isStateStyle": false,
-      "objID": "404545ad-8976-4969-89a4-afebdbc590a4",
-      "id": 36,
-      "name": "ui_accent_voltage",
-      "tags": "design",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoRegular17",
-      "alignHorizontal": "left",
-      "alignVertical": "center",
-      "color": "fg",
-      "backgroundColor": "voltage",
-      "borderSize": "0",
-      "borderRadius": "0",
-      "borderColor": "line_strong",
-      "padding": "0"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "77bbf0b8-f7b0-1dc3-fca6-5c49caead7fd",
-      "name": "ui_accent_voltage_pressed",
-      "useStyle": "ui_accent_voltage",
-      "state": "pressed",
-      "conditionalStyles": [],
-      "childStyles": []
-    },
-    {
-      "isStateStyle": false,
-      "objID": "4e0fea41-a060-604a-e0d3-49a7b5f80ddf",
-      "name": "ui_accent_voltage_focused",
-      "useStyle": "ui_accent_voltage",
-      "state": "focused",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "backgroundColor": "surface_high"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "c3f454ef-a34d-4aeb-a936-0e1860e08287",
-      "id": 37,
-      "name": "ui_accent_current",
-      "tags": "design",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoRegular17",
-      "alignHorizontal": "left",
-      "alignVertical": "center",
-      "color": "fg",
-      "backgroundColor": "current",
-      "borderSize": "0",
-      "borderRadius": "0",
-      "borderColor": "line_strong",
-      "padding": "0"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "c3a2753c-b79a-52d2-c165-9d3e2e012b3c",
-      "name": "ui_accent_current_pressed",
-      "useStyle": "ui_accent_current",
-      "state": "pressed",
-      "conditionalStyles": [],
-      "childStyles": []
-    },
-    {
-      "isStateStyle": false,
-      "objID": "5312c189-40da-f683-1e40-fdda6dd66697",
-      "name": "ui_accent_current_focused",
-      "useStyle": "ui_accent_current",
-      "state": "focused",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "backgroundColor": "surface_high"
-    },
-    {
-      "isStateStyle": false,
       "objID": "756b3602-81f2-438e-900c-a86a98199c0c",
-      "id": 38,
+      "id": 35,
       "name": "ui_button",
       "tags": "design",
       "conditionalStyles": [],
@@ -58307,7 +57689,7 @@
     {
       "isStateStyle": false,
       "objID": "3130f209-f324-4621-96d3-938aa32ddf30",
-      "id": 43,
+      "id": 40,
       "name": "ui_dialog",
       "tags": "design",
       "conditionalStyles": [],
@@ -58325,7 +57707,7 @@
     {
       "isStateStyle": false,
       "objID": "76f96945-060a-4cf9-9aa1-da8e08d1eb0d",
-      "id": 44,
+      "id": 41,
       "name": "ui_key",
       "tags": "design",
       "conditionalStyles": [],
@@ -58366,7 +57748,7 @@
     {
       "isStateStyle": false,
       "objID": "019062c6-c636-4c75-ad72-1d195249e163",
-      "id": 45,
+      "id": 42,
       "name": "ui_key_icon",
       "tags": "design",
       "conditionalStyles": [],
@@ -58407,7 +57789,7 @@
     {
       "isStateStyle": false,
       "objID": "9f1e6634-c712-4a21-b1c6-26e51a745f2b",
-      "id": 46,
+      "id": 43,
       "name": "ui_keypad_value",
       "tags": "design",
       "conditionalStyles": [],
@@ -58425,7 +57807,7 @@
     {
       "isStateStyle": false,
       "objID": "2af0d3af-2457-4d33-a946-7eb984321354",
-      "id": 47,
+      "id": 44,
       "name": "ui_keypad_text",
       "tags": "design",
       "conditionalStyles": [],
@@ -58443,7 +57825,7 @@
     {
       "isStateStyle": false,
       "objID": "6b554a52-aab0-4137-a16c-05e65fa66e20",
-      "id": 48,
+      "id": 45,
       "name": "ui_button_primary",
       "tags": "design",
       "conditionalStyles": [],
@@ -58486,7 +57868,7 @@
     {
       "isStateStyle": false,
       "objID": "8a2f745f-fbd0-4757-b04c-eda3ca23e310",
-      "id": 49,
+      "id": 46,
       "name": "ui_progress",
       "tags": "design",
       "conditionalStyles": [],
@@ -58515,7 +57897,7 @@
     {
       "isStateStyle": false,
       "objID": "a1f41cd2-c628-4d29-b154-571fdea87b2e",
-      "id": 50,
+      "id": 47,
       "name": "ui_page_dot",
       "tags": "design",
       "conditionalStyles": [],
@@ -58544,7 +57926,7 @@
     {
       "isStateStyle": false,
       "objID": "31bc58e5-63c5-43a6-844f-9928bd12927d",
-      "id": 51,
+      "id": 48,
       "name": "ui_bar",
       "tags": "design",
       "description": "the bar at the top of a page: the title and the close button",
@@ -58563,7 +57945,7 @@
     {
       "isStateStyle": false,
       "objID": "0b8e0bc1-40f1-44c7-a40c-e591c2a5009e",
-      "id": 52,
+      "id": 49,
       "name": "ui_icon_button",
       "tags": "design",
       "description": "a button with an icon only (close)",
@@ -58604,7 +57986,7 @@
     {
       "isStateStyle": false,
       "objID": "fae48f32-0f2e-45bd-a668-1ee69dcb1614",
-      "id": 53,
+      "id": 50,
       "name": "ui_slot_button",
       "tags": "design",
       "description": "a slot of the main menu: the badge, the module name, the chevron",
@@ -58634,7 +58016,7 @@
     {
       "isStateStyle": false,
       "objID": "37ab1984-a9fb-414b-8d61-339ee7b5b9bc",
-      "id": 54,
+      "id": 51,
       "name": "ui_slot_button_error",
       "tags": "design",
       "description": "a slot of the main menu with a tripped protection or a module error",
@@ -58664,7 +58046,7 @@
     {
       "isStateStyle": false,
       "objID": "7f385a59-a4e8-4a4a-b67f-699bdabda081",
-      "id": 55,
+      "id": 52,
       "name": "ui_slot_empty",
       "tags": "design",
       "description": "an empty slot of the main menu",
@@ -58683,7 +58065,7 @@
     {
       "isStateStyle": false,
       "objID": "bca43577-323e-4d02-9e9e-439c9cd72769",
-      "id": 56,
+      "id": 53,
       "name": "ui_slot_name",
       "tags": "design",
       "description": "the module name of a slot button",
@@ -58703,7 +58085,7 @@
     {
       "isStateStyle": false,
       "objID": "b198d7e0-705d-479a-9178-453ad1da7b5a",
-      "id": 57,
+      "id": 54,
       "name": "ui_slot_name_empty",
       "tags": "design",
       "description": "\"Empty\" in an empty slot",
@@ -58722,7 +58104,7 @@
     {
       "isStateStyle": false,
       "objID": "a5c02666-4a2c-4d9a-8b96-8516b4df13db",
-      "id": 58,
+      "id": 55,
       "name": "ui_badge_outline",
       "tags": "design",
       "description": "the slot number of an empty slot",
@@ -58741,7 +58123,7 @@
     {
       "isStateStyle": false,
       "objID": "c6384e6a-f67e-4301-ae9c-35a14f0d0d15",
-      "id": 59,
+      "id": 56,
       "name": "ui_chevron",
       "tags": "design",
       "description": "the chevron of a button that opens a page",
@@ -58760,7 +58142,7 @@
     {
       "isStateStyle": false,
       "objID": "01888f7d-b8f8-46c8-96e8-346a1ef7f27d",
-      "id": 60,
+      "id": 57,
       "name": "ui_tile",
       "tags": "design",
       "description": "a tile of the main menu: an icon and the label",
@@ -58790,7 +58172,7 @@
     {
       "isStateStyle": false,
       "objID": "7bf22b6f-3985-4a67-b361-c1ba9fea5748",
-      "id": 61,
+      "id": 58,
       "name": "ui_tile_warning",
       "tags": "design",
       "description": "a tile that needs attention",
@@ -58820,7 +58202,7 @@
     {
       "isStateStyle": false,
       "objID": "3a4094cd-7845-478f-afea-21ab0c456f82",
-      "id": 62,
+      "id": 59,
       "name": "ui_tile_error",
       "tags": "design",
       "description": "a tile with an error",
@@ -58850,7 +58232,7 @@
     {
       "isStateStyle": false,
       "objID": "d216dfe8-a9db-4da4-aee2-2c5058025947",
-      "id": 63,
+      "id": 60,
       "name": "ui_tile_disabled",
       "tags": "design",
       "description": "a tile that can't be used now",
@@ -58869,7 +58251,7 @@
     {
       "isStateStyle": false,
       "objID": "a70761d4-e670-4cde-a7a7-6453ca6ca91c",
-      "id": 64,
+      "id": 61,
       "name": "ui_tile_icon",
       "tags": "design",
       "description": "the icon of a tile",
@@ -58888,7 +58270,7 @@
     {
       "isStateStyle": false,
       "objID": "6b1955c0-244e-4a9f-9b58-4910e68de150",
-      "id": 65,
+      "id": 62,
       "name": "ui_tile_icon_warning",
       "tags": "design",
       "description": "the icon of a tile that needs attention",
@@ -58907,7 +58289,7 @@
     {
       "isStateStyle": false,
       "objID": "a03c070b-9f26-425a-a0f1-7bad809d405b",
-      "id": 66,
+      "id": 63,
       "name": "ui_tile_icon_error",
       "tags": "design",
       "description": "the icon of a tile with an error, the record icon",
@@ -58926,7 +58308,7 @@
     {
       "isStateStyle": false,
       "objID": "4eb5ddbc-dcff-4054-a194-494265bdadfc",
-      "id": 67,
+      "id": 64,
       "name": "ui_tile_icon_disabled",
       "tags": "design",
       "description": "the icon of a disabled tile",
@@ -58945,7 +58327,7 @@
     {
       "isStateStyle": false,
       "objID": "6903c139-212f-43b6-94fe-cf71c8944344",
-      "id": 68,
+      "id": 65,
       "name": "ui_tile_label",
       "tags": "design",
       "description": "the label of a tile",
@@ -58964,7 +58346,7 @@
     {
       "isStateStyle": false,
       "objID": "1b733993-46a6-43ff-8140-79ee1560ac8b",
-      "id": 69,
+      "id": 66,
       "name": "ui_tile_label_disabled",
       "tags": "design",
       "description": "the label of a disabled tile",
@@ -58983,7 +58365,7 @@
     {
       "isStateStyle": false,
       "objID": "df2fea55-7433-4830-a5e5-4d5932161375",
-      "id": 70,
+      "id": 67,
       "name": "ui_tile_note_warning",
       "tags": "design",
       "description": "the note of a tile that needs attention",
@@ -59002,7 +58384,7 @@
     {
       "isStateStyle": false,
       "objID": "5f636527-6965-4b88-b634-9ea7aef9c900",
-      "id": 71,
+      "id": 68,
       "name": "ui_tile_note_error",
       "tags": "design",
       "description": "the note of a tile with an error",
@@ -59021,7 +58403,7 @@
     {
       "isStateStyle": false,
       "objID": "65485c05-d542-42c8-bd75-846239d5fcae",
-      "id": 72,
+      "id": 69,
       "name": "ui_status_bar",
       "tags": "design",
       "description": "the status bar at the top of a page: the back button, the title, set and discard",
@@ -59040,7 +58422,7 @@
     {
       "isStateStyle": false,
       "objID": "7a793550-361f-4004-8255-d74643b3a1c6",
-      "id": 73,
+      "id": 70,
       "name": "ui_status_icon",
       "tags": "design",
       "description": "a button of the status bar (Icons_Ui24: H home, E back, _ set, X discard)",
@@ -59081,7 +58463,7 @@
     {
       "isStateStyle": false,
       "objID": "0839433e-ba5a-4ee6-b5a2-54333395a9d0",
-      "id": 74,
+      "id": 71,
       "name": "ui_status_title",
       "tags": "design",
       "description": "the title in the status bar",
@@ -59101,7 +58483,7 @@
     {
       "isStateStyle": false,
       "objID": "44eb1b73-612a-414e-aa44-83e32282c278",
-      "id": 75,
+      "id": 72,
       "name": "ui_value",
       "tags": "design",
       "description": "a value field: a tap edits the value (keypad, a list to select from or a toggle)",
@@ -59157,7 +58539,7 @@
     {
       "isStateStyle": false,
       "objID": "5d28c257-defb-468c-8c35-6e8b4874a14c",
-      "id": 76,
+      "id": 73,
       "name": "ui_value_left",
       "tags": "design",
       "description": "a value field, the value left aligned",
@@ -59213,7 +58595,7 @@
     {
       "isStateStyle": false,
       "objID": "02feb847-6ddd-4eb2-95b1-d6a7e5021ea3",
-      "id": 77,
+      "id": 74,
       "name": "ui_readonly",
       "tags": "design",
       "description": "a value that can't be edited here",
@@ -59233,7 +58615,7 @@
     {
       "isStateStyle": false,
       "objID": "c7dfb8d4-6210-43df-bfed-a37aad913939",
-      "id": 78,
+      "id": 75,
       "name": "ui_readonly_center",
       "tags": "design",
       "description": "a value that can't be edited here, centered",
@@ -59253,7 +58635,7 @@
     {
       "isStateStyle": false,
       "objID": "70b43260-b6c8-47d3-bd8f-7f949879261e",
-      "id": 79,
+      "id": 76,
       "name": "ui_text_ok",
       "tags": "design",
       "description": "a state that is fine",
@@ -59272,7 +58654,7 @@
     {
       "isStateStyle": false,
       "objID": "56f96292-819a-48f7-9741-e68f13636668",
-      "id": 80,
+      "id": 77,
       "name": "ui_text_warning",
       "tags": "design",
       "description": "a state that needs attention",
@@ -59291,7 +58673,7 @@
     {
       "isStateStyle": false,
       "objID": "dc5c8d1e-356f-423d-b6f9-e5e3c94be136",
-      "id": 81,
+      "id": 78,
       "name": "ui_text_error",
       "tags": "design",
       "description": "an error state",
@@ -59310,7 +58692,7 @@
     {
       "isStateStyle": false,
       "objID": "8e472944-2b4d-43e5-8e3f-48a8eb8e6b3c",
-      "id": 82,
+      "id": 79,
       "name": "ui_text_disabled",
       "tags": "design",
       "description": "a text of something that is off or not installed",
@@ -59329,7 +58711,7 @@
     {
       "isStateStyle": false,
       "objID": "e062ed71-2dae-4f23-a31e-e6d91139c51b",
-      "id": 83,
+      "id": 80,
       "name": "ui_line",
       "tags": "design",
       "description": "a separator line or the line of a frame",
@@ -59359,7 +58741,7 @@
     {
       "isStateStyle": false,
       "objID": "31aed928-6bfd-4821-82fa-04d5ec6f7faf",
-      "id": 84,
+      "id": 81,
       "name": "ui_checkbox",
       "tags": "design",
       "description": "a checkbox (the box is 3/4 of the font height)",
@@ -59378,7 +58760,7 @@
     {
       "isStateStyle": false,
       "objID": "2a42585b-acda-44e8-995a-39592f133d97",
-      "id": 85,
+      "id": 82,
       "name": "ui_updown_button",
       "tags": "design",
       "description": "the - and + buttons of an UpDown (Icons_Ui24)",
@@ -59408,7 +58790,7 @@
     {
       "isStateStyle": false,
       "objID": "9d2e2294-5136-4068-9f58-a77edd536d83",
-      "id": 86,
+      "id": 83,
       "name": "ui_button_warning",
       "tags": "design",
       "description": "a button of an action that clears a fault",
@@ -59451,7 +58833,7 @@
     {
       "isStateStyle": false,
       "objID": "c7b6f485-c173-43a0-ad3a-00d01e3943ae",
-      "id": 87,
+      "id": 84,
       "name": "ui_hub_tile",
       "tags": "design",
       "description": "a tile of a settings hub: the icon and the label",
@@ -59481,7 +58863,7 @@
     {
       "isStateStyle": false,
       "objID": "5fce0f5b-8d5d-4d58-94b6-2282e1b1840c",
-      "id": 88,
+      "id": 85,
       "name": "ui_hub_tile_warning",
       "tags": "design",
       "description": "a tile of a settings hub that needs attention",
@@ -59511,7 +58893,7 @@
     {
       "isStateStyle": false,
       "objID": "97a5b015-8aa9-44fc-9e3e-3e043e21a84c",
-      "id": 89,
+      "id": 86,
       "name": "ui_hub_icon",
       "tags": "design",
       "description": "the icon of a hub tile (Icons_Ui32)",
@@ -59530,7 +58912,7 @@
     {
       "isStateStyle": false,
       "objID": "27e81922-703d-44e1-826a-44f7f6e064b3",
-      "id": 90,
+      "id": 87,
       "name": "ui_hub_icon_warning",
       "tags": "design",
       "description": "the icon of a hub tile that needs attention",
@@ -59549,7 +58931,7 @@
     {
       "isStateStyle": false,
       "objID": "7dcce885-b323-45bd-aeec-c602bcc94204",
-      "id": 91,
+      "id": 88,
       "name": "ui_hub_label",
       "tags": "design",
       "description": "the label of a hub tile (MultilineText, two lines)",
@@ -59568,7 +58950,7 @@
     {
       "isStateStyle": false,
       "objID": "553ab79a-d97d-4076-b266-e542b66499dd",
-      "id": 92,
+      "id": 89,
       "name": "ui_status_bar_slot",
       "tags": "design",
       "description": "the status bar of a module page, in the slot color",
@@ -59587,7 +58969,7 @@
     {
       "isStateStyle": false,
       "objID": "8ecb0c96-52c1-4302-afaf-6ab60e0c705b",
-      "id": 93,
+      "id": 90,
       "name": "ui_status_icon_slot",
       "tags": "design",
       "description": "a button of the status bar in the slot color (drawn pressed with the colors swapped)",
@@ -59617,7 +58999,7 @@
     {
       "isStateStyle": false,
       "objID": "2b7baff3-867d-4ca4-86b3-fe88f399cfcd",
-      "id": 94,
+      "id": 91,
       "name": "ui_status_title_slot",
       "tags": "design",
       "description": "the title in the status bar in the slot color",
@@ -59637,7 +59019,7 @@
     {
       "isStateStyle": false,
       "objID": "5e913d07-8d8c-466a-9518-58061fa590b5",
-      "id": 95,
+      "id": 92,
       "name": "ui_value_warning",
       "tags": "design",
       "description": "a value field or a button that needs attention (a tripped protection)",
@@ -59693,7 +59075,7 @@
     {
       "isStateStyle": false,
       "objID": "005c6ae8-00b5-4833-82f0-cab4d716ef9f",
-      "id": 96,
+      "id": 93,
       "name": "ui_value_off",
       "tags": "design",
       "description": "a value field that can't be used now (no action)",
@@ -59713,7 +59095,7 @@
     {
       "isStateStyle": false,
       "objID": "ad9631f6-67e7-4046-b8e7-2f294044e388",
-      "id": 97,
+      "id": 94,
       "name": "ui_hub_tile_disabled",
       "tags": "design",
       "description": "a tile of a settings hub that can't be used now",
@@ -59732,7 +59114,7 @@
     {
       "isStateStyle": false,
       "objID": "03262290-ec45-42f4-a50d-32aa10bdaede",
-      "id": 98,
+      "id": 95,
       "name": "ui_hub_icon_disabled",
       "tags": "design",
       "description": "the icon of a disabled hub tile",
@@ -59751,7 +59133,7 @@
     {
       "isStateStyle": false,
       "objID": "44b42bee-a771-43be-8be7-5b5751251df2",
-      "id": 99,
+      "id": 96,
       "name": "ui_hub_label_disabled",
       "tags": "design",
       "description": "the label of a disabled hub tile",
@@ -59770,7 +59152,7 @@
     {
       "isStateStyle": false,
       "objID": "18a4efa8-f183-4858-905a-d0a5c7ab7945",
-      "id": 100,
+      "id": 97,
       "name": "ui_status_button",
       "tags": "design",
       "description": "a text button of the status bar",
@@ -59811,7 +59193,7 @@
     {
       "isStateStyle": false,
       "objID": "d6c5d459-a909-45fd-bf8d-4869504eea3c",
-      "id": 101,
+      "id": 98,
       "name": "ui_status_button_slot",
       "tags": "design",
       "description": "a text button of the status bar in the slot color (drawn pressed with the colors swapped)",
@@ -59841,7 +59223,7 @@
     {
       "isStateStyle": false,
       "objID": "2569ce90-06dd-4561-94ff-9f2af7577129",
-      "id": 102,
+      "id": 99,
       "name": "ui_status_text",
       "tags": "design",
       "description": "a value shown in a bar (the axis values of the data log view)",
@@ -59871,7 +59253,7 @@
     {
       "isStateStyle": false,
       "objID": "cd740e7b-bd87-4ed3-8295-49d94afdbcba",
-      "id": 103,
+      "id": 100,
       "name": "ui_value_cursor",
       "tags": "design",
       "description": "the value field at the cursor of a table (the list editor)",
@@ -59927,7 +59309,7 @@
     {
       "isStateStyle": false,
       "objID": "cf376152-ccfb-40fe-8b83-280efad19aba",
-      "id": 104,
+      "id": 101,
       "name": "ui_overlay",
       "tags": "design",
       "description": "a box over the page (the function generator preview)",
@@ -59957,7 +59339,7 @@
     {
       "isStateStyle": false,
       "objID": "38a379da-25a4-4e7a-8e89-a9c07625560e",
-      "id": 105,
+      "id": 102,
       "name": "ui_text_voltage",
       "tags": "design",
       "description": "a text in the voltage color (a column of voltages)",
@@ -59976,7 +59358,7 @@
     {
       "isStateStyle": false,
       "objID": "8f831567-79b6-4c68-afea-8f5986109040",
-      "id": 106,
+      "id": 103,
       "name": "ui_text_current",
       "tags": "design",
       "description": "a text in the current color (a column of currents)",
@@ -59995,7 +59377,7 @@
     {
       "isStateStyle": false,
       "objID": "d15e30a1-de6e-4115-87fa-0af65dd12420",
-      "id": 107,
+      "id": 104,
       "name": "ui_icon",
       "tags": "design",
       "description": "an icon (Icons_Ui24) without an action",
@@ -60014,7 +59396,7 @@
     {
       "isStateStyle": false,
       "objID": "ce9b19e2-ccfa-4945-995b-b67ce31933a7",
-      "id": 108,
+      "id": 105,
       "name": "ui_icon_disabled",
       "tags": "design",
       "description": "an icon (Icons_Ui24) of something that can't be used now",
@@ -60033,7 +59415,7 @@
     {
       "isStateStyle": false,
       "objID": "5f6ecea4-5b41-453d-8d89-cb10e66c0605",
-      "id": 109,
+      "id": 106,
       "name": "ui_status_label",
       "tags": "design",
       "description": "the small label of a value in a bar (the data log view)",
@@ -60063,7 +59445,7 @@
     {
       "isStateStyle": false,
       "objID": "d8f34716-d265-480d-bf21-2c50da107a6e",
-      "id": 110,
+      "id": 107,
       "name": "ui_scrollbar_track",
       "tags": "design",
       "description": "the track of a scroll bar (its background color)",
@@ -60082,7 +59464,7 @@
     {
       "isStateStyle": false,
       "objID": "7e537633-3121-477d-ab9b-282791d5a51f",
-      "id": 111,
+      "id": 108,
       "name": "ui_scrollbar_thumb",
       "tags": "design",
       "description": "the thumb of a scroll bar (its background color)",
@@ -60101,7 +59483,7 @@
     {
       "isStateStyle": false,
       "objID": "82d974c7-f7f6-4ed7-addf-3270c1829087",
-      "id": 112,
+      "id": 109,
       "name": "ui_scrollbar_button",
       "tags": "design",
       "description": "the buttons at the ends of a scroll bar (Icons_Ui24)",
@@ -60131,7 +59513,7 @@
     {
       "isStateStyle": false,
       "objID": "640c1827-516f-4522-a6ee-751b9b555b8e",
-      "id": 113,
+      "id": 110,
       "name": "ui_text_small",
       "tags": "design",
       "description": "a small text in dense tables (the debug information)",
@@ -60150,7 +59532,7 @@
     {
       "isStateStyle": false,
       "objID": "20453a5e-2873-44a1-8d36-6606011cf274",
-      "id": 114,
+      "id": 111,
       "name": "ui_pressable",
       "tags": "design",
       "description": "a row or a group with an action, its texts without boxes: the pressed background",
@@ -60180,7 +59562,7 @@
     {
       "isStateStyle": false,
       "objID": "969dd674-3748-4896-8fc6-0ec1b41d2fa4",
-      "id": 115,
+      "id": 112,
       "name": "ui_bar_icon",
       "tags": "design",
       "description": "an icon of the notifications bar of the main page (Icons_Ui24)",
@@ -60199,7 +59581,7 @@
     {
       "isStateStyle": false,
       "objID": "43c7df5a-08a7-4933-9e1a-ba1f62dc06ce",
-      "id": 116,
+      "id": 113,
       "name": "ui_bar_icon_on",
       "tags": "design",
       "description": "an icon of the notifications bar: connected, needs attention",
@@ -60218,7 +59600,7 @@
     {
       "isStateStyle": false,
       "objID": "325da42a-e22d-4fe5-a71d-8ed7943c64d3",
-      "id": 117,
+      "id": 114,
       "name": "ui_bar_icon_error",
       "tags": "design",
       "description": "an icon of the notifications bar: an error",
@@ -60237,7 +59619,7 @@
     {
       "isStateStyle": false,
       "objID": "35399697-8b98-4f99-907a-5d49fb6127bd",
-      "id": 118,
+      "id": 115,
       "name": "ui_bar_icon_blink",
       "tags": "design",
       "description": "an icon of the notifications bar: connecting",
@@ -60257,7 +59639,7 @@
     {
       "isStateStyle": false,
       "objID": "fa656585-8ffe-46d2-9441-741203080c95",
-      "id": 119,
+      "id": 116,
       "name": "ui_readout_xl",
       "tags": "design",
       "description": "a big readout of a slot view",
@@ -60276,7 +59658,7 @@
     {
       "isStateStyle": false,
       "objID": "5a8fa403-cee4-482a-ad98-f341bea4d150",
-      "id": 120,
+      "id": 117,
       "name": "ui_readout_l",
       "tags": "design",
       "description": "a readout of a slot view",
@@ -60294,38 +59676,8 @@
     },
     {
       "isStateStyle": false,
-      "objID": "05dddf80-d1cb-453a-a4f1-3df46ae51c11",
-      "id": 121,
-      "name": "ui_output_off",
-      "tags": "design",
-      "description": "the output button of a slot view while the output is off",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoCondensedMedium46",
-      "alignHorizontal": "center",
-      "alignVertical": "center",
-      "color": "fg_disabled",
-      "backgroundColor": "surface",
-      "borderSize": "1",
-      "borderRadius": "12",
-      "borderColor": "line",
-      "padding": "0"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "a66c43a0-17b3-4178-9d84-55c6522a190a",
-      "name": "ui_output_off_pressed",
-      "tags": "design",
-      "useStyle": "ui_output_off",
-      "state": "pressed",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "backgroundColor": "surface_high"
-    },
-    {
-      "isStateStyle": false,
       "objID": "bc71181d-6e0b-4372-b424-9edd023ee3bb",
-      "id": 122,
+      "id": 118,
       "name": "ui_value_on",
       "tags": "design",
       "description": "a value field or a button of something that is on (an active protection)",
@@ -60381,7 +59733,7 @@
     {
       "isStateStyle": false,
       "objID": "9a65ef97-98f3-4848-afc7-950cd4d90942",
-      "id": 123,
+      "id": 119,
       "name": "ui_switch",
       "tags": "design",
       "description": "a switch: the track (background, the checked state) and the knob (color)",
@@ -60423,7 +59775,7 @@
     {
       "isStateStyle": false,
       "objID": "96b0c788-2f92-4e88-b15b-e98b6513569f",
-      "id": 127,
+      "id": 122,
       "name": "ui_group",
       "tags": "design",
       "description": "a group of settings: a card, its rows in a column with dividers (Container layout Vertical, Align items Stretch, Dividers)",
@@ -60442,7 +59794,7 @@
     {
       "isStateStyle": false,
       "objID": "ad269c3f-8fe4-4d56-b62c-1d5259145e2a",
-      "id": 128,
+      "id": 123,
       "name": "ui_switch_row",
       "tags": "design",
       "description": "a row of a group with a switch (Switch with a label, label style ui_row_label, On/Off text style ui_switch_state): the track 64x32 with the padding of a 64 px row",
@@ -60484,7 +59836,7 @@
     {
       "isStateStyle": false,
       "objID": "0b7770c3-938c-484d-9f17-6d5b5d58b6f5",
-      "id": 129,
+      "id": 124,
       "name": "ui_row_label",
       "tags": "design",
       "description": "the label of a row of a group (a switch row, a navigation row)",
@@ -60515,7 +59867,7 @@
     {
       "isStateStyle": false,
       "objID": "0d81c295-b5ed-49d2-bd57-663f8fab575c",
-      "id": 132,
+      "id": 127,
       "name": "ui_row_value",
       "description": "the value of a row of a group that opens its editor (the label, the value, a chevron)",
       "tags": "design",
@@ -60535,7 +59887,7 @@
     {
       "isStateStyle": false,
       "objID": "b4a0b314-ebc4-4f7b-a038-45b9f134f745",
-      "id": 130,
+      "id": 125,
       "name": "ui_switch_state",
       "tags": "design",
       "description": "the On/Off text of a switch row",
@@ -60576,7 +59928,7 @@
     {
       "isStateStyle": false,
       "objID": "6fdc6da0-b067-46ff-b9b3-0b58c53547fd",
-      "id": 131,
+      "id": 126,
       "name": "ui_nav_row",
       "tags": "design",
       "description": "a row of a group that opens a page or a dialog: an icon (ui_icon), the label (ui_row_label, Flex grow) and a chevron (ui_chevron) in a row Container (layout Horizontal, Align items Center, Gap 12)",
@@ -60606,7 +59958,7 @@
     {
       "isStateStyle": false,
       "objID": "eb59bdcf-224e-4486-b9f5-d37143fba37c",
-      "id": 124,
+      "id": 120,
       "name": "ui_tile_selected",
       "tags": "design",
       "description": "the selected tile of a choice (the slot view layouts)",
@@ -60625,7 +59977,7 @@
     {
       "isStateStyle": false,
       "objID": "66db0afb-a565-4c2e-881d-d0a075d70b01",
-      "id": 125,
+      "id": 121,
       "name": "ui_value_selected",
       "tags": "design",
       "description": "a value field of something that is on or selected (a digital output that is high): the primary fill",
@@ -60678,26 +60030,6 @@
       "color": "fg_disabled",
       "backgroundColor": "surface",
       "borderColor": "line"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "056998dd-4c33-43b6-8ff7-288009497ba6",
-      "id": 126,
-      "name": "ui_text_selected",
-      "tags": "design",
-      "description": "a text of something that is on or selected, without an action (a digital input that is high): the primary fill in the shape of a value field",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoCondensedMedium18",
-      "alignHorizontal": "center",
-      "alignVertical": "center",
-      "color": "on_primary",
-      "backgroundColor": "primary",
-      "borderSize": "0",
-      "borderRadius": "8",
-      "borderColor": "line_strong",
-      "padding": "0 10",
-      "ellipsis": true
     }
   ],
   "fonts": [
@@ -65162,16 +64494,6 @@
     }
   ],
   "bitmaps": [
-    {
-      "objID": "79729644-2a49-c033-ab56-9fab92e7ff05",
-      "name": "mouse_cursor",
-      "tags": "display",
-      "image": "data:image/png;base64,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",
-      "bpp": 32,
-      "alwaysBuild": true,
-      "lvglBinaryOutputFormat": 3,
-      "lvglDither": false
-    },
     {
       "objID": "09d4cbe6-d609-47db-b68e-d7f828dec807",
       "name": "logo",
@@ -76287,512 +75609,500 @@
       "tags": "bar-graph"
     },
     {
-      "objID": "48cbc55e-54c1-a219-c282-e67f77ce1d47",
-      "id": 8,
-      "name": "bar_graph_power",
-      "tags": "bar-graph"
-    },
-    {
       "objID": "e764b66b-a7b9-d494-2db3-91332f57b526",
-      "id": 9,
+      "id": 8,
       "name": "bar_graph_background",
       "tags": "bar-graph"
     },
     {
-      "objID": "8eb44b25-17eb-0bf5-5d1e-a46d3ec49631",
-      "id": 10,
-      "name": "bar_graph_text",
-      "tags": "bar-graph"
-    },
-    {
       "objID": "c2e7d574-9b9b-b838-7f5a-d9a0452b0cb4",
-      "id": 11,
+      "id": 9,
       "name": "bar_graph_text_inside",
       "tags": "bar-graph"
     },
     {
       "objID": "cc782a66-56ab-ab35-9549-61386ce2aa81",
-      "id": 12,
+      "id": 10,
       "name": "bar_graph_set_line",
       "tags": "bar-graph"
     },
     {
       "objID": "8c55436c-f5b7-ba15-c28a-fc8696f1c368",
-      "id": 13,
+      "id": 11,
       "name": "channel1",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "564c7723-94dd-1c6d-76eb-ffe4ae86fa2c",
-      "id": 14,
+      "id": 12,
       "name": "channel2",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "edcbe410-9135-cf35-5f35-775a8e87db41",
-      "id": 15,
+      "id": 13,
       "name": "channel3",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "343bc785-a7ed-bbab-b674-271a24a28db7",
-      "id": 16,
+      "id": 14,
       "name": "channel4",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "c877ea1a-c371-a151-4dbd-1806689a0db8",
-      "id": 17,
+      "id": 15,
       "name": "channel5",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "39840ed3-0ff3-d20b-b085-2891e0dc5c59",
-      "id": 18,
+      "id": 16,
       "name": "channel6",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "ecfeb595-b25b-5bf4-d09e-74ab2fae7117",
-      "id": 19,
+      "id": 17,
       "name": "channel7",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "fb9b49b5-3bcd-b8b3-6531-6cb036b92ffe",
-      "id": 20,
+      "id": 18,
       "name": "channel8",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "53db9c8b-9c00-3540-0c76-fd6eef9b46c0",
-      "id": 21,
+      "id": 19,
       "name": "channel9",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "8865b613-1a4d-6852-5066-d0e520714322",
-      "id": 22,
+      "id": 20,
       "name": "channel10",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "923341fa-7211-a734-2453-6a0a4ed9f5a4",
-      "id": 23,
+      "id": 21,
       "name": "channel11",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "daf00f4c-8bea-1137-f116-ddc2cffdb596",
-      "id": 24,
+      "id": 22,
       "name": "channel12",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "a930bba1-5dad-ee48-5cde-de00eb23e223",
-      "id": 25,
+      "id": 23,
       "name": "channel13",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "499c5f96-ee79-2216-05b2-25026d50dbbe",
-      "id": 26,
+      "id": 24,
       "name": "channel14",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "562ab2de-955d-c31f-5d07-ad3badcf0014",
-      "id": 27,
+      "id": 25,
       "name": "channel15",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "fa9facb6-c7d9-de38-004b-0ae95fecfaf3",
-      "id": 28,
+      "id": 26,
       "name": "channel16",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "76d83ccc-ad0d-d63d-d1cf-fb2ed6d6d05b",
-      "id": 29,
+      "id": 27,
       "name": "channel17",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "3a7b24cc-85eb-69f9-5134-6fd81a2417dc",
-      "id": 30,
+      "id": 28,
       "name": "channel18",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "a5b98b2a-977f-3a22-074f-39a29bad08e7",
-      "id": 31,
+      "id": 29,
       "name": "channel19",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "29c496dd-3ee7-0e2b-4026-bd6bd52eb655",
-      "id": 32,
+      "id": 30,
       "name": "channel20",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "f317ed4b-ca44-7c97-fff4-894db796da16",
-      "id": 33,
+      "id": 31,
       "name": "channel21",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "58d5d4b4-52a3-593b-67cd-f964ad91e7cd",
-      "id": 34,
+      "id": 32,
       "name": "channel22",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "aee14f7e-3353-3467-1ae2-0e8c7e647dfc",
-      "id": 35,
+      "id": 33,
       "name": "channel23",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "6c140d92-10fd-97f9-8486-3c64d7722172",
-      "id": 36,
+      "id": 34,
       "name": "channel24",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "e1543fcf-804e-c480-6b16-f156b427ac8d",
-      "id": 37,
+      "id": 35,
       "name": "channel1_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "ecca8d49-36d5-1e4b-a488-50f48e1c535d",
-      "id": 38,
+      "id": 36,
       "name": "channel2_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "a78b8d1e-8fa6-5262-5d1c-75dbac8d08f1",
-      "id": 39,
+      "id": 37,
       "name": "channel3_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "67011f58-7ce6-902b-65a8-521b0f8d79e3",
-      "id": 40,
+      "id": 38,
       "name": "channel4_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "661a8c94-8474-80c7-f5fb-9d41c68aab92",
-      "id": 41,
+      "id": 39,
       "name": "channel5_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "b9478fa0-14d7-1c6c-0bfe-93571e173cfc",
-      "id": 42,
+      "id": 40,
       "name": "channel6_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "85e37a16-b401-ee58-3171-4e4ed784c5eb",
-      "id": 43,
+      "id": 41,
       "name": "channel7_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "2235acc7-f1a6-2f00-1a95-f711602ff96d",
-      "id": 44,
+      "id": 42,
       "name": "channel8_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "26d99468-abd0-5d88-4cc9-5d6952c88e1f",
-      "id": 45,
+      "id": 43,
       "name": "channel9_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "c4a4ea23-0857-dcc1-c9d7-5d2062521656",
-      "id": 46,
+      "id": 44,
       "name": "channel10_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "44b0a261-2adc-59e7-9093-ef1d59e5f263",
-      "id": 47,
+      "id": 45,
       "name": "channel11_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "43f63db7-627f-e783-99f4-7c630b842437",
-      "id": 48,
+      "id": 46,
       "name": "channel12_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "f7b75136-8443-9cca-7df2-ea6777449e4f",
-      "id": 49,
+      "id": 47,
       "name": "channel13_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "53672d50-4ab6-1c7d-c25d-d58f02dfbb05",
-      "id": 50,
+      "id": 48,
       "name": "channel14_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "33a2d860-24c5-2b98-bb29-469aefecb2a2",
-      "id": 51,
+      "id": 49,
       "name": "channel15_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "43c35a5c-7d11-967c-8159-9f91ee42150b",
-      "id": 52,
+      "id": 50,
       "name": "channel16_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "428fc78a-1965-6f6b-660b-4db3e73c48df",
-      "id": 53,
+      "id": 51,
       "name": "channel17_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "6600731c-48e7-4cf4-d968-fe6394f9046f",
-      "id": 54,
+      "id": 52,
       "name": "channel18_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "28ba56a3-cd6f-a10e-2ae9-c14341d74c9a",
-      "id": 55,
+      "id": 53,
       "name": "channel19_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "c7b3ec28-0dab-b77f-3996-848d5d42d1f1",
-      "id": 56,
+      "id": 54,
       "name": "channel20_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "c9a875e9-4661-9121-3160-1f07e3f1c882",
-      "id": 57,
+      "id": 55,
       "name": "channel21_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "8ca93f61-86bc-215c-4468-2cbee63c8a51",
-      "id": 58,
+      "id": 56,
       "name": "channel22_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "43ff8c44-80f0-724f-0fa7-4e482d8f7ad7",
-      "id": 59,
+      "id": 57,
       "name": "channel23_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "f4d6dc35-9367-af10-76ac-c2e020ae4f20",
-      "id": 60,
+      "id": 58,
       "name": "channel24_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "22c1f1c2-8e2e-c410-fd31-f2c7947010f2",
-      "id": 61,
+      "id": 59,
       "name": "yt_graph_grid",
       "tags": "dlog"
     },
     {
       "objID": "4390599e-b3ab-c889-36fb-a05f169948ce",
-      "id": 62,
+      "id": 60,
       "name": "yt_graph_background",
       "tags": "dlog"
     },
     {
       "objID": "d759bbf5-d3df-89dc-b003-2fda597fbb3b",
-      "id": 63,
+      "id": 61,
       "name": "yt_graph_cursor",
       "tags": "dlog"
     },
     {
       "objID": "4dca478a-7e61-b99f-34e5-0ef373f95c71",
-      "id": 64,
+      "id": 62,
       "name": "yt_graph_y1",
       "tags": "dlog"
     },
     {
       "objID": "5804d08f-fde5-a9aa-f8dc-4498ee60fccd",
-      "id": 65,
+      "id": 63,
       "name": "yt_graph_y2",
       "tags": "dlog"
     },
     {
       "objID": "1b17d0d6-ab59-7fb9-d0f0-82c3a843ef42",
-      "id": 66,
+      "id": 64,
       "name": "yt_graph_y3",
       "tags": "dlog"
     },
     {
       "objID": "060314c0-3352-b83d-dbfc-eaec08b94d4e",
-      "id": 67,
+      "id": 65,
       "name": "yt_graph_y4",
       "tags": "dlog"
     },
     {
       "objID": "960d6980-f1f6-8e62-aae6-dfd6b633fd06",
-      "id": 68,
+      "id": 66,
       "name": "yt_graph_y5",
       "tags": "dlog"
     },
     {
       "objID": "41461c14-e2aa-9b30-74bd-4de2527ed6cd",
-      "id": 69,
+      "id": 67,
       "name": "backdrop",
       "tags": "dialog"
     },
     {
       "objID": "e88f406d-dcdc-60bc-cc0a-f033dc34d4bd",
-      "id": 70,
+      "id": 68,
       "name": "pick_color",
       "tags": "labels-colors"
     },
     {
       "objID": "76ce567f-53f0-f21b-d16c-81ac527e9675",
-      "id": 71,
+      "id": 69,
       "name": "labels_and_colors_page_slot_color",
       "tags": "labels-colors"
     },
     {
       "objID": "a019948b-bdf1-7ecd-4241-34db79ddf9b5",
-      "id": 72,
+      "id": 70,
       "name": "labels_and_colors_page_slot_color_text",
       "tags": "labels-colors"
     },
     {
       "objID": "a28f11f1-a36d-af7b-3f55-60c7a84882ab",
-      "id": 73,
+      "id": 71,
       "name": "bookmark",
       "tags": "dlog"
     },
     {
       "objID": "25adda92-6e9a-47db-8a7c-d79134a14ae9",
-      "id": 74,
+      "id": 72,
       "name": "bg",
       "tags": "design"
     },
     {
       "objID": "b9a0797d-bc83-49ff-b155-f989a5a05cba",
-      "id": 75,
+      "id": 73,
       "name": "surface",
       "tags": "design"
     },
     {
       "objID": "4198f7d5-153b-4be0-8e53-0245e3686bbd",
-      "id": 76,
+      "id": 74,
       "name": "surface_raised",
       "tags": "design"
     },
     {
       "objID": "f258b89d-6ae1-4791-849a-d577e0a60cba",
-      "id": 77,
+      "id": 75,
       "name": "surface_high",
       "tags": "design"
     },
     {
       "objID": "2338152b-030c-43c9-afbf-4d0179f5cde1",
-      "id": 78,
+      "id": 76,
       "name": "line",
       "tags": "design"
     },
     {
       "objID": "802e7b82-a51e-41e2-a766-7f47f8c3dad3",
-      "id": 79,
+      "id": 77,
       "name": "line_strong",
       "tags": "design"
     },
     {
       "objID": "6a7b10ee-d918-491f-96aa-91976bfed371",
-      "id": 80,
+      "id": 78,
       "name": "fg",
       "tags": "design"
     },
     {
       "objID": "783bd87b-baf6-4aa5-84c6-9aae5631d4e8",
-      "id": 81,
+      "id": 79,
       "name": "fg_muted",
       "tags": "design"
     },
     {
       "objID": "c2f6eb0c-f50b-4bfa-b55a-5374a98476b5",
-      "id": 82,
+      "id": 80,
       "name": "fg_disabled",
       "tags": "design"
     },
     {
       "objID": "b616219c-823c-4acb-953b-e3fd610c1de0",
-      "id": 83,
+      "id": 81,
       "name": "primary",
       "tags": "design"
     },
     {
       "objID": "0505801b-3fc8-4fda-92c4-57e38facd2b2",
-      "id": 84,
+      "id": 82,
       "name": "on_primary",
       "tags": "design"
     },
     {
       "objID": "142b1807-0958-4d85-8dc2-e0b118dec53e",
-      "id": 85,
+      "id": 83,
       "name": "focus",
       "tags": "design"
     },
     {
       "objID": "f6027350-abc6-47f2-bde0-2668e6aafa0c",
-      "id": 86,
+      "id": 84,
       "name": "voltage",
       "tags": "design"
     },
     {
       "objID": "5e70775b-5afd-47dc-9737-4ec3018816ee",
-      "id": 87,
+      "id": 85,
       "name": "current",
       "tags": "design"
     },
     {
       "objID": "95bfc784-042c-4af8-aa36-a663a0fced5a",
-      "id": 88,
+      "id": 86,
       "name": "power",
       "tags": "design"
     },
     {
       "objID": "e60db57c-1a4c-44ad-a6bb-1e28909777e8",
-      "id": 89,
+      "id": 87,
       "name": "on",
       "tags": "design"
     },
     {
       "objID": "3ce0dad1-f09f-4bea-a500-12b32a28a586",
-      "id": 90,
+      "id": 88,
       "name": "warning",
       "tags": "design"
     },
     {
       "objID": "8ce6a86f-6ea5-4842-b205-2a9423dc6bcc",
-      "id": 91,
+      "id": 89,
       "name": "error",
       "tags": "design"
     },
     {
       "objID": "5017633f-b387-45f3-8bd8-e3bcc08e4e7f",
-      "id": 92,
+      "id": 90,
       "name": "on_color",
       "tags": "design"
     }
@@ -76811,9 +76121,7 @@
         "#ff0000",
         "#fcef2e",
         "#ee3157",
-        "#80ff80",
         "#202020",
-        "#d0d0d0",
         "#202020",
         "#808080",
         "#d4c36b",
@@ -76911,9 +76219,7 @@
         "#ff0000",
         "#717100",
         "#c41036",
-        "#008000",
         "#d3d3d3",
-        "#202020",
         "#202020",
         "#808080",
         "#d4c36b",
@@ -77011,9 +76317,7 @@
         "#ff0000",
         "#fcef2e",
         "#ee3157",
-        "#80ff80",
         "#d3d3d3",
-        "#404040",
         "#202020",
         "#7a7a7a",
         "#d4c36b",

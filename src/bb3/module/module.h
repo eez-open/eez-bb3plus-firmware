@@ -233,7 +233,6 @@ struct Module {
     void tick();
     void registerScpiCommands();
     int getSlotView();
-    int getDesignSlotView();
     int getSlotSettingsPageId();
     int getLabelsAndColorsPageId();
 
