@@ -208,7 +208,7 @@ void SysSettingsDateTimePage::edit() {
     Value value;
 
     if (id == DATA_ID_DATE_TIME_TIME_ZONE) {
-        label = "Time zone: ";
+        label = "Time zone";
         options.min = -12.00;
         options.max = 14.00;
         options.def = 0;
@@ -573,7 +573,7 @@ void action_edit_ntp_refresh_frequency() {
 
     auto page = getDateTimePage();
     if (page) {
-        startNumericKeypad(0, Value(page->ntpRefreshFrequency, VALUE_TYPE_UINT32), options, onSetNtpRefreshFrequency, 0, 0);
+        startNumericKeypad("Refresh frequency", Value(page->ntpRefreshFrequency, VALUE_TYPE_UINT32), options, onSetNtpRefreshFrequency, 0, 0);
     }
 }
 
@@ -613,7 +613,7 @@ void SysSettingsEthernetPage::editScpiPort() {
 
     options.enableDefButton();
 
-    startNumericKeypad(0, Value((int)m_scpiPort), options, onSetScpiPort, 0, 0);
+    startNumericKeypad("SCPI port", Value((int)m_scpiPort), options, onSetScpiPort, 0, 0);
 }
 
 int SysSettingsEthernetPage::getDirty() {
@@ -950,7 +950,7 @@ void SysSettingsTemperaturePage::editLevel() {
     options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
 
-    startNumericKeypad(0, level, options, onLevelSet, 0, 0);
+    startNumericKeypad("Trip level", level, options, onLevelSet, 0, 0);
 }
 
 void SysSettingsTemperaturePage::onDelaySet(float value) {
@@ -973,7 +973,7 @@ void SysSettingsTemperaturePage::editDelay() {
     options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
 
-    startNumericKeypad(0, delay, options, onDelaySet, 0, 0);
+    startNumericKeypad("Trip delay", delay, options, onDelaySet, 0, 0);
 }
 
 void SysSettingsTemperaturePage::clear() {
@@ -1295,7 +1295,7 @@ void SysSettingsTriggerPage::editDelay() {
     options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
 
-    startNumericKeypad(0, Value(m_delay, UNIT_SECOND), options, onDelaySet, 0, 0);
+    startNumericKeypad("Trigger delay", Value(m_delay, UNIT_SECOND), options, onDelaySet, 0, 0);
 }
 
 int SysSettingsTriggerPage::getDirty() {
@@ -2254,7 +2254,7 @@ void action_edit_animations_duration() {
     options.flags.signButtonEnabled = false;
     options.flags.dotButtonEnabled = true;
 
-    startNumericKeypad(0, Value(persist_conf::devConf.animationsDuration, UNIT_SECOND), options, onSetAnimationsDuration, 0, 0);
+    startNumericKeypad("Animation duration", Value(persist_conf::devConf.animationsDuration, UNIT_SECOND), options, onSetAnimationsDuration, 0, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

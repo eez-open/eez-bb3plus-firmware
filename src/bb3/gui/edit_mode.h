@@ -48,6 +48,8 @@ void appendRangeText(char *text, int count, const Value &minValue, const Value &
 
 void onSetInfinityValue();
 void editValue(int16_t dataId);
+// true while the keypad of editValue is open (its value is the edit target)
+bool isEditingValue();
 
 } // namespace edit_mode
 

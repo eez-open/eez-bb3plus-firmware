@@ -84,6 +84,10 @@ static void clearEditValue() {
     g_editValueDataId = DATA_ID_NONE;
 }
 
+bool isEditingValue() {
+    return g_editValueDataId != DATA_ID_NONE;
+}
+
 void enter(bool setFocus) {
     if (setFocus && !isActive(&g_deviceAppContext)) {
         if (!g_deviceAppContext.isFocusWidget(getFoundWidgetAtDown()) || g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
@@ -159,23 +163,49 @@ void getInfoText(char *infoText, int count) {
     getEditTarget(widgetCursor, dataId);
 
     const char *dataName = getName(widgetCursor, dataId);
-    if (!dataName) {
-        dataName = "Unknown";
-    }
 
     Value minValue = eez::gui::getMin(widgetCursor, dataId);
     Value maxValue = eez::gui::getMax(widgetCursor, dataId);
 
-    if (isChannelData(widgetCursor, dataId)) {
-        snprintf(infoText, count, "Set Ch%d ", widgetCursor.cursor + 1);
-        
-        stringAppendString(infoText, count, dataName);
-    } else {
-        // the buffer has the text of the last call (data_edit_info)
-        stringCopy(infoText, count, dataName);
+    // an Input widget has its own label, min and max where its data has none
+    // (a native data item of an edit_value field)
+    Value inputLabel;
+    if (widgetCursor.widget && widgetCursor.widget->type == WIDGET_TYPE_INPUT) {
+        auto input = (const InputWidget *)widgetCursor.widget;
+        if (!dataName && input->label) {
+            inputLabel = get(widgetCursor, input->label);
+            if (inputLabel.isString()) {
+                dataName = inputLabel.getString();
+            }
+        }
+        if (minValue.getType() == VALUE_TYPE_UNDEFINED) {
+            minValue = getInputWidgetMin(widgetCursor);
+        }
+        if (maxValue.getType() == VALUE_TYPE_UNDEFINED) {
+            maxValue = getInputWidgetMax(widgetCursor);
+        }
     }
 
-    appendRangeText(infoText, count, minValue, maxValue);
+    bool noName = !dataName || !*dataName;
+
+    if (isChannelData(widgetCursor, dataId)) {
+        snprintf(infoText, count, "Set Ch%d ", widgetCursor.cursor + 1);
+
+        stringAppendString(infoText, count, noName ? "" : dataName);
+        noName = false;
+    } else {
+        // the buffer has the text of the last call (data_edit_info)
+        stringCopy(infoText, count, noName ? "" : dataName);
+    }
+
+    // the range when both ends are known, without a space before it if it is
+    // the whole text
+    if (minValue.getType() != VALUE_TYPE_UNDEFINED && maxValue.getType() != VALUE_TYPE_UNDEFINED) {
+        appendRangeText(infoText, count, minValue, maxValue);
+        if (noName) {
+            memmove(infoText, infoText + 1, strlen(infoText));
+        }
+    }
 }
 
 static void update(WidgetCursor &widgetCursor, int16_t dataId) {

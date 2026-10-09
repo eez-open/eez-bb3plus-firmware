@@ -19,6 +19,7 @@
 #include <eez/conf-internal.h>
 
 #include <stdio.h>
+#include <string.h>
 
 #include <eez/core/sound.h>
 
@@ -62,10 +63,12 @@ bool DeviceNumericKeypad::getText(char *text, size_t count) {
 	return NumericKeypad::getText(text, count);
 }
 
-// The label and the range of a keypad started with a label (e.g. ShowKeypad in
-// a flow, DISP:INPUT?), otherwise the info text of the edited value.
+// The info text of the edited value for the keypads of the edit mode and of
+// editValue (an edit_value field, started without a label), otherwise the label
+// and the range of the keypad (e.g. ShowKeypad in a flow, DISP:INPUT?, a native
+// action): never the value with the encoder focus, which this keypad doesn't edit.
 void DeviceNumericKeypad::getInfoText(char *text, int count) {
-	if (m_editMode || !*m_label) {
+	if (m_editMode || (!*m_label && edit_mode::isEditingValue())) {
 		edit_mode::getInfoText(text, count);
 		return;
 	}
@@ -76,6 +79,10 @@ void DeviceNumericKeypad::getInfoText(char *text, int count) {
 		Value minValue = m_startValue.isFloat() ? Value(m_options.min, m_startValue.getUnit()) : Value((int)m_options.min);
 		Value maxValue = m_startValue.isFloat() ? Value(m_options.max, m_startValue.getUnit()) : Value((int)m_options.max);
 		edit_mode::appendRangeText(text, count, minValue, maxValue);
+		if (!*m_label) {
+			// only the range: without the space before it
+			memmove(text, text + 1, strlen(text));
+		}
 	}
 }
 
