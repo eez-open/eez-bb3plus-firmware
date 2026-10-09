@@ -299,7 +299,7 @@ void pushEvent(int16_t eventId) {
     }
 }
 
-void pushModuleEvent(int eventType, const char *text, int slotIndex) {
+void pushModuleEvent(int eventType, const char *text) {
     int16_t eventId =
         eventType == EVENT_TYPE_ERROR ? EVENT_ERROR_MODULE :
         eventType == EVENT_TYPE_WARNING ? EVENT_WARNING_MODULE :
@@ -323,7 +323,9 @@ void pushModuleEvent(int eventType, const char *text, int slotIndex) {
         sound::playBeep();
 
         if (isErrorMessageAllowed()) {
-            gui::moduleErrorMessage(text, slotIndex);
+            // a toast without a button that closes by itself (the module view
+            // shows the state, e.g. a protection trip); the toast copies the text
+            g_deviceAppContext.errorMessage(text, true);
         }
     }
 }

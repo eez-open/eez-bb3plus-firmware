@@ -1040,15 +1040,6 @@ void DeviceAppContext::pageRenderCustom(int i, WidgetCursor &widgetCursor) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static void showSlotSettings(int slotIndex) {
-    hmi::selectSlot(slotIndex);
-    showPage(g_slots[slotIndex]->getSlotSettingsPageId());
-}
-
-void moduleErrorMessage(const char *text, int slotIndex) {
-    g_deviceAppContext.errorMessageWithAction(Value::makeStringRef(text, -1, 0x3a5c91e2), showSlotSettings, "Settings", slotIndex);
-}
-
 void showErrorMessage(const Value &value) {
 	g_deviceAppContext.errorMessage(value);
 }
@@ -1706,7 +1697,8 @@ int getExtraLongTouchActionHook() {
 }
 
 // the encoder closes a toast without an action (a toast with an action, e.g.
-// moduleErrorMessage, is not closed by the encoder)
+// the error message box of a flow with its Close button, is not closed by the
+// encoder)
 void toastMessagePageOnEncoderHook(ToastMessagePage *toast, int counter) {
     if (!toast->hasAction()) {
 		toast->appContext->popPage();

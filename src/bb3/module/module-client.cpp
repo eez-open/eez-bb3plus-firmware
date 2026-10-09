@@ -369,7 +369,7 @@ void ModuleClient::pushEvent(const Event &event) {
         event.type == BB3_EVENT_TYPE_ERROR ? event_queue::EVENT_TYPE_ERROR :
         event.type == BB3_EVENT_TYPE_WARNING ? event_queue::EVENT_TYPE_WARNING :
         event_queue::EVENT_TYPE_INFO;
-    event_queue::pushModuleEvent(eventType, text, module->slotIndex);
+    event_queue::pushModuleEvent(eventType, text);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

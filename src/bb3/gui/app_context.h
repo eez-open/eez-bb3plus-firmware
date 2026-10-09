@@ -51,9 +51,6 @@ void showErrorMessage(const Value &value);
 // the error of a SCPI error code, "Ch<n>: <message>" for the error of a power
 // channel
 void scpiErrorMessage(int16_t err, int powerChannelIndex = -1);
-// The error event of a module: the message with the action that opens the
-// settings page of the module.
-void moduleErrorMessage(const char *text, int slotIndex);
 
 bool isEncoderEnabledInActivePage();
 

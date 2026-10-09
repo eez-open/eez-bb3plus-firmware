@@ -181,8 +181,8 @@ void setFilter(int filter);
 void pushEvent(int16_t eventId);
 // Event of a module (SYSTem:EVENt?) with its text, the type is
 // EVENT_TYPE_ERROR, EVENT_TYPE_WARNING or EVENT_TYPE_INFO. An error is shown
-// with gui::moduleErrorMessage.
-void pushModuleEvent(int eventType, const char *text, int slotIndex);
+// in a toast that closes by itself.
+void pushModuleEvent(int eventType, const char *text);
 
 void markAsRead();
 void moveToTop();
