@@ -23,7 +23,7 @@ namespace gui {
 
 // The BB3+ display (the display size of the project; DISPLAY_WIDTH and
 // DISPLAY_HEIGHT of the simulator are the size of its window) and the working
-// area of the pages: the display below the page bar at the top of the
+// area of the pages: the display above the page bar at the bottom of the
 // settings pages (the page bar doesn't move when the working area slides).
 static const int SCREEN_WIDTH = 800;
 static const int SCREEN_HEIGHT = 480;

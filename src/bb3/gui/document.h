@@ -1489,7 +1489,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[435341];
+extern const uint8_t assets[434999];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2974,7 +2974,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[464180];
+extern const uint8_t assets[463879];
 
 #endif
 

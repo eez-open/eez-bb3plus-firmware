@@ -38,9 +38,6 @@ namespace dlog_view {
 static const int VIEW_PAGE_WIDTH = 800;
 static const int VIEW_PAGE_HEIGHT = 480;
 
-// the top of the YT graph (and of the docked legend): below the page bar
-static const int VIEW_TOP = 56;
-
 // YT graph size when the right drawer is closed and the legend is not docked
 static const int MAX_VIEW_WIDTH = 800;
 static const int MAX_VIEW_HEIGHT = 424;
@@ -53,7 +50,7 @@ static const int VIEW_HEIGHT_WITH_DOCKED_LEGEND = 361;
 
 // initial position of the floating legend overlays
 static const int LEGEND_OVERLAY_X = 66;
-static const int LEGEND_OVERLAY_Y = VIEW_TOP + 13;
+static const int LEGEND_OVERLAY_Y = 13;
 
 // touch region around the cursor, at the bottom of the YT graph, used to drag the cursor
 static const int CURSOR_DRAG_REGION_WIDTH = 133;

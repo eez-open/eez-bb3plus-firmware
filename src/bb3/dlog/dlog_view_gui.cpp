@@ -139,9 +139,9 @@ static bool isSingleValueOverlay(Recording &recording) {
 static const int DOCKED_LEGEND_HEIGHT = MAX_VIEW_HEIGHT - VIEW_HEIGHT_WITH_DOCKED_LEGEND;
 static const int RIGHT_DRAWER_WIDTH = VIEW_PAGE_WIDTH - VIEW_WIDTH_WITH_DRAWER;
 
-static const Rect g_dockedLegend = { 0, VIEW_TOP, MAX_VIEW_WIDTH, DOCKED_LEGEND_HEIGHT };
-static const Rect g_chartWithDockedLegend = { 0, VIEW_TOP + DOCKED_LEGEND_HEIGHT, MAX_VIEW_WIDTH, VIEW_HEIGHT_WITH_DOCKED_LEGEND };
-static const Rect g_chartWithoutDockedLegend = { 0, VIEW_TOP, VIEW_WIDTH_WITH_DRAWER, MAX_VIEW_HEIGHT };
+static const Rect g_dockedLegend = { 0, 0, MAX_VIEW_WIDTH, DOCKED_LEGEND_HEIGHT };
+static const Rect g_chartWithDockedLegend = { 0, DOCKED_LEGEND_HEIGHT, MAX_VIEW_WIDTH, VIEW_HEIGHT_WITH_DOCKED_LEGEND };
+static const Rect g_chartWithoutDockedLegend = { 0, 0, VIEW_WIDTH_WITH_DRAWER, MAX_VIEW_HEIGHT };
 static const Rect g_rightDrawerOpened = { VIEW_WIDTH_WITH_DRAWER, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
 static const Rect g_rightDrawerClosed = { VIEW_PAGE_WIDTH, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
 static Rect g_overlayRect;

@@ -32,10 +32,10 @@ static const Rect g_displayRect = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
 
 static const Rect g_displayRectOut = { 0, -SCREEN_HEIGHT, SCREEN_WIDTH, SCREEN_HEIGHT };
 
-static const Rect g_workingAreaRectLeft = { -SCREEN_WIDTH, STATUS_LINE_HEIGHT, SCREEN_WIDTH, WORKING_AREA_HEIGHT };
-static const Rect g_workingAreaRectRight = { SCREEN_WIDTH, STATUS_LINE_HEIGHT, SCREEN_WIDTH, WORKING_AREA_HEIGHT };
+static const Rect g_workingAreaRectLeft = { -SCREEN_WIDTH, 0, SCREEN_WIDTH, WORKING_AREA_HEIGHT };
+static const Rect g_workingAreaRectRight = { SCREEN_WIDTH, 0, SCREEN_WIDTH, WORKING_AREA_HEIGHT };
 
-const Rect g_workingAreaRect = { 0, STATUS_LINE_HEIGHT, SCREEN_WIDTH, WORKING_AREA_HEIGHT };
+const Rect g_workingAreaRect = { 0, 0, SCREEN_WIDTH, WORKING_AREA_HEIGHT };
 
 void animateSlideUp() {
     int i = 0;
