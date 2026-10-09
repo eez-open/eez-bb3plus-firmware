@@ -526,8 +526,38 @@ BB3+ finds your pages by name:
 If `slot_view_vert`, `slot_view_horz` or `slot_settings` is missing, BB3+ uses the
 pages with ids 1, 2 and 3 instead.
 
+A slot view fills the whole place of the slot on the main screen, and it has
+the slot title bar, so the module can show its own state in it (the DCP405+
+shows OFF, CV, CC or the tripped protection there):
+
+The slot number is in a badge in the slot color (`slot_number` in the style
+`ui_badge_slot`, 28 × 28), the only place with the slot color; the name is
+`slot_name` (the slot label, or the module name) in `ui_body_strong`:
+
+- the vertical view has the bar at the top: a Container 52 px high in the
+  style `ui` with the badge at 12, 12 and the name at 48, 12, and a 1 px line
+  under it (a Rectangle in `ui_divider`)
+- the horizontal view has a tab at the left, 85 px wide in `ui`, and a 1 px
+  line right of it: the badge at the top and the slot settings icon at the
+  bottom, a Select of `channel_protection_status` with the texts `"D"` and
+  `"9"` in `ui_icon` (the second one in the color `warning`, a protection is
+  tripped) and the action `show_slot_settings`
+- the max view has the badge and the name in a row at 20, 20
+
+The places are 266 × 441 for a vertical view (266 × 480 without the
+notifications bar, 399 wide in two columns), 800 × 146 for a horizontal view
+(800 × 159 without the bar, 800 × 220 and 800 × 239 in two rows) and
+800 × 441 for the max view (800 × 480). BB3+ resizes a page to its place: a
+child of a Row or a Column grows but never shrinks, so lay such a view out for
+the smallest place; children of a static Container move and grow or shrink in
+proportion unless they are pinned to its edges (Resizing). The examples keep
+their content at the size it had under the BB3+ title bar: their vertical view
+is 266 × 457 (the bar and 404 px of content) and BB3+ shrinks the content to
+the place, the bar keeps its height. BB3+ draws the same bar only around its
+own pages of a slot without a running module.
+
 The slot views don't have to be separate pages. One page called `slot_view_` can
-have three layouts: `vert` (266 × 404), `horz` (714 × 140) and
+have three layouts: `vert` (266 × 457 in the examples), `horz` (800 × 140) and
 `max` (800 × 480). Studio builds one page per layout and names it the page name
 followed by the layout name, so you get `slot_view_vert`, `slot_view_horz` and
 `slot_view_max`. The widgets are shared, and each layout can change their position

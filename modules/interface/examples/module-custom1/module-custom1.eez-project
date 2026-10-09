@@ -102,157 +102,546 @@
       "objID": "4b41d59f-42bb-4945-bc7c-ade296d60de7",
       "components": [
         {
-          "objID": "d925ec54-f90e-426e-bd7e-fe3eb780aebd",
-          "type": "TextWidget",
-          "left": 5,
-          "top": 100,
-          "width": 256,
-          "height": 32,
+          "objID": "6f106f75-e8da-4937-ab63-9792548bf518",
+          "type": "Container",
+          "left": 0,
+          "top": 53,
+          "width": 266,
+          "height": 404,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"var1 (input)\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "4d468d47-1682-41fa-8fce-6f13c2b85561",
-            "useStyle": "ui_body_muted",
-            "conditionalStyles": [],
-            "childStyles": [],
-            "alignHorizontal": "center"
+          "resizing": {
+            "pinToEdge": 15,
+            "fixSize": 0
           },
-          "layoutProperties": {
-            "horz": {
-              "left": 13,
-              "top": 20,
-              "width": 339,
-              "height": 32
-            },
-            "max": {
-              "left": 272,
-              "top": 150,
-              "width": 256,
-              "height": 32
-            }
+          "style": {
+            "objID": "f8ecbc0b-297c-417e-be21-22762d2b4329",
+            "useStyle": "ui_text"
           },
           "timeline": [],
           "eventHandlers": [],
-          "fitToContent": "none"
-        },
-        {
-          "objID": "d4d9d408-0df0-44bb-c2ac-c8a74dd0e479",
-          "type": "InputEmbeddedWidget",
-          "left": 5,
-          "top": 132,
-          "width": 256,
-          "height": 54,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "var1",
-          "style": {
-            "isStateStyle": false,
-            "objID": "e5beee7d-93b2-4be5-c295-2215a3991b07",
-            "useStyle": "ui_value",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
+          "name": "Slot view",
+          "widgets": [
+            {
+              "objID": "d925ec54-f90e-426e-bd7e-fe3eb780aebd",
+              "type": "TextWidget",
+              "left": 5,
+              "top": 100,
+              "width": 256,
+              "height": 32,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"var1 (input)\"",
+              "style": {
+                "isStateStyle": false,
+                "objID": "4d468d47-1682-41fa-8fce-6f13c2b85561",
+                "useStyle": "ui_body_muted",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "alignHorizontal": "center"
+              },
+              "layoutProperties": {
+                "horz": {
+                  "left": 13,
+                  "top": 20,
+                  "width": 339,
+                  "height": 32
+                },
+                "max": {
+                  "left": 272,
+                  "top": 150,
+                  "width": 256,
+                  "height": 32
+                }
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "fitToContent": "none"
+            },
+            {
+              "objID": "d4d9d408-0df0-44bb-c2ac-c8a74dd0e479",
+              "type": "InputEmbeddedWidget",
+              "left": 5,
+              "top": 132,
+              "width": 256,
+              "height": 54,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "var1",
+              "style": {
+                "isStateStyle": false,
+                "objID": "e5beee7d-93b2-4be5-c295-2215a3991b07",
+                "useStyle": "ui_value",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "layoutProperties": {
+                "horz": {
+                  "left": 13,
+                  "top": 52,
+                  "width": 339,
+                  "height": 54
+                },
+                "max": {
+                  "left": 272,
+                  "top": 182,
+                  "width": 256,
+                  "height": 54
+                }
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "inputType": "number",
+              "min": "0",
+              "max": "100",
+              "precision": "0.1",
+              "unit": "\"V\"",
+              "labelStyle": {
+                "isStateStyle": false,
+                "objID": "f0e24273-dac1-106b-186a-ad1edd81eb50",
+                "conditionalStyles": [],
+                "childStyles": []
+              }
+            },
+            {
+              "objID": "eaad594b-0341-4661-b880-f22f203573ac",
+              "type": "TextWidget",
+              "left": 5,
+              "top": 210,
+              "width": 256,
+              "height": 32,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"var2 = var1 / 2\"",
+              "style": {
+                "isStateStyle": false,
+                "objID": "6a4ce2ee-f2a8-4b0d-8325-dcc66daff11a",
+                "useStyle": "ui_body_muted",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "alignHorizontal": "center"
+              },
+              "layoutProperties": {
+                "horz": {
+                  "left": 362,
+                  "top": 20,
+                  "width": 339,
+                  "height": 32
+                },
+                "max": {
+                  "left": 272,
+                  "top": 260,
+                  "width": 256,
+                  "height": 32
+                }
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "fitToContent": "none"
+            },
+            {
+              "objID": "09f2dd97-eacb-4fb3-b6f0-c8d44d76207a",
+              "type": "TextWidget",
+              "left": 5,
+              "top": 242,
+              "width": 256,
+              "height": 54,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "var2",
+              "style": {
+                "isStateStyle": false,
+                "objID": "f6ad08f3-6fb7-45a2-f2a4-197afed23586",
+                "useStyle": "ui_body_muted",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "alignHorizontal": "center"
+              },
+              "layoutProperties": {
+                "horz": {
+                  "left": 362,
+                  "top": 52,
+                  "width": 339,
+                  "height": 54
+                },
+                "max": {
+                  "left": 272,
+                  "top": 292,
+                  "width": 256,
+                  "height": 54
+                }
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "fitToContent": "none"
+            }
+          ],
+          "layout": "static",
+          "allowOverlappingChildren": false,
           "layoutProperties": {
             "horz": {
-              "left": 13,
-              "top": 52,
-              "width": 339,
-              "height": 54
+              "left": 86,
+              "top": 0,
+              "width": 714,
+              "height": 140
             },
             "max": {
-              "left": 272,
-              "top": 182,
-              "width": 256,
-              "height": 54
+              "left": 0,
+              "top": 0,
+              "width": 800,
+              "height": 480
             }
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "inputType": "number",
-          "min": "0",
-          "max": "100",
-          "precision": "0.1",
-          "unit": "\"V\"",
-          "labelStyle": {
-            "isStateStyle": false,
-            "objID": "f0e24273-dac1-106b-186a-ad1edd81eb50",
-            "conditionalStyles": [],
-            "childStyles": []
           }
         },
         {
-          "objID": "eaad594b-0341-4661-b880-f22f203573ac",
-          "type": "TextWidget",
-          "left": 5,
-          "top": 210,
-          "width": 256,
-          "height": 32,
+          "objID": "f49f8ca0-632a-4473-8134-8e250fafb9d6",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 266,
+          "height": 52,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"var2 = var1 / 2\"",
-          "style": {
-            "isStateStyle": false,
-            "objID": "6a4ce2ee-f2a8-4b0d-8325-dcc66daff11a",
-            "useStyle": "ui_body_muted",
-            "conditionalStyles": [],
-            "childStyles": [],
-            "alignHorizontal": "center"
+          "resizing": {
+            "pinToEdge": 7,
+            "fixSize": 2
           },
-          "layoutProperties": {
-            "horz": {
-              "left": 362,
-              "top": 20,
-              "width": 339,
-              "height": 32
-            },
-            "max": {
-              "left": 272,
-              "top": 260,
-              "width": 256,
-              "height": 32
-            }
+          "style": {
+            "objID": "45a1373e-10a6-4342-bc28-64b99e24c2f4",
+            "useStyle": "ui"
           },
           "timeline": [],
           "eventHandlers": [],
-          "fitToContent": "none"
+          "name": "Slot title",
+          "widgets": [
+            {
+              "objID": "c8fbb2fe-58fd-4004-9170-5caa1fbcc7a9",
+              "type": "Text",
+              "left": 12,
+              "top": 12,
+              "width": 28,
+              "height": 28,
+              "customInputs": [],
+              "customOutputs": [],
+              "resizing": {
+                "pinToEdge": 5,
+                "fixSize": 3
+              },
+              "style": {
+                "objID": "ed14b7f0-0288-4607-a962-f3c6a1c67dbf",
+                "useStyle": "ui_badge_slot"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "data": "slot_number",
+              "preview": "1",
+              "fitToContent": "none"
+            },
+            {
+              "objID": "03c1a74a-aa0d-4585-b6a2-0ab03f04fdf9",
+              "type": "Text",
+              "left": 48,
+              "top": 12,
+              "width": 206,
+              "height": 28,
+              "customInputs": [],
+              "customOutputs": [],
+              "resizing": {
+                "pinToEdge": 7,
+                "fixSize": 2
+              },
+              "style": {
+                "objID": "1dd10fd8-d7a2-4f8b-9c04-9cb43f8daabc",
+                "useStyle": "ui_body_strong"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "data": "slot_name",
+              "preview": "Custom1",
+              "fitToContent": "none"
+            }
+          ],
+          "layout": "static",
+          "allowOverlappingChildren": false,
+          "layoutProperties": {
+            "horz": {
+              "visibleInLayout": false
+            },
+            "max": {
+              "visibleInLayout": false
+            }
+          }
         },
         {
-          "objID": "09f2dd97-eacb-4fb3-b6f0-c8d44d76207a",
-          "type": "TextWidget",
-          "left": 5,
-          "top": 242,
-          "width": 256,
-          "height": 54,
+          "objID": "60cf0c02-bd38-4bf6-9e2e-349a6c2614e7",
+          "type": "Rectangle",
+          "left": 0,
+          "top": 52,
+          "width": 266,
+          "height": 1,
           "customInputs": [],
           "customOutputs": [],
-          "data": "var2",
-          "style": {
-            "isStateStyle": false,
-            "objID": "f6ad08f3-6fb7-45a2-f2a4-197afed23586",
-            "useStyle": "ui_body_muted",
-            "conditionalStyles": [],
-            "childStyles": [],
-            "alignHorizontal": "center"
+          "resizing": {
+            "pinToEdge": 7,
+            "fixSize": 2
           },
-          "layoutProperties": {
-            "horz": {
-              "left": 362,
-              "top": 52,
-              "width": 339,
-              "height": 54
-            },
-            "max": {
-              "left": 272,
-              "top": 292,
-              "width": 256,
-              "height": 54
-            }
+          "style": {
+            "objID": "a9fe85aa-db1c-4e86-aff4-5b6cc06f19cd",
+            "useStyle": "ui_divider"
           },
           "timeline": [],
           "eventHandlers": [],
-          "fitToContent": "none"
+          "name": "Slot title line",
+          "layoutProperties": {
+            "horz": {
+              "visibleInLayout": false
+            },
+            "max": {
+              "visibleInLayout": false
+            }
+          }
+        },
+        {
+          "objID": "1315f6b2-fae9-4563-b570-94b230d279c8",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 85,
+          "height": 140,
+          "customInputs": [],
+          "customOutputs": [],
+          "resizing": {
+            "pinToEdge": 13,
+            "fixSize": 1
+          },
+          "style": {
+            "objID": "0bdd26ba-2611-424d-a54d-61795c18de3b",
+            "useStyle": "ui"
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "name": "Slot tab",
+          "widgets": [
+            {
+              "objID": "59f98111-01d9-4976-8e6e-6fc382c78483",
+              "type": "Text",
+              "left": 28,
+              "top": 12,
+              "width": 28,
+              "height": 28,
+              "customInputs": [],
+              "customOutputs": [],
+              "resizing": {
+                "pinToEdge": 4,
+                "fixSize": 3
+              },
+              "style": {
+                "objID": "4022baf1-07a1-4680-aa94-ba25395a2037",
+                "useStyle": "ui_badge_slot"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "data": "slot_number",
+              "preview": "1",
+              "fitToContent": "none"
+            },
+            {
+              "objID": "fcb0329f-ff80-4bea-af0c-e9713026d0ca",
+              "type": "Select",
+              "left": 0,
+              "top": 84,
+              "width": 85,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "resizing": {
+                "pinToEdge": 11,
+                "fixSize": 2
+              },
+              "style": {
+                "objID": "20b412dd-304b-4fbc-8ff2-8056a6982624",
+                "useStyle": "ui_text"
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "a4c06d1a-cbac-4f29-8fe2-2de60a5b8c1d",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_slot_settings",
+                  "userData": 0
+                }
+              ],
+              "name": "Slot settings",
+              "data": "channel_protection_status",
+              "widgets": [
+                {
+                  "objID": "efe43921-8709-4ce0-9cf6-970231b195ce",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 0,
+                  "width": 85,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "resizing": {
+                    "pinToEdge": 15,
+                    "fixSize": 0
+                  },
+                  "style": {
+                    "objID": "9f8161fb-a8d8-45a4-8a63-997df8d197ff",
+                    "useStyle": "ui_icon"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "data": "\"D\"",
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "981b26a5-1543-480a-967b-1ee9f017d445",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 0,
+                  "width": 85,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "resizing": {
+                    "pinToEdge": 15,
+                    "fixSize": 0
+                  },
+                  "style": {
+                    "objID": "d0da118c-c027-4f55-893e-fa4f61668b99",
+                    "useStyle": "ui_icon",
+                    "color": "warning"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "data": "\"9\"",
+                  "fitToContent": "none"
+                }
+              ]
+            }
+          ],
+          "layout": "static",
+          "allowOverlappingChildren": false,
+          "layoutProperties": {
+            "vert": {
+              "visibleInLayout": false
+            },
+            "max": {
+              "visibleInLayout": false
+            }
+          }
+        },
+        {
+          "objID": "933fab32-191b-4bce-85cf-5468b9fa0414",
+          "type": "Rectangle",
+          "left": 85,
+          "top": 0,
+          "width": 1,
+          "height": 140,
+          "customInputs": [],
+          "customOutputs": [],
+          "resizing": {
+            "pinToEdge": 13,
+            "fixSize": 1
+          },
+          "style": {
+            "objID": "70471f4e-4c93-40b4-a847-c14cf8368077",
+            "useStyle": "ui_divider"
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "name": "Slot tab line",
+          "layoutProperties": {
+            "vert": {
+              "visibleInLayout": false
+            },
+            "max": {
+              "visibleInLayout": false
+            }
+          }
+        },
+        {
+          "objID": "07532bb5-5234-4070-99f3-6a6ec7f98913",
+          "type": "Container",
+          "left": 20,
+          "top": 20,
+          "width": 260,
+          "height": 28,
+          "customInputs": [],
+          "customOutputs": [],
+          "resizing": {
+            "pinToEdge": 5,
+            "fixSize": 3
+          },
+          "style": {
+            "objID": "ea744c34-21a5-4d3a-b318-8a894cda2386",
+            "useStyle": "ui_text"
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "name": "Slot title",
+          "widgets": [
+            {
+              "objID": "3d292300-a852-49cc-96d0-3822e265d664",
+              "type": "Text",
+              "left": 0,
+              "top": 0,
+              "width": 28,
+              "height": 28,
+              "customInputs": [],
+              "customOutputs": [],
+              "resizing": {
+                "pinToEdge": 5,
+                "fixSize": 3
+              },
+              "style": {
+                "objID": "ba312dfc-8060-4b0b-9c8c-c1688817e203",
+                "useStyle": "ui_badge_slot"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "data": "slot_number",
+              "preview": "1",
+              "fitToContent": "none"
+            },
+            {
+              "objID": "919226e7-d195-4fe7-af8c-380521e1bb64",
+              "type": "Text",
+              "left": 0,
+              "top": 0,
+              "width": 100,
+              "height": 28,
+              "customInputs": [],
+              "customOutputs": [],
+              "resizing": {
+                "pinToEdge": 7,
+                "fixSize": 2
+              },
+              "style": {
+                "objID": "e358bca1-f1e4-4487-a583-72c9b434c11d",
+                "useStyle": "ui_body_strong"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "data": "slot_name",
+              "preview": "Custom1",
+              "fitToContent": "width"
+            }
+          ],
+          "layout": "horizontal",
+          "gap": 8,
+          "alignItems": "center",
+          "layoutProperties": {
+            "vert": {
+              "visibleInLayout": false
+            },
+            "horz": {
+              "visibleInLayout": false
+            }
+          }
         }
       ],
       "connectionLines": [],
@@ -261,22 +650,23 @@
       "userProperties": [],
       "name": "slot_view_",
       "tags": "slot-view",
+      "allowOverlappingChildren": true,
       "style": "ui_screen",
       "left": 0,
       "top": 0,
       "width": 266,
-      "height": 404,
+      "height": 457,
       "layouts": [
         {
           "objID": "70042f2b-3b5a-44ad-e8e7-603680e804ae",
           "name": "vert",
           "width": 266,
-          "height": 404
+          "height": 457
         },
         {
           "objID": "e1fc9634-b7b4-4605-b168-446c37d0ea47",
           "name": "horz",
-          "width": 714,
+          "width": 800,
           "height": 140
         },
         {
