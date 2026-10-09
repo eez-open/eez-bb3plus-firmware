@@ -137,6 +137,8 @@ public:
 
     bool isBlinking(const WidgetCursor &widgetCursor, int16_t id) override;
 
+    bool getFocusEditValue(const WidgetCursor &widgetCursor, int16_t id, Value &value) override;
+
     bool isWidgetActionEnabled(const WidgetCursor &widgetCursor) override;
     bool isTouchScrollEnabled(const WidgetCursor &widgetCursor) override;
     

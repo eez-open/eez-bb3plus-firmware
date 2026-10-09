@@ -512,12 +512,25 @@ bool DeviceAppContext::testExecuteActionOnTouchDown(int action) {
     return isAutoRepeatAction(action);
 }
 
+// The focused value changed with the encoder in confirmation mode blinks and
+// shows the new value until the encoder is pressed (set) or the change times
+// out (discarded), also when its data isn't a native data item (an Input of a
+// module page: the data of a flow).
 bool DeviceAppContext::isBlinking(const WidgetCursor &widgetCursor, int16_t id) {
     if (g_focusCursor == widgetCursor && g_focusDataId == id && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
         return true;
     }
 
     return AppContext::isBlinking(widgetCursor, id);
+}
+
+bool DeviceAppContext::getFocusEditValue(const WidgetCursor &widgetCursor, int16_t id, Value &value) {
+    if (g_focusCursor == widgetCursor && g_focusDataId == id && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
+        value = g_focusEditValue;
+        return true;
+    }
+
+    return AppContext::getFocusEditValue(widgetCursor, id, value);
 }
 
 bool DeviceAppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
@@ -1346,11 +1359,13 @@ void onEncoder(int counter, bool clicked) {
                 }
             }
 
+            // with the options of the edited value: the decimals of a module
+            // field (its resolution) stay while the new value is shown
             if (persist_conf::devConf.encoderConfirmationMode) {
-                g_focusEditValue = Value(newValue, value.getUnit());
+                g_focusEditValue = Value(newValue, value.getUnit(), value.getOptions());
                 g_focusEditValueChangedTime = millis();
             } else {
-                set(g_focusCursor, g_focusDataId, Value(newValue, value.getUnit()));
+                set(g_focusCursor, g_focusDataId, Value(newValue, value.getUnit(), value.getOptions()));
             }
         }
 
@@ -1482,7 +1497,6 @@ static SysSettingsMqttPage g_SysSettingsMqttPage;
 static SysSettingsTriggerPage g_SysSettingsTriggerPage;
 static SysSettingsIOPinsPage g_SysSettingsIOPinsPage;
 static SysSettingsTemperaturePage g_SysSettingsTemperaturePage;
-static SysSettingsSoundPage g_SysSettingsSoundPage;
 static SysSettingsEncoderPage g_SysSettingsEncoderPage;
 static UserProfilesPage g_UserProfilesPage;
 static file_manager::FileBrowserPage g_FileBrowserPage;
@@ -1515,9 +1529,6 @@ Page *getPageFromIdHook(int pageId) {
         break;
     case PAGE_ID_SYS_SETTINGS_TEMPERATURE:
         page = &g_SysSettingsTemperaturePage;
-        break;
-    case PAGE_ID_SYS_SETTINGS_SOUND:
-        page = &g_SysSettingsSoundPage;
         break;
     case PAGE_ID_SYS_SETTINGS_ENCODER:
         page = &g_SysSettingsEncoderPage;
@@ -1643,7 +1654,7 @@ float getDefaultAnimationDurationHook() {
 
 void executeExternalActionHook(const WidgetCursor &widgetCursor, int16_t actionId, void *param) {
     if (widgetCursor.flowState && scripting::isFlowRunning()) {
-        scripting::executeFlowAction(widgetCursor, actionId);
+        scripting::executeFlowAction(widgetCursor, actionId, param);
     } else {
         g_externalActionWidgetCursor = widgetCursor;
         g_externalActionId = actionId;

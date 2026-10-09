@@ -44,7 +44,7 @@ bool stopScript(int *err = nullptr);
 inline bool isIdle() { return g_state == STATE_IDLE; }
 
 bool isFlowRunning();
-void executeFlowAction(const gui::WidgetCursor &widgetCursor, int16_t actionId);
+void executeFlowAction(const gui::WidgetCursor &widgetCursor, int16_t actionId, void *param);
 void dataOperation(int16_t dataId, gui::DataOperationEnum operation, const gui::WidgetCursor &widgetCursor, Value &value);
 
 void resetSettings();

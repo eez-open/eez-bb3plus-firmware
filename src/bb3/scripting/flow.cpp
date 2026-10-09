@@ -96,9 +96,10 @@ void stopFlowScript() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void executeFlowAction(const WidgetCursor &widgetCursor, int16_t actionId) {
+// param: the event data of the widget (the selected index of a DropDownList)
+void executeFlowAction(const WidgetCursor &widgetCursor, int16_t actionId, void *param) {
 	if (isFlowRunning()) {
-		flow::executeFlowAction(widgetCursor, actionId, nullptr);
+		flow::executeFlowAction(widgetCursor, actionId, param);
 	}
 }
 

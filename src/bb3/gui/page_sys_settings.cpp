@@ -184,10 +184,6 @@ void SysSettingsDateTimePage::pageAlloc() {
     powerLineFrequency = origPowerLineFrequency = persist_conf::getPowerLineFrequency();
 }
 
-void SysSettingsDateTimePage::toggleNtp() {
-    ntpEnabled = !ntpEnabled;
-}
-
 void SysSettingsDateTimePage::editNtpServer() {
     startTextKeypad(0, ntpServer, 0, 32, false, onSetNtpServer, popPage);
 }
@@ -496,6 +492,7 @@ void data_date_time_am_pm(DataOperationEnum operation, const WidgetCursor &widge
     }
 }
 
+// the NTP switch of the page sets it
 void data_ntp_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
@@ -503,6 +500,11 @@ void data_ntp_enabled(DataOperationEnum operation, const WidgetCursor &widgetCur
             value = page->ntpEnabled;
         } else {
             value = persist_conf::isNtpEnabled();
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        auto page = getDateTimePage();
+        if (page) {
+            page->ntpEnabled = value.getInt() != 0;
         }
     }
 }
@@ -544,10 +546,6 @@ void action_date_time_select_format() {
 
 void action_date_time_toggle_am_pm() {
     // the date and time are not editable (the system clock is the OS clock)
-}
-
-void action_ntp_toggle() {
-    ((SysSettingsDateTimePage *)getActivePage())->toggleNtp();
 }
 
 void action_ntp_edit_server() {
@@ -739,10 +737,6 @@ void SysSettingsMqttPage::pageAlloc() {
     m_periodOrig = m_period = persist_conf::devConf.mqttPeriod;
 }
 
-void SysSettingsMqttPage::toggle() {
-    m_enabled = !m_enabled;
-}
-
 int SysSettingsMqttPage::getDirty() {
     return m_enabledOrig != m_enabled ||
         strcmp(m_hostOrig, m_host) != 0 ||
@@ -766,6 +760,7 @@ void data_mqtt_in_error(DataOperationEnum operation, const WidgetCursor &widgetC
     }
 }
 
+// the MQTT switch of the page sets it
 void data_mqtt_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getMqttPage();
@@ -773,6 +768,11 @@ void data_mqtt_enabled(DataOperationEnum operation, const WidgetCursor &widgetCu
             value = page->m_enabled ? 1 : 0;
         } else {
             value = persist_conf::devConf.mqttEnabled ? 1 : 0;
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        auto page = getMqttPage();
+        if (page) {
+            page->m_enabled = value.getInt() != 0;
         }
     }
 }
@@ -861,10 +861,6 @@ void data_mqtt_period(DataOperationEnum operation, const WidgetCursor &widgetCur
     }
 }
 
-void action_mqtt_toggle() {
-    ((SysSettingsMqttPage *)getActivePage())->toggle();
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // System protection (PAGE_ID_SYS_SETTINGS_PROTECTIONS)
 
@@ -932,10 +928,6 @@ void SysSettingsTemperaturePage::set() {
         popPage();
         g_deviceAppContext.infoMessage("Aux temp. protection changed!");
     }
-}
-
-void SysSettingsTemperaturePage::toggleState() {
-    state = state ? 0 : 1;
 }
 
 void SysSettingsTemperaturePage::onLevelSet(float value) {
@@ -1012,11 +1004,17 @@ void data_sys_temp_aux_status(DataOperationEnum operation, const WidgetCursor &w
     }
 }
 
+// the Overtemperature protection switch of the page sets it
 void data_sys_temp_aux_otp_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getTemperaturePage();
         if (page) {
             value = page->state;
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        auto page = getTemperaturePage();
+        if (page) {
+            page->state = value.getInt() ? 1 : 0;
         }
     }
 }
@@ -1085,10 +1083,6 @@ void data_sys_fan_speed(DataOperationEnum operation, const WidgetCursor &widgetC
     }
 }
 
-void action_sys_settings_protections_aux_otp_toggle_state() {
-    ((SysSettingsTemperaturePage *)getActivePage())->toggleState();
-}
-
 void action_sys_settings_protections_aux_otp_edit_level() {
     ((SysSettingsTemperaturePage *)getActivePage())->editLevel();
 }
@@ -1115,40 +1109,22 @@ void action_sys_settings_fan_edit_speed() {
 ////////////////////////////////////////////////////////////////////////////////
 // Sound (PAGE_ID_SYS_SETTINGS_SOUND)
 
-void SysSettingsSoundPage::toggleSound() {
-    if (persist_conf::isSoundEnabled()) {
-        persist_conf::enableSound(false);
-    } else {
-        persist_conf::enableSound(true);
-    }
-}
-
-void SysSettingsSoundPage::toggleClickSound() {
-    if (persist_conf::isClickSoundEnabled()) {
-        persist_conf::enableClickSound(false);
-    } else {
-        persist_conf::enableClickSound(true);
-    }
-}
+// The switches of the page set these data items.
 
 void data_sys_sound_is_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = persist_conf::isSoundEnabled();
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::enableSound(value.getInt() != 0);
     }
 }
 
 void data_sys_sound_is_click_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = persist_conf::isClickSoundEnabled();
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::enableClickSound(value.getInt() != 0);
     }
-}
-
-void action_sys_settings_sound_toggle() {
-    ((SysSettingsSoundPage *)getActivePage())->toggleSound();
-}
-
-void action_sys_settings_sound_toggle_click() {
-    ((SysSettingsSoundPage *)getActivePage())->toggleClickSound();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1172,10 +1148,6 @@ void SysSettingsEncoderPage::pageAlloc() {
     origMovingSpeedUp = movingSpeedUp = persist_conf::devConf.encoderMovingSpeedUp;
 }
 
-void SysSettingsEncoderPage::toggleConfirmationMode() {
-    confirmationMode = confirmationMode ? 0 : 1;
-}
-
 int SysSettingsEncoderPage::getDirty() {
     return origConfirmationMode != confirmationMode || origMovingSpeedDown != movingSpeedDown || origMovingSpeedUp != movingSpeedUp;
 }
@@ -1188,11 +1160,17 @@ void SysSettingsEncoderPage::set() {
     }
 }
 
+// the Confirmation mode switch of the page sets it
 void data_sys_encoder_confirmation_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getEncoderPage();
         if (page) {
             value = Value((int)page->confirmationMode);
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        auto page = getEncoderPage();
+        if (page) {
+            page->confirmationMode = value.getInt() ? 1 : 0;
         }
     }
 }
@@ -1237,10 +1215,6 @@ void data_user_switch_action(DataOperationEnum operation, const WidgetCursor &wi
     if (operation == DATA_OPERATION_GET) {
         value = MakeEnumDefinitionValue(persist_conf::devConf.userSwitchAction, ENUM_DEFINITION_USER_SWITCH_ACTION);
     }
-}
-
-void action_sys_settings_encoder_toggle_confirmation_mode() {
-    ((SysSettingsEncoderPage *)getActivePage())->toggleConfirmationMode();
 }
 
 static void onSetUserSwitchAction(uint16_t value) {
@@ -1324,14 +1298,6 @@ void SysSettingsTriggerPage::editDelay() {
     startNumericKeypad(0, Value(m_delay, UNIT_SECOND), options, onDelaySet, 0, 0);
 }
 
-void SysSettingsTriggerPage::toggleInitiateContinuously() {
-    m_initiateContinuously = !m_initiateContinuously;
-}
-
-void SysSettingsTriggerPage::toggleInitiateAll() {
-    m_initiateAll = !m_initiateAll;
-}
-
 int SysSettingsTriggerPage::getDirty() {
     return
         m_sourceOrig != m_source ||
@@ -1369,11 +1335,18 @@ void data_trigger_delay(DataOperationEnum operation, const WidgetCursor &widgetC
     }
 }
 
+// the switches of the page set these data items
+
 void data_trigger_initiate_continuously(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getTriggerPage();
         if (page) {
             value = page->m_initiateContinuously;
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        auto page = getTriggerPage();
+        if (page) {
+            page->m_initiateContinuously = value.getInt() != 0;
         }
     }
 }
@@ -1383,6 +1356,11 @@ void data_trigger_initiate_all(DataOperationEnum operation, const WidgetCursor &
         auto page = getTriggerPage();
         if (page) {
             value = page->m_initiateAll;
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        auto page = getTriggerPage();
+        if (page) {
+            page->m_initiateAll = value.getInt() != 0;
         }
     }
 }
@@ -1405,14 +1383,6 @@ void action_trigger_select_source() {
 
 void action_trigger_edit_delay() {
     ((SysSettingsTriggerPage *)getActivePage())->editDelay();
-}
-
-void action_trigger_toggle_initiate_continuously() {
-    ((SysSettingsTriggerPage *)getActivePage())->toggleInitiateContinuously();
-}
-
-void action_trigger_toggle_initiate_all() {
-    ((SysSettingsTriggerPage *)getActivePage())->toggleInitiateAll();
 }
 
 void action_trigger_show_general_settings() {

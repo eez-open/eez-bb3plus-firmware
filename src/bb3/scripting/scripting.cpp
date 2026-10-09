@@ -166,9 +166,13 @@ void data_sys_settings_scripting_auto_start_script_enabled(DataOperationEnum ope
 	}
 }
 
+// the Confirmation required switch of the scripting settings sets it
 void data_sys_settings_scripting_auto_start_confirmation(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		value = g_scriptingParameters.options.autoStartConfirmation ? 1 : 0;
+	} else if (operation == DATA_OPERATION_SET) {
+		g_scriptingParameters.options.autoStartConfirmation = value.getInt() != 0;
+		g_scriptParametersVersion++;
 	}
 }
 
@@ -197,11 +201,6 @@ void action_sys_settings_scripting_select_auto_start_script() {
 
 void action_sys_settings_scripting_clear_auto_start_script() {
 	g_scriptingParameters.autoStartScript[0] = 0;
-	g_scriptParametersVersion++;
-}
-
-void action_sys_settings_scripting_toggle_auto_start_confirmation() {
-	g_scriptingParameters.options.autoStartConfirmation = !g_scriptingParameters.options.autoStartConfirmation;
 	g_scriptParametersVersion++;
 }
 

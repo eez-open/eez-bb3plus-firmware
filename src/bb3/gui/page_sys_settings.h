@@ -38,7 +38,6 @@ class SysSettingsDateTimePage : public SetPage {
     int getDirty();
     void set();
 
-    void toggleNtp();
     void editNtpServer();
     void selectDstRule();
     void selectFormat();
@@ -99,7 +98,6 @@ class SysSettingsMqttPage : public SetPage {
 public:
     void pageAlloc();
 
-    void toggle();
 
     int getDirty();
     void set();
@@ -130,7 +128,6 @@ class SysSettingsTemperaturePage : public SetPage {
     int getDirty();
     void set();
 
-    void toggleState();
     void editLevel();
     void editDelay();
 
@@ -157,17 +154,10 @@ class SysSettingsTemperaturePage : public SetPage {
     static void onDelaySet(float value);
 };
 
-class SysSettingsSoundPage : public Page {
-  public:
-    static void toggleSound();
-    static void toggleClickSound();
-};
-
 class SysSettingsEncoderPage : public SetPage {
   public:
     void pageAlloc();
 
-    void toggleConfirmationMode();
 
     int getDirty();
     void set();
@@ -188,8 +178,6 @@ class SysSettingsTriggerPage : public SetPage {
 
     void selectSource();
     void editDelay();
-    void toggleInitiateContinuously();
-    void toggleInitiateAll();
 
     int getDirty();
     void set();
