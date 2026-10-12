@@ -11,6 +11,10 @@
         {
           "objID": "70e48ba1-a593-86b0-e5d5-53724a68d9a2",
           "projectFilePath": "..\\..\\bb3-plus-firmware.eez-project"
+        },
+        {
+          "objID": "fbf77757-1001-4933-946c-e23001834ac1",
+          "projectFilePath": "..\\..\\bb3-plus-shared.eez-project"
         }
       ],
       "flowSupport": true,
