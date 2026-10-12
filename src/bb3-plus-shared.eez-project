@@ -456,6 +456,353 @@
               "layout": "static"
             }
           }
+        },
+        {
+          "objID": "4b496206-c33a-426c-8323-da9db1a93c87",
+          "name": "Group",
+          "description": "a group of settings: a card with its rows in a column, with dividers",
+          "icon": "view_agenda",
+          "widget": {
+            "objID": "36713863-27c7-4697-8cc7-bef092444405",
+            "type": "ContainerWidget",
+            "left": 0,
+            "top": 0,
+            "width": 768,
+            "height": 130,
+            "customInputs": [],
+            "customOutputs": [],
+            "style": {
+              "isStateStyle": false,
+              "objID": "665ca66e-6048-4b75-c867-ba26df8174a8",
+              "useStyle": "ui_group",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [],
+            "widgets": [],
+            "layout": "vertical",
+            "gap": 0,
+            "alignItems": "stretch",
+            "fitToContent": "height",
+            "dividers": true
+          }
+        },
+        {
+          "objID": "bce49a3a-ccb9-4458-d056-2772fdc369b4",
+          "name": "Heading",
+          "description": "the heading above a group",
+          "icon": "title",
+          "widget": {
+            "objID": "2584e678-e2d0-4c6f-b735-9e7ea2ca48e8",
+            "type": "TextWidget",
+            "left": 0,
+            "top": 0,
+            "width": 768,
+            "height": 30,
+            "customInputs": [],
+            "customOutputs": [],
+            "data": "\"HEADING\"",
+            "style": {
+              "isStateStyle": false,
+              "objID": "723c6958-add5-43df-cf40-d5867015d475",
+              "useStyle": "ui_label",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [],
+            "fitToContent": "none"
+          }
+        },
+        {
+          "objID": "b75427de-1191-4bb3-e991-b9e62c001dce",
+          "name": "Value row",
+          "description": "a row with a value edited with the keypad",
+          "icon": "edit",
+          "widget": {
+            "objID": "d22f28de-4dd9-4162-f464-934e0431eef3",
+            "type": "InputEmbeddedWidget",
+            "left": 0,
+            "top": 0,
+            "width": 766,
+            "height": 64,
+            "customInputs": [],
+            "customOutputs": [],
+            "style": {
+              "isStateStyle": false,
+              "objID": "25d1cf1b-5dc0-419a-9371-383e4b2e8ea5",
+              "useStyle": "ui_row",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [],
+            "inputType": "number",
+            "label": "\"Label\"",
+            "labelPosition": "left",
+            "labelStyle": {
+              "isStateStyle": false,
+              "objID": "b748f17a-40e9-4de4-9af9-ca6e49fdf421",
+              "useStyle": "ui_row_label",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "padding": "0 14 0 0"
+            },
+            "trailingIcon": "\">\"",
+            "trailingIconStyle": {
+              "isStateStyle": false,
+              "objID": "4b5d6eb5-c353-45fd-d381-3e444a3a6446",
+              "useStyle": "ui_chevron",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "padding": "0 0 0 12"
+            }
+          }
+        },
+        {
+          "objID": "3fe0512f-5644-4e3e-cda0-4401dd781fb0",
+          "name": "Choice row",
+          "description": "a row with a value that opens a list or a page",
+          "icon": "list",
+          "widget": {
+            "objID": "78a2f294-a12d-46be-a90d-560af0cd6680",
+            "type": "DisplayDataWidget",
+            "left": 0,
+            "top": 0,
+            "width": 766,
+            "height": 64,
+            "customInputs": [],
+            "customOutputs": [],
+            "data": "data",
+            "style": {
+              "isStateStyle": false,
+              "objID": "1cae6d25-f785-4129-c80f-c09ec6fef3cf",
+              "useStyle": "ui_row",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [
+              {
+                "objID": "dded539a-8e90-477f-aa80-aee6bd70228d",
+                "eventName": "CLICKED",
+                "handlerType": "flow",
+                "userData": 0
+              }
+            ],
+            "displayOption": 0,
+            "refreshRate": "0",
+            "label": "\"Label\"",
+            "labelPosition": "left",
+            "labelStyle": {
+              "isStateStyle": false,
+              "objID": "c3405a39-4edb-4b2c-8494-9502a11dfa4a",
+              "useStyle": "ui_row_label",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "padding": "0 14 0 0"
+            },
+            "unitStyle": {
+              "isStateStyle": false,
+              "objID": "19d8dfc6-a671-4114-88e4-906543a6ece2",
+              "useStyle": "ui_unit",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "trailingIcon": "\">\"",
+            "trailingIconStyle": {
+              "isStateStyle": false,
+              "objID": "6e28162a-4b9d-48ca-f7a5-d02c32a76aa2",
+              "useStyle": "ui_chevron",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "padding": "0 0 0 12"
+            }
+          }
+        },
+        {
+          "objID": "21f55a95-9274-4af3-e2d5-ab035866e976",
+          "name": "Info row",
+          "description": "a row with a value that can't be changed",
+          "icon": "info",
+          "widget": {
+            "objID": "7317ba89-fbfe-46f4-be6c-67abbcc3fc04",
+            "type": "DisplayDataWidget",
+            "left": 0,
+            "top": 0,
+            "width": 766,
+            "height": 64,
+            "customInputs": [],
+            "customOutputs": [],
+            "data": "data",
+            "style": {
+              "isStateStyle": false,
+              "objID": "942a3cfb-d39d-48de-c94b-e6b3e4435b55",
+              "useStyle": "ui_row",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [],
+            "displayOption": 0,
+            "refreshRate": "0",
+            "label": "\"Label\"",
+            "labelPosition": "left",
+            "labelStyle": {
+              "isStateStyle": false,
+              "objID": "b3e735fe-96da-470b-924f-0d0fa5ea5a78",
+              "useStyle": "ui_row_label",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "padding": "0 14 0 0"
+            },
+            "unitStyle": {
+              "isStateStyle": false,
+              "objID": "32e77340-f91d-4dc7-bfa1-3dd0b43674be",
+              "useStyle": "ui_unit",
+              "conditionalStyles": [],
+              "childStyles": []
+            }
+          }
+        },
+        {
+          "objID": "71b2a172-bd2d-490c-9040-0eeebbcb0bc6",
+          "name": "Navigation row",
+          "description": "a row that opens a page or a dialog",
+          "icon": "chevron_right",
+          "widget": {
+            "objID": "0af77544-d930-4c00-e9c1-c1e1fb4ea952",
+            "type": "ButtonWidget",
+            "left": 0,
+            "top": 0,
+            "width": 766,
+            "height": 64,
+            "customInputs": [],
+            "customOutputs": [],
+            "data": "\"Open\"",
+            "style": {
+              "isStateStyle": false,
+              "objID": "2faf7bec-9a1e-4e4f-fb04-9854ffbb8408",
+              "useStyle": "ui_nav_row",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [
+              {
+                "objID": "3999eaae-ede9-437a-a259-5cbf118efea8",
+                "eventName": "CLICKED",
+                "handlerType": "flow",
+                "userData": 0
+              }
+            ],
+            "trailingIcon": "\">\"",
+            "trailingIconStyle": {
+              "isStateStyle": false,
+              "objID": "a4346883-a18b-489b-abf5-8ee3ee03e051",
+              "useStyle": "ui_chevron",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "padding": "0 0 0 12"
+            }
+          }
+        },
+        {
+          "objID": "9f2fff17-3395-46d5-9756-2a6a2bb6636e",
+          "name": "Command row",
+          "description": "a row that does something at once",
+          "icon": "bolt",
+          "widget": {
+            "objID": "ba36e8b8-20b2-47f4-b0a9-40b80c4c370f",
+            "type": "ButtonWidget",
+            "left": 0,
+            "top": 0,
+            "width": 766,
+            "height": 64,
+            "customInputs": [],
+            "customOutputs": [],
+            "data": "\"Command\"",
+            "style": {
+              "isStateStyle": false,
+              "objID": "8beb998f-5658-4e75-d1c0-44f6fba3a45b",
+              "useStyle": "ui_command_row",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [
+              {
+                "objID": "c1f4ce5f-3f23-4557-e2cd-f49d37b037aa",
+                "eventName": "CLICKED",
+                "handlerType": "flow",
+                "userData": 0
+              }
+            ]
+          }
+        },
+        {
+          "objID": "ca343a53-2436-4f05-b29a-602476c3556b",
+          "name": "Dropdown row",
+          "description": "a row with one of a few named values",
+          "icon": "arrow_drop_down_circle",
+          "widget": {
+            "objID": "b4a14308-7da9-4c01-f20c-0e6567647d43",
+            "type": "DropDownListWidget",
+            "left": 0,
+            "top": 0,
+            "width": 766,
+            "height": 64,
+            "customInputs": [],
+            "customOutputs": [],
+            "style": {
+              "isStateStyle": false,
+              "objID": "7c892e5e-badc-4a2e-d4ab-b6e3cf0f0ad8",
+              "useStyle": "ui_value",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [],
+            "label": "\"Label\"",
+            "labelStyle": {
+              "isStateStyle": false,
+              "objID": "4f4bb2aa-f3a9-4e24-9501-168217441d64",
+              "useStyle": "ui_row_label",
+              "conditionalStyles": [],
+              "childStyles": [],
+              "padding": "10 16"
+            },
+            "boxWidth": 200
+          }
+        },
+        {
+          "objID": "d1d83a33-f68b-4fcc-9267-e46a04c663f8",
+          "name": "Note",
+          "description": "a note under a group",
+          "icon": "notes",
+          "widget": {
+            "objID": "e8bf10de-4a5d-47bf-99b2-148046130afc",
+            "type": "MultilineTextWidget",
+            "left": 0,
+            "top": 0,
+            "width": 768,
+            "height": 58,
+            "customInputs": [],
+            "customOutputs": [],
+            "data": "\"Note\"",
+            "style": {
+              "isStateStyle": false,
+              "objID": "faff73d0-2c6d-45f6-eb5e-9136f0013123",
+              "useStyle": "ui_note",
+              "conditionalStyles": [],
+              "childStyles": []
+            },
+            "timeline": [],
+            "eventHandlers": [],
+            "firstLineIndent": 0,
+            "hangingIndent": 0
+          }
         }
       ]
     },
@@ -4080,31 +4427,11 @@
     },
     {
       "isStateStyle": false,
-      "objID": "0d81c295-b5ed-49d2-bd57-663f8fab575c",
-      "id": 40,
-      "name": "ui_row_value",
-      "tags": "design",
-      "description": "the value of a row of a group that opens its editor (the label, the value, a chevron)",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoRegular17",
-      "alignHorizontal": "right",
-      "alignVertical": "center",
-      "color": "fg_muted",
-      "backgroundColor": "transparent",
-      "borderSize": "0",
-      "borderRadius": "0",
-      "borderColor": "line_strong",
-      "padding": "0",
-      "ellipsis": true
-    },
-    {
-      "isStateStyle": false,
       "objID": "a0bc2f6c-d28a-47b3-9ff6-cc9738fc8a79",
       "id": 41,
-      "name": "ui_value_row",
+      "name": "ui_row",
       "tags": "design",
-      "description": "the value of a row of a group over the whole row (a Text, DisplayData, Input or Select): a touch on the row opens its list or keypad; the label (ui_row_label) and the chevron (ui_chevron) are drawn over it, the padding keeps the value right of the label and left of the chevron",
+      "description": "a row of a group that is one widget (DisplayData, Input, Text): the label at the left (Label, Label position Left, Label style ui_row_label), the value at the right, a chevron (Trailing icon \">\", Trailing icon style ui_chevron with the left padding 12) when a touch opens a list, a page or the keypad",
       "conditionalStyles": [],
       "childStyles": [],
       "font": "RobotoRegular17",
@@ -4115,15 +4442,15 @@
       "borderSize": "0",
       "borderRadius": "0",
       "borderColor": "line_strong",
-      "padding": "0 52 0 16",
+      "padding": "0 16",
       "ellipsis": true
     },
     {
       "isStateStyle": false,
       "objID": "3e65a455-1bc0-479a-9a1b-77c6bfc859b0",
-      "name": "ui_value_row_pressed",
+      "name": "ui_row_pressed",
       "tags": "design",
-      "useStyle": "ui_value_row",
+      "useStyle": "ui_row",
       "state": "pressed",
       "conditionalStyles": [],
       "childStyles": [],
@@ -4132,9 +4459,9 @@
     {
       "isStateStyle": false,
       "objID": "6c82f4d7-142c-4f6c-a78b-1c9f52c52282",
-      "name": "ui_value_row_focused",
+      "name": "ui_row_focused",
       "tags": "design",
-      "useStyle": "ui_value_row",
+      "useStyle": "ui_row",
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
@@ -4145,9 +4472,9 @@
     {
       "isStateStyle": false,
       "objID": "007bcc09-a246-429a-9297-8765bb695162",
-      "name": "ui_value_row_disabled",
+      "name": "ui_row_disabled",
       "tags": "design",
-      "useStyle": "ui_value_row",
+      "useStyle": "ui_row",
       "state": "disabled",
       "conditionalStyles": [],
       "childStyles": [],
@@ -4156,7 +4483,7 @@
     {
       "isStateStyle": false,
       "objID": "a3ed78cd-ea04-4e31-80b8-9fa360b7adff",
-      "id": 48,
+      "id": 40,
       "name": "ui_command_row",
       "tags": "design",
       "description": "a row of a group that does something at once (Clear trip, Resync): the text over the whole row, in the middle like a button",
@@ -4273,7 +4600,7 @@
       "id": 39,
       "name": "ui_nav_row",
       "tags": "design",
-      "description": "a row of a group that opens a page or a dialog: an icon (ui_icon), the label (ui_row_label, Flex grow) and a chevron (ui_chevron) in a row Container (layout Horizontal, Align items Center, Gap 12)",
+      "description": "a row of a group that opens a page or a dialog (Button): its text at the left, a chevron (Trailing icon \">\", Trailing icon style ui_chevron with the left padding 12), an icon (Icon, Icon style ui_icon with the right padding 12) where one helps",
       "conditionalStyles": [],
       "childStyles": [],
       "font": "RobotoRegular17",
@@ -4296,6 +4623,30 @@
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "surface_high"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "05eeba67-07e0-c9ce-fb2e-47d5b86cfd1f",
+      "name": "ui_nav_row_focused",
+      "tags": "design",
+      "useStyle": "ui_nav_row",
+      "state": "focused",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "focusRingWidth": 2,
+      "focusRingOffset": 3,
+      "focusRingColor": "focus"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "f04cb485-94b1-4743-8bce-3d1775778852",
+      "name": "ui_nav_row_disabled",
+      "tags": "design",
+      "useStyle": "ui_nav_row",
+      "state": "disabled",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "fg_disabled"
     },
     {
       "isStateStyle": false,
