@@ -6,4 +6,4 @@
 
 #include <stdint.h>
 
-extern const uint8_t assets[22667];
+extern const uint8_t assets[22785];
