@@ -342,10 +342,11 @@
                 "pinToEdge": 5,
                 "fixSize": 3
               },
+              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "ed14b7f0-0288-4607-a962-f3c6a1c67dbf",
-                "useStyle": "ui_badge_slot",
+                "useStyle": "ui_badge",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -461,10 +462,11 @@
                 "pinToEdge": 4,
                 "fixSize": 3
               },
+              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "4022baf1-07a1-4680-aa94-ba25395a2037",
-                "useStyle": "ui_badge_slot",
+                "useStyle": "ui_badge",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -639,10 +641,11 @@
                 "pinToEdge": 5,
                 "fixSize": 3
               },
+              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "ba312dfc-8060-4b0b-9c8c-c1688817e203",
-                "useStyle": "ui_badge_slot",
+                "useStyle": "ui_badge",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -863,10 +866,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"H\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "8e8d6a06-8c66-4a18-8f96-8a04c24e06cb",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -892,10 +896,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: Settings`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "c39b08eb-c9a4-4f7f-f5eb-dd619b6929e7",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },

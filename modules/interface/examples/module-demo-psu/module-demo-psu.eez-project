@@ -1280,10 +1280,11 @@
                 "pinToEdge": 5,
                 "fixSize": 3
               },
+              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "b0b81622-995a-4d85-9097-67a915f24a2b",
-                "useStyle": "ui_badge_slot",
+                "useStyle": "ui_badge",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -1399,10 +1400,11 @@
                 "pinToEdge": 4,
                 "fixSize": 3
               },
+              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "c4e29cc0-5c24-434b-9580-98076c89f87f",
-                "useStyle": "ui_badge_slot",
+                "useStyle": "ui_badge",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -1577,10 +1579,11 @@
                 "pinToEdge": 5,
                 "fixSize": 3
               },
+              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "939c16f9-afdf-4833-80e7-62c4b43ee6fc",
-                "useStyle": "ui_badge_slot",
+                "useStyle": "ui_badge",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -1942,10 +1945,11 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "\"Clear protection\"",
+                          "variant": "warning",
                           "style": {
                             "isStateStyle": false,
                             "objID": "c38b2374-c167-4842-9dac-6cf274474a06",
-                            "useStyle": "ui_command_row_warning",
+                            "useStyle": "ui_command_row",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -2659,10 +2663,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"H\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "474a49f4-8998-522c-ac14-b446fa591db1",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -2688,10 +2693,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: Settings`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "8bb17d64-26e8-59aa-94ee-9079d8a9fb65",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },

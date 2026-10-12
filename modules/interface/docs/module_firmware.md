@@ -533,7 +533,8 @@ the slot title bar, so the module can show its own state in it (the DCP405+
 shows OFF, CV, CC or the tripped protection there):
 
 The slot number is in a badge in the slot color (`slot_number` in the style
-`ui_badge_slot`, 28 × 28), the only place with the slot color; the name is
+`ui_badge` with the Variant `slot`, 28 × 28), the only place with the slot
+color; the name is
 `slot_name` (the slot label, or the module name) in `ui_body_strong`:
 
 - the vertical view has the bar at the top: a Container 52 px high in the
