@@ -1804,103 +1804,50 @@
                           }
                         },
                         {
-                          "objID": "5cd5339d-97ad-442e-b58d-89a9b1c0bbce",
-                          "type": "Container",
+                          "objID": "f842c276-f6ff-5820-a0a6-38852aad1d9a",
+                          "type": "InputEmbeddedWidget",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "data": "ovp_level",
+                          "preset": "Value row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "c89f267f-6263-45cb-8df4-ce6c059de9ce",
-                            "useStyle": "ui_text",
+                            "objID": "2e5d5d9a-a6eb-4d33-a8a1-47c0f66883f0",
+                            "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "name": "OVP level",
-                          "widgets": [
-                            {
-                              "objID": "f842c276-f6ff-5820-a0a6-38852aad1d9a",
-                              "type": "InputEmbeddedWidget",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "ovp_level",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "2e5d5d9a-a6eb-4d33-a8a1-47c0f66883f0",
-                                "useStyle": "ui_value_row",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 52 0 132"
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "inputType": "number",
-                              "min": "0",
-                              "max": "42",
-                              "precision": "0.01",
-                              "unit": "\"V\"",
-                              "info": "\"OVP level\"",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "b7de9445-32ea-f45b-06ac-85651f8fc4a5",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
-                              "objID": "a830d3d5-1517-49d9-b954-10524d52528b",
-                              "type": "Text",
-                              "left": 16,
-                              "top": 0,
-                              "width": 102,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"OVP level\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "e3ab73c0-f6e5-4508-b445-e389b7d34b36",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            },
-                            {
-                              "objID": "1a78627c-e4dc-483e-8370-e6adf458ae80",
-                              "type": "Text",
-                              "left": 726,
-                              "top": 20,
-                              "width": 24,
-                              "height": 24,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\">\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "7c09fc61-46c5-4a49-88cb-35a111b497b9",
-                                "useStyle": "ui_chevron",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            }
-                          ],
-                          "layout": "static",
-                          "allowOverlappingChildren": true
+                          "inputType": "number",
+                          "min": "0",
+                          "max": "42",
+                          "precision": "0.01",
+                          "unit": "\"V\"",
+                          "info": "\"OVP level\"",
+                          "label": "\"OVP level\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "b7de9445-32ea-f45b-06ac-85651f8fc4a5",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "138d9174-8af2-708f-0cc9-429704be8f23",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
                         },
                         {
                           "objID": "ee3d7e63-bfe3-47f9-8a30-81f9f86d6642",
@@ -2043,81 +1990,49 @@
                       "name": "Settings",
                       "widgets": [
                         {
-                          "objID": "f08af378-e4f6-4d0f-9558-a78e71a43732",
-                          "type": "Container",
+                          "objID": "288925b4-688c-5bd2-8411-a5caf0901eaf",
+                          "type": "DropDownListWidget",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "data": "trigger_mode",
+                          "preset": "Dropdown row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "2ae48207-a66a-4423-bdb3-61f4e67a8f9d",
-                            "useStyle": "ui_text",
+                            "objID": "7573f182-08fa-4b16-8c0d-a85035e7c45e",
+                            "useStyle": "ui_value",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "name": "Trigger mode",
-                          "widgets": [
-                            {
-                              "objID": "232f4320-b6ea-498e-adc0-084daa58621a",
-                              "type": "Text",
-                              "left": 16,
-                              "top": 0,
-                              "width": 143,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"Trigger mode\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "c5b15c38-cc52-461a-abf5-d76067ae96de",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            },
-                            {
-                              "objID": "288925b4-688c-5bd2-8411-a5caf0901eaf",
-                              "type": "DropDownListWidget",
-                              "left": 550,
-                              "top": 10,
-                              "width": 200,
-                              "height": 44,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "trigger_mode",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "7573f182-08fa-4b16-8c0d-a85035e7c45e",
-                                "useStyle": "ui_value",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "options": "[\"Fixed\", \"List\", \"Step\", \"Func. gen.\"]"
-                            }
-                          ],
-                          "layout": "static",
-                          "allowOverlappingChildren": true
+                          "options": "[\"Fixed\", \"List\", \"Step\", \"Func. gen.\"]",
+                          "label": "\"Trigger mode\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "1d9c6dcc-1404-f523-41fe-0436de4e7a2a",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "10 16"
+                          },
+                          "boxWidth": 200
                         },
                         {
                           "objID": "e1ed6c65-ccc9-4a17-c578-8a0242a6227a",
-                          "type": "Container",
+                          "type": "Button",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "data": "\"Edit lists\"",
                           "visible": "trigger_mode == 1",
+                          "preset": "Navigation row",
                           "style": {
                             "isStateStyle": false,
                             "objID": "0ff4c3a6-e615-4f01-ae54-021039531d5b",
@@ -2135,253 +2050,107 @@
                               "userData": 0
                             }
                           ],
-                          "name": "Edit lists",
-                          "widgets": [
-                            {
-                              "objID": "97f495bb-0774-4bae-b255-3837b8cfd6dc",
-                              "type": "Text",
-                              "left": 0,
-                              "top": 0,
-                              "width": 100,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"Edit lists\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "153ef2b6-691b-49cb-aadb-4e557abfd4e0",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "flexGrow": true,
-                              "fitToContent": "none"
-                            },
-                            {
-                              "objID": "ea080759-d054-42d4-b3ba-1ff313702476",
-                              "type": "Text",
-                              "left": 0,
-                              "top": 0,
-                              "width": 24,
-                              "height": 24,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\">\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "121dd9e8-82c5-4ae5-b7e6-0339ff191dcf",
-                                "useStyle": "ui_chevron",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            }
-                          ],
-                          "layout": "horizontal",
-                          "gap": 12,
-                          "alignItems": "center"
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "4e2b9141-a5e1-d62b-424e-ccac36c45f3d",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
                         },
                         {
-                          "objID": "e1660041-4769-49f3-8d9b-3462929a2bb9",
-                          "type": "Container",
+                          "objID": "2801bbd1-d9bb-58b7-a22b-92a098f12357",
+                          "type": "InputEmbeddedWidget",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "data": "load_r",
+                          "preset": "Value row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "972dbbcf-ab75-490f-98a8-47f3c3c5c77b",
-                            "useStyle": "ui_text",
+                            "objID": "3c3a3096-2dbc-480a-baa8-721ea89aa011",
+                            "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "name": "Load",
-                          "widgets": [
-                            {
-                              "objID": "2801bbd1-d9bb-58b7-a22b-92a098f12357",
-                              "type": "InputEmbeddedWidget",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "load_r",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "3c3a3096-2dbc-480a-baa8-721ea89aa011",
-                                "useStyle": "ui_value_row",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 52 0 85"
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "inputType": "number",
-                              "min": "1",
-                              "max": "1000",
-                              "precision": "0.1",
-                              "unit": "\"\\u03a9\"",
-                              "info": "\"Simulated load\"",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "01736223-b968-75a6-7dfa-eee0c65c056e",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
-                              "objID": "331fefd4-77bd-4db9-bde8-23c310c51179",
-                              "type": "Text",
-                              "left": 16,
-                              "top": 0,
-                              "width": 55,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"Load\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "5ca91bfd-f043-4c39-be8a-47a39c90a161",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            },
-                            {
-                              "objID": "e6afb8c7-a17f-4544-90cf-2161371f1e77",
-                              "type": "Text",
-                              "left": 726,
-                              "top": 20,
-                              "width": 24,
-                              "height": 24,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\">\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "26e05ecb-f943-432f-b2cc-f9776a9f102d",
-                                "useStyle": "ui_chevron",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            }
-                          ],
-                          "layout": "static",
-                          "allowOverlappingChildren": true
+                          "inputType": "number",
+                          "min": "1",
+                          "max": "1000",
+                          "precision": "0.1",
+                          "unit": "\"\\u03a9\"",
+                          "info": "\"Simulated load\"",
+                          "label": "\"Load\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "01736223-b968-75a6-7dfa-eee0c65c056e",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "f0557097-c297-b237-5c0a-e5224d47472c",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
                         },
                         {
-                          "objID": "527f3d48-d843-4515-ac73-f942911a1297",
-                          "type": "Container",
+                          "objID": "b9ff66ae-2d39-5569-a608-eedc548c1192",
+                          "type": "InputEmbeddedWidget",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "data": "yt_rate",
+                          "preset": "Value row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "4ad0df51-7492-4b64-b962-ccfc9cda3a1b",
-                            "useStyle": "ui_text",
+                            "objID": "ac5477d0-7ceb-4255-9552-0748c012c07b",
+                            "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "name": "YT period",
-                          "widgets": [
-                            {
-                              "objID": "b9ff66ae-2d39-5569-a608-eedc548c1192",
-                              "type": "InputEmbeddedWidget",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "yt_rate",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "ac5477d0-7ceb-4255-9552-0748c012c07b",
-                                "useStyle": "ui_value_row",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 52 0 133"
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "inputType": "number",
-                              "min": "0.001",
-                              "max": "300",
-                              "precision": "0.001",
-                              "unit": "\"s\"",
-                              "info": "\"Seconds per sample\"",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "d6815413-412a-76de-56bc-7440b2fdf778",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
-                              "objID": "71480ca7-f67d-4090-acc7-05e36e7fb102",
-                              "type": "Text",
-                              "left": 16,
-                              "top": 0,
-                              "width": 103,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"YT period\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "ef5170fd-558b-453c-83b7-3edbfea6930c",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            },
-                            {
-                              "objID": "1eac8869-90ca-48c7-9f00-0febcf3e1560",
-                              "type": "Text",
-                              "left": 726,
-                              "top": 20,
-                              "width": 24,
-                              "height": 24,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\">\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "b22285cb-f5fd-4d66-beb9-de78bbd54908",
-                                "useStyle": "ui_chevron",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            }
-                          ],
-                          "layout": "static",
-                          "allowOverlappingChildren": true
+                          "inputType": "number",
+                          "min": "0.001",
+                          "max": "300",
+                          "precision": "0.001",
+                          "unit": "\"s\"",
+                          "info": "\"Seconds per sample\"",
+                          "label": "\"YT period\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "d6815413-412a-76de-56bc-7440b2fdf778",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "98d96714-f455-747c-aded-3f0fe9ee78ca",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
                         }
                       ],
                       "layout": "vertical",
@@ -2458,164 +2227,82 @@
                       "name": "Status",
                       "widgets": [
                         {
-                          "objID": "fdf92884-479e-4866-88c4-22af127bf521",
-                          "type": "Container",
+                          "objID": "a962557b-5ea4-5e97-8f89-0f47b28b0bd2",
+                          "type": "DisplayDataWidget",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 48,
                           "customInputs": [],
                           "customOutputs": [],
+                          "data": "temperature",
+                          "preset": "Info row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "e822d1ad-3760-47e9-9c8c-ae6123ffdd55",
-                            "useStyle": "ui_text",
+                            "objID": "4e1f01b2-eafb-4165-b4dd-d53cc6e0ddb5",
+                            "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "name": "Temperature",
-                          "widgets": [
-                            {
-                              "objID": "a962557b-5ea4-5e97-8f89-0f47b28b0bd2",
-                              "type": "DisplayDataWidget",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 48,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "temperature",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "4e1f01b2-eafb-4165-b4dd-d53cc6e0ddb5",
-                                "useStyle": "ui_row_value",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 16 0 168"
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "250",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "b7524a04-2568-c878-4031-bdd0bab7c4d3",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "unitStyle": {
-                                "isStateStyle": false,
-                                "objID": "25f370e1-b62c-f227-aad5-1ceaa79a07fc",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
-                              "objID": "defddab9-3d3a-451e-8333-bb41ed5fe95e",
-                              "type": "Text",
-                              "left": 16,
-                              "top": 0,
-                              "width": 138,
-                              "height": 48,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"Temperature\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "45051eda-d9ce-4b9c-a708-3c046f1e4998",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            }
-                          ],
-                          "layout": "static",
-                          "allowOverlappingChildren": true
+                          "displayOption": 0,
+                          "refreshRate": "250",
+                          "label": "\"Temperature\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "b7524a04-2568-c878-4031-bdd0bab7c4d3",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "25f370e1-b62c-f227-aad5-1ceaa79a07fc",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
                         },
                         {
-                          "objID": "2e99f9fd-2141-4c1f-adb1-ec06925d8151",
-                          "type": "Container",
+                          "objID": "6d401224-bd5b-5847-90aa-cdab04317610",
+                          "type": "DisplayDataWidget",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 48,
                           "customInputs": [],
                           "customOutputs": [],
+                          "data": "din",
+                          "preset": "Info row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "030884c4-9de0-45da-8256-3419bad63cc8",
-                            "useStyle": "ui_text",
+                            "objID": "0dd1612b-f409-47b3-b9d8-b033dc56f3f7",
+                            "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "name": "Digital input",
-                          "widgets": [
-                            {
-                              "objID": "6d401224-bd5b-5847-90aa-cdab04317610",
-                              "type": "DisplayDataWidget",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 48,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "din",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "0dd1612b-f409-47b3-b9d8-b033dc56f3f7",
-                                "useStyle": "ui_row_value",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 16 0 158"
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "250",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "536b9161-e633-0fe1-ffa6-3d26d1dc5248",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "unitStyle": {
-                                "isStateStyle": false,
-                                "objID": "8668f1fe-1e34-4cc3-c2fd-8367fd29b53c",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
-                              "objID": "00d879ca-cbb1-42f5-b51c-ca7be35ae853",
-                              "type": "Text",
-                              "left": 16,
-                              "top": 0,
-                              "width": 128,
-                              "height": 48,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"Digital input\"",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "613cff5f-bc4f-4107-baf3-9d3597479661",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "fitToContent": "none"
-                            }
-                          ],
-                          "layout": "static",
-                          "allowOverlappingChildren": true
+                          "displayOption": 0,
+                          "refreshRate": "250",
+                          "label": "\"Digital input\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "536b9161-e633-0fe1-ffa6-3d26d1dc5248",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "8668f1fe-1e34-4cc3-c2fd-8367fd29b53c",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
                         }
                       ],
                       "layout": "vertical",
