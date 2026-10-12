@@ -461,7 +461,7 @@
           "objID": "4b496206-c33a-426c-8323-da9db1a93c87",
           "name": "Group",
           "description": "a group of settings: a card with its rows in a column, with dividers",
-          "icon": "view_agenda",
+          "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"4\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M3 9.5h18M3 14.5h18\"/></svg>",
           "widget": {
             "objID": "36713863-27c7-4697-8cc7-bef092444405",
             "type": "ContainerWidget",
@@ -492,7 +492,7 @@
           "objID": "bce49a3a-ccb9-4458-d056-2772fdc369b4",
           "name": "Heading",
           "description": "the heading above a group",
-          "icon": "title",
+          "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 6h12M12 6v12\"/></svg>",
           "widget": {
             "objID": "2584e678-e2d0-4c6f-b735-9e7ea2ca48e8",
             "type": "TextWidget",
@@ -519,7 +519,7 @@
           "objID": "b75427de-1191-4bb3-e991-b9e62c001dce",
           "name": "Value row",
           "description": "a row with a value edited with the keypad",
-          "icon": "edit",
+          "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M6.5 12h4M16 10v4M15 10h2M15 14h2\"/></svg>",
           "widget": {
             "objID": "d22f28de-4dd9-4162-f464-934e0431eef3",
             "type": "InputEmbeddedWidget",
@@ -564,7 +564,7 @@
           "objID": "3fe0512f-5644-4e3e-cda0-4401dd781fb0",
           "name": "Choice row",
           "description": "a row with a value that opens a list or a page",
-          "icon": "list",
+          "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M6.5 12h4M15.5 10l2 2-2 2\"/></svg>",
           "widget": {
             "objID": "78a2f294-a12d-46be-a90d-560af0cd6680",
             "type": "DisplayDataWidget",
@@ -625,7 +625,7 @@
           "objID": "21f55a95-9274-4af3-e2d5-ab035866e976",
           "name": "Info row",
           "description": "a row with a value that can't be changed",
-          "icon": "info",
+          "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M6.5 12h4M14 12h3.5\"/></svg>",
           "widget": {
             "objID": "7317ba89-fbfe-46f4-be6c-67abbcc3fc04",
             "type": "DisplayDataWidget",
@@ -670,7 +670,7 @@
           "objID": "71b2a172-bd2d-490c-9040-0eeebbcb0bc6",
           "name": "Navigation row",
           "description": "a row that opens a page or a dialog",
-          "icon": "chevron_right",
+          "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M6.5 12h6.5M15.5 10l2 2-2 2\"/></svg>",
           "widget": {
             "objID": "0af77544-d930-4c00-e9c1-c1e1fb4ea952",
             "type": "ButtonWidget",
@@ -712,7 +712,7 @@
           "objID": "9f2fff17-3395-46d5-9756-2a6a2bb6636e",
           "name": "Command row",
           "description": "a row that does something at once",
-          "icon": "bolt",
+          "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M9 12h6\"/></svg>",
           "widget": {
             "objID": "ba36e8b8-20b2-47f4-b0a9-40b80c4c370f",
             "type": "ButtonWidget",
@@ -745,7 +745,7 @@
           "objID": "ca343a53-2436-4f05-b29a-602476c3556b",
           "name": "Dropdown row",
           "description": "a row with one of a few named values",
-          "icon": "arrow_drop_down_circle",
+          "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"3\" y=\"6\" width=\"18\" height=\"12\" rx=\"2\"/><path d=\"M6.5 12h3.5M13.5 11l2 2 2-2\"/></svg>",
           "widget": {
             "objID": "b4a14308-7da9-4c01-f20c-0e6567647d43",
             "type": "DropDownListWidget",
@@ -780,7 +780,7 @@
           "objID": "d1d83a33-f68b-4fcc-9267-e46a04c663f8",
           "name": "Note",
           "description": "a note under a group",
-          "icon": "notes",
+          "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M4 7h16M4 12h16M4 17h10\"/></svg>",
           "widget": {
             "objID": "e8bf10de-4a5d-47bf-99b2-148046130afc",
             "type": "MultilineTextWidget",
