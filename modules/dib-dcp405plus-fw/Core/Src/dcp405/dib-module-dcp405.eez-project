@@ -3363,9 +3363,9 @@
                                   "timeline": [],
                                   "eventHandlers": [],
                                   "preview": "0.350 V",
+                                  "fitToContent": "width",
                                   "displayOption": 7,
                                   "refreshRate": "channel_refresh_rate",
-                                  "fitToContent": "width",
                                   "labelStyle": {
                                     "isStateStyle": false,
                                     "objID": "d1108b44-9d77-bb5c-ba96-13e2d1fc62b5",
@@ -3448,9 +3448,9 @@
                                   "timeline": [],
                                   "eventHandlers": [],
                                   "preview": "0.350 V",
+                                  "fitToContent": "width",
                                   "displayOption": 7,
                                   "refreshRate": "channel_refresh_rate",
-                                  "fitToContent": "width",
                                   "labelStyle": {
                                     "isStateStyle": false,
                                     "objID": "0150131f-188b-e875-d044-947a04f38f43",
@@ -7001,9 +7001,9 @@
                                       "timeline": [],
                                       "eventHandlers": [],
                                       "preview": "0.350 V",
+                                      "fitToContent": "width",
                                       "displayOption": 7,
                                       "refreshRate": "channel_refresh_rate",
-                                      "fitToContent": "width",
                                       "labelStyle": {
                                         "isStateStyle": false,
                                         "objID": "67f1b6eb-f652-face-ea98-be9a85f38a85",
@@ -7087,9 +7087,9 @@
                                       "timeline": [],
                                       "eventHandlers": [],
                                       "preview": "0.350 V",
+                                      "fitToContent": "width",
                                       "displayOption": 7,
                                       "refreshRate": "channel_refresh_rate",
-                                      "fitToContent": "width",
                                       "labelStyle": {
                                         "isStateStyle": false,
                                         "objID": "1b7a0392-5963-b9b0-f481-24a569ebb31b",
@@ -10729,9 +10729,9 @@
                                   "timeline": [],
                                   "eventHandlers": [],
                                   "preview": "0.350 V",
+                                  "fitToContent": "width",
                                   "displayOption": 7,
                                   "refreshRate": "channel_refresh_rate",
-                                  "fitToContent": "width",
                                   "labelStyle": {
                                     "isStateStyle": false,
                                     "objID": "6a8ebee3-06ac-9139-fa1a-614965d123aa",
@@ -10814,9 +10814,9 @@
                                   "timeline": [],
                                   "eventHandlers": [],
                                   "preview": "0.350 V",
+                                  "fitToContent": "width",
                                   "displayOption": 7,
                                   "refreshRate": "channel_refresh_rate",
-                                  "fitToContent": "width",
                                   "labelStyle": {
                                     "isStateStyle": false,
                                     "objID": "9fc75e23-d7fd-23f3-32be-72680cf4910b",
@@ -14848,6 +14848,7 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           },
+                          "allowOutside": false,
                           "hiddenInEditor": false,
                           "timeline": [],
                           "eventHandlers": [
@@ -14859,8 +14860,7 @@
                               "userData": 0
                             }
                           ],
-                          "fitToContent": "none",
-                          "allowOutside": false
+                          "fitToContent": "none"
                         },
                         {
                           "objID": "49aeb590-8471-4cd2-85af-a74e96f49006",
