@@ -186,7 +186,9 @@ Copy `examples/module-custom1` to a new folder and rename it. The copy has paths
 that depend on its location, so update these:
 
 - In Studio, in the general settings of the project: **Master project**. It has
-  to point to `src/bb3-plus-firmware.eez-project` in `eez-bb3plus-cm5-firmware`.
+  to point to `src/bb3-plus-shared.eez-project` in `eez-bb3plus-cm5-firmware`
+  (the styles, fonts, colors, themes, variables and actions of BB3+ that a
+  module can use; BB3+ imports it).
 - In `CMakeLists.txt`: `PROJECT_NAME`, the include directory of `bb3-module.h` and
   `SIMULATOR_DIR`. Keep the `module-` prefix in the name, because the simulator
   looks for it. Without a new name you overwrite `module-custom1.dll`.
