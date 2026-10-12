@@ -32,6 +32,9 @@
       "embedFonts": true,
       "cacheFonts": false
     },
+    "eezGui": {
+      "objID": "986642b9-f714-5a80-54ec-3055edc76600"
+    },
     "build": {
       "objID": "72794a43-a0fc-13c2-7eb5-67dd952141a4",
       "configurations": [
