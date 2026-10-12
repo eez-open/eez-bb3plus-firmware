@@ -1276,11 +1276,11 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "slot_number",
+              "variant": "slot",
               "resizing": {
                 "pinToEdge": 5,
                 "fixSize": 3
               },
-              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "b0b81622-995a-4d85-9097-67a915f24a2b",
@@ -1396,11 +1396,11 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "slot_number",
+              "variant": "slot",
               "resizing": {
                 "pinToEdge": 4,
                 "fixSize": 3
               },
-              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "c4e29cc0-5c24-434b-9580-98076c89f87f",
@@ -1575,11 +1575,11 @@
               "customInputs": [],
               "customOutputs": [],
               "data": "slot_number",
+              "variant": "slot",
               "resizing": {
                 "pinToEdge": 5,
                 "fixSize": 3
               },
-              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "939c16f9-afdf-4833-80e7-62c4b43ee6fc",
