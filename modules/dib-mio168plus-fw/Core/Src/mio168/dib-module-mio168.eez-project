@@ -5998,16 +5998,14 @@
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "(Flow.index(0) + 1)",
+                                          "variant": "high",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "ab2a6ac9-f4cd-4731-8d46-08b9fd651f1b",
                                             "useStyle": "ui_chip",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensedMedium18",
-                                            "color": "on_color",
-                                            "backgroundColor": "on",
-                                            "borderColor": "on"
+                                            "font": "RobotoCondensedMedium18"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -6245,15 +6243,13 @@
                                                   "customInputs": [],
                                                   "customOutputs": [],
                                                   "data": "(Flow.index(0) + 1)",
+                                                  "variant": "high",
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "b5663462-223d-4780-8124-fd67b093e833",
-                                                    "useStyle": "ui_value_selected",
+                                                    "useStyle": "ui_value",
                                                     "conditionalStyles": [],
-                                                    "childStyles": [],
-                                                    "color": "on_color",
-                                                    "backgroundColor": "on",
-                                                    "borderColor": "on"
+                                                    "childStyles": []
                                                   },
                                                   "timeline": [],
                                                   "eventHandlers": [
@@ -6599,6 +6595,7 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "8d0f8e88-4524-4063-bcce-0f266f8b6bdb",
@@ -6607,7 +6604,6 @@
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium14",
                                                 "alignHorizontal": "right",
-                                                "color": "voltage",
                                                 "padding": "0 29 0 0"
                                               },
                                               "timeline": [],
@@ -6624,7 +6620,7 @@
                                               "unitStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "dc33a610-13d6-42a1-9e3c-18fa09f1ec1d",
-                                                "useStyle": "ui_unit_voltage",
+                                                "useStyle": "ui_unit",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium11",
@@ -6641,6 +6637,7 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "471d44a5-cfba-4f81-abec-b0347e6f50b8",
@@ -6649,7 +6646,6 @@
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium14",
                                                 "alignHorizontal": "right",
-                                                "color": "current",
                                                 "padding": "0 29 0 0"
                                               },
                                               "timeline": [],
@@ -6666,7 +6662,7 @@
                                               "unitStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "666cd24e-c405-4f72-9f9f-34ad1d6aed88",
-                                                "useStyle": "ui_unit_current",
+                                                "useStyle": "ui_unit",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium11",
@@ -6882,15 +6878,15 @@
                                                   "customInputs": [],
                                                   "customOutputs": [],
                                                   "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                                  "variant": "current",
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "46404487-b2b7-4dd0-95c1-94c5b4ae2b2e",
-                                                    "useStyle": "ui_field_current",
+                                                    "useStyle": "ui_field",
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "alignHorizontal": "center",
-                                                    "alignVertical": "center",
-                                                    "padding": "0 10 3 10"
+                                                    "alignVertical": "center"
                                                   },
                                                   "timeline": [],
                                                   "eventHandlers": [],
@@ -6917,15 +6913,15 @@
                                                   "customInputs": [],
                                                   "customOutputs": [],
                                                   "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                                  "variant": "voltage",
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "f98083fb-9910-4655-a642-e5f46521dbec",
-                                                    "useStyle": "ui_field_voltage",
+                                                    "useStyle": "ui_field",
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "alignHorizontal": "center",
-                                                    "alignVertical": "center",
-                                                    "padding": "0 10 3 10"
+                                                    "alignVertical": "center"
                                                   },
                                                   "timeline": [],
                                                   "eventHandlers": [],
@@ -7575,16 +7571,14 @@
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "(Flow.index(0) + 1)",
+                                          "variant": "high",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "6dc03603-ee51-4189-ae7e-2e9306735644",
                                             "useStyle": "ui_chip",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensedMedium18",
-                                            "color": "on_color",
-                                            "backgroundColor": "on",
-                                            "borderColor": "on"
+                                            "font": "RobotoCondensedMedium18"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -7886,15 +7880,13 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "(Flow.index(0) + 1)",
+                                              "variant": "high",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "88835929-5ed1-4a26-acd5-093e7a560d1c",
-                                                "useStyle": "ui_value_selected",
+                                                "useStyle": "ui_value",
                                                 "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "color": "on_color",
-                                                "backgroundColor": "on",
-                                                "borderColor": "on"
+                                                "childStyles": []
                                               },
                                               "timeline": [],
                                               "eventHandlers": [
@@ -8410,6 +8402,7 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "[ain1, ain2, ain3, ain4][$index]",
+                                              "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "0d44ce2e-d9a0-4a68-a626-2d081e34ba54",
@@ -8417,7 +8410,6 @@
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "alignHorizontal": "right",
-                                                "color": "voltage",
                                                 "padding": "0 47 0 0"
                                               },
                                               "timeline": [],
@@ -8434,7 +8426,7 @@
                                               "unitStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "6d62f8a6-3355-4be1-b739-de9471f92c65",
-                                                "useStyle": "ui_unit_voltage",
+                                                "useStyle": "ui_unit",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "padding": "0 0 0 3"
@@ -8450,6 +8442,7 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "[ain1, ain2, ain3, ain4][$index]",
+                                              "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "f2d18f36-9f73-4c67-9694-09feea99f062",
@@ -8457,7 +8450,6 @@
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "alignHorizontal": "right",
-                                                "color": "current",
                                                 "padding": "0 47 0 0"
                                               },
                                               "timeline": [],
@@ -8474,7 +8466,7 @@
                                               "unitStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "e1add6a9-00a8-499a-8f4e-4e9ede05f2cd",
-                                                "useStyle": "ui_unit_current",
+                                                "useStyle": "ui_unit",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "padding": "0 0 0 3"
@@ -8498,10 +8490,11 @@
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "63d2e595-e677-43f1-a8bd-2ede6c8427ef",
-                                        "useStyle": "ui_readonly_center",
+                                        "useStyle": "ui_readonly",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "color": "error"
+                                        "color": "error",
+                                        "alignHorizontal": "center"
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
@@ -8819,6 +8812,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_apparent_power != acan_apparent_power ? \"-\" : String.format(\"%.3f\", acan_apparent_power) + \" VA\"))",
+                                        "variant": "power",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "fe79a58c-2617-4f5a-a082-026eb467cb10",
@@ -8826,7 +8820,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "power",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -8843,11 +8836,10 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "4eb8e0fd-33c3-432a-9f1a-93897d798886",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
-                                          "color": "power",
                                           "padding": "0 0 0 3"
                                         }
                                       },
@@ -8883,6 +8875,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_active_power != acan_active_power ? \"-\" : String.format(\"%.3f\", acan_active_power) + \" W\"))",
+                                        "variant": "power",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "33381b66-3159-4d87-b578-1a00668e5a53",
@@ -8890,7 +8883,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "power",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -8907,11 +8899,10 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "a69f26a9-d159-41bf-a776-81519fae818c",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
-                                          "color": "power",
                                           "padding": "0 0 0 3"
                                         }
                                       },
@@ -8947,6 +8938,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_reactive_power != acan_reactive_power ? \"-\" : String.format(\"%.3f\", acan_reactive_power) + \" var\"))",
+                                        "variant": "power",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "08fce3e3-0f8e-4a6b-9afb-2769e6d9f9fb",
@@ -8954,7 +8946,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "power",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -8971,11 +8962,10 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "84efa935-6eba-4652-8fb8-171be7c27a54",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
-                                          "color": "power",
                                           "padding": "0 0 0 3"
                                         }
                                       },
@@ -9011,6 +9001,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_voltage_rms != acan_voltage_rms ? \"-\" : String.format(\"%.3f\", acan_voltage_rms) + \" V\"))",
+                                        "variant": "voltage",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "1b4c9eff-694c-4261-b4c2-1c9ca80df0f2",
@@ -9018,7 +9009,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "voltage",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -9035,7 +9025,7 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "ec83da6a-3a2a-4157-a19d-b58e34e8c678",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
@@ -9074,6 +9064,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_current_rms != acan_current_rms ? \"-\" : String.format(\"%.4f\", acan_current_rms) + \" A\"))",
+                                        "variant": "current",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "6df01539-b902-4043-bcab-e4bfa2fa0dd9",
@@ -9081,7 +9072,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "current",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -9098,7 +9088,7 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "862a6d82-6ef3-4ece-b362-5c8fd241158a",
-                                          "useStyle": "ui_unit_current",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
@@ -9160,11 +9150,10 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "3a522c1b-6a6e-42ed-ad89-eac970cd5823",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
-                                          "color": "fg",
                                           "padding": "0 0 0 3"
                                         }
                                       }
@@ -9417,15 +9406,15 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                              "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "f1778865-950c-4e86-ae79-bc104281071a",
-                                                "useStyle": "ui_field_current",
+                                                "useStyle": "ui_field",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "alignHorizontal": "center",
-                                                "alignVertical": "center",
-                                                "padding": "0 10 3 10"
+                                                "alignVertical": "center"
                                               },
                                               "timeline": [],
                                               "eventHandlers": [],
@@ -9452,15 +9441,15 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                              "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "c07767da-9e01-469e-871c-a850a62781ca",
-                                                "useStyle": "ui_field_voltage",
+                                                "useStyle": "ui_field",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "alignHorizontal": "center",
-                                                "alignVertical": "center",
-                                                "padding": "0 10 3 10"
+                                                "alignVertical": "center"
                                               },
                                               "timeline": [],
                                               "eventHandlers": [],
@@ -10003,10 +9992,11 @@
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                                      "variant": "on",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "0627db02-ec6d-44b0-81a0-2e9ec1d5506a",
-                                        "useStyle": "ui_value_on",
+                                        "useStyle": "ui_value",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -10168,10 +10158,11 @@
                 "pinToEdge": 5,
                 "fixSize": 3
               },
+              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "31296adc-d41f-4e84-8f46-6ca5cc6d4c8e",
-                "useStyle": "ui_badge_slot",
+                "useStyle": "ui_badge",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -10289,10 +10280,11 @@
                 "pinToEdge": 4,
                 "fixSize": 3
               },
+              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "2e439712-74c9-48dd-82ff-0d81299d9d53",
-                "useStyle": "ui_badge_slot",
+                "useStyle": "ui_badge",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -10683,16 +10675,14 @@
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "(Flow.index(0) + 1)",
+                                          "variant": "high",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "796ec88b-b7ac-4f98-b31c-097026acc7fd",
                                             "useStyle": "ui_chip",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensedMedium14",
-                                            "color": "on_color",
-                                            "backgroundColor": "on",
-                                            "borderColor": "on"
+                                            "font": "RobotoCondensedMedium14"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -10924,16 +10914,14 @@
                                                   "customInputs": [],
                                                   "customOutputs": [],
                                                   "data": "(Flow.index(0) + 1)",
+                                                  "variant": "high",
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "b206d48b-e2d2-4620-b81b-2ecff31b7805",
-                                                    "useStyle": "ui_value_selected",
+                                                    "useStyle": "ui_value",
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "font": "RobotoCondensedMedium14",
-                                                    "color": "on_color",
-                                                    "backgroundColor": "on",
-                                                    "borderColor": "on",
                                                     "padding": "0 2 0 2"
                                                   },
                                                   "timeline": [],
@@ -11276,6 +11264,7 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "abcb2d17-8409-405a-8fd3-0a16c59b0bf1",
@@ -11284,7 +11273,6 @@
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium14",
                                                 "alignHorizontal": "right",
-                                                "color": "voltage",
                                                 "padding": "0 29 0 0"
                                               },
                                               "timeline": [],
@@ -11301,7 +11289,7 @@
                                               "unitStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "0c38e3c3-f600-4704-a3df-f05e4040bdd9",
-                                                "useStyle": "ui_unit_voltage",
+                                                "useStyle": "ui_unit",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium11",
@@ -11318,6 +11306,7 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "a124dc7a-014f-423d-8fcc-93327af3e50e",
@@ -11326,7 +11315,6 @@
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium14",
                                                 "alignHorizontal": "right",
-                                                "color": "current",
                                                 "padding": "0 29 0 0"
                                               },
                                               "timeline": [],
@@ -11343,7 +11331,7 @@
                                               "unitStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "0fdd8b84-156f-40bd-bdad-a153f07f8666",
-                                                "useStyle": "ui_unit_current",
+                                                "useStyle": "ui_unit",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium11",
@@ -11561,12 +11549,14 @@
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "bfa5712c-df84-40e0-9245-83fda65fff43",
-                                                    "useStyle": "ui_field_current",
+                                                    "useStyle": "ui_field",
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "alignHorizontal": "center",
                                                     "alignVertical": "center",
-                                                    "padding": "0 10 0 10"
+                                                    "padding": "0 10 0 10",
+                                                    "borderColor": "line_strong line_strong current line_strong",
+                                                    "borderSize": "1 1 2 1"
                                                   },
                                                   "timeline": [],
                                                   "eventHandlers": [],
@@ -11596,12 +11586,14 @@
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "4472a28d-dbad-42b3-81be-7e324c9794ca",
-                                                    "useStyle": "ui_field_voltage",
+                                                    "useStyle": "ui_field",
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "alignHorizontal": "center",
                                                     "alignVertical": "center",
-                                                    "padding": "0 10 0 10"
+                                                    "padding": "0 10 0 10",
+                                                    "borderColor": "line_strong line_strong voltage line_strong",
+                                                    "borderSize": "1 1 2 1"
                                                   },
                                                   "timeline": [],
                                                   "eventHandlers": [],
@@ -11949,10 +11941,11 @@
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                                      "variant": "on",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "16f2e201-b7d0-472a-9e6a-1a87a27f129d",
-                                        "useStyle": "ui_value_on",
+                                        "useStyle": "ui_value",
                                         "conditionalStyles": [],
                                         "childStyles": [],
                                         "alignHorizontal": "left",
@@ -12271,16 +12264,14 @@
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "(Flow.index(0) + 1)",
+                                          "variant": "high",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "e1b97089-481c-4bee-88cc-9b8353aaaff8",
                                             "useStyle": "ui_chip",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensedMedium18",
-                                            "color": "on_color",
-                                            "backgroundColor": "on",
-                                            "borderColor": "on"
+                                            "font": "RobotoCondensedMedium18"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -12739,15 +12730,13 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "(Flow.index(0) + 1)",
+                                              "variant": "high",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "a53d4412-0440-489d-a163-c5bd772c6718",
-                                                "useStyle": "ui_value_selected",
+                                                "useStyle": "ui_value",
                                                 "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "color": "on_color",
-                                                "backgroundColor": "on",
-                                                "borderColor": "on"
+                                                "childStyles": []
                                               },
                                               "timeline": [],
                                               "eventHandlers": [
@@ -13243,6 +13232,7 @@
                                                   "customInputs": [],
                                                   "customOutputs": [],
                                                   "data": "[ain1, ain2, ain3, ain4][$index]",
+                                                  "variant": "voltage",
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "05deee00-7a75-480d-ae01-0915a3f4dd6b",
@@ -13250,7 +13240,6 @@
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "alignHorizontal": "right",
-                                                    "color": "voltage",
                                                     "padding": "0 31 0 0"
                                                   },
                                                   "timeline": [],
@@ -13267,7 +13256,7 @@
                                                   "unitStyle": {
                                                     "isStateStyle": false,
                                                     "objID": "dc91e4e2-fb28-43d3-bdef-f2315ee9998f",
-                                                    "useStyle": "ui_unit_voltage",
+                                                    "useStyle": "ui_unit",
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "font": "RobotoCondensedMedium14",
@@ -13284,6 +13273,7 @@
                                                   "customInputs": [],
                                                   "customOutputs": [],
                                                   "data": "[ain1, ain2, ain3, ain4][$index]",
+                                                  "variant": "current",
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "49490839-e849-4c55-b596-3f4932f51c5f",
@@ -13291,7 +13281,6 @@
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "alignHorizontal": "right",
-                                                    "color": "current",
                                                     "padding": "0 31 0 0"
                                                   },
                                                   "timeline": [],
@@ -13308,7 +13297,7 @@
                                                   "unitStyle": {
                                                     "isStateStyle": false,
                                                     "objID": "a309408a-7e59-4da9-836b-8278e4172473",
-                                                    "useStyle": "ui_unit_current",
+                                                    "useStyle": "ui_unit",
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "font": "RobotoCondensedMedium14",
@@ -13333,10 +13322,11 @@
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "fdc5d724-92ca-49a7-81dd-f19a5563da37",
-                                            "useStyle": "ui_readonly_center",
+                                            "useStyle": "ui_readonly",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "color": "error"
+                                            "color": "error",
+                                            "alignHorizontal": "center"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -13837,6 +13827,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_apparent_power != acan_apparent_power ? \"-\" : String.format(\"%.3f\", acan_apparent_power) + \" VA\"))",
+                                        "variant": "power",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "001d5737-de0d-40cb-b6bb-46baa06874b4",
@@ -13844,7 +13835,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "power",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -13861,11 +13851,10 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "975d17be-84bc-4675-9b64-2e19ebd94089",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
-                                          "color": "power",
                                           "padding": "0 0 0 3"
                                         }
                                       },
@@ -13901,6 +13890,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_active_power != acan_active_power ? \"-\" : String.format(\"%.3f\", acan_active_power) + \" W\"))",
+                                        "variant": "power",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "c4fb6f22-5b30-4683-98b0-2a0b204040bb",
@@ -13908,7 +13898,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "power",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -13925,11 +13914,10 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "6815d005-1121-4292-afbe-09d66727d0e6",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
-                                          "color": "power",
                                           "padding": "0 0 0 3"
                                         }
                                       },
@@ -13965,6 +13953,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_reactive_power != acan_reactive_power ? \"-\" : String.format(\"%.3f\", acan_reactive_power) + \" var\"))",
+                                        "variant": "power",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "ed490f78-6ac9-4efb-a885-f310fe7fd24a",
@@ -13972,7 +13961,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "power",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -13989,11 +13977,10 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "cbbff5b3-5226-4166-a3cc-de4d3fcacb56",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
-                                          "color": "power",
                                           "padding": "0 0 0 3"
                                         }
                                       },
@@ -14029,6 +14016,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_voltage_rms != acan_voltage_rms ? \"-\" : String.format(\"%.3f\", acan_voltage_rms) + \" V\"))",
+                                        "variant": "voltage",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "d02eb8b5-79de-4b28-a0ec-363e911d3e8a",
@@ -14036,7 +14024,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "voltage",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -14053,7 +14040,7 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "6f047960-6f4e-4d02-9265-37e24f018629",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
@@ -14092,6 +14079,7 @@
                                         "customInputs": [],
                                         "customOutputs": [],
                                         "data": "((acan_valid == 0 || acan_current_rms != acan_current_rms ? \"-\" : String.format(\"%.4f\", acan_current_rms) + \" A\"))",
+                                        "variant": "current",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "e5fbb52f-5f03-4d66-aef2-3ce37cd861d0",
@@ -14099,7 +14087,6 @@
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "alignHorizontal": "right",
-                                          "color": "current",
                                           "padding": "0 34 0 0"
                                         },
                                         "timeline": [],
@@ -14116,7 +14103,7 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "189ef921-8863-4367-b478-c8d7c31702da",
-                                          "useStyle": "ui_unit_current",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
@@ -14179,11 +14166,10 @@
                                         "unitStyle": {
                                           "isStateStyle": false,
                                           "objID": "16798100-b9a0-41f2-b8f0-aebcef0aa448",
-                                          "useStyle": "ui_unit_voltage",
+                                          "useStyle": "ui_unit",
                                           "conditionalStyles": [],
                                           "childStyles": [],
                                           "font": "RobotoCondensedMedium14",
-                                          "color": "fg",
                                           "padding": "0 0 0 3"
                                         }
                                       }
@@ -14391,15 +14377,15 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                              "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "f03bb730-f669-400e-a9c7-15d90e851310",
-                                                "useStyle": "ui_field_current",
+                                                "useStyle": "ui_field",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "alignHorizontal": "center",
-                                                "alignVertical": "center",
-                                                "padding": "0 10 3 10"
+                                                "alignVertical": "center"
                                               },
                                               "timeline": [],
                                               "eventHandlers": [],
@@ -14426,15 +14412,15 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                              "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "bba79081-a870-4b3c-9a48-1ae29097ec07",
-                                                "useStyle": "ui_field_voltage",
+                                                "useStyle": "ui_field",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "alignHorizontal": "center",
-                                                "alignVertical": "center",
-                                                "padding": "0 10 3 10"
+                                                "alignVertical": "center"
                                               },
                                               "timeline": [],
                                               "eventHandlers": [],
@@ -14932,10 +14918,11 @@
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                                      "variant": "on",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "c045555d-7efb-416e-b2e3-6fdaddc2feb2",
-                                        "useStyle": "ui_value_on",
+                                        "useStyle": "ui_value",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -15378,16 +15365,14 @@
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "(Flow.index(0) + 1)",
+                                      "variant": "high",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "0c6355c9-e8b4-42cb-a5f3-5c7e1d935681",
                                         "useStyle": "ui_chip",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "font": "RobotoCondensedMedium18",
-                                        "color": "on_color",
-                                        "backgroundColor": "on",
-                                        "borderColor": "on"
+                                        "font": "RobotoCondensedMedium18"
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
@@ -15637,15 +15622,13 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "(Flow.index(0) + 1)",
+                                              "variant": "high",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "de6d2c97-a468-4934-fb8f-60f56ef9589d",
-                                                "useStyle": "ui_value_selected",
+                                                "useStyle": "ui_value",
                                                 "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "color": "on_color",
-                                                "backgroundColor": "on",
-                                                "borderColor": "on"
+                                                "childStyles": []
                                               },
                                               "timeline": [],
                                               "eventHandlers": [
@@ -16021,6 +16004,7 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "1e207fe0-6e05-4d6c-95c0-f3f5fef0e1f0",
@@ -16028,7 +16012,6 @@
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "alignHorizontal": "right",
-                                                "color": "voltage",
                                                 "padding": "0 34 0 0"
                                               },
                                               "timeline": [],
@@ -16045,7 +16028,7 @@
                                               "unitStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "4dee947c-7694-431e-a3c8-1255ab5ab858",
-                                                "useStyle": "ui_unit_voltage",
+                                                "useStyle": "ui_unit",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium14",
@@ -16062,6 +16045,7 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "88e541c5-be13-40e7-b878-a33c06b5f446",
@@ -16069,7 +16053,6 @@
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "alignHorizontal": "right",
-                                                "color": "current",
                                                 "padding": "0 34 0 0"
                                               },
                                               "timeline": [],
@@ -16086,7 +16069,7 @@
                                               "unitStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "633b6249-fe60-4b27-b13d-0f3559a15ab4",
-                                                "useStyle": "ui_unit_current",
+                                                "useStyle": "ui_unit",
                                                 "conditionalStyles": [],
                                                 "childStyles": [],
                                                 "font": "RobotoCondensedMedium14",
@@ -16129,14 +16112,14 @@
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "\"Error\"",
+                                      "variant": "error",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "f3355b13-5fff-4c14-8370-0e44e1c94bd0",
-                                        "useStyle": "ui_text_warning",
+                                        "useStyle": "ui_body_strong",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "alignHorizontal": "center",
-                                        "color": "error"
+                                        "alignHorizontal": "center"
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
@@ -16322,15 +16305,15 @@
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                          "variant": "current",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "9a0a4e2b-b9fe-42c6-9e56-2fd62b22490f",
-                                            "useStyle": "ui_field_current",
+                                            "useStyle": "ui_field",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "alignHorizontal": "center",
-                                            "alignVertical": "center",
-                                            "padding": "0 10 3 10"
+                                            "alignVertical": "center"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -16357,15 +16340,15 @@
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                          "variant": "voltage",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "85e2447a-db67-43ec-b707-0db9e3869a4e",
-                                            "useStyle": "ui_field_voltage",
+                                            "useStyle": "ui_field",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "alignHorizontal": "center",
-                                            "alignVertical": "center",
-                                            "padding": "0 10 3 10"
+                                            "alignVertical": "center"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -16831,10 +16814,11 @@
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                                  "variant": "on",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "aa2b5ddb-63dd-42cf-b1b3-732a6ab375c3",
-                                    "useStyle": "ui_value_on",
+                                    "useStyle": "ui_value",
                                     "conditionalStyles": [],
                                     "childStyles": [],
                                     "font": "RobotoCondensedMedium14",
@@ -17222,16 +17206,14 @@
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "(Flow.index(0) + 1)",
+                                          "variant": "high",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "f2b73aa5-ec00-4c0f-af3b-67b51d91fe7f",
                                             "useStyle": "ui_chip",
                                             "conditionalStyles": [],
                                             "childStyles": [],
-                                            "font": "RobotoCondensedMedium18",
-                                            "color": "on_color",
-                                            "backgroundColor": "on",
-                                            "borderColor": "on"
+                                            "font": "RobotoCondensedMedium18"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -18011,15 +17993,13 @@
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "(Flow.index(0) + 1)",
+                                              "variant": "high",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "3adb6be0-a096-4e15-b0da-6d29b4427c4b",
-                                                "useStyle": "ui_value_selected",
+                                                "useStyle": "ui_value",
                                                 "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "color": "on_color",
-                                                "backgroundColor": "on",
-                                                "borderColor": "on"
+                                                "childStyles": []
                                               },
                                               "timeline": [],
                                               "eventHandlers": [
@@ -18682,6 +18662,7 @@
                                                   "customInputs": [],
                                                   "customOutputs": [],
                                                   "data": "[ain1, ain2, ain3, ain4][$index]",
+                                                  "variant": "voltage",
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "4c0eae76-429b-4eb8-aefc-50cd9c7a956d",
@@ -18689,7 +18670,6 @@
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "alignHorizontal": "right",
-                                                    "color": "voltage",
                                                     "padding": "0 43 0 0"
                                                   },
                                                   "timeline": [],
@@ -18706,7 +18686,7 @@
                                                   "unitStyle": {
                                                     "isStateStyle": false,
                                                     "objID": "752c0c06-e6b8-4c14-bf39-63b1aa116584",
-                                                    "useStyle": "ui_unit_voltage",
+                                                    "useStyle": "ui_unit",
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "padding": "0 0 0 3"
@@ -18722,6 +18702,7 @@
                                                   "customInputs": [],
                                                   "customOutputs": [],
                                                   "data": "[ain1, ain2, ain3, ain4][$index]",
+                                                  "variant": "current",
                                                   "style": {
                                                     "isStateStyle": false,
                                                     "objID": "710685a7-5696-45c0-bfe5-dd338065a583",
@@ -18729,7 +18710,6 @@
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "alignHorizontal": "right",
-                                                    "color": "current",
                                                     "padding": "0 43 0 0"
                                                   },
                                                   "timeline": [],
@@ -18746,7 +18726,7 @@
                                                   "unitStyle": {
                                                     "isStateStyle": false,
                                                     "objID": "2c938f04-2c30-4aa1-b784-7d71ec392f61",
-                                                    "useStyle": "ui_unit_current",
+                                                    "useStyle": "ui_unit",
                                                     "conditionalStyles": [],
                                                     "childStyles": [],
                                                     "padding": "0 0 0 3"
@@ -18913,6 +18893,7 @@
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "Flow.index(0) == 0 ? (((ain1 * ain2) != (ain1 * ain2) ? \"-\" : String.format(\"%.2f\", (ain1 * ain2)) + \" W\")) : (((ain3 * ain4) != (ain3 * ain4) ? \"-\" : String.format(\"%.2f\", (ain3 * ain4)) + \" W\"))",
+                                      "variant": "power",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "8948d125-f8a2-4f5e-8e0f-a090e756b20c",
@@ -18920,7 +18901,6 @@
                                         "conditionalStyles": [],
                                         "childStyles": [],
                                         "alignHorizontal": "right",
-                                        "color": "power",
                                         "padding": "0 30 0 0"
                                       },
                                       "timeline": [],
@@ -18937,10 +18917,9 @@
                                       "unitStyle": {
                                         "isStateStyle": false,
                                         "objID": "0af51aa5-e561-425d-a0cf-2e7d5545b3e1",
-                                        "useStyle": "ui_unit_voltage",
+                                        "useStyle": "ui_unit",
                                         "conditionalStyles": [],
                                         "childStyles": [],
-                                        "color": "power",
                                         "padding": "0 0 0 3"
                                       }
                                     }
@@ -19714,7 +19693,7 @@
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "124ba739-57b3-4f0f-cc98-d6f6db226f12",
-                                  "useStyle": "ui_value_left",
+                                  "useStyle": "ui_value",
                                   "conditionalStyles": [],
                                   "childStyles": [],
                                   "font": "RobotoCondensedMedium11",
@@ -19948,6 +19927,7 @@
                                     "customInputs": [],
                                     "customOutputs": [],
                                     "data": "((acan_valid == 0 || acan_apparent_power != acan_apparent_power ? \"-\" : String.format(\"%.3f\", acan_apparent_power) + \" VA\"))",
+                                    "variant": "power",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "b552e44e-6734-4487-b0ca-90295c8fce5e",
@@ -19955,7 +19935,6 @@
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "alignHorizontal": "right",
-                                      "color": "power",
                                       "padding": "0 34 0 0"
                                     },
                                     "timeline": [],
@@ -19972,11 +19951,10 @@
                                     "unitStyle": {
                                       "isStateStyle": false,
                                       "objID": "a1f6e385-f448-4016-b92b-cb2e18a7a323",
-                                      "useStyle": "ui_unit_voltage",
+                                      "useStyle": "ui_unit",
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "font": "RobotoCondensedMedium14",
-                                      "color": "power",
                                       "padding": "0 0 0 3"
                                     }
                                   },
@@ -20012,6 +19990,7 @@
                                     "customInputs": [],
                                     "customOutputs": [],
                                     "data": "((acan_valid == 0 || acan_active_power != acan_active_power ? \"-\" : String.format(\"%.3f\", acan_active_power) + \" W\"))",
+                                    "variant": "power",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "0dbe2003-d8d8-4978-a47a-0d9ed99a972e",
@@ -20019,7 +19998,6 @@
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "alignHorizontal": "right",
-                                      "color": "power",
                                       "padding": "0 34 0 0"
                                     },
                                     "timeline": [],
@@ -20036,11 +20014,10 @@
                                     "unitStyle": {
                                       "isStateStyle": false,
                                       "objID": "a17dd8a0-fbab-4e03-92c7-bfa0e32a2ad2",
-                                      "useStyle": "ui_unit_voltage",
+                                      "useStyle": "ui_unit",
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "font": "RobotoCondensedMedium14",
-                                      "color": "power",
                                       "padding": "0 0 0 3"
                                     }
                                   },
@@ -20076,6 +20053,7 @@
                                     "customInputs": [],
                                     "customOutputs": [],
                                     "data": "((acan_valid == 0 || acan_reactive_power != acan_reactive_power ? \"-\" : String.format(\"%.3f\", acan_reactive_power) + \" var\"))",
+                                    "variant": "power",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "06d5fd33-9d8c-4c0c-9949-bb9d9855ef28",
@@ -20083,7 +20061,6 @@
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "alignHorizontal": "right",
-                                      "color": "power",
                                       "padding": "0 34 0 0"
                                     },
                                     "timeline": [],
@@ -20100,11 +20077,10 @@
                                     "unitStyle": {
                                       "isStateStyle": false,
                                       "objID": "b07c39a7-2d55-4415-969e-a9e87b8066f7",
-                                      "useStyle": "ui_unit_voltage",
+                                      "useStyle": "ui_unit",
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "font": "RobotoCondensedMedium14",
-                                      "color": "power",
                                       "padding": "0 0 0 3"
                                     }
                                   },
@@ -20140,6 +20116,7 @@
                                     "customInputs": [],
                                     "customOutputs": [],
                                     "data": "((acan_valid == 0 || acan_voltage_rms != acan_voltage_rms ? \"-\" : String.format(\"%.3f\", acan_voltage_rms) + \" V\"))",
+                                    "variant": "voltage",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "d4ca2c2a-75fa-41ee-8109-714411d6a179",
@@ -20147,7 +20124,6 @@
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "alignHorizontal": "right",
-                                      "color": "voltage",
                                       "padding": "0 34 0 0"
                                     },
                                     "timeline": [],
@@ -20164,7 +20140,7 @@
                                     "unitStyle": {
                                       "isStateStyle": false,
                                       "objID": "83283851-6b04-46cf-b64d-91adc01eec6b",
-                                      "useStyle": "ui_unit_voltage",
+                                      "useStyle": "ui_unit",
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "font": "RobotoCondensedMedium14",
@@ -20203,6 +20179,7 @@
                                     "customInputs": [],
                                     "customOutputs": [],
                                     "data": "((acan_valid == 0 || acan_current_rms != acan_current_rms ? \"-\" : String.format(\"%.4f\", acan_current_rms) + \" A\"))",
+                                    "variant": "current",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "b9ebecc8-3a3e-43c7-bff0-6aea6d3cca5d",
@@ -20210,7 +20187,6 @@
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "alignHorizontal": "right",
-                                      "color": "current",
                                       "padding": "0 34 0 0"
                                     },
                                     "timeline": [],
@@ -20227,7 +20203,7 @@
                                     "unitStyle": {
                                       "isStateStyle": false,
                                       "objID": "2f4f46da-e809-477b-b961-0aaa0508ac26",
-                                      "useStyle": "ui_unit_current",
+                                      "useStyle": "ui_unit",
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "font": "RobotoCondensedMedium14",
@@ -20289,11 +20265,10 @@
                                     "unitStyle": {
                                       "isStateStyle": false,
                                       "objID": "3a7487d5-2aae-4a49-bfa5-4df0ecf161f8",
-                                      "useStyle": "ui_unit_voltage",
+                                      "useStyle": "ui_unit",
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "font": "RobotoCondensedMedium14",
-                                      "color": "fg",
                                       "padding": "0 0 0 3"
                                     }
                                   },
@@ -20352,11 +20327,10 @@
                                     "unitStyle": {
                                       "isStateStyle": false,
                                       "objID": "7cab5b27-2d5f-4c41-bcb0-460c9ac05c62",
-                                      "useStyle": "ui_unit_voltage",
+                                      "useStyle": "ui_unit",
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "font": "RobotoCondensedMedium14",
-                                      "color": "fg",
                                       "padding": "0 0 0 3"
                                     }
                                   },
@@ -20415,11 +20389,10 @@
                                     "unitStyle": {
                                       "isStateStyle": false,
                                       "objID": "42e4fc0e-f76d-4b3e-b841-86087cd46002",
-                                      "useStyle": "ui_unit_voltage",
+                                      "useStyle": "ui_unit",
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "font": "RobotoCondensedMedium14",
-                                      "color": "fg",
                                       "padding": "0 0 0 3"
                                     }
                                   },
@@ -20458,9 +20431,10 @@
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "a6ff5f9f-7624-490b-8908-1189e19a7c4f",
-                                      "useStyle": "ui_readonly_center",
+                                      "useStyle": "ui_readonly",
                                       "conditionalStyles": [],
-                                      "childStyles": []
+                                      "childStyles": [],
+                                      "alignHorizontal": "center"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -20514,9 +20488,10 @@
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "c7926022-657a-44aa-b8c0-65fee127e5bb",
-                                      "useStyle": "ui_readonly_center",
+                                      "useStyle": "ui_readonly",
                                       "conditionalStyles": [],
-                                      "childStyles": []
+                                      "childStyles": [],
+                                      "alignHorizontal": "center"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -20627,7 +20602,7 @@
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "43ca142c-418b-4baa-fb23-73d566b14f77",
-                                      "useStyle": "ui_value_left",
+                                      "useStyle": "ui_value",
                                       "conditionalStyles": [],
                                       "childStyles": [],
                                       "alignHorizontal": "center"
@@ -21012,15 +20987,15 @@
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                          "variant": "current",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "7e5fa1f3-5bf8-44d3-89b0-c20ab75e12bc",
-                                            "useStyle": "ui_field_current",
+                                            "useStyle": "ui_field",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "alignHorizontal": "center",
-                                            "alignVertical": "center",
-                                            "padding": "0 10 3 10"
+                                            "alignVertical": "center"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -21047,15 +21022,15 @@
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                          "variant": "voltage",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "4dbfb732-b7bd-4762-96be-92b70b5ee5d1",
-                                            "useStyle": "ui_field_voltage",
+                                            "useStyle": "ui_field",
                                             "conditionalStyles": [],
                                             "childStyles": [],
                                             "alignHorizontal": "center",
-                                            "alignVertical": "center",
-                                            "padding": "0 10 3 10"
+                                            "alignVertical": "center"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
@@ -21567,10 +21542,11 @@
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                                  "variant": "on",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "329cf05b-5108-4d08-a757-2044e7dcd904",
-                                    "useStyle": "ui_value_on",
+                                    "useStyle": "ui_value",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -22321,10 +22297,11 @@
                 "pinToEdge": 5,
                 "fixSize": 3
               },
+              "variant": "slot",
               "style": {
                 "isStateStyle": false,
                 "objID": "893b05d5-94f8-4446-90d0-09ad7f143cd3",
-                "useStyle": "ui_badge_slot",
+                "useStyle": "ui_badge",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -23186,10 +23163,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"H\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "43bc4239-d904-4086-ff58-1cd2de0c0d6a",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -23215,10 +23193,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: Settings`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "c2e3925c-dedf-4e62-c078-cd25564e59e3",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -24295,10 +24274,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"E\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "72893d72-227a-4898-b37c-8a72564fe88c",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -24324,10 +24304,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: Channel Labels`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "cf20cbd7-eb05-4fa9-d625-7e50750fa1ae",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -24830,10 +24811,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"E\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "401c36a8-8f41-4a6f-b080-39a9ff39e5a1",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -24859,10 +24841,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: DIN Channel Labels`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "9c74a85d-cf8c-470d-fa1d-c6d201788e63",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -25365,10 +25348,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"E\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "0d0feb54-8b7d-4e2a-9623-9741598393b8",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -25394,10 +25378,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: DOUT Channel Labels`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "1a7b69a5-5952-4e0c-97cb-91531d9af214",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -26165,10 +26150,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"E\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "1b757469-732b-4f99-9b52-f0595599f371",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -26194,10 +26180,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: Digital Inputs Configuration`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "5c3dd6af-c5c1-4162-ae78-56f10757bf66",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -26832,10 +26819,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"E\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "ae7a811b-31f4-4e75-ee58-0a30dd46c35f",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -26861,10 +26849,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: Digital Outputs Configuration`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "f3af88b5-2b7b-4124-85a0-4af2e01cab8c",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -27758,10 +27747,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"E\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "6a6e2d43-e82f-4de1-f794-fbf947676f99",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -27787,10 +27777,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: ${slot_channel_labels[2 + sel_ch]} Configuration`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "5be72315-3873-4b2b-e087-d3fe2a44dcfc",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -28603,10 +28594,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"E\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "dd8f8681-7611-4506-8787-cbfb340f074d",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -28632,10 +28624,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: ${slot_channel_labels[6 + sel_ch]} Configuration`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "f926ba90-7a7e-4254-f23c-170af83cf768",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -29307,10 +29300,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"E\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "78f12d43-1b3a-4114-ce98-7971eb0c6044",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -29336,10 +29330,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: ${slot_channel_labels[6 + sel_ch]} Configuration`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "5c1ea05e-cd73-4d6b-884b-11dac284bf75",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -30016,10 +30011,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "\"E\"",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "57a17851-1e75-4437-8d5b-bf8b8559c1b4",
-                    "useStyle": "ui_status_icon_slot",
+                    "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -30045,10 +30041,11 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "`${slot_title}: Information`",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "e24899d3-fbe4-47fa-e39b-3aa6630a3382",
-                    "useStyle": "ui_status_title_slot",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
