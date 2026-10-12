@@ -71,6 +71,85 @@
           "description": "in the color of the slot (the placeholder colors channel1 and channel1_text)"
         }
       ],
+      "widgetPresets": [
+        {
+          "objID": "9a7ed5b9-7169-434e-849a-974fd8fddd79",
+          "name": "Text",
+          "description": "a fixed text",
+          "widgetType": "TextWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_text\"\n  },\n  \"width\": 120,\n  \"height\": 32,\n  \"data\": \"\\\"Text\\\"\"\n}"
+        },
+        {
+          "objID": "79fabf7b-ac4a-4be9-a0d1-3a00d6297a67",
+          "name": "DisplayData",
+          "description": "a value that can't be edited here",
+          "widgetType": "DisplayDataWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_readonly\"\n  },\n  \"labelStyle\": {\n    \"useStyle\": \"ui_label\"\n  },\n  \"unitStyle\": {\n    \"useStyle\": \"ui_unit\"\n  },\n  \"width\": 120,\n  \"height\": 32\n}"
+        },
+        {
+          "objID": "474dd441-cb16-4d6e-b9a8-45e4d75cf8ae",
+          "name": "Button",
+          "description": "a command",
+          "widgetType": "ButtonWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_button\"\n  },\n  \"width\": 120,\n  \"height\": 56\n}"
+        },
+        {
+          "objID": "07c9989d-465e-47d5-aec7-813011e8ca2e",
+          "name": "Input",
+          "description": "a value edited with the keypad or the encoder",
+          "widgetType": "InputEmbeddedWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_value\"\n  },\n  \"labelStyle\": {\n    \"useStyle\": \"ui_label\"\n  },\n  \"width\": 160,\n  \"height\": 52\n}"
+        },
+        {
+          "objID": "e4e0e81b-fd66-4670-b89f-f2bce1958480",
+          "name": "Switch",
+          "description": "a setting that is on or off, as a row of a group",
+          "widgetType": "SwitchWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_switch_row\"\n  },\n  \"labelStyle\": {\n    \"useStyle\": \"ui_row_label\"\n  },\n  \"stateTextStyle\": {\n    \"useStyle\": \"ui_switch_state\"\n  },\n  \"width\": 766,\n  \"height\": 64\n}"
+        },
+        {
+          "objID": "5cf75405-2916-455b-b2c4-8dd5a901b2bb",
+          "name": "DropDownList",
+          "description": "one of a few named values",
+          "widgetType": "DropDownListWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_value\"\n  },\n  \"width\": 200,\n  \"height\": 44\n}"
+        },
+        {
+          "objID": "151794d9-04aa-4d7c-9351-68609f78d657",
+          "name": "MultilineText",
+          "description": "a text of several lines",
+          "widgetType": "MultilineTextWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_text\"\n  },\n  \"width\": 240,\n  \"height\": 64\n}"
+        },
+        {
+          "objID": "d6bf1327-5ae0-4733-9fd6-b264967591ca",
+          "name": "Container",
+          "description": "a transparent container",
+          "widgetType": "ContainerWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_text\"\n  }\n}"
+        },
+        {
+          "objID": "48850ab9-bc52-4d10-b2f9-8f89436e118e",
+          "name": "Select",
+          "description": "one of its widgets, chosen by data",
+          "widgetType": "SelectWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_text\"\n  }\n}"
+        },
+        {
+          "objID": "fd73187f-4de1-4a4d-a13c-4a5b2450de76",
+          "name": "List",
+          "description": "a widget repeated for each item",
+          "widgetType": "ListWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_text\"\n  }\n}"
+        },
+        {
+          "objID": "5fb83d18-24b9-4051-981d-310ecc21c971",
+          "name": "Grid",
+          "description": "a widget repeated in rows and columns",
+          "widgetType": "GridWidget",
+          "properties": "{\n  \"style\": {\n    \"useStyle\": \"ui_text\"\n  }\n}"
+        }
+      ],
       "flowSupport": true,
       "displayWidth": 800,
       "displayHeight": 480,
@@ -1160,12 +1239,12 @@
       "name": "ui_readout_xl_voltage_focused",
       "tags": "design",
       "useStyle": "ui_readout_xl",
-      "variant": "voltage",
       "state": "focused",
+      "variant": "voltage",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "surface_high",
-      "color": "fg"
+      "color": "fg",
+      "backgroundColor": "surface_high"
     },
     {
       "isStateStyle": false,
@@ -1184,12 +1263,12 @@
       "name": "ui_readout_xl_current_focused",
       "tags": "design",
       "useStyle": "ui_readout_xl",
-      "variant": "current",
       "state": "focused",
+      "variant": "current",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "surface_high",
-      "color": "fg"
+      "color": "fg",
+      "backgroundColor": "surface_high"
     },
     {
       "isStateStyle": false,
@@ -1209,12 +1288,12 @@
       "name": "ui_readout_xl_off_focused",
       "tags": "design",
       "useStyle": "ui_readout_xl",
-      "variant": "off",
       "state": "focused",
+      "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "surface_high",
-      "color": "fg"
+      "color": "fg",
+      "backgroundColor": "surface_high"
     },
     {
       "isStateStyle": false,
@@ -1234,12 +1313,12 @@
       "name": "ui_readout_xl_error_focused",
       "tags": "design",
       "useStyle": "ui_readout_xl",
-      "variant": "error",
       "state": "focused",
+      "variant": "error",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "surface_high",
-      "color": "fg"
+      "color": "fg",
+      "backgroundColor": "surface_high"
     },
     {
       "isStateStyle": false,
@@ -1278,8 +1357,8 @@
       "variant": "slot",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "channel1",
-      "color": "channel1_text"
+      "color": "channel1_text",
+      "backgroundColor": "channel1"
     },
     {
       "isStateStyle": false,
@@ -1328,9 +1407,9 @@
       "variant": "voltage",
       "conditionalStyles": [],
       "childStyles": [],
+      "color": "on_color",
       "backgroundColor": "voltage",
-      "borderColor": "voltage",
-      "color": "on_color"
+      "borderColor": "voltage"
     },
     {
       "isStateStyle": false,
@@ -1341,9 +1420,9 @@
       "variant": "current",
       "conditionalStyles": [],
       "childStyles": [],
+      "color": "on_color",
       "backgroundColor": "current",
-      "borderColor": "current",
-      "color": "on_color"
+      "borderColor": "current"
     },
     {
       "isStateStyle": false,
@@ -1354,9 +1433,9 @@
       "variant": "error",
       "conditionalStyles": [],
       "childStyles": [],
+      "color": "on_color",
       "backgroundColor": "error",
-      "borderColor": "error",
-      "color": "on_color"
+      "borderColor": "error"
     },
     {
       "isStateStyle": false,
@@ -1368,9 +1447,9 @@
       "variant": "high",
       "conditionalStyles": [],
       "childStyles": [],
+      "color": "on_color",
       "backgroundColor": "on",
-      "borderColor": "on",
-      "color": "on_color"
+      "borderColor": "on"
     },
     {
       "isStateStyle": false,
@@ -1419,8 +1498,8 @@
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "surface_raised",
-      "borderColor": "on",
-      "borderSize": "2"
+      "borderSize": "2",
+      "borderColor": "on"
     },
     {
       "isStateStyle": false,
@@ -1428,8 +1507,8 @@
       "name": "ui_readout_on_pressed",
       "tags": "design",
       "useStyle": "ui_readout_area",
-      "variant": "on",
       "state": "pressed",
+      "variant": "on",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "surface_high"
@@ -1482,8 +1561,8 @@
       "variant": "error",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "error",
-      "borderSize": "2"
+      "borderSize": "2",
+      "borderColor": "error"
     },
     {
       "isStateStyle": false,
@@ -1536,8 +1615,8 @@
       "variant": "voltage",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "line_strong line_strong voltage line_strong",
       "borderSize": "1 1 2 1",
+      "borderColor": "line_strong line_strong voltage line_strong",
       "padding": "0 10 3 10"
     },
     {
@@ -1550,8 +1629,8 @@
       "variant": "current",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "line_strong line_strong current line_strong",
       "borderSize": "1 1 2 1",
+      "borderColor": "line_strong line_strong current line_strong",
       "padding": "0 10 3 10"
     },
     {
@@ -2026,8 +2105,8 @@
       "variant": "error",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "error",
       "borderSize": "2",
+      "borderColor": "error",
       "padding": "0 5 0 7"
     },
     {
@@ -2040,8 +2119,8 @@
       "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "transparent",
-      "color": "fg_disabled"
+      "color": "fg_disabled",
+      "backgroundColor": "transparent"
     },
     {
       "isStateStyle": false,
@@ -2049,8 +2128,8 @@
       "name": "ui_slot_empty_pressed",
       "tags": "design",
       "useStyle": "ui_slot_button",
-      "variant": "off",
       "state": "pressed",
+      "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "transparent"
@@ -2097,9 +2176,9 @@
       "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
+      "color": "fg_disabled",
       "backgroundColor": "transparent",
-      "borderSize": "1",
-      "color": "fg_disabled"
+      "borderSize": "1"
     },
     {
       "isStateStyle": false,
@@ -2159,8 +2238,8 @@
       "variant": "warning",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "warning",
       "borderSize": "2",
+      "borderColor": "warning",
       "padding": "3"
     },
     {
@@ -2173,8 +2252,8 @@
       "variant": "error",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "error",
       "borderSize": "2",
+      "borderColor": "error",
       "padding": "3"
     },
     {
@@ -2187,8 +2266,8 @@
       "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "transparent",
-      "color": "fg_disabled"
+      "color": "fg_disabled",
+      "backgroundColor": "transparent"
     },
     {
       "isStateStyle": false,
@@ -2196,8 +2275,8 @@
       "name": "ui_tile_disabled_pressed",
       "tags": "design",
       "useStyle": "ui_tile",
-      "variant": "off",
       "state": "pressed",
+      "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "transparent"
@@ -2533,8 +2612,8 @@
       "name": "ui_text_ok_focused",
       "tags": "design",
       "useStyle": "ui_body_strong",
-      "variant": "on",
       "state": "focused",
+      "variant": "on",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "transparent"
@@ -2558,8 +2637,8 @@
       "name": "ui_text_warning_focused",
       "tags": "design",
       "useStyle": "ui_body_strong",
-      "variant": "warning",
       "state": "focused",
+      "variant": "warning",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "transparent"
@@ -2583,8 +2662,8 @@
       "name": "ui_text_error_focused",
       "tags": "design",
       "useStyle": "ui_body_strong",
-      "variant": "error",
       "state": "focused",
+      "variant": "error",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "transparent"
@@ -2705,8 +2784,8 @@
       "variant": "warning",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "warning",
       "borderSize": "2",
+      "borderColor": "warning",
       "padding": "0 11"
     },
     {
@@ -2769,8 +2848,8 @@
       "variant": "slot",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "channel1",
-      "color": "channel1_text"
+      "color": "channel1_text",
+      "backgroundColor": "channel1"
     },
     {
       "isStateStyle": false,
@@ -2782,8 +2861,8 @@
       "variant": "slot",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "channel1",
-      "color": "channel1_text"
+      "color": "channel1_text",
+      "backgroundColor": "channel1"
     },
     {
       "isStateStyle": false,
@@ -2791,12 +2870,12 @@
       "name": "ui_status_icon_slot_pressed",
       "tags": "design",
       "useStyle": "ui_status_icon",
-      "variant": "slot",
       "state": "pressed",
+      "variant": "slot",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "channel1_text",
-      "color": "channel1"
+      "color": "channel1",
+      "backgroundColor": "channel1_text"
     },
     {
       "isStateStyle": false,
@@ -2804,8 +2883,8 @@
       "name": "ui_status_icon_slot_disabled",
       "tags": "design",
       "useStyle": "ui_status_icon",
-      "variant": "slot",
       "state": "disabled",
+      "variant": "slot",
       "conditionalStyles": [],
       "childStyles": [],
       "color": "#c0c0c0"
@@ -2820,8 +2899,8 @@
       "variant": "slot",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "channel1",
-      "color": "channel1_text"
+      "color": "channel1_text",
+      "backgroundColor": "channel1"
     },
     {
       "isStateStyle": false,
@@ -2833,8 +2912,8 @@
       "variant": "warning",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "warning",
-      "color": "warning"
+      "color": "warning",
+      "borderColor": "warning"
     },
     {
       "isStateStyle": false,
@@ -2846,9 +2925,9 @@
       "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
+      "color": "fg_disabled",
       "backgroundColor": "surface",
-      "borderColor": "line",
-      "color": "fg_disabled"
+      "borderColor": "line"
     },
     {
       "isStateStyle": false,
@@ -2856,12 +2935,12 @@
       "name": "ui_value_off_pressed",
       "tags": "design",
       "useStyle": "ui_value",
-      "variant": "off",
       "state": "pressed",
+      "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "fg_disabled",
-      "color": "surface"
+      "color": "surface",
+      "backgroundColor": "fg_disabled"
     },
     {
       "isStateStyle": false,
@@ -2869,8 +2948,8 @@
       "name": "ui_value_off_focused",
       "tags": "design",
       "useStyle": "ui_value",
-      "variant": "off",
       "state": "focused",
+      "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
       "focusRingWidth": 0
@@ -2885,8 +2964,8 @@
       "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "transparent",
-      "color": "fg_disabled"
+      "color": "fg_disabled",
+      "backgroundColor": "transparent"
     },
     {
       "isStateStyle": false,
@@ -2894,8 +2973,8 @@
       "name": "ui_hub_tile_disabled_pressed",
       "tags": "design",
       "useStyle": "ui_hub_tile",
-      "variant": "off",
       "state": "pressed",
+      "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "transparent"
@@ -2974,9 +3053,9 @@
       "variant": "slot",
       "conditionalStyles": [],
       "childStyles": [],
+      "color": "channel1_text",
       "backgroundColor": "channel1",
-      "borderColor": "channel1_text",
-      "color": "channel1_text"
+      "borderColor": "channel1_text"
     },
     {
       "isStateStyle": false,
@@ -2984,12 +3063,12 @@
       "name": "ui_status_button_slot_pressed",
       "tags": "design",
       "useStyle": "ui_status_button",
-      "variant": "slot",
       "state": "pressed",
+      "variant": "slot",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "channel1_text",
-      "color": "channel1"
+      "color": "channel1",
+      "backgroundColor": "channel1_text"
     },
     {
       "isStateStyle": false,
@@ -2997,8 +3076,8 @@
       "name": "ui_status_button_slot_disabled",
       "tags": "design",
       "useStyle": "ui_status_button",
-      "variant": "slot",
       "state": "disabled",
+      "variant": "slot",
       "conditionalStyles": [],
       "childStyles": [],
       "color": "#c0c0c0"
@@ -3136,8 +3215,8 @@
       "name": "ui_text_voltage_focused",
       "tags": "design",
       "useStyle": "ui_body_strong",
-      "variant": "voltage",
       "state": "focused",
+      "variant": "voltage",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "transparent"
@@ -3162,8 +3241,8 @@
       "name": "ui_text_current_focused",
       "tags": "design",
       "useStyle": "ui_body_strong",
-      "variant": "current",
       "state": "focused",
+      "variant": "current",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "transparent"
@@ -3469,12 +3548,12 @@
       "name": "ui_readout_xl_power_focused",
       "tags": "design",
       "useStyle": "ui_readout_xl",
-      "variant": "power",
       "state": "focused",
+      "variant": "power",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "surface_high",
-      "color": "fg"
+      "color": "fg",
+      "backgroundColor": "surface_high"
     },
     {
       "isStateStyle": false,
@@ -3541,8 +3620,8 @@
       "variant": "on",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "on",
-      "color": "on"
+      "color": "on",
+      "borderColor": "on"
     },
     {
       "isStateStyle": false,
@@ -3554,9 +3633,9 @@
       "variant": "high",
       "conditionalStyles": [],
       "childStyles": [],
+      "color": "on_color",
       "backgroundColor": "on",
-      "borderColor": "on",
-      "color": "on_color"
+      "borderColor": "on"
     },
     {
       "isStateStyle": false,
@@ -3564,8 +3643,8 @@
       "name": "ui_value_high_pressed",
       "tags": "design",
       "useStyle": "ui_value",
-      "variant": "high",
       "state": "pressed",
+      "variant": "high",
       "conditionalStyles": [],
       "childStyles": [],
       "backgroundColor": "fg_muted",
@@ -3933,8 +4012,8 @@
       "variant": "selected",
       "conditionalStyles": [],
       "childStyles": [],
-      "borderColor": "primary",
       "borderSize": "2",
+      "borderColor": "primary",
       "padding": "3"
     },
     {
@@ -3943,12 +4022,12 @@
       "name": "ui_tile_selected_pressed",
       "tags": "design",
       "useStyle": "ui_tile",
-      "variant": "selected",
       "state": "pressed",
+      "variant": "selected",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "fg",
-      "color": "surface"
+      "color": "surface",
+      "backgroundColor": "fg"
     }
   ],
   "fonts": [

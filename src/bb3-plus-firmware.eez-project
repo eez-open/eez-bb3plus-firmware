@@ -31076,9 +31076,9 @@
                           },
                           "timeline": [],
                           "eventHandlers": [],
+                          "fitToContent": "width",
                           "displayOption": 0,
                           "refreshRate": "",
-                          "fitToContent": "width",
                           "labelStyle": {
                             "isStateStyle": false,
                             "objID": "7d85261b-48fa-2f4f-a104-544a257fe005",
@@ -32032,8 +32032,8 @@
                                       "useStyle": "ui_readonly",
                                       "conditionalStyles": [],
                                       "childStyles": [],
-                                      "color": "channel1",
-                                      "alignHorizontal": "center"
+                                      "alignHorizontal": "center",
+                                      "color": "channel1"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -32148,8 +32148,8 @@
                                       "useStyle": "ui_readonly",
                                       "conditionalStyles": [],
                                       "childStyles": [],
-                                      "color": "channel1",
-                                      "alignHorizontal": "center"
+                                      "alignHorizontal": "center",
+                                      "color": "channel1"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -32972,9 +32972,9 @@
                                       "useStyle": "ui_body_muted",
                                       "conditionalStyles": [],
                                       "childStyles": [],
+                                      "alignHorizontal": "center",
                                       "color": "on_primary",
-                                      "backgroundColor": "primary",
-                                      "alignHorizontal": "center"
+                                      "backgroundColor": "primary"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -38227,10 +38227,10 @@
                           "useStyle": "ui_value",
                           "conditionalStyles": [],
                           "childStyles": [],
+                          "alignHorizontal": "left",
                           "borderSize": "1 1 1 0",
                           "borderRadius": "0 8 8 0",
-                          "padding": "0 10 0 4",
-                          "alignHorizontal": "left"
+                          "padding": "0 10 0 4"
                         },
                         "timeline": [],
                         "eventHandlers": [],
@@ -38694,9 +38694,9 @@
                             "useStyle": "ui_value",
                             "conditionalStyles": [],
                             "childStyles": [],
+                            "alignHorizontal": "left",
                             "alignVertical": "top",
-                            "padding": "8 10 0 10",
-                            "alignHorizontal": "left"
+                            "padding": "8 10 0 10"
                           },
                           "timeline": [],
                           "eventHandlers": [
@@ -52415,11 +52415,11 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "slot_number",
+                          "variant": "slot",
                           "resizing": {
                             "pinToEdge": 5,
                             "fixSize": 3
                           },
-                          "variant": "slot",
                           "style": {
                             "isStateStyle": false,
                             "objID": "b815ef3a-7156-4aff-bcc5-4ca8e8682563",
@@ -52648,11 +52648,11 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "slot_number",
+                          "variant": "slot",
                           "resizing": {
                             "pinToEdge": 4,
                             "fixSize": 3
                           },
-                          "variant": "slot",
                           "style": {
                             "isStateStyle": false,
                             "objID": "e4a67cc7-19a2-4290-8765-ac045d67df57",
@@ -53000,11 +53000,11 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "slot_number",
+                          "variant": "slot",
                           "resizing": {
                             "pinToEdge": 5,
                             "fixSize": 3
                           },
-                          "variant": "slot",
                           "style": {
                             "isStateStyle": false,
                             "objID": "b92baa2a-c79c-493a-8633-e84d4c99bc20",
