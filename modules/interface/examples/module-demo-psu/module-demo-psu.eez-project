@@ -1032,8 +1032,7 @@
               }
             }
           ],
-          "layout": "static",
-          "allowOverlappingChildren": false
+          "layout": "static"
         },
         {
           "objID": "af206878-4158-4b43-8b2c-523f51c0a75e",
@@ -1113,8 +1112,7 @@
               "fitToContent": "none"
             }
           ],
-          "layout": "static",
-          "allowOverlappingChildren": false
+          "layout": "static"
         },
         {
           "objID": "e7bb3c69-0b46-4e48-976b-a444a4526d49",
@@ -1151,7 +1149,6 @@
       "top": 0,
       "width": 266,
       "height": 457,
-      "allowOverlappingChildren": true,
       "isUsedAsUserWidget": false,
       "createAtStart": true,
       "deleteOnScreenUnload": false
@@ -1573,8 +1570,7 @@
               }
             }
           ],
-          "layout": "static",
-          "allowOverlappingChildren": false
+          "layout": "static"
         },
         {
           "objID": "9cea3e94-7c5b-4af0-9067-da78738190f7",
@@ -1713,8 +1709,7 @@
               ]
             }
           ],
-          "layout": "static",
-          "allowOverlappingChildren": false
+          "layout": "static"
         },
         {
           "objID": "bb8a904c-f76c-4cdb-bae2-33b7fc967dce",
@@ -1751,7 +1746,6 @@
       "top": 0,
       "width": 800,
       "height": 140,
-      "allowOverlappingChildren": true,
       "isUsedAsUserWidget": false,
       "createAtStart": true,
       "deleteOnScreenUnload": false
@@ -2174,8 +2168,7 @@
               }
             }
           ],
-          "layout": "static",
-          "allowOverlappingChildren": false
+          "layout": "static"
         },
         {
           "objID": "e541c03d-ff68-4b33-80b4-df4fe42850cd",
@@ -2271,7 +2264,6 @@
       "top": 0,
       "width": 800,
       "height": 480,
-      "allowOverlappingChildren": true,
       "isUsedAsUserWidget": false,
       "createAtStart": true,
       "deleteOnScreenUnload": false
