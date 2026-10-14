@@ -117,10 +117,8 @@ commands.
 - The channel is `BB3_SCPI_NO_CHANNEL` for an event of the whole module.
 - The text doesn't contain the channel (e.g. "OCP tripped"). BB3+ adds it.
 
-BB3+ puts the events in its event log and publishes them on MQTT. It also shows an
-error on the display, with a button that opens the slot settings page of the
-module. If the channel is tripped (OVP, OCP, OPP), the message closes when the trip
-is cleared.
+BB3+ puts the events in its event log and publishes them on MQTT. For an error
+event it also beeps and shows the text on the display for a short time.
 
 The runtime implements all of this, see
 [Status and events](module_firmware.md#status-and-events).

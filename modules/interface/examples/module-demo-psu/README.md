@@ -56,7 +56,7 @@ The numbers below use the default set values, 5 V, 1 A and 10 Ω.
    and the voltage falls to 2 V.
 3. **Protection.** Click the icon in the colored band of the slot to open the settings
    page. Turn **OCP** on. The module trips 100 ms later and turns the output off.
-   BB3+ shows `Ch1 OCP tripped`. Click **Settings**, then **Clear protection**.
+   BB3+ shows `Ch1 OCP tripped` for a short time. Click **Clear protection**.
 4. **YT graph.** Open the menu and choose **Main View**, then **YT Scroll**. The module
    page shows the voltage and the current as a graph. **YT period** on the settings
    page sets the time per sample.
