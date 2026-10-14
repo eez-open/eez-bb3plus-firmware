@@ -109,8 +109,8 @@ Requirements on Windows:
 
 - CMake and Visual Studio 2026.
 - [EEZ Studio](https://github.com/eez-open/studio), to open and build the project.
-- SDL2 2.0.14 and SDL2_image 2.0.4, unpacked next to the
-  `eez-bb3plus-cm5-firmware` folder, as `SDL2-2.0.14` and `SDL2_image-2.0.4`.
+- An internet connection for the first build: CMake downloads SDL2 into the
+  build folder.
 - The `eez-bb3plus-module-interface` submodule. If its folder is empty, run
   `git submodule update --init`.
 
