@@ -27,6 +27,26 @@
 #define BB3_SIM_FRAME_SIZE 4096
 
 ////////////////////////////////////////////////////////////////////////////////
+// The web simulator (Emscripten): there the module is a WebAssembly module of
+// its own, and BB3+ gives it these functions.
+
+#ifdef __EMSCRIPTEN__
+// The library name of this module instance, name keeps its value if it is
+// longer than size - 1
+__attribute__((import_module("bb3"), import_name("library_name")))
+void bb3_sim_host_library_name(char *name, uint32_t size);
+
+// A file of the module, kept by the browser. Returns the number of bytes
+// read, -1 if there is no such file.
+__attribute__((import_module("bb3"), import_name("file_read")))
+int bb3_sim_host_file_read(const char *file_name, uint8_t *data, uint32_t size);
+
+// Returns 1 if the file is written
+__attribute__((import_module("bb3"), import_name("file_write")))
+int bb3_sim_host_file_write(const char *file_name, const uint8_t *data, uint32_t size);
+#endif
+
+////////////////////////////////////////////////////////////////////////////////
 // Time
 
 // Microseconds of a monotonic clock, from any start
@@ -50,9 +70,12 @@ static inline uint64_t bb3_sim_time_us(void) {
 // e.g. "dcp405plus" for module-dcp405plus.dll. For the same module in another
 // slot the simulator loads a copy of the library with another file name, so
 // the name tells the copies apart, e.g. for their EEPROM files. name keeps its
-// value where the file name is not known (only on Windows it is).
+// value where the file name is not known (it is known on Windows, and in the
+// web simulator BB3+ gives the name).
 static inline void bb3_sim_get_library_name(char *name, size_t size) {
-#ifdef _WIN32
+#ifdef __EMSCRIPTEN__
+    bb3_sim_host_library_name(name, (uint32_t)size);
+#elif defined(_WIN32)
     HMODULE module = NULL;
     char path[MAX_PATH] = "";
     if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&bb3_sim_get_library_name, &module)) {
@@ -153,8 +176,9 @@ static inline void bb3_sim_build(bb3_sim_exchange_t *exchange, bb3_link_t *link,
 
 ////////////////////////////////////////////////////////////////////////////////
 // An EEPROM kept in the file <library name>-eeprom.bin in the current
-// directory (the directory of the simulator), so its data stay after a
-// restart. An erased EEPROM is all 0xFF.
+// directory (the directory of the simulator; in the web simulator the file is
+// kept by the browser), so its data stay after a restart. An erased EEPROM is
+// all 0xFF.
 
 typedef struct {
     uint8_t *data;
@@ -169,12 +193,16 @@ static inline void bb3_sim_eeprom_init(bb3_sim_eeprom_t *eeprom, uint8_t *data, 
     snprintf(eeprom->file_name, sizeof(eeprom->file_name), "%s-eeprom.bin", library_name);
 
     memset(data, 0xFF, size);
+#ifdef __EMSCRIPTEN__
+    bb3_sim_host_file_read(eeprom->file_name, data, size);
+#else
     FILE *fp = fopen(eeprom->file_name, "rb");
     if (fp) {
         size_t n = fread(data, 1, size, fp);
         (void)n;
         fclose(fp);
     }
+#endif
 }
 
 static inline bool bb3_sim_eeprom_read(bb3_sim_eeprom_t *eeprom, uint32_t address, void *data, uint32_t size) {
@@ -191,6 +219,9 @@ static inline bool bb3_sim_eeprom_write(bb3_sim_eeprom_t *eeprom, uint32_t addre
         return false;
     }
     memcpy(eeprom->data + address, data, size);
+#ifdef __EMSCRIPTEN__
+    return bb3_sim_host_file_write(eeprom->file_name, eeprom->data, eeprom->size) == 1;
+#else
     FILE *fp = fopen(eeprom->file_name, "wb");
     if (!fp) {
         return false;
@@ -198,6 +229,7 @@ static inline bool bb3_sim_eeprom_write(bb3_sim_eeprom_t *eeprom, uint32_t addre
     bool ok = fwrite(eeprom->data, 1, eeprom->size, fp) == eeprom->size;
     fclose(fp);
     return ok;
+#endif
 }
 
 #endif // BB3_MODULE_SIM_H
