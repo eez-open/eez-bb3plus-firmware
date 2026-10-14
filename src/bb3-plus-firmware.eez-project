@@ -8378,7 +8378,7 @@
                       "widgets": [
                         {
                           "objID": "3aa0aa27-d89f-4d1a-ec35-370b59519493",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 40,
@@ -8388,7 +8388,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "ed25f768-a943-8f77-94bd-8f9794a579c7",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -8447,7 +8446,7 @@
                         },
                         {
                           "objID": "e0fa8250-65e7-4655-ecc0-6be0bd0d1ebe",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 40,
@@ -8457,7 +8456,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "9befe880-dbee-802f-5580-25d75d3da039",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -8466,7 +8464,7 @@
                         },
                         {
                           "objID": "53d45c9f-2782-4c67-f8e3-58ce706bacc3",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 40,
@@ -8476,7 +8474,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "5bdac05a-8073-8be6-48c4-e39cc392baad",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -8529,7 +8526,7 @@
                       "widgets": [
                         {
                           "objID": "7f28299a-84b4-47f0-ff83-ba8897a354cf",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 40,
@@ -8539,7 +8536,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "11652fb7-b248-9650-4a23-71f144374f6b",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -8660,7 +8656,7 @@
                             },
                             {
                               "objID": "323c24e1-6b5a-4c44-fab4-e4271872b8f2",
-                              "type": "Rectangle",
+                              "type": "Spacer",
                               "left": 0,
                               "top": 0,
                               "width": 40,
@@ -8670,7 +8666,6 @@
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "dad9b67e-d957-27cc-1e6b-b0378dd19ced",
-                                "useStyle": "ui_text",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
@@ -9616,7 +9611,7 @@
                   "widgets": [
                     {
                       "objID": "6b7e53c8-6c15-4952-d74c-63ec801ef8f0",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 333,
@@ -9626,7 +9621,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "7a1a4e24-ea7c-5a21-a317-06e636140045",
-                        "useStyle": "ui_readonly",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -10208,7 +10202,7 @@
                               "widgets": [
                                 {
                                   "objID": "2d7c96a5-5388-42dd-87aa-36916aa37f21",
-                                  "type": "RectangleWidget",
+                                  "type": "SpacerWidget",
                                   "left": 0,
                                   "top": 0,
                                   "width": 340,
@@ -10218,7 +10212,6 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "6561ac9e-36d6-a802-8b42-98145f401faa",
-                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -10514,7 +10507,7 @@
                               "widgets": [
                                 {
                                   "objID": "f564df57-b89b-4529-8d83-e128e0af016e",
-                                  "type": "RectangleWidget",
+                                  "type": "SpacerWidget",
                                   "left": 0,
                                   "top": 0,
                                   "width": 168,
@@ -10524,7 +10517,6 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "226db1a6-39c8-70de-1271-9e8a9f3b703f",
-                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -10645,7 +10637,7 @@
                               "widgets": [
                                 {
                                   "objID": "8f983108-a5e4-4d30-a312-c2cc9ca0e431",
-                                  "type": "RectangleWidget",
+                                  "type": "SpacerWidget",
                                   "left": 0,
                                   "top": 0,
                                   "width": 170,
@@ -10655,7 +10647,6 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "fff38f87-44a7-c6b9-24ad-a544120966da",
-                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -10984,7 +10975,7 @@
                 },
                 {
                   "objID": "3d418231-1fdf-4960-9a37-442a1fccd315",
-                  "type": "Rectangle",
+                  "type": "Spacer",
                   "left": 0,
                   "top": 0,
                   "width": 772,
@@ -10994,7 +10985,6 @@
                   "style": {
                     "isStateStyle": false,
                     "objID": "5af3764c-d290-fb20-5336-ddb467f083ff",
-                    "useStyle": "ui_text",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -11056,7 +11046,7 @@
                 },
                 {
                   "objID": "d7366719-6706-4be1-b97a-b542c6bce905",
-                  "type": "Rectangle",
+                  "type": "Spacer",
                   "left": 0,
                   "top": 0,
                   "width": 772,
@@ -11066,7 +11056,6 @@
                   "style": {
                     "isStateStyle": false,
                     "objID": "eaa349f9-2643-a2b0-ce76-2177f87d993e",
-                    "useStyle": "ui_text",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -11096,7 +11085,7 @@
                 },
                 {
                   "objID": "1a9e7c9a-fb17-4b66-a3ee-8259cc577954",
-                  "type": "Rectangle",
+                  "type": "Spacer",
                   "left": 0,
                   "top": 0,
                   "width": 772,
@@ -11106,7 +11095,6 @@
                   "style": {
                     "isStateStyle": false,
                     "objID": "a577c90b-de97-f02e-2d3d-124c97f26014",
-                    "useStyle": "ui_text",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -15010,7 +14998,7 @@
                     "widgets": [
                       {
                         "objID": "0b78d8f5-6d48-4d1b-c350-cbfc1884e040",
-                        "type": "Rectangle",
+                        "type": "Spacer",
                         "left": 0,
                         "top": 0,
                         "width": 800,
@@ -15020,7 +15008,6 @@
                         "style": {
                           "isStateStyle": false,
                           "objID": "9283e195-0424-edaa-abd9-5b0d591adb33",
-                          "useStyle": "ui_screen",
                           "conditionalStyles": [],
                           "childStyles": []
                         },
@@ -20237,7 +20224,7 @@
                   "widgets": [
                     {
                       "objID": "e57f4c14-ff98-49e2-8d53-e421f2efa4dc",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 188,
@@ -20247,7 +20234,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "07694053-ab4a-f14c-0b0c-4327ccac4c0f",
-                        "useStyle": "ui_screen",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -22420,7 +22406,7 @@
                       "widgets": [
                         {
                           "objID": "d948bd41-486c-46b9-adef-1905aecd4c88",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -22430,7 +22416,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "8faccea1-01b3-54c5-7986-38c11ed5ec2a",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -23266,7 +23251,7 @@
                   "widgets": [
                     {
                       "objID": "e3aef21f-4a61-4437-a7c6-32c8f9e11e25",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 768,
@@ -23276,7 +23261,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "11733a17-45c3-4212-8d1e-dad98f50bc54",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -23372,7 +23356,7 @@
                     },
                     {
                       "objID": "f54bf1d3-ed85-435e-b539-ca71d41e44d5",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 768,
@@ -23382,7 +23366,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "4b430738-e337-4c5d-abb7-c48b332fc4f9",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -23391,7 +23374,7 @@
                     },
                     {
                       "objID": "2c6cf745-3b3e-424d-8052-bddfbe3da120",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 768,
@@ -23401,7 +23384,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "a8d17b0e-77ac-4bbf-a323-0f81d255eba4",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -23527,7 +23509,7 @@
                       "widgets": [
                         {
                           "objID": "dfad1cd9-d891-4419-f79c-d714d6e2f7ab",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -23537,7 +23519,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "4f3c1b03-efb1-100b-3ab6-30f1b2b31a0d",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -24652,7 +24633,7 @@
                       "widgets": [
                         {
                           "objID": "e81708f6-dfc2-4bf7-bc7c-3cf04985de75",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -24662,7 +24643,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "5c88e088-222d-cc81-1260-ec194a3ad1b2",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -26631,7 +26611,7 @@
                       "widgets": [
                         {
                           "objID": "f740052b-9d21-4c59-c715-ccf38dd1046d",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -26641,7 +26621,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "a1a84140-880f-fc9a-e3a1-d1dc60209f4e",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -27328,7 +27307,7 @@
                       "widgets": [
                         {
                           "objID": "7445f41f-56ab-4e53-84cd-fefab891bc25",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -27338,7 +27317,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "e2935b04-4058-f4c9-9fed-7dc820cb3dc7",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -27907,7 +27885,7 @@
                               "widgets": [
                                 {
                                   "objID": "ef694b49-7017-4116-818f-4f032eecfdd6",
-                                  "type": "Rectangle",
+                                  "type": "Spacer",
                                   "left": 0,
                                   "top": 0,
                                   "width": 766,
@@ -27917,7 +27895,6 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "981c6c42-f2df-46ab-89a3-ac16903a8042",
-                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -27950,7 +27927,7 @@
                                 },
                                 {
                                   "objID": "83f53099-1ec1-49bd-b1e8-1f7ac8458c32",
-                                  "type": "Rectangle",
+                                  "type": "Spacer",
                                   "left": 0,
                                   "top": 0,
                                   "width": 766,
@@ -27960,7 +27937,6 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "d4eb11f8-ec78-4bf8-83eb-b8027f2ea4fa",
-                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -28197,7 +28173,7 @@
                       "widgets": [
                         {
                           "objID": "707f915f-0ca6-4133-dcae-39d035299cfb",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -28207,7 +28183,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "bbcd0d78-2dd7-64bc-ab63-7842fda2072b",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -29460,7 +29435,7 @@
                       "widgets": [
                         {
                           "objID": "a32b52d2-e960-4afa-9129-847a93480fa9",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -29470,7 +29445,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "f9a21ec3-b7d1-73ff-6dfa-5c0c2a8539a9",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -31137,7 +31111,7 @@
                       "widgets": [
                         {
                           "objID": "acaa4e5a-ca3b-4be2-cab4-23fd5411cd20",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 137,
@@ -31147,7 +31121,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "c4bb254d-b1ed-57cc-a240-f4be1a378d43",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -31665,7 +31638,7 @@
                           "widgets": [
                             {
                               "objID": "fc8df9d9-cdd8-4804-c0a7-e684c0154b11",
-                              "type": "RectangleWidget",
+                              "type": "SpacerWidget",
                               "left": 0,
                               "top": 0,
                               "width": 453,
@@ -31675,7 +31648,6 @@
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "a2058eb0-863c-6e53-9028-0c99f91fcad0",
-                                "useStyle": "ui_screen",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
@@ -31984,7 +31956,7 @@
                                     },
                                     {
                                       "objID": "9943e603-ad46-4e43-f28a-794708b9eb26",
-                                      "type": "RectangleWidget",
+                                      "type": "SpacerWidget",
                                       "left": 0,
                                       "top": 0,
                                       "width": 453,
@@ -31994,7 +31966,6 @@
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "424acb2f-80b2-e0b3-2fbb-7a97b37102b3",
-                                        "useStyle": "ui_screen",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -32045,7 +32016,7 @@
                                       "widgets": [
                                         {
                                           "objID": "1cd2401e-67bb-447d-92a7-2e01c2c5ade6",
-                                          "type": "RectangleWidget",
+                                          "type": "SpacerWidget",
                                           "left": 0,
                                           "top": 0,
                                           "width": 453,
@@ -32055,7 +32026,6 @@
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "ca0378b6-55f2-f066-6ff9-d1ef6a570c32",
-                                            "useStyle": "ui_screen",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -32424,7 +32394,7 @@
                                   "widgets": [
                                     {
                                       "objID": "9dea7511-7541-c0d4-c679-616c3095e2ec",
-                                      "type": "RectangleWidget",
+                                      "type": "SpacerWidget",
                                       "left": 0,
                                       "top": 0,
                                       "width": 226,
@@ -32434,7 +32404,6 @@
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "2aeff22f-3e6c-24ad-2c0c-eac5182b45e5",
-                                        "useStyle": "ui_screen",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -32550,7 +32519,7 @@
                                   "widgets": [
                                     {
                                       "objID": "d7507de7-dabb-9bf2-41e7-aab149ba2875",
-                                      "type": "RectangleWidget",
+                                      "type": "SpacerWidget",
                                       "left": 0,
                                       "top": 0,
                                       "width": 226,
@@ -32560,7 +32529,6 @@
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "47c28d34-625b-f2d2-a0b1-24a53c7dadd1",
-                                        "useStyle": "ui_screen",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -32831,7 +32799,7 @@
                   "widgets": [
                     {
                       "objID": "b94e9054-b9eb-462c-dfc9-25bccd3e5c1c",
-                      "type": "RectangleWidget",
+                      "type": "SpacerWidget",
                       "left": 0,
                       "top": 0,
                       "width": 102,
@@ -32841,7 +32809,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "229ac2bf-f84e-9b2d-07ec-59fa778a8acd",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -33005,7 +32972,7 @@
                       "widgets": [
                         {
                           "objID": "701296a9-2064-d0ed-9b84-bffda46a8ccf",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 137,
@@ -33015,7 +32982,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "a7de370e-3603-10fc-d2df-8fad543beaf3",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -33703,7 +33669,7 @@
                   "widgets": [
                     {
                       "objID": "f3f2413a-d0b2-43a8-db13-e487cdfadc3f",
-                      "type": "RectangleWidget",
+                      "type": "SpacerWidget",
                       "left": 0,
                       "top": 0,
                       "width": 152,
@@ -33713,7 +33679,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "41f79833-1867-7f90-6ef1-be243591b9b6",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -33792,7 +33757,7 @@
                       "widgets": [
                         {
                           "objID": "fc5b67e0-010a-0e59-dc35-96a0def9056c",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -33802,7 +33767,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "d90c775c-acc2-a7d1-7161-ecd670106acc",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -35587,7 +35551,7 @@
                       "widgets": [
                         {
                           "objID": "58b6be0d-d05a-4e28-df22-a460d6ae34f1",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -35597,7 +35561,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "eaf7c1bd-517d-edd1-215f-ed4bbcf120d3",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -36405,7 +36368,7 @@
                   "widgets": [
                     {
                       "objID": "6b77fc5c-b6b7-4654-b912-caba2f5467ca",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 285,
@@ -36415,7 +36378,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "3ee226bf-efa6-1942-22ea-7eee29b60bb2",
-                        "useStyle": "ui_screen",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -38912,7 +38874,7 @@
                               "widgets": [
                                 {
                                   "objID": "d63a92b5-4116-4092-8356-9a0f8f980174",
-                                  "type": "Rectangle",
+                                  "type": "Spacer",
                                   "left": 0,
                                   "top": 0,
                                   "width": 273,
@@ -38922,7 +38884,6 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "0f57c80b-e225-4591-8a03-e6197707248e",
-                                    "useStyle": "ui_screen",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -39268,7 +39229,7 @@
                               "widgets": [
                                 {
                                   "objID": "4019893e-ddc1-4065-8943-9724aa8b680e",
-                                  "type": "Rectangle",
+                                  "type": "Spacer",
                                   "left": 0,
                                   "top": 0,
                                   "width": 90,
@@ -39278,7 +39239,6 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "8575ca04-49a0-4c8a-9fae-526686ff061d",
-                                    "useStyle": "ui_screen",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -43216,7 +43176,7 @@
                   "widgets": [
                     {
                       "objID": "96c6b91c-f56d-4a37-ba8d-20141ccad3d1",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 175,
@@ -43226,7 +43186,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "5626eecc-21c2-852e-f271-32bffa772d42",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -43266,7 +43225,7 @@
                 },
                 {
                   "objID": "4f01ccf6-d212-42c0-e4ae-bb4618724793",
-                  "type": "Rectangle",
+                  "type": "Spacer",
                   "left": 606,
                   "top": 1,
                   "width": 58,
@@ -43276,7 +43235,6 @@
                   "style": {
                     "isStateStyle": false,
                     "objID": "02ce766f-0003-2445-250f-a048412276c8",
-                    "useStyle": "ui_text",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
@@ -43324,7 +43282,7 @@
                       "widgets": [
                         {
                           "objID": "3c39badf-97f9-423e-9fa2-d796ca1b8928",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 0,
                           "top": 0,
                           "width": 136,
@@ -43334,7 +43292,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "fb252133-1b46-058e-ccac-6196118efad4",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -43610,7 +43567,7 @@
                     },
                     {
                       "objID": "b259421c-903d-467f-e09e-6b6595db3a42",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 66,
                       "top": 1,
                       "width": 734,
@@ -43620,7 +43577,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "3c0cf685-1725-00bf-d883-a23e197defc8",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -43776,7 +43732,7 @@
                     },
                     {
                       "objID": "b393a3d1-fbff-463c-d82b-1f83cc8939fb",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 66,
                       "top": 1,
                       "width": 734,
@@ -43786,7 +43742,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "89642c57-0135-d38b-2a3b-55474d78fd77",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -43943,7 +43898,7 @@
                     },
                     {
                       "objID": "b8bc88d2-1066-42d0-e89d-2738d235ed8e",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 66,
                       "top": 1,
                       "width": 734,
@@ -43953,7 +43908,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "c9c7cadf-7a36-d708-de7a-7d2422d0b6e7",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -44360,7 +44314,7 @@
                                 },
                                 {
                                   "objID": "463b05d9-3b47-4b90-8b8b-aaaba38446fe",
-                                  "type": "Rectangle",
+                                  "type": "Spacer",
                                   "left": 0,
                                   "top": 61,
                                   "width": 800,
@@ -44370,7 +44324,6 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "fc8e951e-fbbb-be67-c7c0-773ba72c1a54",
-                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -44877,7 +44830,7 @@
                                       "widgets": [
                                         {
                                           "objID": "5044900e-099e-4c37-a2bb-f41e9892ce78",
-                                          "type": "Rectangle",
+                                          "type": "Spacer",
                                           "left": 0,
                                           "top": 0,
                                           "width": 333,
@@ -44887,7 +44840,6 @@
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "d2d5ba4b-2351-088b-3c49-d624fe6680dc",
-                                            "useStyle": "ui_text",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -45029,7 +44981,7 @@
                                       "widgets": [
                                         {
                                           "objID": "1aca667b-e688-455d-db11-f049d9879b6f",
-                                          "type": "Rectangle",
+                                          "type": "Spacer",
                                           "left": 0,
                                           "top": 0,
                                           "width": 266,
@@ -45039,7 +44991,6 @@
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "ceecd089-a32f-b738-25fc-8b1f8249fa40",
-                                            "useStyle": "ui_text",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -45578,7 +45529,7 @@
                                         },
                                         {
                                           "objID": "30f9dfe4-7d9c-4943-9592-a81b461afddf",
-                                          "type": "Rectangle",
+                                          "type": "Spacer",
                                           "left": 399,
                                           "top": 0,
                                           "width": 67,
@@ -45588,7 +45539,6 @@
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "9bbb0978-533e-090c-f547-2b1acf4bee3a",
-                                            "useStyle": "ui_text",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -45669,7 +45619,7 @@
                                           "widgets": [
                                             {
                                               "objID": "4fb71325-3ac6-4c3a-d227-656500845e12",
-                                              "type": "Rectangle",
+                                              "type": "Spacer",
                                               "left": 0,
                                               "top": 0,
                                               "width": 333,
@@ -45679,7 +45629,6 @@
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "bd1dfc39-1507-2e4a-df62-52aeeccf63f8",
-                                                "useStyle": "ui_text",
                                                 "conditionalStyles": [],
                                                 "childStyles": []
                                               },
@@ -45821,7 +45770,7 @@
                                           "widgets": [
                                             {
                                               "objID": "42c258c6-8c1f-495f-9174-87cbe13121cc",
-                                              "type": "Rectangle",
+                                              "type": "Spacer",
                                               "left": 0,
                                               "top": 0,
                                               "width": 67,
@@ -45831,7 +45780,6 @@
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "6cb2a143-d77a-4f1c-858f-2433950cec10",
-                                                "useStyle": "ui_text",
                                                 "conditionalStyles": [],
                                                 "childStyles": []
                                               },
@@ -46761,7 +46709,7 @@
                   "widgets": [
                     {
                       "objID": "fe62875b-012a-4905-f3c8-c8c5fecd3c3d",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 68,
@@ -46771,7 +46719,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "d891395b-c558-f390-a49c-bdf139c68ce9",
-                        "useStyle": "ui_screen",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -47069,7 +47016,7 @@
                   "widgets": [
                     {
                       "objID": "0a924a5e-2276-4ed1-c7e6-9761d96b7f3a",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 800,
@@ -47079,7 +47026,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "b8c78436-65ed-e088-711f-e2aa9eb6e3a7",
-                        "useStyle": "ui_screen",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -47668,7 +47614,7 @@
                   "widgets": [
                     {
                       "objID": "6c1c8538-5a54-43ee-d89b-a8070491be04",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 766,
@@ -47678,7 +47624,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "718ef57e-d522-d451-9537-aeab73fc8eb2",
-                        "useStyle": "ui_screen",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
@@ -48180,7 +48125,7 @@
                         },
                         {
                           "objID": "308b5c7c-deae-4e51-e240-4011ad541776",
-                          "type": "Rectangle",
+                          "type": "Spacer",
                           "left": 546,
                           "top": 0,
                           "width": 84,
@@ -48190,7 +48135,6 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "bfd39ad3-4207-e1de-7b48-05fa7b92efc6",
-                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
@@ -48977,7 +48921,7 @@
                   "widgets": [
                     {
                       "objID": "64c50886-1fd4-4e05-8791-273ee82b8e96",
-                      "type": "Rectangle",
+                      "type": "Spacer",
                       "left": 0,
                       "top": 0,
                       "width": 140,
@@ -48987,7 +48931,6 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "5ee304ef-af3c-6ff9-1579-d9f8d80364fb",
-                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
