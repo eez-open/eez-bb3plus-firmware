@@ -2613,6 +2613,14 @@
         "type": "string",
         "defaultValue": "\"\"",
         "native": true
+      },
+      {
+        "objID": "c49d9f5f-7217-451b-8be5-ced6663f2c0f",
+        "name": "sys_display_full_redraw",
+        "tags": "display",
+        "type": "boolean",
+        "defaultValue": "0",
+        "native": true
       }
     ],
     "structures": [
@@ -29821,7 +29829,7 @@
                   "left": 16,
                   "top": 278,
                   "width": 768,
-                  "height": 66,
+                  "height": 131,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -29871,6 +29879,42 @@
                         "conditionalStyles": [],
                         "childStyles": [],
                         "padding": "0 0 0 12"
+                      }
+                    },
+                    {
+                      "objID": "918a1e42-815b-42a5-be4c-0646310abc9a",
+                      "type": "SwitchWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 766,
+                      "height": 64,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "sys_display_full_redraw",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "ab188b51-fa7b-44bd-9a57-96f3a0d5f5b9",
+                        "useStyle": "ui_switch_row",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "label": "\"Redraw everything every frame\"",
+                      "labelStyle": {
+                        "isStateStyle": false,
+                        "objID": "33f6653a-561b-4b2c-beb9-908334579384",
+                        "useStyle": "ui_row_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "showStateText": true,
+                      "stateTextStyle": {
+                        "isStateStyle": false,
+                        "objID": "513db949-9ea4-4196-b9cf-36e17817a067",
+                        "useStyle": "ui_switch_state",
+                        "conditionalStyles": [],
+                        "childStyles": []
                       }
                     }
                   ],
