@@ -23,6 +23,8 @@
 #include <assert.h>
 #include <stdio.h>
 
+#include <cstdlib>
+
 #if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
 #include <signal.h>
 #endif
@@ -74,6 +76,13 @@ int main(int argc, char **argv) {
     while (!eez::g_shutdown) {
         eez::sleepMs(100);
     }
+
+    // The other threads are still running (the GUI thread draws the last
+    // page): the process ends here without the destructors of the static
+    // objects, which those threads use (e.g. the caches of the vector fonts).
+    // Everything is saved by shutdown().
+    fflush(nullptr);
+    std::_Exit(EXIT_SUCCESS);
 
 #endif
 
