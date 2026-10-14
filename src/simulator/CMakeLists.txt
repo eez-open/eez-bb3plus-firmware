@@ -19,12 +19,24 @@ if(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten")
     add_definitions(-DEMCC_DEBUG)
 endif()
 
-if(NOT(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten"))
+if(WIN32)
+    # SDL2 for Windows: the prebuilt package from the SDL releases, downloaded into the build tree
+    include(FetchContent)
+    if(POLICY CMP0135)
+        cmake_policy(SET CMP0135 NEW)
+    endif()
+    FetchContent_Declare(SDL2
+        URL https://github.com/libsdl-org/SDL/releases/download/release-2.32.10/SDL2-devel-2.32.10-VC.zip
+        URL_HASH SHA256=af347939395a58b365846aaea27391e69f9ec9d4dd650d6ac40802159b418a6e
+    )
+    FetchContent_MakeAvailable(SDL2)
+    find_package(SDL2 CONFIG REQUIRED PATHS "${sdl2_SOURCE_DIR}/cmake" NO_DEFAULT_PATH)
+    # without SDL2::SDL2main
+    set(SDL2_LIBRARIES SDL2::SDL2)
+elseif(NOT(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten"))
     set(SDL2_BUILDING_LIBRARY 1)
     find_package(SDL2 REQUIRED)
-    find_package(SDL2_image REQUIRED)
     include_directories(SYSTEM ${SDL2_INCLUDE_DIRS})
-    include_directories(SYSTEM ${SDL2IMAGE_INCLUDE_DIR})
 endif()
 
 if (UNIX)
@@ -116,61 +128,22 @@ if (UNIX AND NOT(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten"))
     target_link_libraries(${PROJECT_NAME} Threads::Threads)
 endif ()
 
-target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})
+target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES})
 
 # FreeType and HarfBuzz of the vector fonts (EEZ_OPTION_GUI_VECTOR_FONTS)
 add_subdirectory(../eez-framework/third_party ${CMAKE_BINARY_DIR}/eez-third-party)
 target_link_libraries(${PROJECT_NAME} eez-harfbuzz eez-freetype)
 
 if(WIN32)
-    if(CMAKE_SIZEOF_VOID_P EQUAL 8)
-        set(SDL2_ARCH x64)
-    else()
-        set(SDL2_ARCH x86)
-    endif()
-
     target_link_libraries(${PROJECT_NAME} wsock32 ws2_32)
 
     # Opt out of user-wide vcpkg integration: its applocal step registers SDL2.dll as a build output,
     # so IncrementalClean deletes it on the next no-change build.
     set_property(TARGET ${PROJECT_NAME} PROPERTY VS_GLOBAL_VcpkgEnabled false)
 
-    file(TO_CMAKE_PATH "$ENV{SDL2DIR}" SDL2DIR)
-    file(TO_CMAKE_PATH "$ENV{SDL2IMAGEDIR}" SDL2IMAGEDIR)
-
     add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2DIR}/lib/${SDL2_ARCH}/SDL2.dll"
-            $<TARGET_FILE_DIR:${PROJECT_NAME}>)
-
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/libjpeg-9.dll"
-            $<TARGET_FILE_DIR:${PROJECT_NAME}>)
-    
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/libpng16-16.dll"
-            $<TARGET_FILE_DIR:${PROJECT_NAME}>)
-
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/libtiff-5.dll"
-            $<TARGET_FILE_DIR:${PROJECT_NAME}>)
-
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/libwebp-7.dll"
-            $<TARGET_FILE_DIR:${PROJECT_NAME}>)
-
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/SDL2_image.dll"
-            $<TARGET_FILE_DIR:${PROJECT_NAME}>)
-
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            "${SDL2IMAGEDIR}/lib/${SDL2_ARCH}/zlib1.dll"
+            $<TARGET_FILE:SDL2::SDL2>
             $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 endif()
 

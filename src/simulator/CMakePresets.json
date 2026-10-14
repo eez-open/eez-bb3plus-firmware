@@ -7,10 +7,6 @@
             "generator": "Visual Studio 18 2026",
             "architecture": "x64",
             "binaryDir": "${sourceDir}/build/win64",
-            "environment": {
-                "SDL2DIR": "${sourceDir}/../../../SDL2-2.0.14",
-                "SDL2IMAGEDIR": "${sourceDir}/../../../SDL2_image-2.0.4"
-            },
             "condition": {
                 "type": "equals",
                 "lhs": "${hostSystemName}",

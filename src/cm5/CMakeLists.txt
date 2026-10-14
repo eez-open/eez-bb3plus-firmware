@@ -10,9 +10,7 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/")
 
 set(SDL2_BUILDING_LIBRARY 1)
 find_package(SDL2 REQUIRED)
-find_package(SDL2_image REQUIRED)
 include_directories(SYSTEM ${SDL2_INCLUDE_DIRS})
-include_directories(SYSTEM ${SDL2IMAGE_INCLUDE_DIR})
 
 set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -fpermissive -pedantic -Wno-int-to-pointer-cast -O2 -g -fno-omit-frame-pointer")
 
@@ -76,7 +74,7 @@ set(THREADS_PREFER_PTHREAD_FLAG ON)
 find_package(Threads REQUIRED)
 target_link_libraries(${PROJECT_NAME} Threads::Threads)
 
-target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES} ${SDL2_IMAGE_LIBRARIES})
+target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES})
 
 # FreeType and HarfBuzz of the vector fonts (EEZ_OPTION_GUI_VECTOR_FONTS)
 add_subdirectory(../eez-framework/third_party ${CMAKE_BINARY_DIR}/eez-third-party)

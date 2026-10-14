@@ -28,7 +28,6 @@ static const uint32_t DISPLAY_HEIGHT = 862;
 #define DISPLAY_BPP 32
 
 static const char *TITLE = "BB3+ Simulator";
-static const char *ICON = "eez.png";
 #endif
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
@@ -39,7 +38,6 @@ static const uint32_t DISPLAY_HEIGHT = 480;
 #define DISPLAY_BPP 32
 
 static const char *TITLE = "BB3+";
-static const char *ICON = "eez.png";
 #endif
 
 #define MAX_NUM_OF_Y_AXES 18

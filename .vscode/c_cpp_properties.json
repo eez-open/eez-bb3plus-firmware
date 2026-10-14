@@ -35,7 +35,7 @@
                 "${workspaceFolder}/src/bb3/libs/mqtt",
                 "${workspaceFolder}/src/simulator/win32",
                 "${workspaceFolder}/eez-bb3plus-module-interface",
-                "${workspaceFolder}/../SDL2-2.0.14/include"
+                "${workspaceFolder}/src/simulator/build/win64/_deps/sdl2-src/include"
 
             ],
             "defines": [
