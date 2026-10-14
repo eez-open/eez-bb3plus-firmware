@@ -559,12 +559,10 @@ is 266 × 457 (the bar and 404 px of content) and BB3+ shrinks the content to
 the place, the bar keeps its height. BB3+ draws the same bar only around its
 own pages of a slot without a running module.
 
-The slot views don't have to be separate pages. One page called `slot_view_` can
-have three layouts: `vert` (266 × 457 in the examples), `horz` (800 × 140) and
-`max` (800 × 480). Studio builds one page per layout and names it the page name
-followed by the layout name, so you get `slot_view_vert`, `slot_view_horz` and
-`slot_view_max`. The widgets are shared, and each layout can change their position
-and size. `module-custom1` and DCP405+ work this way.
+Every slot view is a page of its own: the three views show the same values
+in very different arrangements, so they don't share their widgets. In the
+examples `slot_view_vert` is 266 × 457, `slot_view_horz` 800 × 140 and
+`slot_view_max` 800 × 480.
 
 Your flows run on BB3+. If a flow error isn't caught, BB3+ stops the flow of your
 module. It sends `*RST` to the module, so nothing the flow did stays active, and

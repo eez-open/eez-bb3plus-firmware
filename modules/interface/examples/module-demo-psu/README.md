@@ -155,8 +155,8 @@ The three `SIMUlator` commands show the kinds of addressing:
 | Both kinds of sample stream | `streams.c` |
 | The sync pulse | `sync_pulse` in `hardware_sim.c` |
 | The YT rate field | The `yt_rate` field and the BB3 Module Metadata of the project |
-| One page with three layouts | The page `slot_view_` of the project |
-| A YT graph on a page | The `YTChart` widget on `slot_view_` |
+| The three slot views | The pages `slot_view_vert`, `slot_view_horz` and `slot_view_max` of the project |
+| A YT graph on a page | The `YTChart` widget on the slot view pages |
 | A flow that runs SCPI commands | The action `toggle_output` of the project |
 | The module as a shared library | `hardware_sim.c`, with the helpers of `bb3-module-sim.h` |
 
