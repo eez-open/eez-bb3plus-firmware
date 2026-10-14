@@ -35,13 +35,9 @@ ContextLock &getContextLock(scpi_t *context) {
     return ((scpi::scpi_user_context_t *)context->user_context)->contextLock;
 }
 
-// There are no threads until boot is finished (and never in Emscripten build).
+// There are no threads until boot is finished.
 bool isMultiThreaded() {
-#ifdef __EMSCRIPTEN__
-    return false;
-#else
     return g_isBooted && isBackgroundThreadAlive();
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////

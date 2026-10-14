@@ -50,11 +50,6 @@
 #endif
 #endif // !__EMSCRIPTEN__
 
-#ifdef __EMSCRIPTEN__
-#include <emscripten.h>
-#include <emscripten/bind.h>
-#endif
-
 #include <eez/core/os.h>
 
 #include <bb3/firmware.h>
@@ -522,6 +517,10 @@ void onIdle() {
 
 #if defined(__EMSCRIPTEN__)
 
+// The web simulator has no network, so the SCPI and the debugger servers
+// never have a client. SCPI commands are sent from the console of the web
+// page (the serial SCPI interface).
+
 static uint16_t g_scpiPort;
 static char *g_scpiInputBuffer;
 static uint32_t g_scpiInputBufferLength;
@@ -530,86 +529,12 @@ static char *g_debuggerInputBuffer;
 static uint32_t g_debuggerInputBufferLength;
 
 void onEvent(uint8_t eventType) {
-    switch (eventType) {
-    case QUEUE_MESSAGE_CONNECT:
+    if (eventType == QUEUE_MESSAGE_CONNECT) {
         sendMessageToBackgroundThread(BACKGROUND_MESSAGE_ETHERNET_CONNECTED, 1);
-        break;
-
-    case QUEUE_MESSAGE_CREATE_TCP_SERVER:
-        sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_CLIENT_CONNECTED);
-        break;
-
-    case QUEUE_MESSAGE_DESTROY_TCP_SERVER:
-        break;
     }
 }
 
 void onIdle() {
-    if (!g_scpiInputBuffer) {
-        char *scpiInputBuffer = (char *)EM_ASM_INT({
-            let jsArray = readScpiInputBuffer();
-            if (!jsArray) {
-                return null;
-            }
-            let cppBuffer = _malloc(jsArray.length);
-            writeArrayToMemory(jsArray, cppBuffer);
-            return cppBuffer;
-        }, 0);
-
-        if (scpiInputBuffer) {
-            g_scpiInputBuffer = scpiInputBuffer + 4;
-            
-            auto x = (uint8_t *)scpiInputBuffer;
-            g_scpiInputBufferLength = (x[0] << 24) | (x[1] << 16) | (x[2] << 8) | x[3];
-            
-            sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_INPUT_AVAILABLE);
-        }
-    }
-
-    if (!g_debuggerInputBuffer) {
-        char *debuggerInputBuffer = (char *)EM_ASM_INT({
-            let jsArray = readDebuggerInputBuffer();
-            if (!jsArray) {
-                return null;
-            }
-            let cppBuffer = _malloc(jsArray.length);
-            writeArrayToMemory(jsArray, cppBuffer);
-            return cppBuffer;
-        }, 0);
-
-        if (debuggerInputBuffer) {
-            g_debuggerInputBuffer = debuggerInputBuffer + 4;
-            
-            auto x = (uint8_t *)debuggerInputBuffer;
-            g_debuggerInputBufferLength = (x[0] << 24) | (x[1] << 16) | (x[2] << 8) | x[3];
-            
-            sendMessageToGuiThread(GUI_QUEUE_MESSAGE_DEBUGGER_INPUT_AVAILABLE);
-        }
-    }    
-}
-
-void doReleaseInputBuffer(char *inputBuffer) {
-    if (inputBuffer == g_scpiInputBuffer) {
-        ::free(g_scpiInputBuffer - 4);
-        g_scpiInputBuffer = nullptr;
-        g_scpiInputBufferLength = 0;
-    } else if (inputBuffer == g_debuggerInputBuffer) {
-        ::free(g_debuggerInputBuffer - 4);
-        g_debuggerInputBuffer = nullptr;
-        g_debuggerInputBufferLength = 0;
-    }
-}
-
-void doWriteScpiBuffer(const char *buffer, uint32_t length) {
-    EM_ASM({
-        writeScpiOutputBuffer(new Uint8Array(Module.HEAPU8.buffer, $0, $1));
-    }, buffer, length);
-}
-
-void doWriteDebuggerBuffer(const char *buffer, uint32_t length) {
-    EM_ASM({
-        writeDebuggerOutputBuffer(new Uint8Array(Module.HEAPU8.buffer, $0, $1));
-    }, buffer, length);
 }
 
 #endif // __EMSCRIPTEN__
@@ -633,13 +558,9 @@ void oneIter() {
 }
 
 static void threadMain() {
-#ifdef __EMSCRIPTEN__
-	oneIter();
-#else
     while (1) {
         oneIter();
     }
-#endif
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -733,13 +654,7 @@ void releaseInputBuffer(
 	char *inputBuffer, uint32_t &inputBufferLength
 ) {
 
-#if !defined(__EMSCRIPTEN__)
     inputBufferLength = 0;
-#endif
-
-#if defined(__EMSCRIPTEN__)
-    doReleaseInputBuffer(inputBuffer);
-#endif
 }
 
 void getScpiInputBuffer(char **buffer, uint32_t *length) {
@@ -767,7 +682,6 @@ int writeScpiBuffer(const char *buffer, uint32_t length) {
 #endif
 
 #if defined(__EMSCRIPTEN__)
-    doWriteScpiBuffer(buffer, length);
     return length;
 #endif
 }
@@ -793,7 +707,6 @@ int writeDebuggerBuffer(const char *buffer, uint32_t length) {
 #endif
 
 #if defined(__EMSCRIPTEN__)
-    doWriteDebuggerBuffer(buffer, length);
     return length;
 #endif
 }

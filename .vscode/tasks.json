@@ -51,6 +51,39 @@
             }
         },
         {
+            "label": "Build bb3-plus web simulator",
+            "type": "shell",
+            "group": "build",
+            "command": "./build.sh",
+            "windows": {
+                "command": "wsl.exe bash ./build.sh",
+                "options": {
+                    "cwd": "${workspaceFolder}/src/emscripten",
+                    "shell": {
+                        "executable": "${env:ComSpec}",
+                        "args": ["/d", "/c"]
+                    }
+                }
+            },
+            "options": {
+                "cwd": "${workspaceFolder}/src/emscripten"
+            },
+            "problemMatcher": "$gcc"
+        },
+        {
+            "label": "Serve bb3-plus web simulator",
+            "type": "shell",
+            "command": "python3 serve.py",
+            "windows": {
+                "command": "python serve.py"
+            },
+            "options": {
+                "cwd": "${workspaceFolder}/src/emscripten"
+            },
+            "isBackground": true,
+            "problemMatcher": []
+        },
+        {
             "label": "Build module-custom1",
             "type": "shell",
             "group": "build",

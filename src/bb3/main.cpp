@@ -41,24 +41,12 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#if !defined(__EMSCRIPTEN__)
 static void bootThreadMain();
-#endif
-
-////////////////////////////////////////////////////////////////////////////////
-
-#ifdef __EMSCRIPTEN__
-void startEmscripten();
-#endif
 
 ////////////////////////////////////////////////////////////////////////////////
 
 int main(int argc, char **argv) {
-#ifdef __EMSCRIPTEN__
-    startEmscripten();
-#else
-
-#if !defined(_WIN32)
+#if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
     // A write to a socket (SCPI, debugger, MQTT) whose peer has gone, e.g. a
     // client that disconnected before its response was sent, fails with EPIPE
     // (the connection is then closed) instead of terminating the process.
@@ -84,19 +72,15 @@ int main(int argc, char **argv) {
     fflush(nullptr);
     std::_Exit(EXIT_SUCCESS);
 
-#endif
-
     return 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 #if !defined(__EMSCRIPTEN__)
-
 // reads stdin, the serial SCPI interface
 static void consoleInputThreadMain() {
     using namespace eez;
-    sendMessageToScpiThread(SCPI_MESSAGE_SERIAL_LINE_STATE_CHANGED, 1);
 
     while (1) {
         int ch = getchar();
@@ -107,109 +91,17 @@ static void consoleInputThreadMain() {
     }
 }
 
+#endif
+
 static void bootThreadMain() {
     eez::boot();
 
+    // (the web page has no stdin: it gives the input of the console, see
+    // src/emscripten/web-page.cpp)
+    eez::sendMessageToScpiThread(eez::SCPI_MESSAGE_SERIAL_LINE_STATE_CHANGED, 1);
+
+#if !defined(__EMSCRIPTEN__)
     static eez::Thread g_consoleInputThread;
     g_consoleInputThread.start("console", consoleInputThreadMain);
-}
-
 #endif
-
-#ifdef __EMSCRIPTEN__
-#include <string>
-
-#include <emscripten.h>
-#include <emscripten/bind.h>
-
-#include <eez/gui/gui.h>
-
-
-void eez_serial_put(int ch) {
-    eez::console::put(ch);
 }
-
-extern void eez_system_tick();
-
-static int g_initialized = false;
-
-// clang-format off
-void mountFileSystem() {
-    EM_ASM(
-        FS.mkdir("/eez_modular_firmware");
-        FS.mount(IDBFS, {}, "/eez_modular_firmware");
-
-        //Module.print("start file sync..");
-
-        //flag to check when data are synchronized
-        Module.syncdone = 0;
-
-        FS.syncfs(true, function(err) {
-            assert(!err);
-            //Module.print("end file sync..");
-            Module.syncdone = 1;
-        });
-    , 0);
-}
-// clang-format on
-
-EM_PORT_API(void) mainLoop() {
-    if (emscripten_run_script_int("Module.syncdone") == 1) {
-        if (!g_initialized) {
-            g_initialized = true;
-            eez::boot();
-            eez::gui::guiInit();
-        } else {
-            eez_system_tick();
-
-            while (1) {
-                int ch = getchar();
-                if (ch == 0 || ch == EOF) {
-                    break;
-                }
-                eez_serial_put(ch);
-            }
-
-            // clang-format off
-            EM_ASM(
-                if (Module.syncdone) {
-                    //Module.print("Start File sync..");
-                    Module.syncdone = 0;
-
-                    FS.syncfs(false, function(err) {
-                        assert(!err);
-                        //Module.print("End File sync..");
-                        Module.syncdone = 1;
-                    });
-                }
-            , 0);
-            // clang-format on
-        }
-    }
-}
-
-void startEmscripten() {
-    mountFileSystem();
-}
-
-std::string getExceptionMessage(intptr_t exceptionPtr) {
-    return std::string(reinterpret_cast<std::exception *>(exceptionPtr)->what());
-}
-
-void onDebuggerClientConnected() {
-    using namespace eez::gui;
-    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_DEBUGGER_CLIENT_CONNECTED);
-}
-
-void onDebuggerClientDisconnected() {
-    using namespace eez::gui;
-    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_DEBUGGER_CLIENT_DISCONNECTED);
-}
-
-EMSCRIPTEN_BINDINGS(Bindings) {
-    emscripten::function("getExceptionMessage", &getExceptionMessage);
-    emscripten::function("onDebuggerClientConnected", &onDebuggerClientConnected);
-    emscripten::function("onDebuggerClientDisconnected", &onDebuggerClientDisconnected);
-};
-
-#endif

@@ -111,6 +111,24 @@ void onKeyDown(uint16_t param) {
     }    
 }
 
+void onKeyPressed(uint8_t mod, uint8_t scancode) {
+    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_KEY_DOWN, (mod << 8) | scancode);
+
+    g_keyboardInfo.state = 0;
+
+    g_keyboardInfo.lctrl = mod & KEY_MOD_LCTRL ? 1 : 0;
+    g_keyboardInfo.lshift = mod & KEY_MOD_LSHIFT ? 1 : 0;
+    g_keyboardInfo.lalt = mod & KEY_MOD_LALT ? 1 : 0;
+    g_keyboardInfo.lgui = 0;
+
+    g_keyboardInfo.rctrl = mod & KEY_MOD_RCTRL ? 1 : 0;
+    g_keyboardInfo.rshift = mod & KEY_MOD_RSHIFT ? 1 : 0;
+    g_keyboardInfo.ralt = mod & KEY_MOD_RALT ? 1 : 0;
+    g_keyboardInfo.rgui = 0;
+
+    g_keyboardInfo.keys[0] = scancode;
+}
+
 #if !defined(__EMSCRIPTEN__)
 void onKeyboardEvent(SDL_KeyboardEvent *key) {
     uint8_t mod = 
@@ -121,23 +139,7 @@ void onKeyboardEvent(SDL_KeyboardEvent *key) {
         (key->keysym.mod & KMOD_RSHIFT ? KEY_MOD_RSHIFT : 0) |
         (key->keysym.mod & KMOD_RALT ? KEY_MOD_RALT : 0);
 
-    uint8_t scancode = key->keysym.scancode;
-
-    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_KEY_DOWN, (mod << 8) | scancode);
-
-    g_keyboardInfo.state = 0;
-
-    g_keyboardInfo.lctrl = key->keysym.mod & KMOD_LCTRL;
-    g_keyboardInfo.lshift = key->keysym.mod & KMOD_LSHIFT;
-    g_keyboardInfo.lalt = key->keysym.mod & KMOD_LALT;
-    g_keyboardInfo.lgui = 0;
-
-    g_keyboardInfo.rctrl = key->keysym.mod & KMOD_RCTRL;
-    g_keyboardInfo.rshift = key->keysym.mod & KMOD_RSHIFT;
-    g_keyboardInfo.ralt = key->keysym.mod & KMOD_RALT;
-    g_keyboardInfo.rgui = 0;
-
-    g_keyboardInfo.keys[0] = scancode;
+    onKeyPressed(mod, key->keysym.scancode);
 }
 #endif
 

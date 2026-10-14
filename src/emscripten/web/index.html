@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BB3+ Simulator</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="main.css">
+</head>
+
+<body>
+  <header>
+    <h1>BB3+ Simulator</h1>
+    <span id="status">Loading...</span>
+  </header>
+
+  <main>
+    <canvas id="canvas" tabindex="0" width="1840" height="862"></canvas>
+
+    <section id="console">
+      <div id="console-output" aria-live="polite"></div>
+      <form id="console-form" autocomplete="off">
+        <label for="console-input">SCPI</label>
+        <input id="console-input" type="text" spellcheck="false" placeholder="*IDN?" disabled>
+        <button id="console-send" type="submit" disabled>Send</button>
+      </form>
+    </section>
+  </main>
+
+  <script src="main.js"></script>
+  <script async src="bb3-plus.js"></script>
+</body>
+
+</html>

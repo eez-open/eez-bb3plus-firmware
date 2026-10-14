@@ -12,12 +12,7 @@ endif()
 
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/")
 
-if(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten")
-    set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -Wunused-const-variable -Wno-nested-anon-types -Wno-dollar-in-identifier-extension -O2 -sUSE_SDL=2")
-    set(CMAKE_EXE_LINKER_FLAGS  "${CMAKE_CXX_FLAGS} -s DEMANGLE_SUPPORT=1 -s FORCE_FILESYSTEM=1 -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=83886080 -s LLD_REPORT_UNDEFINED -sUSE_SDL=2 --bind -lidbfs.js --pre-js ${PROJECT_SOURCE_DIR}/../bb3/platform/simulator/emscripten/pre.js")
-    #set(CMAKE_EXE_LINKER_FLAGS  "${CMAKE_EXE_LINKER_FLAGS} --preload-file ../../images/eez.png")
-    add_definitions(-DEMCC_DEBUG)
-endif()
+# (the simulator for the web browser, built with Emscripten, is in ../emscripten)
 
 if(WIN32)
     # SDL2 for Windows: the prebuilt package from the SDL releases, downloaded into the build tree
@@ -33,7 +28,7 @@ if(WIN32)
     find_package(SDL2 CONFIG REQUIRED PATHS "${sdl2_SOURCE_DIR}/cmake" NO_DEFAULT_PATH)
     # without SDL2::SDL2main
     set(SDL2_LIBRARIES SDL2::SDL2)
-elseif(NOT(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten"))
+else()
     set(SDL2_BUILDING_LIBRARY 1)
     find_package(SDL2 REQUIRED)
     include_directories(SYSTEM ${SDL2_INCLUDE_DIRS})
@@ -58,10 +53,6 @@ endif()
 
 if (UNIX)
     add_definitions(-DEEZ_PLATFORM_SIMULATOR_UNIX)
-endif()
-
-if(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten")
-    add_definitions(-DEEZ_PLATFORM_SIMULATOR_EMSCRIPTEN)
 endif()
 
 include_directories(
@@ -122,7 +113,7 @@ if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE "/MP")
 endif()
 
-if (UNIX AND NOT(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten"))
+if (UNIX)
     set(THREADS_PREFER_PTHREAD_FLAG ON)
     find_package(Threads REQUIRED)
     target_link_libraries(${PROJECT_NAME} Threads::Threads)
@@ -147,10 +138,3 @@ if(WIN32)
             $<TARGET_FILE_DIR:${PROJECT_NAME}>)
 endif()
 
-
-if(${CMAKE_SYSTEM_NAME} STREQUAL "Emscripten")
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${PROJECT_SOURCE_DIR}/../bb3/platform/simulator/emscripten"
-        $<TARGET_FILE_DIR:${PROJECT_NAME}>)
-endif()

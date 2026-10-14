@@ -98,7 +98,8 @@ std::string getDataFolderPath() {
     }
     return sizeof(void *) == 4 ? ".bb3_plus_sim" : ".bb3_plus_sim_64bit";
 #elif defined(__EMSCRIPTEN__)
-    return "/eez_modular_firmware";
+    // kept by the browser (src/emscripten/pre.js)
+    return "/data";
 #else
     const char *homeDir = getenv("HOME");
     if (!homeDir) {

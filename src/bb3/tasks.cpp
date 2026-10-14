@@ -108,9 +108,6 @@ void wakeUpControlThread() {
 }
 
 static void controlThreadMain() {
-#ifdef __EMSCRIPTEN__
-    controlThreadOneIter();
-#else
     while (true) {
         while (g_controlThreadMutexWaiters.load() > 0) {
             std::this_thread::yield();
@@ -120,7 +117,6 @@ static void controlThreadMain() {
 
         waitForControlThreadWakeUp();
     }
-#endif
 }
 
 void startControlThread() {
@@ -330,15 +326,9 @@ static void backgroundThreadOneIter() {
 }
 
 static void backgroundThreadMain() {
-#ifdef __EMSCRIPTEN__
-    if (g_isBackgroundThreadAlive) {
-        backgroundThreadOneIter();
-    }
-#else
     while (g_isBackgroundThreadAlive) {
         backgroundThreadOneIter();
     }
-#endif
 }
 
 void startBackgroundThread() {
@@ -403,17 +393,11 @@ static void onScpiThreadMessage(ScpiThreadMessage type, uint32_t param) {
 
 static void scpiThreadMain() {
     ThreadMessage<ScpiThreadMessage> message;
-#ifdef __EMSCRIPTEN__
-    while (g_scpiMessageQueue.get(message, 0)) {
-        onScpiThreadMessage(message.type, message.param);
-    }
-#else
     while (true) {
         if (g_scpiMessageQueue.get(message, WAIT_FOREVER)) {
             onScpiThreadMessage(message.type, message.param);
         }
     }
-#endif
 }
 
 void startScpiThread() {

@@ -1,0 +1,123 @@
+cmake_minimum_required(VERSION 3.22)
+
+# The BB3+ simulator for the web browser, built with Emscripten (see README.md):
+#
+#   emcmake cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+#   cmake --build build -j
+#
+# The result is the folder build/web: index.html, bb3-plus.js, bb3-plus.wasm
+# and the modules (module-*.wasm, modules.json).
+
+set (PROJECT_NAME bb3-plus)
+
+project(${PROJECT_NAME})
+
+if(NOT EMSCRIPTEN)
+    message(FATAL_ERROR "This is the Emscripten build, configure it with emcmake (see README.md)")
+endif()
+
+set (CMAKE_CXX_STANDARD 17)
+
+set(WEB_DIR "${CMAKE_BINARY_DIR}/web")
+
+# the modules are built without the flags of BB3+ (see modules.cmake)
+set(MODULE_C_FLAGS "${CMAKE_C_FLAGS}")
+
+include(modules.cmake)
+
+# Threads are real threads (web workers), as in the other simulator builds.
+# FreeType uses setjmp.
+set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -pthread -sSUPPORT_LONGJMP=wasm")
+set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread -sSUPPORT_LONGJMP=wasm -fwasm-exceptions -Wno-nested-anon-types -Wno-dollar-in-identifier-extension")
+
+################################################################################
+# Sources: BB3+ (src/bb3), the EEZ Framework and the files of this folder
+file(GLOB_RECURSE src_files
+    ../bb3/*.cpp
+    ../bb3/*.c
+    ../eez-framework/src/eez/*.cpp
+    ../eez-framework/src/eez/*.c
+)
+
+# here the modules are not libraries loaded with dlopen, see module-bridge-wasm.cpp
+list(FILTER src_files EXCLUDE REGEX "/bb3/module/module-bridge-local\\.cpp$")
+
+list(APPEND src_files
+    module-bridge-wasm.cpp
+    web-page.cpp
+)
+
+add_executable(${PROJECT_NAME} ${src_files})
+
+set_target_properties(${PROJECT_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${WEB_DIR}")
+
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    EEZ_PLATFORM_SIMULATOR
+    EEZ_USE_SDL
+    HAVE_STRTOLL
+    FIRMWARE_VERSION_MAJOR=0
+    FIRMWARE_VERSION_MINOR=1
+    SCPI_USER_CONFIG=1
+    TVG_STATIC
+)
+
+target_include_directories(${PROJECT_NAME} PRIVATE
+    ../
+    ../bb3/conf
+    ../bb3/scpi
+    ../eez-framework/src
+    ../eez-framework/src/eez/libs/libscpi/inc
+    ../bb3/libs/mqtt
+    ../../eez-bb3plus-module-interface
+)
+
+# FreeType and HarfBuzz of the vector fonts (EEZ_OPTION_GUI_VECTOR_FONTS)
+add_subdirectory(../eez-framework/third_party ${CMAKE_BINARY_DIR}/eez-third-party)
+target_link_libraries(${PROJECT_NAME} eez-harfbuzz eez-freetype)
+
+target_link_options(${PROJECT_NAME} PRIVATE
+    # main() runs in its own thread, so the main thread of the page never waits
+    -sPROXY_TO_PTHREAD=1
+    -sENVIRONMENT=web,worker,node
+    -sALLOW_MEMORY_GROWTH=1
+    -sINITIAL_MEMORY=268435456
+    -sMAXIMUM_MEMORY=2147483648
+    -Wno-pthreads-mem-growth
+    -sSTACK_SIZE=1048576
+    -sDEFAULT_PTHREAD_STACK_SIZE=2097152
+    -sFORCE_FILESYSTEM=1
+    -lidbfs.js
+    -lnodefs.js
+    -sEXIT_RUNTIME=1
+    "-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,NODEFS,addRunDependency,removeRunDependency,ccall"
+    "-sEXPORTED_FUNCTIONS=_main,_malloc,_free"
+    "SHELL:--js-library ${CMAKE_CURRENT_SOURCE_DIR}/module-host.js"
+    "SHELL:--js-library ${CMAKE_CURRENT_SOURCE_DIR}/web-page-library.js"
+    "SHELL:--pre-js ${CMAKE_CURRENT_SOURCE_DIR}/pre.js"
+)
+
+set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS
+    "${CMAKE_CURRENT_SOURCE_DIR}/module-host.js"
+    "${CMAKE_CURRENT_SOURCE_DIR}/web-page-library.js"
+    "${CMAKE_CURRENT_SOURCE_DIR}/pre.js"
+)
+
+################################################################################
+# The web page
+
+set(web_files
+    index.html
+    main.css
+    main.js
+)
+
+foreach(file ${web_files})
+    add_custom_command(
+        OUTPUT "${WEB_DIR}/${file}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/web/${file}" "${WEB_DIR}/${file}"
+        DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/web/${file}"
+    )
+    list(APPEND web_outputs "${WEB_DIR}/${file}")
+endforeach()
+
+add_custom_target(web ALL DEPENDS ${web_outputs})

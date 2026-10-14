@@ -1,0 +1,286 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// The host of the modules of the web simulator (Emscripten JS library, see
+// module-bridge-wasm.cpp). A module is a WebAssembly module with its own
+// memory. It exports bb3_get_module_library, malloc, memory and
+// __indirect_function_table, and it imports:
+//
+//   - "bb3": the functions of bb3-module-sim.h (the library name and the
+//     EEPROM file)
+//   - "wasi_snapshot_preview1": the clock, the output of printf and the
+//     environment variables (there are none)
+//
+// Every thread has its own bb3ModuleHost, an instance is used only by the
+// thread that loaded it.
+
+addToLibrary({
+    $bb3ModuleHost: {
+        // instanceId -> { memory, table, libraryName, inData, outData }
+        instances: {},
+
+        // the text of the lines not finished yet, by file descriptor
+        output: {},
+
+        u8: function (host) {
+            return new Uint8Array(host.memory.buffer);
+        },
+
+        view: function (host) {
+            return new DataView(host.memory.buffer);
+        },
+
+        // the zero terminated string at ptr of the memory of the module
+        getString: function (host, ptr) {
+            var u8 = bb3ModuleHost.u8(host);
+            var end = ptr;
+            while (u8[end]) {
+                end++;
+            }
+            return new TextDecoder().decode(u8.slice(ptr, end));
+        },
+
+        print: function (host, fd, text) {
+            var line = (bb3ModuleHost.output[fd] || "") + text;
+            var lines = line.split("\n");
+            bb3ModuleHost.output[fd] = lines.pop();
+            lines.forEach(function (line) {
+                (fd == 2 ? err : out)("[module " + host.libraryName + "] " + line);
+            });
+        },
+
+        // a file of the module: the data are copied through the memory of BB3+
+        fileRead: function (host, fileNamePtr, dataPtr, size) {
+            var fileName = stringToNewUTF8(bb3ModuleHost.getString(host, fileNamePtr));
+            var data = _malloc(size);
+            var n = _bb3_module_host_file_read(fileName, data, size);
+            if (n > 0) {
+                bb3ModuleHost.u8(host).set(HEAPU8.subarray(data, data + n), dataPtr);
+            }
+            _free(data);
+            _free(fileName);
+            return n;
+        },
+
+        fileWrite: function (host, fileNamePtr, dataPtr, size) {
+            var fileName = stringToNewUTF8(bb3ModuleHost.getString(host, fileNamePtr));
+            var data = _malloc(size);
+            HEAPU8.set(bb3ModuleHost.u8(host).subarray(dataPtr, dataPtr + size), data);
+            var ok = _bb3_module_host_file_write(fileName, data, size);
+            _free(data);
+            _free(fileName);
+            return ok;
+        },
+
+        getImports: function (host, module) {
+            var WASI_ESUCCESS = 0;
+            var WASI_EBADF = 8;
+            var WASI_ENOSYS = 52;
+
+            var imports = {
+                bb3: {
+                    // void (char *name, uint32_t size)
+                    library_name: function (namePtr, size) {
+                        var bytes = new TextEncoder().encode(host.libraryName);
+                        if (bytes.length < size) {
+                            var u8 = bb3ModuleHost.u8(host);
+                            u8.set(bytes, namePtr);
+                            u8[namePtr + bytes.length] = 0;
+                        }
+                    },
+                    // int (const char *file_name, uint8_t *data, uint32_t size):
+                    // the number of bytes read, -1 if there is no file
+                    file_read: function (fileNamePtr, dataPtr, size) {
+                        return bb3ModuleHost.fileRead(host, fileNamePtr, dataPtr, size);
+                    },
+                    // int (const char *file_name, const uint8_t *data, uint32_t size):
+                    // 1 if written
+                    file_write: function (fileNamePtr, dataPtr, size) {
+                        return bb3ModuleHost.fileWrite(host, fileNamePtr, dataPtr, size);
+                    }
+                },
+
+                wasi_snapshot_preview1: {
+                    clock_time_get: function (clockId, precision, timePtr) {
+                        // 0 is the realtime clock, the others are monotonic
+                        var ms = clockId == 0 ? Date.now() : performance.now();
+                        bb3ModuleHost.view(host).setBigUint64(timePtr, BigInt(Math.round(ms * 1000)) * 1000n, true);
+                        return WASI_ESUCCESS;
+                    },
+                    clock_res_get: function (clockId, resolutionPtr) {
+                        bb3ModuleHost.view(host).setBigUint64(resolutionPtr, 1000n, true);
+                        return WASI_ESUCCESS;
+                    },
+                    fd_write: function (fd, iovPtr, iovCount, writtenPtr) {
+                        var view = bb3ModuleHost.view(host);
+                        var u8 = bb3ModuleHost.u8(host);
+                        var written = 0;
+                        var text = "";
+                        for (var i = 0; i < iovCount; i++) {
+                            var ptr = view.getUint32(iovPtr + 8 * i, true);
+                            var length = view.getUint32(iovPtr + 8 * i + 4, true);
+                            text += new TextDecoder().decode(u8.slice(ptr, ptr + length));
+                            written += length;
+                        }
+                        if (fd == 1 || fd == 2) {
+                            bb3ModuleHost.print(host, fd, text);
+                        }
+                        view.setUint32(writtenPtr, written, true);
+                        return WASI_ESUCCESS;
+                    },
+                    fd_read: function () {
+                        return WASI_EBADF;
+                    },
+                    fd_seek: function () {
+                        return WASI_EBADF;
+                    },
+                    fd_close: function () {
+                        return WASI_ESUCCESS;
+                    },
+                    fd_fdstat_get: function () {
+                        return WASI_EBADF;
+                    },
+                    environ_sizes_get: function (countPtr, sizePtr) {
+                        var view = bb3ModuleHost.view(host);
+                        view.setUint32(countPtr, 0, true);
+                        view.setUint32(sizePtr, 0, true);
+                        return WASI_ESUCCESS;
+                    },
+                    environ_get: function () {
+                        return WASI_ESUCCESS;
+                    },
+                    proc_exit: function (code) {
+                        throw new Error("module " + host.libraryName + " exited with code " + code);
+                    }
+                },
+
+                env: {}
+            };
+
+            // anything else the module imports is not available here
+            WebAssembly.Module.imports(module).forEach(function (item) {
+                if (item.kind != "function") {
+                    return;
+                }
+                if (!imports[item.module]) {
+                    imports[item.module] = {};
+                }
+                if (!imports[item.module][item.name]) {
+                    var reported = false;
+                    imports[item.module][item.name] = function () {
+                        if (!reported) {
+                            reported = true;
+                            err("[module " + host.libraryName + "] " + item.module + "." + item.name + " is not available in the web simulator");
+                        }
+                        return item.module == "wasi_snapshot_preview1" ? WASI_ENOSYS : -1;
+                    };
+                }
+            });
+
+            return imports;
+        }
+    },
+
+    bb3_module_host_load__deps: ["$bb3ModuleHost", "$UTF8ToString", "$stringToUTF8", "$stringToNewUTF8", "malloc", "free", "bb3_module_host_file_read", "bb3_module_host_file_write"],
+    bb3_module_host_load: function (instanceId, wasm, wasmSize, libraryName, library, librarySize, name, nameSize, frameSize) {
+        var host = {
+            libraryName: UTF8ToString(libraryName)
+        };
+
+        try {
+            // a copy: the memory of BB3+ is shared between the threads
+            var module = new WebAssembly.Module(HEAPU8.slice(wasm, wasm + wasmSize));
+            var instance = new WebAssembly.Instance(module, bb3ModuleHost.getImports(host, module));
+            var exports = instance.exports;
+
+            host.memory = exports.memory;
+            host.table = exports.__indirect_function_table;
+
+            if (exports._initialize) {
+                exports._initialize();
+            }
+
+            var libraryPtr = exports.bb3_get_module_library();
+            if (!libraryPtr) {
+                throw new Error("bb3_get_module_library returned NULL");
+            }
+            HEAPU8.set(bb3ModuleHost.u8(host).subarray(libraryPtr, libraryPtr + librarySize), library);
+
+            // bb3_module_library_t.name is the second field, after uint16_t module_type
+            var namePtr = bb3ModuleHost.view(host).getUint32(libraryPtr + 4, true);
+            stringToUTF8(namePtr ? bb3ModuleHost.getString(host, namePtr) : host.libraryName, name, nameSize);
+
+            // the frames of transmit in the memory of the module
+            host.inData = exports.malloc(frameSize);
+            host.outData = exports.malloc(frameSize);
+            if (!host.inData || !host.outData) {
+                throw new Error("out of memory");
+            }
+        } catch (e) {
+            err("[module " + host.libraryName + "] " + e);
+            return 0;
+        }
+
+        bb3ModuleHost.instances[instanceId] = host;
+        return 1;
+    },
+
+    bb3_module_host_unload__deps: ["$bb3ModuleHost"],
+    bb3_module_host_unload: function (instanceId) {
+        delete bb3ModuleHost.instances[instanceId];
+    },
+
+    bb3_module_host_call_create_module_context__deps: ["$bb3ModuleHost"],
+    bb3_module_host_call_create_module_context: function (instanceId, func) {
+        var host = bb3ModuleHost.instances[instanceId];
+        try {
+            return host.table.get(func)();
+        } catch (e) {
+            err("[module " + host.libraryName + "] create_module_context: " + e);
+            return 0;
+        }
+    },
+
+    bb3_module_host_call_transmit__deps: ["$bb3ModuleHost"],
+    bb3_module_host_call_transmit: function (instanceId, func, moduleContext, inData, outData, dataLength) {
+        var host = bb3ModuleHost.instances[instanceId];
+        try {
+            bb3ModuleHost.u8(host).set(HEAPU8.subarray(inData, inData + dataLength), host.inData);
+            var result = host.table.get(func)(moduleContext, host.inData, host.outData, dataLength);
+            // after the call: the memory of the module could grow
+            HEAPU8.set(bb3ModuleHost.u8(host).subarray(host.outData, host.outData + dataLength), outData);
+            return result;
+        } catch (e) {
+            if (!host.failed) {
+                host.failed = true;
+                err("[module " + host.libraryName + "] transmit: " + e);
+            }
+            return -1;
+        }
+    },
+
+    bb3_module_host_call_sync_pulse__deps: ["$bb3ModuleHost"],
+    bb3_module_host_call_sync_pulse: function (instanceId, func, moduleContext) {
+        var host = bb3ModuleHost.instances[instanceId];
+        try {
+            host.table.get(func)(moduleContext);
+        } catch (e) {
+            err("[module " + host.libraryName + "] sync_pulse: " + e);
+        }
+    }
+});

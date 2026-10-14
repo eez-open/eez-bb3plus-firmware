@@ -328,13 +328,11 @@ void shutdown() {
 
     uart::disable();
 
-#if !defined(__EMSCRIPTEN__)
     // stop the background thread (it saves files, plays sounds, ...)
     sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SHUTDOWN);
     do {
         sleepMs(10);
     } while (isBackgroundThreadAlive());
-#endif
 
     profile::saveIfDirty();
 

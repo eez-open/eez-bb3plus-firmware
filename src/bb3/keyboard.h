@@ -25,6 +25,10 @@ namespace keyboard {
 
 void onKeyDown(uint16_t param);
 
+// A key of the keyboard of the simulator is pressed. mod: KEY_MOD_...,
+// scancode: KEY_... (the USB HID usage of the key).
+void onKeyPressed(uint8_t mod, uint8_t scancode);
+
 struct KeyboardInfo {
     uint8_t state;
     
