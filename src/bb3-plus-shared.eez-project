@@ -4199,6 +4199,61 @@
     },
     {
       "isStateStyle": false,
+      "objID": "bc2c3f7d-7f7d-4934-be5f-e107b4f827fd",
+      "id": 48,
+      "name": "ui_readout_xxl",
+      "tags": "design",
+      "description": "the biggest readout of a slot view: one or two values over the whole width",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "font": "RobotoCondensedMedium72",
+      "alignHorizontal": "left",
+      "alignVertical": "center",
+      "color": "fg",
+      "backgroundColor": "transparent",
+      "borderSize": "0",
+      "borderRadius": "0",
+      "borderColor": "line_strong",
+      "padding": "0"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "1ca1fb8e-c240-496b-abc6-846012b210eb",
+      "name": "ui_readout_xxl_voltage",
+      "tags": "design",
+      "description": "a readout of a voltage",
+      "useStyle": "ui_readout_xxl",
+      "variant": "voltage",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "voltage"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "3c5f01b5-bfc1-4672-b29b-8a06e4eb8044",
+      "name": "ui_readout_xxl_current",
+      "tags": "design",
+      "description": "a readout of a current",
+      "useStyle": "ui_readout_xxl",
+      "variant": "current",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "current"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "c0d079bd-850c-4072-bb87-f1b6ebf97685",
+      "name": "ui_readout_xxl_power",
+      "tags": "design",
+      "description": "a readout of a power",
+      "useStyle": "ui_readout_xxl",
+      "variant": "power",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "power"
+    },
+    {
+      "isStateStyle": false,
       "objID": "5a8fa403-cee4-482a-ad98-f341bea4d150",
       "id": 34,
       "name": "ui_readout_l",
@@ -8746,6 +8801,20 @@
             "height": 24,
             "pixelArray": "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000018a2e8e8a218000000000000000000000000000000000000a8ffffffffa8000000000000000000000000000000000000eeff3e3fffeb000000000000000000000000000000000000ffff0000ffff000000000000000000000000000000000000ffff0000ffff000000000000000000000000000000000000ffff0000ffff000000000000000000000000000000000000ffff4a4affff000000000000000000000000000000000000ffffe8e8ffff000000000000000000000000000000000000ffffffffffff000000000000000000000000000000000000ffffffffffff000000000000000000000000000000000000ffffffffffff00000000000000000000000000000000004afff8fffff8ff4900000000000000000000000000000039ffeb43ffff43eefe360000000000000000000000000000b4ff5a00f4f4005effb00000000000000000000000000000e8ff13004a4a0016ffe60000000000000000000000000000e0ff130000000017ffdd0000000000000000000000000000a3ff720000000075ff9e00000000000000000000000000002efff96f161a71f9ff2900000000000000000000000000000077fdfffffffffd7600000000000000000000000000000000003ca7e3e2a63a000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
           }
+        },
+        {
+          "objID": "fd410305-196c-46f9-b3aa-d6065271947c",
+          "encoding": 202,
+          "x": 0,
+          "y": 0,
+          "width": 24,
+          "height": 24,
+          "dx": 24,
+          "glyphBitmap": {
+            "width": 24,
+            "height": 24,
+            "pixelArray": "0000000000000000000000000001000000000000000000000000000000000000000000000300000000000000000000000000000000000000010104b7cf0d010100000000000000000000000000000000010012f7ff28000200000000000000000000000000000103020011ecfd26000303010000000000000000000000010000000011eeff26000000000100000000000000000001010093550014eeff290049a00a000100000000000000010303abffd30311efff2900c0ffc20b020100000000000003008bffe13b0112eeff27002bcfffa90002000000000002002dfdf232000011ecfe2500001de5ff4700030000000004008dff8c00070012f4ff290008006cffac0003000000000100cfff3302030106cbe4120103011bf9ea0a0001000001000eeff514000101000d130001010003ddfe2300020000010010f1f3120001000000000100010002daff2500020000000001d4ff2d0103000001010000010116f7ee0d0001000000040098ff7d000500000000000005005dffb6000200000000030039ffea2000060201010105000fdaff55000400000000000300a1ffd02000000000000012bbffbd020200000000000001020bc4ffe66e2005031b60d9ffd91801020000000000000001000da7fffffddedbfaffffb91b00020000000000000000000100004baae7ffffebb3580000020000000000000000000000010200000a22240d00000001000000000000000000000000000003030000000002030000000000000000000000000000000000000102020100000000000000000000"
+          }
         }
       ],
       "alwaysBuild": false,
@@ -9131,6 +9200,26 @@
       "height": 20,
       "ascent": 16,
       "descent": 4,
+      "glyphs": [],
+      "alwaysBuild": true,
+      "vector": true,
+      "lvglAdditionalSources": []
+    },
+    {
+      "objID": "6f371de9-217c-4b75-ac2c-f000bab38bbf",
+      "id": 22,
+      "name": "RobotoCondensedMedium72",
+      "tags": "design",
+      "renderingEngine": "freetype",
+      "source": {
+        "objID": "19cbb81e-e377-4817-a3c2-e5ea1bf76cf8",
+        "filePath": "..\\fonts\\RobotoCondensed-Medium.ttf",
+        "size": 72
+      },
+      "bpp": 8,
+      "height": 134,
+      "ascent": 106,
+      "descent": 28,
       "glyphs": [],
       "alwaysBuild": true,
       "vector": true,
