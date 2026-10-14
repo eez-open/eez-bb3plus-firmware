@@ -114,7 +114,6 @@ struct DeviceConfiguration {
     uint8_t displayBrightness;
     uint8_t selectedThemeIndex;
     float animationsDuration; // in seconds
-    bool displayFullRedraw; // every widget is drawn in every frame
 
     // sound
     bool isSoundEnabled;
@@ -248,9 +247,6 @@ void setStorageLocked(bool storageLocked);
 bool isStorageLocked();
 
 void setAnimationsDuration(float value);
-
-void enableDisplayFullRedraw(bool enable);
-bool isDisplayFullRedrawEnabled();
 
 void setTimeZone(int16_t time_zone);
 void setDstRule(uint8_t dstRule);

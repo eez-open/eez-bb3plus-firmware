@@ -1127,14 +1127,6 @@ void data_sys_sound_is_click_enabled(DataOperationEnum operation, const WidgetCu
     }
 }
 
-void data_sys_display_full_redraw(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = persist_conf::isDisplayFullRedrawEnabled();
-    } else if (operation == DATA_OPERATION_SET) {
-        persist_conf::enableDisplayFullRedraw(value.getInt() != 0);
-    }
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // Encoder and user switch (PAGE_ID_SYS_SETTINGS_ENCODER)
 

@@ -202,7 +202,6 @@ static void initDefaultDevConf() {
     conf.displayBrightness = DISPLAY_BRIGHTNESS_DEFAULT;
     conf.selectedThemeIndex = THEME_ID_DARK;
     conf.animationsDuration = CONF_DEFAULT_ANIMATIONS_DURATION;
-    conf.displayFullRedraw = false;
 
     conf.isSoundEnabled = true;
     conf.isClickSoundEnabled = false;
@@ -380,7 +379,6 @@ static const Property PROPERTIES[] = {
     // checks it
     PROPERTY("display", "theme", selectedThemeIndex),
     RANGE_PROPERTY("display", "animationsDuration", animationsDuration, 0, 2),
-    PROPERTY("display", "fullRedraw", displayFullRedraw),
 
     PROPERTY("sound", "enabled", isSoundEnabled),
     PROPERTY("sound", "clickEnabled", isClickSoundEnabled),
@@ -603,8 +601,6 @@ void init() {
         // all zeros: differs from g_devConf, saved in the next tick
         memset(&g_savedDevConf, 0, sizeof(DeviceConfiguration));
     }
-
-    gui::setFullRedraw(g_devConf.displayFullRedraw);
 
     g_initialized = true;
 }
@@ -938,15 +934,6 @@ bool isStorageLocked() {
 
 void setAnimationsDuration(float value) {
     g_devConf.animationsDuration = value;
-}
-
-void enableDisplayFullRedraw(bool enable) {
-    g_devConf.displayFullRedraw = enable;
-    gui::setFullRedraw(enable);
-}
-
-bool isDisplayFullRedrawEnabled() {
-    return g_devConf.displayFullRedraw;
 }
 
 void setTimeZone(int16_t timeZone) {
