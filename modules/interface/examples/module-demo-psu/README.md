@@ -1,17 +1,15 @@
 # Demo PSU
 
-A complete BB3+ module in about 1,700 lines of C. It is a simulated one-channel
-power supply with a digital input, and it uses almost every feature of the module
-interface: fields, SCPI, status and events, the trigger, ramps, lists, the
-function generator, sample streams, YT graphs and data logging. The end of this
-file lists what it leaves out.
+A complete BB3+ module. It is a simulated one-channel power supply with a digital
+input, and it uses almost every feature of the module interface: fields, SCPI,
+status and events, the trigger, ramps, lists, the function generator, sample
+streams, YT graphs and data logging. The end of this file lists what it leaves out.
 
 It runs in the BB3+ simulator, so you don't need any hardware. The hardware is
 simulated in one file, `src/hardware_sim.c`.
 
 Read [module_firmware.md](../../docs/module_firmware.md) first. This example is the
-working code for that guide. If you only want to see a module run, start with
-`examples/module-custom1`, which has two fields and no SCPI.
+working code for that guide.
 
 ## Build and run
 

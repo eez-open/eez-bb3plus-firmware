@@ -10,7 +10,7 @@ specific to the hardware.
 The guide is organized as follows:
 
 1. [How a module works](#how-a-module-works) explains the concepts.
-2. [Try the example](#try-the-example) runs a minimal module in the simulator.
+2. [Try the example](#try-the-example) runs the example module in the simulator.
 3. [Create your own module](#create-your-own-module) lists the steps for a new
    module.
 4. The remaining sections are a reference for the individual features.
@@ -76,7 +76,6 @@ These projects contain working code:
 
 | Project | What it shows |
 |---|---|
-| `examples/module-custom1` | A minimal module, for the simulator only |
 | [`examples/module-demo-psu`](../examples/module-demo-psu/README.md) | A simulated power supply that uses almost every feature of the interface |
 | [dib-dcp405plus-fw](https://github.com/eez-open/dib-dcp405plus-fw), in `Core/Src/dcp405` | A power module with one power channel |
 | [dib-mio168plus-fw](https://github.com/eez-open/dib-mio168plus-fw), in `Core/Src/mio168` | An I/O module with digital and analog inputs and outputs |
@@ -99,11 +98,10 @@ The simulator builds of the reference modules expect them to be cloned next to
 
 ## Try the example
 
-`examples/module-custom1` is a minimal module. It has no hardware: it is a shared
-library that the BB3+ simulator loads. It has two fields:
-
-- `var1` is an input field. BB3+ sets it from an input widget on the module page.
-- `var2` is an output field. The module sets it to `var1 / 2`.
+[`examples/module-demo-psu`](../examples/module-demo-psu/README.md) is a simulated
+power supply with one power channel and a digital input. It has no hardware: it is
+a shared library that the BB3+ simulator loads. It uses almost every feature this
+guide describes.
 
 Requirements on Windows:
 
@@ -122,12 +120,12 @@ cd src/simulator
 cmake --preset win64
 cmake --build --preset win64-debug
 
-cd ../../eez-bb3plus-module-interface/examples/module-custom1
+cd ../../eez-bb3plus-module-interface/examples/module-demo-psu
 cmake -S . -B build/win64 -A x64
 cmake --build build/win64 --config Debug
 ```
 
-The second build copies `module-custom1.dll` next to `bb3-plus.exe`, in
+The second build copies `module-demo-psu.dll` next to `bb3-plus.exe`, in
 `src/simulator/build/win64/Debug`. The simulator loads every `module-*.dll` file
 from that folder.
 
@@ -135,45 +133,53 @@ To run it:
 
 1. Start `bb3-plus.exe`.
 2. Below the simulated display are the buttons **#1** to **#5**, one per slot. Click
-   one and choose **Custom 1**.
+   one and choose **Demo PSU**.
 3. Restart the simulator, as it asks you to.
-4. On the module page, click the yellow field. This field is `var1`. A keypad opens.
-5. Enter 5 and confirm. The value below it is `var2`, and it changes to 2.5.
+4. On the module page, click the button that shows `OFF`. It changes to `CV`, and
+   the channel measures 5 V and 500 mA.
 
-All the logic of this module is in this function in `src/module.c`:
+The button sets the field `output_enable`. This part of `src/protocol.c` handles
+it:
 
 ```c
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
-    if (index == MODULE_FIELD_VAR1) {
-        module_fields.var2 = value->f * 0.5f;
+    switch (index) {
+    ...
+    case MODULE_FIELD_OUTPUT_ENABLE:
+        ch_output_enable(value->b);
+        value->b = ch.output_enabled; // stays false if a protection is tripped
+        return true;
+    ...
     }
-    return true;
+}
+
+static void update_fields(void) {
+    ...
+    module_fields.output_enable = ch.output_enabled;
+    module_fields.state = get_state();
+    ...
 }
 ```
 
-When `var1` is changed on the page:
+When the button is clicked:
 
-1. BB3+ sends the new value to the module.
-2. The runtime checks the value against the declared range of `var1` and calls
-   `on_field_set`.
-3. The function writes `var2` to `module_fields`. It doesn't send anything.
-4. The function returns `true`, so the runtime stores the new `var1`.
-5. Before the next frame, the runtime sees that `var2` changed and sends it.
-6. The page shows the new `var2`.
+1. BB3+ sends the new value of `output_enable` to the module.
+2. The runtime calls `on_field_set`.
+3. The function turns the output on with `ch_output_enable`. It doesn't send
+   anything.
+4. The function returns `true`, so the runtime stores the new `output_enable`.
+5. Before the next frame, the runtime calls `update_fields`, which copies the
+   state of the module to `module_fields`. The runtime sees that `state` changed
+   and sends it.
+6. The page shows the new `state` as `CV`.
 
-All modules use this mechanism. A module with hardware also applies the value to
-the hardware in step 3, and writes its measured values to `module_fields`
-continuously.
+All modules use this mechanism. In a module with hardware, step 3 switches the real
+output. The measured values reach the page the same way: `src/streams.c` writes them
+to `module_fields` continuously.
 
-The rest of `module.c` connects the module to the simulator, see
-[Running in the simulator](#running-in-the-simulator).
-
-### The complete example
-
-[`examples/module-demo-psu`](../examples/module-demo-psu/README.md) is a simulated
-power supply with one power channel and a digital input, in about 1,700 lines of C.
-It uses almost every feature this guide describes, and all of it runs in the
-simulator. Its README lists things to try and where each feature is in the code.
+`src/hardware_sim.c` simulates the hardware and connects the module to the
+simulator, see [Running in the simulator](#running-in-the-simulator). The README of
+the example lists more things to try and where each feature is in the code.
 
 ## Create your own module
 
@@ -182,8 +188,9 @@ simulator needs no flashing, so do as much of the work there as possible.
 
 ### Step 1: Create the project
 
-Copy `examples/module-custom1` to a new folder and rename it. The copy has paths
-that depend on its location, so update these:
+Copy `examples/module-demo-psu` to a new folder and rename it. It has the SCPI
+section, the commands BB3+ expects and all the build files. The copy has paths that
+depend on its location, so update these:
 
 - In Studio, in the general settings of the project: **Master project**. It has
   to point to `src/bb3-plus-shared.eez-project` in `eez-bb3plus-cm5-firmware`
@@ -191,15 +198,12 @@ that depend on its location, so update these:
   module can use; BB3+ imports it).
 - In `CMakeLists.txt`: `PROJECT_NAME`, the include directory of `bb3-module.h` and
   `SIMULATOR_DIR`. Keep the `module-` prefix in the name, because the simulator
-  looks for it. Without a new name you overwrite `module-custom1.dll`.
-- In `src/module.c`: `MODULE_TYPE` and `.name`. Each kind of module needs its own
-  `MODULE_TYPE`, because the simulator treats two libraries with the same type as
-  copies of one module.
+  looks for it. Without a new name you overwrite `module-demo-psu.dll`.
+- In `src/hardware_sim.c`: `MODULE_TYPE` and `.name`. Each kind of module needs its
+  own `MODULE_TYPE`, because the simulator treats two libraries with the same type
+  as copies of one module.
 
-For a module with channels, copy `examples/module-demo-psu` instead. It already has
-the SCPI section, the commands BB3+ expects and all the build files. Update the same
-things, but `MODULE_TYPE` and `.name` are in `src/hardware_sim.c`. Then remove the
-features the module doesn't need.
+Then remove the features the module doesn't need.
 
 Then open **BB3 Module Metadata** from the Studio toolbar and fill it in:
 
@@ -474,7 +478,8 @@ ones.
 
 Write the value in one of two places:
 
-- Where you produce it, as `module-custom1` does.
+- Where you produce it, as `streams.c` of `module-demo-psu` does with the measured
+  values.
 - In your `update_fields` callback, if you keep the state in your own variables.
   Use plain assignments here, because the runtime calls it often.
 
@@ -586,9 +591,9 @@ project and implemented in the module, and nothing changes in BB3+.
 
 If this is the first command of the project, do these once:
 
-1. A project copied from `module-custom1` has no SCPI section. Open Settings →
-   General → Project features and add **IEXT defs**. The **SCPI** feature appears
-   only after that, so add it next.
+1. If the project has no SCPI section, open Settings → General → Project features
+   and add **IEXT defs**. The **SCPI** feature appears only after that, so add it
+   next.
 2. Add `module_scpi.h` and `module_scpi.c` to the build files, see
    [Project build files](#project-build-files).
 3. Call `bb3_scpi_poll` from the main loop, see
@@ -1144,8 +1149,8 @@ description of the module:
 
 ```c
 static bb3_module_library_t module_library = {
-    .module_type = 9999,    // the simulator stores this for the slot
-    .name = "Custom 1",     // shown when you choose the module of a slot
+    .module_type = 9998,    // the simulator stores this for the slot
+    .name = "Demo PSU",     // shown when you choose the module of a slot
     .create_module_context = create_module_context,
     .destroy_module_context = destroy_module_context,
     .transmit = transmit,   // one exchange of frames
@@ -1181,15 +1186,19 @@ build.
 | `bb3_sim_get_env_number` | A number from the environment variable with the library name in upper case as the prefix, e.g. `DCP405PLUS2_ADC_PPM`, for test settings. |
 | `bb3_sim_eeprom_init`, `_read`, `_write` | An EEPROM kept in the file `<library name>-eeprom.bin` in the simulator folder. |
 
-`transmit` of `module-custom1`:
+`transmit` of `module-demo-psu`, in `hardware_sim.c`:
 
 ```c
-static int transmit(void *module_context, uint8_t *in_data, uint8_t *out_data, int data_length) {
-    if (!bb3_sim_receive(&module.exchange, &module.link, in_data, out_data, data_length)) {
+static int transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data_length) {
+    if (!bb3_sim_receive(&sim.exchange, &module_link, in_data, out_data, data_length)) {
         return -1;
     }
-    // a module with a main loop would run it here
-    bb3_sim_build(&module.exchange, &module.link, data_length);
+
+    // the main loop of the firmware
+    update_hardware();
+    module_tick();
+
+    bb3_sim_build(&sim.exchange, &module_link, data_length);
     return 0;
 }
 ```
