@@ -1102,6 +1102,7 @@ enum StylesEnum {
     STYLE_ID_UI_STATUS_ICON= 46,
     STYLE_ID_UI_STATUS_TITLE= 47,
     STYLE_ID_UI_READOUT_XXL= 48,
+    STYLE_ID_UI_VALUE_JOINED= 49,
     STYLE_ID_INFO_ALERT,
     STYLE_ID_ERROR_ALERT,
     STYLE_ID_ERROR_ALERT_BUTTON,
@@ -1405,7 +1406,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[437369];
+extern const uint8_t assets[437563];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2494,6 +2495,7 @@ enum StylesEnum {
     STYLE_ID_UI_STATUS_ICON= 46,
     STYLE_ID_UI_STATUS_TITLE= 47,
     STYLE_ID_UI_READOUT_XXL= 48,
+    STYLE_ID_UI_VALUE_JOINED= 49,
     STYLE_ID_INFO_ALERT,
     STYLE_ID_ERROR_ALERT,
     STYLE_ID_ERROR_ALERT_BUTTON,
@@ -2806,7 +2808,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[466273];
+extern const uint8_t assets[466447];
 
 #endif
 
