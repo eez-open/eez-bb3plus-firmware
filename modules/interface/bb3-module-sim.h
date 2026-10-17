@@ -22,8 +22,8 @@
 #error "include module_fields.h and then bb3-module.h before bb3-module-sim.h"
 #endif
 
-// The size of the frames of the simulator, the largest bb3_module_library_t.transmit
-// gets
+// The size of the frames of the simulator,
+// the largest frame bb3_module_library_t.transmit gets.
 #define BB3_SIM_FRAME_SIZE 4096
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -31,8 +31,8 @@
 // its own, and BB3+ gives it these functions.
 
 #ifdef __EMSCRIPTEN__
-// The library name of this module instance, name keeps its value if it is
-// longer than size - 1
+// The library name of this module instance. name keeps its value if it is
+// longer than size - 1.
 __attribute__((import_module("bb3"), import_name("library_name")))
 void bb3_sim_host_library_name(char *name, uint32_t size);
 
@@ -41,7 +41,7 @@ void bb3_sim_host_library_name(char *name, uint32_t size);
 __attribute__((import_module("bb3"), import_name("file_read")))
 int bb3_sim_host_file_read(const char *file_name, uint8_t *data, uint32_t size);
 
-// Returns 1 if the file is written
+// Returns 1 if the file is written.
 __attribute__((import_module("bb3"), import_name("file_write")))
 int bb3_sim_host_file_write(const char *file_name, const uint8_t *data, uint32_t size);
 #endif
@@ -49,7 +49,7 @@ int bb3_sim_host_file_write(const char *file_name, const uint8_t *data, uint32_t
 ////////////////////////////////////////////////////////////////////////////////
 // Time
 
-// Microseconds of a monotonic clock, from any start
+// Microseconds of a monotonic clock, from any start.
 static inline uint64_t bb3_sim_time_us(void) {
 #ifdef _WIN32
     LARGE_INTEGER frequency, counter;
@@ -102,7 +102,7 @@ static inline void bb3_sim_get_library_name(char *name, size_t size) {
 // the library (another slot) has its own.
 static inline void bb3_sim_get_unique_id(const char *library_name, uint32_t words[3]) {
     for (uint32_t w = 0; w < 3; w++) {
-        // FNV-1a, a different start for each word
+        // FNV-1a, a different start for each word.
         uint32_t hash = 2166136261U ^ (w * 0x9E3779B9U);
         for (const char *p = library_name; *p; p++) {
             hash ^= (uint8_t)*p;
@@ -142,7 +142,7 @@ static inline double bb3_sim_get_env_number(const char *library_name, const char
 //   }
 
 typedef struct {
-    // the frame of the next exchange
+    // The frame of the next exchange.
     uint8_t tx_frame[BB3_SIM_FRAME_SIZE];
     // At most this many bytes (64 or more) of each frame are used, e.g. to
     // test a link slower than the real one, 0: all. The frames with the
@@ -167,7 +167,7 @@ static inline bool bb3_sim_receive(bb3_sim_exchange_t *exchange, bb3_link_t *lin
 static inline void bb3_sim_build(bb3_sim_exchange_t *exchange, bb3_link_t *link, int data_length) {
     memset(exchange->tx_frame, 0, (size_t)data_length);
     uint32_t frame_size = (uint32_t)data_length;
-    // the assets continue from the start of each frame up to its end
+    // The frames with the assets are not limited.
     if (exchange->frame_limit >= 64 && exchange->frame_limit < frame_size && !link->assets_sending) {
         frame_size = exchange->frame_limit;
     }
@@ -186,7 +186,7 @@ typedef struct {
     char file_name[96];
 } bb3_sim_eeprom_t;
 
-// data: the EEPROM, size bytes, loaded from the file
+// data: the EEPROM of size bytes, loaded from the file.
 static inline void bb3_sim_eeprom_init(bb3_sim_eeprom_t *eeprom, uint8_t *data, uint32_t size, const char *library_name) {
     eeprom->data = data;
     eeprom->size = size;
@@ -213,7 +213,7 @@ static inline bool bb3_sim_eeprom_read(bb3_sim_eeprom_t *eeprom, uint32_t addres
     return true;
 }
 
-// Writes the whole EEPROM to the file
+// Writes the whole EEPROM to the file.
 static inline bool bb3_sim_eeprom_write(bb3_sim_eeprom_t *eeprom, uint32_t address, const void *data, uint32_t size) {
     if (address > eeprom->size || size > eeprom->size - address) {
         return false;

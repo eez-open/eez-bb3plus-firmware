@@ -500,7 +500,7 @@ required.
 | `tick_ms` | When the runtime needs the time | Return milliseconds since the start, e.g. `HAL_GetTick` |
 | `on_field_set` | An input field arrived | Apply the value, see [Receiving a field](#receiving-a-field-from-bb3) |
 | `update_fields` | Before the fields are compared | Copy your state to `module_fields` |
-| `on_inhibit` | The BB3+ inhibit state changed | Disable the outputs while inhibited, see [Inhibit](module_protocol.md#fields-with-a-special-meaning) |
+| `on_inhibit` | The BB3+ inhibit state changed | Disable the outputs while inhibited, see [Inhibit](module_protocol.md#inhibit) |
 | `on_all_outputs_off` | BB3+ needs the outputs off, e.g. at power down | Disable all the outputs |
 | `on_sync_field` | A sync pulse will follow | Prepare what has to start at the pulse. A [sync action](#apply-on-sync) is simpler for most uses. |
 
@@ -511,12 +511,13 @@ protection trip. On the DCP405+ the output enable works this way. Call
 `SYNC_REQUEST` in the next frame, and BB3+ answers with a sync pulse.
 
 A module with streams also reports its reading rate: the runtime measures it
-from `get_readings_taken` (see [Field sample streams](#field-sample-streams)),
+from `get_readings_taken` (see
+[Give the runtime your readings](#give-the-runtime-your-readings)),
 sends it in every frame, and BB3+ shows it on its debug page.
 
 `bb3_datetime_now()` returns the BB3+ local time in seconds since 1970-01-01, e.g.
 for the date of a calibration. It is 0 until BB3+ has sent the time after the
-connect, see [Date and time](module_protocol.md#fields-with-a-special-meaning).
+connect, see [Date and time](module_protocol.md#date-and-time).
 
 ## GUI pages
 
@@ -1264,8 +1265,8 @@ To build without the Studio window, for example on a build server, run
 | SCPI commands time out | Is `bb3_scpi_poll` in the main loop? |
 | The module has no channels | Is `SYSTem:CHANnel:CATalog?` defined, with **Internal** addressing? Does it return only known types? |
 | No status, no trigger, no date and time | Is `*STB?` defined? See [Commands BB3+ expects](#commands-bb3-expects). |
-| BB3+ shows a channel as always in the fixed trigger mode | The enum of the mode query has to use the names BB3+ expects. See [Power channels](module_protocol.md#power-channels). |
-| BB3+ shows the wrong output state | Set `BB3_OPER_OE_OFF` while an output is disabled. See [Power channels](module_protocol.md#power-channels). |
+| BB3+ shows a channel as always in the fixed trigger mode | The enum of the mode query has to use the names BB3+ expects. See [What has to match](module_protocol.md#what-has-to-match). |
+| BB3+ shows the wrong output state | Set `BB3_OPER_OE_OFF` while an output is disabled. See [What has to match](module_protocol.md#what-has-to-match). |
 | The trigger never starts, or an "Apply on sync" command has no effect | Is `bb3_on_sync_pulse` called at the sync pulse? Is `bb3_trigger_tick`, or the code that calls `bb3_sync_action_take`, in the main loop? |
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |

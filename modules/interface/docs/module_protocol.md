@@ -15,6 +15,75 @@ It has two parts:
 
 The constants are in `bb3-module.h`.
 
+## Contents
+
+- [SCPI used by BB3+](#scpi-used-by-bb3)
+  - [Internal commands](#internal-commands)
+  - [Response types](#response-types)
+  - [How to read the examples](#how-to-read-the-examples)
+  - [Channels](#channels)
+    - [Example: the MIO168+ channels](#example-the-mio168-channels)
+  - [Serial number](#serial-number)
+    - [Example: the serial number of a slot](#example-the-serial-number-of-a-slot)
+  - [Status and events](#status-and-events)
+    - [Status byte and polling](#status-byte-and-polling)
+    - [Channel status](#channel-status)
+    - [Events](#events)
+    - [Example: a poll without changes](#example-a-poll-without-changes)
+    - [Example: an OCP trip](#example-an-ocp-trip)
+  - [Trigger](#trigger)
+    - [Trigger states](#trigger-states)
+    - [Trigger commands](#trigger-commands)
+    - [Example: a ramp](#example-a-ramp)
+    - [Example: the BUS trigger source](#example-the-bus-trigger-source)
+    - [Example: INITiate errors](#example-initiate-errors)
+  - [Reset](#reset)
+  - [Power channels](#power-channels)
+    - [What has to match](#what-has-to-match)
+    - [Example: set and measure the output](#example-set-and-measure-the-output)
+  - [Lists](#lists)
+    - [Steps and points](#steps-and-points)
+    - [List buffer](#list-buffer)
+    - [Underrun](#underrun)
+    - [Example: a list run](#example-a-list-run)
+    - [Example: list lengths that don't match](#example-list-lengths-that-dont-match)
+  - [Function generator](#function-generator)
+    - [Resources](#resources)
+    - [Function generator commands](#function-generator-commands)
+    - [Waveforms](#waveforms)
+    - [Example: the resources of a module](#example-the-resources-of-a-module)
+    - [Example: a sine on the DCP405+](#example-a-sine-on-the-dcp405)
+    - [Example: the state BB3+ reads](#example-the-state-bb3-reads)
+    - [Example: a digital pin of the MIO168+](#example-a-digital-pin-of-the-mio168)
+  - [Measurements](#measurements)
+  - [Calibration](#calibration)
+    - [Points and storage](#points-and-storage)
+    - [Example: a voltage calibration](#example-a-voltage-calibration)
+    - [Example: a refused point](#example-a-refused-point)
+- [Wire format](#wire-format)
+  - [Links](#links)
+    - [SPI](#spi)
+    - [Slot detection](#slot-detection)
+    - [USB CDC](#usb-cdc)
+    - [Simulator](#simulator)
+    - [Sync line](#sync-line)
+  - [Frames](#frames)
+    - [Example: a frame](#example-a-frame)
+    - [Field order](#field-order)
+  - [Fields](#fields)
+    - [Fields with a special meaning](#fields-with-a-special-meaning)
+  - [Module fields](#module-fields)
+  - [SCPI transport](#scpi-transport)
+    - [Chunks](#chunks)
+    - [Request](#request)
+    - [Response](#response)
+    - [Values](#values)
+    - [Addressing](#addressing)
+  - [Field sample streams](#field-sample-streams)
+    - [FIELD_STREAM](#field_stream)
+    - [FIELD_SAMPLES](#field_samples)
+    - [FIELD_SYNC](#field_sync)
+
 ## SCPI used by BB3+
 
 SCPI is the only standard way to control and query a module. BB3+ itself uses the
@@ -29,13 +98,34 @@ The module handles everything time critical on its own, such as protections and
 faults. BB3+ only informs the user, through the GUI, the event log and the SCPI
 status, and it does so with a delay.
 
-**Internal commands.** Commands marked *internal* below need the addressing
-**Internal** in Studio. Only BB3+ calls them. They are not in the BB3+ command
-tree, so external applications can't reach them. BB3+ often has its own command
-with the same name (e.g. `*RST`, `INITiate`), and it calls your module from there.
+### Internal commands
 
-**Response types.** `nr1` is an integer, `nr3` is a floating point number and
-`boolean` is 0 or 1.
+Commands marked *internal* below need the addressing **Internal** in Studio. Only
+BB3+ calls them. They are not in the BB3+ command tree, so external applications
+can't reach them. BB3+ often has its own command with the same name (e.g. `*RST`,
+`INITiate`), and it calls your module from there.
+
+### Response types
+
+`nr1` is an integer, `nr3` is a floating point number and `boolean` is 0 or 1.
+
+### How to read the examples
+
+The examples in this part were recorded in the BB3+ simulator, with a DCP405+ in
+slot 1 and a MIO168+ in slot 3. A line that starts with `>` is a command, and a line
+that starts with `<` is its reply. Text to the right of a line explains it and is
+not part of the command.
+
+Most examples have two parts:
+
+- **An application** is a program connected to BB3+ over SCPI. It uses the BB3+
+  channel names, such as `CH1` or `(@307)`.
+- **BB3+ to the module** shows what BB3+ itself sends to the module. These
+  commands use the module channel index (`ch 0`, `ch 6`), or a channel list of
+  module channel indexes, see [Addressing](#addressing). The module receives
+  them as binary requests, see [SCPI transport](#scpi-transport). They are shown
+  here as text. The BB3+ debug log records them at level 3 (`DEBUg:LOG:LEVel 3`).
+  A module command that fails is shown as `< error 304`.
 
 ### Channels
 
@@ -68,6 +158,21 @@ respond before. The channels are not in the metadata.
 - BB3+ numbers the power channels CH1, CH2 and so on, in the order of the slots.
   It gives the other channels default labels from their types, such as AIN1 or DOUT.
 
+#### Example: the MIO168+ channels
+
+The MIO168+ has 12 channels. BB3+ to the MIO168+:
+
+```
+> SYST:CHAN:CAT?
+< 1,2,3,3,3,3,4,4,4,4,5,5
+```
+
+Module channel 0 is the digital input, 1 the digital outputs, 2 to 5 the analog
+inputs, 6 to 9 the analog outputs, and 10 and 11 the PWM sources. In slot 3, an
+application addresses them as `(@301)` to `(@312)`: the slot number, followed by
+the module channel index + 1 in two digits. The DCP405+ returns `0`, one power
+channel, and it becomes CH1.
+
 ### Serial number
 
 | Command | Response |
@@ -85,6 +190,16 @@ and returns it for `SYSTem:SLOT:SNO?`.
   digits, e.g. 24 digits for the 96-bit ID of an STM32 (`HAL_GetUIDw0` to
   `HAL_GetUIDw2`).
 
+#### Example: the serial number of a slot
+
+An application asks for the serial number of the MIO168+ in slot 3. BB3+ answers
+with the value it read when the module started, without a call to the module:
+
+```
+> SYST:SLOT:SNO? 3
+< "831A1BB94DB47CD820FB918F"
+```
+
 ### Status and events
 
 | Command | Response |
@@ -92,6 +207,11 @@ and returns it for `SYSTem:SLOT:SNO?`.
 | `*STB?` (internal) | `nr1`, the status byte, see below |
 | `STATus:INSTrument:ISUMmary?` (internal) | 4 × `nr1` for every module channel: QUES condition, QUES event, OPER condition, OPER event |
 | `SYSTem:EVENt[:NEXT]?` (internal) | `nr1` type, `nr1` module channel, quoted string text |
+
+The runtime implements all of this, see
+[Status and events](module_firmware.md#status-and-events).
+
+#### Status byte and polling
 
 The `*STB?` bits tell BB3+ what else it has to read:
 
@@ -106,10 +226,14 @@ also polls at once before it answers its own status queries (`*STB?`,
 `STATus:...:CONDition?` and `:EVENt?`), so these show the state after the preceding
 commands.
 
+#### Channel status
+
 `STATus:INSTrument:ISUMmary?` details:
 
 - The bits are `BB3_QUES_...` and `BB3_OPER_...`.
 - The event registers latch the bits that went to 1. This query clears them.
+
+#### Events
 
 `SYSTem:EVENt?` details:
 
@@ -120,14 +244,74 @@ commands.
 BB3+ puts the events in its event log and publishes them on MQTT. For an error
 event it also beeps and shows the text on the display for a short time.
 
-The runtime implements all of this, see
-[Status and events](module_firmware.md#status-and-events).
+#### Example: a poll without changes
+
+While nothing changes, each poll is one command:
+
+```
+> *STB?
+< 0
+```
+
+#### Example: an OCP trip
+
+An application turns on the over-current protection of the DCP405+ with a current
+limit that the load exceeds. The load in the simulator is 10 Ω, so the current
+reaches 0.2 A at 2 V:
+
+```
+> INST CH1
+> VOLT 5
+> CURR 0.2
+> CURR:PROT:STAT ON
+> OUTP ON
+```
+
+The channel goes to CC. After the protection delay (`CURR:PROT:DEL?` returns
+0.02 s), the module disables the output and pushes an event. The next poll, BB3+
+to the DCP405+:
+
+```
+> *STB?
+< 140                    BB3_STB_EAV + BB3_STB_QUES + BB3_STB_OPER
+> STAT:INST:ISUM?
+< 512,513,1024,1536      QUES condition, QUES event, OPER condition, OPER event
+> SYST:EVEN?
+< 3,0,"OCP tripped"      BB3_EVENT_TYPE_ERROR, module channel 0
+> SYST:EVEN?
+< 0,255,""               BB3_EVENT_TYPE_NONE: the queue is empty
+```
+
+The values of `STAT:INST:ISUM?`:
+
+| Value | Bits |
+|---|---|
+| QUES condition 512 | `BB3_QUES_OCP` |
+| QUES event 513 | `BB3_QUES_OCP` + `BB3_QUES_VOLT` (1). The DCP405+ sets `BB3_QUES_VOLT` in CC. |
+| OPER condition 1024 | `BB3_OPER_OE_OFF`: the output is disabled |
+| OPER event 1536 | `BB3_OPER_OE_OFF` + `BB3_OPER_CC` (512) |
+
+The event log shows "Ch1 OCP tripped". The application then reads the BB3+
+status, which has the same bits, and clears the protection:
+
+```
+> STAT:QUES:INST:ISUM1:COND?
+< 512
+> CURR:PROT:TRIP?
+< 1
+> OUTP:PROT:CLE
+> STAT:QUES:INST:ISUM1:COND?
+< 0
+```
 
 ### Trigger
 
 BB3+ runs the trigger subsystem: `INITiate`, `TRIGger`, `ABORt`, the delay and the
-trigger sources. It drives the modules with four internal commands. A module goes
-through these states (`BB3_TRIGGER_STATE_...`):
+trigger sources. It drives the modules with four internal commands.
+
+#### Trigger states
+
+A module goes through these states (`BB3_TRIGGER_STATE_...`):
 
 ```
        INITiate                *TRG + sync pulse             outputs done
@@ -136,6 +320,8 @@ IDLE -------------> INITIATED -------------------> EXECUTING -------------> FINI
 
 `ABORt` goes back to IDLE from any state. `INITiate` is accepted in every state
 except EXECUTING, so a module can go from FINISHED straight to INITIATED.
+
+#### Trigger commands
 
 | Command | What the module does |
 |---|---|
@@ -159,6 +345,90 @@ module returns the SCPI error 308.
 The runtime implements the state, `*TRG` at the sync pulse, `BB3_OPER_TRIG` and the
 four commands. The module checks its channels at `INITiate` and runs its outputs,
 see [Trigger](module_firmware.md#trigger).
+
+#### Example: a ramp
+
+An application ramps the DCP405+ output from 0 V to 10 V in 2 s:
+
+```
+> INST CH1
+> VOLT:MODE STEP
+> CURR:MODE STEP
+> VOLT:TRIG 10
+> CURR:TRIG 2
+> VOLT:RAMP:DUR 2
+> OUTP ON
+> INIT
+> MEAS:VOLT?
+< 1.76
+> MEAS:VOLT?             about 1 s later
+< 6.795
+> MEAS:VOLT?             after the ramp
+< 10
+```
+
+The trigger source is `IMMediate` (the default after `*RST`), so BB3+ triggers at
+once. BB3+ to the DCP405+:
+
+```
+> INIT
+> TRIG:STAT?
+< 1                      INITIATED
+> *TRG                   apply on sync: the ramp starts at the sync pulse
+> TRIG:STAT?
+< 2                      EXECUTING, polled every 10 ms
+> TRIG:STAT?             2 s after *TRG
+< 3                      FINISHED
+```
+
+#### Example: the BUS trigger source
+
+With the trigger source `BUS`, the channel waits for `*TRG`. Meanwhile the trigger
+modes can't be changed. Continuing from the ramp, a step to 5 V:
+
+```
+> VOLT:TRIG 5
+> VOLT:RAMP:DUR 0
+> TRIG:SOUR BUS
+> INIT
+> STAT:OPER:INST:ISUM1:COND?
+< 288                    BB3_OPER_TRIG (32) + BB3_OPER_CV (256)
+> MEAS:VOLT?
+< 10
+> VOLT:MODE FIX
+> SYST:ERR?
+< 308,"Cannot be changed while transient trigger is initiated"
+> *TRG
+> MEAS:VOLT?
+< 5
+> STAT:OPER:INST:ISUM1:COND?
+< 256                    BB3_OPER_CV
+> ABOR
+```
+
+#### Example: INITiate errors
+
+The module refuses `INITiate` if its channels can't run. The DCP405+ needs the same
+trigger mode for the voltage and the current:
+
+```
+> VOLT:MODE STEP
+> CURR:MODE FIX
+> INIT
+> SYST:ERR?
+< 304,"Incompatible transient modes"
+```
+
+BB3+ to the DCP405+:
+
+```
+> INIT
+< error 304
+> ABOR                   BB3+ aborts all the modules
+```
+
+If all the channels are in the fixed mode, the modules stay IDLE and BB3+ returns
+error 309 (Cannot initiate while in fixed mode).
 
 ### Reset
 
@@ -188,6 +458,8 @@ BB3+ powers down. The device list and MQTT read it too.
 BB3+ doesn't call the protection commands (OVP, OCP, OPP). Your module defines them
 for external applications.
 
+#### What has to match
+
 Three things have to match, or BB3+ misreads the channel without reporting an error:
 
 - **Output state.** BB3+ knows that an output is off only from the status bit
@@ -205,15 +477,55 @@ Three things have to match, or BB3+ misreads the channel without reporting an er
 
 A mode BB3+ can't read counts as `FIX`.
 
+#### Example: set and measure the output
+
+An application sets the DCP405+ output. `INST CH1` selects the channel in BB3+. The
+other commands are DCP405+ commands, and BB3+ sends them to the module for CH1:
+
+```
+> INST CH1
+> VOLT 5
+> CURR 1
+> OUTP ON
+> MEAS:VOLT?
+< 5
+> MEAS:CURR?             10 Ω load in the simulator
+< 0.5
+> OUTP:MODE?
+< "CV"
+> VOLT? MAX
+< 40
+> CURR? MAX
+< 5
+> VOLT:MODE?
+< "FIX"
+> OUTP OFF
+```
+
 ### Lists
 
 BB3+ keeps the lists (`LIST:VOLTage`, `:CURRent`, `:DWELl`, `:COUNt` and the list
 files). It checks them against the limits before `INITiate`.
 
-BB3+ turns the lists into a flat sequence of steps. Step k is the point k modulo
-the length of the longest list, and a shorter list repeats. The module runs the
-steps in real time from a small buffer, starting at the trigger, and BB3+ keeps
-refilling the buffer.
+#### Steps and points
+
+BB3+ turns the lists into a flat sequence of steps. Each step is one voltage,
+one current and one dwell time.
+
+The lists have the same length, or a length of 1. The longest list sets the
+number of points, and a list with one value gives that value to every point. For
+example, with 4 voltages, 1 current and 1 dwell time there are 4 points, all with
+the same current and dwell time. Other lengths, such as 4 voltages and 2 currents,
+are refused: `INITiate` returns error 307 (List lengths are not equivalent).
+
+`LIST:COUNt` sets how many times the points run, 0 means without end. So the
+steps go through the points, and after the last point they continue with the
+first point again.
+
+#### List buffer
+
+The module runs the steps in real time from a small buffer, starting at the
+trigger, and BB3+ keeps refilling the buffer.
 
 | Command | Details |
 |---|---|
@@ -231,15 +543,93 @@ The parameters of `LIST:BUFFer:DEFine`:
 | `first U`, `first I`, `last U`, `last I` | The first and the last step, for `TRIGger:EXIT:CONDition`. |
 | `cyclic length` | Optional. If the steps fit in the buffer, BB3+ sends them once and the module loops over them. |
 
-**Underrun.** This happens when the next step isn't in the buffer at the end of a
-dwell. The module then aborts the run, applies the exit condition, sets
+#### Underrun
+
+An underrun happens when the next step isn't in the buffer at the end of a dwell.
+The module then aborts the run, applies the exit condition, sets
 `BB3_QUES_LIST_UNDERRUN` and pushes an error event. The output is never left
 undefined.
+
+#### Example: a list run
+
+An application runs 4 voltages with the same current and dwell time, twice:
+
+```
+> INST CH1
+> LIST:VOLT 1,2,3,4
+> LIST:CURR 1
+> LIST:DWEL 0.5
+> LIST:COUN 2
+> VOLT:MODE LIST
+> CURR:MODE LIST
+> OUTP ON
+> INIT
+```
+
+These are 4 points and 8 steps, 0.5 s each. BB3+ to the DCP405+, the channel
+commands for ch 0:
+
+```
+> VOLT:LIM?
+< 40
+> CURR:LIM?
+< 5
+> POW:LIM?
+< 155                    BB3+ checks the lists against the limits
+> INIT
+> LIST:BUFF:CAP?
+< 16,0.0001,65535        buffer of 16 steps, dwell from 0.1 ms to 65535 s
+> LIST:BUFF:DEF 8,1,1,1,4,1,4
+> LIST:BUFF:DATA 0,<block of 48 bytes>
+> TRIG:EXIT:COND?
+< OFF
+> *TRG
+```
+
+The parameters of `LIST:BUFF:DEF`: 8 steps, the max. current 1 A, the first step
+1 V and 1 A, the last step 4 V and 1 A, and the cyclic length 4. All 4 points fit
+in the buffer, so BB3+ sends them once, in one `LIST:BUFF:DATA`. The block has 4
+steps of 3 floats each: 1, 1, 0.5, then 2, 1, 0.5, then 3, 1, 0.5, then 4, 1, 0.5.
+The module loops over them.
+
+While the list runs, the application can read the buffer state, because
+`LIST:BUFF:STAT?` is a module command:
+
+```
+> MEAS:VOLT?
+< 2
+> LIST:BUFF:STAT?
+< 5,4,0,0                step 5: the second point (2 V) of the second pass
+```
+
+The next step needed stays 4 and the free space stays 0, because the module has
+all the steps. After the last step (7), the module applies the exit condition
+`OFF` and disables the output:
+
+```
+> LIST:BUFF:STAT?
+< 7,4,0,0
+> OUTP?
+< 0
+```
+
+#### Example: list lengths that don't match
+
+With lists of 4 voltages and 2 currents, BB3+ doesn't call the module:
+
+```
+> LIST:CURR 1,0.5
+> INIT
+> SYST:ERR?
+< 307,"List lengths are not equivalent"
+```
 
 ### Function generator
 
 The module runs the waveforms from its trigger start. BB3+ runs the function
 generator page and edits the waveforms with the module commands.
+
+#### Resources
 
 First, BB3+ asks what each channel can generate:
 
@@ -256,7 +646,9 @@ The response is pairs of quoted strings: the resource type and its default label
 | `UI` | Voltage or current, depending on `SOURce:FUNCtion` |
 | `DIG` | A digital pin |
 
-Then it uses these commands, and their queries:
+#### Function generator commands
+
+For the resources, BB3+ uses these commands, and their queries:
 
 | Resource | Commands |
 |---|---|
@@ -274,6 +666,8 @@ and range. The enum names follow the same rule as for the
 | `...:FUNCtion:SHAPe?` | `NONE`, `DC`, `SIN`, `HALF`, `FULL`, `TRI`, `SQU`, `PULS`, `SAWT`, `ARB` |
 | `SOURce:FUNCtion?` | `VOLT`, `CURR` |
 
+#### Waveforms
+
 BB3+ draws the waveforms on its page with the waveform functions of the runtime
 (`bb3_waveform_...` in `bb3-module.h`). The module uses the same functions, so
 the output is what the page shows:
@@ -285,6 +679,107 @@ the output is what the page shows:
   to the level, and DC gets the level in the middle of the range.
 - The module refuses an amplitude or an offset that would take the waveform out of
   the limits of the output.
+
+#### Example: the resources of a module
+
+BB3+ asks each channel for its resources, with a channel list of one module
+channel. BB3+ to the DCP405+ and the MIO168+:
+
+```
+DCP405+
+> SYST:CHAN:FUNC?        channel list (0)
+< "U","U","I","I"
+
+MIO168+
+> SYST:CHAN:FUNC?        channel list (1)
+< "DIG","DOUT1","DIG","DOUT2","DIG","DOUT3","DIG","DOUT4","DIG","DOUT5","DIG","DOUT6","DIG","DOUT7","DIG","DOUT8"
+> SYST:CHAN:FUNC?        channel list (6)
+< "UI","AOUT1"
+> SYST:CHAN:FUNC?        channel list (8)
+< "U","AOUT3"
+```
+
+The other MIO168+ channels return nothing.
+
+#### Example: a sine on the DCP405+
+
+An application generates a 2 Hz sine on the DCP405+ voltage, from 3 V to 7 V
+(amplitude 4 V peak to peak, offset 5 V):
+
+```
+> INST CH1
+> VOLT:MODE FUNC
+> CURR:MODE FUNC         the DCP405+ needs FUNC for both
+> VOLT:FUNC:SHAP SIN
+> VOLT:FUNC:FREQ 2
+> VOLT:FUNC:AMPL 4
+> VOLT:FUNC:OFFS 5
+> VOLT:FUNC:AMPL? MAX
+< 40
+> VOLT:FUNC:AMPL 100
+> SYST:ERR?
+< -222,"Data out of range"
+> OUTP ON
+> INIT
+> MEAS:VOLT?
+< 6.685
+> MEAS:VOLT?
+< 4.255
+> ABOR
+> VOLT:MODE FIX
+> CURR:MODE FIX
+```
+
+#### Example: the state BB3+ reads
+
+BB3+ reads the limits and the parameters of each resource, e.g. after an
+application changed something in the module. BB3+ to the DCP405+, the values after
+`*RST`:
+
+```
+> VOLT:FUNC:FREQ? MIN    ch 0
+< 0.01
+> VOLT:FUNC:FREQ? MAX
+< 200
+> VOLT:FUNC:AMPL? MIN
+< 0
+> VOLT:FUNC:AMPL? MAX
+< 40
+> VOLT:FUNC:SHAP?
+< DC
+> VOLT:FUNC:FREQ?
+< 10
+> VOLT:FUNC:PHAS?
+< 0
+> VOLT:FUNC:DUTY?
+< 25
+> VOLT:FUNC:AMPL?
+< 20                     the DC level
+> VOLT:FUNC:OFFS?
+< 0
+```
+
+The same follows for `CURR`.
+
+#### Example: a digital pin of the MIO168+
+
+A digital pin of the MIO168+ gets the pin number as the first parameter. These
+commands use the selected channel, so the application selects `(@302)` first:
+
+```
+> INST (@302)
+> SOUR:DIG:MODE 1,FUNC
+> SOUR:DIG:FUNC:SHAP 1,SQU
+> SOUR:DIG:FUNC:FREQ 1,10
+> SOUR:DIG:FUNC:DUTY 1,25
+> SOUR:DIG:FUNC:FREQ? 1,MAX
+< 8000
+> INIT
+> ABOR
+> SOUR:DIG:MODE 1,FIX
+```
+
+The MIO168+ receives `SOUR:DIG:MODE` for ch 1 with the parameters 1 and `FUNC`.
 
 ### Measurements
 
@@ -323,6 +818,8 @@ only shows the points and the chart. The commands work on the selected channel.
 | `CALibration:DATE?` | Date of the saved calibration, seconds since 1970, 0 if unknown. |
 | `CALibration[:MODE]`, `CALibration:REMark`, `CALibration:SAVE`, `CALibration:STATe`, `CALibration:CLEar` | As in BB3: start and stop, the remark, save, enable, clear. The page sends `CALibration OFF` when it is closed. |
 
+#### Points and storage
+
 While calibrating, the points start from the saved calibration of the value (or
 the default points of the module), and `CALibration:SAVE` saves only the values
 whose points were changed. `CALibration:POINt:DATA` returns `-221` when the channel
@@ -332,12 +829,68 @@ implement these commands with the same `cal_` functions (`cal.c`, called from
 with all the values of its channel, MIO168+ one record of 64 bytes for each
 calibration.
 
-# Wire format
+#### Example: a voltage calibration
+
+An application calibrates the DCP405+ voltage at two points. The DCP405+ starts
+calibrating only with the output enabled. The measured values come from an external
+meter:
+
+```
+> INST CH1
+> OUTP ON
+> CAL ON,"eezbb3"           the default calibration password
+> CAL:VAL:CAT?
+< "Voltage","Current [0 - 5 A]","Current [0 - 50 mA]"
+> CAL:VAL 0
+> CAL:VAL:INFO?
+< "V",0,40,0.0001,2,0,1
+> CAL:POIN:CAT?
+< 0.3,0.3,38,38             the default points: level and measured value
+> CAL:POIN:LEV?
+< 0.3
+> CAL:POIN:DATA 0.302
+> CAL:POIN:LEV 38
+> CAL:POIN:MEAS?
+< 37.9997                   measured by the module, not calibrated
+> CAL:POIN:DATA 38.05
+> CAL:POIN:CAT?
+< 0.3,0.302,38,38.05
+> CAL:REM "Example"
+> CAL:SAVE
+> CAL OFF,"eezbb3"
+> CAL:STAT?
+< 1                         the saved calibration is enabled
+> CAL:POIN:CAT? 0
+< 0.3,0.302,38,38.05
+> CAL:DATE?
+< 1794956886                the time of CAL:SAVE
+```
+
+`CAL:VAL:INFO?` says: the unit is V, the level goes from 0 V to 40 V with the
+resolution 0.0001, there are at most 2 points, the measured value is entered
+(source 0), and the channel has to be in CV (mode 1).
+
+#### Example: a refused point
+
+The calibration example used a 1 kΩ load (`SIMU:LOAD 1000`, a command of the
+DCP405+ simulator). With the default 10 Ω load, the channel goes to CC at 38 V,
+and the point is refused:
+
+```
+> CAL:POIN:LEV 38
+> OUTP:MODE?
+< "CC"
+> CAL:POIN:DATA 38.05
+> SYST:ERR?
+< -221,"Settings conflict"
+```
+
+## Wire format
 
 The rest of this document describes the data on the wire. The runtime implements
 it, except the hardware part of the links. All the values are little endian.
 
-## Links
+### Links
 
 A link is a connection between BB3+ and a module. All the links carry the same
 frames.
@@ -348,7 +901,7 @@ frames.
 | USB CDC | Modules in BB3+, an alternative to SPI | Variable, at most 4096 bytes |
 | Function call | The simulator | Fixed, 4096 bytes |
 
-### SPI
+#### SPI
 
 BB3+ is the SPI master. It uses SPI mode 0, 8 bits per word and a 16 MHz clock.
 
@@ -374,7 +927,7 @@ reply to a field always comes in a later exchange.
 A board without firmware keeps IRQ low and reads as all zeros. BB3+ uses this to
 detect a module without firmware.
 
-### Slot detection
+#### Slot detection
 
 Each slot has a BOOT0 line. At boot, BB3+ turns on a pull-up on this line and reads
 it. A module has a 10 kΩ pull-down on BOOT0, so the line reads low. If the line
@@ -384,7 +937,7 @@ BB3+ then removes the pull-up from the occupied slots, before it resets the modu
 With the pull-up on, BOOT0 would sit at about 0.7 V, which is too high to be a safe
 low level for an STM32F4.
 
-### USB CDC
+#### USB CDC
 
 USB CDC is a byte stream, so each frame is wrapped:
 
@@ -403,19 +956,19 @@ final XOR. The constants are `BB3_USB_...`. The runtime wraps a frame with
 `bb3_usb_wrap` and unwraps the received bytes with `bb3_usb_receive`, the CRC is
 `bb3_crc16`. The module moves the bytes over USB and chooses when to send a frame.
 
-### Simulator
+#### Simulator
 
 The module is a shared library. The simulator calls `bb3_get_module_library()` and
 then the `transmit()` function of the returned `bb3_module_library_t` for each exchange.
 See [Running in the simulator](module_firmware.md#running-in-the-simulator).
 
-### Sync line
+#### Sync line
 
 The sync line is one signal from BB3+ to all the modules. A sync pulse is a rising
 edge, and the line stays high for at least 1 ms. There is no sync line in the
 simulator, so `bb3_module_library_t.sync_pulse` replaces it.
 
-## Frames
+### Frames
 
 A frame is a sequence of protocol fields. Each field has a header and a value:
 
@@ -428,8 +981,10 @@ u32 length   the length of the value
 The frame ends at the tag `BB3_FIELD_TAG_NONE` (0) or at the frame size. So the
 unused end of a fixed size frame is filled with zeros.
 
-As an example, this frame has `SYNC_ACK` with the sequence number 7, followed by
-the module field with the index 1 and the float value 2.5:
+#### Example: a frame
+
+This frame has `SYNC_ACK` with the sequence number 7, followed by the module
+field with the index 1 and the float value 2.5:
 
 ```
 03 00             tag 3, SYNC_ACK
@@ -441,6 +996,8 @@ the module field with the index 1 and the float value 2.5:
 00 00 ...         tag 0, the end of the frame
 ```
 
+#### Field order
+
 The runtime puts the fields in a frame in this order:
 
 1. `SYNC_ACK`
@@ -451,7 +1008,7 @@ The runtime puts the fields in a frame in this order:
 6. The module fields
 7. `FIELD_SYNC`, and then `FIELD_SAMPLES`, which fill the rest of the frame
 
-## Fields
+### Fields
 
 Tags are `BB3_FIELD_TAG_...`.
 
@@ -472,16 +1029,20 @@ Tags are `BB3_FIELD_TAG_...`.
 | 10000 | `DIAG_READING_RATE` | Module | u32, the readings per second the runtime measured, in a module with streams, shown on the BB3+ debug page |
 | 50000 + index | Module field | Both | See [Module fields](#module-fields) |
 
-### Fields with a special meaning
+#### Fields with a special meaning
 
-**Assets.** BB3+ requests the assets with an `ASSETS` field with no value. It does
-this at boot, and when a slot that has never answered is tried again. A running
-module that recovers from a link error is not asked again. The module answers from
-the next frame on. The `ASSETS` field header has the total length, and the data
-continues over as many frames as needed. BB3+ waits 1 second for the start of the
-response. After a request, the runtime sends all the module fields again.
+##### Assets
 
-**Sync.** BB3+ uses sync to make the modules do something at the same moment:
+BB3+ requests the assets with an `ASSETS` field with no value. It does this at boot,
+and when a slot that has never answered is tried again. A running module that
+recovers from a link error is not asked again. The module answers from the next
+frame on. The `ASSETS` field header has the total length, and the data continues
+over as many frames as needed. BB3+ waits 1 second for the start of the response.
+After a request, the runtime sends all the module fields again.
+
+##### Sync
+
+BB3+ uses sync to make the modules do something at the same moment:
 
 ```
 BB3+                                    module
@@ -496,30 +1057,40 @@ BB3+                                    module
 The module sends `SYNC_ACK` after it has processed all the fields received before
 `SYNC`.
 
-**Sync request.** A module whose outputs change only at a sync pulse sends
-`SYNC_REQUEST` when it changed them on its own, e.g. after a protection trip, at the
-end of a list, or for the trigger output state. BB3+ then sends a sync to it, so the
-change is applied. On the DCP405+ the output enable is latched this way. The MIO168+
-doesn't need this field.
+##### Sync request
 
-**Apply on sync.** A command marked "apply on sync" (e.g. `OUTPut`) is followed by
-one sync to all the target modules. The sync requests received while such a command
-is running join that sync. The module acts at the first pulse after the next
-`SYNC` field, see [Apply on sync](module_firmware.md#apply-on-sync).
+A module whose outputs change only at a sync pulse sends `SYNC_REQUEST` when it
+changed them on its own, e.g. after a protection trip, at the end of a list, or for
+the trigger output state. BB3+ then sends a sync to it, so the change is applied. On
+the DCP405+ the output enable is latched this way. The MIO168+ doesn't need this
+field.
 
-**Inhibit.** BB3+ sends `INHIBIT` when the inhibit input changes and after a
-reconnect. While inhibited, the module outputs are disabled. When the inhibit is
-released, they are enabled again if they were enabled before.
+##### Apply on sync
 
-**All outputs off.** BB3+ sends `ALL_OUTPUTS_OFF` e.g. at a system over-temperature
-and at power down. The module disables all its outputs.
+A command marked "apply on sync" (e.g. `OUTPut`) is followed by one sync to all the
+target modules. The sync requests received while such a command is running join that
+sync. The module acts at the first pulse after the next `SYNC` field, see [Apply on
+sync](module_firmware.md#apply-on-sync).
 
-**Date and time.** BB3+ sends `DATETIME` after a connect or a resync, when its clock
-changes, and every hour. The runtime counts on from the value with `tick_ms`, and
-the module reads the time with `bb3_datetime_now()`, e.g. for the date of a
-calibration. It is the local time, the same as BB3+ shows.
+##### Inhibit
 
-## Module fields
+BB3+ sends `INHIBIT` when the inhibit input changes and after a reconnect. While
+inhibited, the module outputs are disabled. When the inhibit is released, they are
+enabled again if they were enabled before.
+
+##### All outputs off
+
+BB3+ sends `ALL_OUTPUTS_OFF` e.g. at a system over-temperature and at power down.
+The module disables all its outputs.
+
+##### Date and time
+
+BB3+ sends `DATETIME` after a connect or a resync, when its clock changes, and every
+hour. The runtime counts on from the value with `tick_ms`, and the module reads the
+time with `bb3_datetime_now()`, e.g. for the date of a calibration. It is the local
+time, the same as BB3+ shows.
+
+### Module fields
 
 The module fields of a module are the global variables of its EEZ Studio project
 with **BB3 module field** set, in their order. The module metadata describes them:
@@ -531,7 +1102,7 @@ The tag is `BB3_MODULE_FIELD_TAG_START` + index. The value has the type of the f
 BB3+ keeps a copy of all the fields. It sends the input fields it changes, and the
 module sends the fields it changes.
 
-## SCPI transport
+### SCPI transport
 
 BB3+ forwards a SCPI command to the module in `SCPI_REQUEST`, and the module answers
 in `SCPI_RESPONSE`. The definitions of the commands (patterns, parameters, response)
@@ -541,7 +1112,7 @@ BB3+ sends one request per module at a time and waits for the response. So the m
 needs only one request buffer and one response buffer, of `scpiMaxMessageSize` bytes
 from the metadata.
 
-### Chunks
+#### Chunks
 
 A message can be larger than a frame, so it is sent in one or more chunks. Each chunk
 is one field, with this value:
@@ -555,7 +1126,7 @@ u32 offset         offset of this chunk in the message
 u8  data[]         part of the message
 ```
 
-### Request
+#### Request
 
 ```
 u16 command_id     index in scpiCommands of the module metadata
@@ -567,7 +1138,7 @@ u8  num_params
     params[num_params]
 ```
 
-### Response
+#### Response
 
 ```
 u8  num_errors
@@ -576,7 +1147,7 @@ u16 num_items
     items[num_items]
 ```
 
-### Values
+#### Values
 
 Each parameter and response item is a u8 wire type (`BB3_SCPI_WIRE_TYPE_...`)
 followed by the value:
@@ -593,8 +1164,10 @@ followed by the value:
 | `CHANNEL_LIST` | u8 count, then count × u8 module channel index |
 | `LIST` | u16 count, then count × (u8 wire type + value). Parameters only. |
 
-As an example, this is the message of a request with the command id 12 for the module
-channel 0, with one number parameter of 5.0:
+##### Example: a request
+
+This is the message of a request with the command id 12 for the module channel 0,
+with one number parameter of 5.0:
 
 ```
 0C 00                     command_id 12
@@ -608,7 +1181,7 @@ channel 0, with one number parameter of 5.0:
 
 The response with no errors and no items is `00 00 00`.
 
-### Addressing
+#### Addressing
 
 BB3+ translates the addressing of a command into module channel indexes. The addressing
 is `BB3_SCPI_ADDRESSING_...` in the metadata.
@@ -626,7 +1199,27 @@ is `BB3_SCPI_ADDRESSING_...` in the metadata.
 
 A calibration password parameter is checked by BB3+ and sent as `NONE`.
 
-## Field sample streams
+##### Example: addressing
+
+What the modules receive for some commands of an application. CH1 is the DCP405+ in
+slot 1, `(@301)` to `(@312)` are the MIO168+ channels in slot 3.
+
+| Application | Module | `local_channel` | Parameters |
+|---|---|---|---|
+| `INST CH1`, then `VOLT 5` | DCP405+ | 0 | 5 |
+| `SOUR1:VOLT 4` | DCP405+ | 0 | 4 (the suffix 1 is not sent) |
+| `MEAS:VOLT? CH1` | DCP405+ | `BB3_SCPI_NO_CHANNEL` | channel list (0) |
+| `OUTP ON,CH1` | DCP405+ | `BB3_SCPI_NO_CHANNEL` | 1, channel list (0) |
+| `INST (@307)`, then `VOLT 2.5` | MIO168+ | 6 | 2.5 |
+| `OUTP ON,(@307)` | MIO168+ | `BB3_SCPI_NO_CHANNEL` | 1, channel list (6) |
+| `MEAS:DIG? (@301)` | MIO168+ | `BB3_SCPI_NO_CHANNEL` | channel list (0) |
+| `INST (@302)`, then `SOUR:DIG:MODE 1,FUNC` | MIO168+ | 1 | 1, `FUNC` |
+
+A command without a channel list parameter takes the channel only from the
+suffix or the selected channel. `VOLT 3.3,CH1` returns -108 (Parameter not
+allowed).
+
+### Field sample streams
 
 A sampled module field has a flag and a max sample rate in the module metadata. The
 module streams it at the period BB3+ asks for. The YT graphs and data logging read
@@ -644,7 +1237,7 @@ BB3+                                    module
  |<-------- FIELD_SAMPLES ----------------|
 ```
 
-### FIELD_STREAM
+#### FIELD_STREAM
 
 BB3+ sends this after it connects, after a reconnect, and when the period it needs
 changes.
@@ -672,7 +1265,7 @@ With `BB3_FIELD_STREAM_FLAG_START_ON_SYNC`, the first sample starts at the sync 
 that follows the next `SYNC` field. So the streams of all the modules that got it start
 at the same moment. Data logging uses this.
 
-### FIELD_SAMPLES
+#### FIELD_SAMPLES
 
 The module sends consecutive samples of one field, as many as fit in the frame. The
 header is `BB3_FIELD_SAMPLES_HEADER_SIZE` bytes.
@@ -711,7 +1304,7 @@ What a sample means:
 An `integer` sampled field is a bit field, e.g. the digital input pins, where bit 0 is
 the first pin. Its samples are `BB3_SAMPLE_FORMAT_UINT8`.
 
-### FIELD_SYNC
+#### FIELD_SYNC
 
 Each module has its own clock, so streams of different modules slowly drift apart. BB3+
 uses this field to keep them aligned. The module sends it once, after the sync pulse
