@@ -57,6 +57,9 @@ enum ResourceType {
 	RESOURCE_TYPE_DIGITAL
 };
 
+// "U", "I", "UI" or "DIG", as in SYSTem:CHANnel:FUNCtion?
+const char *getResourceTypeName(ResourceType type);
+
 /// A resource, from the catalog of the module, with the state BB3+ last read
 /// from the module.
 struct Resource {

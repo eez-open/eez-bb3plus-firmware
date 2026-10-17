@@ -597,9 +597,9 @@ int getTargetPowerChannelIndex(const Target &target) {
     return channelIndex != -1 ? power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, channelIndex)) : -1;
 }
 
-// Pushes the module errors and writes the results. Returns false if there
-// was an error.
-bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const Target &target, const std::vector<uint8_t> &response) {
+// Pushes the module errors and writes the results, numValues is incremented
+// by their number. Returns false if there was an error.
+bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const Target &target, const std::vector<uint8_t> &response, int &numValues) {
     const ScpiCommandMetadata *meta = provider.meta;
 
     ScpiWireReader r{ response.data(), response.data() + response.size() };
@@ -711,6 +711,8 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
             return false;
         }
+
+        numValues++;
     }
 
     return numErrors == 0;
@@ -770,6 +772,7 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
     }
 
     bool ok = true;
+    int numValues = 0;
 
     // the command is applied by all the target modules at the same time, on
     // the sync sent after it
@@ -834,7 +837,7 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
             return SCPI_RES_ERR;
         }
 
-        if (!decodeResponse(context, provider, targets[i], response)) {
+        if (!decodeResponse(context, provider, targets[i], response, numValues)) {
             ok = false;
         }
 
@@ -842,6 +845,14 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         if (!(provider.meta->flags & modules::SCPI_COMMAND_FLAG_QUERY)) {
             modules::onCommandForwarded(targets[i].slotIndex);
         }
+    }
+
+    // A query always has a response: the line ending is written only after a
+    // value, so a query without values (e.g. SYSTem:CHANnel:FUNCtion? of a
+    // channel without resources) gets "", as the BB3+ queries (INSTrument:
+    // CATalog?). Not an empty line: clients wait for a line with a value.
+    if (ok && numValues == 0 && (providers[0]->meta->flags & modules::SCPI_COMMAND_FLAG_QUERY)) {
+        SCPI_ResultText(context, "");
     }
 
     return ok ? SCPI_RES_OK : SCPI_RES_ERR;

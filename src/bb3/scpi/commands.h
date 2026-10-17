@@ -203,6 +203,7 @@
     SCPI_COMMAND("SYSTem:CAPability?", scpi_cmd_systemCapabilityQ) \
     SCPI_COMMAND("SYSTem:CHANnel:COLor", scpi_cmd_systemChannelColor) \
     SCPI_COMMAND("SYSTem:CHANnel:COLor?", scpi_cmd_systemChannelColorQ) \
+    SCPI_COMMAND("SYSTem:CHANnel:FUNCtion:ALL?", scpi_cmd_systemChannelFunctionAllQ) \
     SCPI_COMMAND("SYSTem:CHANnel:INFOrmation:CURRent?", scpi_cmd_systemChannelInformationCurrentQ) \
     SCPI_COMMAND("SYSTem:CHANnel:INFOrmation:ONTime:LAST?", scpi_cmd_systemChannelInformationOntimeLastQ) \
     SCPI_COMMAND("SYSTem:CHANnel:INFOrmation:ONTime:TOTal?", scpi_cmd_systemChannelInformationOntimeTotalQ) \
@@ -538,6 +539,7 @@
     SCPI_COMMAND("SYSTem:CAPability?", scpi_cmd_systemCapabilityQ) \
     SCPI_COMMAND("SYSTem:CHANnel:COLor", scpi_cmd_systemChannelColor) \
     SCPI_COMMAND("SYSTem:CHANnel:COLor?", scpi_cmd_systemChannelColorQ) \
+    SCPI_COMMAND("SYSTem:CHANnel:FUNCtion:ALL?", scpi_cmd_systemChannelFunctionAllQ) \
     SCPI_COMMAND("SYSTem:CHANnel:INFOrmation:CURRent?", scpi_cmd_systemChannelInformationCurrentQ) \
     SCPI_COMMAND("SYSTem:CHANnel:INFOrmation:ONTime:LAST?", scpi_cmd_systemChannelInformationOntimeLastQ) \
     SCPI_COMMAND("SYSTem:CHANnel:INFOrmation:ONTime:TOTal?", scpi_cmd_systemChannelInformationOntimeTotalQ) \

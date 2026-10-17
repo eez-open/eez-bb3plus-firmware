@@ -44,6 +44,7 @@
 
 #include <bb3/fan.h>
 #include <bb3/platform/battery.h>
+#include <bb3/function-generator/function_generator.h>
 
 namespace eez {
 namespace scpi {
@@ -542,6 +543,34 @@ scpi_result_t scpi_cmd_systemChannelSlotQ(scpi_t *context) {
     }
 
     SCPI_ResultInt(context, channelAddress.slotIndex + 1);
+
+    return SCPI_RES_OK;
+}
+
+// The function generator resources of all the channels: for each the channel
+// ((@101) form, also for the power channels), the type and the label, as the
+// module replies to SYSTem:CHANnel:FUNCtion?; "" if there are none.
+scpi_result_t scpi_cmd_systemChannelFunctionAllQ(scpi_t *context) {
+    int numValues = 0;
+
+    int numResources = function_generator::getNumResources();
+    for (int i = 0; i < numResources; i++) {
+        function_generator::Resource resource;
+        if (!function_generator::getResource(i, resource)) {
+            break;
+        }
+
+        char channel[20];
+        snprintf(channel, sizeof(channel), "(@%d%02d)", resource.slotIndex + 1, resource.channelIndex + 1);
+        SCPI_ResultText(context, channel);
+        SCPI_ResultText(context, function_generator::getResourceTypeName(resource.type));
+        SCPI_ResultText(context, resource.label);
+        numValues += 3;
+    }
+
+    if (numValues == 0) {
+        SCPI_ResultText(context, "");
+    }
 
     return SCPI_RES_OK;
 }

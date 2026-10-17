@@ -239,19 +239,21 @@ static void store(const Resource &resource) {
 ////////////////////////////////////////////////////////////////////////////////
 // Reading the resources from the modules
 
+// the names of the ResourceType values in SYSTem:CHANnel:FUNCtion?
+static const char *const RESOURCE_TYPE_NAMES[] = { "U", "I", "UI", "DIG" };
+
+const char *getResourceTypeName(ResourceType type) {
+	return RESOURCE_TYPE_NAMES[type];
+}
+
 static bool getResourceType(const std::string &name, ResourceType &type) {
-	if (name == "U") {
-		type = RESOURCE_TYPE_U;
-	} else if (name == "I") {
-		type = RESOURCE_TYPE_I;
-	} else if (name == "UI") {
-		type = RESOURCE_TYPE_U_AND_I;
-	} else if (name == "DIG") {
-		type = RESOURCE_TYPE_DIGITAL;
-	} else {
-		return false;
+	for (int i = 0; i < (int)(sizeof(RESOURCE_TYPE_NAMES) / sizeof(RESOURCE_TYPE_NAMES[0])); i++) {
+		if (name == RESOURCE_TYPE_NAMES[i]) {
+			type = (ResourceType)i;
+			return true;
+		}
 	}
-	return true;
+	return false;
 }
 
 // how often the state of the resources is read while nothing changed

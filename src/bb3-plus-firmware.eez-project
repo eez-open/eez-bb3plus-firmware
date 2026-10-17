@@ -60277,6 +60277,27 @@
             }
           },
           {
+            "objID": "6c20b48e-bc43-4beb-acbc-bce3bf39231e",
+            "name": "SYSTem:CHANnel:FUNCtion:ALL?",
+            "tags": "channel",
+            "description": "Function generator resources of all the channels: for each the channel ((@101) form), the type (\"U\", \"I\", \"UI\", \"DIG\") and the label. \"\" if there are none.",
+            "parameters": [],
+            "response": {
+              "objID": "e85839dc-f387-488f-b12c-683c91dd332c",
+              "type": [
+                {
+                  "objID": "eaf2b9d8-9c1b-4207-bcfe-e89a9a7fa4f9",
+                  "type": "list-of-quoted-string"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "3d2c2dd2-bd3f-4f1b-85bb-04e21f5673d5",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "43f39507-5458-fb04-7e5c-347de8ff468d",
             "name": "SYSTem:CHANnel:INFOrmation:CURRent?",
             "tags": "channel",
