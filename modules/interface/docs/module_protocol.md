@@ -682,24 +682,40 @@ the output is what the page shows:
 
 #### Example: the resources of a module
 
-BB3+ asks each channel for its resources, with a channel list of one module
-channel. BB3+ to the DCP405+ and the MIO168+:
+When a module starts, BB3+ asks each of its channels for the resources, one
+channel in each query. The parameter is a channel list with one module channel
+index. The reply is a list of pairs: the type and the label. A channel without
+resources replies with no values.
+
+The DCP405+ in slot 1 has one channel, CH1. It has two resources: the voltage,
+labeled `U`, and the current, labeled `I`:
 
 ```
-DCP405+
-> SYST:CHAN:FUNC?        channel list (0)
-< "U","U","I","I"
+> SYST:CHAN:FUNC?        channel list (0): CH1
+< "U","U","I","I"        type U, label "U"; type I, label "I"
+```
 
-MIO168+
-> SYST:CHAN:FUNC?        channel list (1)
+The MIO168+ in slot 3 has 12 channels, `(@301)` to `(@312)`. The module channel
+index is one less than the last two digits:
+
+```
+> SYST:CHAN:FUNC?        channel list (0): (@301), DIN
+<                        no values
+> SYST:CHAN:FUNC?        channel list (1): (@302), DOUT, one resource per pin
 < "DIG","DOUT1","DIG","DOUT2","DIG","DOUT3","DIG","DOUT4","DIG","DOUT5","DIG","DOUT6","DIG","DOUT7","DIG","DOUT8"
-> SYST:CHAN:FUNC?        channel list (6)
+> SYST:CHAN:FUNC?        channel list (6): (@307), AOUT1, voltage or current
 < "UI","AOUT1"
-> SYST:CHAN:FUNC?        channel list (8)
+> SYST:CHAN:FUNC?        channel list (7): (@308), AOUT2, voltage or current
+< "UI","AOUT2"
+> SYST:CHAN:FUNC?        channel list (8): (@309), AOUT3, voltage only
 < "U","AOUT3"
+> SYST:CHAN:FUNC?        channel list (9): (@310), AOUT4, voltage only
+< "U","AOUT4"
 ```
 
-The other MIO168+ channels return nothing.
+Like DIN, the channels AIN1 to AIN4 (`(@303)` to `(@306)`) and PWM1 and PWM2
+(`(@311)`, `(@312)`) reply with no values. The MIO168+ has 12 resources: 8 digital pins and 4 analog
+outputs.
 
 #### Example: a sine on the DCP405+
 
