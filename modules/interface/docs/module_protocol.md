@@ -638,6 +638,7 @@ SYSTem:CHANnel:FUNCtion[:CATalog]? [<channel list>]
 ```
 
 The response is pairs of quoted strings: the resource type and its default label.
+A channel without resources replies with no values.
 
 | Type | Resource |
 |---|---|
@@ -645,6 +646,20 @@ The response is pairs of quoted strings: the resource type and its default label
 | `I` | Current |
 | `UI` | Voltage or current, depending on `SOURce:FUNCtion` |
 | `DIG` | A digital pin |
+
+An application can send the same query for a channel, e.g.
+`SYST:CHAN:FUNC? (@307)`. For a channel without resources it gets `""`: when
+the module replies to a query with no values, BB3+ sends `""`.
+
+An application gets the resources of all the channels with one BB3+ query:
+
+```
+SYSTem:CHANnel:FUNCtion:ALL?
+```
+
+The response has three quoted strings for each resource: the channel, the type
+and the label. The channel is in the `(@101)` form, also for a power channel
+(`CH1` is another name for it). With no resources the response is `""`.
 
 #### Function generator commands
 
@@ -716,6 +731,25 @@ index is one less than the last two digits:
 Like DIN, the channels AIN1 to AIN4 (`(@303)` to `(@306)`) and PWM1 and PWM2
 (`(@311)`, `(@312)`) reply with no values. The MIO168+ has 12 resources: 8 digital pins and 4 analog
 outputs.
+
+An application gets the same resources with one query. A channel is in the
+`(@101)` form, so the DCP405+ resources are on `(@101)`, not on `CH1`:
+
+```
+> SYST:CHAN:FUNC:ALL?
+< "(@101)","U","U","(@101)","I","I","(@302)","DIG","DOUT1","(@302)","DIG","DOUT2",...,"(@302)","DIG","DOUT8","(@307)","UI","AOUT1","(@308)","UI","AOUT2","(@309)","U","AOUT3","(@310)","U","AOUT4"
+```
+
+Or one channel at a time. A channel without resources replies with `""`:
+
+```
+> SYST:CHAN:FUNC? CH1
+< "U","U","I","I"
+> SYST:CHAN:FUNC? (@307)
+< "UI","AOUT1"
+> SYST:CHAN:FUNC? (@301)
+< ""
+```
 
 #### Example: a sine on the DCP405+
 
