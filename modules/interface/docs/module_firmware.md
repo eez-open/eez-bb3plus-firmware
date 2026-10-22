@@ -804,6 +804,8 @@ BB3+ switches the relays only after the module confirmed the role, which the run
 does when the callback returns. Show a role other than `NONE` on the coupled LED, if
 the module has one; the DCP405+ lights its output LED red instead of green.
 `bb3_get_coupling_role()` and `bb3_get_coupling_type()` return them at any time.
+BB3+ refuses the `CALibration` commands (not the queries) and the calibration pages
+for a coupled module, in every coupling type.
 
 **Series and parallel: leader and follower.** The two modules must be of the same
 type. The module in slot 1 gets the role `LEADER` and is the coupled channel: its
