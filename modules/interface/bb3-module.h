@@ -86,6 +86,46 @@ typedef enum {
     BB3_MEASUREMENT_DIGITAL = 4  // MEASure:DIGital, bit field
 } bb3_measurement_t;
 
+// The tracking role of a power channel field (module metadata, "BB3 module
+// field tracking role" in EEZ Studio, with the module channel index of the
+// field). BB3+ tracking (OUTPut:TRACk) gives the power channels of the group
+// the same settings: when they enter the group, every role is set to the
+// lowest value of the group (the protection states and the OVP type: on in
+// one channel, on in all), the output enable, remote sense, remote
+// programming and trigger modes to off (FIXED), then a field with a role set
+// from a module page on one channel of the group is set to the field with the
+// same role of the other channels. A field with the role REFUSED (e.g. the
+// calibration, the current range) or REMOTE_PROGRAMMING can't be set on a
+// channel in the group.
+typedef enum {
+    BB3_TRACKING_ROLE_NONE = 0,
+    BB3_TRACKING_ROLE_REFUSED = 1,
+    BB3_TRACKING_ROLE_U_SET = 2,
+    BB3_TRACKING_ROLE_I_SET = 3,
+    BB3_TRACKING_ROLE_U_LIMIT = 4,
+    BB3_TRACKING_ROLE_I_LIMIT = 5,
+    BB3_TRACKING_ROLE_P_LIMIT = 6,
+    BB3_TRACKING_ROLE_OVP_STATE = 7,
+    BB3_TRACKING_ROLE_OVP_TYPE = 8, // 0 software, 1 hardware
+    BB3_TRACKING_ROLE_OVP_LEVEL = 9,
+    BB3_TRACKING_ROLE_OVP_DELAY = 10,
+    BB3_TRACKING_ROLE_OCP_STATE = 11,
+    BB3_TRACKING_ROLE_OCP_DELAY = 12,
+    BB3_TRACKING_ROLE_OPP_STATE = 13,
+    BB3_TRACKING_ROLE_OPP_LEVEL = 14,
+    BB3_TRACKING_ROLE_OPP_DELAY = 15,
+    BB3_TRACKING_ROLE_U_RAMP_DURATION = 16,
+    BB3_TRACKING_ROLE_I_RAMP_DURATION = 17,
+    BB3_TRACKING_ROLE_OUTPUT_DELAY = 18,
+    BB3_TRACKING_ROLE_U_TRIGGER_MODE = 19, // bb3_trigger_mode_t
+    BB3_TRACKING_ROLE_I_TRIGGER_MODE = 20,
+    BB3_TRACKING_ROLE_U_TRIGGER_LEVEL = 21,
+    BB3_TRACKING_ROLE_I_TRIGGER_LEVEL = 22,
+    BB3_TRACKING_ROLE_OUTPUT_ENABLE = 23,
+    BB3_TRACKING_ROLE_REMOTE_SENSE = 24,
+    BB3_TRACKING_ROLE_REMOTE_PROGRAMMING = 25
+} bb3_tracking_role_t;
+
 // The value of a field, in the member of its type.
 typedef union {
     bool b;

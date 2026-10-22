@@ -423,7 +423,9 @@ extern module_fields_t module_fields;                      // the values
 | BB3 module field min, max | The allowed range of a field BB3+ can set. The runtime clamps received values to this range and rejects NaN. |
 | BB3 module field update period (ms) | For a value that changes continuously, such as a measurement. The runtime then checks the field at most this often, so it doesn't fill every frame. |
 | BB3 module field max sample rate (S/s) | Setting this makes the field a sampled field, see [Sample streams](#sample-streams). |
-| BB3 module field measurement, measurement channel | What a sampled field measures, and on which module channel. See [Sample streams](#sample-streams). |
+| BB3 module field measurement | What a sampled field measures. See [Sample streams](#sample-streams). |
+| BB3 module field tracking role | What the field is for a power channel in a tracking group, such as the voltage set value. See [Tracking](#tracking). |
+| BB3 module field channel | The module channel index of a field with a measurement or a tracking role. |
 
 ### Receiving a field from BB3+
 
@@ -753,6 +755,39 @@ If your hardware applies a change by itself at the pulse, as the output enable o
 the DCP405+, the handler only sets up the hardware. Such a module asks for a pulse
 when it changes the output on its own, see [Callbacks](#callbacks).
 
+### Tracking
+
+BB3+ tracking (`OUTPut:TRACk`) gives two or more power channels the same
+settings, also of different modules. BB3+ does it, the module only marks the
+fields and the commands that take part.
+
+**Fields.** Set the **BB3 module field tracking role** of the fields of a power
+channel, and the **BB3 module field channel** if the module has more than one
+channel. The roles are `bb3_tracking_role_t` in `bb3-module.h`: the set values,
+the limits, the protections, the ramps, the output delay, the trigger modes and
+levels, the output enable, remote sense and remote programming. When channels
+enter the group, BB3+ sets every role to the lowest value in the group (a
+protection is on in all of them if it is on in one), and the output, remote
+sense, remote programming and the trigger modes off. When a page of your module
+sets a field with a role on a channel in the group, BB3+ sets the field with the
+same role in the other channels. Fields with the role `REFUSED`, such as the
+current range or the calibration, can't be set on a channel in the group.
+
+**Commands.** Set the **Tracking** property of a command:
+
+| Value | Meaning |
+|---|---|
+| Sent to the group | A command that changes a tracked setting, such as `VOLTage` or `OUTPut`. BB3+ sends it to every channel of the group. If the group has modules of different types, BB3+ first asks each of them for the range (the query of the command with `MIN` and `MAX`) and refuses a value outside one of them before sending anything; `MIN` and `MAX` are then the values all of them can take. |
+| Refused | A command that would make the channels different, such as the calibration, remote programming or the current range. BB3+ refuses it for a channel in the group with error 313. |
+
+The other channels get the command with the pattern of their own module, so
+modules of different types can be in one group. A channel whose module doesn't
+have the command, or doesn't mark it, is left out.
+
+BB3+ also copies a list (`LIST:VOLTage`, the list editor) and a function
+generator change set on one channel of the group to the others, so the group
+runs the same list or waveform from the same trigger.
+
 ### Commands BB3+ expects
 
 BB3+ itself uses only SCPI for the channels, the serial number, the power
@@ -947,7 +982,7 @@ Set **max sample rate** on each field you want to stream. The direction has to b
 only the low 8 bits are sent.
 
 If the field is a measurement of a channel, also set **measurement** and
-**measurement channel**. BB3+ finds the stream of a channel by these two
+**channel**. BB3+ finds the stream of a channel by these two
 properties. Data logging reads only these streams:
 
 | To log | The module needs a sampled field with measurement |
@@ -1297,7 +1332,7 @@ To build without the Studio window, for example on a build server, run
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
 | No samples in YT graphs | Is `bb3_streams_init` called with the `bb3_streams_callbacks_t`? Is `BB3_MAX_STREAMS` large enough? Does `get_raw` return the readings? |
-| Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? Does the field have the right **measurement** and **measurement channel**? |
+| Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? Does the field have the right **measurement** and **channel**? |
 | Samples are lost | The link is too slow for the requested period, or the reading buffer is too short. Keep more readings. |
 | New fields or pages don't appear | Build in Studio, build the firmware, then restart BB3+. |
 

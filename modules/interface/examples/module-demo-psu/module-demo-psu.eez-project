@@ -94,6 +94,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldTrackingRole": "u_set",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 40
       },
@@ -108,6 +109,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldTrackingRole": "i_set",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 5
       },
@@ -120,7 +122,8 @@
         "defaultValue": "false",
         "persistent": false,
         "native": false,
-        "bb3ModuleField": "input-output"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "output_enable"
       },
       {
         "objID": "5351c1ba-bf5d-5a66-92f0-00675bd3dba2",
@@ -131,7 +134,8 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "bb3ModuleField": "input-output"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "ovp_state"
       },
       {
         "objID": "443f28c1-1ddd-56a0-81cf-7580b36b5023",
@@ -144,6 +148,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldTrackingRole": "ovp_level",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 42
       },
@@ -156,7 +161,8 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "bb3ModuleField": "input-output"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "ocp_state"
       },
       {
         "objID": "7d48119e-7e02-5d08-9508-12d74de97e89",
@@ -193,6 +199,7 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "u_trigger_mode",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 3
       },
@@ -3074,7 +3081,8 @@
               "objID": "eb283300-4e7e-5e4b-a15b-7b094ca07a4f",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "10a34953-70c0-5aff-aafe-a41bfa408dda",
@@ -3141,7 +3149,8 @@
               "objID": "dc445790-5fa1-52a4-af23-e05598ec16b4",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "5ba47cd2-0e71-5fd2-bf03-c096a28d483b",
@@ -3323,7 +3332,8 @@
               "objID": "59733051-4b73-5d9b-a03c-c206014c344e",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "e89fc12f-0483-517f-a941-ce0ba5a58036",
@@ -3388,7 +3398,8 @@
               "objID": "8f1e1614-5de9-5cf2-afdc-746f0fad6e1d",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "1ce232b4-07ca-520c-aa7b-ee27fefadfc1",
@@ -3461,7 +3472,8 @@
               "objID": "081db18c-20df-50cf-9e71-72286cf955ee",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "e5ffb102-1b8d-5e43-b3d8-ebfe8cbd234a",
@@ -3583,7 +3595,8 @@
               "objID": "3556093d-553b-57e1-aaa5-4f8710480075",
               "kind": "auto"
             },
-            "applyOnSync": true
+            "applyOnSync": true,
+            "tracking": "group"
           },
           {
             "objID": "25ac05fc-fd6e-52df-8afd-2d02c4d6a132",
@@ -3976,7 +3989,8 @@
               "objID": "5a58ec28-6642-5524-bd28-96e59609f7e0",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "c21da235-833a-5696-af6f-694602bc05c3",
@@ -4029,7 +4043,8 @@
               "objID": "af315701-e78f-5495-a2f6-7af1e7a91373",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "1794d6c5-b181-5ac6-a70a-31aa502deff0",
@@ -4083,7 +4098,8 @@
               "objID": "eb8f62b1-0bc8-59d9-aa32-d3edeb9af9fd",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "b53ab981-f566-5119-9a15-879604255d0d",
@@ -4150,7 +4166,8 @@
               "objID": "143fc3f2-e497-513f-a3d7-ca6b7abc931e",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "2ebde7c1-256d-5845-a3bf-7e84c8a8de9f",
@@ -4217,7 +4234,8 @@
               "objID": "d5935670-3755-5133-80ed-e26a6c486837",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "972adc81-5c69-5f11-872e-13d69de262e8",
@@ -4284,7 +4302,8 @@
               "objID": "1ddc12a4-c780-5939-a048-3ebc112836d8",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "2ac94ccd-3d66-52a2-a127-94e0bf60f20c",
@@ -4363,7 +4382,8 @@
               "objID": "3260e2e4-6373-552c-a894-b3c7c4df5281",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "6114d35f-7e49-5ad0-9e0f-dc9e2ae76add",
@@ -4452,7 +4472,8 @@
               "objID": "88f1256e-dfa8-5538-8731-5e88c9a5599e",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "2880e33f-0589-5877-bd35-3070e561408c",
@@ -4529,7 +4550,8 @@
               "objID": "9cfbb29d-6f01-5b3b-a40a-3d74f4f5235e",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "f734506e-c392-51f1-b132-0273d97f5d1b",
@@ -4877,7 +4899,8 @@
               "objID": "d5529dda-5892-5d9c-8a27-92f056cb69ff",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "96cad165-03e5-54cf-a06a-5a6581933b9e",
@@ -4931,7 +4954,8 @@
               "objID": "4237174e-0760-58d4-b72f-032715f3fe90",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "409a9a88-da93-5700-97ea-1fb23b9bf5b1",
@@ -4998,7 +5022,8 @@
               "objID": "19692a4a-db4b-593c-ad08-dba5ed32d4e9",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "9b28fac3-f745-5218-b382-de5e97daef7c",
@@ -5065,7 +5090,8 @@
               "objID": "9a1aeb3f-28f8-57a2-a6d5-c29c4efb0801",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "f0669f61-4e42-5035-a6cf-ecd061c14501",
@@ -5132,7 +5158,8 @@
               "objID": "e5fb5ab1-f322-546d-aa9e-9404f9283ce1",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "6e13aff7-fd2a-5a3e-b780-457bc5ed8526",
@@ -5199,7 +5226,8 @@
               "objID": "07874388-a561-5b51-ab70-a286e22c627f",
               "kind": "auto"
             },
-            "applyOnSync": false
+            "applyOnSync": false,
+            "tracking": "group"
           },
           {
             "objID": "9e741929-7f5c-529a-993e-92e6e6bb7512",
