@@ -817,7 +817,9 @@ The two modules talk through **link fields**: input-output fields with the
 **BB3 module field link** property set to "Written by the leader" or "Written by
 the follower". While the pair is coupled, BB3+ copies the value the writer sends to
 the field with the same name in the other module, and ignores what the other one
-sends back. A sync that one of them requests (`bb3_request_sync()`, a command with
+sends back. A value BB3+ sets in the writer (a page, a profile) is copied too. So a
+setting that is the same in both modules can be an ordinary field of the channel
+marked as written by the leader, such as a trigger mode or a ramp duration. A sync that one of them requests (`bb3_request_sync()`, a command with
 "Apply on sync") goes to both, and the copied fields reach the other module before
 the `SYNC` field. So a change the leader writes to its link fields and follows
 with a sync request is applied by both at the same pulse:
@@ -842,6 +844,21 @@ if (bb3_sync_action_take(&link_sync)) {
 
 The demo PSU supports parallel this way (`channel.c`, the fields `link_u_set`,
 `link_i_set`, `link_output` from the leader and `link_i_mon` from the follower).
+
+**The trigger in a pair.** BB3+ sends `INITiate` and `*TRG` to both modules, so both
+start at the same pulse and run the transient themselves. Mark the transient fields
+that are the same in both as written by the leader (trigger modes, ramps, output
+delay, waveform shapes and frequencies), and send the follower its share of the
+others in link fields (trigger levels, waveform amplitudes and offsets). BB3+ feeds
+the follower the leader's list steps, halved: the voltage in series, the current in
+parallel. While a transient runs, both modules set their values themselves: the
+leader doesn't send set values through the link then. BB3+ doesn't check the
+follower's list, and the follower's function generator resources are hidden.
+
+The DCP405+ is the full example (`Core/Src/dcp405/coupling.c`): the shares, the
+protections and trips of the pair over `~DIB_FAULT` and the link, the trigger, and
+the balancing of the down programmers (the module that sinks for 500 ms makes the
+other one take the average of the two measurements).
 
 ### Commands BB3+ expects
 
@@ -1274,7 +1291,7 @@ build.
 | `bb3_sim_receive`, `bb3_sim_build` and `bb3_sim_exchange_t` | The two parts of `transmit`: `bb3_sim_receive` returns the frame of the previous exchange and passes the received frame to the runtime, `bb3_sim_build` builds the next frame after your main loop. `frame_limit` uses only a part of each frame, to test a slower link. |
 | `bb3_sim_time_us` | Microseconds of a monotonic clock, e.g. for `tick_ms`. |
 | `bb3_sim_get_library_name` | The file name of the library without `module-` and the extension, e.g. `dcp405plus2` for the copy in a second slot (Windows only). |
-| `bb3_sim_get_env_number` | A number from the environment variable with the library name in upper case as the prefix, e.g. `DCP405PLUS2_ADC_PPM`, for test settings. |
+| `bb3_sim_get_env_number` | A number from the environment variable with the library name in upper case as the prefix, e.g. `DCP405PLUS2_ADC_PPM`, for test settings. The copy of the library BB3+ loads for a second slot with the same module is `module-<name>-slot<n>`, e.g. `DCP405PLUS_SLOT2_U_OFFSET`. |
 | `bb3_sim_eeprom_init`, `_read`, `_write` | An EEPROM kept in the file `<library name>-eeprom.bin` in the simulator folder. |
 | `bb3_sim_board`, `bb3_sim_slot_index` | The simulated mainboard (`bb3_sim_board_t` in `bb3-module.h`) and the slot of this library. NULL where there is none, e.g. in the web simulator. |
 

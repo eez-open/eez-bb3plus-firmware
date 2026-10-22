@@ -91,6 +91,35 @@ static inline void bb3_sim_get_library_name(char *name, size_t size) {
         memcpy(name, base, n);
         name[n] = 0;
     }
+#elif defined(__linux__)
+    // the mapping of this function's address in /proc/self/maps names the file
+    FILE *maps = fopen("/proc/self/maps", "r");
+    if (!maps) {
+        return;
+    }
+    unsigned long address = (unsigned long)(size_t)&bb3_sim_get_library_name;
+    char line[1024];
+    while (fgets(line, sizeof(line), maps)) {
+        unsigned long start, end;
+        if (sscanf(line, "%lx-%lx", &start, &end) != 2 || address < start || address >= end) {
+            continue;
+        }
+        const char *path = strchr(line, '/');
+        if (!path) {
+            break;
+        }
+        const char *base = strrchr(path, '/') + 1;
+        if (strncmp(base, "module-", 7) == 0) {
+            base += 7;
+        }
+        size_t n = strcspn(base, ".\n");
+        if (n > 0 && n < size) {
+            memcpy(name, base, n);
+            name[n] = 0;
+        }
+        break;
+    }
+    fclose(maps);
 #else
     (void)name;
     (void)size;

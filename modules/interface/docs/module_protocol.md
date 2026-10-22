@@ -1160,11 +1160,15 @@ they have these roles:
   sends is copied to the field with the same name in the follower, and one with
   `LINK_FROM_FOLLOWER` the other way. The copy is put in the frames to the other module
   like a field set by BB3+. The value the reading module sends back is ignored, so a
-  value that module had before the copy arrived doesn't overwrite the new one.
+  value that module had before the copy arrived doesn't overwrite the new one. A
+  value BB3+ sets in the writing module is copied in the same way.
 - **Sync:** a sync requested by one of the two (`SYNC_REQUEST`, or a command with
   "apply on sync") goes to both. The copied link fields are in the frames before the
   `SYNC` field, so both modules have them before the pulse, and they apply the change
   at the same pulse.
+- **Trigger and lists:** both modules get `INITiate` and `*TRG`. BB3+ feeds the
+  follower the leader's list, the voltage halved in series and the current in
+  parallel, and checks only the leader's list.
 
 ### Module fields
 
