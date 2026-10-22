@@ -3010,6 +3010,28 @@
                   "fitToContent": "none"
                 },
                 {
+                  "objID": "9546047d-a9e2-4b36-a029-85bffe2963c4",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 0,
+                  "width": 24,
+                  "height": 28,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "channel_tracked ? \"T\" : \"\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "1d7c036b-1119-4db7-bde7-e86b4ca2dc59",
+                    "useStyle": "ui_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "preview": "DCP405+",
+                  "fitToContent": "none"
+                },
+                {
                   "objID": "8b21a84f-7c20-4917-b104-949cd8471f71",
                   "type": "Select",
                   "left": 0,
@@ -14240,6 +14262,28 @@
                         "isStateStyle": false,
                         "objID": "14d6c663-aa05-4659-99dc-b7f65899e9ae",
                         "useStyle": "ui_body_strong",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "preview": "DCP405+",
+                      "fitToContent": "width"
+                    },
+                    {
+                      "objID": "94846de2-2aa0-480e-aef2-77315733db35",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 24,
+                      "height": 28,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "channel_tracked ? \"T\" : \"\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "2b6a04b5-4206-458b-8903-6000a1156d1a",
+                        "useStyle": "ui_icon",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
