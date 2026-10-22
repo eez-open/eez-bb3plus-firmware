@@ -39,6 +39,10 @@
 #include <bb3/serial_scpi.h>
 #include <bb3/storage/storage.h>
 
+#if defined(EEZ_PLATFORM_SIMULATOR)
+#include <bb3/platform/simulator/simulator.h>
+#endif
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static void bootThreadMain();
@@ -46,6 +50,10 @@ static void bootThreadMain();
 ////////////////////////////////////////////////////////////////////////////////
 
 int main(int argc, char **argv) {
+#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+    eez::simulator::parseCommandLine(argc, argv);
+#endif
+
 #if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
     // A write to a socket (SCPI, debugger, MQTT) whose peer has gone, e.g. a
     // client that disconnected before its response was sent, fails with EPIPE

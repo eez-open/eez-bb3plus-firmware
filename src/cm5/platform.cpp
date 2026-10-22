@@ -29,6 +29,8 @@
 #include <eez/core/util.h>
 
 #include <bb3/platform/platform.h>
+#include <bb3/platform/ethernet.h>
+#include <bb3/push/push_protocol.h>
 
 #include "ioexp.h"
 #include "sysmcu_spi.h"
@@ -63,6 +65,18 @@ std::string getDataFolderPath() {
         homeDir = pw ? pw->pw_dir : "";
     }
     return std::string(homeDir) + "/.bb3_plus";
+}
+
+uint16_t getPushPort() {
+    return push::PUSH_PORT;
+}
+
+uint16_t getDebuggerPort() {
+    return DEBUGGER_TCP_PORT;
+}
+
+bool isLocalhostOnly() {
+    return false;
 }
 
 } // namespace platform

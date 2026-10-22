@@ -35,6 +35,7 @@
 #include <bb3/platform/battery.h>
 #include <bb3/platform/encoder.h>
 #include <bb3/platform/ethernet.h>
+#include <bb3/platform/platform.h>
 
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
@@ -594,8 +595,10 @@ void SysSettingsEthernetPage::pageAlloc() {
 
 void SysSettingsEthernetPage::onSetScpiPort(float value) {
     auto port = (uint16_t)value;
-    if (port == DEBUGGER_TCP_PORT) {
-		g_deviceAppContext.errorMessage("Port " QUOTE(DEBUGGER_TCP_PORT) " is reserved!");
+    if (port == platform::getDebuggerPort()) {
+        static char message[32];
+        snprintf(message, sizeof(message), "Port %d is reserved!", (int)port);
+        g_deviceAppContext.errorMessage(message);
         return;
     }
 

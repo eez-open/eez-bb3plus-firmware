@@ -34,6 +34,7 @@
 #include <bb3/ntp.h>
 #include <bb3/mqtt.h>
 #include <bb3/platform/ethernet.h>
+#include <bb3/platform/platform.h>
 #include <bb3/datetime.h>
 #include <bb3/profile.h>
 #include <eez/core/sound.h>
@@ -934,7 +935,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetPort(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (port < 0 || port > 65535 || port == DEBUGGER_TCP_PORT) {
+    if (port < 0 || port > 65535 || port == platform::getDebuggerPort()) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
     }

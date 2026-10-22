@@ -63,6 +63,7 @@
 #include <bb3/module/module.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/push/push.h>
+#include <bb3/platform/platform.h>
 
 namespace eez {
 namespace push {
@@ -804,8 +805,8 @@ static SocketHandle openListenSocket() {
     sockaddr_in address;
     memset(&address, 0, sizeof(address));
     address.sin_family = AF_INET;
-    address.sin_addr.s_addr = htonl(INADDR_ANY);
-    address.sin_port = htons(PUSH_PORT);
+    address.sin_addr.s_addr = htonl(platform::isLocalhostOnly() ? INADDR_LOOPBACK : INADDR_ANY);
+    address.sin_port = htons(platform::getPushPort());
     if (bind(s, (sockaddr *)&address, sizeof(address)) != 0 || listen(s, MAX_CLIENTS) != 0) {
         closeSocket(s);
         return INVALID_SOCKET_HANDLE;
@@ -945,7 +946,7 @@ static void threadMain() {
             if (listenSocket == INVALID_SOCKET_HANDLE) {
                 if (!listenErrorReported) {
                     listenErrorReported = true;
-                    debug_log::report("error", "push", -1, "Push port %d can't be opened", (int)PUSH_PORT);
+                    debug_log::report("error", "push", -1, "Push port %d can't be opened", (int)platform::getPushPort());
                 }
                 std::this_thread::sleep_for(std::chrono::seconds(1));
                 continue;

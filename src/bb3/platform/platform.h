@@ -21,6 +21,7 @@
 // The platform layer: the CM5 hardware (src/cm5/platform.cpp) or the simulator
 // (src/bb3/platform/simulator/platform.cpp).
 
+#include <stdint.h>
 #include <string>
 
 namespace eez {
@@ -42,9 +43,19 @@ void writePin(int pin, int state);
 
 // The folder of the BB3+ files, without a trailing separator: ~/.bb3_plus on
 // CM5, ~/.bb3_plus_sim_64bit in the simulator (~/.bb3_plus_sim for a 32-bit
-// build), /eez_modular_firmware for Emscripten. The storage is its folder
-// "storage" (storage.h).
+// build, or the folder given with --state), /data for Emscripten. The storage
+// is its folder "storage" (storage.h).
 std::string getDataFolderPath();
+
+// The TCP ports of the push protocol and the flow debugger: PUSH_PORT
+// (push_protocol.h) and DEBUGGER_TCP_PORT (ethernet.h). The simulator changes
+// them with --push-port and --debugger-port.
+uint16_t getPushPort();
+uint16_t getDebuggerPort();
+
+// True if the TCP servers (SCPI, push, flow debugger) listen only on
+// 127.0.0.1 (simulator --localhost), else they listen on all interfaces.
+bool isLocalhostOnly();
 
 } // namespace platform
 } // namespace eez

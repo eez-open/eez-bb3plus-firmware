@@ -20,6 +20,7 @@
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -31,6 +32,8 @@
 #include <bb3/module/module.h>
 #include <bb3/module/module-bridge-local.h>
 #include <bb3/platform/platform.h>
+#include <bb3/platform/ethernet.h>
+#include <bb3/push/push_protocol.h>
 #include <bb3/platform/simulator/simulator.h>
 #include <bb3/platform/simulator/front_panel.h>
 
@@ -64,6 +67,54 @@ void exit() {
     eez::shutdown();
 }
 
+static std::string g_stateFolder;
+static uint16_t g_pushPort = push::PUSH_PORT;
+static uint16_t g_debuggerPort = DEBUGGER_TCP_PORT;
+static bool g_localhostOnly;
+
+static void usage(const char *message, const char *arg) {
+    fprintf(stderr, "%s: %s\n", message, arg);
+    fprintf(stderr,
+        "Options:\n"
+        "  --state <folder>        data folder (default ~/.bb3_plus_sim_64bit)\n"
+        "  --push-port <port>      push port (default %d)\n"
+        "  --debugger-port <port>  flow debugger port (default %d)\n"
+        "  --localhost             listen only on 127.0.0.1\n",
+        (int)push::PUSH_PORT, (int)DEBUGGER_TCP_PORT);
+    fflush(stderr);
+    ::exit(2);
+}
+
+static uint16_t parsePort(const char *option, const char *value) {
+    char *end;
+    long port = strtol(value, &end, 10);
+    if (*value == 0 || *end != 0 || port < 1 || port > 65535) {
+        usage("Invalid port", option);
+    }
+    return (uint16_t)port;
+}
+
+void parseCommandLine(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        const char *arg = argv[i];
+        bool hasValue = i + 1 < argc;
+        if (strcmp(arg, "--state") == 0 && hasValue) {
+            g_stateFolder = argv[++i];
+            while (g_stateFolder.size() > 1 && (g_stateFolder.back() == '/' || g_stateFolder.back() == '\\')) {
+                g_stateFolder.pop_back();
+            }
+        } else if (strcmp(arg, "--push-port") == 0 && hasValue) {
+            g_pushPort = parsePort(arg, argv[++i]);
+        } else if (strcmp(arg, "--debugger-port") == 0 && hasValue) {
+            g_debuggerPort = parsePort(arg, argv[++i]);
+        } else if (strcmp(arg, "--localhost") == 0) {
+            g_localhostOnly = true;
+        } else {
+            usage("Unknown option or missing value", arg);
+        }
+    }
+}
+
 } // namespace simulator
 
 namespace platform {
@@ -90,7 +141,22 @@ void writePin(int pin, int state) {
     g_pins[pin] = state;
 }
 
+uint16_t getPushPort() {
+    return simulator::g_pushPort;
+}
+
+uint16_t getDebuggerPort() {
+    return simulator::g_debuggerPort;
+}
+
+bool isLocalhostOnly() {
+    return simulator::g_localhostOnly;
+}
+
 std::string getDataFolderPath() {
+    if (!simulator::g_stateFolder.empty()) {
+        return simulator::g_stateFolder;
+    }
 #ifdef _WIN32
     char profilePath[MAX_PATH];
     if (SUCCEEDED(SHGetFolderPathA(NULL, CSIDL_PROFILE, NULL, 0, profilePath))) {

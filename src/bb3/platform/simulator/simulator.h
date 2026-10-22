@@ -29,5 +29,17 @@ float getTemperature(int sensor);
 // SIMulator:EXIT, the same as closing the window
 void exit();
 
+// The command line options (main.cpp), used by the tests (tests/README.md):
+//
+//   --state <folder>     the data folder (platform::getDataFolderPath)
+//                        instead of ~/.bb3_plus_sim_64bit
+//   --push-port <port>   the push port instead of PUSH_PORT
+//   --debugger-port <port>  the flow debugger port instead of DEBUGGER_TCP_PORT
+//   --localhost          the TCP servers listen only on 127.0.0.1
+//
+// The SCPI port is in config.txt of the data folder. Prints the usage and
+// exits on an unknown option.
+void parseCommandLine(int argc, char **argv);
+
 } // namespace simulator
 } // namespace eez

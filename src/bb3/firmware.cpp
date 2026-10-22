@@ -328,11 +328,15 @@ void shutdown() {
 
     uart::disable();
 
-    // stop the background thread (it saves files, plays sounds, ...)
+    // stop the background thread (it saves files, plays sounds, ...); the
+    // built-in SCPI commands (SIMulator:EXIT, SYSTem:RESTart) run in it, and
+    // there it can't wait for itself
     sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SHUTDOWN);
-    do {
-        sleepMs(10);
-    } while (isBackgroundThreadAlive());
+    if (!isBackgroundThread()) {
+        do {
+            sleepMs(10);
+        } while (isBackgroundThreadAlive());
+    }
 
     profile::saveIfDirty();
 

@@ -1,0 +1,151 @@
+# BB3+ tests
+
+Tests of BB3+ together with the module simulators. The tests of eez-framework
+are in `src/eez-framework/tests`.
+
+| Folder | What |
+|---|---|
+| `unit` | Unit tests of code that runs without the simulator, in C and C++ (e.g. the coupling relay rules shared with SYSMCU), built with CMake. |
+| `system` | System tests: the BB3+ simulator with module simulators in chosen slots, driven over SCPI. The same tests run on a real BB3+ with `--target hw`. |
+| `lib` | The test library: SCPI client, simulator, the `test` function. |
+
+The system tests are written in JavaScript (Node.js 22 or newer) with the test
+runner of Node.js (`node:test`), there is nothing to install. The unit tests
+need CMake and a C/C++ compiler (Visual Studio on Windows).
+
+## Running
+
+Build the BB3+ simulator and the module simulators first, with the tasks in
+`.vscode/tasks.json`. The build of a module simulator copies its library next
+to the BB3+ simulator executable, where the tests take it from.
+
+```sh
+node tests/run.mjs                          # all tests: unit and system
+node tests/run.mjs unit                     # the unit tests
+node tests/run.mjs system                   # the system tests
+node tests/run.mjs -k load                  # tests whose name matches "load"
+node tests/run.mjs tests/system/basics.test.mjs
+node tests/run.mjs --target hw              # on the real BB3+
+```
+
+Options:
+
+| Option | |
+|---|---|
+| `-k`, `--grep PATTERN` | Only the tests whose name matches PATTERN (a regular expression, can be repeated; for the unit tests a part of the name). |
+| `--sim-dir PATH` | Simulator build folder with the executable and the module libraries. Default `src/simulator/build/win64/Debug` on Windows, `build/linux` on Linux, `build/macos` on macOS. |
+| `--show` | Shows the simulator windows. |
+| `--target hw` | Runs the system tests on a real BB3+ instead of the simulator. |
+| `--hw-host`, `--hw-port` | Address of the real BB3+, default `bb3plus` and 5025. |
+| `-j`, `--jobs N` | Test files run at the same time (default: the number of CPUs; always 1 with `--target hw`). |
+
+The test files run at the same time, each in its own process; the tests of a
+file run one after the other. `node --test "tests/system/*.test.mjs"` runs
+them without `run.mjs`, with the default options.
+
+Each run gets a folder in `<temp>/bb3-tests` (printed at the start); the last
+three are kept. A failed test prints the path of its simulator folder and the
+end of the simulator output.
+
+## How a test runs on the simulator
+
+Each test gets a new simulator:
+- `run.mjs` copies the executable and the module libraries into the run
+  folder, so the build folder isn't locked and can be rebuilt while the tests
+  run.
+- The simulator runs in the test's own folder, with its own data folder
+  (`--state`), its own free TCP ports and no window (SDL video driver `dummy`,
+  the display is still drawn, `DISPlay:DATA?` works). It doesn't touch
+  `~/.bb3_plus_sim_64bit` or the ports of a simulator started by hand, so both
+  can run at the same time.
+- The data folder starts empty, with `slot_types.txt` for the slots of the
+  test and a `config.txt` with the SCPI port, sound off (every SCPI error
+  beeps) and profile auto-recall off.
+- The test starts when every module of the test answers
+  `SYSTem:SLOT:MODel?` and every power channel can be selected (a module
+  answers before its power channels are ready), and ends with `SIMulator:EXIT`.
+
+The simulator command line options used for this:
+
+| Option | |
+|---|---|
+| `--state <folder>` | Data folder instead of `~/.bb3_plus_sim_64bit`. The storage is its folder `storage`, the module library copies (for the same module type in more than one slot) go into its folder `module-copies`. |
+| `--push-port <port>` | Push port instead of 5026. |
+| `--debugger-port <port>` | Flow debugger port instead of 3333. |
+| `--localhost` | The TCP servers listen only on 127.0.0.1. |
+
+The SCPI port is in `config.txt` of the data folder.
+
+The simulated mainboard (`src/bb3/platform/simulator/board.*`) connects the
+power stages of the modules through the coupling relays. Its `SIMUlator`
+commands, for the tests:
+
+| Command | |
+|---|---|
+| `SIMUlator:RELay <relay>[,<relay>[,<relay>]]` | Energizes these coupling relays: `NONE`, `SER`, `PAR`, `PAR3`, `CGND`, `SRA`. A combination that SYSMCU refuses (`coupling_relays.c`) fails with -221. Returns when the relays are switched. `SIMUlator:RELay?` returns the energized relays. |
+| `SIMUlator:DIBFault <bool>` | Pulls `~DIB_FAULT` low, as a module would. `SIMUlator:DIBFault?` is 1 while the line is low. |
+| `SIMUlator:LOAD <ohm>` | A command of the DCP405+: the load on the terminals of its slot. In series and parallel the output is on the CH1 terminals. |
+
+## Unit tests
+
+`unit/test.h` has the test runner: `TEST(name) { CHECK(...); CHECK_EQ(a, b); }`.
+Add a test file and the sources it tests to `unit/CMakeLists.txt`. The build
+folder is `unit/build`.
+
+## Writing a test
+
+A test file is `system/<name>.test.mjs`:
+
+```js
+import assert from "node:assert/strict";
+
+import { assertNear, test } from "../lib/bb3test.mjs";
+
+const slots = { 1: "dcp405plus", 2: "dcp405plus" };
+
+test("voltage", { slots }, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 5");
+    assertNear(await bb3.queryFloat("VOLT?"), 5);
+    await bb3.expectError("VOLT 100", -222);
+});
+
+test("load", { slots, simOnly: true }, async bb3 => {
+    await bb3.write("SIMU:LOAD 2");
+    // ...
+});
+```
+
+`test(name, options, fn)` options:
+
+| Option | |
+|---|---|
+| `slots` | The modules in the slots. Module names: `dcp405plus`, `mio168plus`, `demo-psu`, `custom1` (`MODULE_TYPES` in `lib/simulator.mjs`). |
+| `simOnly` | The test needs the simulator, e.g. the `SIMulator` commands. It is skipped with `--target hw`. |
+| `timeout` | ms, default 120000. |
+| `skip`, `todo`, `only` | As in `node:test`. |
+
+With `--target hw`, a test whose `slots` don't match the modules in the real
+BB3+ is skipped. The test starts after `*RST` and `*CLS`.
+
+`fn(bb3, t)` gets the SCPI client (`lib/scpi.mjs`) and the `node:test`
+context. The methods of the client return promises:
+
+| Method | |
+|---|---|
+| `write(cmd)` | Executes a command. |
+| `query(cmd)` | Executes a query, returns the answer as text. |
+| `queryStr`, `queryFloat`, `queryInt` | The answer as a string without quotes, a number or an integer. |
+| `queryBlock(cmd)` | The data of a block answer (`#<n><length><data>`) as a Buffer. |
+| `screenshot()` | The display as a JPEG image. |
+| `expectError(cmd, code)` | Executes the command, checks that it fails with the error code, empties the error queue. |
+| `errors()` | Reads and empties the error queue, returns `[[code, message], ...]`. |
+
+Every call waits until BB3+ has executed the command (it is followed by
+`*OPC?`). An SCPI error of the command makes the call reject with `ScpiError`
+(`code`, `errors`), so a test fails at the command that caused the error. On
+the simulator, `bb3.sim` is the `Simulator` object (ports, folders, output);
+it is `null` on a real BB3+.
+
+`assertNear(actual, expected, { abs, rel })` compares numbers with a
+tolerance, by default 1e-6 times the expected value.

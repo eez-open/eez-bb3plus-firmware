@@ -56,6 +56,7 @@
 #include <bb3/debug_log.h>
 #include <bb3/system.h>
 #include <bb3/platform/ethernet.h>
+#include <bb3/platform/platform.h>
 #include <bb3/event_queue.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/persist_conf.h>
@@ -177,7 +178,7 @@ bool bind(int port, SocketType &listenSocket) {
 #else
     itoa(port, port_str, 10);
 #endif
-    iResult = getaddrinfo(NULL, port_str, &hints, &result);
+    iResult = getaddrinfo(platform::isLocalhostOnly() ? "127.0.0.1" : NULL, port_str, &hints, &result);
     if (iResult != 0) {
         DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "getaddrinfo failed with error %d", iResult);
         return false;
@@ -239,7 +240,7 @@ bool bind(int port, SocketType &listenSocket) {
 
     bzero((char *)&serv_addr, sizeof(serv_addr));
     serv_addr.sin_family = AF_INET;
-    serv_addr.sin_addr.s_addr = INADDR_ANY;
+    serv_addr.sin_addr.s_addr = htonl(platform::isLocalhostOnly() ? INADDR_LOOPBACK : INADDR_ANY);
     serv_addr.sin_port = htons(port);
     if (::bind(listenSocket, (sockaddr *)&serv_addr, sizeof(serv_addr)) < 0) {
         DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "bind failed with error %d", errno);
@@ -449,7 +450,7 @@ void onEvent(uint8_t eventType) {
 
     case QUEUE_MESSAGE_CREATE_TCP_SERVER:
         bind(g_scpiPort, g_scpiListenSocket);
-        bind(DEBUGGER_TCP_PORT, g_debuggerListenSocket);
+        bind(platform::getDebuggerPort(), g_debuggerListenSocket);
         break;
 
     case QUEUE_MESSAGE_DESTROY_TCP_SERVER:
