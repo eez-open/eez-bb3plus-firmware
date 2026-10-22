@@ -25,7 +25,11 @@
 //
 //  - common ground: the output negatives of the modules in slots 1, 2 and 4
 //  - split rails: CH1 Out- to CH2 Out+ (slots 1 and 2), a +/- supply
-//  - parallel, series: come with the leader and follower of the modules
+//  - parallel (CH1 + CH2 or CH1 + CH3) and series (CH1 + CH2): the module in
+//    slot 1 is the leader, the coupled channel, the other one the follower,
+//    which the leader drives through the link fields (BB3_FIELD_FLAG_LINK_FROM_...):
+//    BB3+ copies them between the two (module.cpp), and a sync requested by
+//    one of them goes to both, so both apply a change at the same pulse
 //
 // The modules declare the types they support in their metadata
 // (BB3_COUPLING_FLAG_...). The channels stay independent in common ground
@@ -83,6 +87,14 @@ void tick();
 // A power channel reports over-temperature: the outputs of the other coupled
 // channels go off too.
 void onChannelOverTemperature(int powerChannelIndex);
+
+// The slot of the other module of the leader and follower pair, -1 if the
+// module in the slot has no such role. The roles count from the moment they
+// are sent to the modules.
+int getPartnerSlot(int slotIndex);
+
+// Adds the partners of the slots (the sync of a module of a pair goes to both).
+void addPartnerSlots(bool *slots);
 
 } // namespace coupling
 } // namespace eez

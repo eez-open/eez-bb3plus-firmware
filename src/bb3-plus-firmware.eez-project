@@ -2651,7 +2651,7 @@
         "objID": "ae1aa7aa-44e1-451f-9c62-c4fa21888f84",
         "name": "coupling_type",
         "tags": "coupling",
-        "description": "The coupling edited on the tracking page: 0 none, 1 common ground, 2 split rails (coupling::Type).",
+        "description": "The coupling edited on the tracking page (coupling::Type): 0 none, 1 common ground, 2 split rails, 3 parallel CH1 + CH2, 4 parallel CH1 + CH3, 5 series.",
         "type": "integer",
         "defaultValue": "0",
         "native": true
@@ -50751,7 +50751,7 @@
                       },
                       "timeline": [],
                       "eventHandlers": [],
-                      "options": "[\"None\", \"Common ground\", \"Split rails\"]",
+                      "options": "[\"None\", \"Common ground\", \"Split rails\", \"Parallel, slots 1 and 2\", \"Parallel, slots 1 and 4\", \"Series\"]",
                       "label": "\"Outputs of slots 1, 2 and 4\"",
                       "labelStyle": {
                         "isStateStyle": false,

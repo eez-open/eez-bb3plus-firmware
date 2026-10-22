@@ -38,6 +38,7 @@
 #include <bb3/power_channels.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/tracking/tracking.h>
+#include <bb3/coupling/coupling.h>
 #include <bb3/slot_types.h>
 
 #include <bb3/scpi/scpi.h>
@@ -632,6 +633,9 @@ static void sendRequestedSync() {
     }
 
     if (any) {
+        // the leader and the follower of a coupling apply their changes at the
+        // same pulse
+        coupling::addPartnerSlots(slots);
         startSyncNow(slots);
     }
 }
@@ -1232,16 +1236,70 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueL
     }
 
     if (isSupportedFieldType(moduleField->valueType)) {
-        std::lock_guard<std::mutex> lock(moduleFieldsMutex);
-        // value set by setModuleField and not yet sent wins over the received one
-        if (!moduleFieldsDirty[fieldIndex]) {
-            memcpy(moduleFields + moduleField->offset, value, valueLength);
+        // a link field of a coupled pair: copied to the partner from the
+        // module that writes it; what the other one sends back is not stored,
+        // the copy BB3+ keeps is the value of the writer (the module can send
+        // a value it had before it got the new one)
+        LinkDirection link = getLinkDirection(moduleField);
+        if (link == LINK_READ) {
+            return;
+        }
+        {
+            std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+            // value set by setModuleField and not yet sent wins over the received one
+            if (!moduleFieldsDirty[fieldIndex]) {
+                memcpy(moduleFields + moduleField->offset, value, valueLength);
+            }
+        }
+        if (link == LINK_WRITE) {
+            copyLinkField(moduleField, value, valueLength);
         }
         return;
     }
 
     modules::reportModuleError(slotIndex, "onModuleFieldReceived: field %d (%s), unsupported value type %d",
         fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
+}
+
+Module::LinkDirection Module::getLinkDirection(ModuleFieldMetadata *moduleField) {
+    uint8_t linkFlags = moduleField->flags & (BB3_FIELD_FLAG_LINK_FROM_LEADER | BB3_FIELD_FLAG_LINK_FROM_FOLLOWER);
+    if (!linkFlags || coupling::getPartnerSlot(slotIndex) < 0) {
+        return LINK_NONE;
+    }
+    uint8_t role = couplingRole;
+    bool writes =
+        (role == BB3_COUPLING_ROLE_LEADER && (linkFlags & BB3_FIELD_FLAG_LINK_FROM_LEADER)) ||
+        (role == BB3_COUPLING_ROLE_FOLLOWER && (linkFlags & BB3_FIELD_FLAG_LINK_FROM_FOLLOWER));
+    return writes ? LINK_WRITE : LINK_READ;
+}
+
+// A link field received from the module of a pair that writes it goes to the
+// field with the same name and type in the other module of the pair. It is
+// put in the frames to the partner before a sync (sendSyncField queues the
+// module fields before SYNC), and a sync requested by one of the pair goes to
+// both (sendRequestedSync), so the partner has the value before the pulse.
+void Module::copyLinkField(ModuleFieldMetadata *moduleField, const uint8_t *value, uint32_t valueLength) {
+    int partnerSlotIndex = coupling::getPartnerSlot(slotIndex);
+    Module *partner = partnerSlotIndex >= 0 ? getModule(partnerSlotIndex) : nullptr;
+    if (!partner || !partner->assets) {
+        return;
+    }
+
+    int partnerFieldIndex = partner->findModuleField((const char *)moduleField->name);
+    if (partnerFieldIndex < 0) {
+        return;
+    }
+    ModuleFieldMetadata *partnerField = partner->getMetadata()->moduleFields[partnerFieldIndex];
+    if (partnerField->flags != moduleField->flags || partnerField->valueType != moduleField->valueType || partnerField->size != valueLength) {
+        return;
+    }
+
+    std::lock_guard<std::mutex> lock(partner->moduleFieldsMutex);
+    uint8_t *partnerValue = partner->moduleFields + partnerField->offset;
+    if (memcmp(partnerValue, value, valueLength) != 0) {
+        memcpy(partnerValue, value, valueLength);
+        partner->moduleFieldsDirty[partnerFieldIndex] = true;
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

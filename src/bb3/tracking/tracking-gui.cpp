@@ -139,8 +139,8 @@ void data_tracking_channel_label(DataOperationEnum operation, const WidgetCursor
     value = Value::makeStringRef(text, -1, 0x7a3c19e5);
 }
 
-// the coupling of the page: 0 none, 1 common ground, 2 split rails (the
-// options of the dropdown, the values of coupling::Type)
+// the coupling of the page (the options of the dropdown, the values of
+// coupling::Type)
 void data_coupling_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto page = getTrackingPage();
     if (!page) {

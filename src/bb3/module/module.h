@@ -296,6 +296,11 @@ struct Module {
     // the value of the field from its raw bytes (of the field type)
     Value getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw);
     void onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueLength);
+    // link fields (BB3_FIELD_FLAG_LINK_FROM_...): not coupled, written by this
+    // module (copied to the partner) or by the partner
+    enum LinkDirection { LINK_NONE, LINK_WRITE, LINK_READ };
+    LinkDirection getLinkDirection(ModuleFieldMetadata *moduleField);
+    void copyLinkField(ModuleFieldMetadata *moduleField, const uint8_t *value, uint32_t valueLength);
 
     // debug log
     void logBoot(const char *bridgeName, bool moduleAvailable);

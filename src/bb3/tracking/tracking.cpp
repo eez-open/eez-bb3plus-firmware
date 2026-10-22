@@ -25,6 +25,7 @@
 #include <eez/core/os.h>
 
 #include <bb3/tracking/tracking.h>
+#include <bb3/coupling/coupling.h>
 
 #include <bb3/event_queue.h>
 #include <bb3/power_channels.h>
@@ -269,6 +270,15 @@ int setGroup(uint32_t group) {
         for (int i = 0; i < 32; i++) {
             if ((group & (1u << i)) && (i >= CH_NUM || !power_channels::isOk(i))) {
                 return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+            }
+        }
+        // the leader and the follower of a coupling (series, parallel) are one
+        // channel, they can't be tracked
+        for (int i = 0; i < CH_NUM; i++) {
+            int slotIndex;
+            int channelIndex;
+            if ((group & (1u << i)) && power_channels::getChannelAddress(i, slotIndex, channelIndex) && coupling::getPartnerSlot(slotIndex) >= 0) {
+                return SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED;
             }
         }
     }

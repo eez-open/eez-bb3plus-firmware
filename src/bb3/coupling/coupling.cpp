@@ -37,6 +37,7 @@
 #include <bb3/platform/platform.h>
 #include <bb3/scpi/regs.h>
 #include <bb3/scpi/scpi.h>
+#include <bb3/tracking/tracking.h>
 
 namespace eez {
 namespace coupling {
@@ -97,10 +98,19 @@ uint8_t getRelays(Type type) {
     }
 }
 
-bb3_coupling_role_t getRole(Type type) {
+bool isPair(Type type) {
+    return type == TYPE_PARALLEL || type == TYPE_PARALLEL_1_3 || type == TYPE_SERIES;
+}
+
+// The role of the module in the slot, which is in the coupling: in series and
+// parallel the module in slot 1 is the leader, the other one the follower.
+bb3_coupling_role_t getRole(Type type, int slotIndex) {
     switch (type) {
     case TYPE_COMMON_GROUND: return BB3_COUPLING_ROLE_COMMON_GROUND;
     case TYPE_SPLIT_RAILS: return BB3_COUPLING_ROLE_SPLIT_RAILS;
+    case TYPE_PARALLEL:
+    case TYPE_PARALLEL_1_3:
+    case TYPE_SERIES: return slotIndex == 0 ? BB3_COUPLING_ROLE_LEADER : BB3_COUPLING_ROLE_FOLLOWER;
     default: return BB3_COUPLING_ROLE_NONE;
     }
 }
@@ -224,7 +234,7 @@ void setRoles(Type type) {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         Module *module = modules::getModule(slotIndex);
         if (module) {
-            module->couplingRole = (uint8_t)(slots[slotIndex] ? getRole(type) : BB3_COUPLING_ROLE_NONE);
+            module->couplingRole = (uint8_t)(slots[slotIndex] ? getRole(type, slotIndex) : BB3_COUPLING_ROLE_NONE);
         }
     }
 }
@@ -329,9 +339,18 @@ int check(Type type) {
         }
     }
 
-    // series and parallel need the modules as leader and follower
-    if (getRole(type) == BB3_COUPLING_ROLE_NONE) {
-        return SCPI_ERROR_HARDWARE_ERROR;
+    if (isPair(type)) {
+        // the leader and the follower are the same module type (they talk
+        // over their link fields)
+        int otherSlotIndex = type == TYPE_PARALLEL_1_3 ? CH3_SLOT_INDEX : 1;
+        if (modules::getModule(0)->moduleType != modules::getModule(otherSlotIndex)->moduleType) {
+            return SCPI_ERROR_HARDWARE_ERROR;
+        }
+
+        // a tracked channel can't be the leader or the follower
+        if (tracking::isSlotTracked(0) || tracking::isSlotTracked(otherSlotIndex)) {
+            return SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED;
+        }
     }
 
     return 0;
@@ -450,6 +469,42 @@ void tick() {
 
     default:
         break;
+    }
+}
+
+int getPartnerSlot(int slotIndex) {
+    Module *module = modules::getModule(slotIndex);
+    if (!module) {
+        return -1;
+    }
+    uint8_t role = module->couplingRole;
+    if (role != BB3_COUPLING_ROLE_LEADER && role != BB3_COUPLING_ROLE_FOLLOWER) {
+        return -1;
+    }
+    uint8_t partnerRole = role == BB3_COUPLING_ROLE_LEADER ? BB3_COUPLING_ROLE_FOLLOWER : BB3_COUPLING_ROLE_LEADER;
+    for (int otherSlotIndex = 0; otherSlotIndex < NUM_SLOTS; otherSlotIndex++) {
+        Module *other = otherSlotIndex != slotIndex ? modules::getModule(otherSlotIndex) : nullptr;
+        if (other && other->couplingRole == partnerRole) {
+            return otherSlotIndex;
+        }
+    }
+    return -1;
+}
+
+void addPartnerSlots(bool *slots) {
+    bool partners[NUM_SLOTS] = {};
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (slots[slotIndex]) {
+            int partnerSlotIndex = getPartnerSlot(slotIndex);
+            if (partnerSlotIndex >= 0) {
+                partners[partnerSlotIndex] = true;
+            }
+        }
+    }
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (partners[slotIndex]) {
+            slots[slotIndex] = true;
+        }
     }
 }
 
