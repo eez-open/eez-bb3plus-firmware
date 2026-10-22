@@ -146,12 +146,16 @@ bool isControlThread() {
 }
 
 void sendMessageToControlThread(ControlThreadMessage messageType, uint32_t messageParam) {
-    g_controlMessageQueue.put({ messageType, messageParam });
-
     // handle the message now, in this thread
     ++g_controlThreadMutexWaiters;
     std::lock_guard<std::recursive_mutex> lock(g_controlThreadMutex);
     --g_controlThreadMutexWaiters;
+
+    // queued only now: queued before the lock, the control thread could take
+    // it while this thread waits for the lock, e.g. SHUTDOWN from the
+    // background thread (SIMulator:EXIT), and shutdown() in the control
+    // thread then waits for the background thread forever
+    g_controlMessageQueue.put({ messageType, messageParam });
 
     bool wasForcedControlThreadMessageHandling = g_isForcedControlThreadMessageHandling;
     g_isForcedControlThreadMessageHandling = true;
