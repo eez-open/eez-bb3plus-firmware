@@ -35,9 +35,13 @@ enum ModuleFieldIndex {
     MODULE_FIELD_P_MON = 14, // output, float [watt], every 20 ms
     MODULE_FIELD_TEMPERATURE = 15, // output, float [celsius], every 500 ms
     MODULE_FIELD_DIN = 16, // output, integer, sampled up to 1000 S/s
+    MODULE_FIELD_LINK_U_SET = 17, // input-output, float [volt]
+    MODULE_FIELD_LINK_I_SET = 18, // input-output, float [amper]
+    MODULE_FIELD_LINK_OUTPUT = 19, // input-output, boolean
+    MODULE_FIELD_LINK_I_MON = 20, // input-output, float [amper]
 };
 
-#define MODULE_NUM_FIELDS 17
+#define MODULE_NUM_FIELDS 21
 
 typedef struct {
     float u_set;
@@ -57,6 +61,10 @@ typedef struct {
     float p_mon;
     float temperature;
     int32_t din;
+    float link_u_set;
+    float link_i_set;
+    bool link_output;
+    float link_i_mon;
 } module_fields_t;
 
 // The field values. The module writes the output fields (and the

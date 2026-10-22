@@ -259,7 +259,7 @@ static float clamp(float value, float max) {
 
 void output_tick(void) {
     float u = ch.u_set;
-    float i = ch.i_set;
+    float i = ch_get_i_set_share();
 
     if (tr.running) {
         if (trg.mode == BB3_TRIGGER_MODE_STEP) {

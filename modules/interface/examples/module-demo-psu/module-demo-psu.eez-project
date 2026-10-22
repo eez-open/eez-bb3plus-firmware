@@ -312,6 +312,57 @@
         "bb3ModuleFieldMaxSampleRate": 1000,
         "bb3ModuleFieldMeasurement": "digital",
         "bb3ModuleFieldMeasurementChannel": 1
+      },
+      {
+        "objID": "b78a5621-faf9-4eb7-9211-7be08db93106",
+        "name": "link_u_set",
+        "tags": "coupling",
+        "description": "Parallel coupling, leader to follower: the voltage",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldLink": "leader"
+      },
+      {
+        "objID": "5ee796c9-5c0b-4ae9-8af8-f2656fbdc5d1",
+        "name": "link_i_set",
+        "tags": "coupling",
+        "description": "Parallel coupling, leader to follower: the current share",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldLink": "leader"
+      },
+      {
+        "objID": "0ea86ead-ff19-4a92-803c-cb8411dd31c4",
+        "name": "link_output",
+        "tags": "coupling",
+        "description": "Parallel coupling, leader to follower: the output",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldLink": "leader"
+      },
+      {
+        "objID": "1dc818ff-612d-455f-a608-90bda935d7f0",
+        "name": "link_i_mon",
+        "tags": "coupling",
+        "description": "Parallel coupling, follower to leader: the measured current",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldLink": "follower"
       }
     ],
     "structures": [],
@@ -3043,7 +3094,8 @@
     "scpiMaxMessageSize": 1024,
     "ytRateField": "yt_rate",
     "couplingCommonGround": true,
-    "couplingSplitRails": true
+    "couplingSplitRails": true,
+    "couplingParallel": true
   },
   "bitmaps": [],
   "scpi": {

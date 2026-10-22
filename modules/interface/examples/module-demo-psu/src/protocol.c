@@ -14,7 +14,20 @@ bb3_link_t module_link;
 // function leaves in *value is stored, and BB3+ gets it if it differs from the
 // value BB3+ sent.
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
+    // the follower of a coupling is driven by the leader, its page can't
+    // change it
+    if (ch_is_follower() && (index == MODULE_FIELD_U_SET || index == MODULE_FIELD_I_SET || index == MODULE_FIELD_OUTPUT_ENABLE)) {
+        return false;
+    }
+
     switch (index) {
+    case MODULE_FIELD_LINK_U_SET:
+    case MODULE_FIELD_LINK_I_SET:
+    case MODULE_FIELD_LINK_OUTPUT:
+        // stored, the follower applies them at the next pulse
+        ch_on_link_field();
+        return true;
+
     case MODULE_FIELD_U_SET:
         // The power limit depends on the module state, so the project can't
         // declare it. update_fields() sends the other value if it had to change.

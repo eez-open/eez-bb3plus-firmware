@@ -15,6 +15,9 @@ channel_t ch;
 static bb3_sync_action_t output_sync;
 static bool output_sync_value;
 
+// parallel coupling, see below
+static bb3_coupling_role_t coupling_role;
+
 static uint32_t cc_start_ms;
 static bool cc_active;
 
@@ -52,6 +55,11 @@ bool ch_output_enable(bool enable) {
 void ch_output_enable_on_sync(bool enable) {
     output_sync_value = enable;
     bb3_sync_action_request(&output_sync);
+    // the follower switches at the same pulse: the command has "Apply on sync",
+    // and the sync goes to both modules of the pair
+    if (coupling_role == BB3_COUPLING_ROLE_LEADER) {
+        module_fields.link_output = enable;
+    }
 }
 
 // OUTPut? right after OUTPut has to see the new state
@@ -69,10 +77,76 @@ void ch_all_outputs_off(void) {
     ch_output_enable(false);
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// Parallel coupling, the example of the link fields (link_u_set, link_i_set,
+// link_output: leader to follower, link_i_mon: follower to leader). BB3+ copies
+// a link field the module changes to the other module of the pair and sends a
+// sync requested by one of them to both. So the leader writes the follower's
+// share and requests a sync, and the follower applies it at the pulse. The
+// leader applies its own share at once here, the DCP405+ does it at the same
+// pulse.
+
+// leader: the share sent to the follower last
+static bool link_sent;
+static float link_sent_u_set;
+static float link_sent_i_set;
+
+// follower: the share received, due at the pulse
+static bb3_sync_action_t link_sync;
+
 void ch_set_coupling_role(bb3_coupling_role_t role) {
-    (void)role;
     // the mainboard relays switch only while the output is off
     ch_all_outputs_off();
+    bb3_sync_action_cancel(&link_sync);
+    coupling_role = role;
+    link_sent = false;
+    module_fields.link_output = false;
+}
+
+bool ch_is_follower(void) {
+    return coupling_role == BB3_COUPLING_ROLE_FOLLOWER;
+}
+
+float ch_get_i_set_share(void) {
+    return coupling_role == BB3_COUPLING_ROLE_LEADER ? ch.i_set / 2 : ch.i_set;
+}
+
+float ch_get_i_mon(float own) {
+    if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER) {
+        module_fields.link_i_mon = own;
+    }
+    return coupling_role == BB3_COUPLING_ROLE_LEADER ? own + module_fields.link_i_mon : own;
+}
+
+void ch_on_link_field(void) {
+    if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER) {
+        bb3_sync_action_request(&link_sync);
+    }
+}
+
+static void coupling_tick(void) {
+    if (coupling_role == BB3_COUPLING_ROLE_LEADER) {
+        float i_share = ch.i_set / 2;
+        if (!link_sent || link_sent_u_set != ch.u_set || link_sent_i_set != i_share) {
+            link_sent = true;
+            link_sent_u_set = ch.u_set;
+            link_sent_i_set = i_share;
+            module_fields.link_u_set = ch.u_set;
+            module_fields.link_i_set = i_share;
+            bb3_request_sync();
+        }
+        // the output changed from the page or by a trip (OUTPut sets
+        // link_output when it is requested, see ch_output_enable_on_sync)
+        bool output = ch_is_output_enabled();
+        if (module_fields.link_output != output) {
+            module_fields.link_output = output;
+            bb3_request_sync();
+        }
+    } else if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER && bb3_sync_action_take(&link_sync)) {
+        ch.u_set = module_fields.link_u_set;
+        ch.i_set = module_fields.link_i_set;
+        ch_output_enable(module_fields.link_output);
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -155,6 +229,8 @@ void ch_tick(void) {
     if (bb3_sync_action_take(&output_sync)) {
         ch_output_enable(output_sync_value);
     }
+
+    coupling_tick();
 
     bool output_on = ch.output_enabled && !ch.inhibited;
     bool cc = output_on && hw_is_cc();

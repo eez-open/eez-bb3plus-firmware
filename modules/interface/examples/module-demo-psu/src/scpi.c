@@ -18,6 +18,9 @@
 // The set values and their limits
 
 int scpi_cmd_sourceVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+    if (ch_is_follower()) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
+    }
     float voltage;
     if (!bb3_scpi_get_number(req, &value, 0, U_MAX, U_DEF, 0, &voltage)) {
         return BB3_SCPI_ERR;
@@ -37,6 +40,9 @@ int scpi_cmd_sourceVoltageLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3
 }
 
 int scpi_cmd_sourceCurrentLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+    if (ch_is_follower()) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
+    }
     float current;
     if (!bb3_scpi_get_number(req, &value, 0, I_MAX, I_DEF, 0, &current)) {
         return BB3_SCPI_ERR;
@@ -125,6 +131,9 @@ int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, const bb3_scpi_channel_l
 int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
+    }
+    if (ch_is_follower()) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
     }
     if (enable && ch_is_tripped()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION);

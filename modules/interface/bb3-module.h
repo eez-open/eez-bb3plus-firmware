@@ -78,6 +78,13 @@ typedef enum {
 #define BB3_FIELD_FLAG_SAMPLED    (1U << 1) // streamed
 #define BB3_FIELD_FLAG_HAS_MIN    (1U << 2)
 #define BB3_FIELD_FLAG_HAS_MAX    (1U << 3)
+// Link fields (in the module metadata only), input-output fields: while the
+// modules are the leader and the follower of a coupling, BB3+ copies the
+// value the leader (FROM_LEADER) or the follower (FROM_FOLLOWER) sends to the
+// field with the same name in the other one. The value the other one sends
+// back is not copied, so one side writes a link field, the other reads it.
+#define BB3_FIELD_FLAG_LINK_FROM_LEADER   (1U << 4)
+#define BB3_FIELD_FLAG_LINK_FROM_FOLLOWER (1U << 5)
 
 // What a sampled module field measures.
 typedef enum {
@@ -577,6 +584,8 @@ bb3_coupling_role_t bb3_get_coupling_role(void);
 // The trigger modes can't be changed while the trigger runs,
 // see "Trigger" in docs/module_protocol.md.
 #define BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER 308
+// a command that changes the channel of the follower of a coupling
+#define BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED 312
 
 typedef struct {
     bb3_scpi_special_number_t special; // BB3_SCPI_NUMBER_VALUE if value is set

@@ -425,6 +425,7 @@ extern module_fields_t module_fields;                      // the values
 | BB3 module field max sample rate (S/s) | Setting this makes the field a sampled field, see [Sample streams](#sample-streams). |
 | BB3 module field measurement | What a sampled field measures. See [Sample streams](#sample-streams). |
 | BB3 module field tracking role | What the field is for a power channel in a tracking group, such as the voltage set value. See [Tracking](#tracking). |
+| BB3 module field link | Written by the leader or by the follower: BB3+ copies the field between the two modules of a series or parallel coupling. See [Coupling](#coupling). |
 | BB3 module field channel | The module channel index of a field with a measurement or a tracking role. |
 
 ### Receiving a field from BB3+
@@ -802,6 +803,44 @@ BB3+ switches the relays only after the module confirmed the role, which the run
 does when the callback returns. Show a role other than `NONE` on the coupled LED, if
 the module has one; the DCP405+ lights its output LED red instead of green.
 `bb3_get_coupling_role()` returns the role at any time.
+
+**Series and parallel: leader and follower.** The two modules must be of the same
+type. The module in slot 1 gets the role `LEADER` and is the coupled channel: its
+SCPI commands, pages, protections and measurements are the ones of the whole
+pair. The other module gets `FOLLOWER`: the leader drives it, and it refuses the
+commands that change its channel with error 312
+(`BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED`) and ignores its pages; its queries still
+answer.
+
+The two modules talk through **link fields**: input-output fields with the
+**BB3 module field link** property set to "Written by the leader" or "Written by
+the follower". While the pair is coupled, BB3+ copies the value the writer sends to
+the field with the same name in the other module, and ignores what the other one
+sends back. A sync that one of them requests (`bb3_request_sync()`, a command with
+"Apply on sync") goes to both, and the copied fields reach the other module before
+the `SYNC` field. So a change the leader writes to its link fields and follows
+with a sync request is applied by both at the same pulse:
+
+```c
+// leader, when the set values changed
+module_fields.link_u_set = ch.u_set;
+module_fields.link_i_set = ch.i_set / 2; // parallel: half each
+bb3_request_sync();
+
+// follower, on_field_set of a link field: due at the next pulse
+case MODULE_FIELD_LINK_U_SET:
+    bb3_sync_action_request(&link_sync);
+    return true;
+
+// follower, main loop
+if (bb3_sync_action_take(&link_sync)) {
+    ch.u_set = module_fields.link_u_set;
+    ...
+}
+```
+
+The demo PSU supports parallel this way (`channel.c`, the fields `link_u_set`,
+`link_i_set`, `link_output` from the leader and `link_i_mon` from the follower).
 
 ### Commands BB3+ expects
 

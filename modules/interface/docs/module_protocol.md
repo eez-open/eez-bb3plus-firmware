@@ -1153,6 +1153,19 @@ confirmed their role, and when it uncouples, it releases the relays first and th
 sets the role `NONE`. So the relays never switch while an output of a coupled module
 is on.
 
+In series and parallel the two modules are the `LEADER` and the `FOLLOWER`. While
+they have these roles:
+
+- **Link fields:** a module field with the flag `LINK_FROM_LEADER` that the leader
+  sends is copied to the field with the same name in the follower, and one with
+  `LINK_FROM_FOLLOWER` the other way. The copy is put in the frames to the other module
+  like a field set by BB3+. The value the reading module sends back is ignored, so a
+  value that module had before the copy arrived doesn't overwrite the new one.
+- **Sync:** a sync requested by one of the two (`SYNC_REQUEST`, or a command with
+  "apply on sync") goes to both. The copied link fields are in the frames before the
+  `SYNC` field, so both modules have them before the pulse, and they apply the change
+  at the same pulse.
+
 ### Module fields
 
 The module fields of a module are the global variables of its EEZ Studio project

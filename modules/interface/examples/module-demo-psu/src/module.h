@@ -77,6 +77,17 @@ void ch_all_outputs_off(void);
 // has no coupled LED)
 void ch_set_coupling_role(bb3_coupling_role_t role);
 
+// Parallel coupling (the demo supports it as the example of the link fields):
+// the leader is the channel, the follower is driven by it.
+bool ch_is_follower(void);
+// the current of the module's own power stage: half of the set current on the
+// leader
+float ch_get_i_set_share(void);
+// the measured current of the channel: the sum of both on the leader
+float ch_get_i_mon(float own);
+// a link field received from the leader (the follower applies it at the pulse)
+void ch_on_link_field(void);
+
 ////////////////////////////////////////////////////////////////////////////////
 // trigger.c: the trigger, ramps, lists and the function generator
 
