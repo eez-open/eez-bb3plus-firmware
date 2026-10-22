@@ -51,6 +51,7 @@
 #include <bb3/hmi.h>
 #include <bb3/persist_conf.h>
 #include <bb3/power_channels.h>
+#include <bb3/coupling/coupling.h>
 
 #include <bb3/module/module-scpi-client.h>
 
@@ -343,6 +344,11 @@ private:
 static ChSettingsCalibrationEditPage g_editPage;
 
 void ChSettingsCalibrationEditPage::start() {
+    int err = coupling::checkCalibration(hmi::g_selectedSlotIndex);
+    if (err) {
+        showScpiError(err);
+        return;
+    }
     checkPassword("Password: ", persist_conf::PASSWORD_TYPE_CALIBRATION, onStartPasswordOk);
 }
 
@@ -810,7 +816,10 @@ const char *ChSettingsCalibrationPage::getRemark() {
 
 void ChSettingsCalibrationPage::toggleEnabled() {
     refresh();
-    int err = calibrationScpi().command("CAL:STAT", { !m_enabled });
+    int err = coupling::checkCalibration(hmi::g_selectedSlotIndex);
+    if (!err) {
+        err = calibrationScpi().command("CAL:STAT", { !m_enabled });
+    }
     if (err) {
         showScpiError(err);
     }

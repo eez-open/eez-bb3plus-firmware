@@ -122,6 +122,11 @@ bool getFollowerList(int slotIndex, int &leaderPowerChannelIndex, float &uScale,
 // follower.
 int checkCommand(int slotIndex, uint16_t commandFlags);
 
+// The calibration of the module in the slot (the CALibration commands, the
+// calibration pages): 0, 312 while the slot is in any coupling (as BB3), 313
+// while a power channel of it is tracked.
+int checkCalibration(int slotIndex);
+
 // A module page sets the field: false if it is refused (the error is shown),
 // by the same rules, with the tracking roles of the fields.
 bool onSetModuleField(Module *module, int fieldIndex);

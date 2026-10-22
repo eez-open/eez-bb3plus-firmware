@@ -52,6 +52,23 @@ test("coupling: common ground", options, async bb3 => {
     assert.equal(await bb3.query("OUTP? (@101,201)"), "1,0");
 });
 
+test("coupling: the calibration of a coupled module is refused", options, async bb3 => {
+    for (const type of ["CGND", "SRA"]) {
+        await bb3.write(`INST:COUP:TRAC ${type}`);
+        for (const channel of ["CH1", "CH2"]) {
+            await bb3.write(`INST:SEL ${channel}`);
+            await bb3.expectError("CAL:STAT OFF", 312);
+            // the queries answer
+            assert.equal(await bb3.query("CAL:STAT?"), "0");
+        }
+    }
+    // uncoupled, the module decides (the simulated one has no calibration
+    // data: 110)
+    await bb3.write("INST:COUP:TRAC NONE");
+    await bb3.write("INST:SEL CH1");
+    await bb3.expectError("CAL:STAT OFF", 110);
+});
+
 test("coupling: split rails, from common ground", options, async bb3 => {
     await bb3.write("INST:COUP:TRAC CGND");
     await bb3.write("INST:COUP:TRAC SRA");

@@ -537,6 +537,16 @@ int checkCommand(int slotIndex, uint16_t commandFlags) {
     return 0;
 }
 
+int checkCalibration(int slotIndex) {
+    if (isSlotCoupled(slotIndex)) {
+        return SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED;
+    }
+    if (tracking::isSlotTracked(slotIndex)) {
+        return SCPI_ERROR_EXECUTE_ERROR_IN_TRACKING_MODE;
+    }
+    return 0;
+}
+
 bool onSetModuleField(Module *module, int fieldIndex) {
     modules::Metadata *metadata = module->getMetadata();
     if (!metadata || fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count || getPartnerSlot(module->slotIndex) < 0) {

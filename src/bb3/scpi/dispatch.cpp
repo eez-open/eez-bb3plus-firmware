@@ -1038,10 +1038,15 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    // the leader and the follower of a coupling refuse some commands
+    // the leader and the follower of a coupling refuse some commands, every
+    // coupled module the calibration
+    bool calibration = strncmp(entry->pattern, "CAL", 3) == 0;
     for (const auto &target : targets) {
         const ScpiModuleProvider *provider = findProvider(context, *entry, target.slotIndex);
         int err = provider ? coupling::checkCommand(target.slotIndex, provider->meta->flags) : 0;
+        if (!err && provider && calibration && !(provider->meta->flags & modules::SCPI_COMMAND_FLAG_QUERY)) {
+            err = coupling::checkCalibration(target.slotIndex);
+        }
         if (err) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
