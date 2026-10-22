@@ -361,7 +361,8 @@
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldTrackingRole": "u_trigger_mode",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
+        "bb3ModuleFieldMax": 3,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "34788bdc-bb54-4ee7-bd3e-1d1c448ec990",
@@ -374,7 +375,8 @@
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldTrackingRole": "i_trigger_mode",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
+        "bb3ModuleFieldMax": 3,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "fe61a8e7-d2c9-4a26-99b6-840297e56b3b",
@@ -413,7 +415,8 @@
         "bb3ModuleFieldUnit": "second",
         "bb3ModuleFieldTrackingRole": "u_ramp_duration",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 10
+        "bb3ModuleFieldMax": 10,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "a4fb86cb-30e8-4c71-850f-64890e0ea9f4",
@@ -427,7 +430,8 @@
         "bb3ModuleFieldUnit": "second",
         "bb3ModuleFieldTrackingRole": "i_ramp_duration",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 10
+        "bb3ModuleFieldMax": 10,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "b940841b-adc2-49f4-a15c-b16ae6e9363b",
@@ -441,7 +445,8 @@
         "bb3ModuleFieldUnit": "second",
         "bb3ModuleFieldTrackingRole": "output_delay",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 10
+        "bb3ModuleFieldMax": 10,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "3a6bd9e3-26e0-4c21-a4f5-621038614ac2",
@@ -451,7 +456,8 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "bb3ModuleField": "input-output"
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "429d0e18-af31-4660-b312-8eebe8e81e8c",
@@ -463,7 +469,8 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
+        "bb3ModuleFieldMax": 3,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "0ff10b6a-1ddb-4343-84ed-2f18f94119bb",
@@ -475,7 +482,8 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
+        "bb3ModuleFieldMax": 8,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "c4fdd5bb-14b8-49eb-b95e-948841443ef5",
@@ -488,7 +496,8 @@
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "hertz",
         "bb3ModuleFieldMin": 0.01,
-        "bb3ModuleFieldMax": 200
+        "bb3ModuleFieldMax": 200,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "dbd0ca0f-6bd1-482e-8437-bf99fbb6ced9",
@@ -501,7 +510,8 @@
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "degree",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
+        "bb3ModuleFieldMax": 360,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "2f9d6e23-c6c9-4069-af20-959831473b64",
@@ -536,7 +546,8 @@
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "percent",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
+        "bb3ModuleFieldMax": 100,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "45349356-eadc-46e3-a6a4-74312dca57c4",
@@ -548,7 +559,8 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
+        "bb3ModuleFieldMax": 8,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "8b4bf401-6e23-4612-8e6b-bb7307a82132",
@@ -561,7 +573,8 @@
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "hertz",
         "bb3ModuleFieldMin": 0.01,
-        "bb3ModuleFieldMax": 200
+        "bb3ModuleFieldMax": 200,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "26a304a0-bcf9-407e-a311-181d131ab11f",
@@ -574,7 +587,8 @@
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "degree",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
+        "bb3ModuleFieldMax": 360,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "16040022-b54e-402d-83f8-66c454875c25",
@@ -609,7 +623,8 @@
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "percent",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
+        "bb3ModuleFieldMax": 100,
+        "bb3ModuleFieldLink": "leader"
       },
       {
         "objID": "9d3c2f41-1b5d-4752-a4dd-4dab37fc9e3c",
@@ -1008,6 +1023,84 @@
         "bb3ModuleFieldLink": "leader"
       },
       {
+        "objID": "24761c6a-befc-4b14-9355-acf0e135b407",
+        "name": "link_u_trigger_level",
+        "tags": "coupling",
+        "description": "Coupling, the follower's share of the voltage trigger level",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldLink": "leader"
+      },
+      {
+        "objID": "b37e54ac-104c-4cb3-b88e-cf0a7310b612",
+        "name": "link_i_trigger_level",
+        "tags": "coupling",
+        "description": "Coupling, the follower's share of the current trigger level",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldLink": "leader"
+      },
+      {
+        "objID": "b2e0855a-8a43-49da-afc2-dbfdf26ad1c2",
+        "name": "link_u_func_amplitude",
+        "tags": "coupling",
+        "description": "Coupling, the follower's share of the voltage waveform amplitude",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldLink": "leader"
+      },
+      {
+        "objID": "ce864811-b79b-42b7-a196-d6a35ca2e014",
+        "name": "link_u_func_offset",
+        "tags": "coupling",
+        "description": "Coupling, the follower's share of the voltage waveform offset",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldLink": "leader"
+      },
+      {
+        "objID": "e5d0bacd-17bc-4fbf-9925-93ff747c7dbe",
+        "name": "link_i_func_amplitude",
+        "tags": "coupling",
+        "description": "Coupling, the follower's share of the current waveform amplitude",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldLink": "leader"
+      },
+      {
+        "objID": "11c31e46-a2d2-4dc7-af4b-be3116310c97",
+        "name": "link_i_func_offset",
+        "tags": "coupling",
+        "description": "Coupling, the follower's share of the current waveform offset",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldLink": "leader"
+      },
+      {
         "objID": "26d4d6ee-6fcf-4ad3-9160-075f012a8b30",
         "name": "link_u_mon",
         "tags": "coupling",
@@ -1035,9 +1128,9 @@
       },
       {
         "objID": "58130626-e47c-4f08-94ac-5110c9f6283a",
-        "name": "link_tripped",
+        "name": "link_status",
         "tags": "coupling",
-        "description": "Coupling, the follower's tripped protections (CH_STATUS_OVP/OCP/OPP_TRIPPED)",
+        "description": "Coupling, the follower's state: CH_STATUS_CV, _CC and the tripped protections (_OVP/_OCP/_OPP_TRIPPED)",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,

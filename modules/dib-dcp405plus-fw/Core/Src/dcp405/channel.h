@@ -470,6 +470,16 @@ float cpl_i_factor(void);
 // the module's own share of a value of the coupled channel
 float cpl_share_u(float value);
 float cpl_share_i(float value);
+// the share of the set values for the DACs: on the leader the value of the
+// balancing while it runs
+float cpl_set_share_u(float u_set);
+float cpl_set_share_i(float i_set);
+// the mon transform of the coupled channel on the leader: the own reading
+// times the factor (the pair is balanced, the follower measures the same)
+void cpl_mon_transform(uint8_t resource, float *offset, float *scale);
+// remote sense is refused in series (the sense of the leader would see the
+// top of the stack)
+bool cpl_is_remote_sense_allowed(void);
 // the measurement of the coupled channel from the module's own (the sum with
 // the follower's on the leader)
 float cpl_u_mon(float own);
@@ -632,6 +642,9 @@ void hw_set_dac_waveform(uint8_t resource, const bb3_waveform_params_t *params);
 bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *params, float *value);
 
 void hw_set_output_enable(bool enable);
+// the down programmer, enabled by default, disabled on the follower in
+// parallel (it would sink the current of the leader)
+void hw_set_dp_enable(bool enable);
 // the output LED is red instead of green while the module is coupled
 void hw_set_coupled_led(bool coupled);
 

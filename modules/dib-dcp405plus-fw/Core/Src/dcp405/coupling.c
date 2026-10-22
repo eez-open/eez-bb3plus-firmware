@@ -40,8 +40,24 @@
 // sees the falling edge, before BB3+ or the link could tell it; the line is
 // released when the trip is cleared.
 //
-// Lists and the function generator are not split yet: the trigger modes stay
-// FIXED while coupled (tr_set_trigger_mode).
+// Balancing (BB3 dib-dcp405.cpp voltageBalancing, currentBalancing): when
+// the down programmer of a module of the pair has been sinking for
+// BALANCING_DELAY_MS (its power is below -1 W, the other module pushes more
+// than its share), the set value of the other module becomes the average of
+// the two measurements, U in series, I in parallel. The value set before
+// comes back when the sinking module leaves CV (series) or CC (parallel), or
+// when the coupled value changes. In parallel the follower's down programmer
+// is off (it would sink the leader's current), only the leader balances.
+//
+// Trigger, lists, function generator: both modules run them, started at the
+// same sync pulse (*TRG). The trigger modes, ramps, output delay and the
+// waveform shapes are the same in both (BB3+ copies the leader's fields), the
+// follower gets its share of the trigger levels and the waveform amplitudes
+// and offsets through the link fields, and BB3+ feeds it the leader's list
+// steps, halved. While a transient runs, the leader writes its DACs at once
+// and the follower doesn't take the set values of the link, and there is no
+// balancing. A follower that stops early (e.g. a list underrun) switches the
+// pair off.
 
 static bb3_coupling_role_t cpl_role;
 static bb3_coupling_type_t cpl_type;
@@ -63,6 +79,31 @@ static bb3_sync_action_t link_sync;
 
 // the line is pulled by this module
 static bool dib_fault_pulled;
+
+// leader: the balancing
+#define BALANCING_DELAY_MS 500
+// sinking: the power is below this, in W (BB3 DP_NEG_LEV)
+#define SINK_POWER_LEVEL -1.0f
+
+typedef enum {
+    BALANCED_NONE,
+    BALANCED_LEADER,
+    BALANCED_FOLLOWER
+} balanced_t;
+
+static balanced_t balanced;
+// the share of the balanced module, U in series, I in parallel
+static float balanced_value;
+// the coupled set values the balancing is for
+static float balanced_u_set, balanced_i_set;
+// since when a module (0 the leader, 1 the follower) sinks, 0 if not
+static uint32_t sink_start_ms[2];
+// CV (series) or CC (parallel) of the modules, the last seen
+static bool sink_mode[2];
+
+// leader: the follower's output seen on since the leader's output went on
+static bool follower_output_seen;
+static bool leader_output_was_on;
 
 static void update_rating(void) {
     float u = cpl_u_factor();
@@ -110,6 +151,30 @@ float cpl_share_i(float value) {
     return value / cpl_i_factor();
 }
 
+float cpl_set_share_u(float u_set) {
+    if (balanced == BALANCED_LEADER && cpl_type == BB3_COUPLING_TYPE_SERIES) {
+        return balanced_value;
+    }
+    return cpl_share_u(u_set);
+}
+
+float cpl_set_share_i(float i_set) {
+    if (balanced == BALANCED_LEADER && cpl_type == BB3_COUPLING_TYPE_PARALLEL) {
+        return balanced_value;
+    }
+    return cpl_share_i(i_set);
+}
+
+void cpl_mon_transform(uint8_t resource, float *offset, float *scale) {
+    float factor = resource == CH_RESOURCE_U ? cpl_u_factor() : cpl_i_factor();
+    *offset *= factor;
+    *scale *= factor;
+}
+
+bool cpl_is_remote_sense_allowed(void) {
+    return cpl_type != BB3_COUPLING_TYPE_SERIES || (!cpl_is_leader() && !cpl_is_follower());
+}
+
 float cpl_u_mon(float own) {
     return cpl_is_leader() && cpl_type == BB3_COUPLING_TYPE_SERIES ? own + module_fields.link_u_mon : own;
 }
@@ -139,6 +204,14 @@ void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     link_sent = false;
     clear_pending = false;
     module_fields.link_output = false;
+    balanced = BALANCED_NONE;
+    sink_start_ms[0] = sink_start_ms[1] = 0;
+    sink_mode[0] = sink_mode[1] = false;
+    follower_output_seen = false;
+    leader_output_was_on = false;
+
+    // the follower's down programmer would sink the leader's current
+    hw_set_dp_enable(!(role == BB3_COUPLING_ROLE_FOLLOWER && type == BB3_COUPLING_TYPE_PARALLEL));
 
     // a pair starts and ends from the reset state, the output off
     if (pair || was_pair) {
@@ -156,7 +229,8 @@ void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
 }
 
 bool cpl_defer_dacs(void) {
-    if (!cpl_is_leader()) {
+    // a transient runs in both modules from the same pulse
+    if (!cpl_is_leader() || tr_is_running()) {
         return false;
     }
     // the follower gets its share in the same sync (cpl_tick)
@@ -224,10 +298,34 @@ bool cpl_on_link_field(uint16_t index, bb3_field_value_t *value) {
     case MODULE_FIELD_LINK_CLEAR:
         ch_clear_protection();
         return true;
+    case MODULE_FIELD_LINK_U_TRIGGER_LEVEL:
+        ch.trigger_level[CH_RESOURCE_U] = value->f;
+        return true;
+    case MODULE_FIELD_LINK_I_TRIGGER_LEVEL:
+        ch.trigger_level[CH_RESOURCE_I] = value->f;
+        return true;
+    case MODULE_FIELD_LINK_U_FUNC_AMPLITUDE:
+        ch.funcgen[CH_RESOURCE_U].amplitude = value->f;
+        tr_funcgen_changed(CH_RESOURCE_U);
+        return true;
+    case MODULE_FIELD_LINK_U_FUNC_OFFSET:
+        ch.funcgen[CH_RESOURCE_U].offset = value->f;
+        tr_funcgen_changed(CH_RESOURCE_U);
+        return true;
+    case MODULE_FIELD_LINK_I_FUNC_AMPLITUDE:
+        ch.funcgen[CH_RESOURCE_I].amplitude = value->f;
+        tr_funcgen_changed(CH_RESOURCE_I);
+        return true;
+    case MODULE_FIELD_LINK_I_FUNC_OFFSET:
+        ch.funcgen[CH_RESOURCE_I].offset = value->f;
+        tr_funcgen_changed(CH_RESOURCE_I);
+        return true;
     default:
         return true;
     }
 }
+
+#define TRIPPED_BITS (CH_STATUS_OVP_TRIPPED | CH_STATUS_OCP_TRIPPED | CH_STATUS_OPP_TRIPPED)
 
 static uint32_t tripped_bits(void) {
     return (ch.ovp.tripped ? CH_STATUS_OVP_TRIPPED : 0) |
@@ -235,14 +333,118 @@ static uint32_t tripped_bits(void) {
         (ch.opp.tripped ? CH_STATUS_OPP_TRIPPED : 0);
 }
 
+static void end_balancing(void) {
+    balanced_t was = balanced;
+    balanced = BALANCED_NONE;
+    sink_start_ms[0] = sink_start_ms[1] = 0;
+    if (was == BALANCED_LEADER) {
+        ch_write_dacs();
+    }
+}
+
+// the other module than the one that sinks gets the average
+static void balance(int sinking) {
+    bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
+    float value = series ? (ch.u_mon.avg + module_fields.link_u_mon) / 2 : (ch.i_mon.avg + module_fields.link_i_mon) / 2;
+    if (value < 0) {
+        value = 0;
+    }
+    balanced = sinking == 0 ? BALANCED_FOLLOWER : BALANCED_LEADER;
+    balanced_value = value;
+    balanced_u_set = ch.u_set;
+    balanced_i_set = ch.i_set;
+    if (balanced == BALANCED_LEADER) {
+        ch_write_dacs();
+    }
+}
+
+static void balancing_tick(void) {
+    bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
+    uint32_t status = (uint32_t)module_fields.link_status;
+    bool active = ch.output_enabled && (status & CH_STATUS_OUTPUT_ENABLED) && !tr_is_running();
+
+    if (balanced != BALANCED_NONE && (!active || ch.u_set != balanced_u_set || ch.i_set != balanced_i_set)) {
+        end_balancing();
+    }
+
+    // the module that sank leaves CV or CC: the other one gets its value back
+    bool mode[2] = {
+        series ? ch.cv_mode : ch.cc_mode,
+        (status & (series ? CH_STATUS_CV : CH_STATUS_CC)) != 0
+    };
+    for (int m = 0; m < 2; m++) {
+        if (mode[m] != sink_mode[m]) {
+            sink_mode[m] = mode[m];
+            if (balanced == (m == 0 ? BALANCED_FOLLOWER : BALANCED_LEADER)) {
+                end_balancing();
+            }
+        }
+    }
+
+    if (!active) {
+        return;
+    }
+
+    float power[2] = {
+        ch.u_mon.avg * ch.i_mon.avg,
+        module_fields.link_u_mon * module_fields.link_i_mon
+    };
+    uint32_t now = hw_tick_ms();
+    for (int m = 0; m < 2; m++) {
+        // the down programmer of the follower is off in parallel
+        bool dp = m == 0 || series;
+        if (!dp || power[m] >= SINK_POWER_LEVEL) {
+            sink_start_ms[m] = 0;
+        } else if (sink_start_ms[m] == 0) {
+            sink_start_ms[m] = now ? now : 1;
+        } else if (now - sink_start_ms[m] > BALANCING_DELAY_MS) {
+            balance(m);
+            // again after the delay, if it still sinks
+            sink_start_ms[m] = now ? now : 1;
+        }
+    }
+}
+
+// a follower that stops early (e.g. a list underrun) switches the pair off:
+// its output goes off after it was seen on since the leader's went on (an
+// off from before doesn't count)
+static void follower_output_tick(void) {
+    bool follower_on = ((uint32_t)module_fields.link_status & CH_STATUS_OUTPUT_ENABLED) != 0;
+    if (!ch.output_enabled) {
+        leader_output_was_on = false;
+        return;
+    }
+    if (!leader_output_was_on) {
+        leader_output_was_on = true;
+        follower_output_seen = false;
+    }
+    if (follower_on) {
+        follower_output_seen = true;
+    } else if (follower_output_seen) {
+        follower_output_seen = false;
+        ch_output_enable(false);
+    }
+}
+
 static void leader_tick(void) {
     bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
-    float u_set = series ? ch.u_set / 2 : ch.u_set;
-    float i_set = series ? ch.i_set : ch.i_set / 2;
+    float u_set = cpl_share_u(ch.u_set);
+    float i_set = cpl_share_i(ch.i_set);
     float ovp_level = series ? ch.ovp.level / 2 : ch.ovp.level;
     float opp_level = ch.opp.level / 2;
 
-    if (!link_sent || u_set != sent_u_set || i_set != sent_i_set) {
+    follower_output_tick();
+    balancing_tick();
+    if (balanced == BALANCED_FOLLOWER) {
+        if (series) {
+            u_set = balanced_value;
+        } else {
+            i_set = balanced_value;
+        }
+    }
+
+    // while a transient runs, both modules set their values themselves
+    if (!tr_is_running() && (!link_sent || u_set != sent_u_set || i_set != sent_i_set)) {
         link_sent = true;
         sent_u_set = u_set;
         sent_i_set = i_set;
@@ -264,16 +466,23 @@ static void leader_tick(void) {
     module_fields.link_ocp_delay = ch.ocp.delay;
     module_fields.link_opp_state = ch.opp.state;
     module_fields.link_opp_delay = ch.opp.delay;
+    module_fields.link_u_trigger_level = cpl_share_u(ch.trigger_level[CH_RESOURCE_U]);
+    module_fields.link_i_trigger_level = cpl_share_i(ch.trigger_level[CH_RESOURCE_I]);
+    module_fields.link_u_func_amplitude = cpl_share_u(ch.funcgen[CH_RESOURCE_U].amplitude);
+    module_fields.link_u_func_offset = cpl_share_u(ch.funcgen[CH_RESOURCE_U].offset);
+    module_fields.link_i_func_amplitude = cpl_share_i(ch.funcgen[CH_RESOURCE_I].amplitude);
+    module_fields.link_i_func_offset = cpl_share_i(ch.funcgen[CH_RESOURCE_I].offset);
 
     if (bb3_sync_action_take(&dac_sync)) {
         ch_write_dacs();
     }
 
     // a trip of the follower is a trip of the coupled channel
+    uint32_t follower_trips = (uint32_t)module_fields.link_status & TRIPPED_BITS;
     if (clear_pending) {
-        clear_pending = module_fields.link_tripped != 0;
+        clear_pending = follower_trips != 0;
     } else {
-        uint32_t follower_tripped = (uint32_t)module_fields.link_tripped & ~tripped_bits();
+        uint32_t follower_tripped = follower_trips & ~tripped_bits();
         if (follower_tripped) {
             ch_trip(follower_tripped);
         }
@@ -281,13 +490,17 @@ static void leader_tick(void) {
 }
 
 static void follower_tick(void) {
-    if (bb3_sync_action_take(&link_sync)) {
+    // while a transient runs, it sets the values
+    if (bb3_sync_action_take(&link_sync) && !tr_is_running()) {
         ch_set_voltage(module_fields.link_u_set);
         ch_set_current(module_fields.link_i_set);
     }
     module_fields.link_u_mon = ch.u_mon.avg;
     module_fields.link_i_mon = ch.i_mon.avg;
-    module_fields.link_tripped = (int32_t)tripped_bits();
+    module_fields.link_status = (int32_t)(tripped_bits() |
+        (ch.output_enabled ? CH_STATUS_OUTPUT_ENABLED : 0) |
+        (ch.cv_mode ? CH_STATUS_CV : 0) |
+        (ch.cc_mode ? CH_STATUS_CC : 0));
 }
 
 void cpl_tick(void) {

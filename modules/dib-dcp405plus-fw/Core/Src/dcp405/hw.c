@@ -31,9 +31,10 @@ uint32_t hw_tick_us(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Output enable: OE_TRIG, PREG_OE and the green OE LED. SET_DP is cleared
-// when the output is enabled, and set again SET_DP_DELAY_MS after it is
-// disabled (hw_tick).
+// Output enable: OE_TRIG, PREG_OE and the green OE LED. SET_DP (active low,
+// the down programmer) is cleared when the output is enabled, and set again
+// SET_DP_DELAY_MS after it is disabled (hw_tick). It stays set while the down
+// programmer is disabled (hw_set_dp_enable, the follower in parallel).
 
 // with the output LED: green, red while coupled (hw_set_coupled_led)
 #define OE_OUTPUTS (OUTPUT_OE_TRIG | OUTPUT_PREG_OE)
@@ -42,6 +43,7 @@ uint32_t hw_tick_us(void) {
 
 static bool output_enabled;
 static bool coupled_led;
+static bool dp_disabled;
 
 static uint8_t oe_led(void) {
     return coupled_led ? OUTPUT_OE_LED_RED : OUTPUT_OE_LED_GREEN;
@@ -53,7 +55,7 @@ static uint32_t set_dp_start_tick;
 void hw_set_output_enable(bool enable) {
     if (enable) {
         set_dp_start_tick = 0;
-        ioexp_set_outputs(0, OUTPUT_SET_DP, 0);
+        ioexp_set_outputs(0, OUTPUT_SET_DP, dp_disabled ? OUTPUT_SET_DP : 0);
         ioexp_set_outputs(1, OE_OUTPUTS | OE_LEDS, OE_OUTPUTS | oe_led());
     } else {
         ioexp_set_outputs(1, OE_OUTPUTS | OE_LEDS, 0);
@@ -63,6 +65,13 @@ void hw_set_output_enable(bool enable) {
         }
     }
     output_enabled = enable;
+}
+
+void hw_set_dp_enable(bool enable) {
+    dp_disabled = !enable;
+    if (output_enabled) {
+        ioexp_set_outputs(0, OUTPUT_SET_DP, dp_disabled ? OUTPUT_SET_DP : 0);
+    }
 }
 
 void hw_set_coupled_led(bool coupled) {

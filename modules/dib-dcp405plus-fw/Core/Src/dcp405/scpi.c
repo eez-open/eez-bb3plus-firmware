@@ -280,6 +280,9 @@ int scpi_cmd_sourceVoltageSenseSource(bb3_scpi_req_t *req, uint8_t channel, int3
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
+    if (source == INTERNAL_EXTERNAL_EXTERNAL && !cpl_is_remote_sense_allowed()) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
+    }
     ch_set_remote_sense(source == INTERNAL_EXTERNAL_EXTERNAL);
     return BB3_SCPI_OK;
 }

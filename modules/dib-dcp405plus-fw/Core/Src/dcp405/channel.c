@@ -286,6 +286,7 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
         }
     }
 
+    cpl_mon_transform(resource, offset, scale);
     return true;
 }
 
@@ -321,10 +322,10 @@ static void set_output_off_dacs(void) {
 void ch_write_dacs(void) {
     if (ch.output_enabled && !ch.inhibited) {
         if (!ch.transient_dac[CH_RESOURCE_U]) {
-            hw_set_u_dac(to_dac(get_calibrated_voltage(cpl_share_u(ch.u_set)), CH_U_DAC_FULL_SCALE));
+            hw_set_u_dac(to_dac(get_calibrated_voltage(cpl_set_share_u(ch.u_set)), CH_U_DAC_FULL_SCALE));
         }
         if (!ch.transient_dac[CH_RESOURCE_I]) {
-            hw_set_i_dac(to_dac(get_calibrated_current(cpl_share_i(ch.i_set), ch.current_range), ch_i_dac_full_scale(ch.current_range)));
+            hw_set_i_dac(to_dac(get_calibrated_current(cpl_set_share_i(ch.i_set), ch.current_range), ch_i_dac_full_scale(ch.current_range)));
         }
     } else {
         set_output_off_dacs();
@@ -787,7 +788,7 @@ static void protections_check(void) {
 // Remote sense and programming
 
 void ch_set_remote_sense(bool enable) {
-    if (enable && !ch_is_ok()) {
+    if (enable && (!ch_is_ok() || !cpl_is_remote_sense_allowed())) {
         return;
     }
     ch.rsense_enabled = enable;

@@ -91,12 +91,18 @@ enum ModuleFieldIndex {
     MODULE_FIELD_LINK_OPP_LEVEL = 70, // input-output, float [watt]
     MODULE_FIELD_LINK_OPP_DELAY = 71, // input-output, float [second]
     MODULE_FIELD_LINK_CLEAR = 72, // input-output, integer
-    MODULE_FIELD_LINK_U_MON = 73, // input-output, float [volt]
-    MODULE_FIELD_LINK_I_MON = 74, // input-output, float [amper]
-    MODULE_FIELD_LINK_TRIPPED = 75, // input-output, integer
+    MODULE_FIELD_LINK_U_TRIGGER_LEVEL = 73, // input-output, float [volt]
+    MODULE_FIELD_LINK_I_TRIGGER_LEVEL = 74, // input-output, float [amper]
+    MODULE_FIELD_LINK_U_FUNC_AMPLITUDE = 75, // input-output, float [volt]
+    MODULE_FIELD_LINK_U_FUNC_OFFSET = 76, // input-output, float [volt]
+    MODULE_FIELD_LINK_I_FUNC_AMPLITUDE = 77, // input-output, float [amper]
+    MODULE_FIELD_LINK_I_FUNC_OFFSET = 78, // input-output, float [amper]
+    MODULE_FIELD_LINK_U_MON = 79, // input-output, float [volt]
+    MODULE_FIELD_LINK_I_MON = 80, // input-output, float [amper]
+    MODULE_FIELD_LINK_STATUS = 81, // input-output, integer
 };
 
-#define MODULE_NUM_FIELDS 76
+#define MODULE_NUM_FIELDS 82
 
 typedef struct {
     float ch_u_set;
@@ -172,9 +178,15 @@ typedef struct {
     float link_opp_level;
     float link_opp_delay;
     int32_t link_clear;
+    float link_u_trigger_level;
+    float link_i_trigger_level;
+    float link_u_func_amplitude;
+    float link_u_func_offset;
+    float link_i_func_amplitude;
+    float link_i_func_offset;
     float link_u_mon;
     float link_i_mon;
-    int32_t link_tripped;
+    int32_t link_status;
 } module_fields_t;
 
 // The field values. The module writes the output fields (and the

@@ -126,7 +126,8 @@ static void select_execution_range(float max_current) {
     }
     tr.saved_current_limit = ch.i_limit;
     tr.range_modified = true;
-    ch_set_current_range_selection_mode(max_current > ch_params.I_LOW_RANGE_MAX ?
+    // the module's own share on the leader of a coupling
+    ch_set_current_range_selection_mode(cpl_share_i(max_current) > ch_params.I_LOW_RANGE_MAX ?
         CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH : CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW);
 }
 
@@ -627,10 +628,6 @@ void tr_tick(void) {
 int tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
     if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
-    }
-    // a coupled pair doesn't split the steps, ramps, lists and waveforms yet
-    if (mode != BB3_TRIGGER_MODE_FIXED && (cpl_is_leader() || cpl_is_follower())) {
-        return BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED;
     }
     ch.trigger_mode[resource] = mode;
     return 0;

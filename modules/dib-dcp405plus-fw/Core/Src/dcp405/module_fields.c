@@ -83,9 +83,15 @@ module_fields_t module_fields = {
     .link_opp_level = 0.0f,
     .link_opp_delay = 0.0f,
     .link_clear = 0,
+    .link_u_trigger_level = 0.0f,
+    .link_i_trigger_level = 0.0f,
+    .link_u_func_amplitude = 0.0f,
+    .link_u_func_offset = 0.0f,
+    .link_i_func_amplitude = 0.0f,
+    .link_i_func_offset = 0.0f,
     .link_u_mon = 0.0f,
     .link_i_mon = 0.0f,
-    .link_tripped = 0,
+    .link_status = 0,
 };
 
 const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
@@ -162,7 +168,13 @@ const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
     /* link_opp_level */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_opp_level), 0, { 0 }, { 0 } },
     /* link_opp_delay */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_opp_delay), 0, { 0 }, { 0 } },
     /* link_clear */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(int32_t), offsetof(module_fields_t, link_clear), 0, { 0 }, { 0 } },
+    /* link_u_trigger_level */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_u_trigger_level), 0, { 0 }, { 0 } },
+    /* link_i_trigger_level */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_i_trigger_level), 0, { 0 }, { 0 } },
+    /* link_u_func_amplitude */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_u_func_amplitude), 0, { 0 }, { 0 } },
+    /* link_u_func_offset */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_u_func_offset), 0, { 0 }, { 0 } },
+    /* link_i_func_amplitude */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_i_func_amplitude), 0, { 0 }, { 0 } },
+    /* link_i_func_offset */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_i_func_offset), 0, { 0 }, { 0 } },
     /* link_u_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_u_mon), 0, { 0 }, { 0 } },
     /* link_i_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_i_mon), 0, { 0 }, { 0 } },
-    /* link_tripped */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(int32_t), offsetof(module_fields_t, link_tripped), 0, { 0 }, { 0 } },
+    /* link_status */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(int32_t), offsetof(module_fields_t, link_status), 0, { 0 }, { 0 } },
 };

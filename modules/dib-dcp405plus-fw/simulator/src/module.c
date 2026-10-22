@@ -79,11 +79,16 @@ uint32_t hw_tick_us(void) {
 //   <NAME>_RAW_KEPT      raw readings kept for the field sample streams, e.g.
 //                        992 as on the module (1024 - 32 margin), default 0 -
 //                        RAW_RING_SIZE
+//   <NAME>_U_OFFSET      the power stage outputs this many volts more than
+//                        set (a module that pushes more than its share in a
+//                        coupled pair, the balancing), with the simulated
+//                        mainboard only, default 0
 
 static char library_name[64] = "dcp405plus";
 static double adc_ppm;
 static double test_sine_hz;
 static uint32_t raw_kept = RAW_RING_SIZE;
+static float u_offset;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Simulated hardware
@@ -95,6 +100,7 @@ dcp405_global_vars_t global_vars;
 
 static struct {
     bool output_enabled;
+    bool dp_disabled; // hw_set_dp_enable
     bool coupled_led; // hw_set_coupled_led: the output LED would be red
     uint8_t current_range;
     bool ovp_enabled;
@@ -135,6 +141,10 @@ static void set_adc_rate(uint32_t rate, uint64_t time_us, uint32_t seq) {
 
 void hw_set_output_enable(bool enable) {
     hw.output_enabled = enable;
+}
+
+void hw_set_dp_enable(bool enable) {
+    hw.dp_disabled = !enable;
 }
 
 void hw_set_coupled_led(bool coupled) {
@@ -331,7 +341,7 @@ static void update_output(void) {
     float i_set = global_vars.i_dac * ch_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
 
     if (bb3_sim_board) {
-        bb3_sim_power_stage_t stage = { hw.output_enabled, u_set, i_set, DOWN_PROGRAMMER_I_MAX };
+        bb3_sim_power_stage_t stage = { hw.output_enabled, u_set + u_offset, i_set, hw.dp_disabled ? 0.0f : DOWN_PROGRAMMER_I_MAX };
         bb3_sim_board->set_power_stage(bb3_sim_slot_index, &stage);
         bb3_sim_power_point_t point;
         bb3_sim_board->get_power_point(bb3_sim_slot_index, &point);
@@ -472,6 +482,7 @@ static void *create_module_context(void) {
         bb3_sim_get_library_name(library_name, sizeof(library_name));
         adc_ppm = bb3_sim_get_env_number(library_name, "_ADC_PPM");
         test_sine_hz = bb3_sim_get_env_number(library_name, "_TEST_SINE_HZ");
+        u_offset = (float)bb3_sim_get_env_number(library_name, "_U_OFFSET");
         double frame_limit = bb3_sim_get_env_number(library_name, "_FRAME_LIMIT");
         module_context->exchange.frame_limit = frame_limit > 0 && frame_limit < BB3_SIM_FRAME_SIZE ? (uint32_t)frame_limit : 0;
         double kept = bb3_sim_get_env_number(library_name, "_RAW_KEPT");
