@@ -34,6 +34,9 @@
 
 #include "ioexp.h"
 #include "sysmcu_spi.h"
+#include "sysmcu_protocol.h"
+#include <bb3/coupling/coupling_relays.h>
+#include <bb3/sysmcu.h>
 #include "touch.h"
 
 namespace eez {
@@ -77,6 +80,27 @@ uint16_t getDebuggerPort() {
 
 bool isLocalhostOnly() {
     return false;
+}
+
+// SYSMCU switches the relays (sysmcu.cpp sends the request in every frame)
+bool hasCouplingRelays() {
+    return (g_sysmcuCouplingStatus & SYSMCU_COUPLING_STATUS_SUPPORTED) != 0;
+}
+
+uint8_t getCouplingBoardFlags() {
+    return (g_sysmcuCouplingStatus & SYSMCU_COUPLING_STATUS_K3C_SWAPPED) != 0 ? COUPLING_BOARD_K3C_SWAPPED : 0;
+}
+
+void requestCouplingRelays(uint8_t relays) {
+    g_sysmcuCouplingRequest = relays;
+}
+
+bool getCouplingRelays(uint8_t &relays) {
+    if ((g_sysmcuCouplingStatus & SYSMCU_COUPLING_STATUS_BUSY) != 0 || g_sysmcuCouplingRelays != g_sysmcuCouplingRequest) {
+        return false;
+    }
+    relays = (uint8_t)g_sysmcuCouplingRelays;
+    return true;
 }
 
 } // namespace platform

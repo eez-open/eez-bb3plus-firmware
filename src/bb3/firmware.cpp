@@ -48,6 +48,7 @@
 #include <bb3/profile.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/tracking/tracking.h>
+#include <bb3/coupling/coupling.h>
 #include <bb3/list/list_program.h>
 #include <bb3/trigger.h>
 #include <bb3/temperature.h>
@@ -282,6 +283,7 @@ bool reset() {
         sendMessageToControlThread(CONTROL_MESSAGE_RESET);
         // the modules got *RST too (the control thread posted it)
         modules::waitForModuleJobs();
+        coupling::waitUntilSwitched();
         return true;
     }
 
@@ -533,6 +535,7 @@ bool resetState() {
 
     labels_and_colors::resetConfiguration();
     tracking::reset();
+    coupling::reset();
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         g_slots[slotIndex]->resetConfiguration();
     }
@@ -670,6 +673,7 @@ void powerDown() {
     dlog_record::abort();
 
     powerDownChannels();
+    coupling::reset();
 
     g_powerIsUp = false;
 
@@ -764,6 +768,7 @@ void tick() {
     function_generator::tick();
 
     trigger::tick();
+    coupling::tick();
 
     io_pins::tick();
     temperature::tick();

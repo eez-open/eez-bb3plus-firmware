@@ -26,6 +26,7 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/tracking/tracking.h>
+#include <bb3/coupling/coupling.h>
 #include <bb3/tracking/tracking-gui.h>
 
 #include <bb3/gui/document.h>
@@ -41,9 +42,13 @@ void SysSettingsTrackingPage::pageAlloc() {
     for (int i = 0; i < CH_NUM; i++) {
         tracked[i] = trackedOrig[i] = tracking::isTracked(i);
     }
+    couplingType = couplingTypeOrig = coupling::getType();
 }
 
 int SysSettingsTrackingPage::getDirty() {
+    if (couplingType != couplingTypeOrig) {
+        return 1;
+    }
     for (int i = 0; i < CH_NUM; i++) {
         if (tracked[i] != trackedOrig[i]) {
             return 1;
@@ -67,7 +72,17 @@ void SysSettingsTrackingPage::set() {
         return;
     }
 
-    int err = tracking::setGroup(group);
+    int err;
+    if (couplingType != couplingTypeOrig) {
+        err = coupling::setType((coupling::Type)couplingType);
+        if (err) {
+            scpiErrorMessage(err);
+            return;
+        }
+        couplingTypeOrig = couplingType;
+    }
+
+    err = tracking::setGroup(group);
     if (err) {
         scpiErrorMessage(err);
         return;
@@ -122,6 +137,20 @@ void data_tracking_channel_label(DataOperationEnum operation, const WidgetCursor
         g_slots[channelAddress.slotIndex]->moduleName,
         channelAddress.slotIndex + 1);
     value = Value::makeStringRef(text, -1, 0x7a3c19e5);
+}
+
+// the coupling of the page: 0 none, 1 common ground, 2 split rails (the
+// options of the dropdown, the values of coupling::Type)
+void data_coupling_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto page = getTrackingPage();
+    if (!page) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET) {
+        value = page->couplingType;
+    } else if (operation == DATA_OPERATION_SET) {
+        page->couplingType = value.toInt32();
+    }
 }
 
 // a power channel of the module of the slot (the slot context of the module

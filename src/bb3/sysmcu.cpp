@@ -22,6 +22,10 @@
 
 uint32_t g_emptyDibSlots;
 
+uint32_t g_sysmcuCouplingRequest;
+uint32_t g_sysmcuCouplingRelays;
+uint32_t g_sysmcuCouplingStatus;
+
 // encoder
 int32_t g_encoder_value;
 bool g_encoder_sw;

@@ -366,6 +366,7 @@ void Module::tick() {
         // if communication fails again the slot is declared in error again
         comm.resync();
         inhibitSent = 0xFF;
+        couplingRoleSent = 0xFF;
         dateTimeRequested = true;
         fieldStreams.resetSentState();
         setTestResult(TEST_OK);
@@ -1076,6 +1077,13 @@ void Module::queueFields() {
 
     if (allOutputsOffPending.exchange(false)) {
         comm.queueField(BB3_FIELD_TAG_ALL_OUTPUTS_OFF, nullptr, 0);
+    }
+
+    uint8_t role = couplingRole;
+    if (role != couplingRoleSent) {
+        couplingRoleSent = role;
+        couplingRoleAck = 0xFF;
+        comm.queueField(BB3_FIELD_TAG_COUPLING, &role, sizeof(role));
     }
 
     queueDateTime();

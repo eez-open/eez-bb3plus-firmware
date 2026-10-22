@@ -29,5 +29,11 @@ extern uint32_t g_emptyDibSlots;
 extern int32_t g_encoder_value;
 extern bool g_encoder_sw;
 
+// the coupling relays (platform.h, the CM5 implementation): the request sent
+// in every frame, the relays SYSMCU switched and SYSMCU_COUPLING_STATUS_*
+extern uint32_t g_sysmcuCouplingRequest;
+extern uint32_t g_sysmcuCouplingRelays;
+extern uint32_t g_sysmcuCouplingStatus;
+
 extern uint32_t g_debugSysmcuSpiSuccess;
 extern uint32_t g_debugSysmcuSpiError;

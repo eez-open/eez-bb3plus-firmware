@@ -72,6 +72,8 @@
     SCPI_COMMAND("INITiate[:IMMediate]", scpi_cmd_initiateImmediate) \
     SCPI_COMMAND("INSTrument:CATalog:FULL?", scpi_cmd_instrumentCatalogFullQ) \
     SCPI_COMMAND("INSTrument:CATalog?", scpi_cmd_instrumentCatalogQ) \
+    SCPI_COMMAND("INSTrument:COUPle:TRACking", scpi_cmd_instrumentCoupleTracking) \
+    SCPI_COMMAND("INSTrument:COUPle:TRACking?", scpi_cmd_instrumentCoupleTrackingQ) \
     SCPI_COMMAND("INSTrument:NSELect", scpi_cmd_instrumentNselect) \
     SCPI_COMMAND("INSTrument:NSELect?", scpi_cmd_instrumentNselectQ) \
     SCPI_COMMAND("INSTrument[:SELect]", scpi_cmd_instrumentSelect) \
@@ -414,6 +416,8 @@
     SCPI_COMMAND("INITiate[:IMMediate]", scpi_cmd_initiateImmediate) \
     SCPI_COMMAND("INSTrument:CATalog:FULL?", scpi_cmd_instrumentCatalogFullQ) \
     SCPI_COMMAND("INSTrument:CATalog?", scpi_cmd_instrumentCatalogQ) \
+    SCPI_COMMAND("INSTrument:COUPle:TRACking", scpi_cmd_instrumentCoupleTracking) \
+    SCPI_COMMAND("INSTrument:COUPle:TRACking?", scpi_cmd_instrumentCoupleTrackingQ) \
     SCPI_COMMAND("INSTrument:NSELect", scpi_cmd_instrumentNselect) \
     SCPI_COMMAND("INSTrument:NSELect?", scpi_cmd_instrumentNselectQ) \
     SCPI_COMMAND("INSTrument[:SELect]", scpi_cmd_instrumentSelect) \

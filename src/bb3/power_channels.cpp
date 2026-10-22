@@ -36,6 +36,7 @@
 #include <bb3/list/list_program.h>
 #include <bb3/list/list_feeder.h>
 #include <bb3/power_channels.h>
+#include <bb3/coupling/coupling.h>
 #include <bb3/scpi/regs.h>
 #include <bb3/trigger.h>
 
@@ -157,6 +158,11 @@ void onChannelStatus(ModuleChannel *channel, uint16_t quesCondition, uint16_t qu
     // (shutdown or all outputs off when tripped)
     if (quesEvent & (BB3_QUES_OVP | BB3_QUES_OCP | BB3_QUES_OPP)) {
         onProtectionTripped();
+    }
+
+    // over-temperature of a coupled channel: the other coupled channels off too
+    if ((quesEvent & BB3_QUES_TEMP) && (quesCondition & BB3_QUES_TEMP)) {
+        coupling::onChannelOverTemperature(powerChannelIndex);
     }
 
     if ((quesEvent & BB3_QUES_FAULT) && g_powerIsUp) {

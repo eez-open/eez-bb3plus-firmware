@@ -35,6 +35,7 @@
 #include <bb3/platform/ethernet.h>
 #include <bb3/push/push_protocol.h>
 #include <bb3/platform/simulator/simulator.h>
+#include <bb3/platform/simulator/board.h>
 #include <bb3/platform/simulator/front_panel.h>
 
 // last: Windows.h defines macros (e.g. interface) that break the other headers
@@ -151,6 +152,27 @@ uint16_t getDebuggerPort() {
 
 bool isLocalhostOnly() {
     return simulator::g_localhostOnly;
+}
+
+// the simulated board (board.h), as r1B4 with the K3C fix
+bool hasCouplingRelays() {
+    return true;
+}
+
+uint8_t getCouplingBoardFlags() {
+    return 0;
+}
+
+void requestCouplingRelays(uint8_t relays) {
+    eez::simulator::board::requestRelays(relays);
+}
+
+bool getCouplingRelays(uint8_t &relays) {
+    if (eez::simulator::board::isSwitchingRelays()) {
+        return false;
+    }
+    relays = eez::simulator::board::getRelays();
+    return true;
 }
 
 std::string getDataFolderPath() {

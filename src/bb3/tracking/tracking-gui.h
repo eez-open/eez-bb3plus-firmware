@@ -25,9 +25,10 @@
 namespace eez {
 namespace gui {
 
-/// The tracking page (PAGE_ID_SYS_SETTINGS_TRACKING, System Settings >
-/// Tracking): a switch per power channel edits a copy of the group, Set
-/// applies it (tracking::setGroup).
+/// The tracking and coupling page (PAGE_ID_SYS_SETTINGS_TRACKING, System
+/// Settings > Tracking & coupling): the coupling (a dropdown) and a switch per
+/// power channel edit copies, Set applies them (coupling::setType, then
+/// tracking::setGroup).
 class SysSettingsTrackingPage : public SetPage {
 public:
     void pageAlloc() override;
@@ -36,9 +37,11 @@ public:
     void set() override;
 
     bool tracked[CH_MAX];
+    int couplingType; // coupling::Type
 
 private:
     bool trackedOrig[CH_MAX];
+    int couplingTypeOrig;
 };
 
 } // namespace gui

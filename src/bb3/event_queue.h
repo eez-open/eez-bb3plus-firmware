@@ -128,6 +128,9 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
     EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_7, 97, "Default profile changed to 7")                   \
     EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_8, 98, "Default profile changed to 8")                   \
     EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_9, 99, "Default profile changed to 9")                   \
+    EVENT_INFO(COUPLED_IN_PARALLEL, 110, "Coupled in parallel")                                    \
+    EVENT_INFO(COUPLED_IN_SERIES, 111, "Coupled in series")                                        \
+    EVENT_INFO(CHANNELS_UNCOUPLED, 112, "Channels uncoupled")                                      \
     EVENT_INFO(CHANNELS_TRACKED, 113, "Channels tracked")                                          \
     EVENT_INFO(OUTPUT_PROTECTION_COUPLED, 114, "Output protection coupled")                        \
     EVENT_INFO(OUTPUT_PROTECTION_DECOUPLED, 115, "Output protection decoupled")                    \
@@ -140,6 +143,8 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
     EVENT_INFO(RECALL_FROM_FILE, 122, "Recall from file")                                          \
     EVENT_INFO(FILE_UPLOAD_SUCCEEDED, 123, "File upload succeeded")                                \
     EVENT_INFO(FILE_DOWNLOAD_SUCCEEDED, 124, "File download succeeded")                            \
+    EVENT_INFO(COUPLED_IN_COMMON_GND, 125, "Coupled in common ground")                             \
+    EVENT_INFO(COUPLED_IN_SPLIT_RAILS, 126, "Coupled in split rails")                              \
 	EVENT_INFO(SCREENSHOT_SAVED, 127, "A screenshot was saved")                                    \
     EVENT_INFO(SYSTEM_RESTART, 128, "System restart")                                              \
     EVENT_INFO(SYSTEM_SHUTDOWN, 129, "System shutdown")                                            \

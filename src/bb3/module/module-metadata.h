@@ -145,6 +145,8 @@ struct Metadata {
     // name of the module field with the seconds per value of the YT history
     // (e.g. ch_yt_view_rate), empty if none
     AssetsPtr<const char> ytRateField;
+    // the coupling types the module supports (BB3_COUPLING_FLAG_...)
+    uint32_t couplingFlags;
 };
 
 // the metadata in the assets of a module

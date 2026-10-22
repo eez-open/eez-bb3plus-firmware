@@ -544,6 +544,12 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
             module->scpiTransport.onResponseField(rxFrame + pos, length);
         } else if (tag == BB3_FIELD_TAG_SYNC_REQUEST) {
             module->syncRequestSeq++;
+        } else if (tag == BB3_FIELD_TAG_COUPLING_ACK) {
+            if (length == sizeof(uint8_t)) {
+                // the module puts its sync request before the acknowledgement
+                module->couplingRoleAckSyncSeq = module->syncRequestSeq.load();
+                module->couplingRoleAck = rxFrame[pos];
+            }
         } else if (tag >= BB3_MODULE_FIELD_TAG_START) {
             module->onModuleFieldReceived(tag, rxFrame + pos, length);
         }

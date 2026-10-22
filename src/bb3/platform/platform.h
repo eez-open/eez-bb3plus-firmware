@@ -57,5 +57,21 @@ uint16_t getDebuggerPort();
 // 127.0.0.1 (simulator --localhost), else they listen on all interfaces.
 bool isLocalhostOnly();
 
+// The coupling relays of the mainboard (COUPLING_RELAY_* of
+// coupling/coupling_relays.h), for the coupling service (coupling.h), from
+// the control thread. CM5: SYSMCU switches them, through "all off" with a dead
+// time, and refuses the forbidden combinations; simulator: the simulated
+// board does the same.
+// The board can switch them (false: e.g. SYSMCU firmware without the relay
+// driver).
+bool hasCouplingRelays();
+// COUPLING_BOARD_* flags of the board, e.g. the swapped K3C contacts.
+uint8_t getCouplingBoardFlags();
+// The combination to switch to, switched in the background.
+void requestCouplingRelays(uint8_t relays);
+// The switched combination, false while switching or before the requested
+// combination is switched.
+bool getCouplingRelays(uint8_t &relays);
+
 } // namespace platform
 } // namespace eez

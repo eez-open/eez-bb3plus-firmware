@@ -33,6 +33,10 @@ namespace scpi {
 //
 // OPERation Status Register bits
 //
+#define OPER_GROUP_COMMON_GND (1 << 6) /* coupled in common ground (coupling.h) */
+#define OPER_GROUP_SPLIT_RAILS (1 << 7) /* coupled in split rails */
+#define OPER_GROUP_PARALLEL (1 << 8)   /* coupled in parallel */
+#define OPER_GROUP_SERIAL (1 << 9)     /* coupled in series */
 #define OPER_DLOG (1 << 10)          /* DLog is active */
 #define OPER_ISUM (1 << 13)          /* INSTrument Summary */
 

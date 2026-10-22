@@ -27,6 +27,7 @@
 #include <eez/gui/gui.h>
 
 #include <bb3/scpi/scpi.h>
+#include <bb3/coupling/coupling.h>
 
 namespace eez {
 namespace scpi {
@@ -157,6 +158,42 @@ scpi_result_t scpi_cmd_instrumentCatalogQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_instrumentCatalogFullQ(scpi_t *context) {
     dumpCatalog(context, true);
+    return SCPI_RES_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Coupling (bb3/coupling/coupling.h)
+
+// INSTrument:COUPle:TRACking: PARallel is the BB3 name of PAR1_2
+static const scpi_choice_def_t g_couplingTypeChoices[] = {
+    { "NONE", coupling::TYPE_NONE },
+    { "CGND", coupling::TYPE_COMMON_GROUND },
+    { "SRAil", coupling::TYPE_SPLIT_RAILS },
+    { "PARallel", coupling::TYPE_PARALLEL },
+    { "PAR1_2", coupling::TYPE_PARALLEL },
+    { "PAR1_3", coupling::TYPE_PARALLEL_1_3 },
+    { "SERies", coupling::TYPE_SERIES },
+    SCPI_CHOICE_LIST_END
+};
+
+scpi_result_t scpi_cmd_instrumentCoupleTracking(scpi_t *context) {
+    int32_t type;
+    if (!SCPI_ParamChoice(context, g_couplingTypeChoices, &type, true)) {
+        return SCPI_RES_ERR;
+    }
+
+    int err = coupling::setType((coupling::Type)type);
+    if (err) {
+        SCPI_ErrorPush(context, err);
+        return SCPI_RES_ERR;
+    }
+
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_instrumentCoupleTrackingQ(scpi_t *context) {
+    static const char *const NAMES[] = { "NONE", "CGND", "SRAIL", "PAR1_2", "PAR1_3", "SERIES" };
+    SCPI_ResultText(context, NAMES[coupling::getType()]);
     return SCPI_RES_OK;
 }
 

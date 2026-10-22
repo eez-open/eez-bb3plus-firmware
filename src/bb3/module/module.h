@@ -178,6 +178,17 @@ struct Module {
     // BB3_FIELD_TAG_ALL_OUTPUTS_OFF is to be sent
     std::atomic<bool> allOutputsOffPending{false};
 
+    // The coupling role (bb3_coupling_role_t, coupling.h): set by the
+    // coupling service, sent with BB3_FIELD_TAG_COUPLING when it changes
+    // (couplingRoleSent, 0xFF - not sent yet, sent again after resync), the
+    // role the module confirmed (BB3_FIELD_TAG_COUPLING_ACK, 0xFF - none)
+    // and syncRequestSeq when it came: the outputs the module switched off
+    // are off after the sync pulse of that request.
+    std::atomic<uint8_t> couplingRole{BB3_COUPLING_ROLE_NONE};
+    uint8_t couplingRoleSent = 0xFF;
+    std::atomic<uint8_t> couplingRoleAck{0xFF};
+    std::atomic<uint32_t> couplingRoleAckSyncSeq{0};
+
     // BB3_FIELD_TAG_DATETIME is to be sent (after a connect or resync), the
     // value last sent and the millis() when, the last check of the clock
     std::atomic<bool> dateTimeRequested{true};

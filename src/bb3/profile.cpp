@@ -36,6 +36,7 @@
 #include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
 #include <bb3/tracking/tracking.h>
+#include <bb3/coupling/coupling.h>
 #include <bb3/storage/storage.h>
 
 #include <bb3/gui/app_context.h>
@@ -618,6 +619,7 @@ static void saveState(Parameters &profile, List *lists) {
     }
 
     profile.trackingGroup = tracking::getGroup();
+    profile.couplingType = coupling::getType();
 
     if (lists) {
         for (int i = 0; i < CH_NUM; ++i) {
@@ -687,8 +689,10 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
             sleepMs(1);
         }
         // the module commands the control thread posted (e.g. the outputs off)
+        // and the coupling of the profile
         if (!(recallOptions & RECALL_OPTION_NO_WAIT_FOR_MODULES)) {
             modules::waitForModuleJobs();
+            coupling::waitUntilSwitched();
         }
         return g_recallStateParams.result;
     }
@@ -709,6 +713,7 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
     // before the module fields, which are already the same in the channels
     // of the group (not merged again)
     tracking::restoreGroup(mismatch ? 0 : profile.trackingGroup);
+    coupling::restoreType(mismatch ? coupling::TYPE_NONE : (coupling::Type)profile.couplingType);
 
     for (int i = 0; i < NUM_SLOTS; ++i) {
         if (profile.slots[i].parametersAreValid) {
@@ -892,6 +897,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
     WRITE_PROPERTY("powerIsUp", parameters.flags.powerIsUp);
     WRITE_PROPERTY("profileName", parameters.name);
     WRITE_PROPERTY("trackingGroup", parameters.trackingGroup);
+    WRITE_PROPERTY("couplingType", parameters.couplingType);
 
     if (showProgress) {
         processedSoFar++;
@@ -1375,6 +1381,7 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         READ_FLAG("powerIsUp", parameters.flags.powerIsUp);
         READ_STRING_PROPERTY("profileName", parameters.name, PROFILE_NAME_MAX_LENGTH);
         READ_PROPERTY("trackingGroup", parameters.trackingGroup);
+        READ_PROPERTY("couplingType", parameters.couplingType);
     }
 
     int slotIndex;

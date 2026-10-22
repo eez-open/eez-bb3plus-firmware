@@ -2618,7 +2618,7 @@
         "objID": "bacdc035-6b92-4722-9d94-9dee8f288fb3",
         "name": "tracking_channels",
         "tags": "tracking",
-        "description": "[{}, {}, {}, {}]",
+        "description": "[{}, {}, {}]",
         "type": "array:any",
         "defaultValue": "null",
         "native": true
@@ -2628,7 +2628,7 @@
         "name": "tracking_channel_count",
         "tags": "tracking",
         "type": "integer",
-        "defaultValue": "4",
+        "defaultValue": "3",
         "native": true
       },
       {
@@ -2645,6 +2645,15 @@
         "tags": "tracking",
         "type": "string",
         "defaultValue": "\"CH1  DCP405+ (slot 1)\"",
+        "native": true
+      },
+      {
+        "objID": "ae1aa7aa-44e1-451f-9c62-c4fa21888f84",
+        "name": "coupling_type",
+        "tags": "coupling",
+        "description": "The coupling edited on the tracking page: 0 none, 1 common ground, 2 split rails (coupling::Type).",
+        "type": "integer",
+        "defaultValue": "0",
         "native": true
       }
     ],
@@ -20739,7 +20748,7 @@
                       "height": 90,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"Tracking\"",
+                      "data": "\"Tracking & coupling\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "2d9230a5-0a4d-46ad-a19f-e503d788dce2",
@@ -50682,10 +50691,89 @@
               "eventHandlers": [],
               "widgets": [
                 {
-                  "objID": "c4a0e79a-0e1a-4736-bbd3-8df95b539e66",
+                  "objID": "0491c26b-fbd8-4564-a6da-453cb023073b",
                   "type": "Text",
                   "left": 16,
                   "top": 6,
+                  "width": 768,
+                  "height": 30,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"COUPLING\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "6996cb6e-ebd8-4cef-88cc-f5d1bcea49d9",
+                    "useStyle": "ui_label",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "1f599082-f8ae-478d-8d05-edba8d060812",
+                  "type": "Container",
+                  "left": 16,
+                  "top": 38,
+                  "width": 768,
+                  "height": 66,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "4c0e4487-c367-4b93-b029-7ef1189a8eb9",
+                    "useStyle": "ui_group",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Coupling",
+                  "widgets": [
+                    {
+                      "objID": "8c56b3e8-1ffe-4f55-9e68-31b02794f14a",
+                      "type": "DropDownListWidget",
+                      "left": 0,
+                      "top": 0,
+                      "width": 766,
+                      "height": 64,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "coupling_type",
+                      "preset": "Dropdown row",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "a5809558-6cf8-44e4-a543-e2ec23e41899",
+                        "useStyle": "ui_value",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "options": "[\"None\", \"Common ground\", \"Split rails\"]",
+                      "label": "\"Outputs of slots 1, 2 and 4\"",
+                      "labelStyle": {
+                        "isStateStyle": false,
+                        "objID": "9dfd26e2-20f8-4b36-a825-087ead07546d",
+                        "useStyle": "ui_row_label",
+                        "conditionalStyles": [],
+                        "childStyles": [],
+                        "padding": "10 16"
+                      },
+                      "boxWidth": 240
+                    }
+                  ],
+                  "layout": "vertical",
+                  "gap": 0,
+                  "alignItems": "stretch",
+                  "dividers": false
+                },
+                {
+                  "objID": "c4a0e79a-0e1a-4736-bbd3-8df95b539e66",
+                  "type": "Text",
+                  "left": 16,
+                  "top": 116,
                   "width": 768,
                   "height": 30,
                   "customInputs": [],
@@ -50706,9 +50794,9 @@
                   "objID": "b93cb799-c2e7-4c5f-8344-2778b278b095",
                   "type": "Container",
                   "left": 16,
-                  "top": 38,
+                  "top": 148,
                   "width": 768,
-                  "height": 262,
+                  "height": 197,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -50728,7 +50816,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 766,
-                      "height": 260,
+                      "height": 195,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "tracking_channels",
@@ -50837,12 +50925,12 @@
                   "objID": "2e6ff4ca-1b82-4a1f-a0a1-7e898556a7e9",
                   "type": "MultilineText",
                   "left": 16,
-                  "top": 308,
+                  "top": 353,
                   "width": 768,
                   "height": 58,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"Tracked channels take the same settings. On Set the outputs of the group go off, every setting gets the lowest value of the group and the lists are cleared.\"",
+                  "data": "\"Common ground joins the output negatives, split rails the slot 1 negative and the slot 2 positive. Set switches the outputs off, tracked channels get the lowest settings.\"",
                   "style": {
                     "isStateStyle": false,
                     "objID": "db12cdfc-f55f-4cf0-8e13-567bac0cf84e",
@@ -50914,7 +51002,7 @@
                   "height": 55,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"Tracking\"",
+                  "data": "\"Tracking & coupling\"",
                   "style": {
                     "isStateStyle": false,
                     "objID": "18e66ab7-3ede-4d06-933d-767e7b621298",
@@ -57059,6 +57147,63 @@
             },
             "addressing": {
               "objID": "cc627a1e-8e59-3cda-1ef9-85fa16073927",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "9d87a6b9-1beb-4b7e-bc65-aaecce96c122",
+            "name": "INSTrument:COUPle:TRACking",
+            "tags": "coupling",
+            "description": "Couples the power modules in slots 1, 2 and 4 with the mainboard relays: NONE, CGND (common ground), SRAil (split rails), PARallel or PAR1_2, PAR1_3, SERies.",
+            "helpLink": "EEZ BB3 SCPI reference 5.8 - INSTrument.html#inst_coup_trac",
+            "parameters": [
+              {
+                "objID": "6e437a30-6ee6-4f35-bc55-02adceab4f03",
+                "name": "type",
+                "type": [
+                  {
+                    "objID": "070a1937-8efb-4b55-8ab6-852c6973fcc1",
+                    "type": "discrete",
+                    "enumeration": "CouplingType"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "9a285ebc-d1f5-4460-a812-51e89fd135fd",
+              "type": [
+                {
+                  "objID": "268d530d-0464-4bb9-a128-5e75e7ee1c50",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "49caec22-b029-4c44-b3fc-dedd431cdbac",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "61fb814c-c908-4fda-afa0-89ae402186ea",
+            "name": "INSTrument:COUPle:TRACking?",
+            "tags": "coupling",
+            "description": "Returns the coupling: \"NONE\", \"CGND\", \"SRAIL\", \"PAR1_2\", \"PAR1_3\" or \"SERIES\".",
+            "helpLink": "EEZ BB3 SCPI reference 5.8 - INSTrument.html#inst_coup_trac",
+            "parameters": [],
+            "response": {
+              "objID": "b5480953-4225-4b34-8a95-a44a487184df",
+              "type": [
+                {
+                  "objID": "5687cdf3-24a3-4a58-91a9-ac236d40dc02",
+                  "type": "quoted-string"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "6a366055-8568-46ce-8127-c8d410f11c32",
               "kind": "auto"
             }
           },
@@ -66749,6 +66894,48 @@
             "objID": "420c4286-c3c4-4b35-8710-bcb11d007105",
             "name": "ALL",
             "value": "1"
+          }
+        ]
+      },
+      {
+        "objID": "fd743fb3-3da5-46aa-ab2c-5a9427212175",
+        "name": "CouplingType",
+        "tags": "coupling",
+        "members": [
+          {
+            "objID": "939a2605-b034-4955-ae16-dc8857449dab",
+            "name": "NONE",
+            "value": "0"
+          },
+          {
+            "objID": "966b07dc-ea8f-45da-836f-a54178f10864",
+            "name": "CGND",
+            "value": "1"
+          },
+          {
+            "objID": "3f0dbc59-6ba6-419c-aca0-e0842c94fb05",
+            "name": "SRAil",
+            "value": "2"
+          },
+          {
+            "objID": "c706774d-6b67-4366-b297-06d3f3836549",
+            "name": "PARallel",
+            "value": "3"
+          },
+          {
+            "objID": "efd39aa0-4e8e-4a3c-8850-33ad9e900b49",
+            "name": "PAR1_2",
+            "value": "3"
+          },
+          {
+            "objID": "0684de83-58d8-4543-ab71-ba12f1f2a99b",
+            "name": "PAR1_3",
+            "value": "4"
+          },
+          {
+            "objID": "82b8b6fa-5bb0-4d91-a682-9483748bb921",
+            "name": "SERies",
+            "value": "5"
           }
         ]
       }

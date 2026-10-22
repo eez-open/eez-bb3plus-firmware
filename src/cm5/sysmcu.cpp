@@ -238,6 +238,7 @@ void sysmcu_tick() {
 	}
 
 	g_lastTransferMs = now;
+	g_txData.coupling_relays_request = g_sysmcuCouplingRequest;
 	if (!transferPacket()) {
 		reportError("SPI transfer");
 		return;
@@ -252,6 +253,9 @@ void sysmcu_tick() {
 	g_consecutiveErrors = 0;
 
 	g_emptyDibSlots = g_rxData.dib_empty_slots;
+
+	g_sysmcuCouplingRelays = g_rxData.coupling_relays;
+	g_sysmcuCouplingStatus = g_rxData.coupling_status;
 
 	g_encoder_value += g_rxData.encoder_value_delta;
 	g_encoder_sw = g_rxData.encoder_sw != 0;

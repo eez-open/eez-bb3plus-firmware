@@ -118,6 +118,8 @@ struct Parameters {
     // the power channels that track each other, bit n - 1 for CHn
     // (tracking.h), 0 if none
     unsigned int trackingGroup;
+    // coupling::Type, TYPE_NONE if not coupled
+    unsigned int couplingType;
     temperature::ProtectionConfiguration tempProt[temp_sensor::MAX_NUM_TEMP_SENSORS];
     uint16_t triggerSource;
     float triggerDelay;
