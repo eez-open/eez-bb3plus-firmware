@@ -17,6 +17,7 @@ add_library(${PROJECT_NAME} SHARED
     src/module.c
     ${FW_DIR}/protocol.c
     ${FW_DIR}/channel.c
+    ${FW_DIR}/coupling.c
     ${FW_DIR}/cal.c
     ${FW_DIR}/transient.c
     ${FW_DIR}/scpi.c

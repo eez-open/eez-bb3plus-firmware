@@ -74,11 +74,29 @@ enum ModuleFieldIndex {
     MODULE_FIELD_CH_P_MON = 53, // output, float [watt], every 20 ms
     MODULE_FIELD_CH_TEMPERATURE = 54, // output, float [celsius], every 20 ms
     MODULE_FIELD_CH_I_MAX_LIMIT = 55, // output, float [amper]
-    MODULE_FIELD_CH_U_FUNC_FREQ_MAX = 56, // output, float [hertz]
-    MODULE_FIELD_CH_I_FUNC_FREQ_MAX = 57, // output, float [hertz]
+    MODULE_FIELD_CH_U_MAX = 56, // output, float [volt]
+    MODULE_FIELD_CH_P_MAX = 57, // output, float [watt]
+    MODULE_FIELD_CH_U_FUNC_FREQ_MAX = 58, // output, float [hertz]
+    MODULE_FIELD_CH_I_FUNC_FREQ_MAX = 59, // output, float [hertz]
+    MODULE_FIELD_LINK_U_SET = 60, // input-output, float [volt]
+    MODULE_FIELD_LINK_I_SET = 61, // input-output, float [amper]
+    MODULE_FIELD_LINK_OUTPUT = 62, // input-output, boolean
+    MODULE_FIELD_LINK_OVP_STATE = 63, // input-output, boolean
+    MODULE_FIELD_LINK_OVP_TYPE = 64, // input-output, integer
+    MODULE_FIELD_LINK_OVP_LEVEL = 65, // input-output, float [volt]
+    MODULE_FIELD_LINK_OVP_DELAY = 66, // input-output, float [second]
+    MODULE_FIELD_LINK_OCP_STATE = 67, // input-output, boolean
+    MODULE_FIELD_LINK_OCP_DELAY = 68, // input-output, float [second]
+    MODULE_FIELD_LINK_OPP_STATE = 69, // input-output, boolean
+    MODULE_FIELD_LINK_OPP_LEVEL = 70, // input-output, float [watt]
+    MODULE_FIELD_LINK_OPP_DELAY = 71, // input-output, float [second]
+    MODULE_FIELD_LINK_CLEAR = 72, // input-output, integer
+    MODULE_FIELD_LINK_U_MON = 73, // input-output, float [volt]
+    MODULE_FIELD_LINK_I_MON = 74, // input-output, float [amper]
+    MODULE_FIELD_LINK_TRIPPED = 75, // input-output, integer
 };
 
-#define MODULE_NUM_FIELDS 58
+#define MODULE_NUM_FIELDS 76
 
 typedef struct {
     float ch_u_set;
@@ -137,8 +155,26 @@ typedef struct {
     float ch_p_mon;
     float ch_temperature;
     float ch_i_max_limit;
+    float ch_u_max;
+    float ch_p_max;
     float ch_u_func_freq_max;
     float ch_i_func_freq_max;
+    float link_u_set;
+    float link_i_set;
+    bool link_output;
+    bool link_ovp_state;
+    int32_t link_ovp_type;
+    float link_ovp_level;
+    float link_ovp_delay;
+    bool link_ocp_state;
+    float link_ocp_delay;
+    bool link_opp_state;
+    float link_opp_level;
+    float link_opp_delay;
+    int32_t link_clear;
+    float link_u_mon;
+    float link_i_mon;
+    int32_t link_tripped;
 } module_fields_t;
 
 // The field values. The module writes the output fields (and the

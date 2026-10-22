@@ -72,6 +72,17 @@ void hw_set_coupled_led(bool coupled) {
     }
 }
 
+// ~DIB_FAULT (PA10) is a push-pull output driven low by main.c until it is
+// made open drain with an EXTI on the falling edge (the hardware step of the
+// coupling plan): until then the module neither pulls nor reads it.
+void hw_set_dib_fault(bool pull_low) {
+    (void)pull_low;
+}
+
+bool hw_take_dib_fault_edge(void) {
+    return false;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // The other IOEXP outputs
 

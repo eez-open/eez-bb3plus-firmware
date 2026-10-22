@@ -84,6 +84,18 @@ typedef struct {
 
 extern const ch_params_t ch_params;
 
+// The ratings of the channel as BB3+ sees it: ch_params, or those of the
+// coupled channel on the leader of a series (U, P x 2) or parallel (I, P x 2)
+// coupling (coupling.c). The range checks of the set values use them.
+typedef struct {
+    float U_MIN, U_DEF, U_MAX;
+    float I_MIN, I_DEF, I_MAX;
+    float PTOT;
+    float OPP_MIN_LEVEL, OPP_DEFAULT_LEVEL;
+} ch_rating_t;
+
+const ch_rating_t *ch_rating(void);
+
 // Full scale of the DAC (set) and of the ADC (mon) values, both with the
 // 2.5 V reference, from the post-regulator: U 2.5 V * 124K / 7.5K, I_mon
 // 2.5 V / (0R010 * 36K / 750R), measured U_mon 41.37 V and I_mon 5.204 A, the
@@ -351,8 +363,13 @@ void ch_set_inhibited(bool inhibited);
 // BB3_FIELD_TAG_ALL_OUTPUTS_OFF
 void ch_all_outputs_off(void);
 // BB3_FIELD_TAG_COUPLING: the output off, the coupled LED (the output LED red
-// instead of green) for a role other than NONE
-void ch_set_coupling_role(bb3_coupling_role_t role);
+// instead of green) for a role other than NONE, the leader or the follower
+// of a series or parallel coupling (coupling.c)
+void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
+
+// A protection of the other module of a coupled pair tripped (CH_STATUS_..._TRIPPED
+// bits): the same protection trips here.
+void ch_trip(uint32_t status_bits);
 
 // The status bits of the channel (BB3_QUES_..., BB3_OPER_...) for BB3+ are set
 // with bb3_status_set_ques/_oper(CHANNEL_POWER, ...).
@@ -408,8 +425,10 @@ uint16_t ch_dac_clamp(float dac);
 float ch_i_dac_full_scale(uint8_t range);
 float ch_i_mon_full_scale(uint8_t range);
 // Writes the set values to the DAC (for the resources not driven by a
-// transient mode) and the current range to the hardware.
+// transient mode) and the current range to the hardware; the leader of a
+// coupling at the next sync pulse (ch_write_dacs then).
 void ch_apply_dacs(void);
+void ch_write_dacs(void);
 
 bool ch_is_voltage_calibration_exists(void);
 bool ch_is_current_calibration_exists(uint8_t range);
@@ -436,6 +455,34 @@ uint32_t ch_mon_rate(uint8_t index);
 // readings per second of the rate (fMOD / OSR, not rounded), 0 if the ADC
 // doesn't have the rate
 double ch_mon_exact_rate(uint32_t rate);
+
+////////////////////////////////////////////////////////////////////////////////
+// Series and parallel coupling (coupling.c): the leader is the coupled channel,
+// the follower gets its share through the link fields
+
+void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
+bool cpl_is_leader(void);
+bool cpl_is_follower(void);
+// the coupled value per the module's own share: 2 on the leader (U in series,
+// I in parallel), else 1
+float cpl_u_factor(void);
+float cpl_i_factor(void);
+// the module's own share of a value of the coupled channel
+float cpl_share_u(float value);
+float cpl_share_i(float value);
+// the measurement of the coupled channel from the module's own (the sum with
+// the follower's on the leader)
+float cpl_u_mon(float own);
+float cpl_i_mon(float own);
+// ch_apply_dacs: true if the DACs wait for the sync pulse (the leader)
+bool cpl_defer_dacs(void);
+// a protection tripped, the protections are cleared
+void cpl_on_trip(void);
+void cpl_on_clear_protection(void);
+// a link field received from BB3+ (on_field_set), returns true to store it
+bool cpl_on_link_field(uint16_t index, bb3_field_value_t *value);
+// main loop
+void cpl_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibration data storage and procedure (cal.c)
@@ -587,6 +634,11 @@ bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *pa
 void hw_set_output_enable(bool enable);
 // the output LED is red instead of green while the module is coupled
 void hw_set_coupled_led(bool coupled);
+
+// ~DIB_FAULT, the line shared by all the slots: pulled low by this module
+// (released with false), and a falling edge seen since the last call
+void hw_set_dib_fault(bool pull_low);
+bool hw_take_dib_fault_edge(void);
 void hw_set_current_range(uint8_t range);
 void hw_set_ovp_enable(bool enable);
 void hw_set_remote_sense(bool enable);

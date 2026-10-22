@@ -292,12 +292,13 @@ bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *
 ////////////////////////////////////////////////////////////////////////////////
 // Output
 
+// the share of the module's own hardware of a coupled value (coupling.c)
 float ch_voltage_to_dac(float value) {
-    return ch_remap(get_calibrated_voltage(value), 0.0f, 0.0f, CH_U_DAC_FULL_SCALE, CH_DAC_MAX);
+    return ch_remap(get_calibrated_voltage(cpl_share_u(value)), 0.0f, 0.0f, CH_U_DAC_FULL_SCALE, CH_DAC_MAX);
 }
 
 float ch_current_to_dac(float value, uint8_t range) {
-    return ch_remap(get_calibrated_current(value, range), 0.0f, 0.0f, ch_i_dac_full_scale(range), CH_DAC_MAX);
+    return ch_remap(get_calibrated_current(cpl_share_i(value), range), 0.0f, 0.0f, ch_i_dac_full_scale(range), CH_DAC_MAX);
 }
 
 uint16_t ch_dac_clamp(float dac) {
@@ -317,13 +318,13 @@ static void set_output_off_dacs(void) {
     hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), CH_I_DAC_FULL_SCALE));
 }
 
-void ch_apply_dacs(void) {
+void ch_write_dacs(void) {
     if (ch.output_enabled && !ch.inhibited) {
         if (!ch.transient_dac[CH_RESOURCE_U]) {
-            hw_set_u_dac(to_dac(get_calibrated_voltage(ch.u_set), CH_U_DAC_FULL_SCALE));
+            hw_set_u_dac(to_dac(get_calibrated_voltage(cpl_share_u(ch.u_set)), CH_U_DAC_FULL_SCALE));
         }
         if (!ch.transient_dac[CH_RESOURCE_I]) {
-            hw_set_i_dac(to_dac(get_calibrated_current(ch.i_set, ch.current_range), ch_i_dac_full_scale(ch.current_range)));
+            hw_set_i_dac(to_dac(get_calibrated_current(cpl_share_i(ch.i_set), ch.current_range), ch_i_dac_full_scale(ch.current_range)));
         }
     } else {
         set_output_off_dacs();
@@ -331,12 +332,21 @@ void ch_apply_dacs(void) {
     set_hw_current_range(hw_current_range());
 }
 
+void ch_apply_dacs(void) {
+    // the leader of a coupling changes its share at the sync pulse, together
+    // with the follower
+    if (ch.output_enabled && !ch.inhibited && cpl_defer_dacs()) {
+        return;
+    }
+    ch_write_dacs();
+}
+
 static bool is_hw_ovp_enabled(void) {
     return ch.ovp.state && ch.ovp_type == CH_OVP_TYPE_HW && !ch.rprog_enabled;
 }
 
 static bool is_over_hw_ovp_threshold(void) {
-    return ch.u_set > HW_OVP_VOLTAGE_THRESHOLD;
+    return cpl_share_u(ch.u_set) > HW_OVP_VOLTAGE_THRESHOLD;
 }
 
 static void set_hw_ovp_active(bool active) {
@@ -443,11 +453,12 @@ void ch_all_outputs_off(void) {
     }
 }
 
-void ch_set_coupling_role(bb3_coupling_role_t role) {
+void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     // the relays switch only while the output is off (the sync requested by
     // ch_all_outputs_off latches it)
     ch_all_outputs_off();
     hw_set_coupled_led(role != BB3_COUPLING_ROLE_NONE);
+    cpl_set_role(role, type);
 }
 
 bool ch_is_ok(void) {
@@ -562,7 +573,7 @@ void ch_set_voltage(float value) {
 static void do_set_current(float value) {
     if (!cal_is_active()) {
         if (ch.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_USE_BOTH) {
-            ch.current_range = value > ch_params.I_LOW_RANGE_MAX ? CH_CURRENT_RANGE_HIGH : CH_CURRENT_RANGE_LOW;
+            ch.current_range = cpl_share_i(value) > ch_params.I_LOW_RANGE_MAX ? CH_CURRENT_RANGE_HIGH : CH_CURRENT_RANGE_LOW;
         } else if (ch.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH) {
             ch.current_range = CH_CURRENT_RANGE_HIGH;
         } else {
@@ -598,7 +609,7 @@ void ch_set_voltage_limit(float limit) {
 }
 
 float ch_get_max_current_limit(void) {
-    float limit = ch.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW ? ch_params.I_LOW_RANGE_MAX : ch_params.I_MAX;
+    float limit = ch.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW ? ch_params.I_LOW_RANGE_MAX : ch_rating()->I_MAX;
     return ch_round_current(limit);
 }
 
@@ -672,7 +683,7 @@ void ch_set_opp_delay(float delay) {
 }
 
 float ch_get_u_max_ovp_level(void) {
-    return ch_params.U_MAX;
+    return ch_rating()->U_MAX;
 }
 
 bool ch_is_tripped(void) {
@@ -689,6 +700,7 @@ void ch_clear_protection(void) {
     clear_protection(&ch.ovp, BB3_QUES_OVP);
     clear_protection(&ch.ocp, BB3_QUES_OCP);
     clear_protection(&ch.opp, BB3_QUES_OPP);
+    cpl_on_clear_protection();
 }
 
 // BB3 getITrip: 0.1% lower trip level than I_SET, at least 0.5 mA (high range)
@@ -718,6 +730,21 @@ static void protection_enter(ch_protection_t *protection, uint16_t ques_bit) {
         hw_set_remote_programming(false);
         bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_RPROG_ON, false);
     }
+
+    // ~DIB_FAULT for the other module of a coupled pair
+    cpl_on_trip();
+}
+
+void ch_trip(uint32_t status_bits) {
+    if ((status_bits & CH_STATUS_OVP_TRIPPED) && !ch.ovp.tripped) {
+        protection_enter(&ch.ovp, BB3_QUES_OVP);
+    }
+    if ((status_bits & CH_STATUS_OCP_TRIPPED) && !ch.ocp.tripped) {
+        protection_enter(&ch.ocp, BB3_QUES_OCP);
+    }
+    if ((status_bits & CH_STATUS_OPP_TRIPPED) && !ch.opp.tripped) {
+        protection_enter(&ch.opp, BB3_QUES_OPP);
+    }
 }
 
 static void protection_check(ch_protection_t *protection, uint16_t ques_bit, bool state, bool condition, float delay) {
@@ -744,12 +771,16 @@ static void protections_check(void) {
     // SW OVP: with HW OVP type, the hardware does it (except in the remote
     // programming)
     bool ovp_state = (ch.rprog_enabled || ch.ovp.state) && !(ch.ovp_type == CH_OVP_TYPE_HW && !ch.rprog_enabled);
-    bool ovp_condition = !ch.falling_edge && ch.u_mon.last > ch.ovp.level;
+    // the leader of a coupling checks its own measurement against its share of
+    // the levels of the coupled channel
+    float u_factor = cpl_u_factor();
+    float i_factor = cpl_i_factor();
+    bool ovp_condition = !ch.falling_edge && ch.u_mon.last * u_factor > ch.ovp.level;
     protection_check(&ch.ovp, BB3_QUES_OVP, ovp_state, ovp_condition, ch.ovp.delay - PROT_DELAY_CORRECTION);
 
-    protection_check(&ch.ocp, BB3_QUES_OCP, ch.ocp.state, ch.i_mon.last >= get_i_trip(), ch.ocp.delay - PROT_DELAY_CORRECTION);
+    protection_check(&ch.ocp, BB3_QUES_OCP, ch.ocp.state, ch.i_mon.last * i_factor >= get_i_trip(), ch.ocp.delay - PROT_DELAY_CORRECTION);
 
-    protection_check(&ch.opp, BB3_QUES_OPP, ch.opp.state, ch.u_mon.last * ch.i_mon.last > ch.opp.level, ch.opp.delay);
+    protection_check(&ch.opp, BB3_QUES_OPP, ch.opp.state, ch.u_mon.last * ch.i_mon.last * u_factor * i_factor > ch.opp.level, ch.opp.delay);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -899,7 +930,7 @@ static void hw_ovp_tick(void) {
         ch.falling_edge =
             (int32_t)(ch.falling_edge_timeout_ms - hw_tick_ms()) > 0 ||
             ch.falling_edge_prev_u_mon > ch.u_mon.last ||
-            ch.u_mon.last > ch.u_set * (1.0f + FALLING_EDGE_OVP_PERCENTAGE / 100.0f);
+            ch.u_mon.last > cpl_share_u(ch.u_set) * (1.0f + FALLING_EDGE_OVP_PERCENTAGE / 100.0f);
         if (ch.falling_edge) {
             ch.falling_edge_prev_u_mon = ch.u_mon.last;
         }
@@ -953,6 +984,8 @@ void ch_tick(void) {
     }
 
     hw_ovp_tick();
+
+    cpl_tick();
 
     tr_tick();
 }

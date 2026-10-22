@@ -95,11 +95,11 @@ static uint64_t now_us(void) {
 // BB3 getFunctionGeneratorAmplitudeInfo
 static void get_amplitude_limits(uint8_t resource, float *min, float *max) {
     if (resource == CH_RESOURCE_U) {
-        *min = ch_params.U_MIN;
-        *max = ch_params.U_MAX;
+        *min = ch_rating()->U_MIN;
+        *max = ch_rating()->U_MAX;
     } else {
-        *min = ch_params.I_MIN;
-        *max = ch_params.I_MAX;
+        *min = ch_rating()->I_MIN;
+        *max = ch_rating()->I_MAX;
     }
 }
 
@@ -627,6 +627,10 @@ void tr_tick(void) {
 int tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
     if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+    }
+    // a coupled pair doesn't split the steps, ramps, lists and waveforms yet
+    if (mode != BB3_TRIGGER_MODE_FIXED && (cpl_is_leader() || cpl_is_follower())) {
+        return BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED;
     }
     ch.trigger_mode[resource] = mode;
     return 0;

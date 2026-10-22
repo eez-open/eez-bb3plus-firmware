@@ -141,6 +141,17 @@ void hw_set_coupled_led(bool coupled) {
     hw.coupled_led = coupled;
 }
 
+// the ~DIB_FAULT line of the simulated board (shared by the slots)
+void hw_set_dib_fault(bool pull_low) {
+    if (bb3_sim_board) {
+        bb3_sim_board->set_dib_fault(bb3_sim_slot_index, pull_low);
+    }
+}
+
+bool hw_take_dib_fault_edge(void) {
+    return bb3_sim_board ? bb3_sim_board->take_dib_fault_edge(bb3_sim_slot_index) : false;
+}
+
 void hw_set_current_range(uint8_t range) {
     hw.current_range = range;
 }

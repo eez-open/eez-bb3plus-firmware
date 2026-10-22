@@ -110,16 +110,20 @@ static bool on_funcgen_field(uint8_t resource, uint16_t index, bb3_field_value_t
 }
 
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
+    if (index >= MODULE_FIELD_LINK_U_SET && index <= MODULE_FIELD_LINK_TRIPPED) {
+        return cpl_on_link_field(index, value);
+    }
+
     switch (index) {
     case MODULE_FIELD_CH_U_SET:
         if (ch.rprog_enabled) {
             return false;
         }
-        ch_set_voltage(clamp(value->f, ch_params.U_MIN, ch.u_limit));
+        ch_set_voltage(clamp(value->f, ch_rating()->U_MIN, ch.u_limit));
         value->f = ch.u_set;
         return true;
     case MODULE_FIELD_CH_I_SET:
-        ch_set_current(clamp(value->f, ch_params.I_MIN, ch.i_limit));
+        ch_set_current(clamp(value->f, ch_rating()->I_MIN, ch.i_limit));
         value->f = ch.i_set;
         return true;
     case MODULE_FIELD_CH_U_STEP:
@@ -131,18 +135,18 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         value->f = ch.i_step;
         return true;
     case MODULE_FIELD_CH_U_LIMIT:
-        ch_set_voltage_limit(clamp(value->f, ch_params.U_MIN, ch_params.U_MAX));
+        ch_set_voltage_limit(clamp(value->f, ch_rating()->U_MIN, ch_rating()->U_MAX));
         value->f = ch.u_limit;
         return true;
     case MODULE_FIELD_CH_I_LIMIT:
-        ch_set_current_limit(clamp(value->f, ch_params.I_MIN, ch_get_max_current_limit()));
+        ch_set_current_limit(clamp(value->f, ch_rating()->I_MIN, ch_get_max_current_limit()));
         value->f = ch.i_limit;
         return true;
     case MODULE_FIELD_CH_P_LIMIT:
         if (ch.rprog_enabled) {
             return false;
         }
-        ch_set_power_limit(clamp(value->f, 0, ch_params.PTOT));
+        ch_set_power_limit(clamp(value->f, 0, ch_rating()->PTOT));
         value->f = ch.p_limit;
         return true;
     case MODULE_FIELD_CH_OVP_STATE:
@@ -154,7 +158,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         value->i32 = ch.ovp_type;
         return true;
     case MODULE_FIELD_CH_OVP_LEVEL:
-        ch_set_ovp_level(clamp(value->f, ch.u_set, ch_params.U_MAX));
+        ch_set_ovp_level(clamp(value->f, ch.u_set, ch_rating()->U_MAX));
         value->f = ch.ovp.level;
         return true;
     case MODULE_FIELD_CH_OVP_DELAY:
@@ -174,7 +178,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         value->b = ch.opp.state;
         return true;
     case MODULE_FIELD_CH_OPP_LEVEL:
-        ch_set_opp_level(clamp(value->f, ch_params.OPP_MIN_LEVEL, ch_params.PTOT));
+        ch_set_opp_level(clamp(value->f, ch_rating()->OPP_MIN_LEVEL, ch_rating()->PTOT));
         value->f = ch.opp.level;
         return true;
     case MODULE_FIELD_CH_OPP_DELAY:
@@ -224,10 +228,10 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         value->i32 = ch.trigger_mode[CH_RESOURCE_I];
         return true;
     case MODULE_FIELD_CH_U_TRIGGER_LEVEL:
-        ch.trigger_level[CH_RESOURCE_U] = value->f = clamp(value->f, ch_params.U_MIN, ch_params.U_MAX);
+        ch.trigger_level[CH_RESOURCE_U] = value->f = clamp(value->f, ch_rating()->U_MIN, ch_rating()->U_MAX);
         return true;
     case MODULE_FIELD_CH_I_TRIGGER_LEVEL:
-        ch.trigger_level[CH_RESOURCE_I] = value->f = clamp(value->f, ch_params.I_MIN, ch_params.I_MAX);
+        ch.trigger_level[CH_RESOURCE_I] = value->f = clamp(value->f, ch_rating()->I_MIN, ch_rating()->I_MAX);
         return true;
     case MODULE_FIELD_CH_U_RAMP_DURATION:
         ch.ramp_duration[CH_RESOURCE_U] = value->f;
@@ -322,11 +326,15 @@ static void update_fields(void) {
 
     // output fields
     module_fields.ch_status = (int32_t)status_flags();
-    module_fields.ch_u_mon = ch.u_mon.avg;
-    module_fields.ch_i_mon = ch.i_mon.avg;
-    module_fields.ch_p_mon = ch.u_mon.avg * ch.i_mon.avg;
+    // the coupled channel on the leader of a coupling
+    module_fields.ch_u_mon = cpl_u_mon(ch.u_mon.avg);
+    module_fields.ch_i_mon = cpl_i_mon(ch.i_mon.avg);
+    module_fields.ch_p_mon = module_fields.ch_u_mon * module_fields.ch_i_mon;
     module_fields.ch_temperature = ch.temperature;
     module_fields.ch_i_max_limit = ch_get_max_current_limit();
+    // the ranges of the page inputs: the coupled channel on the leader
+    module_fields.ch_u_max = ch_rating()->U_MAX;
+    module_fields.ch_p_max = ch_rating()->PTOT;
     // function generator frequency limit (BB3+ function generator page)
     module_fields.ch_u_func_freq_max = tr_get_frequency_max();
     module_fields.ch_i_func_freq_max = tr_get_frequency_max();
