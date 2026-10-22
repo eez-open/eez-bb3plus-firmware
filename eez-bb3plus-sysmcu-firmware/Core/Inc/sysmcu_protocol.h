@@ -82,7 +82,22 @@ typedef struct {
 	// output: bit per slot (bit 0 is DIB1), set if the slot has no module.
 	// Detected once, when SYSMCU starts.
 	uint32_t dib_empty_slots;
+	// input: the coupling relays to switch to (COUPLING_RELAY_* of
+	// coupling_relays.h), in every frame. SYSMCU switches through "all off"
+	// with a dead time and refuses a forbidden combination.
+	uint32_t coupling_relays_request;
+	// output: the coupling relays switched now
+	uint32_t coupling_relays;
+	// output: SYSMCU_COUPLING_STATUS_*
+	uint32_t coupling_status;
 } SYSMCU_Data;
+
+// SYSMCU_Data coupling_status
+#define SYSMCU_COUPLING_STATUS_SUPPORTED   (1 << 0) // the board can switch the coupling relays
+#define SYSMCU_COUPLING_STATUS_BUSY        (1 << 1) // switching
+#define SYSMCU_COUPLING_STATUS_REFUSED     (1 << 2) // the requested combination is forbidden
+#define SYSMCU_COUPLING_STATUS_K3C_SWAPPED (1 << 3) // r1B4 with the swapped K3C contacts (COUPLING_BOARD_K3C_SWAPPED)
+#define SYSMCU_COUPLING_STATUS_DIB_FAULT   (1 << 4) // ~DIB_FAULT is low
 
 #define SYSMCU_FW_CMD_STATUS 0
 #define SYSMCU_FW_CMD_BEGIN  1
@@ -123,6 +138,7 @@ typedef union {
 
 static_assert(sizeof(SYSMCU_Data) <= SYSMCU_FRAME_SIZE, "SYSMCU data frame too large");
 static_assert(offsetof(SYSMCU_Data, dib_empty_slots) == 16, "Unexpected SYSMCU packet layout");
+static_assert(offsetof(SYSMCU_Data, coupling_status) == 28, "Unexpected SYSMCU packet layout");
 static_assert(sizeof(SYSMCU_FwData) == SYSMCU_FRAME_SIZE, "SYSMCU firmware packet layout changed");
 static_assert(sizeof(SYSMCU_Frame) == SYSMCU_FRAME_SIZE, "SYSMCU frame size changed");
 

@@ -30,6 +30,7 @@
 #include "fw_layout.h"
 #include "fw_update.h"
 #include "sysmcu_protocol.h"
+#include "coupling_relays.h"
 
 /* USER CODE END Includes */
 
@@ -676,6 +677,49 @@ static void detect_board_revision(void) {
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
+////////////////////////////////////////////////////////////////////////////////
+// Coupling relays (coupling_relays.h): the CM5 sends the combination it wants
+// in every frame (SYSMCU_Data coupling_relays_request), SYSMCU refuses a
+// forbidden one and switches through "all off" with a dead time. The relay
+// driver of the board (the FXL6408 of r1B4) comes with the r1B4 support:
+// until then SYSMCU_COUPLING_STATUS_SUPPORTED is not set, the relays stay off
+// and BB3+ refuses the couplings.
+
+static const bool coupling_relays_supported = false;
+static coupling_relays_t coupling_relays;
+static bool coupling_relays_refused;
+
+static void coupling_relays_write(uint8_t relays) {
+	(void)relays;
+}
+
+static void coupling_init(void) {
+	coupling_relays_init(&coupling_relays, 0);
+	coupling_relays_write(0);
+}
+
+static void coupling_on_request(uint32_t request) {
+	if (!coupling_relays_supported || request == coupling_relays.target) {
+		return;
+	}
+	coupling_relays_refused = coupling_relays_request(&coupling_relays, (uint8_t)request, HAL_GetTick()) != COUPLING_RELAYS_OK;
+}
+
+static void coupling_tick(void) {
+	if (coupling_relays_tick(&coupling_relays, HAL_GetTick())) {
+		coupling_relays_write(coupling_relays.output);
+	}
+}
+
+static uint32_t coupling_status(void) {
+	return (coupling_relays_supported ? SYSMCU_COUPLING_STATUS_SUPPORTED : 0) |
+		(coupling_relays_busy(&coupling_relays) ? SYSMCU_COUPLING_STATUS_BUSY : 0) |
+		(coupling_relays_refused ? SYSMCU_COUPLING_STATUS_REFUSED : 0) |
+		(HAL_GPIO_ReadPin(DIB_FAULT_GPIO_Port, DIB_FAULT_Pin) == GPIO_PIN_RESET ? SYSMCU_COUPLING_STATUS_DIB_FAULT : 0);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 static int g_spiDone = 1;
 
 static uint32_t complete_cnt;
@@ -705,6 +749,8 @@ void spi_init(void) {
 }
 
 static void handle_data_frame(SYSMCU_Data *rx) {
+	coupling_on_request(rx->coupling_relays_request);
+
 	if ((rx->action & SYSMCU_ACTION_DIB1_RESET_HIGH) != 0) {
 		HAL_GPIO_WritePin(DIB1_RESET_PORT, DIB1_RESET_PIN, GPIO_PIN_SET);
 	}
@@ -801,6 +847,9 @@ void spi_tick(void) {
 			encoder_value_delta = 0;
 			sysmcu_data_tx.data.encoder_sw = encoder_sw ? 1 : 0;
 			sysmcu_data_tx.data.action = 0;
+			sysmcu_data_tx.data.coupling_relays_request = 0;
+			sysmcu_data_tx.data.coupling_relays = coupling_relays.output;
+			sysmcu_data_tx.data.coupling_status = coupling_status();
 		}
 
 		g_spiDone = 0;
@@ -946,6 +995,8 @@ int main(void)
   emc2301_set_fan_speed_percent(10);
 #endif
 
+  coupling_init();
+
   spi_init();
 
   /* USER CODE END 2 */
@@ -991,6 +1042,8 @@ int main(void)
       encoder_tick();
 
       usbc_conn_det_tick();
+
+      coupling_tick();
 
       spi_tick();
 
