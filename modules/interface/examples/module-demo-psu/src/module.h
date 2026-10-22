@@ -75,7 +75,7 @@ void ch_set_inhibited(bool inhibited);
 void ch_all_outputs_off(void);
 // BB3_FIELD_TAG_COUPLING: the coupling role changed, the output off (the demo
 // has no coupled LED)
-void ch_set_coupling_role(bb3_coupling_role_t role);
+void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
 
 // Parallel coupling (the demo supports it as the example of the link fields):
 // the leader is the channel, the follower is driven by it.

@@ -94,7 +94,9 @@ static float link_sent_i_set;
 // follower: the share received, due at the pulse
 static bb3_sync_action_t link_sync;
 
-void ch_set_coupling_role(bb3_coupling_role_t role) {
+void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
+    // the demo supports only parallel (its metadata)
+    (void)type;
     // the mainboard relays switch only while the output is off
     ch_all_outputs_off();
     bb3_sync_action_cancel(&link_sync);

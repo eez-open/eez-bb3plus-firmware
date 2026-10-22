@@ -39,7 +39,7 @@
 #define BB3_FIELD_TAG_FIELD_SAMPLES   17
 #define BB3_FIELD_TAG_FIELD_SYNC      18
 #define BB3_FIELD_TAG_DATETIME        19 // u32, BB3+ local time, seconds since 1970-01-01
-#define BB3_FIELD_TAG_COUPLING        20 // u8 bb3_coupling_role_t, the role of the module
+#define BB3_FIELD_TAG_COUPLING        20 // u8 bb3_coupling_role_t, u8 bb3_coupling_type_t
 #define BB3_FIELD_TAG_COUPLING_ACK    21 // u8 bb3_coupling_role_t, the role the module took
 
 // Sent by a module with streams: u32, the readings per second the runtime
@@ -155,6 +155,15 @@ typedef enum {
     BB3_COUPLING_ROLE_COMMON_GROUND = 3,
     BB3_COUPLING_ROLE_SPLIT_RAILS = 4
 } bb3_coupling_role_t;
+
+// The type of the coupling the module is in, with its role.
+typedef enum {
+    BB3_COUPLING_TYPE_NONE = 0,
+    BB3_COUPLING_TYPE_COMMON_GROUND = 1,
+    BB3_COUPLING_TYPE_SPLIT_RAILS = 2,
+    BB3_COUPLING_TYPE_PARALLEL = 3,
+    BB3_COUPLING_TYPE_SERIES = 4
+} bb3_coupling_type_t;
 
 // The value of a field, in the member of its type.
 typedef union {
@@ -478,13 +487,13 @@ typedef struct {
     // (bb3_sync_action_t) is simpler for something done at the pulse.
     void (*on_sync_field)(uint32_t sync_seq);
 
-    // The coupling role of the module changed (BB3_FIELD_TAG_COUPLING): the
+    // The coupling role (and type) of the module changed (BB3_FIELD_TAG_COUPLING): the
     // module switches the outputs of its power channels off before it
     // returns, and lights its coupled LED for a role other than NONE. The
     // runtime confirms the role to BB3+ after it (BB3_FIELD_TAG_COUPLING_ACK),
     // then BB3+ switches the relays. Required for a module with coupling
     // flags in its metadata.
-    void (*on_coupling)(bb3_coupling_role_t role);
+    void (*on_coupling)(bb3_coupling_role_t role, bb3_coupling_type_t type);
 } bb3_callbacks_t;
 
 // Initializes the runtime, once before the links are used: the callbacks of
@@ -543,9 +552,10 @@ uint32_t bb3_datetime_now(void);
 // Sends the field to BB3+ in the next frames even if its value did not change.
 void bb3_field_resend(uint16_t index);
 
-// The coupling role of the module (BB3_FIELD_TAG_COUPLING), NONE until BB3+
-// sets one.
+// The coupling role and type of the module (BB3_FIELD_TAG_COUPLING), NONE
+// until BB3+ sets one.
 bb3_coupling_role_t bb3_get_coupling_role(void);
+bb3_coupling_type_t bb3_get_coupling_type(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module runtime: SCPI commands, for the module with module_scpi.h (generated

@@ -67,8 +67,9 @@ static bool bb3_datetime_received;
 static uint32_t bb3_datetime_value;
 static uint32_t bb3_datetime_tick;
 
-// the coupling role from the last BB3_FIELD_TAG_COUPLING
+// the coupling role and type from the last BB3_FIELD_TAG_COUPLING
 static bb3_coupling_role_t bb3_coupling_role = BB3_COUPLING_ROLE_NONE;
+static bb3_coupling_type_t bb3_coupling_type = BB3_COUPLING_TYPE_NONE;
 
 // Frame being built
 typedef struct {
@@ -371,14 +372,16 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
                 bb3_datetime_received = true;
             }
         } else if (tag == BB3_FIELD_TAG_COUPLING) {
-            if (length == sizeof(uint8_t)) {
+            if (length == 2 * sizeof(uint8_t)) {
                 bb3_coupling_role_t role = (bb3_coupling_role_t)value[0];
+                bb3_coupling_type_t type = (bb3_coupling_type_t)value[1];
                 // the module switches its outputs off first, then the role is
                 // confirmed (the same role again is confirmed too)
-                if (role != bb3_coupling_role && cb->on_coupling) {
-                    cb->on_coupling(role);
+                if ((role != bb3_coupling_role || type != bb3_coupling_type) && cb->on_coupling) {
+                    cb->on_coupling(role, type);
                 }
                 bb3_coupling_role = role;
+                bb3_coupling_type = type;
                 link->coupling_ack_pending = true;
             }
         }
@@ -498,6 +501,10 @@ bool bb3_sync_action_take(bb3_sync_action_t *action) {
 // takes to wrap
 bb3_coupling_role_t bb3_get_coupling_role(void) {
     return bb3_coupling_role;
+}
+
+bb3_coupling_type_t bb3_get_coupling_type(void) {
+    return bb3_coupling_type;
 }
 
 uint32_t bb3_datetime_now(void) {

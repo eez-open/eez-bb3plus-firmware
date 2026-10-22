@@ -798,11 +798,12 @@ The mainboard relays connect the outputs of the power modules in slots 1, 2 and 
 refuses a coupling with a module that doesn't support it.
 
 When BB3+ couples or uncouples the module, the runtime calls `on_coupling` with the
-new role (`bb3_coupling_role_t`). Switch the outputs of the power channels off in it:
+new role (`bb3_coupling_role_t`) and the type (`bb3_coupling_type_t`: series or parallel
+for the leader and the follower). Switch the outputs of the power channels off in it:
 BB3+ switches the relays only after the module confirmed the role, which the runtime
 does when the callback returns. Show a role other than `NONE` on the coupled LED, if
 the module has one; the DCP405+ lights its output LED red instead of green.
-`bb3_get_coupling_role()` returns the role at any time.
+`bb3_get_coupling_role()` and `bb3_get_coupling_type()` return them at any time.
 
 **Series and parallel: leader and follower.** The two modules must be of the same
 type. The module in slot 1 gets the role `LEADER` and is the coupled channel: its

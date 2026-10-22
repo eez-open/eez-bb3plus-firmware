@@ -1076,7 +1076,7 @@ Tags are `BB3_FIELD_TAG_...`.
 | 17 | `FIELD_SAMPLES` | Module | See [Field sample streams](#field-sample-streams) |
 | 18 | `FIELD_SYNC` | Module | See [Field sample streams](#field-sample-streams) |
 | 19 | `DATETIME` | BB3+ | u32, BB3+ local time in seconds since 1970-01-01 |
-| 20 | `COUPLING` | BB3+ | u8, the coupling role of the module (`bb3_coupling_role_t`) |
+| 20 | `COUPLING` | BB3+ | u8 the coupling role of the module (`bb3_coupling_role_t`), u8 the coupling type (`bb3_coupling_type_t`) |
 | 21 | `COUPLING_ACK` | Module | u8, the role the module took |
 | 10000 | `DIAG_READING_RATE` | Module | u32, the readings per second the runtime measured, in a module with streams, shown on the BB3+ debug page |
 | 50000 + index | Module field | Both | See [Module fields](#module-fields) |
