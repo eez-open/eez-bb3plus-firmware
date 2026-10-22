@@ -550,6 +550,8 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
 
         pos += length;
     }
+
+    framesReceived++;
 }
 
 // BB3_FIELD_TAG_DIAG_READING_RATE

@@ -86,6 +86,12 @@ void beginInput(scpi_t *context);
 // Entry of the command being executed in the context
 const ScpiRegistryEntry *getCurrentEntry(scpi_t *context);
 
+// The provider in the slot of an entry whose pattern matches the header of the
+// command being executed in the context, nullptr if none: the same command of
+// a module of another type, with another pattern (e.g. without the optional
+// parts), for a power channel in the tracking group (dispatch.cpp).
+const ScpiModuleProvider *findModuleProviderByHeader(scpi_t *context, int slotIndex);
+
 // Adds/removes module commands. Can be called from any thread.
 void registerModuleCommands(int slotIndex, const modules::Metadata *metadata);
 void unregisterModuleCommands(int slotIndex);

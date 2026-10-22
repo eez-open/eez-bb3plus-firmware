@@ -128,6 +128,7 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
     EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_7, 97, "Default profile changed to 7")                   \
     EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_8, 98, "Default profile changed to 8")                   \
     EVENT_INFO(DEFAULT_PROFILE_CHANGED_TO_9, 99, "Default profile changed to 9")                   \
+    EVENT_INFO(CHANNELS_TRACKED, 113, "Channels tracked")                                          \
     EVENT_INFO(OUTPUT_PROTECTION_COUPLED, 114, "Output protection coupled")                        \
     EVENT_INFO(OUTPUT_PROTECTION_DECOUPLED, 115, "Output protection decoupled")                    \
     EVENT_INFO(SHUTDOWN_WHEN_PROTECTION_TRIPPED_ENABLED, 116, "Shutdown when tripped enabled")     \

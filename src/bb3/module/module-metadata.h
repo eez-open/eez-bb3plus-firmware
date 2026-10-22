@@ -39,10 +39,11 @@ struct ModuleFieldMetadata {
     uint32_t size;
     AssetsPtr<const char> name;
     uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
-    // the channel measurement of a sampled field (bb3_measurement_t) and its
-    // module channel index
+    // the channel measurement of a sampled field (bb3_measurement_t)
     uint8_t measurement;
-    uint8_t measurementChannel;
+    // the module channel index of a field with a measurement or a tracking
+    // role
+    uint8_t channel;
     // samples per second, the module can stream the sampled field up to this
     // rate (0 if not sampled)
     float maxSampleRate;
@@ -50,6 +51,11 @@ struct ModuleFieldMetadata {
     // are shown with the decimals of it (FLOAT_OPTIONS_FIXED_DECIMALS), the
     // default of the widgets without a precision (see getValueInUnit)
     float resolution;
+    // what the field is for a power channel in a tracking group
+    // (bb3_tracking_role_t, tracking.h)
+    uint8_t trackingRole;
+    uint8_t reserved1;
+    uint16_t reserved2;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -70,7 +76,12 @@ enum {
 enum {
     SCPI_COMMAND_FLAG_QUERY = 1 << 0,
     // Sync is sent to the target modules after the command is executed
-    SCPI_COMMAND_FLAG_APPLY_ON_SYNC = 1 << 1
+    SCPI_COMMAND_FLAG_APPLY_ON_SYNC = 1 << 1,
+    // sent to all the power channels of the tracking group of the addressed
+    // channel (tracking.h)
+    SCPI_COMMAND_FLAG_TRACKING_GROUP = 1 << 2,
+    // refused for a power channel in a tracking group (313)
+    SCPI_COMMAND_FLAG_TRACKING_REFUSED = 1 << 3
 };
 
 static const uint16_t SCPI_ENUM_INDEX_NONE = 0xFFFF;

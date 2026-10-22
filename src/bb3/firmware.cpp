@@ -47,6 +47,7 @@
 #include <bb3/io_pins.h>
 #include <bb3/profile.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
+#include <bb3/tracking/tracking.h>
 #include <bb3/list/list_program.h>
 #include <bb3/trigger.h>
 #include <bb3/temperature.h>
@@ -531,6 +532,7 @@ bool resetState() {
     ntp::reset();
 
     labels_and_colors::resetConfiguration();
+    tracking::reset();
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         g_slots[slotIndex]->resetConfiguration();
     }

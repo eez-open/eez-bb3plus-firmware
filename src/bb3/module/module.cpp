@@ -37,6 +37,7 @@
 #include <bb3/event_queue.h>
 #include <bb3/power_channels.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
+#include <bb3/tracking/tracking.h>
 #include <bb3/slot_types.h>
 
 #include <bb3/scpi/scpi.h>
@@ -1609,7 +1610,8 @@ Value getModuleField(uint32_t moduleFieldId) {
 void setModuleField(uint32_t moduleFieldId, const Value &sourceValue) {
     int fieldIndex;
     Module *module = decodeModuleFieldId(moduleFieldId, fieldIndex);
-    if (module) {
+    // a field of a tracked power channel goes to the whole group
+    if (module && tracking::onSetModuleField(module, fieldIndex, sourceValue)) {
         module->setModuleField(fieldIndex, sourceValue);
     }
 }

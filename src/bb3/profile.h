@@ -115,6 +115,9 @@ struct Parameters {
     // rest of a power channel is in the module fields of its slot, the lists
     // are in List
     labels_and_colors::PowerChannelParameters powerChannels[CH_MAX];
+    // the power channels that track each other, bit n - 1 for CHn
+    // (tracking.h), 0 if none
+    unsigned int trackingGroup;
     temperature::ProtectionConfiguration tempProt[temp_sensor::MAX_NUM_TEMP_SENSORS];
     uint16_t triggerSource;
     float triggerDelay;

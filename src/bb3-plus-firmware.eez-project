@@ -57811,6 +57811,79 @@
               "objID": "0ac59ff0-cb61-8203-ac73-6103fd038360",
               "kind": "auto"
             }
+          },
+          {
+            "objID": "02e82f82-5f75-4bdc-8082-9121257090d6",
+            "name": "OUTPut:TRACk[:STATe]",
+            "tags": "tracking",
+            "description": "Sets the power channels that track each other: OFF, ALL or a channel list of at least two power channels.",
+            "helpLink": "EEZ BB3 SCPI reference 5.12 - OUTPut.html#outp_trac",
+            "parameters": [
+              {
+                "objID": "d3cb0464-5af5-473b-b97f-48aa8e81a0b1",
+                "name": "state",
+                "type": [
+                  {
+                    "objID": "21419460-d380-40da-b765-6844ef901bbd",
+                    "type": "discrete",
+                    "enumeration": "OutputTrack"
+                  },
+                  {
+                    "objID": "75356093-a59f-4147-b03f-d45d384500e2",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "77e28683-0622-4ae2-8f35-3893fedcefcc",
+              "type": [
+                {
+                  "objID": "540d6047-fda8-44f0-97f2-4bbdd8c75a6a",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "0dcf27d5-3bf2-4a63-9e86-ba24b09d5504",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "309a8802-dcd2-4fb4-bc59-53ffdd98c79e",
+            "name": "OUTPut:TRACk[:STATe]?",
+            "tags": "tracking",
+            "description": "Returns for each channel of the list (the selected channel without it) if it is in the tracking group.",
+            "helpLink": "EEZ BB3 SCPI reference 5.12 - OUTPut.html#outp_trac",
+            "parameters": [
+              {
+                "objID": "e5701f5b-1c51-45e0-9b50-7a0dd3def1c7",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "383222eb-1bd2-4271-9c1c-62d84903bf8f",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true
+              }
+            ],
+            "response": {
+              "objID": "f8c421c9-e7eb-4c6d-827e-cc60f8e80c94",
+              "type": [
+                {
+                  "objID": "3c62890d-6251-4e2a-b711-db830718fdd3",
+                  "type": "boolean"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "1178855b-63f6-4efa-a09a-1b67e14f922c",
+              "kind": "auto"
+            }
           }
         ]
       },
@@ -66092,6 +66165,23 @@
             "objID": "e4692972-b2c7-4f70-b16c-e31c422a977d",
             "name": "PAR3",
             "value": "64"
+          }
+        ]
+      },
+      {
+        "objID": "92d034ae-b26d-4ca9-b1ac-047882f06cff",
+        "name": "OutputTrack",
+        "tags": "tracking",
+        "members": [
+          {
+            "objID": "dddaafa0-79c2-44f0-9244-fac55844dcf5",
+            "name": "OFF",
+            "value": "0"
+          },
+          {
+            "objID": "420c4286-c3c4-4b35-8710-bcb11d007105",
+            "name": "ALL",
+            "value": "1"
           }
         ]
       }

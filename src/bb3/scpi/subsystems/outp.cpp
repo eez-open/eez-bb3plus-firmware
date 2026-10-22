@@ -24,6 +24,9 @@
 #include <bb3/profile.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
+#include <bb3/power_channels.h>
+#include <bb3/scpi/params.h>
+#include <bb3/tracking/tracking.h>
 
 namespace eez {
 namespace scpi {
@@ -43,6 +46,85 @@ scpi_result_t scpi_cmd_outputProtectionCouple(scpi_t *context) {
 
 scpi_result_t scpi_cmd_outputProtectionCoupleQ(scpi_t *context) {
     SCPI_ResultBool(context, persist_conf::isOutputProtectionCoupleEnabled());
+
+    return SCPI_RES_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Tracking
+
+static const scpi_choice_def_t g_outputTrackChoices[] = {
+    { "OFF", 0 },
+    { "ALL", 1 },
+    SCPI_CHOICE_LIST_END
+};
+
+// OUTPut:TRACk[:STATe] {OFF|ALL|<channel list>}: the power channels of the
+// group, at least two (bb3/tracking/tracking.h)
+scpi_result_t scpi_cmd_outputTrackState(scpi_t *context) {
+    scpi_parameter_t param;
+    if (!SCPI_Parameter(context, &param, TRUE)) {
+        return SCPI_RES_ERR;
+    }
+
+    uint32_t group = 0;
+
+    const scpi_choice_def_t *choice = nullptr;
+    if (param.type == SCPI_TOKEN_PROGRAM_MNEMONIC) {
+        for (const scpi_choice_def_t *c = g_outputTrackChoices; c->name; c++) {
+            if (SCPI_Match(c->name, param.ptr, param.len)) {
+                choice = c;
+            }
+        }
+    }
+
+    if (choice) {
+        if (choice->tag == 1) {
+            for (int i = 0; i < CH_NUM; i++) {
+                group |= 1u << i;
+            }
+        }
+    } else {
+        // a channel list or CHn
+        ChannelList channelList;
+        if (!getChannelListFromParam(context, param, channelList, true)) {
+            return SCPI_RES_ERR;
+        }
+        for (int i = 0; i < channelList.numChannels; i++) {
+            int powerChannelIndex = power_channels::getPowerChannelIndex(channelList.channels[i]);
+            if (powerChannelIndex < 0) {
+                // only the power channels can be tracked
+                SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+                return SCPI_RES_ERR;
+            }
+            group |= 1u << powerChannelIndex;
+        }
+    }
+
+    int err = tracking::setGroup(group);
+    if (err) {
+        SCPI_ErrorPush(context, err);
+        return SCPI_RES_ERR;
+    }
+
+    return SCPI_RES_OK;
+}
+
+// OUTPut:TRACk[:STATe]? [<channel list>]: for each channel if it is in the
+// group
+scpi_result_t scpi_cmd_outputTrackStateQ(scpi_t *context) {
+    ChannelList channelList;
+    if (!getChannelListParam(context, channelList, false, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (channelList.numChannels == 0) {
+        SCPI_ErrorPush(context, SCPI_ERROR_MISSING_PARAMETER);
+        return SCPI_RES_ERR;
+    }
+
+    for (int i = 0; i < channelList.numChannels; i++) {
+        SCPI_ResultBool(context, tracking::isTracked(power_channels::getPowerChannelIndex(channelList.channels[i])));
+    }
 
     return SCPI_RES_OK;
 }

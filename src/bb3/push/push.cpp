@@ -649,7 +649,7 @@ static void appendCatalogFrame(std::string &frames, int slotIndex, Module *modul
             json += text;
             snprintf(text, sizeof(text), ",\"unit\":%u,\"maxSampleRate\":%g", (unsigned)field->unit, (double)field->maxSampleRate);
             json += text;
-            snprintf(text, sizeof(text), ",\"measurement\":%u,\"channel\":%u}", (unsigned)field->measurement, (unsigned)field->measurementChannel);
+            snprintf(text, sizeof(text), ",\"measurement\":%u,\"channel\":%u}", (unsigned)field->measurement, (unsigned)field->channel);
             json += text;
         }
         json += ']';

@@ -92,7 +92,9 @@ scpi_result_t scpi_cmd_debugModuleField(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    module->setModuleField(fieldIndex, Value((float)value, VALUE_TYPE_FLOAT));
+    // the module field id of the flows, so it is also set in the channels of
+    // the tracking group (tracking.h)
+    modules::setModuleField(((uint32_t)module->slotIndex << 16) | (uint32_t)fieldIndex, Value((float)value, VALUE_TYPE_FLOAT));
 
     return SCPI_RES_OK;
 }

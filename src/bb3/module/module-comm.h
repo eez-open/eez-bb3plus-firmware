@@ -53,6 +53,10 @@ struct ModuleComm {
     // set from the GUI thread, handled in Module::tick()
     std::atomic<bool> resyncRequested{false};
 
+    // the frames received and handled, read by other threads to wait until
+    // the module fields received after a moment are stored (waitForFields)
+    std::atomic<uint32_t> framesReceived{0};
+
     // sequence number of the last SYNC sent to the module and if
     // SYNC_ACK is received for it
     uint32_t syncSeq = 0;

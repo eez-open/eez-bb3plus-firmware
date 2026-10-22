@@ -22,6 +22,7 @@
 // see "SCPI transport" in docs/module_protocol.md.
 
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -42,6 +43,7 @@
 #include <bb3/module/module-scpi-wire.h>
 #include <bb3/scpi/registry.h>
 #include <bb3/scpi/sequencing.h>
+#include <bb3/tracking/tracking.h>
 
 namespace eez {
 namespace scpi {
@@ -66,6 +68,15 @@ struct Target {
     std::vector<uint8_t> channels; // channel list addressing only
     // channel list parameter not given, channels is the selected channel
     bool channelsFromSelection;
+    // a power channel of the tracking group of an addressed channel
+    bool addedByTracking = false;
+};
+
+// The number parameter of a command is replaced with this value (the MIN or
+// MAX of a tracking group)
+struct NumberOverride {
+    int paramIndex = -1;
+    double value = 0;
 };
 
 // Parameter reading position. libscpi also counts the parameters read
@@ -471,20 +482,30 @@ bool encodeValue(scpi_t *context, const ScpiModuleProvider &provider, const Scpi
     return false;
 }
 
-bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Target &target, std::vector<uint8_t> &request) {
-    const ScpiCommandMetadata *meta = provider.meta;
+// The header suffix numbers of the command being executed, matched with the
+// pattern (of the provider, it can differ from the pattern of the entry for
+// a channel of the tracking group in another module)
+void getCommandNumbers(scpi_t *context, const char *pattern, int32_t *numbers, int numSuffixes) {
+    const scpi_command_t *command = context->param_list.cmd;
+    scpi_command_t providerCommand = *command;
+    providerCommand.pattern = pattern;
+    context->param_list.cmd = &providerCommand;
+    SCPI_CommandNumbers(context, numbers, numSuffixes, 1);
+    context->param_list.cmd = command;
+}
+
+// The command id, the channel and the header suffixes, except the one used for
+// addressing, of a request. pattern gives the suffixes.
+void encodeRequestHeader(scpi_t *context, uint16_t commandId, const ScpiCommandMetadata *meta, const char *pattern, const Target &target, ScpiWireWriter &w) {
     bb3_scpi_addressing_t addressingKind = (bb3_scpi_addressing_t)meta->addressing.kind;
     int addressingIndex = meta->addressing.index;
 
-    ScpiWireWriter w{ request };
-
-    w.u16(provider.commandId);
+    w.u16(commandId);
     w.u8(target.localChannel);
 
-    // header suffixes, except the one used for addressing
     int32_t numbers[BB3_SCPI_MAX_SUFFIXES];
-    int numSuffixes = getNumSuffixes(meta->pattern);
-    SCPI_CommandNumbers(context, numbers, numSuffixes, 1);
+    int numSuffixes = getNumSuffixes(pattern);
+    getCommandNumbers(context, pattern, numbers, numSuffixes);
     bool isAddressingSuffix =
         addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX ||
         addressingKind == BB3_SCPI_ADDRESSING_SLOT_SUFFIX;
@@ -494,6 +515,15 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
             w.i32(numbers[i]);
         }
     }
+}
+
+bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Target &target, const NumberOverride &numberOverride, std::vector<uint8_t> &request) {
+    const ScpiCommandMetadata *meta = provider.meta;
+    bb3_scpi_addressing_t addressingKind = (bb3_scpi_addressing_t)meta->addressing.kind;
+    int addressingIndex = meta->addressing.index;
+
+    ScpiWireWriter w{ request };
+    encodeRequestHeader(context, provider.commandId, meta, meta->pattern, target, w);
 
     uint32_t numParams = meta->params.count;
     w.u8((uint8_t)numParams);
@@ -501,6 +531,17 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
     for (uint32_t i = 0; i < numParams; i++) {
         const ScpiParamMetadata &paramMeta = *meta->params[i];
         bool isOptional = (paramMeta.flags & modules::SCPI_PARAM_FLAG_OPTIONAL) != 0;
+
+        if ((int)i == numberOverride.paramIndex) {
+            scpi_parameter_t param;
+            if (!SCPI_Parameter(context, &param, FALSE) && SCPI_ParamErrorOccurred(context)) {
+                return false;
+            }
+            w.u8(BB3_SCPI_WIRE_TYPE_NUMBER);
+            w.u8(BB3_SCPI_NUMBER_VALUE);
+            w.f64(numberOverride.value);
+            continue;
+        }
 
         if (addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_PARAM && (int)i == addressingIndex) {
             // the channel is in local_channel
@@ -718,6 +759,264 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
     return numErrors == 0;
 }
 
+// The provider of the command in the slot, nullptr if none. The module in the
+// slot can have the command with another pattern (e.g. without the optional
+// parts) when libscpi matched the pattern of another module first.
+const ScpiModuleProvider *findProvider(scpi_t *context, const ScpiRegistryEntry &entry, int slotIndex) {
+    const ScpiModuleProvider *provider = entry.findModuleProvider(slotIndex);
+    if (!provider) {
+        provider = findModuleProviderByHeader(context, slotIndex);
+        const ScpiCommandMetadata *meta = entry.modules[0].meta;
+        if (provider && (provider->meta->addressing.kind != meta->addressing.kind || provider->meta->addressing.index != meta->addressing.index)) {
+            provider = nullptr;
+        }
+    }
+    return provider;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Tracking (bb3/tracking/tracking.h)
+
+// The power channels of the target, bit n - 1 for CHn
+uint32_t getTargetPowerChannels(const Target &target) {
+    uint32_t powerChannels = 0;
+    auto add = [&](int channelIndex) {
+        int powerChannelIndex = power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, channelIndex));
+        if (powerChannelIndex >= 0) {
+            powerChannels |= 1u << powerChannelIndex;
+        }
+    };
+    if (target.localChannel != BB3_SCPI_NO_CHANNEL) {
+        add(target.localChannel);
+    } else {
+        for (uint8_t channelIndex : target.channels) {
+            add(channelIndex);
+        }
+    }
+    return powerChannels;
+}
+
+// A command that changes a tracked power channel: refused (313) or the other
+// channels of the group are added to the targets (groupAdded). Returns false
+// on error (it is pushed).
+bool applyTracking(scpi_t *context, const ScpiRegistryEntry &entry, std::vector<Target> &targets, bool &groupAdded) {
+    groupAdded = false;
+
+    uint32_t group = tracking::getGroup();
+    if (group == 0) {
+        return true;
+    }
+
+    uint32_t addressed = 0;
+    bool trackGroup = false;
+    for (const auto &target : targets) {
+        uint32_t powerChannels = getTargetPowerChannels(target);
+        addressed |= powerChannels;
+
+        const ScpiModuleProvider *provider = findProvider(context, entry, target.slotIndex);
+        if (!provider || (powerChannels & group) == 0) {
+            continue;
+        }
+        uint16_t flags = provider->meta->flags;
+        if (flags & modules::SCPI_COMMAND_FLAG_QUERY) {
+            continue;
+        }
+        if (flags & modules::SCPI_COMMAND_FLAG_TRACKING_REFUSED) {
+            SCPI_ErrorPush(context, SCPI_ERROR_EXECUTE_ERROR_IN_TRACKING_MODE);
+            return false;
+        }
+        if (flags & modules::SCPI_COMMAND_FLAG_TRACKING_GROUP) {
+            trackGroup = true;
+        }
+    }
+
+    if (!trackGroup) {
+        return true;
+    }
+
+    bool isChannelList = entry.modules[0].meta->addressing.kind == BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM;
+    bool channelsFromSelection = targets[0].channelsFromSelection;
+    for (int i = 0; i < CH_NUM; i++) {
+        int slotIndex;
+        int channelIndex;
+        if ((group & (1u << i)) && !(addressed & (1u << i)) && power_channels::getChannelAddress(i, slotIndex, channelIndex)) {
+            Target target;
+            target.slotIndex = slotIndex;
+            if (isChannelList) {
+                target.localChannel = BB3_SCPI_NO_CHANNEL;
+                target.channels.push_back((uint8_t)channelIndex);
+                target.channelsFromSelection = channelsFromSelection;
+            } else {
+                target.localChannel = (uint8_t)channelIndex;
+                target.channelsFromSelection = false;
+            }
+            target.addedByTracking = true;
+            targets.push_back(target);
+            groupAdded = true;
+        }
+    }
+
+    return true;
+}
+
+// The first number parameter of the command that is not the addressing one,
+// -1 if none
+int getNumberParamIndex(const ScpiCommandMetadata *meta) {
+    bb3_scpi_addressing_t addressingKind = (bb3_scpi_addressing_t)meta->addressing.kind;
+    bool hasAddressingParam =
+        addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_PARAM ||
+        addressingKind == BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM;
+    for (uint32_t i = 0; i < meta->params.count; i++) {
+        if (hasAddressingParam && (int)i == meta->addressing.index) {
+            continue;
+        }
+        if (hasWireType(*meta->params[i], BB3_SCPI_WIRE_TYPE_NUMBER)) {
+            return (int)i;
+        }
+    }
+    return -1;
+}
+
+// The MIN or MAX (special) of the number parameter of the command for the
+// target, from the query of the command (its pattern + "?") with the special
+// value. false if the module can't tell.
+bool queryLimit(scpi_t *context, const ScpiModuleProvider &provider, ModuleScpiTransport *transport, const Target &target, scpi_special_number_t special, double &value) {
+    const modules::Metadata *metadata = provider.module->metadata;
+    std::string queryPattern = std::string(provider.meta->pattern) + "?";
+
+    uint16_t queryCommandId = 0;
+    const ScpiCommandMetadata *queryMeta = nullptr;
+    for (uint32_t commandId = 0; commandId < metadata->scpiCommands.count; commandId++) {
+        const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
+        if (meta->pattern && queryPattern == (const char *)meta->pattern) {
+            queryCommandId = (uint16_t)commandId;
+            queryMeta = meta;
+            break;
+        }
+    }
+    if (!queryMeta || queryMeta->addressing.kind != provider.meta->addressing.kind) {
+        return false;
+    }
+
+    int numberParamIndex = getNumberParamIndex(queryMeta);
+    if (numberParamIndex < 0 || !(queryMeta->params[numberParamIndex]->specialMask & (1 << special))) {
+        return false;
+    }
+
+    std::vector<uint8_t> request;
+    ScpiWireWriter w{ request };
+    // the suffixes of the header, matched with the pattern of the command
+    encodeRequestHeader(context, queryCommandId, queryMeta, provider.meta->pattern, target, w);
+    w.u8((uint8_t)queryMeta->params.count);
+    for (uint32_t i = 0; i < queryMeta->params.count; i++) {
+        const ScpiParamMetadata &paramMeta = *queryMeta->params[i];
+        if ((int)i == numberParamIndex) {
+            w.u8(BB3_SCPI_WIRE_TYPE_NUMBER);
+            w.u8((uint8_t)special);
+            w.f64(0);
+        } else if (queryMeta->addressing.kind == BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM && (int)i == queryMeta->addressing.index) {
+            w.u8(BB3_SCPI_WIRE_TYPE_CHANNEL_LIST);
+            w.u8((uint8_t)target.channels.size());
+            w.bytes(target.channels.data(), target.channels.size());
+        } else if (paramMeta.flags & modules::SCPI_PARAM_FLAG_OPTIONAL) {
+            w.u8(BB3_SCPI_WIRE_TYPE_NONE);
+        } else {
+            return false;
+        }
+    }
+
+    std::vector<uint8_t> response;
+    if (transport->transact(request, queryMeta->timeoutMs, response) != ModuleScpiTransport::RESULT_OK) {
+        return false;
+    }
+
+    ScpiWireReader r{ response.data(), response.data() + response.size() };
+    uint8_t numErrors;
+    uint16_t numItems;
+    uint8_t type;
+    uint8_t specialValue;
+    if (
+        !r.bytes(&numErrors, sizeof(numErrors)) || numErrors != 0 ||
+        !r.bytes(&numItems, sizeof(numItems)) || numItems == 0 ||
+        !r.bytes(&type, sizeof(type)) || type != BB3_SCPI_WIRE_TYPE_NUMBER ||
+        !r.bytes(&specialValue, sizeof(specialValue)) || !r.bytes(&value, sizeof(value))
+    ) {
+        return false;
+    }
+    return true;
+}
+
+// The number parameter of a command sent to a tracking group of modules of
+// different types is checked against the range of every channel before
+// anything is sent, MIN and MAX are the highest MIN and the lowest MAX of the
+// group. Returns false on error (it is pushed).
+bool checkTrackingRange(scpi_t *context, const std::vector<Target> &targets, const std::vector<const ScpiModuleProvider *> &providers,
+    const std::vector<ModuleScpiTransport *> &transports, NumberOverride &numberOverride
+) {
+    bool differentTypes = false;
+    for (const auto *provider : providers) {
+        if (provider->module->metadata->moduleType != providers[0]->module->metadata->moduleType) {
+            differentTypes = true;
+        }
+    }
+    if (!differentTypes) {
+        return true;
+    }
+
+    // the parameter as given
+    int paramIndex = getNumberParamIndex(providers[0]->meta);
+    if (paramIndex < 0) {
+        return true;
+    }
+    scpi_parameter_t param;
+    bool present;
+    if (paramIndex > 0 && !readParameter(context, paramIndex - 1, param, present)) {
+        return false;
+    }
+    scpi_number_t number;
+    if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &number, FALSE)) {
+        // not given: nothing to check, the encoder reports it if it is
+        // mandatory; not a number: the error is pushed
+        return !SCPI_ParamErrorOccurred(context);
+    }
+    if (number.special && number.content.tag != SCPI_NUM_MIN && number.content.tag != SCPI_NUM_MAX) {
+        // DEF, UP, DOWN: each channel by itself
+        return true;
+    }
+
+    double low = -INFINITY;
+    double high = INFINITY;
+    for (size_t i = 0; i < targets.size(); i++) {
+        double min;
+        double max;
+        if (queryLimit(context, *providers[i], transports[i], targets[i], SCPI_NUM_MIN, min) && queryLimit(context, *providers[i], transports[i], targets[i], SCPI_NUM_MAX, max)) {
+            if (min > low) {
+                low = min;
+            }
+            if (max < high) {
+                high = max;
+            }
+        }
+    }
+
+    if (number.special) {
+        double limit = number.content.tag == SCPI_NUM_MIN ? low : high;
+        if (isfinite(limit)) {
+            numberOverride.paramIndex = paramIndex;
+            numberOverride.value = limit;
+        }
+        return true;
+    }
+
+    double value = number.content.value;
+    double tolerance = 1E-6 * (isfinite(high) && fabs(high) > 1 ? fabs(high) : 1);
+    if (value < low - tolerance || value > high + tolerance) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return false;
+    }
+    return true;
+}
+
 } // namespace
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -738,16 +1037,31 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
+    // a command for a tracked power channel goes to the whole group
+    bool trackingGroupAdded = false;
+    if (!applyTracking(context, *entry, targets, trackingGroupAdded)) {
+        return SCPI_RES_ERR;
+    }
+
     // all the targets must be modules that define this command, or none
     std::vector<const ScpiModuleProvider *> providers;
     std::vector<ModuleScpiTransport *> transports;
-    for (const auto &target : targets) {
-        const ScpiModuleProvider *provider = entry->findModuleProvider(target.slotIndex);
+    for (size_t i = 0; i < targets.size();) {
+        const Target &target = targets[i];
+        const ScpiModuleProvider *provider = findProvider(context, *entry, target.slotIndex);
+        if (target.addedByTracking) {
+            // left out if its module has no such tracked setting
+            if (!provider || !(provider->meta->flags & modules::SCPI_COMMAND_FLAG_TRACKING_GROUP)) {
+                targets.erase(targets.begin() + i);
+                continue;
+            }
+        }
         ModuleScpiTransport *transport = provider ? modules::getScpiTransport(target.slotIndex) : nullptr;
         if (provider && transport) {
             providers.push_back(provider);
             transports.push_back(transport);
         }
+        i++;
     }
 
     if (providers.empty()) {
@@ -771,11 +1085,21 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
+    // the number is checked against the range of every channel of the tracking
+    // group before anything is sent
+    NumberOverride numberOverride;
+    if (trackingGroupAdded) {
+        start.restore(context);
+        if (!checkTrackingRange(context, targets, providers, transports, numberOverride)) {
+            return SCPI_RES_ERR;
+        }
+    }
+
     bool ok = true;
     int numValues = 0;
 
     // the command is applied by all the target modules at the same time, on
-    // the sync sent after it
+    // the sync sent after it (also a command sent to a tracking group)
     struct SyncGroup {
         bool active;
         bool slots[NUM_SLOTS] = {};
@@ -789,7 +1113,7 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
                 modules::endSyncGroup(slots);
             }
         }
-    } syncGroup((providers[0]->meta->flags & modules::SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0);
+    } syncGroup((providers[0]->meta->flags & modules::SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0 || trackingGroupAdded);
     for (const auto &target : targets) {
         syncGroup.slots[target.slotIndex] = true;
     }
@@ -800,7 +1124,7 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         start.restore(context);
 
         std::vector<uint8_t> request;
-        if (!encodeRequest(context, provider, targets[i], request)) {
+        if (!encodeRequest(context, provider, targets[i], numberOverride, request)) {
             return SCPI_RES_ERR;
         }
 

@@ -115,6 +115,8 @@
     SCPI_COMMAND("MMEMory:UPLoad?", scpi_cmd_mmemoryUploadQ) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle", scpi_cmd_outputProtectionCouple) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle?", scpi_cmd_outputProtectionCoupleQ) \
+    SCPI_COMMAND("OUTPut:TRACk[:STATe]", scpi_cmd_outputTrackState) \
+    SCPI_COMMAND("OUTPut:TRACk[:STATe]?", scpi_cmd_outputTrackStateQ) \
     SCPI_COMMAND("SCRipt:RUN", scpi_cmd_scriptRun) \
     SCPI_COMMAND("SCRipt:RUN?", scpi_cmd_scriptRunQ) \
     SCPI_COMMAND("SCRipt:STOP", scpi_cmd_scriptStop) \
@@ -455,6 +457,8 @@
     SCPI_COMMAND("MMEMory:UPLoad?", scpi_cmd_mmemoryUploadQ) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle", scpi_cmd_outputProtectionCouple) \
     SCPI_COMMAND("OUTPut:PROTection:COUPle?", scpi_cmd_outputProtectionCoupleQ) \
+    SCPI_COMMAND("OUTPut:TRACk[:STATe]", scpi_cmd_outputTrackState) \
+    SCPI_COMMAND("OUTPut:TRACk[:STATe]?", scpi_cmd_outputTrackStateQ) \
     SCPI_COMMAND("SCRipt:RUN", scpi_cmd_scriptRun) \
     SCPI_COMMAND("SCRipt:RUN?", scpi_cmd_scriptRunQ) \
     SCPI_COMMAND("SCRipt:STOP", scpi_cmd_scriptStop) \

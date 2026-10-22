@@ -35,6 +35,7 @@
 #include <bb3/profile.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
+#include <bb3/tracking/tracking.h>
 #include <bb3/storage/storage.h>
 
 #include <bb3/gui/app_context.h>
@@ -616,6 +617,8 @@ static void saveState(Parameters &profile, List *lists) {
         labels_and_colors::getPowerChannelProfileParameters(i, profile.powerChannels[i]);
     }
 
+    profile.trackingGroup = tracking::getGroup();
+
     if (lists) {
         for (int i = 0; i < CH_NUM; ++i) {
             auto &list = lists[i];
@@ -702,6 +705,10 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
 
     bool mismatch = false;
     mismatch = repositionSlotsInProfileToMatchCurrentSlotsConfiguration(profile);
+
+    // before the module fields, which are already the same in the channels
+    // of the group (not merged again)
+    tracking::restoreGroup(mismatch ? 0 : profile.trackingGroup);
 
     for (int i = 0; i < NUM_SLOTS; ++i) {
         if (profile.slots[i].parametersAreValid) {
@@ -884,6 +891,7 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
     ctx.group("system");
     WRITE_PROPERTY("powerIsUp", parameters.flags.powerIsUp);
     WRITE_PROPERTY("profileName", parameters.name);
+    WRITE_PROPERTY("trackingGroup", parameters.trackingGroup);
 
     if (showProgress) {
         processedSoFar++;
@@ -1366,6 +1374,7 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
     if (ctx.matchGroup("system")) {
         READ_FLAG("powerIsUp", parameters.flags.powerIsUp);
         READ_STRING_PROPERTY("profileName", parameters.name, PROFILE_NAME_MAX_LENGTH);
+        READ_PROPERTY("trackingGroup", parameters.trackingGroup);
     }
 
     int slotIndex;

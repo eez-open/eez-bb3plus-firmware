@@ -255,6 +255,25 @@ const ScpiRegistryEntry *getCurrentEntry(scpi_t *context) {
     return &state->table->entries[command->tag];
 }
 
+const ScpiModuleProvider *findModuleProviderByHeader(scpi_t *context, int slotIndex) {
+    const scpi_const_buffer_t &header = context->param_list.cmd_raw;
+
+    std::lock_guard<std::mutex> lock(g_mutex);
+
+    ContextState *state = findContextState(context);
+    if (!state || !state->table) {
+        return nullptr;
+    }
+
+    for (const auto &entry : state->table->entries) {
+        const ScpiModuleProvider *provider = entry.findModuleProvider(slotIndex);
+        if (provider && SCPI_Match(entry.pattern, header.data, header.length)) {
+            return provider;
+        }
+    }
+    return nullptr;
+}
+
 scpi_result_t scpi_cmd_builtin(scpi_t *context) {
     const ScpiRegistryEntry *entry = getCurrentEntry(context);
     if (!entry || !entry->builtinCallback) {

@@ -30,6 +30,8 @@
 
 #include <bb3/module/module.h>
 #include <bb3/function-generator/function_generator.h>
+#include <bb3/power_channels.h>
+#include <bb3/tracking/tracking.h>
 
 #include <bb3/scpi/scpi.h>
 
@@ -431,7 +433,7 @@ void readState(int slotIndex, bool withLimits, const std::function<void()> &betw
 ////////////////////////////////////////////////////////////////////////////////
 // Changing the resources in the modules
 
-int setInFunctionGenerator(const Resource &resource, bool inFunctionGenerator) {
+static int doSetInFunctionGenerator(const Resource &resource, bool inFunctionGenerator) {
 	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
 
 	Resource stored;
@@ -447,7 +449,7 @@ int setInFunctionGenerator(const Resource &resource, bool inFunctionGenerator) {
 	return err;
 }
 
-int setWaveform(const Resource &resource, bb3_waveform_shape_t waveform) {
+static int doSetWaveform(const Resource &resource, bb3_waveform_shape_t waveform) {
 	if ((int)waveform < 0 || (int)waveform >= NUM_WAVEFORMS) {
 		return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
 	}
@@ -466,7 +468,7 @@ int setWaveform(const Resource &resource, bb3_waveform_shape_t waveform) {
 	return err;
 }
 
-int setParameters(const Resource &resource) {
+static int doSetParameters(const Resource &resource) {
 	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
 
 	Resource stored;
@@ -516,7 +518,7 @@ int setParameters(const Resource &resource) {
 	return err;
 }
 
-int setActiveType(const Resource &resource, ResourceType activeType) {
+static int doSetActiveType(const Resource &resource, ResourceType activeType) {
 	std::lock_guard<std::mutex> lock(g_moduleMutexes[resource.slotIndex]);
 
 	int err = ScpiClient(resource.getChannelAddress()).command("SOUR:FUNC", { SOURCE_FUNCTIONS[activeType] });
@@ -524,6 +526,60 @@ int setActiveType(const Resource &resource, ResourceType activeType) {
 	refreshResource(resource, true);
 
 	return err;
+}
+
+// The same resource (type and index) of the other power channels of the
+// tracking group of the channel of the resource (tracking.h), with the values
+// of the resource: a change goes to all of them.
+static std::vector<Resource> getTrackingGroupResources(const Resource &resource) {
+	std::vector<Resource> resources;
+	if (resource.type == RESOURCE_TYPE_DIGITAL) {
+		return resources;
+	}
+	int powerChannelIndex = power_channels::getPowerChannelIndex(resource.getChannelAddress());
+	if (!tracking::isTracked(powerChannelIndex)) {
+		return resources;
+	}
+	std::lock_guard<std::mutex> lock(g_resourcesMutex);
+	for (const auto &stored : g_resources) {
+		int otherPowerChannelIndex = power_channels::getPowerChannelIndex(stored.getChannelAddress());
+		if (otherPowerChannelIndex != powerChannelIndex && tracking::isTracked(otherPowerChannelIndex) && stored.type == resource.type && stored.resourceIndex == resource.resourceIndex) {
+			Resource other = resource;
+			other.slotIndex = stored.slotIndex;
+			other.channelIndex = stored.channelIndex;
+			resources.push_back(other);
+		}
+	}
+	return resources;
+}
+
+// Calls the change for the resource and its tracking group, the first error
+template <typename Change>
+static int changeWithTrackingGroup(const Resource &resource, Change change) {
+	int err = change(resource);
+	for (const auto &other : getTrackingGroupResources(resource)) {
+		int otherErr = change(other);
+		if (!err) {
+			err = otherErr;
+		}
+	}
+	return err;
+}
+
+int setInFunctionGenerator(const Resource &resource, bool inFunctionGenerator) {
+	return changeWithTrackingGroup(resource, [&](const Resource &r) { return doSetInFunctionGenerator(r, inFunctionGenerator); });
+}
+
+int setWaveform(const Resource &resource, bb3_waveform_shape_t waveform) {
+	return changeWithTrackingGroup(resource, [&](const Resource &r) { return doSetWaveform(r, waveform); });
+}
+
+int setParameters(const Resource &resource) {
+	return changeWithTrackingGroup(resource, [&](const Resource &r) { return doSetParameters(r); });
+}
+
+int setActiveType(const Resource &resource, ResourceType activeType) {
+	return changeWithTrackingGroup(resource, [&](const Resource &r) { return doSetActiveType(r, activeType); });
 }
 
 ////////////////////////////////////////////////////////////////////////////////

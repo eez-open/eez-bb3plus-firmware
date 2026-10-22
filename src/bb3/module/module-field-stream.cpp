@@ -130,7 +130,7 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
             FieldStream &stream = streams[i++];
             stream.fieldIndex = (uint16_t)fieldIndex;
             stream.measurement = (bb3_measurement_t)moduleField->measurement;
-            stream.channelIndex = moduleField->measurementChannel;
+            stream.channelIndex = moduleField->channel;
             stream.unit = moduleField->unit;
             stream.maxSampleRate = moduleField->maxSampleRate;
             stream.bits = moduleField->valueType == VALUE_TYPE_INT32;

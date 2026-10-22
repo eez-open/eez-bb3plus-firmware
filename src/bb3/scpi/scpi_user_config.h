@@ -129,6 +129,7 @@ extern "C" {
     X(SCPI_ERROR_CANNOT_INITIATE_WHILE_IN_FIXED_MODE,        309, "Cannot initiate while in fixed mode")          \
     X(SCPI_ERROR_FILE_NOT_FOUND,                             310, "File not found")                               \
     X(SCPI_ERROR_LIST_IS_EMPTY,                              311, "List is empty")                                \
+    X(SCPI_ERROR_EXECUTE_ERROR_IN_TRACKING_MODE,             313, "Cannot execute in tracking mode")              \
     X(SCPI_ERROR_CANNOT_SET_LIST_VALUE,                      314, "Cannot set list value")                        \
     X(SCPI_ERROR_RECALL_FROM_PROFILE,                        402, "Recall from profile not possible")             \
     X(SCPI_ERROR_CH1_DOWN_PROGRAMMER_SWITCHED_OFF,           500, "Sink power limit exceeded on CH1")             \

@@ -27,6 +27,7 @@
 #include <bb3/system.h>
 
 #include <bb3/list/list_program.h>
+#include <bb3/tracking/tracking.h>
 #include <bb3/storage/storage.h>
 #include <bb3/scpi/scpi.h>
 
@@ -78,9 +79,27 @@ void reset() {
     }
 }
 
+// A list set on a power channel of the tracking group is set on all of them
+// (tracking.h): the group runs the same list, started by one *TRG.
+template <typename Copy>
+static void copyToTrackingGroup(int powerChannelIndex, Copy copy) {
+    if (!tracking::isTracked(powerChannelIndex)) {
+        return;
+    }
+    for (int i = 0; i < CH_NUM; i++) {
+        if (i != powerChannelIndex && tracking::isTracked(i)) {
+            copy(g_channelsLists[powerChannelIndex], g_channelsLists[i]);
+        }
+    }
+}
+
 void setDwellList(int powerChannelIndex, float *list, uint16_t listLength) {
     memcpy(g_channelsLists[powerChannelIndex].dwellList, list, listLength * sizeof(float));
     g_channelsLists[powerChannelIndex].dwellListLength = listLength;
+    copyToTrackingGroup(powerChannelIndex, [](const auto &from, auto &to) {
+        memcpy(to.dwellList, from.dwellList, from.dwellListLength * sizeof(float));
+        to.dwellListLength = from.dwellListLength;
+    });
 }
 
 float *getDwellList(int powerChannelIndex, uint16_t *listLength) {
@@ -91,6 +110,10 @@ float *getDwellList(int powerChannelIndex, uint16_t *listLength) {
 void setVoltageList(int powerChannelIndex, float *list, uint16_t listLength) {
     memcpy(g_channelsLists[powerChannelIndex].voltageList, list, listLength * sizeof(float));
     g_channelsLists[powerChannelIndex].voltageListLength = listLength;
+    copyToTrackingGroup(powerChannelIndex, [](const auto &from, auto &to) {
+        memcpy(to.voltageList, from.voltageList, from.voltageListLength * sizeof(float));
+        to.voltageListLength = from.voltageListLength;
+    });
 }
 
 float *getVoltageList(int powerChannelIndex, uint16_t *listLength) {
@@ -101,6 +124,10 @@ float *getVoltageList(int powerChannelIndex, uint16_t *listLength) {
 void setCurrentList(int powerChannelIndex, float *list, uint16_t listLength) {
     memcpy(g_channelsLists[powerChannelIndex].currentList, list, listLength * sizeof(float));
     g_channelsLists[powerChannelIndex].currentListLength = listLength;
+    copyToTrackingGroup(powerChannelIndex, [](const auto &from, auto &to) {
+        memcpy(to.currentList, from.currentList, from.currentListLength * sizeof(float));
+        to.currentListLength = from.currentListLength;
+    });
 }
 
 float *getCurrentList(int powerChannelIndex, uint16_t *listLength) {
@@ -114,6 +141,9 @@ uint16_t getListCount(int powerChannelIndex) {
 
 void setListCount(int powerChannelIndex, uint16_t value) {
     g_channelsLists[powerChannelIndex].count = value;
+    copyToTrackingGroup(powerChannelIndex, [](const auto &from, auto &to) {
+        to.count = from.count;
+    });
 }
 
 bool isListEmpty(int powerChannelIndex) {
