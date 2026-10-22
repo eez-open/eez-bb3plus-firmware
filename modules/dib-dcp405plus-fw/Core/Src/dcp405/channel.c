@@ -443,6 +443,13 @@ void ch_all_outputs_off(void) {
     }
 }
 
+void ch_set_coupling_role(bb3_coupling_role_t role) {
+    // the relays switch only while the output is off (the sync requested by
+    // ch_all_outputs_off latches it)
+    ch_all_outputs_off();
+    hw_set_coupled_led(role != BB3_COUPLING_ROLE_NONE);
+}
+
 bool ch_is_ok(void) {
     return ch.power_ok && ch.test_ok;
 }

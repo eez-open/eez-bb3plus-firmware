@@ -350,6 +350,9 @@ bool ch_is_power_limit_exceeded(float u, float i);
 void ch_set_inhibited(bool inhibited);
 // BB3_FIELD_TAG_ALL_OUTPUTS_OFF
 void ch_all_outputs_off(void);
+// BB3_FIELD_TAG_COUPLING: the output off, the coupled LED (the output LED red
+// instead of green) for a role other than NONE
+void ch_set_coupling_role(bb3_coupling_role_t role);
 
 // The status bits of the channel (BB3_QUES_..., BB3_OPER_...) for BB3+ are set
 // with bb3_status_set_ques/_oper(CHANNEL_POWER, ...).
@@ -582,6 +585,8 @@ void hw_set_dac_waveform(uint8_t resource, const bb3_waveform_params_t *params);
 bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *params, float *value);
 
 void hw_set_output_enable(bool enable);
+// the output LED is red instead of green while the module is coupled
+void hw_set_coupled_led(bool coupled);
 void hw_set_current_range(uint8_t range);
 void hw_set_ovp_enable(bool enable);
 void hw_set_remote_sense(bool enable);

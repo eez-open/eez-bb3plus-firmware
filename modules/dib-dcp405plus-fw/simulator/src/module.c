@@ -95,6 +95,7 @@ dcp405_global_vars_t global_vars;
 
 static struct {
     bool output_enabled;
+    bool coupled_led; // hw_set_coupled_led: the output LED would be red
     uint8_t current_range;
     bool ovp_enabled;
     bool remote_sense;
@@ -134,6 +135,10 @@ static void set_adc_rate(uint32_t rate, uint64_t time_us, uint32_t seq) {
 
 void hw_set_output_enable(bool enable) {
     hw.output_enabled = enable;
+}
+
+void hw_set_coupled_led(bool coupled) {
+    hw.coupled_led = coupled;
 }
 
 void hw_set_current_range(uint8_t range) {

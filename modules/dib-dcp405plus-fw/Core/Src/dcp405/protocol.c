@@ -340,6 +340,7 @@ static const bb3_callbacks_t callbacks = {
     .update_fields = update_fields,
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
+    .on_coupling = ch_set_coupling_role,
 };
 
 void protocol_init(void) {

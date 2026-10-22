@@ -35,10 +35,17 @@ uint32_t hw_tick_us(void) {
 // when the output is enabled, and set again SET_DP_DELAY_MS after it is
 // disabled (hw_tick).
 
-#define OE_OUTPUTS (OUTPUT_OE_TRIG | OUTPUT_PREG_OE | OUTPUT_OE_LED_GREEN)
+// with the output LED: green, red while coupled (hw_set_coupled_led)
+#define OE_OUTPUTS (OUTPUT_OE_TRIG | OUTPUT_PREG_OE)
+#define OE_LEDS (OUTPUT_OE_LED_GREEN | OUTPUT_OE_LED_RED)
 #define SET_DP_DELAY_MS 1000
 
 static bool output_enabled;
+static bool coupled_led;
+
+static uint8_t oe_led(void) {
+    return coupled_led ? OUTPUT_OE_LED_RED : OUTPUT_OE_LED_GREEN;
+}
 
 // HAL_GetTick() when the output was disabled, 0 if SET_DP is not pending
 static uint32_t set_dp_start_tick;
@@ -47,15 +54,22 @@ void hw_set_output_enable(bool enable) {
     if (enable) {
         set_dp_start_tick = 0;
         ioexp_set_outputs(0, OUTPUT_SET_DP, 0);
-        ioexp_set_outputs(1, OE_OUTPUTS, OE_OUTPUTS);
+        ioexp_set_outputs(1, OE_OUTPUTS | OE_LEDS, OE_OUTPUTS | oe_led());
     } else {
-        ioexp_set_outputs(1, OE_OUTPUTS, 0);
+        ioexp_set_outputs(1, OE_OUTPUTS | OE_LEDS, 0);
         set_dp_start_tick = HAL_GetTick();
         if (set_dp_start_tick == 0) {
             set_dp_start_tick = 1;
         }
     }
     output_enabled = enable;
+}
+
+void hw_set_coupled_led(bool coupled) {
+    coupled_led = coupled;
+    if (output_enabled) {
+        ioexp_set_outputs(1, OE_LEDS, oe_led());
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
