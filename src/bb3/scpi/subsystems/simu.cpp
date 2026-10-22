@@ -244,7 +244,7 @@ scpi_result_t scpi_cmd_simulatorRelayQ(scpi_t *context) {
 
 // SIMUlator:DIBFault <bool>: the test pulls ~DIB_FAULT low (ON) or releases
 // it (OFF), as a module would.
-scpi_result_t scpi_cmd_simulatorDibFault(scpi_t *context) {
+scpi_result_t scpi_cmd_simulatorDibfault(scpi_t *context) {
     bool value;
     if (!SCPI_ParamBool(context, &value, TRUE)) {
         return SCPI_RES_ERR;
@@ -256,7 +256,7 @@ scpi_result_t scpi_cmd_simulatorDibFault(scpi_t *context) {
 }
 
 // 1 while ~DIB_FAULT is low (pulled by a module or the test)
-scpi_result_t scpi_cmd_simulatorDibFaultQ(scpi_t *context) {
+scpi_result_t scpi_cmd_simulatorDibfaultQ(scpi_t *context) {
     SCPI_ResultBool(context, board::isDibFaultLow() ? 1 : 0);
     return SCPI_RES_OK;
 }
@@ -327,12 +327,12 @@ scpi_result_t scpi_cmd_simulatorRelayQ(scpi_t *context) {
     return SCPI_RES_ERR;
 }
 
-scpi_result_t scpi_cmd_simulatorDibFault(scpi_t *context) {
+scpi_result_t scpi_cmd_simulatorDibfault(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
 }
 
-scpi_result_t scpi_cmd_simulatorDibFaultQ(scpi_t *context) {
+scpi_result_t scpi_cmd_simulatorDibfaultQ(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
 }

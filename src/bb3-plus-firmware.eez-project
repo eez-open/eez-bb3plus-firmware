@@ -2613,6 +2613,39 @@
         "type": "string",
         "defaultValue": "\"\"",
         "native": true
+      },
+      {
+        "objID": "bacdc035-6b92-4722-9d94-9dee8f288fb3",
+        "name": "tracking_channels",
+        "tags": "tracking",
+        "description": "[{}, {}, {}, {}]",
+        "type": "array:any",
+        "defaultValue": "null",
+        "native": true
+      },
+      {
+        "objID": "ec405f9c-30c1-4a72-ae32-e6df3d97b869",
+        "name": "tracking_channel_count",
+        "tags": "tracking",
+        "type": "integer",
+        "defaultValue": "4",
+        "native": true
+      },
+      {
+        "objID": "b98b1846-a773-43a5-afe1-c4524b0dae14",
+        "name": "tracking_channel_state",
+        "tags": "tracking",
+        "type": "boolean",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "90dd1d58-f5aa-443a-9a5e-e7c2c0474a51",
+        "name": "tracking_channel_label",
+        "tags": "tracking",
+        "type": "string",
+        "defaultValue": "\"CH1  DCP405+ (slot 1)\"",
+        "native": true
       }
     ],
     "structures": [
@@ -7519,6 +7552,17 @@
       "userProperties": [],
       "name": "channel_calibration_chart_zoom",
       "tags": "calibration",
+      "implementationType": "native"
+    },
+    {
+      "objID": "63b732e7-105d-40a5-b7db-b24d7ac313b8",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "show_sys_settings_tracking",
+      "tags": "tracking, sys-settings",
       "implementationType": "native"
     }
   ],
@@ -20625,6 +20669,80 @@
                       "style": {
                         "isStateStyle": false,
                         "objID": "f46f1d26-6520-4029-c994-d232f0e946b4",
+                        "useStyle": "ui_hub_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "flexGrow": true
+                    }
+                  ],
+                  "layout": "horizontal",
+                  "gap": 12,
+                  "alignItems": "center"
+                },
+                {
+                  "objID": "a5d63891-4af0-46ed-b860-5cb939265e61",
+                  "type": "ContainerWidget",
+                  "left": 600,
+                  "top": 114,
+                  "width": 188,
+                  "height": 94,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "de2c2791-1439-4e21-a824-6e7bda147382",
+                    "useStyle": "ui_hub_tile",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "cd2673bd-62b1-4d80-aa86-76fc2b46bbb7",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_sys_settings_tracking",
+                      "userData": 0
+                    }
+                  ],
+                  "widgets": [
+                    {
+                      "objID": "cdcc6059-e94c-4248-95a4-01568f5f3815",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 32,
+                      "height": 90,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"\\u0038\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "19542e3a-23b5-4051-92b7-0b1e4dd1069a",
+                        "useStyle": "ui_hub_icon",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "385092b2-ed7e-4847-9a26-47da8dc83750",
+                      "type": "MultilineText",
+                      "left": 0,
+                      "top": 0,
+                      "width": 100,
+                      "height": 90,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"Tracking\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "2d9230a5-0a4d-46ad-a19f-e503d788dce2",
                         "useStyle": "ui_hub_label",
                         "conditionalStyles": [],
                         "childStyles": []
@@ -50519,6 +50637,455 @@
       "width": 800,
       "height": 480,
       "isUsedAsUserWidget": false,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    },
+    {
+      "objID": "f37b59a7-4fa9-40ce-a177-4e58e8e8aea7",
+      "components": [
+        {
+          "objID": "558891d9-5235-4efa-80f2-442956ae61bc",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 800,
+          "height": 480,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "953f0e65-d49b-4e32-ab5e-b5e4e80a4c20",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "956449f2-ce97-46f9-9483-1d8c38453c13",
+              "type": "Container",
+              "left": 0,
+              "top": 56,
+              "width": 800,
+              "height": 424,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "304737fa-3db8-4db2-8fc4-b73b62908056",
+                "useStyle": "default",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "c4a0e79a-0e1a-4736-bbd3-8df95b539e66",
+                  "type": "Text",
+                  "left": 16,
+                  "top": 6,
+                  "width": 768,
+                  "height": 30,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"TRACKED CHANNELS\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "61514a50-43b2-4f74-9507-6b963b838a0c",
+                    "useStyle": "ui_label",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "b93cb799-c2e7-4c5f-8344-2778b278b095",
+                  "type": "Container",
+                  "left": 16,
+                  "top": 38,
+                  "width": 768,
+                  "height": 262,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "324ef72e-8420-4cf0-81e3-b66e703176e4",
+                    "useStyle": "ui_group",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Tracked channels",
+                  "widgets": [
+                    {
+                      "objID": "bd808d46-b670-44b4-8e1c-deab5dd19b58",
+                      "type": "List",
+                      "left": 0,
+                      "top": 0,
+                      "width": 766,
+                      "height": 260,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "tracking_channels",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "f01218b0-bfd4-4ae2-bb37-bc93e0d30f84",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "itemWidget": {
+                        "objID": "79cff309-2b77-4cce-8edc-65b29efb50f9",
+                        "type": "Container",
+                        "left": 0,
+                        "top": 0,
+                        "width": 766,
+                        "height": 65,
+                        "customInputs": [],
+                        "customOutputs": [],
+                        "style": {
+                          "isStateStyle": false,
+                          "objID": "0d9bc2eb-694e-4795-a2c4-20547da361a9",
+                          "useStyle": "ui_text",
+                          "conditionalStyles": [],
+                          "childStyles": []
+                        },
+                        "timeline": [],
+                        "eventHandlers": [],
+                        "widgets": [
+                          {
+                            "objID": "de1afc60-32fe-4866-a994-c090841218ec",
+                            "type": "SwitchWidget",
+                            "left": 0,
+                            "top": 0,
+                            "width": 766,
+                            "height": 64,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "data": "tracking_channel_state",
+                            "style": {
+                              "isStateStyle": false,
+                              "objID": "86a4d4f3-1a9f-4c06-adff-d8112b804fdb",
+                              "useStyle": "ui_switch_row",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "label": "tracking_channel_label",
+                            "labelStyle": {
+                              "isStateStyle": false,
+                              "objID": "0ddbabaa-471a-4e74-aa07-9d206fe25def",
+                              "useStyle": "ui_row_label",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "showStateText": true,
+                            "stateTextStyle": {
+                              "isStateStyle": false,
+                              "objID": "5f8cea9a-90b2-4d97-9488-05937e543b21",
+                              "useStyle": "ui_switch_state",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
+                          },
+                          {
+                            "objID": "c236ccbb-843c-487f-9b88-bb2ba72c8fb4",
+                            "type": "Rectangle",
+                            "left": 0,
+                            "top": 64,
+                            "width": 766,
+                            "height": 1,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "visible": "Flow.index(0) < tracking_channel_count - 1",
+                            "style": {
+                              "isStateStyle": false,
+                              "objID": "63a69a85-4d03-4270-a8da-cf9b70be49fc",
+                              "useStyle": "ui_divider",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "timeline": [],
+                            "eventHandlers": []
+                          }
+                        ],
+                        "layout": "static"
+                      },
+                      "listType": "vertical",
+                      "pageDotsStyle": {
+                        "isStateStyle": false,
+                        "objID": "86285944-65ba-401d-bdf8-70d6b2beb2bc",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      }
+                    }
+                  ],
+                  "layout": "vertical",
+                  "gap": 0,
+                  "alignItems": "stretch",
+                  "dividers": false
+                },
+                {
+                  "objID": "2e6ff4ca-1b82-4a1f-a0a1-7e898556a7e9",
+                  "type": "MultilineText",
+                  "left": 16,
+                  "top": 308,
+                  "width": 768,
+                  "height": 58,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Tracked channels take the same settings. On Set the outputs of the group go off, every setting gets the lowest value of the group and the lists are cleared.\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "db12cdfc-f55f-4cf0-8e13-567bac0cf84e",
+                    "useStyle": "ui_note",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ],
+              "layout": "static"
+            },
+            {
+              "objID": "477cb6f9-e856-4cbd-b097-b31da1667fc3",
+              "type": "Container",
+              "left": 0,
+              "top": 0,
+              "width": 800,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "28ccf4b3-e9b9-4671-8f81-c9c0c1cc778a",
+                "useStyle": "ui_status_bar",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Status line",
+              "widgets": [
+                {
+                  "objID": "2023db6b-c417-4b27-b2f5-2c7b10ae6074",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 68,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"E\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "a93073fa-396a-4dfe-9195-dccfbe225dc2",
+                    "useStyle": "ui_status_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "4e84dd04-9220-4597-8d84-cffddf21817f",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_previous_page",
+                      "userData": 0
+                    }
+                  ],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "3594fc8b-250d-488b-89ad-c75f0573afbc",
+                  "type": "Text",
+                  "left": 68,
+                  "top": 1,
+                  "width": 595,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Tracking\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "18e66ab7-3ede-4d06-933d-767e7b621298",
+                    "useStyle": "ui_status_title",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "fe387d16-7df7-4460-89c7-7d43307464f8",
+                  "type": "Select",
+                  "left": 663,
+                  "top": 1,
+                  "width": 137,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "set_page_dirty",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "5c4cf52e-6ee3-4334-b0ef-c66ac9c84344",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "widgets": [
+                    {
+                      "objID": "1570acf5-107d-439d-be6f-80544015d0b4",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 137,
+                      "height": 55,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "31c42a6f-fb72-4b43-a665-ff485956e520",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "widgets": [
+                        {
+                          "objID": "d2255530-fc76-4fd5-819d-60bf0cbd954f",
+                          "type": "Spacer",
+                          "left": 0,
+                          "top": 0,
+                          "width": 137,
+                          "height": 55,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "0cb5c673-da0d-4b6a-aed9-cbb335a52261",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": []
+                        }
+                      ],
+                      "layout": "static"
+                    },
+                    {
+                      "objID": "7c93c139-633a-4e6e-a3c9-2a3a4172a11a",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 137,
+                      "height": 55,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "ed0fa896-5c4b-4228-8eb1-b0d1a935034e",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "widgets": [
+                        {
+                          "objID": "c31da051-fd75-4284-8f54-2d597aae0971",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 69,
+                          "height": 55,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"_\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "27483a8c-55d0-45d6-a246-45c14355835f",
+                            "useStyle": "ui_status_icon",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "0b0b49cc-669c-4b5b-b6f8-3358ad3decd8",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "set",
+                              "userData": 0
+                            }
+                          ],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "a03f8c75-8d8f-4174-ba62-c4e9076dad30",
+                          "type": "Text",
+                          "left": 69,
+                          "top": 0,
+                          "width": 68,
+                          "height": 55,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"X\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "f9b5994c-ddb8-46b4-804b-d983de66b5e5",
+                            "useStyle": "ui_status_icon",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "783e1aff-be85-4c78-a61a-971e443ddabc",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "discard",
+                              "userData": 0
+                            }
+                          ],
+                          "fitToContent": "none"
+                        }
+                      ],
+                      "layout": "static"
+                    }
+                  ]
+                }
+              ],
+              "layout": "static"
+            }
+          ],
+          "layout": "vertical"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "sys_settings_tracking",
+      "tags": "tracking, sys-settings",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     }

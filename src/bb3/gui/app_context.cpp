@@ -59,6 +59,7 @@
 #include <eez/gui/touch_calibration.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/labels-and-colors/labels-and-colors-gui.h>
+#include <bb3/tracking/tracking-gui.h>
 
 #include <bb3/gui/display-hooks.h>
 
@@ -376,6 +377,7 @@ static bool isSysSettingsSubPage(int pageId) {
         pageId == PAGE_ID_SYS_SETTINGS_ETHERNET ||
         pageId == PAGE_ID_SYS_SETTINGS_TRIGGER ||
         pageId == PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY ||
+        pageId == PAGE_ID_SYS_SETTINGS_TRACKING ||
         pageId == PAGE_ID_SYS_SETTINGS_DISPLAY ||
         pageId == PAGE_ID_SYS_SETTINGS_SOUND ||
         pageId == PAGE_ID_SYS_SETTINGS_MQTT ||
@@ -1501,6 +1503,7 @@ static SysSettingsEncoderPage g_SysSettingsEncoderPage;
 static UserProfilesPage g_UserProfilesPage;
 static file_manager::FileBrowserPage g_FileBrowserPage;
 static SysSettingsRampAndDelayPage g_sysSettingsRampAndDelayPage;
+static SysSettingsTrackingPage g_sysSettingsTrackingPage;
 static LabelsAndColorsPage g_LabelsAndColorsPage;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1543,6 +1546,9 @@ Page *getPageFromIdHook(int pageId) {
         break;
     case PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY:
         page = &g_sysSettingsRampAndDelayPage;
+        break;
+    case PAGE_ID_SYS_SETTINGS_TRACKING:
+        page = &g_sysSettingsTrackingPage;
         break;
     case PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS:
         page = &g_LabelsAndColorsPage;

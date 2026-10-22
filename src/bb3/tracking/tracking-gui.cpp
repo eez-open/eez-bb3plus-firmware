@@ -1,0 +1,136 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#include <eez/conf-internal.h>
+
+#include <stdio.h>
+
+#include <bb3/hmi.h>
+#include <bb3/firmware.h>
+#include <bb3/power_channels.h>
+#include <bb3/gui/app_context.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
+#include <bb3/tracking/tracking.h>
+#include <bb3/tracking/tracking-gui.h>
+
+#include <bb3/gui/document.h>
+
+namespace eez {
+namespace gui {
+
+static SysSettingsTrackingPage *getTrackingPage() {
+    return (SysSettingsTrackingPage *)getPage(PAGE_ID_SYS_SETTINGS_TRACKING);
+}
+
+void SysSettingsTrackingPage::pageAlloc() {
+    for (int i = 0; i < CH_NUM; i++) {
+        tracked[i] = trackedOrig[i] = tracking::isTracked(i);
+    }
+}
+
+int SysSettingsTrackingPage::getDirty() {
+    for (int i = 0; i < CH_NUM; i++) {
+        if (tracked[i] != trackedOrig[i]) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+void SysSettingsTrackingPage::set() {
+    uint32_t group = 0;
+    int numChannels = 0;
+    for (int i = 0; i < CH_NUM; i++) {
+        if (tracked[i]) {
+            group |= 1u << i;
+            numChannels++;
+        }
+    }
+
+    if (numChannels == 1) {
+        showErrorMessage("Select at least two channels.");
+        return;
+    }
+
+    int err = tracking::setGroup(group);
+    if (err) {
+        scpiErrorMessage(err);
+        return;
+    }
+
+    popPage();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void action_show_sys_settings_tracking() {
+    pushPage(PAGE_ID_SYS_SETTINGS_TRACKING);
+}
+
+// the power channels, the list of the page
+void data_tracking_channels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_COUNT) {
+        value = CH_NUM;
+    }
+}
+
+void data_tracking_channel_count(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = CH_NUM;
+    }
+}
+
+// the switch of the power channel of the list item
+void data_tracking_channel_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto page = getTrackingPage();
+    int powerChannelIndex = widgetCursor.cursor;
+    if (!page || powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET) {
+        value = page->tracked[powerChannelIndex];
+    } else if (operation == DATA_OPERATION_SET) {
+        page->tracked[powerChannelIndex] = value.toBool();
+    }
+}
+
+// "CH1  DCP405+ (slot 1)" of the list item
+void data_tracking_channel_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    int powerChannelIndex = widgetCursor.cursor;
+    if (operation != DATA_OPERATION_GET || powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
+        return;
+    }
+    ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
+    char text[96];
+    snprintf(text, sizeof(text), "%s  %s (slot %d)",
+        labels_and_colors::getChannelLabelOrDefault(channelAddress),
+        g_slots[channelAddress.slotIndex]->moduleName,
+        channelAddress.slotIndex + 1);
+    value = Value::makeStringRef(text, -1, 0x7a3c19e5);
+}
+
+// a power channel of the module of the slot (the slot context of the module
+// pages) is tracked: the module pages show the tracking icon
+void data_channel_tracked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = tracking::isSlotTracked(hmi::g_selectedSlotIndex);
+    }
+}
+
+} // namespace gui
+} // namespace eez

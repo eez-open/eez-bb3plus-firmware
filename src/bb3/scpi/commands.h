@@ -344,8 +344,8 @@
     SCPI_COMMAND("SUBScribe:SAMPles", scpi_cmd_subscribeSamples) \
     SCPI_COMMAND("SUBScribe:SAMPles?", scpi_cmd_subscribeSamplesQ) \
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
-    SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibFault) \
-    SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibFaultQ) \
+    SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibfault) \
+    SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibfaultQ) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \
     SCPI_COMMAND("SIMUlator:PIN1?", scpi_cmd_simulatorPin1Q) \
@@ -686,8 +686,8 @@
     SCPI_COMMAND("SUBScribe:SAMPles", scpi_cmd_subscribeSamples) \
     SCPI_COMMAND("SUBScribe:SAMPles?", scpi_cmd_subscribeSamplesQ) \
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
-    SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibFault) \
-    SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibFaultQ) \
+    SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibfault) \
+    SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibfaultQ) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \
     SCPI_COMMAND("SIMUlator:PIN1?", scpi_cmd_simulatorPin1Q) \
