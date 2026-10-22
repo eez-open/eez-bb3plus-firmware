@@ -1,0 +1,127 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// Two DCP405+ in series and in parallel (dib-dcp405plus-fw coupling.c): the
+// leader in slot 1 is the coupled channel, the follower in slot 2 gets its
+// share through the link fields; the outputs go through the simulated
+// mainboard with the relays, so the measured values are those of the circuit.
+
+import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { assertNear, test } from "../lib/bb3test.mjs";
+
+const options = { slots: { 1: "dcp405plus", 2: "dcp405plus" }, simOnly: true };
+
+async function channelValue(bb3, channel, query) {
+    await bb3.write(`INST:SEL CH${channel}`);
+    return bb3.queryFloat(query);
+}
+
+test("dcp405+ series: 80 V, the follower carries half", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC SER");
+    await bb3.write("INST:SEL CH1");
+    assertNear(await bb3.queryFloat("VOLT? MAX"), 80, { abs: 1e-3 });
+    assertNear(await bb3.queryFloat("CURR? MAX"), 5, { abs: 1e-3 });
+    await bb3.write("VOLT 30");
+    await bb3.write("CURR 1");
+    await bb3.write("SIMU:LOAD 100");
+    await bb3.write("OUTP ON");
+    await sleep(500);
+    assert.equal(await bb3.query("OUTP? (@101,201)"), "1,1");
+    assertNear(await channelValue(bb3, 1, "MEAS:VOLT?"), 30, { abs: 0.05 });
+    assertNear(await channelValue(bb3, 1, "MEAS:CURR?"), 0.3, { abs: 0.005 });
+    assertNear(await channelValue(bb3, 2, "VOLT?"), 15, { abs: 1e-3 });
+    assertNear(await channelValue(bb3, 2, "MEAS:VOLT?"), 15, { abs: 0.05 });
+});
+
+test("dcp405+ parallel: 10 A, the follower carries half", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC PAR");
+    await bb3.write("INST:SEL CH1");
+    assertNear(await bb3.queryFloat("CURR? MAX"), 10, { abs: 1e-3 });
+    assertNear(await bb3.queryFloat("VOLT? MAX"), 40, { abs: 1e-3 });
+    await bb3.write("VOLT 10");
+    await bb3.write("CURR 8");
+    await bb3.write("SIMU:LOAD 1");
+    await bb3.write("OUTP ON");
+    await sleep(500);
+    assertNear(await channelValue(bb3, 1, "MEAS:CURR?"), 8, { abs: 0.05 });
+    assertNear(await channelValue(bb3, 2, "CURR?"), 4, { abs: 1e-3 });
+    assertNear(await channelValue(bb3, 2, "MEAS:CURR?"), 4, { abs: 0.05 });
+});
+
+test("dcp405+ pair: a trip switches both off, clearing clears both", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC PAR");
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 10");
+    await bb3.write("CURR 8");
+    await bb3.write("SIMU:LOAD 1");
+    await bb3.write("CURR:PROT:DEL 0");
+    await bb3.write("CURR:PROT:STAT ON");
+    await bb3.write("OUTP ON");
+    await sleep(500);
+    assert.equal(await bb3.query("OUTP? (@101,201)"), "0,0");
+    assert.equal(await bb3.query("CURR:PROT:TRIP?"), "1");
+    await bb3.write("OUTP:PROT:CLE");
+    await sleep(200);
+    assert.equal(await bb3.query("CURR:PROT:TRIP?"), "0");
+    await bb3.write("CURR:PROT:STAT OFF");
+    await bb3.write("OUTP ON");
+    await sleep(200);
+    assert.equal(await bb3.query("OUTP? (@101,201)"), "1,1");
+});
+
+test("dcp405+ pair: ~DIB_FAULT switches both off", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC SER");
+    await bb3.write("OUTP ON,(@101)");
+    await sleep(200);
+    assert.equal(await bb3.query("OUTP? (@101,201)"), "1,1");
+    // as if a module of the pair pulled it
+    await bb3.write("SIMU:DIBF ON");
+    await sleep(200);
+    assert.equal(await bb3.query("OUTP? (@101,201)"), "0,0");
+    await bb3.write("SIMU:DIBF OFF");
+});
+
+test("dcp405+ pair: what the leader and the follower refuse", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC SER");
+    // the follower is driven by the leader
+    await bb3.write("INST:SEL CH2");
+    await bb3.expectError("VOLT 5", 312);
+    const before = await bb3.queryFloat("VOLT?");
+    await bb3.write('DEBU:MOD:FIEL 2,"ch_u_set",7');
+    await sleep(100);
+    assertNear(await bb3.queryFloat("VOLT?"), before, { abs: 1e-3 });
+    // the leader: the current range, the trigger modes (lists and waveforms
+    // are not split yet)
+    await bb3.write("INST:SEL CH1");
+    await bb3.expectError("SENS:CURR:RANG 0.05", 312);
+    await bb3.expectError("VOLT:MODE LIST", 312);
+});
+
+test("dcp405+ pair: uncoupled, each module is on its own", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC SER");
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 60");
+    await bb3.write("INST:COUP:TRAC NONE");
+    assertNear(await channelValue(bb3, 1, "VOLT? MAX"), 40, { abs: 1e-3 });
+    assertNear(await channelValue(bb3, 1, "VOLT?"), 0, { abs: 1e-3 });
+    await bb3.write("INST:SEL CH2");
+    await bb3.write("VOLT 5");
+    assertNear(await bb3.queryFloat("VOLT?"), 5, { abs: 1e-3 });
+});

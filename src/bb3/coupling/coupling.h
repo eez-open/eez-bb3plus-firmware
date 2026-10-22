@@ -20,6 +20,8 @@
 
 #include <stdint.h>
 
+#include <bb3/module/module.h>
+
 // Coupling (INSTrument:COUPle:TRACking): the relays of the mainboard connect
 // the outputs of the power modules in slots 1, 2 and 4 (coupling_relays.h).
 //
@@ -95,6 +97,17 @@ int getPartnerSlot(int slotIndex);
 
 // Adds the partners of the slots (the sync of a module of a pair goes to both).
 void addPartnerSlots(bool *slots);
+
+// A command for a channel of the module in the slot (SCPI_COMMAND_FLAG_...
+// of its metadata): 0, or 312 for a command that changes the follower of a pair
+// (marked for the tracking group) and one that is refused while tracked
+// (calibration, remote programming, current range) in the leader or the
+// follower.
+int checkCommand(int slotIndex, uint16_t commandFlags);
+
+// A module page sets the field: false if it is refused (the error is shown),
+// by the same rules, with the tracking roles of the fields.
+bool onSetModuleField(Module *module, int fieldIndex);
 
 } // namespace coupling
 } // namespace eez

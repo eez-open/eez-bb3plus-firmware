@@ -69,12 +69,7 @@ test("coupling: none releases the relays", options, async bb3 => {
     assert.equal((await operCondition(bb3)) & (OPER_GROUP_COMMON_GND | OPER_GROUP_SPLIT_RAILS), 0);
 });
 
-test("coupling: series and parallel are refused", options, async bb3 => {
-    // the modules don't support them (yet)
-    await bb3.expectError("INST:COUP:TRAC PAR", -240);
-    await bb3.expectError("INST:COUP:TRAC PAR1_2", -240);
-    await bb3.expectError("INST:COUP:TRAC SER", -240);
-    // no power module in slot 4
+test("coupling: parallel with slot 4 needs a power module there", options, async bb3 => {
     await bb3.expectError("INST:COUP:TRAC PAR1_3", -241);
     assert.equal(await bb3.queryStr("INST:COUP:TRAC?"), "NONE");
     assert.equal(await bb3.query("SIMU:REL?"), "NONE");

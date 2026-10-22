@@ -38,6 +38,7 @@
 #include <bb3/scpi/regs.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/tracking/tracking.h>
+#include <bb3/gui/app_context.h>
 
 namespace eez {
 namespace coupling {
@@ -95,6 +96,17 @@ uint8_t getRelays(Type type) {
     case TYPE_PARALLEL_1_3: return COUPLING_MODE_PAR1_3;
     case TYPE_SERIES: return COUPLING_MODE_SER;
     default: return COUPLING_MODE_NONE;
+    }
+}
+
+bb3_coupling_type_t getModuleType(Type type) {
+    switch (type) {
+    case TYPE_COMMON_GROUND: return BB3_COUPLING_TYPE_COMMON_GROUND;
+    case TYPE_SPLIT_RAILS: return BB3_COUPLING_TYPE_SPLIT_RAILS;
+    case TYPE_PARALLEL:
+    case TYPE_PARALLEL_1_3: return BB3_COUPLING_TYPE_PARALLEL;
+    case TYPE_SERIES: return BB3_COUPLING_TYPE_SERIES;
+    default: return BB3_COUPLING_TYPE_NONE;
     }
 }
 
@@ -234,6 +246,7 @@ void setRoles(Type type) {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         Module *module = modules::getModule(slotIndex);
         if (module) {
+            module->couplingType = (uint8_t)(slots[slotIndex] ? getModuleType(type) : BB3_COUPLING_TYPE_NONE);
             module->couplingRole = (uint8_t)(slots[slotIndex] ? getRole(type, slotIndex) : BB3_COUPLING_ROLE_NONE);
         }
     }
@@ -489,6 +502,37 @@ int getPartnerSlot(int slotIndex) {
         }
     }
     return -1;
+}
+
+int checkCommand(int slotIndex, uint16_t commandFlags) {
+    if (commandFlags & modules::SCPI_COMMAND_FLAG_QUERY) {
+        return 0;
+    }
+    Module *module = modules::getModule(slotIndex);
+    if (!module || getPartnerSlot(slotIndex) < 0) {
+        return 0;
+    }
+    // calibration, remote programming, current range: not in a pair; the
+    // settings of the follower: only from the leader
+    if ((commandFlags & modules::SCPI_COMMAND_FLAG_TRACKING_REFUSED) ||
+        ((commandFlags & modules::SCPI_COMMAND_FLAG_TRACKING_GROUP) && module->couplingRole == BB3_COUPLING_ROLE_FOLLOWER)) {
+        return SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED;
+    }
+    return 0;
+}
+
+bool onSetModuleField(Module *module, int fieldIndex) {
+    modules::Metadata *metadata = module->getMetadata();
+    if (!metadata || fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count || getPartnerSlot(module->slotIndex) < 0) {
+        return true;
+    }
+    uint8_t role = metadata->moduleFields[fieldIndex]->trackingRole;
+    if (role == BB3_TRACKING_ROLE_REFUSED || role == BB3_TRACKING_ROLE_REMOTE_PROGRAMMING ||
+        (role != BB3_TRACKING_ROLE_NONE && module->couplingRole == BB3_COUPLING_ROLE_FOLLOWER)) {
+        gui::scpiErrorMessage(SCPI_ERROR_EXECUTE_ERROR_CHANNELS_ARE_COUPLED, power_channels::getFirstPowerChannelIndex(module->slotIndex));
+        return false;
+    }
+    return true;
 }
 
 void addPartnerSlots(bool *slots) {

@@ -44,6 +44,7 @@
 #include <bb3/scpi/registry.h>
 #include <bb3/scpi/sequencing.h>
 #include <bb3/tracking/tracking.h>
+#include <bb3/coupling/coupling.h>
 
 namespace eez {
 namespace scpi {
@@ -1035,6 +1036,16 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
     ResolveResult resolveResult = resolveTargets(context, *entry, targets);
     if (resolveResult == RESOLVE_ERROR) {
         return SCPI_RES_ERR;
+    }
+
+    // the leader and the follower of a coupling refuse some commands
+    for (const auto &target : targets) {
+        const ScpiModuleProvider *provider = findProvider(context, *entry, target.slotIndex);
+        int err = provider ? coupling::checkCommand(target.slotIndex, provider->meta->flags) : 0;
+        if (err) {
+            SCPI_ErrorPush(context, err);
+            return SCPI_RES_ERR;
+        }
     }
 
     // a command for a tracked power channel goes to the whole group

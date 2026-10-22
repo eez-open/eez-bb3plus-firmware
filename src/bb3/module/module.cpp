@@ -368,6 +368,7 @@ void Module::tick() {
         comm.resync();
         inhibitSent = 0xFF;
         couplingRoleSent = 0xFF;
+        couplingTypeSent = 0xFF;
         dateTimeRequested = true;
         fieldStreams.resetSentState();
         setTestResult(TEST_OK);
@@ -1083,11 +1084,12 @@ void Module::queueFields() {
         comm.queueField(BB3_FIELD_TAG_ALL_OUTPUTS_OFF, nullptr, 0);
     }
 
-    uint8_t role = couplingRole;
-    if (role != couplingRoleSent) {
-        couplingRoleSent = role;
+    uint8_t coupling[2] = { couplingRole, couplingType };
+    if (coupling[0] != couplingRoleSent || coupling[1] != couplingTypeSent) {
+        couplingRoleSent = coupling[0];
+        couplingTypeSent = coupling[1];
         couplingRoleAck = 0xFF;
-        comm.queueField(BB3_FIELD_TAG_COUPLING, &role, sizeof(role));
+        comm.queueField(BB3_FIELD_TAG_COUPLING, coupling, sizeof(coupling));
     }
 
     queueDateTime();
@@ -1676,8 +1678,9 @@ Value getModuleField(uint32_t moduleFieldId) {
 void setModuleField(uint32_t moduleFieldId, const Value &sourceValue) {
     int fieldIndex;
     Module *module = decodeModuleFieldId(moduleFieldId, fieldIndex);
-    // a field of a tracked power channel goes to the whole group
-    if (module && tracking::onSetModuleField(module, fieldIndex, sourceValue)) {
+    // a field of a coupled pair can be refused, a field of a tracked power
+    // channel goes to the whole group
+    if (module && coupling::onSetModuleField(module, fieldIndex) && tracking::onSetModuleField(module, fieldIndex, sourceValue)) {
         module->setModuleField(fieldIndex, sourceValue);
     }
 }

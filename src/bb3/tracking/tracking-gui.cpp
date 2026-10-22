@@ -72,7 +72,27 @@ void SysSettingsTrackingPage::set() {
         return;
     }
 
+    // The channels that leave the tracking group first (that changes no
+    // settings), then the coupling, then the new group: so one Set can change
+    // tracked channels into a series or parallel pair (a tracked channel
+    // can't be coupled in a pair) and a pair into tracked channels (the
+    // coupling is released before the group is set).
     int err;
+    uint32_t kept = group & tracking::getGroup();
+    int numKept = 0;
+    for (int i = 0; i < CH_NUM; i++) {
+        if (kept & (1u << i)) {
+            numKept++;
+        }
+    }
+    if (kept != tracking::getGroup()) {
+        err = tracking::setGroup(numKept >= 2 ? kept : 0);
+        if (err) {
+            scpiErrorMessage(err);
+            return;
+        }
+    }
+
     if (couplingType != couplingTypeOrig) {
         err = coupling::setType((coupling::Type)couplingType);
         if (err) {

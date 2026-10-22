@@ -185,7 +185,9 @@ struct Module {
     // and syncRequestSeq when it came: the outputs the module switched off
     // are off after the sync pulse of that request.
     std::atomic<uint8_t> couplingRole{BB3_COUPLING_ROLE_NONE};
+    std::atomic<uint8_t> couplingType{BB3_COUPLING_TYPE_NONE}; // bb3_coupling_type_t, sent with the role
     uint8_t couplingRoleSent = 0xFF;
+    uint8_t couplingTypeSent = 0xFF;
     std::atomic<uint8_t> couplingRoleAck{0xFF};
     std::atomic<uint32_t> couplingRoleAckSyncSeq{0};
 
