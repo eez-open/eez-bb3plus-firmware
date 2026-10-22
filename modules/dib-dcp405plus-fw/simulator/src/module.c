@@ -37,6 +37,10 @@ response to the assets request frame.
 #define LOAD_OHM_MAX 10000000.0f
 #define LOAD_OHM_DEF 10.0f
 
+// The current the down programmer sinks at most (for the simulated mainboard,
+// a value chosen for the simulator).
+#define DOWN_PROGRAMMER_I_MAX 1.0f
+
 // Raw ADC readings kept for the field sample streams, 1 s at 128 kSPS
 #define RAW_RING_SIZE (1U << 17)
 
@@ -302,10 +306,25 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
 ////////////////////////////////////////////////////////////////////////////////
 // Power stage model
 
-// Output of the power stage for the DAC values.
+// Output of the power stage for the DAC values. With the simulated mainboard
+// (bb3_sim_board, BB3+ simulator) the board computes it, from the power stages
+// of all the slots, the loads and the coupling relays; else from the load of
+// this module.
 static void update_output(void) {
     float u_set = global_vars.u_dac * CH_U_DAC_FULL_SCALE / CH_DAC_MAX;
     float i_set = global_vars.i_dac * ch_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
+
+    if (bb3_sim_board) {
+        bb3_sim_power_stage_t stage = { hw.output_enabled, u_set, i_set, DOWN_PROGRAMMER_I_MAX };
+        bb3_sim_board->set_power_stage(bb3_sim_slot_index, &stage);
+        bb3_sim_power_point_t point;
+        bb3_sim_board->get_power_point(bb3_sim_slot_index, &point);
+        hw.u_out = point.u;
+        hw.i_out = point.i;
+        hw.cc = point.cc;
+        hw.cv = point.cv;
+        return;
+    }
 
     hw.u_out = 0;
     hw.i_out = 0;
@@ -331,6 +350,19 @@ static void update_output(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // SIMUlator commands, on the module they are an undefined header (scpi.c)
 
+// The load, on the simulated mainboard if there is one (the load of the slot
+// stays when the module restarts).
+static void set_load(float ohm) {
+    hw.load_ohm = ohm;
+    if (bb3_sim_board) {
+        bb3_sim_board->set_load(bb3_sim_slot_index, ohm);
+    }
+}
+
+static float get_load(void) {
+    return bb3_sim_board ? bb3_sim_board->get_load(bb3_sim_slot_index) : hw.load_ohm;
+}
+
 int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t resistance) {
     (void)channel;
     switch (resistance.special) {
@@ -339,19 +371,19 @@ int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number
             bb3_scpi_error_push(req, BB3_SCPI_ERROR_DATA_OUT_OF_RANGE);
             return BB3_SCPI_ERR;
         }
-        hw.load_ohm = (float)resistance.value;
+        set_load((float)resistance.value);
         break;
     case BB3_SCPI_NUMBER_MIN:
-        hw.load_ohm = LOAD_OHM_MIN;
+        set_load(LOAD_OHM_MIN);
         break;
     case BB3_SCPI_NUMBER_MAX:
-        hw.load_ohm = LOAD_OHM_MAX;
+        set_load(LOAD_OHM_MAX);
         break;
     case BB3_SCPI_NUMBER_DEF:
-        hw.load_ohm = LOAD_OHM_DEF;
+        set_load(LOAD_OHM_DEF);
         break;
     case BB3_SCPI_NUMBER_INF:
-        hw.load_ohm = INFINITY;
+        set_load(INFINITY);
         break;
     default:
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
@@ -362,7 +394,7 @@ int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number
 
 int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     (void)channel;
-    float load = hw.load_ohm;
+    float load = get_load();
     if (value) {
         if (value->special == BB3_SCPI_NUMBER_MIN) {
             load = LOAD_OHM_MIN;

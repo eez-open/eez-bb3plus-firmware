@@ -27,7 +27,13 @@ I_MON is on the scale of the current range in use. The load is 10 ohm at
 the start, `SIMUlator:LOAD <ohm>` changes it (0 to 10 Mohm, `INF` for an open
 circuit, also `MIN`, `MAX` and `DEF`) and `SIMUlator:LOAD?` returns it. Both
 are for the selected channel (`INST:SEL`). The module firmware returns
-"Undefined header" for them. The ADC is simulated at
+"Undefined header" for them. In the BB3+ simulator the mainboard computes the
+output (`bb3_sim_board`, "Running in the simulator" in
+`docs/module_firmware.md` of the module interface): the power stage is a
+CV/CC source with a 1 mOhm output resistance and a down programmer that sinks
+up to 1 A, and the coupling relays (`SIMUlator:RELay` of BB3+) connect it with
+the power stages of the other slots; the load is the one on the terminals of
+the slot. The ADC is simulated at
 128 kSPS, as on the module: the readings are taken with the output of each
 DAC tick (200 us) and the last second of them is kept for the field sample
 streams. The EEPROM (calibration) is kept in
