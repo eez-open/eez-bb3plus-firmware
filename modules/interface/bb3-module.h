@@ -323,6 +323,62 @@ typedef struct {
 
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library(void);
 
+// The simulated mainboard of the BB3+ simulator: the power outputs of the
+// slots, connected by the coupling relays, and the ~DIB_FAULT line shared by
+// all the slots. BB3+ gives it to a module library that exports
+// bb3_sim_attach_board (bb3-module-sim.h defines it), before
+// create_module_context. A power module then lets the board compute the
+// voltage and current of its power stage, so the outputs of coupled modules
+// work together.
+
+// A power stage as the board sees it: it regulates the voltage at u_set
+// (CV) up to the current i_set (CC), with a small output resistance; it sinks
+// current only with its down programmer, up to i_sink_max. With the output
+// off it is open, apart from a reverse diode.
+typedef struct {
+    bool output_enabled;
+    float u_set;      // V
+    float i_set;      // A
+    float i_sink_max; // A, 0 without the down programmer
+} bb3_sim_power_stage_t;
+
+// The operating point of a power stage.
+typedef struct {
+    float u; // V, power stage output (In+ - In-)
+    float i; // A, out of In+, negative while sinking
+    bool cc; // limited by i_set
+    bool cv; // regulates the voltage at u_set
+} bb3_sim_power_point_t;
+
+typedef struct {
+    // The power stage of the slot changed (call it whenever the DAC values or
+    // the output enable change; an equal stage costs nothing).
+    void (*set_power_stage)(int slot_index, const bb3_sim_power_stage_t *stage);
+
+    // The operating point of the slot's power stage, for the power stages of
+    // all the slots, the loads and the coupling relays.
+    void (*get_power_point)(int slot_index, bb3_sim_power_point_t *point);
+
+    // The resistive load on the terminals of the slot (Out+ to Out-), ohm,
+    // 0 for a short circuit, INFINITY for an open circuit. 10 ohm at the start.
+    void (*set_load)(int slot_index, float ohm);
+    float (*get_load)(int slot_index);
+
+    // ~DIB_FAULT: the slot pulls the line low (true) or releases it (false).
+    void (*set_dib_fault)(int slot_index, bool pull_low);
+
+    // True while the line is low (some slot or the test pulls it).
+    bool (*is_dib_fault_low)(void);
+
+    // True if the line went low since the last call for the slot: the edge
+    // interrupt of the module. Also for a pull by the slot itself, and also
+    // if the line was released again in between.
+    bool (*take_dib_fault_edge)(int slot_index);
+} bb3_sim_board_t;
+
+#define BB3_SIM_ATTACH_BOARD_FUNC_NAME "bb3_sim_attach_board"
+typedef void (*bb3_sim_attach_board_func_t)(const bb3_sim_board_t *board, int slot_index);
+
 ////////////////////////////////////////////////////////////////////////////////
 // Module runtime: the link with BB3+
 

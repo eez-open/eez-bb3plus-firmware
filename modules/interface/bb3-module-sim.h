@@ -232,4 +232,18 @@ static inline bool bb3_sim_eeprom_write(bb3_sim_eeprom_t *eeprom, uint32_t addre
 #endif
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// The simulated mainboard (bb3_sim_board_t): BB3+ gives it before
+// create_module_context, with the slot index of this module instance (one
+// library per slot). bb3_sim_board is NULL where there is no board (the web
+// simulator, an older BB3+ simulator): then the module keeps its own model.
+
+static const bb3_sim_board_t *bb3_sim_board;
+static int bb3_sim_slot_index = -1;
+
+BB3_DLLEXPORT void bb3_sim_attach_board(const bb3_sim_board_t *board, int slot_index) {
+    bb3_sim_board = board;
+    bb3_sim_slot_index = slot_index;
+}
+
 #endif // BB3_MODULE_SIM_H

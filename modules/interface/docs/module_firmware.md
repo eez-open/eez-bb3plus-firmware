@@ -1186,6 +1186,32 @@ build.
 | `bb3_sim_get_library_name` | The file name of the library without `module-` and the extension, e.g. `dcp405plus2` for the copy in a second slot (Windows only). |
 | `bb3_sim_get_env_number` | A number from the environment variable with the library name in upper case as the prefix, e.g. `DCP405PLUS2_ADC_PPM`, for test settings. |
 | `bb3_sim_eeprom_init`, `_read`, `_write` | An EEPROM kept in the file `<library name>-eeprom.bin` in the simulator folder. |
+| `bb3_sim_board`, `bb3_sim_slot_index` | The simulated mainboard (`bb3_sim_board_t` in `bb3-module.h`) and the slot of this library. NULL where there is none, e.g. in the web simulator. |
+
+The simulated mainboard connects the power outputs of the slots through the
+coupling relays, and has the `~DIB_FAULT` line that all the slots share. A
+power module gives the board its power stage: output enable, voltage set
+point, current limit and the current its down programmer can sink. It gets
+back the voltage and current of the power stage, computed from the power stages
+of all the slots, the loads on the terminals and the relays. This is how the
+outputs of two coupled modules work together in the simulator. The load is set
+on the board too (`set_load`, e.g. from a `SIMUlator:LOAD` command of the
+module). Without the board, the module computes its output from its own
+load model.
+
+```c
+if (bb3_sim_board) {
+    bb3_sim_power_stage_t stage = { output_enabled, u_set, i_set, DP_I_MAX };
+    bb3_sim_board->set_power_stage(bb3_sim_slot_index, &stage);
+    bb3_sim_power_point_t point;
+    bb3_sim_board->get_power_point(bb3_sim_slot_index, &point);
+    // point.u, point.i, point.cc, point.cv
+}
+```
+
+`set_dib_fault` pulls the line low or releases it, `is_dib_fault_low` reads
+it, and `take_dib_fault_edge` tells whether the line went low since the last
+call, like an edge interrupt.
 
 `transmit` of `module-demo-psu`, in `hardware_sim.c`:
 
