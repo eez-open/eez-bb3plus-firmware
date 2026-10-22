@@ -69,6 +69,12 @@ void ch_all_outputs_off(void) {
     ch_output_enable(false);
 }
 
+void ch_set_coupling_role(bb3_coupling_role_t role) {
+    (void)role;
+    // the mainboard relays switch only while the output is off
+    ch_all_outputs_off();
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // The power limit depends on both of the set values, so the fields can't declare
 // it in the project.

@@ -1076,6 +1076,8 @@ Tags are `BB3_FIELD_TAG_...`.
 | 17 | `FIELD_SAMPLES` | Module | See [Field sample streams](#field-sample-streams) |
 | 18 | `FIELD_SYNC` | Module | See [Field sample streams](#field-sample-streams) |
 | 19 | `DATETIME` | BB3+ | u32, BB3+ local time in seconds since 1970-01-01 |
+| 20 | `COUPLING` | BB3+ | u8, the coupling role of the module (`bb3_coupling_role_t`) |
+| 21 | `COUPLING_ACK` | Module | u8, the role the module took |
 | 10000 | `DIAG_READING_RATE` | Module | u32, the readings per second the runtime measured, in a module with streams, shown on the BB3+ debug page |
 | 50000 + index | Module field | Both | See [Module fields](#module-fields) |
 
@@ -1139,6 +1141,17 @@ BB3+ sends `DATETIME` after a connect or a resync, when its clock changes, and e
 hour. The runtime counts on from the value with `tick_ms`, and the module reads the
 time with `bb3_datetime_now()`, e.g. for the date of a calibration. It is the local
 time, the same as BB3+ shows.
+
+##### Coupling
+
+BB3+ sends `COUPLING` when it couples the module (`INSTrument:COUPle:TRACking`),
+uncouples it, and after a connect or a resync. When the role changes, the module
+switches the outputs of its power channels off and shows the role on its coupled LED
+(the `on_coupling` callback), then the runtime answers with `COUPLING_ACK` and the
+role. BB3+ switches the mainboard relays only after all the modules of the coupling
+confirmed their role, and when it uncouples, it releases the relays first and then
+sets the role `NONE`. So the relays never switch while an output of a coupled module
+is on.
 
 ### Module fields
 

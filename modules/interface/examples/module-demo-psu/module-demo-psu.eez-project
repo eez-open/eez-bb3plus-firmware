@@ -3041,7 +3041,9 @@
     "moduleRevision": "0001",
     "firmwareVersion": "0001",
     "scpiMaxMessageSize": 1024,
-    "ytRateField": "yt_rate"
+    "ytRateField": "yt_rate",
+    "couplingCommonGround": true,
+    "couplingSplitRails": true
   },
   "bitmaps": [],
   "scpi": {

@@ -73,6 +73,9 @@ bool ch_is_output_enabled(void);
 
 void ch_set_inhibited(bool inhibited);
 void ch_all_outputs_off(void);
+// BB3_FIELD_TAG_COUPLING: the coupling role changed, the output off (the demo
+// has no coupled LED)
+void ch_set_coupling_role(bb3_coupling_role_t role);
 
 ////////////////////////////////////////////////////////////////////////////////
 // trigger.c: the trigger, ramps, lists and the function generator

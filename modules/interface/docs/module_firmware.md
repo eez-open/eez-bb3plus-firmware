@@ -505,6 +505,7 @@ required.
 | `on_inhibit` | The BB3+ inhibit state changed | Disable the outputs while inhibited, see [Inhibit](module_protocol.md#inhibit) |
 | `on_all_outputs_off` | BB3+ needs the outputs off, e.g. at power down | Disable all the outputs |
 | `on_sync_field` | A sync pulse will follow | Prepare what has to start at the pulse. A [sync action](#apply-on-sync) is simpler for most uses. |
+| `on_coupling` | The coupling role of the module changed, see [Coupling](#coupling) | Switch the outputs of the power channels off, show the role on the coupled LED |
 
 If your hardware applies an output change only at a sync pulse, the module has to
 ask for a pulse when it changes its outputs on its own, for example after a
@@ -787,6 +788,20 @@ have the command, or doesn't mark it, is left out.
 BB3+ also copies a list (`LIST:VOLTage`, the list editor) and a function
 generator change set on one channel of the group to the others, so the group
 runs the same list or waveform from the same trigger.
+
+### Coupling
+
+The mainboard relays connect the outputs of the power modules in slots 1, 2 and 4
+(`INSTrument:COUPle:TRACking`). Set the coupling types the module supports in its
+**BB3 module metadata** in Studio: common ground, split rails, parallel, series. BB3+
+refuses a coupling with a module that doesn't support it.
+
+When BB3+ couples or uncouples the module, the runtime calls `on_coupling` with the
+new role (`bb3_coupling_role_t`). Switch the outputs of the power channels off in it:
+BB3+ switches the relays only after the module confirmed the role, which the runtime
+does when the callback returns. Show a role other than `NONE` on the coupled LED, if
+the module has one; the DCP405+ lights its output LED red instead of green.
+`bb3_get_coupling_role()` returns the role at any time.
 
 ### Commands BB3+ expects
 

@@ -39,6 +39,8 @@
 #define BB3_FIELD_TAG_FIELD_SAMPLES   17
 #define BB3_FIELD_TAG_FIELD_SYNC      18
 #define BB3_FIELD_TAG_DATETIME        19 // u32, BB3+ local time, seconds since 1970-01-01
+#define BB3_FIELD_TAG_COUPLING        20 // u8 bb3_coupling_role_t, the role of the module
+#define BB3_FIELD_TAG_COUPLING_ACK    21 // u8 bb3_coupling_role_t, the role the module took
 
 // Sent by a module with streams: u32, the readings per second the runtime
 // measured, shown on the BB3+ debug page.
@@ -125,6 +127,27 @@ typedef enum {
     BB3_TRACKING_ROLE_REMOTE_SENSE = 24,
     BB3_TRACKING_ROLE_REMOTE_PROGRAMMING = 25
 } bb3_tracking_role_t;
+
+// The coupling of the power modules (INSTrument:COUPle:TRACking): the relays
+// of the mainboard connect the outputs of the modules in slots 1, 2 and 4.
+// A module declares the types it supports in its metadata ("Coupling" in the
+// BB3 module metadata of EEZ Studio), BB3+ refuses the others.
+#define BB3_COUPLING_FLAG_COMMON_GROUND (1U << 0) // the output negatives connected
+#define BB3_COUPLING_FLAG_SPLIT_RAILS   (1U << 1) // CH1 Out- to CH2 Out+, a +/- supply
+#define BB3_COUPLING_FLAG_PARALLEL      (1U << 2) // two outputs in parallel
+#define BB3_COUPLING_FLAG_SERIES        (1U << 3) // two outputs in series
+
+// The role of a module in a coupling (BB3_FIELD_TAG_COUPLING, the
+// on_coupling callback). The module switches the outputs of its power
+// channels off when its role changes, BB3+ switches the relays only while
+// they are off, and shows the role on its coupled LED.
+typedef enum {
+    BB3_COUPLING_ROLE_NONE = 0,
+    BB3_COUPLING_ROLE_LEADER = 1,   // series or parallel: the module that is the coupled channel
+    BB3_COUPLING_ROLE_FOLLOWER = 2, // series or parallel: the module driven by the leader
+    BB3_COUPLING_ROLE_COMMON_GROUND = 3,
+    BB3_COUPLING_ROLE_SPLIT_RAILS = 4
+} bb3_coupling_role_t;
 
 // The value of a field, in the member of its type.
 typedef union {
@@ -447,6 +470,14 @@ typedef struct {
     // BB3_FIELD_TAG_SYNC received, the sync pulse follows. A sync action
     // (bb3_sync_action_t) is simpler for something done at the pulse.
     void (*on_sync_field)(uint32_t sync_seq);
+
+    // The coupling role of the module changed (BB3_FIELD_TAG_COUPLING): the
+    // module switches the outputs of its power channels off before it
+    // returns, and lights its coupled LED for a role other than NONE. The
+    // runtime confirms the role to BB3+ after it (BB3_FIELD_TAG_COUPLING_ACK),
+    // then BB3+ switches the relays. Required for a module with coupling
+    // flags in its metadata.
+    void (*on_coupling)(bb3_coupling_role_t role);
 } bb3_callbacks_t;
 
 // Initializes the runtime, once before the links are used: the callbacks of
@@ -504,6 +535,10 @@ uint32_t bb3_datetime_now(void);
 
 // Sends the field to BB3+ in the next frames even if its value did not change.
 void bb3_field_resend(uint16_t index);
+
+// The coupling role of the module (BB3_FIELD_TAG_COUPLING), NONE until BB3+
+// sets one.
+bb3_coupling_role_t bb3_get_coupling_role(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module runtime: SCPI commands, for the module with module_scpi.h (generated
@@ -975,6 +1010,9 @@ struct bb3_link {
     // SYNC received, SYNC_ACK with sync_seq is sent in the next frame.
     bool sync_ack_pending;
     uint32_t sync_seq;
+
+    // COUPLING received, COUPLING_ACK is sent in the next frame.
+    bool coupling_ack_pending;
 
     // The versions of the module fields sent over the link, and the next field
     // sent round robin.

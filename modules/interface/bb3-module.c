@@ -67,6 +67,9 @@ static bool bb3_datetime_received;
 static uint32_t bb3_datetime_value;
 static uint32_t bb3_datetime_tick;
 
+// the coupling role from the last BB3_FIELD_TAG_COUPLING
+static bb3_coupling_role_t bb3_coupling_role = BB3_COUPLING_ROLE_NONE;
+
 // Frame being built
 typedef struct {
     uint8_t *buffer;
@@ -367,6 +370,17 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
                 bb3_datetime_tick = cb->tick_ms();
                 bb3_datetime_received = true;
             }
+        } else if (tag == BB3_FIELD_TAG_COUPLING) {
+            if (length == sizeof(uint8_t)) {
+                bb3_coupling_role_t role = (bb3_coupling_role_t)value[0];
+                // the module switches its outputs off first, then the role is
+                // confirmed (the same role again is confirmed too)
+                if (role != bb3_coupling_role && cb->on_coupling) {
+                    cb->on_coupling(role);
+                }
+                bb3_coupling_role = role;
+                link->coupling_ack_pending = true;
+            }
         }
 
         pos += length;
@@ -428,6 +442,13 @@ uint32_t bb3_link_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_s
         bb3_sync_requested = false;
     }
 
+    if (link->coupling_ack_pending) {
+        uint8_t role = (uint8_t)bb3_coupling_role;
+        if (bb3_put_field(&writer, BB3_FIELD_TAG_COUPLING_ACK, &role, sizeof(role))) {
+            link->coupling_ack_pending = false;
+        }
+    }
+
 #if BB3_MAX_STREAMS > 0
     bb3_streams_put_reading_rate(&writer);
 #endif
@@ -475,6 +496,10 @@ bool bb3_sync_action_take(bb3_sync_action_t *action) {
 
 // BB3+ sends the time at least every hour, far within the 49 days tick_ms
 // takes to wrap
+bb3_coupling_role_t bb3_get_coupling_role(void) {
+    return bb3_coupling_role;
+}
+
 uint32_t bb3_datetime_now(void) {
     if (!bb3_datetime_received) {
         return 0;
