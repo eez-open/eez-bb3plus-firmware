@@ -427,6 +427,13 @@ int Module::getSlotView() {
         return PAGE_ID_SLOT_NO_FIRMWARE;
     }
 
+    // the follower of a coupling: the module's slot_view_coupled or "Coupled
+    // with CHn"
+    if (coupling::isFollower(slotIndex)) {
+        int pageId = findPage("slot_view_coupled", EEZ_PAGE_ID_NONE);
+        return pageId != EEZ_PAGE_ID_NONE ? pageId : PAGE_ID_SLOT_COUPLED;
+    }
+
     if (persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_MAX) {
         int pageId = findPage("slot_view_max", EEZ_PAGE_ID_NONE);
         if (pageId != EEZ_PAGE_ID_NONE) {
@@ -1205,9 +1212,16 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
 
     uint8_t raw[sizeof(uint64_t)];
     if (moduleField->size <= sizeof(raw) && valueToRaw(moduleField->valueType, sourceValue, raw)) {
-        std::lock_guard<std::mutex> lock(moduleFieldsMutex);
-        memcpy(moduleFields + moduleField->offset, raw, moduleField->size);
-        moduleFieldsDirty[fieldIndex] = true;
+        {
+            std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+            memcpy(moduleFields + moduleField->offset, raw, moduleField->size);
+            moduleFieldsDirty[fieldIndex] = true;
+        }
+        // the module sends back only a value it changes: a link field set
+        // here goes to the partner here
+        if (getLinkDirection(moduleField) == LINK_WRITE) {
+            copyLinkField(moduleField, raw, moduleField->size);
+        }
         return;
     }
 

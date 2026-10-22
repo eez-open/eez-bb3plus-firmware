@@ -677,6 +677,15 @@ void recallStateFromControlThread() {
     g_recallStateParams.isDone = true;
 }
 
+// the leader's fields of the profile, sent again when the coupling of the
+// profile is made (control thread)
+static uint32_t g_couplingLeaderParameters[MAX_SLOT_PARAMETERS_SIZE / 4];
+static int g_couplingLeaderRecallOptions;
+
+static void onCouplingRestored() {
+    g_slots[0]->setProfileParameters((uint8_t *)g_couplingLeaderParameters, false, g_couplingLeaderRecallOptions);
+}
+
 static bool recallState(Parameters &profile, List *lists, int recallOptions, int *err) {
     if (g_isBooted && !isControlThread()) {
         g_recallStateParams.profile = &profile;
@@ -713,12 +722,23 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
     // before the module fields, which are already the same in the channels
     // of the group (not merged again)
     tracking::restoreGroup(mismatch ? 0 : profile.trackingGroup);
-    coupling::restoreType(mismatch ? coupling::TYPE_NONE : (coupling::Type)profile.couplingType);
+
+    // A series or parallel coupling: the follower doesn't get its fields (the
+    // leader drives it), the leader gets them again when it is the leader
+    // (becoming the leader resets the module).
+    coupling::Type couplingType = mismatch ? coupling::TYPE_NONE : (coupling::Type)profile.couplingType;
+    if (profile.slots[0].parametersAreValid) {
+        memcpy(g_couplingLeaderParameters, profile.slots[0].parameters, sizeof(g_couplingLeaderParameters));
+        g_couplingLeaderRecallOptions = recallOptions;
+    }
+    coupling::restoreType(couplingType, profile.slots[0].parametersAreValid ? onCouplingRestored : nullptr);
 
     for (int i = 0; i < NUM_SLOTS; ++i) {
         if (profile.slots[i].parametersAreValid) {
             labels_and_colors::setSlotProfileParameters(i, profile.slots[i].labelsAndColors);
-            g_slots[i]->setProfileParameters((uint8_t *)profile.slots[i].parameters, mismatch, recallOptions);
+            if (!coupling::isFollowerSlotOfType(couplingType, i)) {
+                g_slots[i]->setProfileParameters((uint8_t *)profile.slots[i].parameters, mismatch, recallOptions);
+            }
         }
     }
 

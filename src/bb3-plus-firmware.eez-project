@@ -2655,6 +2655,15 @@
         "type": "integer",
         "defaultValue": "0",
         "native": true
+      },
+      {
+        "objID": "eccd9abb-b852-46d3-a53d-dcc645f98079",
+        "name": "slot_coupled_text",
+        "tags": "slots, coupling",
+        "description": "The slot view of the follower of a series or parallel coupling, e.g. \"Parallel with Ch1\".",
+        "type": "string",
+        "defaultValue": "\"Parallel with Ch1\"",
+        "native": true
       }
     ],
     "structures": [
@@ -55285,6 +55294,51 @@
       "top": 0,
       "width": 148,
       "height": 56,
+      "isUsedAsUserWidget": true,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    },
+    {
+      "objID": "4b868bbb-e65f-47ac-827f-a891c733eccb",
+      "components": [
+        {
+          "objID": "6b99e449-f07e-412c-9fef-e997bd4c16ec",
+          "type": "Text",
+          "left": 0,
+          "top": 0,
+          "width": 264,
+          "height": 384,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "slot_coupled_text",
+          "resizing": {
+            "pinToEdge": 15,
+            "fixSize": 0
+          },
+          "style": {
+            "isStateStyle": false,
+            "objID": "6dc77262-8efc-49dc-ad1a-7b3e1c0dc83f",
+            "useStyle": "ui_title",
+            "conditionalStyles": [],
+            "childStyles": [],
+            "alignHorizontal": "center"
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "fitToContent": "none"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "slot_coupled",
+      "tags": "slots, coupling",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 264,
+      "height": 384,
       "isUsedAsUserWidget": true,
       "createAtStart": true,
       "deleteOnScreenUnload": false

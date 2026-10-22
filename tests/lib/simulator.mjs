@@ -108,11 +108,12 @@ export function moduleType(name) {
 
 export class Simulator {
     // slots: { slot number (1-5): module name or module type }
-    constructor(exe, runDir, slots, { show = false } = {}) {
+    constructor(exe, runDir, slots, { show = false, env = {} } = {}) {
         this.exe = exe;
         this.runDir = runDir;
         this.slots = { ...slots };
         this.show = show;
+        this.env = env;
         this.stateDir = path.join(runDir, "state");
         this.logPath = path.join(runDir, "simulator.log");
         this.process = null;
@@ -146,7 +147,7 @@ export class Simulator {
         [this.scpiPort, this.pushPort, this.debuggerPort] = await freePorts(3);
         fs.mkdirSync(this.runDir, { recursive: true });
         this._writeState();
-        const env = { ...process.env, SDL_AUDIODRIVER: "dummy" };
+        const env = { ...process.env, ...this.env, SDL_AUDIODRIVER: "dummy" };
         if (!this.show) {
             // no window, the display is drawn with the software renderer
             // (DISPlay:DATA? works)

@@ -32,6 +32,7 @@
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/power_channels.h>
 #include <bb3/tracking/tracking.h>
+#include <bb3/coupling/coupling.h>
 
 #include <bb3/scpi/scpi.h>
 
@@ -167,25 +168,39 @@ bool isInFunctionGenerator(const Resource &resource) {
 	return resource.triggerMode == BB3_TRIGGER_MODE_FUNCGEN;
 }
 
+// the follower of a coupling has no resources: the leader is the coupled
+// channel (coupling.h)
+static bool isHidden(const Resource &resource) {
+	return coupling::isFollower(resource.slotIndex);
+}
+
 int getNumResources() {
 	std::lock_guard<std::mutex> lock(g_resourcesMutex);
-	return (int)g_resources.size();
+	int count = 0;
+	for (const auto &resource : g_resources) {
+		if (!isHidden(resource)) {
+			count++;
+		}
+	}
+	return count;
 }
 
 bool getResource(int index, Resource &resource) {
 	std::lock_guard<std::mutex> lock(g_resourcesMutex);
-	if (index < 0 || index >= (int)g_resources.size()) {
-		return false;
+	for (const auto &stored : g_resources) {
+		if (!isHidden(stored) && index-- == 0) {
+			resource = stored;
+			return true;
+		}
 	}
-	resource = g_resources[index];
-	return true;
+	return false;
 }
 
 int getNumFuncgenResources() {
 	std::lock_guard<std::mutex> lock(g_resourcesMutex);
 	int count = 0;
 	for (const auto &resource : g_resources) {
-		if (isInFunctionGenerator(resource) && count < MAX_NUM_FUNCGEN_RESOURCES) {
+		if (isInFunctionGenerator(resource) && !isHidden(resource) && count < MAX_NUM_FUNCGEN_RESOURCES) {
 			count++;
 		}
 	}
@@ -198,7 +213,7 @@ bool getFuncgenResource(int index, Resource &resource) {
 	}
 	std::lock_guard<std::mutex> lock(g_resourcesMutex);
 	for (const auto &stored : g_resources) {
-		if (isInFunctionGenerator(stored) && index-- == 0) {
+		if (isInFunctionGenerator(stored) && !isHidden(stored) && index-- == 0) {
 			resource = stored;
 			return true;
 		}

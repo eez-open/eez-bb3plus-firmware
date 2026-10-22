@@ -73,8 +73,15 @@ int check(Type type);
 int setType(Type type);
 
 // The coupling of a profile, switched in the background, uncoupled if it
-// can't be made now. Any thread.
-void restoreType(Type type);
+// can't be made now. onSwitched is called from the control thread when the
+// coupling is made (not when it was already in effect), e.g. to send the
+// leader the fields of the profile again (becoming the leader resets the
+// module). Any thread.
+void restoreType(Type type, void (*onSwitched)() = nullptr);
+
+// the module in the slot is the follower in a coupling of this type, by the
+// slots of the type (the follower of a pair is slot 2, slot 4 for PAR1_3)
+bool isFollowerSlotOfType(Type type, int slotIndex);
 
 // *RST and power down: uncoupled in the background. Any thread.
 void reset();
@@ -97,6 +104,16 @@ int getPartnerSlot(int slotIndex);
 
 // Adds the partners of the slots (the sync of a module of a pair goes to both).
 void addPartnerSlots(bool *slots);
+
+// The module in the slot is the follower of a series or parallel coupling:
+// its slot view is "Coupled with CHn" (module-gui), it has no function
+// generator and data logging resources, its lists are the leader's (halved).
+bool isFollower(int slotIndex);
+
+// The list of the follower's power channel: the leader's power channel and the
+// scales of the voltage and the current list (series halves the voltage,
+// parallel the current), false if the module in the slot is no follower.
+bool getFollowerList(int slotIndex, int &leaderPowerChannelIndex, float &uScale, float &iScale);
 
 // A command for a channel of the module in the slot (SCPI_COMMAND_FLAG_...
 // of its metadata): 0, or 312 for a command that changes the follower of a pair

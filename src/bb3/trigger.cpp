@@ -28,6 +28,8 @@
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/module/module.h>
 #include <bb3/module/module-trigger.h>
+#include <bb3/coupling/coupling.h>
+#include <bb3/power_channels.h>
 
 #include <bb3/trigger.h>
 #include <bb3/scpi/regs.h>
@@ -175,6 +177,10 @@ void triggerFinished() {
 static int checkLists(int &errorPowerChannelIndex) {
     for (int i = 0; i < CH_NUM; ++i) {
         if (!power_channels::isOk(i)) {
+            continue;
+        }
+        // the follower of a coupling runs the leader's list
+        if (coupling::isFollower(power_channels::getChannelAddress(i).slotIndex)) {
             continue;
         }
 

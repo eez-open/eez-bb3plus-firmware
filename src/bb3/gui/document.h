@@ -351,7 +351,8 @@ enum DataEnum {
     DATA_ID_TRACKING_CHANNEL_COUNT = 315,
     DATA_ID_TRACKING_CHANNEL_STATE = 316,
     DATA_ID_TRACKING_CHANNEL_LABEL = 317,
-    DATA_ID_COUPLING_TYPE = 318
+    DATA_ID_COUPLING_TYPE = 318,
+    DATA_ID_SLOT_COUPLED_TEXT = 319
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -673,6 +674,7 @@ void data_tracking_channel_count(DataOperationEnum operation, const WidgetCursor
 void data_tracking_channel_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_tracking_channel_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_coupling_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -1315,7 +1317,8 @@ enum PagesEnum {
     PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 70,
     PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 71,
     PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 72,
-    PAGE_ID_MAIN_MENU_SLOT = 73
+    PAGE_ID_MAIN_MENU_SLOT = 73,
+    PAGE_ID_SLOT_COUPLED = 74
 };
 
 enum FlowStructures {
@@ -1421,7 +1424,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[438638];
+extern const uint8_t assets[438671];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1745,8 +1748,9 @@ enum DataEnum {
     DATA_ID_TRACKING_CHANNEL_STATE = 316,
     DATA_ID_TRACKING_CHANNEL_LABEL = 317,
     DATA_ID_COUPLING_TYPE = 318,
-    DATA_ID_MAIN_APP_VIEW = 319,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 320
+    DATA_ID_SLOT_COUPLED_TEXT = 319,
+    DATA_ID_MAIN_APP_VIEW = 320,
+    DATA_ID_FRONT_PANEL_SLOT_VIEW = 321
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2068,6 +2072,7 @@ void data_tracking_channel_count(DataOperationEnum operation, const WidgetCursor
 void data_tracking_channel_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_tracking_channel_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_coupling_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
@@ -2730,9 +2735,10 @@ enum PagesEnum {
     PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 71,
     PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 72,
     PAGE_ID_MAIN_MENU_SLOT = 73,
-    PAGE_ID_FRONT_PANEL = 74,
-    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 75,
-    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 76
+    PAGE_ID_SLOT_COUPLED = 74,
+    PAGE_ID_FRONT_PANEL = 75,
+    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 76,
+    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 77
 };
 
 enum FlowStructures {
@@ -2838,7 +2844,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[467432];
+extern const uint8_t assets[467458];
 
 #endif
 

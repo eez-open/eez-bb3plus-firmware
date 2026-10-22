@@ -54,8 +54,8 @@ void ListFeeder::getStep(uint32_t step, float &u, float &i, float &dwell) {
 
     // step k is the point k % (longest list length), a shorter list repeats
     uint32_t point = step % numSteps;
-    u = voltageList[point % voltageListLength];
-    i = currentList[point % currentListLength];
+    u = voltageList[point % voltageListLength] * uScale;
+    i = currentList[point % currentListLength] * iScale;
     dwell = dwellList[point % dwellListLength];
 }
 
@@ -84,11 +84,13 @@ int ListFeeder::sendSteps(uint32_t count) {
     return 0;
 }
 
-int ListFeeder::start(ChannelAddress channelAddress_, int powerChannelIndex_) {
+int ListFeeder::start(ChannelAddress channelAddress_, int listPowerChannelIndex, float uScale_, float iScale_) {
     std::lock_guard<std::mutex> lock(mutex);
 
     channelAddress = channelAddress_;
-    powerChannelIndex = powerChannelIndex_;
+    powerChannelIndex = listPowerChannelIndex;
+    uScale = uScale_;
+    iScale = iScale_;
 
     uint16_t voltageListLength, currentListLength, dwellListLength;
     float *currentList = list::getCurrentList(powerChannelIndex, &currentListLength);
@@ -139,6 +141,7 @@ int ListFeeder::start(ChannelAddress channelAddress_, int powerChannelIndex_) {
             maxCurrent = currentList[j];
         }
     }
+    maxCurrent *= iScale;
 
     for (uint16_t j = 0; j < dwellListLength; j++) {
         if (dwellList[j] < minDwell || dwellList[j] > maxDwell || dwellList[j] < minFeedDwell) {

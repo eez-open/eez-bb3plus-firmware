@@ -26,6 +26,7 @@
 #include <eez/flow/flow_defs_v3.h>
 
 #include <bb3/firmware.h>
+#include <bb3/coupling/coupling.h>
 #include <bb3/hmi.h>
 #include <bb3/io_pins.h>
 #include <bb3/ontime.h>
@@ -213,6 +214,26 @@ void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &wi
             value = "Disabled";
         }
     }
+}
+
+// the slot view of the follower of a coupling (PAGE_ID_SLOT_COUPLED), e.g.
+// "Parallel with Ch1"
+void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation != DATA_OPERATION_GET) {
+        return;
+    }
+    int slotIndex = hmi::g_selectedSlotIndex;
+    int leaderSlotIndex = coupling::getPartnerSlot(slotIndex);
+    int leaderPowerChannelIndex = leaderSlotIndex >= 0 ? power_channels::getFirstPowerChannelIndex(leaderSlotIndex) : -1;
+    if (leaderPowerChannelIndex < 0) {
+        value = "Coupled";
+        return;
+    }
+    char text[64];
+    snprintf(text, sizeof(text), "%s with %s",
+        g_slots[slotIndex]->couplingType == BB3_COUPLING_TYPE_SERIES ? "Series" : "Parallel",
+        labels_and_colors::getChannelLabelOrDefault(power_channels::getChannelAddress(leaderPowerChannelIndex)));
+    value = Value::makeStringRef(text, -1, 0x5c71e2a3);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

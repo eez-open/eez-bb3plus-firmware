@@ -44,7 +44,10 @@ struct ListFeeder {
 
     // INITiate, the channel is in the trigger mode LIST: 0 or the SCPI error
     // (e.g. a dwell shorter than the module can be fed)
-    int start(ChannelAddress channelAddress, int powerChannelIndex);
+    // the list of the power channel listPowerChannelIndex, its voltages and
+    // currents scaled (the follower of a coupling gets the leader's list
+    // halved, coupling.h)
+    int start(ChannelAddress channelAddress, int listPowerChannelIndex, float uScale = 1.0f, float iScale = 1.0f);
     void stop();
     bool isActive() { return active; }
 
@@ -57,6 +60,8 @@ private:
 
     ChannelAddress channelAddress;
     int powerChannelIndex = -1;
+    float uScale = 1.0f;
+    float iScale = 1.0f;
 
     // one pass through the lists and all the passes (0: infinite)
     uint32_t numSteps = 0;

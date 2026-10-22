@@ -76,6 +76,8 @@ Phase g_phase = PHASE_IDLE;
 uint32_t g_phaseStartMs;
 uint32_t g_handledSeq;
 Type g_switchingTo = TYPE_NONE;
+// restoreType: called when its coupling is made
+void (*g_onSwitched)() = nullptr;
 
 uint32_t getRequiredFlag(Type type) {
     switch (type) {
@@ -392,8 +394,16 @@ int setType(Type type) {
     return g_doneSeq == seq ? g_result.load() : (getType() == type ? 0 : SCPI_ERROR_EXECUTION_ERROR);
 }
 
-void restoreType(Type type) {
-    request(check(type) == 0 ? type : TYPE_NONE);
+void restoreType(Type type, void (*onSwitched)()) {
+    if (check(type) != 0) {
+        type = TYPE_NONE;
+    }
+    g_onSwitched = type != getType() ? onSwitched : nullptr;
+    request(type);
+}
+
+bool isFollowerSlotOfType(Type type, int slotIndex) {
+    return isPair(type) && slotIndex != 0 && slotIndex == (type == TYPE_PARALLEL_1_3 ? CH3_SLOT_INDEX : 1);
 }
 
 void reset() {
@@ -474,6 +484,12 @@ void tick() {
             g_current = g_switchingTo;
             setOperBitsOf(g_switchingTo, true);
             pushCoupledEvent(g_switchingTo);
+            // before the request is done: *RCL returns when it is
+            if (g_onSwitched && g_target == g_switchingTo) {
+                void (*onSwitched)() = g_onSwitched;
+                g_onSwitched = nullptr;
+                onSwitched();
+            }
             finish(0);
         } else if (isPhaseTimeout(RELAYS_TIMEOUT_MS)) {
             fail();
@@ -533,6 +549,23 @@ bool onSetModuleField(Module *module, int fieldIndex) {
         return false;
     }
     return true;
+}
+
+bool isFollower(int slotIndex) {
+    Module *module = modules::getModule(slotIndex);
+    return module && module->couplingRole == BB3_COUPLING_ROLE_FOLLOWER && getPartnerSlot(slotIndex) >= 0;
+}
+
+bool getFollowerList(int slotIndex, int &leaderPowerChannelIndex, float &uScale, float &iScale) {
+    if (!isFollower(slotIndex)) {
+        return false;
+    }
+    Module *module = modules::getModule(slotIndex);
+    leaderPowerChannelIndex = power_channels::getFirstPowerChannelIndex(getPartnerSlot(slotIndex));
+    bool series = module->couplingType == BB3_COUPLING_TYPE_SERIES;
+    uScale = series ? 0.5f : 1.0f;
+    iScale = series ? 1.0f : 0.5f;
+    return leaderPowerChannelIndex >= 0;
 }
 
 void addPartnerSlots(bool *slots) {

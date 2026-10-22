@@ -243,7 +243,13 @@ int startLists(int slotIndex, int &errorPowerChannelIndex) {
             continue;
         }
 
-        int err = g_listFeeders[i].start(channel->channelAddress, i);
+        // the follower of a coupling runs the leader's list, halved
+        int listPowerChannelIndex = i;
+        float uScale = 1.0f;
+        float iScale = 1.0f;
+        coupling::getFollowerList(slotIndex, listPowerChannelIndex, uScale, iScale);
+
+        int err = g_listFeeders[i].start(channel->channelAddress, listPowerChannelIndex, uScale, iScale);
         if (err) {
             errorPowerChannelIndex = i;
             return err;

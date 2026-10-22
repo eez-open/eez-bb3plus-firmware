@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include <bb3/dlog/dlog_parameters.h>
+#include <bb3/coupling/coupling.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/power_channels.h>
 #include <bb3/scpi/scpi.h>
@@ -35,6 +36,10 @@ namespace dlog_record {
 // What can be logged
 
 modules::FieldStream *findMeasurementStream(ChannelAddress channelAddress, bb3_measurement_t measurement) {
+    // the follower of a coupling: the leader logs the coupled channel
+    if (coupling::isFollower(channelAddress.slotIndex)) {
+        return nullptr;
+    }
     auto module = modules::getModule(channelAddress.slotIndex);
     return module ? module->fieldStreams.findMeasurement(channelAddress.channelIndex, measurement) : nullptr;
 }

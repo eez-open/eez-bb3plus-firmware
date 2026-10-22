@@ -107,11 +107,97 @@ test("dcp405+ pair: what the leader and the follower refuse", options, async bb3
     await bb3.write('DEBU:MOD:FIEL 2,"ch_u_set",7');
     await sleep(100);
     assertNear(await bb3.queryFloat("VOLT?"), before, { abs: 1e-3 });
-    // the leader: the current range, the trigger modes (lists and waveforms
-    // are not split yet)
+    // the leader: the current range, remote sense in series
     await bb3.write("INST:SEL CH1");
     await bb3.expectError("SENS:CURR:RANG 0.05", 312);
-    await bb3.expectError("VOLT:MODE LIST", 312);
+    await bb3.expectError("VOLT:SENS:SOUR EXT", 312);
+    assert.equal(await bb3.query("VOLT:SENS:SOUR?"), "0");
+});
+
+test("dcp405+ parallel: remote sense on the leader", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC PAR");
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT:SENS:SOUR EXT");
+    assert.equal(await bb3.query("VOLT:SENS:SOUR?"), "1");
+});
+
+test("dcp405+ series: a step runs in both modules", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC SER");
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 10");
+    await bb3.write("CURR 1");
+    await bb3.write("SIMU:LOAD 100");
+    await bb3.write("VOLT:TRIG 60");
+    await bb3.write("CURR:TRIG 1");
+    await bb3.write("VOLT:MODE STEP");
+    await bb3.write("CURR:MODE STEP");
+    await sleep(200);
+    // the follower: the leader's modes, its share of the levels
+    await bb3.write("INST:SEL CH2");
+    assert.equal(await bb3.queryStr("VOLT:MODE?"), "STEP");
+    assertNear(await channelValue(bb3, 2, "VOLT:TRIG?"), 30, { abs: 1e-3 });
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("OUTP ON");
+    await sleep(300);
+    assertNear(await bb3.queryFloat("MEAS:VOLT?"), 10, { abs: 0.05 });
+    await bb3.write("INIT");
+    await sleep(500);
+    assertNear(await channelValue(bb3, 1, "MEAS:VOLT?"), 60, { abs: 0.1 });
+    assertNear(await channelValue(bb3, 2, "MEAS:VOLT?"), 30, { abs: 0.05 });
+    assertNear(await channelValue(bb3, 2, "VOLT?"), 30, { abs: 1e-3 });
+});
+
+test("dcp405+ parallel: a list runs in both modules, the follower halved", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC PAR");
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("SIMU:LOAD 1");
+    await bb3.write("LIST:VOLT 5,10");
+    await bb3.write("LIST:CURR 8,8");
+    await bb3.write("LIST:DWEL 1.5");
+    await bb3.write("LIST:COUN 1");
+    await bb3.write("VOLT:MODE LIST");
+    await bb3.write("CURR:MODE LIST");
+    await bb3.write("OUTP ON");
+    await bb3.write("INIT");
+    await sleep(700);
+    // 5 V into 1 ohm
+    assertNear(await channelValue(bb3, 1, "MEAS:CURR?"), 5, { abs: 0.1 });
+    assertNear(await channelValue(bb3, 2, "MEAS:CURR?"), 2.5, { abs: 0.1 });
+    await sleep(1500);
+    // 10 V wants 10 A, CC at 8 A
+    assertNear(await channelValue(bb3, 1, "MEAS:CURR?"), 8, { abs: 0.1 });
+    assertNear(await channelValue(bb3, 2, "MEAS:CURR?"), 4, { abs: 0.1 });
+    await sleep(1500);
+    // the list stop action of both: the output off
+    assert.equal(await bb3.query("OUTP? (@101,201)"), "0,0");
+});
+
+test("dcp405+ parallel: the balancing", {
+    ...options,
+    // the follower's power stage outputs 0.5 V more than set
+    env: { DCP405PLUS_SLOT2_U_OFFSET: "0.5" },
+}, async bb3 => {
+    await bb3.write("INST:COUP:TRAC PAR");
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 4");
+    await bb3.write("CURR 8");
+    await bb3.write("SIMU:LOAD 10");
+    await bb3.write("OUTP ON");
+    await sleep(2000);
+    // the follower would push its 4 A into the leader's down programmer,
+    // it gets the average of the two currents instead
+    const follower = await channelValue(bb3, 2, "MEAS:CURR?");
+    const total = await channelValue(bb3, 1, "MEAS:CURR?");
+    assert.ok(await channelValue(bb3, 2, "CURR?") < 1, "the follower's current is balanced");
+    assertNear(total, 0.4, { abs: 0.05 });
+    assert.ok(total - follower > -0.05, `the leader doesn't sink: ${total - follower} A`);
+    // a new set value: the share comes back, then the balancing again
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("CURR 6");
+    await sleep(100);
+    assertNear(await channelValue(bb3, 2, "CURR?"), 3, { abs: 1e-3 });
+    await sleep(1500);
+    assert.ok(await channelValue(bb3, 2, "CURR?") < 1, "balanced again");
 });
 
 test("dcp405+ pair: uncoupled, each module is on its own", options, async bb3 => {
@@ -124,4 +210,24 @@ test("dcp405+ pair: uncoupled, each module is on its own", options, async bb3 =>
     await bb3.write("INST:SEL CH2");
     await bb3.write("VOLT 5");
     assertNear(await bb3.queryFloat("VOLT?"), 5, { abs: 1e-3 });
+});
+
+test("dcp405+ pair: a profile recalls the coupling and the leader's settings", options, async bb3 => {
+    await bb3.write("INST:COUP:TRAC PAR");
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 12");
+    await bb3.write("CURR 9");
+    await bb3.write("*SAV 1");
+    await bb3.write("INST:COUP:TRAC NONE");
+    await bb3.write("*RCL 1");
+    // switched in the background
+    for (let i = 0; i < 50 && (await bb3.queryStr("INST:COUP:TRAC?")) !== "PAR1_2"; i++) {
+        await sleep(20);
+    }
+    assert.equal(await bb3.queryStr("INST:COUP:TRAC?"), "PAR1_2");
+    assertNear(await channelValue(bb3, 1, "VOLT?"), 12, { abs: 1e-3 });
+    assertNear(await channelValue(bb3, 1, "CURR?"), 9, { abs: 1e-3 });
+    await sleep(200);
+    assertNear(await channelValue(bb3, 2, "VOLT?"), 12, { abs: 1e-3 });
+    assertNear(await channelValue(bb3, 2, "CURR?"), 4.5, { abs: 1e-3 });
 });
