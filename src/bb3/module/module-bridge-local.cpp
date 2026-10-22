@@ -23,9 +23,17 @@
 #include "module.h"
 #include "module-bridge-local.h"
 
+#include <bb3/platform/platform.h>
+#if defined(EEZ_PLATFORM_SIMULATOR)
+#include <bb3/platform/simulator/board.h>
+#endif
+
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+
+#include <filesystem>
+#include <string>
 
 #include <eez/flow/flow.h>
 
@@ -53,6 +61,7 @@ static const size_t MAX_LIBRARY_PATH_LENGTH = 1024;
 
 static bb3_module_library_t *g_moduleLibraries[MAX_MODULE_LIBRARIES];
 static char g_moduleLibraryPaths[MAX_MODULE_LIBRARIES][MAX_LIBRARY_PATH_LENGTH];
+static bb3_sim_attach_board_func_t g_attachBoardFuncs[MAX_MODULE_LIBRARIES];
 static int g_numModuleLibraries;
 
 // the library file names: module-<name>.dll (.so, .dylib)
@@ -119,6 +128,13 @@ static void addDynamicModule(const char *fullpath) {
         eez::debug_log::report("error", "module", -1, "%s returned NULL in the module library: %s", GET_MODULE_LIBRARY_FUNC_NAME, fullpath);
         return;
     }
+
+    // optional: the simulated mainboard (bb3-module-sim.h)
+#ifdef _WIN32
+    g_attachBoardFuncs[g_numModuleLibraries] = (bb3_sim_attach_board_func_t)GetProcAddress((HMODULE)handle, BB3_SIM_ATTACH_BOARD_FUNC_NAME);
+#else
+    g_attachBoardFuncs[g_numModuleLibraries] = (bb3_sim_attach_board_func_t)dlsym(handle, BB3_SIM_ATTACH_BOARD_FUNC_NAME);
+#endif
 
     g_moduleLibraries[g_numModuleLibraries] = module_library;
     snprintf(g_moduleLibraryPaths[g_numModuleLibraries], sizeof(g_moduleLibraryPaths[0]), "%s", fullpath);
@@ -213,9 +229,10 @@ const bb3_module_library_t *getModuleLibrary(int index) {
 static int g_slotLibraryIndex[eez::NUM_SLOTS] = { -1, -1, -1, -1, -1 };
 
 // Loads another instance of the library for the slot: a copy of the library
-// file in the temp folder, the OS loads a file at another path as a new module
-// with its own globals. -1 if it is not possible (e.g. the copy is still loaded
-// by another simulator instance), then the slot shares the module instance.
+// file in the folder "module-copies" of the data folder, the OS loads a file at
+// another path as a new module with its own globals. -1 if it is not possible
+// (e.g. the copy is still loaded by another simulator instance with the same
+// data folder), then the slot shares the module instance.
 static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
     const char *path = g_moduleLibraryPaths[libraryIndex];
 
@@ -233,23 +250,12 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
         return -1;
     }
 
-    char dir[MAX_LIBRARY_PATH_LENGTH];
-#ifdef _WIN32
-    char tempDir[MAX_PATH + 1];
-    DWORD n = GetTempPathA(sizeof(tempDir), tempDir);
-    if (n == 0 || n > sizeof(tempDir)) {
-        return -1;
-    }
-    snprintf(dir, sizeof(dir), "%sbb3-plus-simulator", tempDir);
-    CreateDirectoryA(dir, NULL);
-#else
-    const char *tempDir = getenv("TMPDIR");
-    snprintf(dir, sizeof(dir), "%s/bb3-plus-simulator", tempDir && *tempDir ? tempDir : "/tmp");
-    mkdir(dir, 0700);
-#endif
+    std::string dir = eez::platform::getDataFolderPath() + "/module-copies";
+    std::error_code ec;
+    std::filesystem::create_directories(dir, ec);
 
     char copyPath[MAX_LIBRARY_PATH_LENGTH];
-    snprintf(copyPath, sizeof(copyPath), "%s/%.*s-slot%d%s", dir, (int)(ext - fileName), fileName, slotIndex + 1, ext);
+    snprintf(copyPath, sizeof(copyPath), "%s/%.*s-slot%d%s", dir.c_str(), (int)(ext - fileName), fileName, slotIndex + 1, ext);
 
     bool copied = false;
 #ifdef _WIN32
@@ -368,6 +374,14 @@ static void *module_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
 
     g_slotLibraryIndex[slotIndex] = libraryIndex;
     bb3_module_library_t *moduleLibrary = g_moduleLibraries[libraryIndex];
+
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    // a new module instance: no power stage on the board until it sets one
+    eez::simulator::board::resetSlot(slotIndex);
+    if (g_attachBoardFuncs[libraryIndex]) {
+        g_attachBoardFuncs[libraryIndex](eez::simulator::board::get(), slotIndex);
+    }
+#endif
 
     void *moduleContext = moduleLibrary->create_module_context();
     if (!moduleContext) {

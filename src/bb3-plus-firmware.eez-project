@@ -64458,6 +64458,66 @@
         "helpLink": "EEZ PSU SCPI reference 9 - Software simulator.html",
         "commands": [
           {
+            "objID": "45d2fbb6-fe58-4b48-bb03-764ab86fbc1f",
+            "name": "SIMUlator:DIBFault",
+            "tags": "simulator, coupling",
+            "helpLink": "EEZ BB3 SCPI reference 9 - Software simulator.html#simu_dibf",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "fd9420a9-b979-4d97-9177-8944cbb65c07",
+                "name": "low",
+                "type": [
+                  {
+                    "objID": "4662324e-f9cb-474d-a14b-5bcf222a85f8",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false
+              }
+            ],
+            "response": {
+              "objID": "ff565bd1-4606-4dec-b814-cba868e8c3a9",
+              "type": [
+                {
+                  "objID": "cd43c561-99d3-4450-8528-6e079f321a49",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "59d130cf-76c2-4c0b-b42e-c410ccd71298",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "11834bca-e2df-487c-821c-bcd718c8bc6b",
+            "name": "SIMUlator:DIBFault?",
+            "tags": "simulator, coupling",
+            "helpLink": "EEZ BB3 SCPI reference 9 - Software simulator.html#simu_dibf",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [],
+            "response": {
+              "objID": "5439a47a-9b5d-4808-8972-2eb9ca39a8bc",
+              "type": [
+                {
+                  "objID": "29005385-7053-4bde-86cd-279d75f722a6",
+                  "type": "boolean"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "42757f62-5a7a-492c-957c-294cb74dcce8",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "d6218402-8fdd-e46b-d218-9aa1ee5a650d",
             "name": "SIMUlator:EXIT",
             "tags": "simulator",
@@ -64622,6 +64682,91 @@
             },
             "addressing": {
               "objID": "a21ba088-12b4-b09d-48c0-0ba56496d1ff",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "b6824c1e-eef4-4b76-a8c2-4158597ceec5",
+            "name": "SIMUlator:RELay",
+            "tags": "simulator, coupling",
+            "helpLink": "EEZ BB3 SCPI reference 9 - Software simulator.html#simu_rel",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "406c8c5a-d17f-49a7-a584-439281728af0",
+                "name": "relay",
+                "type": [
+                  {
+                    "objID": "af14a758-c009-466f-94d2-758991b49c61",
+                    "type": "discrete",
+                    "enumeration": "SimulatorRelay"
+                  }
+                ],
+                "isOptional": false
+              },
+              {
+                "objID": "d2d31b84-0704-4fae-9c6d-d4a99af79727",
+                "name": "relay2",
+                "type": [
+                  {
+                    "objID": "b75343f1-f74c-40aa-b015-706e811e3f26",
+                    "type": "discrete",
+                    "enumeration": "SimulatorRelay"
+                  }
+                ],
+                "isOptional": true
+              },
+              {
+                "objID": "bca27bf1-b9b8-4072-9ec2-83501a4f5159",
+                "name": "relay3",
+                "type": [
+                  {
+                    "objID": "d519b0ed-5c5e-42c9-9ebf-d8aa2ca62f66",
+                    "type": "discrete",
+                    "enumeration": "SimulatorRelay"
+                  }
+                ],
+                "isOptional": true
+              }
+            ],
+            "response": {
+              "objID": "295afe49-2523-49ed-818c-1f6e01974f75",
+              "type": [
+                {
+                  "objID": "6a87f967-83a1-4fed-bb7c-ee2fc709f7c7",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "03c02f8d-d9d8-482a-aa7b-1a2d8ba7899e",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "40e0a66d-db81-4328-b4f9-d363b058af6f",
+            "name": "SIMUlator:RELay?",
+            "tags": "simulator, coupling",
+            "helpLink": "EEZ BB3 SCPI reference 9 - Software simulator.html#simu_rel",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [],
+            "response": {
+              "objID": "4b7576a1-dac4-472c-b408-83a2693a99f4",
+              "type": [
+                {
+                  "objID": "2613a750-6135-4c9f-8afc-c20ce611a494",
+                  "type": "discrete"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "be3088d1-17cc-4c1a-8266-e0c8d723b290",
               "kind": "auto"
             }
           },
@@ -65910,6 +66055,43 @@
             "objID": "2db87a16-1103-f468-ad23-c102bd20de13",
             "name": "115200",
             "value": "115200"
+          }
+        ]
+      },
+      {
+        "objID": "5fe5f7c8-8ed9-4e10-a07d-7416cd4899a2",
+        "name": "SimulatorRelay",
+        "tags": "simulator, coupling",
+        "members": [
+          {
+            "objID": "5dbfd2b2-c6e8-40d7-87f0-bc79245fb8d0",
+            "name": "NONE",
+            "value": "0"
+          },
+          {
+            "objID": "7ecbdec4-5980-4470-a67b-48031e2c8c3e",
+            "name": "SRA",
+            "value": "1"
+          },
+          {
+            "objID": "32dd26c8-44e5-45b7-a5de-d5c88b791390",
+            "name": "CGND",
+            "value": "2"
+          },
+          {
+            "objID": "2c1d8f1b-3677-4a57-9d3a-1d2eeebc33f0",
+            "name": "SER",
+            "value": "16"
+          },
+          {
+            "objID": "85c23c7e-4b60-4962-a3fd-68e0471c073c",
+            "name": "PAR",
+            "value": "32"
+          },
+          {
+            "objID": "e4692972-b2c7-4f70-b16c-e31c422a977d",
+            "name": "PAR3",
+            "value": "64"
           }
         ]
       }

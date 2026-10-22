@@ -342,12 +342,16 @@
     SCPI_COMMAND("SUBScribe:SAMPles", scpi_cmd_subscribeSamples) \
     SCPI_COMMAND("SUBScribe:SAMPles?", scpi_cmd_subscribeSamplesQ) \
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
+    SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibFault) \
+    SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibFaultQ) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \
     SCPI_COMMAND("SIMUlator:PIN1?", scpi_cmd_simulatorPin1Q) \
     SCPI_COMMAND("SIMUlator:PIN2", scpi_cmd_simulatorPin2) \
     SCPI_COMMAND("SIMUlator:PIN2?", scpi_cmd_simulatorPin2Q) \
     SCPI_COMMAND("SIMUlator:QUIT", scpi_cmd_simulatorQuit) \
+    SCPI_COMMAND("SIMUlator:RELay", scpi_cmd_simulatorRelay) \
+    SCPI_COMMAND("SIMUlator:RELay?", scpi_cmd_simulatorRelayQ) \
     SCPI_COMMAND("SIMUlator:TEMPerature", scpi_cmd_simulatorTemperature) \
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \
@@ -678,12 +682,16 @@
     SCPI_COMMAND("SUBScribe:SAMPles", scpi_cmd_subscribeSamples) \
     SCPI_COMMAND("SUBScribe:SAMPles?", scpi_cmd_subscribeSamplesQ) \
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
+    SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibFault) \
+    SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibFaultQ) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \
     SCPI_COMMAND("SIMUlator:PIN1?", scpi_cmd_simulatorPin1Q) \
     SCPI_COMMAND("SIMUlator:PIN2", scpi_cmd_simulatorPin2) \
     SCPI_COMMAND("SIMUlator:PIN2?", scpi_cmd_simulatorPin2Q) \
     SCPI_COMMAND("SIMUlator:QUIT", scpi_cmd_simulatorQuit) \
+    SCPI_COMMAND("SIMUlator:RELay", scpi_cmd_simulatorRelay) \
+    SCPI_COMMAND("SIMUlator:RELay?", scpi_cmd_simulatorRelayQ) \
     SCPI_COMMAND("SIMUlator:TEMPerature", scpi_cmd_simulatorTemperature) \
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \

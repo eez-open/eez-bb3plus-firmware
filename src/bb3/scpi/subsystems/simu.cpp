@@ -22,6 +22,7 @@
 #include <bb3/platform/platform.h>
 #if defined(EEZ_PLATFORM_SIMULATOR)
 #include <bb3/platform/simulator/simulator.h>
+#include <bb3/platform/simulator/board.h>
 #endif
 
 #include <bb3/scpi/scpi.h>
@@ -31,6 +32,8 @@
 #include <bb3/io_pins.h>
 
 #include <eez/platform/simulator/events.h>
+
+#include <string.h>
 
 // the range of the simulated temperatures (SIMUlator:TEMPerature)
 static const float SIM_TEMP_MIN = -100.0f;
@@ -178,6 +181,86 @@ scpi_result_t scpi_cmd_simulatorUart(scpi_t *context) {
 	return SCPI_RES_OK;
 }
 
+// the coupling relays of the simulated mainboard (board.h)
+static const scpi_choice_def_t g_relayChoices[] = {
+    { "NONE", 0 },
+    { "SRA", COUPLING_RELAY_SRA },
+    { "CGND", COUPLING_RELAY_CGND },
+    { "SER", COUPLING_RELAY_SER },
+    { "PAR", COUPLING_RELAY_PAR },
+    { "PAR3", COUPLING_RELAY_PAR3 },
+    SCPI_CHOICE_LIST_END
+};
+
+// the most the relays need to switch (coupling_relays.h)
+static const uint32_t RELAY_SWITCH_TIMEOUT_MS = 200;
+
+// SIMUlator:RELay <relay>[,<relay>[,<relay>]]: energizes these relays (NONE:
+// none), without the checks of the coupling service, but with those of
+// SYSMCU (a forbidden combination fails with "Settings conflict"). Returns
+// when the relays are switched.
+scpi_result_t scpi_cmd_simulatorRelay(scpi_t *context) {
+    int32_t relay;
+    if (!SCPI_ParamChoice(context, g_relayChoices, &relay, true)) {
+        return SCPI_RES_ERR;
+    }
+    uint8_t combination = (uint8_t)relay;
+    for (int i = 0; i < 2; i++) {
+        if (!SCPI_ParamChoice(context, g_relayChoices, &relay, false)) {
+            if (SCPI_ParamErrorOccurred(context)) {
+                return SCPI_RES_ERR;
+            }
+            break;
+        }
+        combination |= (uint8_t)relay;
+    }
+
+    if (board::requestRelays(combination) != COUPLING_RELAYS_OK) {
+        SCPI_ErrorPush(context, SCPI_ERROR_SETTINGS_CONFLICT);
+        return SCPI_RES_ERR;
+    }
+
+    for (uint32_t i = 0; i < RELAY_SWITCH_TIMEOUT_MS && board::isSwitchingRelays(); i++) {
+        sleepMs(1);
+    }
+
+    return SCPI_RES_OK;
+}
+
+// the energized relays, NONE if none
+scpi_result_t scpi_cmd_simulatorRelayQ(scpi_t *context) {
+    uint8_t relays = board::getRelays();
+    if (relays == 0) {
+        SCPI_ResultCharacters(context, "NONE", 4);
+        return SCPI_RES_OK;
+    }
+    for (const scpi_choice_def_t *choice = g_relayChoices + 1; choice->name; choice++) {
+        if (relays & choice->tag) {
+            SCPI_ResultCharacters(context, choice->name, strlen(choice->name));
+        }
+    }
+    return SCPI_RES_OK;
+}
+
+// SIMUlator:DIBFault <bool>: the test pulls ~DIB_FAULT low (ON) or releases
+// it (OFF), as a module would.
+scpi_result_t scpi_cmd_simulatorDibFault(scpi_t *context) {
+    bool value;
+    if (!SCPI_ParamBool(context, &value, TRUE)) {
+        return SCPI_RES_ERR;
+    }
+
+    board::setTestDibFault(value);
+
+    return SCPI_RES_OK;
+}
+
+// 1 while ~DIB_FAULT is low (pulled by a module or the test)
+scpi_result_t scpi_cmd_simulatorDibFaultQ(scpi_t *context) {
+    SCPI_ResultBool(context, board::isDibFaultLow() ? 1 : 0);
+    return SCPI_RES_OK;
+}
+
 } // namespace scpi
 } // namespace eez
 
@@ -230,6 +313,26 @@ scpi_result_t scpi_cmd_simulatorPin2(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_simulatorPin2Q(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorRelay(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorRelayQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorDibFault(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorDibFaultQ(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
 }
