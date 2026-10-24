@@ -491,7 +491,7 @@ bool ScpiClient::has(const char *header) const {
 }
 
 int ScpiClient::command(const char *header, std::initializer_list<ScpiArg> args) const {
-    return execute(header, args, nullptr);
+    return execute(header, ScpiArgs(args.begin(), args.size()), nullptr);
 }
 
 // the SCPI_COMMAND_FLAG_... of the command in the module in the slot, false
@@ -641,7 +641,7 @@ int ScpiClient::userCommand(const char *header, std::initializer_list<ScpiArg> a
 
 int ScpiClient::query(const char *header, std::initializer_list<ScpiArg> args, ScpiResult &result) const {
     result.items.clear();
-    return execute(header, args, &result);
+    return execute(header, ScpiArgs(args.begin(), args.size()), &result);
 }
 
 int ScpiClient::queryNumber(const char *header, std::initializer_list<ScpiArg> args, float &value) const {
@@ -746,7 +746,7 @@ int queryAtBoot(ModuleComm &comm, const Metadata *metadata, const char *header, 
     const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
 
     std::vector<uint8_t> request;
-    int err = encodeRequest(metadata, (uint16_t)commandId, header, -1, {}, request);
+    int err = encodeRequest(metadata, (uint16_t)commandId, header, -1, ScpiArgs(nullptr, 0), request);
     if (err) {
         return err;
     }

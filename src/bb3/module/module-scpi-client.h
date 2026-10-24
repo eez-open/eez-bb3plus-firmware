@@ -89,10 +89,10 @@ struct ScpiArg {
     uint32_t length = 0;
 };
 
-/// The arguments of a request: an initializer list or a vector (not copied,
+/// The arguments of a request: an array or a vector (not copied,
 /// they must live while the request is built).
 struct ScpiArgs {
-    ScpiArgs(std::initializer_list<ScpiArg> args) : first(args.begin()), last(args.end()) {}
+    ScpiArgs(const ScpiArg *args, size_t count) : first(args), last(args + count) {}
     ScpiArgs(const std::vector<ScpiArg> &args) : first(args.data()), last(args.data() + args.size()) {}
 
     const ScpiArg *begin() const { return first; }
