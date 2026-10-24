@@ -37,6 +37,12 @@ response to the assets request frame.
 #define LOAD_OHM_MAX 10000000.0f
 #define LOAD_OHM_DEF 10.0f
 
+// SIMUlator:TEMPerature, the temperature of the power stage
+#define TEMPERATURE_MIN -100.0f
+#define TEMPERATURE_MAX 200.0f
+#define TEMPERATURE_DEF 25.0f
+static float sim_temperature = TEMPERATURE_DEF;
+
 // The current the down programmer sinks at most (for the simulated mainboard,
 // a value chosen for the simulator).
 #define DOWN_PROGRAMMER_I_MAX 1.0f
@@ -296,7 +302,7 @@ bool hw_get_mon_reading(uint32_t reading, int32_t *u_raw, int32_t *i_raw) {
 }
 
 bool hw_read_temperature(float *temperature) {
-    *temperature = 25.0f;
+    *temperature = sim_temperature;
     return true;
 }
 
@@ -434,6 +440,21 @@ int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi
         }
     }
     bb3_scpi_result_number(req, load);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    return bb3_scpi_get_number(req, &temperature, TEMPERATURE_MIN, TEMPERATURE_MAX, TEMPERATURE_DEF, 0, &sim_temperature) ? BB3_SCPI_OK : BB3_SCPI_ERR;
+}
+
+int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    bb3_scpi_result_number(req, sim_temperature);
     return BB3_SCPI_OK;
 }
 

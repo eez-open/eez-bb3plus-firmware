@@ -198,7 +198,7 @@ bool tr_get_funcgen_value(uint8_t resource, float *value) {
 // STEP execution (BB3 ramp.cpp)
 
 static bool step_has_ramp(uint8_t resource) {
-    return !(ch.output_delay < CH_OUTPUT_DELAY_DURATION_MIN_VALUE && ch.ramp_duration[resource] < CH_RAMP_DURATION_MIN_VALUE);
+    return ch.output_delay > 0 || ch.ramp_duration[resource] > 0;
 }
 
 static void step_set_level(uint8_t resource) {
@@ -541,7 +541,7 @@ static int get_init_error(void) {
     }
 
     if (ch.trigger_mode[CH_RESOURCE_U] != ch.trigger_mode[CH_RESOURCE_I]) {
-        return CH_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
+        return BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
     }
 
     if (ch.rprog_enabled) {

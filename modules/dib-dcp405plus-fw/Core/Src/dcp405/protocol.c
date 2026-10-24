@@ -58,7 +58,8 @@ static uint32_t status_flags(void) {
         (ch_is_current_calibration_exists(CH_CURRENT_RANGE_HIGH) ? CH_STATUS_I_CAL_EXISTS : 0) |
         (ch_is_current_calibration_exists(CH_CURRENT_RANGE_LOW) ? CH_STATUS_I_LOW_CAL_EXISTS : 0) |
         (ch.inhibited ? CH_STATUS_INHIBITED : 0) |
-        (!isnan(ch.temperature) ? CH_STATUS_TEMPERATURE_VALID : 0);
+        (!isnan(ch.temperature) ? CH_STATUS_TEMPERATURE_VALID : 0) |
+        (ch.otp.tripped ? CH_STATUS_OTP_TRIPPED : 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -185,6 +186,18 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         ch_set_opp_delay(clamp(value->f, ch_params.OPP_MIN_DELAY, ch_params.OPP_MAX_DELAY));
         value->f = ch.opp.delay;
         return true;
+    case MODULE_FIELD_CH_OTP_STATE:
+        ch_set_otp_state(value->b);
+        value->b = ch.otp.state;
+        return true;
+    case MODULE_FIELD_CH_OTP_LEVEL:
+        ch_set_otp_level(clamp(value->f, CH_OTP_MIN_LEVEL, CH_OTP_MAX_LEVEL));
+        value->f = ch.otp.level;
+        return true;
+    case MODULE_FIELD_CH_OTP_DELAY:
+        ch_set_otp_delay(clamp(value->f, CH_OTP_MIN_DELAY, CH_OTP_MAX_DELAY));
+        value->f = ch.otp.delay;
+        return true;
     case MODULE_FIELD_CH_OUTPUT_ENABLE:
         // not changed on error (e.g. tripped protection), BB3+ gets the
         // state back
@@ -295,6 +308,9 @@ static void update_fields(void) {
     module_fields.ch_opp_state = ch.opp.state;
     module_fields.ch_opp_level = ch.opp.level;
     module_fields.ch_opp_delay = ch.opp.delay;
+    module_fields.ch_otp_state = ch.otp.state;
+    module_fields.ch_otp_level = ch.otp.level;
+    module_fields.ch_otp_delay = ch.otp.delay;
     module_fields.ch_output_enable = ch.output_enabled;
     module_fields.ch_rsense = ch.rsense_enabled;
     module_fields.ch_rprog = ch.rprog_enabled;

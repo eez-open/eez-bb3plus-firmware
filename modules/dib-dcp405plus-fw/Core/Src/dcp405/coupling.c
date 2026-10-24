@@ -325,12 +325,13 @@ bool cpl_on_link_field(uint16_t index, bb3_field_value_t *value) {
     }
 }
 
-#define TRIPPED_BITS (CH_STATUS_OVP_TRIPPED | CH_STATUS_OCP_TRIPPED | CH_STATUS_OPP_TRIPPED)
+#define TRIPPED_BITS (CH_STATUS_OVP_TRIPPED | CH_STATUS_OCP_TRIPPED | CH_STATUS_OPP_TRIPPED | CH_STATUS_OTP_TRIPPED)
 
 static uint32_t tripped_bits(void) {
     return (ch.ovp.tripped ? CH_STATUS_OVP_TRIPPED : 0) |
         (ch.ocp.tripped ? CH_STATUS_OCP_TRIPPED : 0) |
-        (ch.opp.tripped ? CH_STATUS_OPP_TRIPPED : 0);
+        (ch.opp.tripped ? CH_STATUS_OPP_TRIPPED : 0) |
+        (ch.otp.tripped ? CH_STATUS_OTP_TRIPPED : 0);
 }
 
 static void end_balancing(void) {

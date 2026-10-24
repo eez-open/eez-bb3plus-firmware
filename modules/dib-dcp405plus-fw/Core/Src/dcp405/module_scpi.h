@@ -201,6 +201,41 @@ int scpi_cmd_sourcePowerProtectionStateQ(bb3_scpi_req_t *req, uint8_t channel);
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 int scpi_cmd_sourcePowerProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channel);
 
+// SYSTem:TEMPerature:PROTection[:HIGH]:CLEar
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_systemTemperatureProtectionHighClear(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+
+// SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]
+//   delay: NUMBER
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_systemTemperatureProtectionHighDelayTime(bb3_scpi_req_t *req, bb3_scpi_number_t delay, const bb3_scpi_channel_list_t *sensor);
+
+// SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]?
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_systemTemperatureProtectionHighDelayTimeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+
+// SYSTem:TEMPerature:PROTection[:HIGH]:STATe
+//   state: BOOL
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_systemTemperatureProtectionHighState(bb3_scpi_req_t *req, bool state, const bb3_scpi_channel_list_t *sensor);
+
+// SYSTem:TEMPerature:PROTection[:HIGH]:STATe?
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_systemTemperatureProtectionHighStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+
+// SYSTem:TEMPerature:PROTection[:HIGH]:TRIPped?
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_systemTemperatureProtectionHighTrippedQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+
+// SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]
+//   temperature: NUMBER
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_systemTemperatureProtectionHighLevel(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor);
+
+// SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]?
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_systemTemperatureProtectionHighLevelQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+
 // OUTPut[:STATe]
 //   enable: BOOL
 //   chanlist: CHANNEL_LIST, optional (NULL if not given)
@@ -253,6 +288,10 @@ int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_li
 // MEASure[:SCALar]:TEMPerature[:DC]?
 //   chanlist: CHANNEL_LIST, optional (NULL if not given)
 int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+
+// SYSTem:MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?
+//   sensor: CHANNEL_LIST
+int scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor);
 
 // [SOURce#]:VOLTage:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -578,8 +617,8 @@ int scpi_cmd_calibrationPointLevelQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // CALibration:POINt:DATA
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER, optional (NULL if not given)
-int scpi_cmd_calibrationPointData(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
+//   value: NUMBER
+int scpi_cmd_calibrationPointData(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
 
 // CALibration:POINt:DELete
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -655,5 +694,14 @@ int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER, optional (NULL if not given)
 int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
+
+// SIMUlator:TEMPerature
+//   temperature: NUMBER
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor);
+
+// SIMUlator:TEMPerature?
+//   sensor: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
 
 #endif // MODULE_SCPI_H

@@ -525,16 +525,13 @@ int ch_output_enable_command(bool enable) {
     if (err) {
         return err;
     }
-    if (enable && bb3_trigger_get_state() == BB3_TRIGGER_STATE_EXECUTING) {
-        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+    // off: the abort stops the run if it is in progress (it disables the
+    // output then)
+    err = bb3_trigger_check_output_enable(true, enable);
+    if (err) {
+        return err;
     }
-
-    // stops the run if it is in progress (it disables the output then)
-    bb3_trigger_abort();
-    if (ch.output_enabled) {
-        return ch_output_enable(false);
-    }
-    return 0;
+    return ch_output_enable(enable);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -683,12 +680,24 @@ void ch_set_opp_delay(float delay) {
     ch.opp.delay = delay;
 }
 
+void ch_set_otp_state(bool state) {
+    ch.otp.state = state;
+}
+
+void ch_set_otp_level(float level) {
+    ch.otp.level = level;
+}
+
+void ch_set_otp_delay(float delay) {
+    ch.otp.delay = delay;
+}
+
 float ch_get_u_max_ovp_level(void) {
     return ch_rating()->U_MAX;
 }
 
 bool ch_is_tripped(void) {
-    return ch.ovp.tripped || ch.ocp.tripped || ch.opp.tripped;
+    return ch.ovp.tripped || ch.ocp.tripped || ch.opp.tripped || ch.otp.tripped;
 }
 
 static void clear_protection(ch_protection_t *protection, uint16_t ques_bit) {
@@ -701,7 +710,16 @@ void ch_clear_protection(void) {
     clear_protection(&ch.ovp, BB3_QUES_OVP);
     clear_protection(&ch.ocp, BB3_QUES_OCP);
     clear_protection(&ch.opp, BB3_QUES_OPP);
+    clear_protection(&ch.otp, BB3_QUES_TEMP);
     cpl_on_clear_protection();
+}
+
+void ch_clear_otp(void) {
+    if (ch.ovp.tripped || ch.ocp.tripped || ch.opp.tripped) {
+        clear_protection(&ch.otp, BB3_QUES_TEMP);
+    } else {
+        ch_clear_protection();
+    }
 }
 
 // BB3 getITrip: 0.1% lower trip level than I_SET, at least 0.5 mA (high range)
@@ -721,7 +739,7 @@ static void protection_enter(ch_protection_t *protection, uint16_t ques_bit) {
     do_output_enable(false);
 
     ch_push_event(BB3_EVENT_TYPE_ERROR, protection == &ch.ovp ? "OVP tripped" :
-        protection == &ch.ocp ? "OCP tripped" : "OPP tripped");
+        protection == &ch.ocp ? "OCP tripped" : protection == &ch.opp ? "OPP tripped" : "OTP tripped");
 
     protection->tripped = true;
     bb3_status_set_ques(CHANNEL_POWER, ques_bit, true);
@@ -745,6 +763,9 @@ void ch_trip(uint32_t status_bits) {
     }
     if ((status_bits & CH_STATUS_OPP_TRIPPED) && !ch.opp.tripped) {
         protection_enter(&ch.opp, BB3_QUES_OPP);
+    }
+    if ((status_bits & CH_STATUS_OTP_TRIPPED) && !ch.otp.tripped) {
+        protection_enter(&ch.otp, BB3_QUES_TEMP);
     }
 }
 
@@ -782,6 +803,29 @@ static void protections_check(void) {
     protection_check(&ch.ocp, BB3_QUES_OCP, ch.ocp.state, ch.i_mon.last * i_factor >= get_i_trip(), ch.ocp.delay - PROT_DELAY_CORRECTION);
 
     protection_check(&ch.opp, BB3_QUES_OPP, ch.opp.state, ch.u_mon.last * ch.i_mon.last * u_factor * i_factor > ch.opp.level, ch.opp.delay);
+}
+
+// BB3 TempSensorTemperature::protection_check: the output doesn't have to be
+// on, a module that doesn't measure the temperature (NAN) doesn't trip
+static void otp_check(void) {
+    ch_protection_t *otp = &ch.otp;
+    if (otp->state && !otp->tripped && !isnan(ch.temperature) && ch.temperature >= otp->level) {
+        if (otp->delay > 0) {
+            if (otp->alarmed) {
+                if (hw_tick_ms() - otp->alarm_start_ms >= (uint32_t)(otp->delay * 1000.0f)) {
+                    otp->alarmed = false;
+                    protection_enter(otp, BB3_QUES_TEMP);
+                }
+            } else {
+                otp->alarmed = true;
+                otp->alarm_start_ms = hw_tick_ms();
+            }
+        } else {
+            protection_enter(otp, BB3_QUES_TEMP);
+        }
+    } else {
+        otp->alarmed = false;
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -966,6 +1010,7 @@ void ch_tick(void) {
 
     float temperature;
     ch.temperature = hw_read_temperature(&temperature) ? temperature : NAN;
+    otp_check();
 
     measure();
 
@@ -1045,6 +1090,9 @@ void ch_reset(void) {
     ch.opp.state = ch_params.OPP_DEFAULT_STATE;
     ch.opp.delay = ch_params.OPP_DEFAULT_DELAY;
     ch.opp.level = ch_params.OPP_DEFAULT_LEVEL;
+    ch.otp.state = CH_OTP_DEFAULT_STATE;
+    ch.otp.delay = CH_OTP_DEFAULT_DELAY;
+    ch.otp.level = CH_OTP_DEFAULT_LEVEL;
 
     ch.current_range = CH_CURRENT_RANGE_HIGH;
     ch.current_range_selection_mode = CH_CURRENT_RANGE_SELECTION_USE_BOTH;

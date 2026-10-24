@@ -143,6 +143,7 @@ const ch_rating_t *ch_rating(void);
 #define CH_STATUS_I_LOW_CAL_EXISTS  (1U << 13)
 #define CH_STATUS_INHIBITED         (1U << 14)
 #define CH_STATUS_TEMPERATURE_VALID (1U << 15)
+#define CH_STATUS_OTP_TRIPPED       (1U << 16)
 
 // SCPI errors of the core and the commands: the codes of bb3-module.h are used
 // as BB3_SCPI_ERROR_..., these are the other BB3 codes the DCP405+ returns
@@ -153,7 +154,6 @@ const ch_rating_t *ch_rating(void);
 #define CH_ERROR_VOLTAGE_LIMIT_EXCEEDED 151
 #define CH_ERROR_CURRENT_LIMIT_EXCEEDED 152
 #define CH_ERROR_CANNOT_INIT_TRIGGER_WHILE_RPROG_IS_ENABLED 202
-#define CH_ERROR_INCOMPATIBLE_TRANSIENT_MODES 304
 // the errors of CH1, BB3+ changes them to the CHn of the channel
 #define CH_ERROR_CH1_FAULT_DETECTED -260
 #define CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED 510
@@ -167,12 +167,14 @@ const ch_rating_t *ch_rating(void);
 #define CH_RESOURCE_U 0
 #define CH_RESOURCE_I 1
 
-// BB3 psu/channel.h in modular-psu-firmware
+// BB3 psu/channel.h in modular-psu-firmware. The current ramp and the output
+// delay can be 0 (no ramp, no delay), as BB3 allowed on its ramp page.
 #define CH_RAMP_DURATION_DEF_VALUE_U 0.01f
 #define CH_RAMP_DURATION_DEF_VALUE_I 0.0f
-#define CH_RAMP_DURATION_MIN_VALUE 0.002f
+#define CH_RAMP_DURATION_MIN_VALUE_U 0.002f
+#define CH_RAMP_DURATION_MIN_VALUE_I 0.0f
 #define CH_RAMP_DURATION_MAX_VALUE 10.0f
-#define CH_OUTPUT_DELAY_DURATION_MIN_VALUE 0.001f
+#define CH_OUTPUT_DELAY_DURATION_MIN_VALUE 0.0f
 #define CH_OUTPUT_DELAY_DURATION_MAX_VALUE 10.0f
 #define CH_OUTPUT_DELAY_DURATION_DEF_VALUE 0.01f
 
@@ -207,9 +209,20 @@ typedef struct {
 ////////////////////////////////////////////////////////////////////////////////
 // Protection
 
+// Over-temperature protection of the power stage, the channel OTP of BB3
+// (OTP_CH_DEFAULT_... in psu/conf.h, the ranges OTP_AUX_MIN/MAX_... in
+// psu/conf_advanced.h of modular-psu-firmware)
+#define CH_OTP_DEFAULT_STATE true
+#define CH_OTP_DEFAULT_LEVEL 60.0f
+#define CH_OTP_DEFAULT_DELAY 30.0f
+#define CH_OTP_MIN_LEVEL 0.0f
+#define CH_OTP_MAX_LEVEL 100.0f
+#define CH_OTP_MIN_DELAY 0.0f
+#define CH_OTP_MAX_DELAY 300.0f
+
 typedef struct {
     bool state;    // enabled
-    float level;   // OVP and OPP
+    float level;   // OVP, OPP and OTP
     float delay;   // s
     bool tripped;
     bool alarmed;  // condition is present, waiting for the delay
@@ -266,6 +279,7 @@ typedef struct {
     uint8_t ovp_type; // CH_OVP_TYPE_...
     ch_protection_t ocp;
     ch_protection_t opp;
+    ch_protection_t otp;
 
     bool output_enabled;
     bool rsense_enabled;
@@ -383,10 +397,9 @@ void ch_push_event(bb3_event_type_t type, const char *text);
 // doChannelToggleOutput.
 int ch_output_enable(bool enable);
 // OUTPut[:STATe]: ch_output_enable, but while the trigger is INITIATED or
-// EXECUTING a channel in a non-fixed trigger mode doesn't change its output
-// (BB3 outputEnable of a channel list): disabling it, and enabling it while
-// INITIATED, abort the trigger instead, which disables the output (BB3
-// trigger::abort). Enabling it while EXECUTING is refused.
+// EXECUTING a channel in a non-fixed trigger mode follows
+// bb3_trigger_check_output_enable: enabling the output is refused, disabling
+// it aborts the trigger first.
 int ch_output_enable_command(bool enable);
 
 void ch_set_ovp_state(bool state);
@@ -398,8 +411,15 @@ void ch_set_ocp_delay(float delay);
 void ch_set_opp_state(bool state);
 void ch_set_opp_level(float level);
 void ch_set_opp_delay(float delay);
+void ch_set_otp_state(bool state);
+void ch_set_otp_level(float level);
+void ch_set_otp_delay(float delay);
 bool ch_is_tripped(void);
+// all the protections, also of the follower of a coupling
 void ch_clear_protection(void);
+// SYSTem:TEMPerature:PROTection:CLEar: ch_clear_protection if only the OTP
+// has tripped, otherwise only the OTP of this module
+void ch_clear_otp(void);
 // max OVP level: U_MAX
 float ch_get_u_max_ovp_level(void);
 

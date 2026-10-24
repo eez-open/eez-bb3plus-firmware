@@ -46,104 +46,115 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_SOURCE_POWER_PROTECTION_STATE = 36, // [SOURce#]:POWer:PROTection:STATe
     MODULE_SCPI_CMD_SOURCE_POWER_PROTECTION_STATE_Q = 37, // [SOURce#]:POWer:PROTection:STATe?
     MODULE_SCPI_CMD_SOURCE_POWER_PROTECTION_TRIPPED_Q = 38, // [SOURce#]:POWer:PROTection:TRIPped?
-    MODULE_SCPI_CMD_OUTPUT_STATE = 39, // OUTPut[:STATe]
-    MODULE_SCPI_CMD_OUTPUT_STATE_Q = 40, // OUTPut[:STATe]?
-    MODULE_SCPI_CMD_OUTPUT_MODE_Q = 41, // OUTPut:MODE?
-    MODULE_SCPI_CMD_OUTPUT_PROTECTION_CLEAR = 42, // OUTPut:PROTection:CLEar
-    MODULE_SCPI_CMD_APPLY = 43, // APPLy
-    MODULE_SCPI_CMD_APPLY_Q = 44, // APPLy?
-    MODULE_SCPI_CMD_MEASURE_SCALAR_VOLTAGE_DC_Q = 45, // MEASure[:SCALar][:VOLTage][:DC]?
-    MODULE_SCPI_CMD_MEASURE_SCALAR_CURRENT_DC_Q = 46, // MEASure[:SCALar]:CURRent[:DC]?
-    MODULE_SCPI_CMD_MEASURE_SCALAR_POWER_DC_Q = 47, // MEASure[:SCALar]:POWer[:DC]?
-    MODULE_SCPI_CMD_SENSE_CURRENT_DC_RANGE = 48, // SENSe:CURRent[:DC]:RANGe
-    MODULE_SCPI_CMD_SENSE_CURRENT_DC_RANGE_Q = 49, // SENSe:CURRent[:DC]:RANGe?
-    MODULE_SCPI_CMD_MEASURE_SCALAR_TEMPERATURE_DC_Q = 50, // MEASure[:SCALar]:TEMPerature[:DC]?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE = 51, // [SOURce#]:VOLTage:MODE
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE_Q = 52, // [SOURce#]:VOLTage:MODE?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_TRIGGERED_AMPLITUDE = 53, // [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_TRIGGERED_AMPLITUDE_Q = 54, // [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION = 55, // [SOURce#]:VOLTage:RAMP:DURation
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION_Q = 56, // [SOURce#]:VOLTage:RAMP:DURation?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE = 57, // [SOURce#]:VOLTage:FUNCtion:SHAPe
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE_Q = 58, // [SOURce#]:VOLTage:FUNCtion:SHAPe?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY = 59, // [SOURce#]:VOLTage:FUNCtion:FREQuency
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY_Q = 60, // [SOURce#]:VOLTage:FUNCtion:FREQuency?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT = 61, // [SOURce#]:VOLTage:FUNCtion:PHASeshift
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT_Q = 62, // [SOURce#]:VOLTage:FUNCtion:PHASeshift?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE = 63, // [SOURce#]:VOLTage:FUNCtion:AMPLitude
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE_Q = 64, // [SOURce#]:VOLTage:FUNCtion:AMPLitude?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET = 65, // [SOURce#]:VOLTage:FUNCtion:OFFSet
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET_Q = 66, // [SOURce#]:VOLTage:FUNCtion:OFFSet?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY = 67, // [SOURce#]:VOLTage:FUNCtion:DUTY
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY_Q = 68, // [SOURce#]:VOLTage:FUNCtion:DUTY?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_MODE = 69, // [SOURce#]:CURRent:MODE
-    MODULE_SCPI_CMD_SOURCE_CURRENT_MODE_Q = 70, // [SOURce#]:CURRent:MODE?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_TRIGGERED_AMPLITUDE = 71, // [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]
-    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_TRIGGERED_AMPLITUDE_Q = 72, // [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_RAMP_DURATION = 73, // [SOURce#]:CURRent:RAMP:DURation
-    MODULE_SCPI_CMD_SOURCE_CURRENT_RAMP_DURATION_Q = 74, // [SOURce#]:CURRent:RAMP:DURation?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_SHAPE = 75, // [SOURce#]:CURRent:FUNCtion:SHAPe
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_SHAPE_Q = 76, // [SOURce#]:CURRent:FUNCtion:SHAPe?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_FREQUENCY = 77, // [SOURce#]:CURRent:FUNCtion:FREQuency
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_FREQUENCY_Q = 78, // [SOURce#]:CURRent:FUNCtion:FREQuency?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_PHASESHIFT = 79, // [SOURce#]:CURRent:FUNCtion:PHASeshift
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_PHASESHIFT_Q = 80, // [SOURce#]:CURRent:FUNCtion:PHASeshift?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_AMPLITUDE = 81, // [SOURce#]:CURRent:FUNCtion:AMPLitude
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_AMPLITUDE_Q = 82, // [SOURce#]:CURRent:FUNCtion:AMPLitude?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_OFFSET = 83, // [SOURce#]:CURRent:FUNCtion:OFFSet
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_OFFSET_Q = 84, // [SOURce#]:CURRent:FUNCtion:OFFSet?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_DUTY = 85, // [SOURce#]:CURRent:FUNCtion:DUTY
-    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_DUTY_Q = 86, // [SOURce#]:CURRent:FUNCtion:DUTY?
-    MODULE_SCPI_CMD_OUTPUT_STATE_TRIGGERED = 87, // OUTPut[:STATe]:TRIGgered
-    MODULE_SCPI_CMD_OUTPUT_STATE_TRIGGERED_Q = 88, // OUTPut[:STATe]:TRIGgered?
-    MODULE_SCPI_CMD_OUTPUT_DELAY_DURATION = 89, // OUTPut:DELay:DURation
-    MODULE_SCPI_CMD_OUTPUT_DELAY_DURATION_Q = 90, // OUTPut:DELay:DURation?
-    MODULE_SCPI_CMD_TRIGGER_SEQUENCE_EXIT_CONDITION = 91, // TRIGger[:SEQuence]:EXIT:CONDition
-    MODULE_SCPI_CMD_TRIGGER_SEQUENCE_EXIT_CONDITION_Q = 92, // TRIGger[:SEQuence]:EXIT:CONDition?
-    MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_CAPABILITY_Q = 93, // [SOURce#]:LIST:BUFFer:CAPability?
-    MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_DEFINE = 94, // [SOURce#]:LIST:BUFFer:DEFine
-    MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_DATA = 95, // [SOURce#]:LIST:BUFFer:DATA
-    MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_STATE_Q = 96, // [SOURce#]:LIST:BUFFer:STATe?
-    MODULE_SCPI_CMD_SYSTEM_CHANNEL_FUNCTION_CATALOG_Q = 97, // SYSTem:CHANnel:FUNCtion[:CATalog]?
-    MODULE_SCPI_CMD_CALIBRATION_MODE = 98, // CALibration[:MODE]
-    MODULE_SCPI_CMD_CALIBRATION_MODE_Q = 99, // CALibration[:MODE]?
-    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_LEVEL = 100, // CALibration:VOLTage:LEVel
-    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_DATA = 101, // CALibration:VOLTage[:DATA]
-    MODULE_SCPI_CMD_CALIBRATION_CURRENT_LEVEL = 102, // CALibration:CURRent:LEVel
-    MODULE_SCPI_CMD_CALIBRATION_CURRENT_DATA = 103, // CALibration:CURRent[:DATA]
-    MODULE_SCPI_CMD_CALIBRATION_CURRENT_RANGE = 104, // CALibration:CURRent:RANGe
-    MODULE_SCPI_CMD_CALIBRATION_REMARK = 105, // CALibration:REMark
-    MODULE_SCPI_CMD_CALIBRATION_REMARK_Q = 106, // CALibration:REMark?
-    MODULE_SCPI_CMD_CALIBRATION_SAVE = 107, // CALibration:SAVE
-    MODULE_SCPI_CMD_CALIBRATION_STATE = 108, // CALibration:STATe
-    MODULE_SCPI_CMD_CALIBRATION_STATE_Q = 109, // CALibration:STATe?
-    MODULE_SCPI_CMD_CALIBRATION_CLEAR = 110, // CALibration:CLEar
-    MODULE_SCPI_CMD_CALIBRATION_VALUE_CATALOG_Q = 111, // CALibration:VALue:CATalog?
-    MODULE_SCPI_CMD_CALIBRATION_VALUE = 112, // CALibration:VALue
-    MODULE_SCPI_CMD_CALIBRATION_VALUE_Q = 113, // CALibration:VALue?
-    MODULE_SCPI_CMD_CALIBRATION_VALUE_INFO_Q = 114, // CALibration:VALue:INFO?
-    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL = 115, // CALibration:POINt:LEVel
-    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL_Q = 116, // CALibration:POINt:LEVel?
-    MODULE_SCPI_CMD_CALIBRATION_POINT_DATA = 117, // CALibration:POINt:DATA
-    MODULE_SCPI_CMD_CALIBRATION_POINT_DELETE = 118, // CALibration:POINt:DELete
-    MODULE_SCPI_CMD_CALIBRATION_POINT_CATALOG_Q = 119, // CALibration:POINt:CATalog?
-    MODULE_SCPI_CMD_CALIBRATION_POINT_MEASURE_Q = 120, // CALibration:POINt:MEASure?
-    MODULE_SCPI_CMD_CALIBRATION_DATE_Q = 121, // CALibration:DATE?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 122, // DIAGnostic[:INFOrmation]:CALibration?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q = 123, // DIAGnostic[:INFOrmation]:ADC?
-    MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 124, // SYSTem:CHANnel:CATalog?
-    MODULE_SCPI_CMD_SYSTEM_SNO_Q = 125, // SYSTem:SNO?
-    MODULE_SCPI_CMD_CORE_STB_Q = 126, // *STB?
-    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 127, // STATus:INSTrument:ISUMmary?
-    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 128, // SYSTem:EVENt[:NEXT]?
-    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 129, // INITiate[:IMMediate]
-    MODULE_SCPI_CMD_CORE_TRG = 130, // *TRG
-    MODULE_SCPI_CMD_ABORT = 131, // ABORt
-    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 132, // TRIGger:STATe?
-    MODULE_SCPI_CMD_CORE_RST = 133, // *RST
-    MODULE_SCPI_CMD_SIMULATOR_LOAD = 134, // SIMUlator:LOAD
-    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 135, // SIMUlator:LOAD?
-    MODULE_SCPI_NUM_COMMANDS = 136
+    MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_CLEAR = 39, // SYSTem:TEMPerature:PROTection[:HIGH]:CLEar
+    MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_DELAY_TIME = 40, // SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]
+    MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_DELAY_TIME_Q = 41, // SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]?
+    MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_STATE = 42, // SYSTem:TEMPerature:PROTection[:HIGH]:STATe
+    MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_STATE_Q = 43, // SYSTem:TEMPerature:PROTection[:HIGH]:STATe?
+    MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_TRIPPED_Q = 44, // SYSTem:TEMPerature:PROTection[:HIGH]:TRIPped?
+    MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_LEVEL = 45, // SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]
+    MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_LEVEL_Q = 46, // SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]?
+    MODULE_SCPI_CMD_OUTPUT_STATE = 47, // OUTPut[:STATe]
+    MODULE_SCPI_CMD_OUTPUT_STATE_Q = 48, // OUTPut[:STATe]?
+    MODULE_SCPI_CMD_OUTPUT_MODE_Q = 49, // OUTPut:MODE?
+    MODULE_SCPI_CMD_OUTPUT_PROTECTION_CLEAR = 50, // OUTPut:PROTection:CLEar
+    MODULE_SCPI_CMD_APPLY = 51, // APPLy
+    MODULE_SCPI_CMD_APPLY_Q = 52, // APPLy?
+    MODULE_SCPI_CMD_MEASURE_SCALAR_VOLTAGE_DC_Q = 53, // MEASure[:SCALar][:VOLTage][:DC]?
+    MODULE_SCPI_CMD_MEASURE_SCALAR_CURRENT_DC_Q = 54, // MEASure[:SCALar]:CURRent[:DC]?
+    MODULE_SCPI_CMD_MEASURE_SCALAR_POWER_DC_Q = 55, // MEASure[:SCALar]:POWer[:DC]?
+    MODULE_SCPI_CMD_SENSE_CURRENT_DC_RANGE = 56, // SENSe:CURRent[:DC]:RANGe
+    MODULE_SCPI_CMD_SENSE_CURRENT_DC_RANGE_Q = 57, // SENSe:CURRent[:DC]:RANGe?
+    MODULE_SCPI_CMD_MEASURE_SCALAR_TEMPERATURE_DC_Q = 58, // MEASure[:SCALar]:TEMPerature[:DC]?
+    MODULE_SCPI_CMD_SYSTEM_MEASURE_SCALAR_TEMPERATURE_THERMISTOR_DC_Q = 59, // SYSTem:MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE = 60, // [SOURce#]:VOLTage:MODE
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE_Q = 61, // [SOURce#]:VOLTage:MODE?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_TRIGGERED_AMPLITUDE = 62, // [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_TRIGGERED_AMPLITUDE_Q = 63, // [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION = 64, // [SOURce#]:VOLTage:RAMP:DURation
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION_Q = 65, // [SOURce#]:VOLTage:RAMP:DURation?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE = 66, // [SOURce#]:VOLTage:FUNCtion:SHAPe
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE_Q = 67, // [SOURce#]:VOLTage:FUNCtion:SHAPe?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY = 68, // [SOURce#]:VOLTage:FUNCtion:FREQuency
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY_Q = 69, // [SOURce#]:VOLTage:FUNCtion:FREQuency?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT = 70, // [SOURce#]:VOLTage:FUNCtion:PHASeshift
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT_Q = 71, // [SOURce#]:VOLTage:FUNCtion:PHASeshift?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE = 72, // [SOURce#]:VOLTage:FUNCtion:AMPLitude
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE_Q = 73, // [SOURce#]:VOLTage:FUNCtion:AMPLitude?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET = 74, // [SOURce#]:VOLTage:FUNCtion:OFFSet
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET_Q = 75, // [SOURce#]:VOLTage:FUNCtion:OFFSet?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY = 76, // [SOURce#]:VOLTage:FUNCtion:DUTY
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY_Q = 77, // [SOURce#]:VOLTage:FUNCtion:DUTY?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_MODE = 78, // [SOURce#]:CURRent:MODE
+    MODULE_SCPI_CMD_SOURCE_CURRENT_MODE_Q = 79, // [SOURce#]:CURRent:MODE?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_TRIGGERED_AMPLITUDE = 80, // [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]
+    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_TRIGGERED_AMPLITUDE_Q = 81, // [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_RAMP_DURATION = 82, // [SOURce#]:CURRent:RAMP:DURation
+    MODULE_SCPI_CMD_SOURCE_CURRENT_RAMP_DURATION_Q = 83, // [SOURce#]:CURRent:RAMP:DURation?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_SHAPE = 84, // [SOURce#]:CURRent:FUNCtion:SHAPe
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_SHAPE_Q = 85, // [SOURce#]:CURRent:FUNCtion:SHAPe?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_FREQUENCY = 86, // [SOURce#]:CURRent:FUNCtion:FREQuency
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_FREQUENCY_Q = 87, // [SOURce#]:CURRent:FUNCtion:FREQuency?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_PHASESHIFT = 88, // [SOURce#]:CURRent:FUNCtion:PHASeshift
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_PHASESHIFT_Q = 89, // [SOURce#]:CURRent:FUNCtion:PHASeshift?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_AMPLITUDE = 90, // [SOURce#]:CURRent:FUNCtion:AMPLitude
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_AMPLITUDE_Q = 91, // [SOURce#]:CURRent:FUNCtion:AMPLitude?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_OFFSET = 92, // [SOURce#]:CURRent:FUNCtion:OFFSet
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_OFFSET_Q = 93, // [SOURce#]:CURRent:FUNCtion:OFFSet?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_DUTY = 94, // [SOURce#]:CURRent:FUNCtion:DUTY
+    MODULE_SCPI_CMD_SOURCE_CURRENT_FUNCTION_DUTY_Q = 95, // [SOURce#]:CURRent:FUNCtion:DUTY?
+    MODULE_SCPI_CMD_OUTPUT_STATE_TRIGGERED = 96, // OUTPut[:STATe]:TRIGgered
+    MODULE_SCPI_CMD_OUTPUT_STATE_TRIGGERED_Q = 97, // OUTPut[:STATe]:TRIGgered?
+    MODULE_SCPI_CMD_OUTPUT_DELAY_DURATION = 98, // OUTPut:DELay:DURation
+    MODULE_SCPI_CMD_OUTPUT_DELAY_DURATION_Q = 99, // OUTPut:DELay:DURation?
+    MODULE_SCPI_CMD_TRIGGER_SEQUENCE_EXIT_CONDITION = 100, // TRIGger[:SEQuence]:EXIT:CONDition
+    MODULE_SCPI_CMD_TRIGGER_SEQUENCE_EXIT_CONDITION_Q = 101, // TRIGger[:SEQuence]:EXIT:CONDition?
+    MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_CAPABILITY_Q = 102, // [SOURce#]:LIST:BUFFer:CAPability?
+    MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_DEFINE = 103, // [SOURce#]:LIST:BUFFer:DEFine
+    MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_DATA = 104, // [SOURce#]:LIST:BUFFer:DATA
+    MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_STATE_Q = 105, // [SOURce#]:LIST:BUFFer:STATe?
+    MODULE_SCPI_CMD_SYSTEM_CHANNEL_FUNCTION_CATALOG_Q = 106, // SYSTem:CHANnel:FUNCtion[:CATalog]?
+    MODULE_SCPI_CMD_CALIBRATION_MODE = 107, // CALibration[:MODE]
+    MODULE_SCPI_CMD_CALIBRATION_MODE_Q = 108, // CALibration[:MODE]?
+    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_LEVEL = 109, // CALibration:VOLTage:LEVel
+    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_DATA = 110, // CALibration:VOLTage[:DATA]
+    MODULE_SCPI_CMD_CALIBRATION_CURRENT_LEVEL = 111, // CALibration:CURRent:LEVel
+    MODULE_SCPI_CMD_CALIBRATION_CURRENT_DATA = 112, // CALibration:CURRent[:DATA]
+    MODULE_SCPI_CMD_CALIBRATION_CURRENT_RANGE = 113, // CALibration:CURRent:RANGe
+    MODULE_SCPI_CMD_CALIBRATION_REMARK = 114, // CALibration:REMark
+    MODULE_SCPI_CMD_CALIBRATION_REMARK_Q = 115, // CALibration:REMark?
+    MODULE_SCPI_CMD_CALIBRATION_SAVE = 116, // CALibration:SAVE
+    MODULE_SCPI_CMD_CALIBRATION_STATE = 117, // CALibration:STATe
+    MODULE_SCPI_CMD_CALIBRATION_STATE_Q = 118, // CALibration:STATe?
+    MODULE_SCPI_CMD_CALIBRATION_CLEAR = 119, // CALibration:CLEar
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_CATALOG_Q = 120, // CALibration:VALue:CATalog?
+    MODULE_SCPI_CMD_CALIBRATION_VALUE = 121, // CALibration:VALue
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_Q = 122, // CALibration:VALue?
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_INFO_Q = 123, // CALibration:VALue:INFO?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL = 124, // CALibration:POINt:LEVel
+    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL_Q = 125, // CALibration:POINt:LEVel?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_DATA = 126, // CALibration:POINt:DATA
+    MODULE_SCPI_CMD_CALIBRATION_POINT_DELETE = 127, // CALibration:POINt:DELete
+    MODULE_SCPI_CMD_CALIBRATION_POINT_CATALOG_Q = 128, // CALibration:POINt:CATalog?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_MEASURE_Q = 129, // CALibration:POINt:MEASure?
+    MODULE_SCPI_CMD_CALIBRATION_DATE_Q = 130, // CALibration:DATE?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 131, // DIAGnostic[:INFOrmation]:CALibration?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q = 132, // DIAGnostic[:INFOrmation]:ADC?
+    MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 133, // SYSTem:CHANnel:CATalog?
+    MODULE_SCPI_CMD_SYSTEM_SNO_Q = 134, // SYSTem:SNO?
+    MODULE_SCPI_CMD_CORE_STB_Q = 135, // *STB?
+    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 136, // STATus:INSTrument:ISUMmary?
+    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 137, // SYSTem:EVENt[:NEXT]?
+    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 138, // INITiate[:IMMediate]
+    MODULE_SCPI_CMD_CORE_TRG = 139, // *TRG
+    MODULE_SCPI_CMD_ABORT = 140, // ABORt
+    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 141, // TRIGger:STATe?
+    MODULE_SCPI_CMD_CORE_RST = 142, // *RST
+    MODULE_SCPI_CMD_SIMULATOR_LOAD = 143, // SIMUlator:LOAD
+    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 144, // SIMUlator:LOAD?
+    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE = 145, // SIMUlator:TEMPerature
+    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_Q = 146, // SIMUlator:TEMPerature?
+    MODULE_SCPI_NUM_COMMANDS = 147
 };
 
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
@@ -715,6 +726,166 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         return scpi_cmd_sourcePowerProtectionTrippedQ(req, command->channel);
     }
 
+    case MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_CLEAR: {
+        // SYSTem:TEMPerature:PROTection[:HIGH]:CLEar
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemTemperatureProtectionHighClear(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_DELAY_TIME: {
+        // SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v1.type == BB3_SCPI_WIRE_TYPE_NONE) && v1.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemTemperatureProtectionHighDelayTime(req, v0.value.number, v1.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v1.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_DELAY_TIME_Q: {
+        // SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemTemperatureProtectionHighDelayTimeQ(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_STATE: {
+        // SYSTem:TEMPerature:PROTection[:HIGH]:STATe
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (v0.type != BB3_SCPI_WIRE_TYPE_BOOL) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v1.type == BB3_SCPI_WIRE_TYPE_NONE) && v1.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemTemperatureProtectionHighState(req, v0.value.boolean, v1.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v1.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_STATE_Q: {
+        // SYSTem:TEMPerature:PROTection[:HIGH]:STATe?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemTemperatureProtectionHighStateQ(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_TRIPPED_Q: {
+        // SYSTem:TEMPerature:PROTection[:HIGH]:TRIPped?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemTemperatureProtectionHighTrippedQ(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_LEVEL: {
+        // SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v1.type == BB3_SCPI_WIRE_TYPE_NONE) && v1.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemTemperatureProtectionHighLevel(req, v0.value.number, v1.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v1.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_TEMPERATURE_PROTECTION_HIGH_LEVEL_Q: {
+        // SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemTemperatureProtectionHighLevelQ(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
+    }
+
     case MODULE_SCPI_CMD_OUTPUT_STATE: {
         // OUTPut[:STATe]
         if (command->num_suffixes != 0) {
@@ -957,6 +1128,23 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         }
 
         return scpi_cmd_measureScalarTemperatureDcQ(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SYSTEM_MEASURE_SCALAR_TEMPERATURE_THERMISTOR_DC_Q: {
+        // SYSTem:MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(req, v0.value.channel_list);
     }
 
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE: {
@@ -2093,11 +2281,11 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
             return BB3_SCPI_DECODE_ERROR;
         }
-        if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
+        if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
             return BB3_SCPI_DECODE_ERROR;
         }
 
-        return scpi_cmd_calibrationPointData(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
+        return scpi_cmd_calibrationPointData(req, command->channel, v0.value.number);
     }
 
     case MODULE_SCPI_CMD_CALIBRATION_POINT_DELETE: {
@@ -2300,6 +2488,48 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         }
 
         return scpi_cmd_simulatorLoadQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
+    }
+
+    case MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE: {
+        // SIMUlator:TEMPerature
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v1.type == BB3_SCPI_WIRE_TYPE_NONE) && v1.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_simulatorTemperature(req, v0.value.number, v1.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v1.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_Q: {
+        // SIMUlator:TEMPerature?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_simulatorTemperatureQ(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
     }
     }
     (void)req;

@@ -355,8 +355,9 @@ void cal_stop(void) {
 // SCPI commands, return 0 or the SCPI error
 
 int cal_set_mode(bool enable) {
-    if (bb3_trigger_is_locked()) {
-        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+    int err = bb3_trigger_check_calibration_mode();
+    if (err) {
+        return err;
     }
 
     if (enable == editor.active) {

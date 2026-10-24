@@ -580,9 +580,8 @@ int scpi_cmd_applyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const
 
     if (!value) {
         // ratings and both set values
-        snprintf(buffer, sizeof(buffer), "CH1:");
-        append_g(buffer, sizeof(buffer), ch_params.U_MAX, " V/");
-        append_g(buffer, sizeof(buffer), ch_params.I_MAX, " A, ");
+        append_g(buffer, sizeof(buffer), ch_rating()->U_MAX, " V/");
+        append_g(buffer, sizeof(buffer), ch_rating()->I_MAX, " A, ");
         append_g(buffer, sizeof(buffer), ch.u_set, ", ");
         append_g(buffer, sizeof(buffer), ch.i_set, "");
     } else if (*value == APPLY_VALUE_CURRENT) {
@@ -629,6 +628,12 @@ int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_cha
     // NAN if not measured
     bb3_scpi_result_number(req, ch.temperature);
     return BB3_SCPI_OK;
+}
+
+// The BB3+ command with a channel list as the sensor: the AUX sensor is
+// BB3+'s own
+int scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
+    return scpi_cmd_measureScalarTemperatureDcQ(req, &sensor);
 }
 
 int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *range, const bb3_scpi_channel_list_t *chanlist) {
@@ -861,18 +866,15 @@ int scpi_cmd_calibrationPointLevelQ(bb3_scpi_req_t *req, uint8_t channel) {
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_calibrationPointData(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+int scpi_cmd_calibrationPointData(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (!check_cal_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
     // the measured value is entered (CAL_SOURCE_USER)
-    if (!value) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_MISSING_PARAMETER);
-    }
-    if (value->special != BB3_SCPI_NUMBER_VALUE) {
+    if (value.special != BB3_SCPI_NUMBER_VALUE) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
-    return bb3_scpi_check_error(req, cal_set_point_data((float)value->value));
+    return bb3_scpi_check_error(req, cal_set_point_data((float)value.value));
 }
 
 int scpi_cmd_calibrationPointDelete(bb3_scpi_req_t *req, uint8_t channel) {
@@ -994,7 +996,8 @@ int scpi_cmd_sourceVoltageLevelTriggeredAmplitude(bb3_scpi_req_t *req, uint8_t c
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    float voltage = ch.u_set;
+    // UP and DOWN change the triggered voltage by the voltage step
+    float voltage = ch.trigger_level[CH_RESOURCE_U];
     if (!bb3_scpi_get_number(req, &value, ch_rating()->U_MIN, ch_rating()->U_MAX, ch_rating()->U_DEF, ch.u_step, &voltage)) {
         return BB3_SCPI_ERR;
     }
@@ -1013,7 +1016,8 @@ int scpi_cmd_sourceCurrentLevelTriggeredAmplitude(bb3_scpi_req_t *req, uint8_t c
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    float current = ch.i_set;
+    // UP and DOWN change the triggered current by the current step
+    float current = ch.trigger_level[CH_RESOURCE_I];
     if (!bb3_scpi_get_number(req, &value, ch_rating()->I_MIN, ch_rating()->I_MAX, ch_rating()->I_DEF, ch.i_step, &current)) {
         return BB3_SCPI_ERR;
     }
@@ -1028,13 +1032,8 @@ int scpi_cmd_sourceCurrentLevelTriggeredAmplitudeQ(bb3_scpi_req_t *req, uint8_t 
     return bb3_scpi_result_value(req, value, ch.trigger_level[CH_RESOURCE_I], ch_rating()->I_MIN, ch_rating()->I_MAX, ch_rating()->I_DEF);
 }
 
-// MIN, MAX, DEF or the value, which is not checked (as in BB3)
-static bool get_duration(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float min, float max, float def, float *duration) {
-    if (number->special == BB3_SCPI_NUMBER_VALUE) {
-        *duration = (float)number->value;
-        return true;
-    }
-    return bb3_scpi_get_number(req, number, min, max, def, 0, duration);
+static float ramp_duration_min(uint8_t resource) {
+    return resource == CH_RESOURCE_U ? CH_RAMP_DURATION_MIN_VALUE_U : CH_RAMP_DURATION_MIN_VALUE_I;
 }
 
 static float ramp_duration_def(uint8_t resource) {
@@ -1046,7 +1045,7 @@ static int set_ramp_duration(bb3_scpi_req_t *req, uint8_t channel, uint8_t resou
         return BB3_SCPI_ERR;
     }
     float value;
-    if (!get_duration(req, duration, CH_RAMP_DURATION_MIN_VALUE, CH_RAMP_DURATION_MAX_VALUE, ramp_duration_def(resource), &value)) {
+    if (!bb3_scpi_get_number(req, duration, ramp_duration_min(resource), CH_RAMP_DURATION_MAX_VALUE, ramp_duration_def(resource), 0, &value)) {
         return BB3_SCPI_ERR;
     }
     ch.ramp_duration[resource] = value;
@@ -1057,7 +1056,7 @@ static int get_ramp_duration(bb3_scpi_req_t *req, uint8_t channel, uint8_t resou
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_result_value(req, value, ch.ramp_duration[resource], CH_RAMP_DURATION_MIN_VALUE, CH_RAMP_DURATION_MAX_VALUE, ramp_duration_def(resource));
+    return bb3_scpi_result_value(req, value, ch.ramp_duration[resource], ramp_duration_min(resource), CH_RAMP_DURATION_MAX_VALUE, ramp_duration_def(resource));
 }
 
 int scpi_cmd_sourceVoltageRampDuration(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duration) {
@@ -1260,7 +1259,7 @@ int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, const bb3_scpi_channel_l
 
 int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, const bb3_scpi_channel_list_t *chanlist) {
     float value;
-    if (!get_duration(req, &duration, CH_OUTPUT_DELAY_DURATION_MIN_VALUE, CH_OUTPUT_DELAY_DURATION_MAX_VALUE, CH_OUTPUT_DELAY_DURATION_DEF_VALUE, &value)) {
+    if (!bb3_scpi_get_number(req, &duration, CH_OUTPUT_DELAY_DURATION_MIN_VALUE, CH_OUTPUT_DELAY_DURATION_MAX_VALUE, CH_OUTPUT_DELAY_DURATION_DEF_VALUE, 0, &value)) {
         return BB3_SCPI_ERR;
     }
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
@@ -1443,6 +1442,82 @@ int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// The OTP: the BB3+ commands SYSTem:TEMPerature:PROTection with a channel list
+// as the sensor (the AUX sensor is BB3+'s own)
+
+int scpi_cmd_systemTemperatureProtectionHighClear(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    ch_clear_otp();
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_systemTemperatureProtectionHighDelayTime(bb3_scpi_req_t *req, bb3_scpi_number_t delay, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    float value;
+    if (!bb3_scpi_get_number(req, &delay, CH_OTP_MIN_DELAY, CH_OTP_MAX_DELAY, CH_OTP_DEFAULT_DELAY, 0, &value)) {
+        return BB3_SCPI_ERR;
+    }
+    ch_set_otp_delay(value);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_systemTemperatureProtectionHighDelayTimeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    bb3_scpi_result_number(req, ch.otp.delay);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_systemTemperatureProtectionHighState(bb3_scpi_req_t *req, bool state, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    ch_set_otp_state(state);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_systemTemperatureProtectionHighStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    bb3_scpi_result_bool(req, ch.otp.state);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_systemTemperatureProtectionHighTrippedQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    bb3_scpi_result_bool(req, ch.otp.tripped);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_systemTemperatureProtectionHighLevel(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    float value;
+    if (!bb3_scpi_get_number(req, &temperature, CH_OTP_MIN_LEVEL, CH_OTP_MAX_LEVEL, CH_OTP_DEFAULT_LEVEL, 0, &value)) {
+        return BB3_SCPI_ERR;
+    }
+    ch_set_otp_level(value);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_systemTemperatureProtectionHighLevelQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+    if (!bb3_scpi_check_channel(req, sensor, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    bb3_scpi_result_number(req, ch.otp.level);
+    return BB3_SCPI_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Simulator, the commands are implemented in simulator/src/module.c. The
 // module project has one command list for the firmware and the simulator, so
 // the firmware has them too and answers as for an unknown command.
@@ -1458,6 +1533,17 @@ int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number
 int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     (void)channel;
     (void)value;
+    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
+}
+
+int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor) {
+    (void)temperature;
+    (void)sensor;
+    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
+}
+
+int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+    (void)sensor;
     return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
 }
 
