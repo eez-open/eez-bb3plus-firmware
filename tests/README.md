@@ -8,6 +8,7 @@ are in `src/eez-framework/tests`.
 | `unit` | Unit tests of code that runs without the simulator, in C and C++ (e.g. the coupling relay rules shared with SYSMCU), built with CMake. |
 | `system` | System tests: the BB3+ simulator with module simulators in chosen slots, driven over SCPI. The same tests run on a real BB3+ with `--target hw`. |
 | `lib` | The test library: SCPI client, simulator, the `test` function, touches for the tests of the GUI (`gui.mjs`). |
+| `apps` | Small Apps (EEZ Studio applet projects and the built `.app` files) for the tests of Apps, written by `apps/make.mjs`. The tests also use `examples/demo-app`. |
 
 The system tests are written in JavaScript (Node.js 22 or newer) with the test
 runner of Node.js (`node:test`), there is nothing to install. The unit tests

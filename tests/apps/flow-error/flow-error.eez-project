@@ -1,0 +1,107 @@
+{
+  "objID": "00c40dd0-9aa0-34b8-52b9-920d95fdbf31",
+  "settings": {
+    "objID": "d209d1c0-a3e9-a664-8664-506812e33f5d",
+    "general": {
+      "objID": "19030c03-1b9a-7e23-de85-3a27d475c29b",
+      "projectVersion": "v3",
+      "projectType": "applet",
+      "masterProject": "..\\..\\..\\src\\bb3-plus-shared.eez-project",
+      "extensions": [],
+      "imports": [],
+      "displayBorderRadius": 0,
+      "resourceFiles": [],
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20"
+    },
+    "build": {
+      "objID": "8e32f3b5-1cf2-c30f-0f56-1fb011fa4725",
+      "configurations": [
+        {
+          "objID": "455891ff-c9f9-76be-052d-5fd8b1204b00",
+          "name": "Default"
+        }
+      ],
+      "files": []
+    }
+  },
+  "variables": {
+    "objID": "3b318436-4e47-a477-b617-ce48ef4893f9",
+    "globalVariables": [],
+    "structures": [],
+    "enums": []
+  },
+  "actions": [],
+  "userPages": [
+    {
+      "objID": "76de0c28-57e0-d5d7-a3ed-1bda16bacd44",
+      "components": [
+        {
+          "objID": "400d9a58-a239-e41e-60fa-c2831a8598a1",
+          "type": "TextWidget",
+          "left": 24,
+          "top": 24,
+          "width": 752,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Flow error\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "237855d1-2ba1-0078-f858-6c6c958eaabd",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": []
+        },
+        {
+          "objID": "0c203153-c087-8f01-9faf-7e37ad24e111",
+          "type": "StartActionComponent",
+          "left": -400,
+          "top": 0,
+          "width": 87,
+          "height": 24,
+          "customInputs": [],
+          "customOutputs": []
+        },
+        {
+          "objID": "3055bf85-3584-d711-14b0-c8aca05c83e8",
+          "type": "ErrorActionComponent",
+          "left": -200,
+          "top": 0,
+          "width": 170,
+          "height": 55,
+          "customInputs": [],
+          "customOutputs": [],
+          "message": "\"test error\""
+        }
+      ],
+      "connectionLines": [
+        {
+          "objID": "00ea8973-b234-01a5-b88c-e22ef3fc6077",
+          "source": "0c203153-c087-8f01-9faf-7e37ad24e111",
+          "output": "@seqout",
+          "target": "3055bf85-3584-d711-14b0-c8aca05c83e8",
+          "input": "@seqin"
+        }
+      ],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "main",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480
+    }
+  ],
+  "userWidgets": [],
+  "styles": [],
+  "fonts": [],
+  "bitmaps": [],
+  "colors": [],
+  "themes": []
+}

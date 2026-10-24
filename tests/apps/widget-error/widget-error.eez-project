@@ -1,0 +1,98 @@
+{
+  "objID": "401cfb2a-44d4-1247-f976-80de2e8be273",
+  "settings": {
+    "objID": "7b8e9a07-e63e-2746-bd13-f20c326169f2",
+    "general": {
+      "objID": "49faceb0-ed8d-0742-572d-5cfadb82bc48",
+      "projectVersion": "v3",
+      "projectType": "applet",
+      "masterProject": "..\\..\\..\\src\\bb3-plus-shared.eez-project",
+      "extensions": [],
+      "imports": [],
+      "displayBorderRadius": 0,
+      "resourceFiles": [],
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20"
+    },
+    "build": {
+      "objID": "b9c14a7d-2bbd-a8a7-3fff-cfac141f1397",
+      "configurations": [
+        {
+          "objID": "2c976600-f8c3-02e3-a030-7abadf53b8ee",
+          "name": "Default"
+        }
+      ],
+      "files": []
+    }
+  },
+  "variables": {
+    "objID": "4ba1d5b5-4994-9331-aabd-6ebc3234a181",
+    "globalVariables": [],
+    "structures": [],
+    "enums": []
+  },
+  "actions": [],
+  "userPages": [
+    {
+      "objID": "7278dadb-7e3b-1ea1-197b-1ae4064153b2",
+      "components": [
+        {
+          "objID": "5640e3f9-428f-3c9c-d5a4-523be1d06fd6",
+          "type": "TextWidget",
+          "left": 24,
+          "top": 24,
+          "width": 752,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Widget error\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "c33794bb-ed0e-3f9b-18b3-bb19e1f5b13a",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": []
+        },
+        {
+          "objID": "4d0cc804-e74d-ab10-eec1-4efeb67f5bf8",
+          "type": "TextWidget",
+          "left": 24,
+          "top": 96,
+          "width": 752,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "String.format(\".2f\", 1.5)",
+          "style": {
+            "isStateStyle": false,
+            "objID": "95fc3851-05e6-a431-f0e8-10ed3c766b2a",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": []
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "main",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480
+    }
+  ],
+  "userWidgets": [],
+  "styles": [],
+  "fonts": [],
+  "bitmaps": [],
+  "colors": [],
+  "themes": []
+}

@@ -22,6 +22,7 @@
 #include <eez/flow/components.h>
 #include <eez/flow/flow.h>
 #include <eez/flow/private.h>
+#include <eez/flow/debugger.h>
 
 #include <bb3/module/module.h>
 #include <bb3/assets.h>
@@ -31,6 +32,7 @@
 #include <bb3/gui/keypad.h>
 #include <bb3/gui/document.h>
 #include <bb3/scripting/scripting.h>
+#include <bb3/scripting/flow.h>
 #include <bb3/flow/flow.h>
 
 namespace eez {
@@ -69,8 +71,9 @@ void stopScript() {
 // index of the page in the module assets, it is converted to the external page
 // id and pushed (the module pages go back with show_previous_page). If the
 // page is already on the stack, the pages above it are popped.
-// The slot of the module is selected (e.g. for the native variables of the
+// For a module, its slot is selected (e.g. for the native variables of the
 // selected slot), the page can be shown from the slot view of the main page.
+// The pages of an app are shown the same way.
 static void executeShowPageComponent(FlowState *flowState, unsigned componentIndex) {
     struct ShowPageActionComponent : public Component {
         int16_t page;
@@ -82,7 +85,9 @@ static void executeShowPageComponent(FlowState *flowState, unsigned componentInd
         int externalPageId = getExternalAssetsPageId(flowState->assets, pageId);
         if (externalPageId != EEZ_PAGE_ID_NONE) {
             // Module::boot sets reserved to the slot index
-            hmi::selectSlot(flowState->assets->reserved);
+            if (flowState->assets->reserved < NUM_SLOTS) {
+                hmi::selectSlot(flowState->assets->reserved);
+            }
             auto &appContext = gui::g_deviceAppContext;
             if (appContext.isPageOnStack(externalPageId)) {
                 while (appContext.getActivePageId() != externalPageId) {
@@ -129,11 +134,15 @@ void stopExternalFlow(Assets *assets) {
 
 // The framework calls stopScriptHook right after onFlowErrorHook, without the
 // flow state. An error in the flow of a module stops only that module
-// (modules::onFlowError), the app script keeps running.
+// (modules::onFlowError), the app script keeps running. Any other error is
+// an error of the app script, it stops the app.
 static bool g_moduleFlowError;
 
-static void onFlowError(FlowState *flowState, int componentIndex, const char *errorMessage) {
+static void flowError(FlowState *flowState, int componentIndex, const char *errorMessage) {
     g_moduleFlowError = modules::onFlowError(flowState->assets, errorMessage);
+    if (!g_moduleFlowError) {
+        scripting::onFlowError(errorMessage);
+    }
 }
 
 static void onStopScript() {
@@ -145,7 +154,7 @@ static void onStopScript() {
 }
 
 // Log component, with the slot if it is in the flow of a module
-static void logInfo(FlowState *flowState, unsigned componentIndex, const char *message) {
+static void flowLogInfo(FlowState *flowState, unsigned componentIndex, const char *message) {
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
         debug_log::message(debug_log::LEVEL_BASIC, "flow", "info", modules::findModuleSlot(flowState->assets), "%s", message);
     }
@@ -156,12 +165,16 @@ void init() {
     showKeyboardHook = showKeyboard;
     showKeypadHook = showKeypad;
     stopScriptHook = onStopScript;
-    onFlowErrorHook = onFlowError;
-    logInfoHook = logInfo;
+    onFlowErrorHook = flowError;
+    logInfoHook = flowLogInfo;
 
     scpiComponentInitHook = scpiComponentInit;
     registerComponent(defs_v3::COMPONENT_TYPE_SCPI_ACTION, executeScpiComponent);
     registerComponent(defs_v3::COMPONENT_TYPE_SHOW_PAGE_ACTION, executeShowPageComponent);
+
+    // the flow debugger sees only the flows of the running app, not the flows
+    // of the BB3+ GUI and of the modules (scripting::startFlowScript)
+    setDebuggedAssets(nullptr);
 
     startToDebuggerMessageHook = startToDebuggerMessage;
     writeDebuggerBufferHook = writeDebuggerBuffer;

@@ -20,6 +20,7 @@
 
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
+#include <bb3/event_queue.h>
 
 #include <bb3/gui/app_context.h>
 
@@ -30,6 +31,7 @@
 #include <bb3/gui/keypad.h>
 
 #include <eez/flow/flow.h>
+#include <eez/flow/debugger.h>
 
 #include <bb3/gui/document.h>
 #include <bb3/scpi/scpi.h>
@@ -63,18 +65,25 @@ bool loadFlowScript(int *err) {
 	return true;
 }
 
+// the file name of the running app, for the messages (g_scriptPath is freed
+// in the background thread while the GUI thread can still report errors)
+static char g_appName[64];
+static bool g_flowErrorReported;
+
 void startFlowScript() {
 	if (!isGuiThread()) {
 		sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_FLOW_START);
 		return;
 	}
 
-	char scriptName[64];
-	getFileName(g_scriptPath, scriptName, sizeof(scriptName));
-	DebugLogInfo(debug_log::LEVEL_BASIC, "flow", "App started: %s", scriptName);
+	getFileName(g_scriptPath, g_appName, sizeof(g_appName));
+	g_flowErrorReported = false;
+	DebugLogInfo(debug_log::LEVEL_BASIC, "flow", "App started: %s", g_appName);
 
     afterScriptCleanup(false);
 
+	// the flow debugger of EEZ Studio debugs the app
+	flow::setDebuggedAssets(g_scriptExternalAssets);
 	flow::start(g_scriptExternalAssets);
 
 	gui::g_deviceAppContext.dialogOpen(nullptr);
@@ -90,8 +99,36 @@ void stopFlowScript() {
 	gui::hideAsyncOperationInProgress();
 	gui::clearTextMessage();
 	flow::stop(g_scriptExternalAssets);
+	flow::setDebuggedAssets(nullptr);
 
 	unloadScriptExternalAssets();
+}
+
+// An uncaught error in the flow of the app: the framework stops the app right
+// after this (stopScriptHook). The error goes to the debug log and to the
+// event queue, the event queue shows it in a toast. Only the first error is
+// reported: an error in the expression of a widget repeats in every frame
+// until the app is stopped.
+void onFlowError(const char *errorMessage) {
+	if (g_flowErrorReported) {
+		return;
+	}
+	g_flowErrorReported = true;
+
+	char message[256];
+	stringCopy(message, sizeof(message), errorMessage);
+	// some messages end with a new line
+	size_t length = strlen(message);
+	while (length > 0 && (message[length - 1] == '\n' || message[length - 1] == '\r')) {
+		message[--length] = 0;
+	}
+
+	DebugLogError(debug_log::LEVEL_BASIC, "flow", "App error: %s: %s", g_appName, message);
+
+	char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
+	stringCopy(text, sizeof(text), "App error: ");
+	stringAppendString(text, sizeof(text), message);
+	event_queue::pushModuleEvent(event_queue::EVENT_TYPE_ERROR, text);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -640,22 +640,24 @@ void selectFile(uint32_t fileIndex) {
             g_selectedFileIndex = fileIndex;
             if (!g_fileBrowserMode) {
                 if (isScriptsDirectory() && (getListViewOption() == LIST_VIEW_SCRIPTS || getListViewOption() == LIST_VIEW_LARGE_ICONS)) {
-                    if (scripting::isIdle()) {
-                        if (strlen(fileItem->name) + 3 <= MAX_PATH_LENGTH) {
-                            char fileName[MAX_PATH_LENGTH + 1];
-                            stringCopy(fileName, sizeof(fileName), fileItem->name);
-							stringAppendString(fileName, MAX_PATH_LENGTH, ".app");
-                            char filePath[MAX_PATH_LENGTH + 1];
-                            if (makeAbsolutePath(fileName, filePath)) {
-                                scripting::startScript(filePath);
-                            } else {
-								scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
-                            }
-                        } else {
-							scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
-                        }
+                    // the app of the file is started, or its page is shown
+                    // again if it is the running app
+                    char fileName[MAX_PATH_LENGTH + 1];
+                    char filePath[MAX_PATH_LENGTH + 1];
+                    if (strlen(fileItem->name) + 4 > MAX_PATH_LENGTH) {
+                        scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
                     } else {
-						g_deviceAppContext.infoMessage("Script is already running!");
+                        stringCopy(fileName, sizeof(fileName), fileItem->name);
+                        stringAppendString(fileName, sizeof(fileName), ".app");
+                        if (!makeAbsolutePath(fileName, filePath)) {
+                            scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
+                        } else if (scripting::isIdle()) {
+                            scripting::startScript(filePath);
+                        } else if (scripting::g_state == scripting::STATE_EXECUTING && scripting::g_scriptPath && strcmp(scripting::g_scriptPath, filePath) == 0) {
+                            g_deviceAppContext.dialogOpen(nullptr);
+                        } else {
+                            g_deviceAppContext.infoMessage("Another app is running!");
+                        }
                     }
                 } else {
                     pushPage(PAGE_ID_FILE_MENU);

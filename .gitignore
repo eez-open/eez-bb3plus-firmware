@@ -9,3 +9,4 @@ build
 **/dib-fw-upload-test/*.bin
 **/dib-fw-upload-test/*.hex
 **/dib-fw-upload-test/dib-fw-upload
+*.app.map

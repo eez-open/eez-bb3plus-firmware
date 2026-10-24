@@ -26,6 +26,8 @@ bool loadFlowScript(int *err);
 void startFlowScript();
 void stopFlowScript();
 
+void onFlowError(const char *errorMessage);
+
 void executeFlowAction(const gui::WidgetCursor &widgetCursor, int16_t actionId, void *param);
 
 } // scripting

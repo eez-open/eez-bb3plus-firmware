@@ -78,6 +78,8 @@ Assets *loadExternalAssets(uint8_t *assetsData, uint32_t assetsDataSize, int *er
 	}
 
 	assets->external = true;
+	// the slot index of the module (Module::boot sets it), none for an app
+	assets->reserved = UINT32_MAX;
 
 	bool result;
 	if (header->reserved == ASSETS_COMPRESSION_LZMA) {
