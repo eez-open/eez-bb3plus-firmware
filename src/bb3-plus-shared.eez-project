@@ -4480,6 +4480,17 @@
     },
     {
       "isStateStyle": false,
+      "objID": "3b3305a4-91c0-4e97-b26b-a341024dd0e9",
+      "name": "ui_switch_pressed",
+      "tags": "design",
+      "useStyle": "ui_switch",
+      "state": "pressed",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "backgroundColor": "surface_raised"
+    },
+    {
+      "isStateStyle": false,
       "objID": "96b0c788-2f92-4e88-b15b-e98b6513569f",
       "id": 35,
       "name": "ui_group",
@@ -4538,6 +4549,17 @@
       "childStyles": [],
       "color": "fg_disabled",
       "backgroundColor": "line"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "b32d769b-aaa4-4f6a-84d2-c5a981186396",
+      "name": "ui_switch_row_pressed",
+      "tags": "design",
+      "useStyle": "ui_switch_row",
+      "state": "pressed",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "backgroundColor": "surface_raised"
     },
     {
       "isStateStyle": false,
