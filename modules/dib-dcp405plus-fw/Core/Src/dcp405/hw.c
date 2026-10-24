@@ -218,10 +218,88 @@ void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
 ////////////////////////////////////////////////////////////////////////////////
 // Temperature
 
+// TMP126 (TI SNIS209C) on SPI3, CS is TEMP_CS. A transaction is a 16-bit
+// command word (bit 8 read, bits 7..0 the register) and a 16-bit data word,
+// MSB first, SPI mode 0. The TMP126 has one data pin (SIO): the MCU sends the
+// command on MOSI through an isolation resistor to SIO and reads the data on
+// MISO, which is connected to SIO directly (datasheet section 9.2). It
+// converts once per second (the default), the reading here is every
+// TEMP_READ_INTERVAL_MS, ch_tick gets the last one.
+
+#define TMP126_REG_TEMP_RESULT 0x00
+#define TMP126_REG_DEVICE_ID 0x0C
+#define TMP126_CMD_READ 0x0100
+#define TMP126_DEVICE_ID 0x126 // bits 11..0 of the Device_ID register
+
+#define TEMP_READ_INTERVAL_MS 250
+// the device ID is checked again from time to time: a missing sensor could
+// read as 0x0000, which is a valid temperature (0 C); a sensor not found is
+// looked for once per second
+#define TEMP_ID_CHECK_INTERVAL_MS 5000
+#define TEMP_ID_RETRY_INTERVAL_MS 1000
+
+static bool tmp126_read_register(uint8_t reg, uint16_t *value) {
+    uint16_t command = TMP126_CMD_READ | reg;
+    uint8_t tx[4] = { (uint8_t)(command >> 8), (uint8_t)command, 0, 0 };
+    uint8_t rx[4] = { 0 };
+
+    // the DAC tick (TIM6) uses SPI3 too
+    HAL_NVIC_DisableIRQ(TIM6_IRQn);
+    spi3_select_temp_sensor();
+    HAL_GPIO_WritePin(TEMP_CS_GPIO_Port, TEMP_CS_Pin, GPIO_PIN_RESET);
+    HAL_StatusTypeDef status = HAL_SPI_TransmitReceive(&hspi3, tx, rx, sizeof(tx), SPI_TIMEOUT);
+    HAL_GPIO_WritePin(TEMP_CS_GPIO_Port, TEMP_CS_Pin, GPIO_PIN_SET);
+    HAL_NVIC_EnableIRQ(TIM6_IRQn);
+
+    if (status != HAL_OK) {
+        return false;
+    }
+    *value = (uint16_t)((rx[2] << 8) | rx[3]);
+    return true;
+}
+
+static struct {
+    bool found;
+    uint16_t device_id; // the last Device_ID read, for the diagnostics
+    uint32_t last_read_ms;
+    uint32_t last_id_check_ms;
+    bool valid;
+    float temperature;
+} tmp126;
+
+static bool tmp126_check_id(void) {
+    uint16_t id;
+    tmp126.found = tmp126_read_register(TMP126_REG_DEVICE_ID, &id) && (id & 0x0FFF) == TMP126_DEVICE_ID;
+    tmp126.device_id = id;
+    return tmp126.found;
+}
+
 bool hw_read_temperature(float *temperature) {
-    // TODO TMP126 (TEMP_CS) driver
-    (void)temperature;
-    return false;
+    uint32_t now = HAL_GetTick();
+    if (tmp126.last_read_ms != 0 && now - tmp126.last_read_ms < TEMP_READ_INTERVAL_MS) {
+        *temperature = tmp126.temperature;
+        return tmp126.valid;
+    }
+    tmp126.last_read_ms = now ? now : 1;
+
+    uint32_t id_check_interval = tmp126.found ? TEMP_ID_CHECK_INTERVAL_MS : TEMP_ID_RETRY_INTERVAL_MS;
+    if (tmp126.last_id_check_ms == 0 || now - tmp126.last_id_check_ms >= id_check_interval) {
+        tmp126.last_id_check_ms = now ? now : 1;
+        tmp126_check_id();
+    }
+    if (!tmp126.found) {
+        tmp126.valid = false;
+        return false;
+    }
+
+    // 14-bit two's complement in bits 15..2, 0.03125 C per LSB: raw / 128
+    uint16_t raw;
+    tmp126.valid = tmp126_read_register(TMP126_REG_TEMP_RESULT, &raw) && (raw & 0x0003) == 0;
+    if (tmp126.valid) {
+        tmp126.temperature = (int16_t)raw / 128.0f;
+    }
+    *temperature = tmp126.temperature;
+    return tmp126.valid;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -272,6 +350,10 @@ void hw_diag_lines(diag_line_t line, void *ctx) {
 
     snprintf(buffer, sizeof(buffer), "LOOPS=%lu/s USB_FRAMES=%lu/s", (unsigned long)global_vars.diag.loops_per_second,
         (unsigned long)global_vars.diag.usb_frames_per_second);
+    line(ctx, buffer);
+
+    // the temperature sensor: found by its device ID (the last ID read)
+    snprintf(buffer, sizeof(buffer), "TMP126=%s ID=%04X", tmp126.found ? "OK" : "NOT_FOUND", tmp126.device_id);
     line(ctx, buffer);
 }
 

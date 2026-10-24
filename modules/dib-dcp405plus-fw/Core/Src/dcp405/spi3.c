@@ -1,9 +1,10 @@
 #include "dcp405.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// SPI3 is shared by the IOEXP (ioexp.c) and the DAC (dac.c), which need a
-// different clock phase and speed. SPI3 is initialized again when the other
-// device uses it next (changing only the clock phase didn't work reliably).
+// SPI3 is shared by the IOEXP (ioexp.c), the temperature sensor (hw.c) and
+// the DAC (dac.c). The DAC needs a different clock phase and speed than the
+// other two. SPI3 is initialized again when the other setup is used next
+// (changing only the clock phase didn't work reliably).
 
 typedef enum {
     SPI3_FOR_IOEXP, // as MX_SPI3_Init sets it up
@@ -26,6 +27,11 @@ void spi3_select_ioexp(void) {
         spi3_init(SPI_PHASE_1EDGE, SPI_BAUDRATEPRESCALER_16);
         spi3_device = SPI3_FOR_IOEXP;
     }
+}
+
+// the TMP126 takes the setup of the IOEXP: mode 0, 4.5 MHz (max. 10 MHz)
+void spi3_select_temp_sensor(void) {
+    spi3_select_ioexp();
 }
 
 void spi3_select_dac(void) {

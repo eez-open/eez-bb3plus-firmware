@@ -246,6 +246,7 @@ uint8_t ioexp_get_inputs(void);
 // before a transfer.
 
 void spi3_select_ioexp(void);
+void spi3_select_temp_sensor(void);
 void spi3_select_dac(void);
 
 #endif // DCP405_H
