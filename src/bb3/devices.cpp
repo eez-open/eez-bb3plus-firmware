@@ -28,9 +28,7 @@
 #include <bb3/storage/storage.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/temp_sensor.h>
-#if OPTION_FAN
 #include <bb3/fan.h>
-#endif
 #include <bb3/module/module-scpi-client.h>
 
 namespace eez {
@@ -43,7 +41,8 @@ scpi_choice_def_t g_deviceChoice[] = {
     { "STORage", DEVICE_ID_STORAGE },
     { "ETHernet", DEVICE_ID_ETHERNET },
     { "FAN", DEVICE_ID_FAN },
-    { "AUXTemp", DEVICE_ID_AUX_TEMP },
+    { "SYSMCUTemp", DEVICE_ID_SYSMCU_TEMP },
+    { "CM5Temp", DEVICE_ID_CM5_TEMP },
     { "CH1Temp", DEVICE_ID_CH1_TEMP },
     { "CH2Temp", DEVICE_ID_CH2_TEMP },
     { "CH3Temp", DEVICE_ID_CH3_TEMP },
@@ -86,17 +85,24 @@ bool getDevice(int deviceIndex, Device &device) {
     if (deviceIndex == i++) {
         device.id = DEVICE_ID_FAN;
         stringCopy(device.name, sizeof(device.name), "Fan");
-        // no fan control yet (fan.cpp is a stub)
-        device.installed = false;
-        device.testResult = aux_ps::fan::g_testResult;
+        device.installed = fan::g_testResult != TEST_SKIPPED;
+        device.testResult = fan::g_testResult;
         return true;
     }
 
     if (deviceIndex == i++) {
-        device.id = DEVICE_ID_AUX_TEMP;
-        stringCopy(device.name, sizeof(device.name), "AUX temp");
-        device.installed = temp_sensor::sensors[temp_sensor::AUX].isInstalled();
-        device.testResult = temp_sensor::sensors[temp_sensor::AUX].testResult;
+        device.id = DEVICE_ID_SYSMCU_TEMP;
+        stringCopy(device.name, sizeof(device.name), "SYSMCU temp");
+        device.installed = temp_sensor::sensors[temp_sensor::SYSMCU].isInstalled();
+        device.testResult = temp_sensor::sensors[temp_sensor::SYSMCU].testResult;
+        return true;
+    }
+
+    if (deviceIndex == i++) {
+        device.id = DEVICE_ID_CM5_TEMP;
+        stringCopy(device.name, sizeof(device.name), "CM5 temp");
+        device.installed = temp_sensor::sensors[temp_sensor::CM5].isInstalled();
+        device.testResult = temp_sensor::sensors[temp_sensor::CM5].testResult;
         return true;
     }
 

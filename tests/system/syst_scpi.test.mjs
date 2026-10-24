@@ -114,9 +114,7 @@ test("network settings: the OS values, the host name is refused", { slots: dcp }
     await bb3.expectError('SYST:COMM:ETH:HOST "abc"', 772);
 });
 
-test("fan and CPU revision", { slots: dcp }, async bb3 => {
-    await bb3.expectError("SYST:FAN:SPE?", -241);
-    await bb3.expectError("SYST:FAN:STAT?", -241);
+test("CPU revision", { slots: dcp }, async bb3 => {
     assert.equal(await bb3.queryStr("SYST:CPU:VERS?"), "N/A");
 });
 
@@ -125,18 +123,16 @@ test("CHANnel:OPTion? has a result", { slots: dcp }, async bb3 => {
     assert.match(options, /"Volt"/);
 });
 
-test("the temperature commands: AUX is missing, a channel without a sensor too", { slots: mio }, async bb3 => {
-    await bb3.expectError("SYST:MEAS:TEMP? AUX", -241);
-    await bb3.expectError("SYST:MEAS:TEMP?", -241);
-    await bb3.expectError("SYST:TEMP:PROT? AUX", -241);
+test("the temperature commands: a channel without a sensor is missing", { slots: mio }, async bb3 => {
     // the MIO168+ has no temperature sensor
     await bb3.expectError("SYST:TEMP:PROT? (@101)", -241);
     await bb3.expectError("SYST:MEAS:TEMP? (@101)", -241);
 });
 
-test("AUX goes to BB3+ also when a module has the temperature commands", { slots: dcp }, async bb3 => {
-    await bb3.expectError("SYST:TEMP:PROT? AUX", -241);
-    await bb3.expectError("SYST:MEAS:TEMP? AUX", -241);
+test("SYSMCU and CM5 go to BB3+ also when a module has the temperature commands", { slots: dcp }, async bb3 => {
+    assert.ok(await bb3.queryFloat("SYST:TEMP:PROT? SYSMCU") > 0);
+    assert.ok(await bb3.queryFloat("SYST:MEAS:TEMP? CM5") > 0);
+    await bb3.expectError("SYST:MEAS:TEMP? AUX", -224);
 });
 
 test("a pin label: the missing pin first", { slots: mio }, async bb3 => {

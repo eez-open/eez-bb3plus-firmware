@@ -43,6 +43,7 @@
 #include <bb3/io_pins.h>
 #include <bb3/ontime.h>
 #include <bb3/temperature.h>
+#include <bb3/fan.h>
 
 #include <bb3/platform/battery.h>
 #include <bb3/function-generator/function_generator.h>
@@ -78,12 +79,10 @@ scpi_result_t scpi_cmd_systemPower(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-#if OPTION_AUX_TEMP_SENSOR
-    if (temperature::sensors[temp_sensor::AUX].isTripped()) {
+    if (up && temperature::isAnyTripped()) {
         SCPI_ErrorPush(context, SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION);
         return SCPI_RES_ERR;
     }
-#endif
 
     changePowerState(up);
 
@@ -194,15 +193,22 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighClear(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// DEFault depends on the sensor, which comes after the value: NAN until then
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighLevel(scpi_t *context) {
     float level;
-    if (!getNumberParam(context, UNIT_CELSIUS, OTP_AUX_MIN_LEVEL, OTP_AUX_MAX_LEVEL, OTP_AUX_DEFAULT_LEVEL, level)) {
+    if (!getNumberParam(context, UNIT_CELSIUS, OTP_MIN_LEVEL, OTP_MAX_LEVEL, NAN, level)) {
         return SCPI_RES_ERR;
     }
 
     int32_t sensor;
     if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
+    }
+
+    if (isNaN(level)) {
+        temperature::ProtectionConfiguration defaultConf;
+        temperature::getDefaultProtection(sensor, defaultConf);
+        level = defaultConf.level;
     }
 
     temperature::sensors[sensor].prot_conf.level = level;
@@ -248,15 +254,22 @@ scpi_result_t scpi_cmd_systemTemperatureProtectionHighStateQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// DEFault depends on the sensor, which comes after the value: NAN until then
 scpi_result_t scpi_cmd_systemTemperatureProtectionHighDelayTime(scpi_t *context) {
     float delay;
-    if (!getNumberParam(context, UNIT_SECOND, OTP_AUX_MIN_DELAY, OTP_AUX_MAX_DELAY, OTP_AUX_DEFAULT_DELAY, delay)) {
+    if (!getNumberParam(context, UNIT_SECOND, OTP_MIN_DELAY, OTP_MAX_DELAY, NAN, delay)) {
         return SCPI_RES_ERR;
     }
 
     int32_t sensor;
     if (!getTempSensorParam(context, sensor)) {
         return SCPI_RES_ERR;
+    }
+
+    if (isNaN(delay)) {
+        temperature::ProtectionConfiguration defaultConf;
+        temperature::getDefaultProtection(sensor, defaultConf);
+        delay = defaultConf.delay;
     }
 
     temperature::sensors[sensor].prot_conf.delay = delay;
@@ -1314,15 +1327,68 @@ scpi_result_t scpi_cmd_systemFormatTimeQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// BB3+ doesn't control the fan yet
+// FanStatus (fan.h): 0 failed, 1 OK, 2 testing, 3 not installed
 scpi_result_t scpi_cmd_systemFanStatusQ(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
+    SCPI_ResultInt(context, fan::getStatus());
+    return SCPI_RES_OK;
+}
+
+static bool checkFanInstalled(scpi_t *context) {
+    if (fan::getStatus() == FAN_STATUS_NOT_INSTALLED) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+        return false;
+    }
+    return true;
 }
 
 scpi_result_t scpi_cmd_systemFanSpeedQ(scpi_t *context) {
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return SCPI_RES_ERR;
+    if (!checkFanInstalled(context)) {
+        return SCPI_RES_ERR;
+    }
+    SCPI_ResultInt(context, fan::getRpm());
+    return SCPI_RES_OK;
+}
+
+static scpi_choice_def_t fanModeChoice[] = {
+    { "AUTO", FAN_MODE_AUTO },
+    { "MANual", FAN_MODE_MANUAL },
+    SCPI_CHOICE_LIST_END
+};
+
+scpi_result_t scpi_cmd_systemFanMode(scpi_t *context) {
+    int32_t mode;
+    if (!SCPI_ParamChoice(context, fanModeChoice, &mode, true)) {
+        return SCPI_RES_ERR;
+    }
+    fan::setMode(mode);
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_systemFanModeQ(scpi_t *context) {
+    resultChoiceName(context, fanModeChoice, fan::getMode());
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_systemFanLevel(scpi_t *context) {
+    float level;
+    if (!getNumberParam(context, UNIT_PERCENT, 0, 100, FAN_DEFAULT_MANUAL_LEVEL, level)) {
+        return SCPI_RES_ERR;
+    }
+    fan::setManualLevel((int)roundf(level));
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_systemFanLevelQ(scpi_t *context) {
+    SCPI_ResultInt(context, fan::getManualLevel());
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_systemFanLevelActualQ(scpi_t *context) {
+    if (!checkFanInstalled(context)) {
+        return SCPI_RES_ERR;
+    }
+    SCPI_ResultInt(context, fan::getLevel());
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(scpi_t *context) {
@@ -1331,13 +1397,15 @@ scpi_result_t scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(scpi_t *conte
         return SCPI_RES_ERR;
     }
 
-    // getTempSensorParam checked that the sensor is installed
-    if (!temperature::sensors[sensor].isTestOK()) {
+    // getTempSensorParam checked that the sensor is installed; the reading
+    // decides if the sensor is OK
+    float temperature = temperature::sensors[sensor].measure();
+    if (!temperature::sensors[sensor].isTestOK() || isNaN(temperature)) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
         return SCPI_RES_ERR;
     }
 
-    resultNumber(context, temperature::sensors[sensor].measure());
+    resultNumber(context, temperature);
 
     return SCPI_RES_OK;
 }

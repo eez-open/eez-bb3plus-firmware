@@ -19,18 +19,12 @@
 #include <eez/conf-internal.h>
 
 #include <bb3/firmware.h>
-#if defined(EEZ_PLATFORM_SIMULATOR)
-#include <bb3/platform/simulator/simulator.h>
-#endif
+#include <bb3/platform/platform.h>
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/module/module.h>
 #include <bb3/scpi/regs.h>
 #include <bb3/temp_sensor.h>
-
-#if OPTION_AUX_TEMP_SENSOR
-#include <bb3/fan.h>
-#endif
 
 namespace eez {
 
@@ -39,7 +33,7 @@ using namespace scpi;
 namespace temp_sensor {
 
 #define TEMP_SENSOR(NAME, QUES_REG_BIT, SCPI_ERROR)            \
-    TempSensor(NAME, #NAME, QUES_REG_BIT, SCPI_ERROR)
+    TempSensor(NAME, #NAME, QUES_REG_BIT, SCPI_ERROR),
 
 TempSensor sensors[NUM_TEMP_SENSORS] = { TEMP_SENSORS };
 
@@ -52,35 +46,18 @@ TempSensor::TempSensor(Type type_, const char *name_, int ques_bit_, int scpi_er
 }
 
 bool TempSensor::isInstalled() {
-    if (type == AUX) {
-#if OPTION_AUX_TEMP_SENSOR  
-        return true;
-#else
-        return false;
-#endif
-    } else {
-        return false;
-    }
+    return true;
 }
 
 void TempSensor::init() {
 }
 
 float TempSensor::doRead() {
-    if (!isInstalled()) {
-        return NAN;
-    }
-
-#if defined(EEZ_PLATFORM_CM5_RASPI)
-    return 25.0;
-#endif
-
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    return simulator::getTemperature(type);
-#endif
-
+    return platform::readTemperature(type);
 }
 
+// The test result follows the readings: a failed sensor is OK again with the
+// next valid reading (e.g. SYSMCU after its firmware update).
 void TempSensor::testTemperatureValidity(float& value) {
     bool isTemperatureValueInvalid = isNaN(value) || value < TEMP_SENSOR_MIN_VALID_TEMPERATURE || value > TEMP_SENSOR_MAX_VALID_TEMPERATURE;
     if (isTemperatureValueInvalid) {
@@ -88,6 +65,7 @@ void TempSensor::testTemperatureValidity(float& value) {
             testResult = TEST_FAILED;
             scpi::generateError(scpi_error);
         }
+        value = NAN;
     } else {
         testResult = TEST_OK;
     }

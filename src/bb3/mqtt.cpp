@@ -38,9 +38,7 @@
 
 #include <bb3/platform/battery.h>
 
-#if OPTION_FAN
 #include <bb3/fan.h>
-#endif
 
 extern "C" {
 #include <mqtt.h>
@@ -65,7 +63,9 @@ static const size_t MAX_PUB_TOPIC_LENGTH = 128;
 static const char *PUB_TOPIC_SYSTEM_POW = "%s/system/pow";
 static const char *PUB_TOPIC_SYSTEM_EVENT = "%s/system/event";
 static const char *PUB_TOPIC_SYSTEM_BATTERY = "%s/system/vbat";
-static const char *PUB_TOPIC_SYSTEM_AUXTEMP = "%s/system/auxtemp";
+// by temp_sensor::Type
+static const char *PUB_TOPIC_SYSTEM_TEMP[] = { "%s/system/sysmcutemp", "%s/system/cm5temp" };
+static_assert(sizeof(PUB_TOPIC_SYSTEM_TEMP) / sizeof(PUB_TOPIC_SYSTEM_TEMP[0]) == temp_sensor::NUM_TEMP_SENSORS, "a topic per temperature sensor");
 static const char *PUB_TOPIC_SYSTEM_TOTAL_ONTIME = "%s/system/total_ontime";
 static const char *PUB_TOPIC_SYSTEM_LAST_ONTIME = "%s/system/last_ontime";
 static const char *PUB_TOPIC_SYSTEM_FAN_STATUS = "%s/system/fan";
@@ -98,16 +98,14 @@ uint32_t g_ethernetReadyTime;
 
 static int g_powState = -1;
 static float g_battery = NAN;
-static float g_auxTemperature = NAN;
-static uint32_t g_auxTemperatureTick;
+static float g_sensorTemperature[temp_sensor::NUM_TEMP_SENSORS] = { NAN, NAN };
+static uint32_t g_sensorTemperatureTick[temp_sensor::NUM_TEMP_SENSORS];
 static uint32_t g_totalOnTime = 0xFFFFFFFF;
 static uint32_t g_lastOnTime = 0xFFFFFFFF;
 
-#if OPTION_FAN
 static TestResult g_fanTestResult;
 static int g_fanRpm;
 static uint32_t g_fanStatusTick;
-#endif
 
 static const size_t EVENT_QUEUE_SIZE = 10;
 struct {
@@ -531,31 +529,33 @@ void tick() {
             }
         }
 
-        // publish aux temperature
-        if ((tickCount - g_auxTemperatureTick) >= period) {
-            float temperature;
-            temperature::TempSensorTemperature &tempSensor = temperature::sensors[temp_sensor::AUX];
-            if (tempSensor.isInstalled() && tempSensor.isTestOK()) {
-                temperature = tempSensor.temperature;
-            } else {
-                temperature = NAN;
-            }
-            if (temperature != g_auxTemperature) {
-                if (publish(PUB_TOPIC_SYSTEM_AUXTEMP, temperature, true)) {
-                    g_auxTemperature = temperature;
-                    g_auxTemperatureTick = tickCount;
-                    if (g_publishing) {
-                        return;
+        // publish the temperatures of SYSMCU and CM5
+        for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; i++) {
+            if ((tickCount - g_sensorTemperatureTick[i]) >= period) {
+                float temperature;
+                temperature::TempSensorTemperature &tempSensor = temperature::sensors[i];
+                if (tempSensor.isInstalled() && tempSensor.isTestOK()) {
+                    temperature = tempSensor.temperature;
+                } else {
+                    temperature = NAN;
+                }
+                bool changed = isNaN(temperature) ? !isNaN(g_sensorTemperature[i]) : temperature != g_sensorTemperature[i];
+                if (changed) {
+                    if (publish(PUB_TOPIC_SYSTEM_TEMP[i], temperature, true)) {
+                        g_sensorTemperature[i] = temperature;
+                        g_sensorTemperatureTick[i] = tickCount;
+                        if (g_publishing) {
+                            return;
+                        }
                     }
                 }
             }
         }
 
-#if OPTION_FAN
         // publish fan status
         if ((tickCount - g_fanStatusTick) >= period) {
-            TestResult fanTestResult = aux_ps::fan::g_testResult;
-            int fanRpm = aux_ps::fan::g_rpm;
+            TestResult fanTestResult = fan::g_testResult;
+            int fanRpm = fan::getRpm();
 
             if (fanTestResult != g_fanTestResult || fanRpm != g_fanRpm) {
                 if (publishFanStatus(PUB_TOPIC_SYSTEM_FAN_STATUS, fanTestResult, fanRpm, true)) {
@@ -568,7 +568,6 @@ void tick() {
                 }
             }
         }
-#endif
 
         // publish total on-time counter
         uint32_t totalOnTime = ontime::g_systemCounter.getTotalTime();

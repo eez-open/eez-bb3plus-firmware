@@ -20,7 +20,9 @@
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 
+#include <math.h>
 #include <pwd.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/types.h>
@@ -38,6 +40,8 @@
 #include "sysmcu_protocol.h"
 #include <bb3/coupling/coupling_relays.h>
 #include <bb3/sysmcu.h>
+#include <bb3/system.h>
+#include <bb3/temp_sensor.h>
 #include "touch.h"
 
 namespace eez {
@@ -95,6 +99,52 @@ bool getCouplingRelays(uint8_t &relays) {
     }
     relays = (uint8_t)g_sysmcuCouplingRelays;
     return true;
+}
+
+// the state from SYSMCU is valid while its frames come
+static const uint64_t SYSMCU_STATE_TIMEOUT_MS = 2000;
+
+static bool isSysmcuStateValid() {
+    return g_sysmcuLastFrameMs != 0 && monotonicMilliseconds() - g_sysmcuLastFrameMs < SYSMCU_STATE_TIMEOUT_MS;
+}
+
+static float readCpuTemperature() {
+    FILE *fp = fopen("/sys/class/thermal/thermal_zone0/temp", "r");
+    if (!fp) {
+        return NAN;
+    }
+    long milliCelsius;
+    bool ok = fscanf(fp, "%ld", &milliCelsius) == 1;
+    fclose(fp);
+    return ok ? milliCelsius / 1000.0f : NAN;
+}
+
+float readTemperature(int sensor) {
+    if (sensor == temp_sensor::CM5) {
+        return readCpuTemperature();
+    }
+    if (sensor == temp_sensor::SYSMCU) {
+        if (!isSysmcuStateValid() || (g_sysmcuStatus & SYSMCU_STATUS_TEMPERATURE_VALID) == 0) {
+            return NAN;
+        }
+        return g_sysmcuTemperature / 100.0f;
+    }
+    return NAN;
+}
+
+void setFanLevel(int level) {
+    g_sysmcuFanRequest = level < 0 ? 0 : level > 100 ? 100 : level;
+}
+
+FanState getFanState() {
+    FanState state = {};
+    if (isSysmcuStateValid() && (g_sysmcuStatus & SYSMCU_STATUS_FAN_CONTROLLER) != 0) {
+        state.installed = true;
+        state.stall = (g_sysmcuStatus & SYSMCU_STATUS_FAN_STALL) != 0;
+        state.level = (int)g_sysmcuFanLevel;
+        state.rpm = (int)g_sysmcuFanRpm;
+    }
+    return state;
 }
 
 } // namespace platform

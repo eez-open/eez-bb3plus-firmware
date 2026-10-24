@@ -79,6 +79,13 @@ struct HighTemperature {
 };
 static HighTemperature g_highTemperature[CH_MAX];
 static std::atomic<uint32_t> g_highTemperatureTripped{0};
+// the last temperature read by checkTemperature (NAN if not known), when it
+// was read (millis) and if the module has the command; a temperature older
+// than TEMPERATURE_MAX_AGE_MS is not known (the module thread doesn't poll)
+static const uint32_t TEMPERATURE_MAX_AGE_MS = 3 * TEMPERATURE_POLL_PERIOD_MS;
+static std::atomic<float> g_temperature[CH_MAX];
+static std::atomic<uint32_t> g_temperatureTime[CH_MAX];
+static std::atomic<bool> g_hasTemperature[CH_MAX];
 
 // Lists: a feeder per power channel, fed from the module thread while the
 // module runs the trigger (runLists .. stopLists), see list_feeder.h
@@ -108,6 +115,8 @@ bool onChannelCreated(ModuleChannel *channel) {
     int powerChannelIndex = CH_NUM++;
     g_powerChannels[powerChannelIndex] = channel;
     g_listExitStandby[powerChannelIndex] = false;
+    g_temperature[powerChannelIndex] = NAN;
+    g_hasTemperature[powerChannelIndex] = false;
 
     list::resetChannelList(powerChannelIndex);
 
@@ -196,12 +205,16 @@ static void checkTemperature(int slotIndex) {
         }
 
         float temperature = NAN;
-        if (g_powerIsUp) {
-            ScpiClient scpi(channel->channelAddress);
-            if (scpi.has("MEAS:TEMP?")) {
-                scpi.queryNumber("MEAS:TEMP?", temperature);
+        ScpiClient scpi(channel->channelAddress);
+        bool hasTemperature = scpi.has("MEAS:TEMP?");
+        if (g_powerIsUp && hasTemperature) {
+            if (scpi.queryNumber("MEAS:TEMP?", temperature)) {
+                temperature = NAN;
             }
         }
+        g_hasTemperature[i] = hasTemperature;
+        g_temperature[i] = temperature;
+        g_temperatureTime[i] = now;
 
         if (isNaN(temperature) || temperature <= CH_OTP_POWER_DOWN_TEMP) {
             state.high = false;
@@ -223,6 +236,20 @@ void tick() {
             changePowerState(false);
         }
     }
+}
+
+float getTemperature(int powerChannelIndex) {
+    if (powerChannelIndex < 0 || powerChannelIndex >= CH_NUM) {
+        return NAN;
+    }
+    if (millis() - g_temperatureTime[powerChannelIndex] > TEMPERATURE_MAX_AGE_MS) {
+        return NAN;
+    }
+    return g_temperature[powerChannelIndex];
+}
+
+bool hasTemperature(int powerChannelIndex) {
+    return powerChannelIndex >= 0 && powerChannelIndex < CH_NUM && g_hasTemperature[powerChannelIndex];
 }
 
 int startLists(int slotIndex, int &errorPowerChannelIndex) {

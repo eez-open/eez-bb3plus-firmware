@@ -22,12 +22,13 @@
 // modules, BB3+ only powers down when one stays too high (checkTemperature in
 // power_channels.cpp).
 //
-// AUX is reserved for a temperature sensor on the BB3+ board, which is not
-// installed (OPTION_AUX_TEMP_SENSOR 0): its protection settings are kept in
-// the profiles (tempProt, MAX_NUM_TEMP_SENSORS entries for the file format)
-// and in SCPI, but it is never read, so the protection never trips.
+// The temperature sensors of BB3+ itself (platform::readTemperature):
+// - SYSMCU: the sensor of the SYSMCU chip, the temperature of the mainboard
+// - CM5: the CPU of the CM5
+// Both have an over-temperature protection (temperature.h).
 #define TEMP_SENSORS \
-    TEMP_SENSOR(AUX, QUES_TEMP, SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED)
+    TEMP_SENSOR(SYSMCU, QUES_TEMP, SCPI_ERROR_SYSMCU_TEMP_SENSOR_TEST_FAILED) \
+    TEMP_SENSOR(CM5, QUES_TEMP, SCPI_ERROR_CM5_TEMP_SENSOR_TEST_FAILED)
 
 namespace eez {
 namespace temp_sensor {
@@ -38,9 +39,9 @@ static const int MAX_NUM_TEMP_SENSORS = 7;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-#define TEMP_SENSOR(NAME, QUES_REG_BIT, SCPI_ERROR) NAME
+#define TEMP_SENSOR(NAME, QUES_REG_BIT, SCPI_ERROR) NAME,
 enum Type {
-	TEMP_SENSORS,
+	TEMP_SENSORS
 	NUM_TEMP_SENSORS
 };
 #undef TEMP_SENSOR

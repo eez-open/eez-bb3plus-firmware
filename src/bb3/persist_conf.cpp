@@ -33,6 +33,7 @@
 #include <bb3/firmware.h>
 #include <bb3/platform/encoder.h>
 #include <bb3/event_queue.h>
+#include <bb3/fan.h>
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
 #include <bb3/gui/document.h>
@@ -204,6 +205,9 @@ static void initDefaultDevConf() {
 
     conf.userSwitchAction = USER_SWITCH_ACTION_NONE;
 
+    conf.fanMode = FAN_MODE_AUTO;
+    conf.fanManualLevel = FAN_DEFAULT_MANUAL_LEVEL;
+
     conf.slotViewLayout = SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS;
     conf.slotViewDisplayMode = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
 
@@ -373,6 +377,9 @@ static const Property PROPERTIES[] = {
     RANGE_PROPERTY("encoder", "movingSpeedUp", encoderMovingSpeedUp, platform::encoder::MIN_MOVING_SPEED, platform::encoder::MAX_MOVING_SPEED),
 
     RANGE_PROPERTY("user_switch", "action", userSwitchAction, USER_SWITCH_ACTION_NONE, USER_SWITCH_ACTION_STANDBY),
+
+    RANGE_PROPERTY("fan", "mode", fanMode, FAN_MODE_AUTO, FAN_MODE_MANUAL),
+    RANGE_PROPERTY("fan", "manualLevel", fanManualLevel, 0, 100),
 
     RANGE_PROPERTY("slot_view", "layout", slotViewLayout, SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS, SLOT_VIEW_CONFIGURATION_LAYOUT_MAX),
     RANGE_PROPERTY("slot_view", "displayMode", slotViewDisplayMode, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN),
@@ -872,6 +879,14 @@ bool isStorageLocked() {
 
 void setAnimationsDuration(float value) {
     g_devConf.animationsDuration = value;
+}
+
+void setFanMode(uint8_t fanMode) {
+    g_devConf.fanMode = fanMode;
+}
+
+void setFanManualLevel(uint8_t level) {
+    g_devConf.fanManualLevel = level;
 }
 
 void setDateTimeFormat(unsigned dateTimeFormat) {

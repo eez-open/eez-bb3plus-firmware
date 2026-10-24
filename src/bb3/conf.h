@@ -34,14 +34,16 @@ This file is used to define compile time configuration options.
 /// Default calibration password.
 #define CALIBRATION_PASSWORD_DEFAULT "eezbb3"
 
-/// Is OTP enabled by default?
-#define OTP_AUX_DEFAULT_STATE 1
+/// The default OTP of the SYSMCU temperature sensor (the mainboard)
+#define OTP_SYSMCU_DEFAULT_STATE 1
+#define OTP_SYSMCU_DEFAULT_DELAY 30.0f
+#define OTP_SYSMCU_DEFAULT_LEVEL 70.0f
 
-/// Default OTP delay
-#define OTP_AUX_DEFAULT_DELAY 30.0f
-
-/// Default OTP level
-#define OTP_AUX_DEFAULT_LEVEL 50.0f
+/// The default OTP of the CM5 temperature sensor (the CPU, it slows down
+/// itself from 85 oC)
+#define OTP_CM5_DEFAULT_STATE 1
+#define OTP_CM5_DEFAULT_DELAY 30.0f
+#define OTP_CM5_DEFAULT_LEVEL 90.0f
 
 /// Default channel OTP delay
 #define OTP_CH_DEFAULT_DELAY 30.0f

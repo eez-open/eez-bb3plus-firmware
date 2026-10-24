@@ -35,5 +35,17 @@ extern uint32_t g_sysmcuCouplingRequest;
 extern uint32_t g_sysmcuCouplingRelays;
 extern uint32_t g_sysmcuCouplingStatus;
 
+// the fan and the temperature (platform.h, the CM5 implementation): the fan
+// level sent in every frame (-1: none, SYSMCU keeps its own level), and from
+// the last frame SYSMCU_STATUS_*, the fan level and speed, the temperature in
+// 0.01 oC; g_sysmcuLastFrameMs is the time of that frame
+// (monotonicMilliseconds, 0 before the first one)
+extern int32_t g_sysmcuFanRequest;
+extern uint32_t g_sysmcuStatus;
+extern uint32_t g_sysmcuFanLevel;
+extern uint32_t g_sysmcuFanRpm;
+extern int32_t g_sysmcuTemperature;
+extern uint64_t g_sysmcuLastFrameMs;
+
 extern uint32_t g_debugSysmcuSpiSuccess;
 extern uint32_t g_debugSysmcuSpiError;

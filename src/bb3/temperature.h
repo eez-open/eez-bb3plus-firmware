@@ -22,7 +22,9 @@
 
 namespace eez {
 
-/// Temperature measurement and protection.
+/// Temperature measurement and protection of the BB3+ temperature sensors
+/// (temp_sensor.h). The control thread reads them every
+/// TEMP_SENSOR_READ_EVERY_MS.
 namespace temperature {
 
 /// Configuration data for the temperature protection.
@@ -36,20 +38,31 @@ void init();
 bool test();
 void tick();
 
+/// The default protection of a sensor (OTP_SYSMCU_DEFAULT_..., OTP_CM5_DEFAULT_...).
+void getDefaultProtection(int sensorIndex, ProtectionConfiguration &conf);
+
+/// True if the protection of any sensor is tripped.
+bool isAnyTripped();
 
 class TempSensorTemperature {
 public:
 	ProtectionConfiguration prot_conf;
+	/// the last reading, NAN if the sensor failed
 	float temperature;
 
 	TempSensorTemperature(int sensorIndex);
 
     const char *getName();
+
 	bool isInstalled();
 	bool isTestOK();
+
 	void tick(uint32_t tickMs);
+
 	float measure();
+
 	void clearProtection();
+
 	bool isTripped();
 
 private:
@@ -61,7 +74,6 @@ private:
 
 	void set_otp_reg(bool on);
 	void protection_check(uint32_t tickMs);
-    static void protection_enter(TempSensorTemperature& sensor);
 	void protection_enter();
 };
 

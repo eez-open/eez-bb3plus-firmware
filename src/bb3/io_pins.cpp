@@ -24,9 +24,7 @@
 #include <bb3/system.h>
 
 
-#if OPTION_FAN
 #include <bb3/fan.h>
-#endif
 
 #include <bb3/io_pins.h>
 #include <bb3/platform/platform.h>
@@ -60,13 +58,11 @@ uint32_t g_uartStopBits = 1;
 uint32_t g_uartParity = 1;
 
 uint8_t isOutputFault() {
-#if OPTION_FAN
     if (g_powerIsUp) {
-        if (aux_ps::fan::g_testResult == TEST_FAILED) {
+        if (fan::g_testResult == TEST_FAILED) {
             return 1;
         }
     }
-#endif
 
     for (int i = 0; i < CH_NUM; ++i) {
         if (power_channels::isTripped(i) || !power_channels::isOk(i)) {

@@ -506,9 +506,7 @@ static void resetProfileToDefaults(Parameters &profile) {
     }
 
     for (int i = 0; i < temp_sensor::MAX_NUM_TEMP_SENSORS; ++i) {
-        profile.tempProt[i].delay = OTP_AUX_DEFAULT_DELAY;
-        profile.tempProt[i].level = OTP_AUX_DEFAULT_LEVEL;
-        profile.tempProt[i].state = OTP_AUX_DEFAULT_STATE;
+        temperature::getDefaultProtection(i, profile.tempProt[i]);
     }
 
     // POSitive: active high, as after *RST (io_pins::reset)
@@ -649,9 +647,7 @@ static void saveState(Parameters &profile, List *lists) {
         if (i < temp_sensor::NUM_TEMP_SENSORS) {
             memcpy(profile.tempProt + i, &temperature::sensors[i].prot_conf, sizeof(temperature::ProtectionConfiguration));
         } else {
-            profile.tempProt[i].delay = OTP_AUX_DEFAULT_DELAY;
-            profile.tempProt[i].level = OTP_AUX_DEFAULT_LEVEL;
-            profile.tempProt[i].state = OTP_AUX_DEFAULT_STATE;
+            temperature::getDefaultProtection(i, profile.tempProt[i]);
         }
     }
 
@@ -1026,9 +1022,11 @@ static bool profileWrite(WriteContext &ctx, const Parameters &parameters, List *
         if (sensor.isInstalled()) {
             auto &tempSensorProt = parameters.tempProt[i];
 
-            ctx.group("tempsensor", i + 1);
+            // [tempsensor_SYSMCU], [tempsensor_CM5]
+            char groupName[32];
+            snprintf(groupName, sizeof(groupName), "tempsensor_%s", sensor.getName());
+            ctx.group(groupName);
 
-            WRITE_PROPERTY("name", sensor.getName());
             WRITE_PROPERTY("delay", tempSensorProt.delay);
             WRITE_PROPERTY("level", tempSensorProt.level);
             WRITE_PROPERTY("state", tempSensorProt.state);
@@ -1476,15 +1474,17 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
         }
     }
 
-    int tempSensorIndex;
-    if (ctx.matchGroup("tempsensor", tempSensorIndex)) {
-        --tempSensorIndex;
+    // the group of a sensor has its name, a group of another sensor is skipped
+    for (int tempSensorIndex = 0; tempSensorIndex < temp_sensor::NUM_TEMP_SENSORS; tempSensorIndex++) {
+        char groupName[32];
+        snprintf(groupName, sizeof(groupName), "tempsensor_%s", temperature::sensors[tempSensorIndex].getName());
+        if (ctx.matchGroup(groupName)) {
+            auto &tempSensorProt = parameters.tempProt[tempSensorIndex];
 
-        auto &tempSensorProt = parameters.tempProt[tempSensorIndex];
-
-        READ_PROPERTY("delay", tempSensorProt.delay);
-        READ_PROPERTY("level", tempSensorProt.level);
-        READ_PROPERTY("state", tempSensorProt.state);
+            READ_PROPERTY("delay", tempSensorProt.delay);
+            READ_PROPERTY("level", tempSensorProt.level);
+            READ_PROPERTY("state", tempSensorProt.state);
+        }
     }
 
     if (ctx.matchGroup("trigger")) {

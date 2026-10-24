@@ -270,6 +270,11 @@
     SCPI_COMMAND("SYSTem:DIGital:PIN#:POLarity?", scpi_cmd_systemDigitalPinPolarityQ) \
     SCPI_COMMAND("SYSTem:ERRor:COUNt?", scpi_cmd_systemErrorCountQ) \
     SCPI_COMMAND("SYSTem:ERRor[:NEXT]?", scpi_cmd_systemErrorNextQ) \
+    SCPI_COMMAND("SYSTem:FAN:LEVel", scpi_cmd_systemFanLevel) \
+    SCPI_COMMAND("SYSTem:FAN:LEVel:ACTual?", scpi_cmd_systemFanLevelActualQ) \
+    SCPI_COMMAND("SYSTem:FAN:LEVel?", scpi_cmd_systemFanLevelQ) \
+    SCPI_COMMAND("SYSTem:FAN:MODE", scpi_cmd_systemFanMode) \
+    SCPI_COMMAND("SYSTem:FAN:MODE?", scpi_cmd_systemFanModeQ) \
     SCPI_COMMAND("SYSTem:FAN:SPEed?", scpi_cmd_systemFanSpeedQ) \
     SCPI_COMMAND("SYSTem:FAN:STATus?", scpi_cmd_systemFanStatusQ) \
     SCPI_COMMAND("SYSTem:FORMat:DATE", scpi_cmd_systemFormatDate) \
@@ -609,6 +614,11 @@
     SCPI_COMMAND("SYSTem:DIGital:PIN#:POLarity?", scpi_cmd_systemDigitalPinPolarityQ) \
     SCPI_COMMAND("SYSTem:ERRor:COUNt?", scpi_cmd_systemErrorCountQ) \
     SCPI_COMMAND("SYSTem:ERRor[:NEXT]?", scpi_cmd_systemErrorNextQ) \
+    SCPI_COMMAND("SYSTem:FAN:LEVel", scpi_cmd_systemFanLevel) \
+    SCPI_COMMAND("SYSTem:FAN:LEVel:ACTual?", scpi_cmd_systemFanLevelActualQ) \
+    SCPI_COMMAND("SYSTem:FAN:LEVel?", scpi_cmd_systemFanLevelQ) \
+    SCPI_COMMAND("SYSTem:FAN:MODE", scpi_cmd_systemFanMode) \
+    SCPI_COMMAND("SYSTem:FAN:MODE?", scpi_cmd_systemFanModeQ) \
     SCPI_COMMAND("SYSTem:FAN:SPEed?", scpi_cmd_systemFanSpeedQ) \
     SCPI_COMMAND("SYSTem:FAN:STATus?", scpi_cmd_systemFanStatusQ) \
     SCPI_COMMAND("SYSTem:FORMat:DATE", scpi_cmd_systemFormatDate) \

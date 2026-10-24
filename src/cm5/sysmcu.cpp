@@ -278,6 +278,7 @@ void sysmcu_tick() {
 	g_lastTransferMs = now;
 	g_txData.tag = SYSMCU_TAG;
 	g_txData.coupling_relays_request = g_sysmcuCouplingRequest;
+	g_txData.fan_request = g_sysmcuFanRequest >= 0 ? SYSMCU_FAN_REQUEST_SET | (uint32_t)g_sysmcuFanRequest : 0;
 	// an action is set only in the frame which requests the pin change
 	g_txData.action = sendAction ? g_action : 0;
 	if (!transferPacket()) {
@@ -302,6 +303,12 @@ void sysmcu_tick() {
 
 	g_sysmcuCouplingRelays = g_rxData.coupling_relays;
 	g_sysmcuCouplingStatus = g_rxData.coupling_status;
+
+	g_sysmcuStatus = g_rxData.status;
+	g_sysmcuFanLevel = g_rxData.fan_level;
+	g_sysmcuFanRpm = g_rxData.fan_rpm;
+	g_sysmcuTemperature = g_rxData.temperature;
+	g_sysmcuLastFrameMs = now;
 
 	g_encoder_value += g_rxData.encoder_value_delta;
 	g_encoder_sw = g_rxData.encoder_sw != 0;

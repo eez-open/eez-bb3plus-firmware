@@ -119,6 +119,10 @@ struct DeviceConfiguration {
 
     UserSwitchAction userSwitchAction;
 
+    // the fan (fan.h)
+    uint8_t fanMode; // FAN_MODE_AUTO or FAN_MODE_MANUAL
+    uint8_t fanManualLevel; // in %
+
     // the slot view of the main page
     uint8_t slotViewLayout; // SLOT_VIEW_CONFIGURATION_LAYOUT_...
     uint8_t slotViewDisplayMode; // SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_...
@@ -232,6 +236,11 @@ void setStorageLocked(bool storageLocked);
 bool isStorageLocked();
 
 void setAnimationsDuration(float value);
+
+// FAN_MODE_AUTO or FAN_MODE_MANUAL (fan.h)
+void setFanMode(uint8_t fanMode);
+// 0 .. 100 %
+void setFanManualLevel(uint8_t level);
 
 void setDateTimeFormat(unsigned dateTimeFormat);
 

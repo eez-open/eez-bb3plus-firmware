@@ -108,7 +108,29 @@ typedef struct {
 	uint32_t coupling_relays;
 	// output: SYSMCU_COUPLING_STATUS_*
 	uint32_t coupling_status;
+	// input: SYSMCU_FAN_REQUEST_SET | the fan level in percent (0..100), in
+	// every frame. Without SYSMCU_FAN_REQUEST_SET SYSMCU keeps its own level:
+	// 10 % after power up, 50 % when no request came for 3 s.
+	uint32_t fan_request;
+	// output: SYSMCU_STATUS_*
+	uint32_t status;
+	// output: the level the fan is driven at, percent
+	uint32_t fan_level;
+	// output: the fan speed in RPM, 0 when the fan doesn't turn
+	uint32_t fan_rpm;
+	// output: the temperature of SYSMCU (the mainboard) in 0.01 degrees
+	// Celsius, if SYSMCU_STATUS_TEMPERATURE_VALID
+	int32_t temperature;
 } SYSMCU_Data;
+
+// SYSMCU_Data fan_request
+#define SYSMCU_FAN_REQUEST_SET   (1UL << 31)
+#define SYSMCU_FAN_REQUEST_LEVEL 0xFFUL // mask of the level
+
+// SYSMCU_Data status
+#define SYSMCU_STATUS_TEMPERATURE_VALID (1 << 0) // temperature is measured
+#define SYSMCU_STATUS_FAN_CONTROLLER    (1 << 1) // the fan controller answers
+#define SYSMCU_STATUS_FAN_STALL         (1 << 2) // the fan doesn't turn while it is driven (level > 0)
 
 // SYSMCU_Data coupling_status
 #define SYSMCU_COUPLING_STATUS_SUPPORTED   (1 << 0) // the board can switch the coupling relays
@@ -157,6 +179,7 @@ typedef union {
 static_assert(sizeof(SYSMCU_Data) <= SYSMCU_FRAME_SIZE, "SYSMCU data frame too large");
 static_assert(offsetof(SYSMCU_Data, dib_empty_slots) == 16, "Unexpected SYSMCU packet layout");
 static_assert(offsetof(SYSMCU_Data, coupling_status) == 28, "Unexpected SYSMCU packet layout");
+static_assert(offsetof(SYSMCU_Data, temperature) == 48, "Unexpected SYSMCU packet layout");
 static_assert(sizeof(SYSMCU_FwData) == SYSMCU_FRAME_SIZE, "SYSMCU firmware packet layout changed");
 static_assert(sizeof(SYSMCU_Frame) == SYSMCU_FRAME_SIZE, "SYSMCU frame size changed");
 

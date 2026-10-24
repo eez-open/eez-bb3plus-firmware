@@ -44,6 +44,7 @@
 
 #include <bb3/fan.h>
 #include <bb3/power_channels.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/coupling/coupling.h>
 #include <bb3/tracking/tracking.h>
 
@@ -71,10 +72,6 @@ static SysSettingsEthernetPage *getEthernetPage() {
 
 static SysSettingsMqttPage *getMqttPage() {
     return (SysSettingsMqttPage *)getPage(PAGE_ID_SYS_SETTINGS_MQTT);
-}
-
-static SysSettingsTemperaturePage *getTemperaturePage() {
-    return (SysSettingsTemperaturePage *)getPage(PAGE_ID_SYS_SETTINGS_TEMPERATURE);
 }
 
 static SysSettingsEncoderPage *getEncoderPage() {
@@ -129,7 +126,7 @@ void action_show_sys_settings_protections() {
     pushPage(PAGE_ID_SYS_SETTINGS_PROTECTIONS);
 }
 
-void action_show_sys_settings_aux_otp() {
+void action_show_sys_settings_temperature() {
     pushPage(PAGE_ID_SYS_SETTINGS_TEMPERATURE);
 }
 
@@ -575,210 +572,247 @@ void action_edit_system_password() {
 
 ////////////////////////////////////////////////////////////////////////////////
 // System temperature and fan (PAGE_ID_SYS_SETTINGS_TEMPERATURE)
+//
+// The temperatures of SYSMCU, CM5 and the power channels with a temperature
+// sensor, the over-temperature protections of SYSMCU and CM5 and the fan.
+// The changes apply at once, as with SCPI.
 
-void SysSettingsTemperaturePage::pageAlloc() {
-    origState = state = temperature::sensors[temp_sensor::AUX].prot_conf.state ? 1 : 0;
-
-    origLevel = level = Value(temperature::sensors[temp_sensor::AUX].prot_conf.level, UNIT_CELSIUS);
-    minLevel = OTP_AUX_MIN_LEVEL;
-    maxLevel = OTP_AUX_MAX_LEVEL;
-    defaultLevel = OTP_AUX_DEFAULT_LEVEL;
-
-    origDelay = delay = Value(temperature::sensors[temp_sensor::AUX].prot_conf.delay, UNIT_SECOND);
-    minDelay = OTP_AUX_MIN_DELAY;
-    maxDelay = OTP_AUX_MAX_DELAY;
-    defaultDelay = OTP_AUX_DEFAULT_DELAY;
+// a temperature or "Failed"
+static Value getSensorTemperature(int sensorIndex) {
+    temperature::TempSensorTemperature &tempSensor = temperature::sensors[sensorIndex];
+    if (!tempSensor.isTestOK() || isNaN(tempSensor.temperature)) {
+        return Value("Failed");
+    }
+    return Value(tempSensor.temperature, UNIT_CELSIUS);
 }
 
-int SysSettingsTemperaturePage::getDirty() {
-    return (origState != state || origLevel != level || origDelay != delay) ? 1 : 0;
-}
-
-void SysSettingsTemperaturePage::set() {
-    if (getDirty()) {
-        temperature::sensors[temp_sensor::AUX].prot_conf.state = state ? true : false;
-        temperature::sensors[temp_sensor::AUX].prot_conf.level = level.getFloat();
-        temperature::sensors[temp_sensor::AUX].prot_conf.delay = delay.getFloat();
-
-        popPage();
-        g_deviceAppContext.infoMessage("Aux temp. protection changed!");
+void data_sys_temp_sysmcu(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = getSensorTemperature(temp_sensor::SYSMCU);
     }
 }
 
-void SysSettingsTemperaturePage::onLevelSet(float value) {
-    popPage();
-    SysSettingsTemperaturePage *page = (SysSettingsTemperaturePage *)getActivePage();
-    page->level = Value(value, page->level.getUnit());
+void data_sys_temp_cm5(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = getSensorTemperature(temp_sensor::CM5);
+    }
 }
 
-void SysSettingsTemperaturePage::editLevel() {
+// sys_temp_chN: the N-th power channel with a temperature sensor, -1 if there
+// is none
+static int getTemperatureChannel(int n) {
+    for (int i = 0; i < CH_NUM; i++) {
+        if (power_channels::hasTemperature(i) && n-- == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static void getChannelTemperature(int n, Value &value) {
+    int powerChannelIndex = getTemperatureChannel(n);
+    if (powerChannelIndex == -1) {
+        value = Value("");
+        return;
+    }
+    float temperature = power_channels::getTemperature(powerChannelIndex);
+    if (isNaN(temperature)) {
+        value = Value(g_powerIsUp ? "Unknown" : "Power is down");
+    } else {
+        value = Value(temperature, UNIT_CELSIUS);
+    }
+}
+
+static void getChannelTemperatureLabel(int n, Value &value) {
+    int powerChannelIndex = getTemperatureChannel(n);
+    if (powerChannelIndex == -1) {
+        value = Value("");
+        return;
+    }
+    ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
+    static char labels[CH_MAX][64];
+    snprintf(labels[n], sizeof(labels[n]), "%s %s (@%d%02d)",
+        labels_and_colors::getSlotLabelOrDefault(channelAddress.slotIndex),
+        labels_and_colors::getChannelLabelOrDefault(channelAddress),
+        channelAddress.slotIndex + 1, channelAddress.channelIndex + 1);
+    value = Value(labels[n]);
+}
+
+#define CHANNEL_TEMPERATURE_DATA(N) \
+    void data_sys_temp_ch##N(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) { \
+        if (operation == DATA_OPERATION_GET) { \
+            getChannelTemperature(N - 1, value); \
+        } \
+    } \
+    void data_sys_temp_ch##N##_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) { \
+        if (operation == DATA_OPERATION_GET) { \
+            getChannelTemperatureLabel(N - 1, value); \
+        } \
+    }
+
+CHANNEL_TEMPERATURE_DATA(1)
+CHANNEL_TEMPERATURE_DATA(2)
+CHANNEL_TEMPERATURE_DATA(3)
+CHANNEL_TEMPERATURE_DATA(4)
+CHANNEL_TEMPERATURE_DATA(5)
+CHANNEL_TEMPERATURE_DATA(6)
+static_assert(CH_MAX == 6, "a sys_temp_chN data item per power channel");
+
+// The OTP of a sensor: the switch sets the state, level and delay are edited
+// with the keypad.
+
+static int g_otpEditSensor;
+
+static void onOtpLevelSet(float value) {
+    popPage();
+    temperature::sensors[g_otpEditSensor].prot_conf.level = value;
+}
+
+static void editOtpLevel(int sensorIndex) {
+    g_otpEditSensor = sensorIndex;
+
+    temperature::ProtectionConfiguration defaultConf;
+    temperature::getDefaultProtection(sensorIndex, defaultConf);
+
     NumericKeypadOptions options;
-
-    options.editValueUnit = level.getUnit();
-
-    options.min = minLevel;
-    options.max = maxLevel;
-    options.def = defaultLevel;
-
+    options.editValueUnit = UNIT_CELSIUS;
+    options.min = OTP_MIN_LEVEL;
+    options.max = OTP_MAX_LEVEL;
+    options.def = defaultConf.level;
     options.enableMaxButton();
     options.enableDefButton();
     options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
 
-    startNumericKeypad("Trip level", level, options, onLevelSet, 0, 0);
+    startNumericKeypad("Trip level", Value(temperature::sensors[sensorIndex].prot_conf.level, UNIT_CELSIUS), options, onOtpLevelSet, 0, 0);
 }
 
-void SysSettingsTemperaturePage::onDelaySet(float value) {
+static void onOtpDelaySet(float value) {
     popPage();
-    SysSettingsTemperaturePage *page = (SysSettingsTemperaturePage *)getActivePage();
-    page->delay = Value(value, page->delay.getUnit());
+    temperature::sensors[g_otpEditSensor].prot_conf.delay = value;
 }
 
-void SysSettingsTemperaturePage::editDelay() {
+static void editOtpDelay(int sensorIndex) {
+    g_otpEditSensor = sensorIndex;
+
+    temperature::ProtectionConfiguration defaultConf;
+    temperature::getDefaultProtection(sensorIndex, defaultConf);
+
     NumericKeypadOptions options;
-
-    options.editValueUnit = delay.getUnit();
-
-    options.min = minDelay;
-    options.max = maxDelay;
-    options.def = defaultDelay;
-
+    options.editValueUnit = UNIT_SECOND;
+    options.min = OTP_MIN_DELAY;
+    options.max = OTP_MAX_DELAY;
+    options.def = defaultConf.delay;
     options.enableMaxButton();
     options.enableDefButton();
     options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
 
-    startNumericKeypad("Trip delay", delay, options, onDelaySet, 0, 0);
+    startNumericKeypad("Trip delay", Value(temperature::sensors[sensorIndex].prot_conf.delay, UNIT_SECOND), options, onOtpDelaySet, 0, 0);
 }
 
-void SysSettingsTemperaturePage::clear() {
-    temperature::sensors[temp_sensor::AUX].clearProtection();
-	g_deviceAppContext.infoMessage("Cleared!");
+static void clearOtp(int sensorIndex) {
+    temperature::sensors[sensorIndex].clearProtection();
+    g_deviceAppContext.infoMessage("Cleared!");
 }
 
-// the children of the Select widgets sys_temp_aux_status (system info and
-// temperature pages)
-enum AuxTempStatus {
-    AUX_TEMP_STATUS_INVALID,
-    AUX_TEMP_STATUS_OK,
-    AUX_TEMP_STATUS_NOT_INSTALLED
-};
+#define OTP_DATA_AND_ACTIONS(NAME, SENSOR) \
+    void data_sys_temp_##NAME##_otp_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) { \
+        if (operation == DATA_OPERATION_GET) { \
+            value = temperature::sensors[SENSOR].prot_conf.state ? 1 : 0; \
+        } else if (operation == DATA_OPERATION_SET) { \
+            temperature::sensors[SENSOR].prot_conf.state = value.getInt() != 0; \
+        } \
+    } \
+    void data_sys_temp_##NAME##_otp_level(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) { \
+        if (operation == DATA_OPERATION_GET) { \
+            value = Value(temperature::sensors[SENSOR].prot_conf.level, UNIT_CELSIUS); \
+        } \
+    } \
+    void data_sys_temp_##NAME##_otp_delay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) { \
+        if (operation == DATA_OPERATION_GET) { \
+            value = Value(temperature::sensors[SENSOR].prot_conf.delay, UNIT_SECOND); \
+        } \
+    } \
+    void data_sys_temp_##NAME##_otp_is_tripped(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) { \
+        if (operation == DATA_OPERATION_GET) { \
+            value = temperature::sensors[SENSOR].isTripped(); \
+        } \
+    } \
+    void action_sys_temp_##NAME##_otp_edit_level() { \
+        editOtpLevel(SENSOR); \
+    } \
+    void action_sys_temp_##NAME##_otp_edit_delay() { \
+        editOtpDelay(SENSOR); \
+    } \
+    void action_sys_temp_##NAME##_otp_clear() { \
+        clearOtp(SENSOR); \
+    }
 
-void data_sys_temp_aux_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+OTP_DATA_AND_ACTIONS(sysmcu, temp_sensor::SYSMCU)
+OTP_DATA_AND_ACTIONS(cm5, temp_sensor::CM5)
+
+void data_sys_temp_otp_is_tripped(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        temperature::TempSensorTemperature &tempSensor = temperature::sensors[temp_sensor::AUX];
-        if (tempSensor.isInstalled()) {
-            if (tempSensor.isTestOK()) {
-                value = AUX_TEMP_STATUS_OK;
-            } else {
-                value = AUX_TEMP_STATUS_INVALID;
-            }
-        } else {
-            value = AUX_TEMP_STATUS_NOT_INSTALLED;
-        }
+        value = temperature::isAnyTripped();
     }
 }
 
-// the Overtemperature protection switch of the page sets it
-void data_sys_temp_aux_otp_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getTemperaturePage();
-        if (page) {
-            value = page->state;
-        }
-    } else if (operation == DATA_OPERATION_SET) {
-        auto page = getTemperaturePage();
-        if (page) {
-            page->state = value.getInt() ? 1 : 0;
-        }
-    }
-}
-
-void data_sys_temp_aux_otp_level(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getTemperaturePage();
-        if (page) {
-            value = page->level;
-        }
-    }
-}
-
-void data_sys_temp_aux_otp_delay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getTemperaturePage();
-        if (page) {
-            value = page->delay;
-        }
-    }
-}
-
-void data_sys_temp_aux_otp_is_tripped(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = temperature::sensors[temp_sensor::AUX].isTripped();
-    }
-}
-
-void data_sys_temp_aux(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        float auxTemperature = 0;
-        temperature::TempSensorTemperature &tempSensor = temperature::sensors[temp_sensor::AUX];
-        if (tempSensor.isInstalled() && tempSensor.isTestOK()) {
-            auxTemperature = tempSensor.temperature;
-        }
-        value = Value(auxTemperature, UNIT_CELSIUS);
-    }
-}
+// the fan: FanStatus (the Select widgets of the system info and temperature
+// pages), the level, the speed, the mode and the level of the Manual mode
 
 void data_sys_info_fan_status(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = aux_ps::fan::getStatus();
+        value = fan::getStatus();
     }
 }
 
 void data_sys_info_fan_speed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-#if OPTION_FAN
     if (operation == DATA_OPERATION_GET) {
-        if (aux_ps::fan::g_testResult == TEST_OK) {
-            value = Value((float)aux_ps::fan::g_rpm, UNIT_RPM);
-        }
+        value = Value((float)fan::getRpm(), UNIT_RPM);
     }
-#endif
 }
 
-// BB3+ has no fan control yet: always auto
+void data_sys_fan_level(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value((float)fan::getLevel(), UNIT_PERCENT);
+    }
+}
+
 void data_sys_fan_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = (int)FAN_MODE_AUTO;
+        value = fan::getMode();
     }
 }
 
-void data_sys_fan_speed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_sys_fan_manual_level(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(100.0f, UNIT_PERCENT);
+        value = Value((float)fan::getManualLevel(), UNIT_PERCENT);
     }
 }
 
-void action_sys_settings_protections_aux_otp_edit_level() {
-    ((SysSettingsTemperaturePage *)getActivePage())->editLevel();
-}
-
-void action_sys_settings_protections_aux_otp_edit_delay() {
-    ((SysSettingsTemperaturePage *)getActivePage())->editDelay();
-}
-
-void action_sys_settings_protections_aux_otp_clear() {
-    SysSettingsTemperaturePage::clear();
-}
-
-// BB3+ has no fan control yet (fan.cpp reports the fan as not installed). The
-// page shows the fan mode and speed widgets only for a working fan
-// (sys_info_fan_status), so these actions are not reached from it.
 void action_sys_settings_fan_toggle_mode() {
-    g_deviceAppContext.infoMessage("Fan is not installed!");
+    fan::setMode(fan::getMode() == FAN_MODE_AUTO ? FAN_MODE_MANUAL : FAN_MODE_AUTO);
 }
 
-void action_sys_settings_fan_edit_speed() {
-    g_deviceAppContext.infoMessage("Fan is not installed!");
+static void onFanManualLevelSet(float value) {
+    popPage();
+    fan::setManualLevel((int)roundf(value));
+}
+
+void action_sys_settings_fan_edit_manual_level() {
+    NumericKeypadOptions options;
+    options.editValueUnit = UNIT_PERCENT;
+    options.min = 0;
+    options.max = 100;
+    options.def = FAN_DEFAULT_MANUAL_LEVEL;
+    options.enableMinButton();
+    options.enableMaxButton();
+    options.enableDefButton();
+    options.flags.signButtonEnabled = false;
+    options.flags.dotButtonEnabled = false;
+
+    startNumericKeypad("Manual level", Value((float)fan::getManualLevel(), UNIT_PERCENT), options, onFanManualLevelSet, 0, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2012,12 +2046,15 @@ void action_edit_animations_duration() {
 // settings in the main menu and on the system settings page
 
 static bool getSysInfoHasError() {
-    temperature::TempSensorTemperature &tempSensor = temperature::sensors[temp_sensor::AUX];
+    for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; i++) {
+        temperature::TempSensorTemperature &tempSensor = temperature::sensors[i];
+        if (tempSensor.isInstalled() && !tempSensor.isTestOK()) {
+            return true;
+        }
+    }
     return
-        // AUX temp.
-        (tempSensor.isInstalled() && !tempSensor.isTestOK()) ||
         // FAN
-        (aux_ps::fan::g_testResult == TEST_FAILED || aux_ps::fan::g_testResult == TEST_WARNING) ||
+        (fan::g_testResult == TEST_FAILED || fan::g_testResult == TEST_WARNING) ||
         // Battery
         platform::battery::g_testResult == TEST_FAILED ||
         // Storage
@@ -2032,11 +2069,9 @@ void data_sys_info_has_error(DataOperationEnum operation, const WidgetCursor &wi
 
 void data_sys_settings_has_error(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        temperature::TempSensorTemperature &tempSensor = temperature::sensors[temp_sensor::AUX];
-
         value = (getSysInfoHasError()
             // System temp & fan
-            || tempSensor.isTripped()
+            || temperature::isAnyTripped()
             // Ethernet
             || ethernet::g_testResult == TEST_FAILED
             // Mqtt

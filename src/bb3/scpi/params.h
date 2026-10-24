@@ -84,8 +84,8 @@ bool getNumberParam(scpi_t *context, Unit unit, float &value);
 bool getSlotParam(scpi_t *context, int &slotIndex);
 
 // The temperature sensor parameter, the sensor has to be installed.
-// The sensor parameter of the built-in temperature commands: AUX (the
-// default). A channel list or CHn gives -241: the module commands of the same
+// The sensor parameter of the built-in temperature commands: SYSMCU (the
+// default) or CM5. A channel list or CHn gives -241: the module commands of the same
 // pattern take the channels (see scpi_cmd_dispatch), so the module of the
 // channel has no such sensor.
 bool getTempSensorParam(scpi_t *context, int32_t &sensor);

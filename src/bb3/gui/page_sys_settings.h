@@ -89,42 +89,6 @@ private:
     float m_periodOrig;
 };
 
-/// The AUX temperature protection and the fan. BB3+ has no fan control yet
-/// (fan.cpp is a stub that reports the fan as not installed), the page shows
-/// the stored fan settings (persist_conf) and doesn't change them.
-class SysSettingsTemperaturePage : public SetPage {
-  public:
-    void pageAlloc();
-
-    int getDirty();
-    void set();
-
-    void editLevel();
-    void editDelay();
-
-    static void clear();
-
-    int state;
-    Value level;
-    Value delay;
-
-  private:
-    int origState;
-
-    Value origLevel;
-    float minLevel;
-    float maxLevel;
-    float defaultLevel;
-
-    Value origDelay;
-    float minDelay;
-    float maxDelay;
-    float defaultDelay;
-
-    static void onLevelSet(float value);
-    static void onDelaySet(float value);
-};
-
 class SysSettingsEncoderPage : public SetPage {
   public:
     void pageAlloc();

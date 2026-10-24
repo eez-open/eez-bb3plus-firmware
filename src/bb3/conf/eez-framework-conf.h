@@ -75,8 +75,6 @@ static const uint32_t GUI_STATE_BUFFER_SIZE = 128 * 1024;
 #define SCPI_USER_CONFIG 1
 #endif
 
-#define OPTION_FAN 1
-#define OPTION_AUX_TEMP_SENSOR 0
 #define OPTION_ENCODER 1
 
 // #define GUI_CALC_FPS

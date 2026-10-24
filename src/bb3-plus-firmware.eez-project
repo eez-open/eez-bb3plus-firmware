@@ -281,57 +281,6 @@
         "native": true
       },
       {
-        "objID": "74eca55c-e310-fce7-e9bc-3dac6fa308c6",
-        "name": "sys_temp_aux_status",
-        "tags": "temperature",
-        "description": "0: invalid (error)\n1: valid\n2: not installed\n1",
-        "type": "enum:Sys_temp_aux_status",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "05ff1fc3-cbe9-6e72-18a9-9a3c2d128128",
-        "name": "sys_temp_aux_otp_state",
-        "tags": "protection, temperature",
-        "description": "1",
-        "type": "enum:Sys_temp_aux_otp_state",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "c0baa39b-8b41-b4ce-4f0d-0bbe6e257ef6",
-        "name": "sys_temp_aux_otp_level",
-        "tags": "protection, temperature",
-        "type": "string",
-        "defaultValue": "\"125.00\\u00b0C\"",
-        "native": true
-      },
-      {
-        "objID": "604c2fe0-891c-0aa5-26f8-8c586abc2aa0",
-        "name": "sys_temp_aux_otp_delay",
-        "tags": "protection, temperature",
-        "description": "10s",
-        "type": "float",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "ffc635e3-36fa-b655-992d-d4121a180923",
-        "name": "sys_temp_aux_otp_is_tripped",
-        "tags": "protection, temperature",
-        "type": "boolean",
-        "defaultValue": "1",
-        "native": true
-      },
-      {
-        "objID": "08542b3d-f259-ec5b-bf23-baf087ab004a",
-        "name": "sys_temp_aux",
-        "tags": "temperature",
-        "type": "string",
-        "defaultValue": "\"45.5\\u00b0C\"",
-        "native": true
-      },
-      {
         "objID": "997cab96-3391-020c-506b-9efddf508545",
         "name": "sys_info_firmware_ver",
         "tags": "sys-info",
@@ -370,6 +319,223 @@
         "tags": "temperature, sys-info",
         "type": "string",
         "defaultValue": "\"2012rpm\"",
+        "native": true
+      },
+      {
+        "objID": "92d50d77-9ed0-4c33-82d0-99293967eb61",
+        "name": "sys_temp_sysmcu",
+        "tags": "temperature",
+        "description": "the SYSMCU temperature (the mainboard) or \"Failed\"",
+        "type": "string",
+        "defaultValue": "\"45.5°C\"",
+        "native": true
+      },
+      {
+        "objID": "08799da0-8df9-40f5-8ba8-1a34d5ae9252",
+        "name": "sys_temp_cm5",
+        "tags": "temperature",
+        "description": "the CM5 CPU temperature or \"Failed\"",
+        "type": "string",
+        "defaultValue": "\"55.0°C\"",
+        "native": true
+      },
+      {
+        "objID": "d88239ef-1554-4e07-b5d9-3b6f64b1383f",
+        "name": "sys_temp_ch1",
+        "tags": "temperature",
+        "description": "the temperature of the 1. power channel with a temperature sensor",
+        "type": "string",
+        "defaultValue": "\"35.0°C\"",
+        "native": true
+      },
+      {
+        "objID": "eef26c2f-0e91-4370-a364-3ea3d788530a",
+        "name": "sys_temp_ch1_label",
+        "tags": "temperature",
+        "description": "the name of the 1. power channel with a temperature sensor, \"\" if there is none",
+        "type": "string",
+        "defaultValue": "\"DCP405+ CH1 (@101)\"",
+        "native": true
+      },
+      {
+        "objID": "12674fe3-bb7a-4ec3-87e1-43e16c2155e2",
+        "name": "sys_temp_ch2",
+        "tags": "temperature",
+        "description": "the temperature of the 2. power channel with a temperature sensor",
+        "type": "string",
+        "defaultValue": "\"35.0°C\"",
+        "native": true
+      },
+      {
+        "objID": "274a7856-1a3f-48f9-aa44-666fe50395d5",
+        "name": "sys_temp_ch2_label",
+        "tags": "temperature",
+        "description": "the name of the 2. power channel with a temperature sensor, \"\" if there is none",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "native": true
+      },
+      {
+        "objID": "f35707e8-328b-4be1-a9c6-17f1af4b0669",
+        "name": "sys_temp_ch3",
+        "tags": "temperature",
+        "description": "the temperature of the 3. power channel with a temperature sensor",
+        "type": "string",
+        "defaultValue": "\"35.0°C\"",
+        "native": true
+      },
+      {
+        "objID": "d7fe24d0-9067-4147-b1cf-77ecc1e3d788",
+        "name": "sys_temp_ch3_label",
+        "tags": "temperature",
+        "description": "the name of the 3. power channel with a temperature sensor, \"\" if there is none",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "native": true
+      },
+      {
+        "objID": "faf01eea-383d-47ad-be55-657b0bbcf00f",
+        "name": "sys_temp_ch4",
+        "tags": "temperature",
+        "description": "the temperature of the 4. power channel with a temperature sensor",
+        "type": "string",
+        "defaultValue": "\"35.0°C\"",
+        "native": true
+      },
+      {
+        "objID": "d552505a-12bf-412c-8c75-7a88dd8b6064",
+        "name": "sys_temp_ch4_label",
+        "tags": "temperature",
+        "description": "the name of the 4. power channel with a temperature sensor, \"\" if there is none",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "native": true
+      },
+      {
+        "objID": "1f16abea-e28d-43c5-8251-0f099497d284",
+        "name": "sys_temp_ch5",
+        "tags": "temperature",
+        "description": "the temperature of the 5. power channel with a temperature sensor",
+        "type": "string",
+        "defaultValue": "\"35.0°C\"",
+        "native": true
+      },
+      {
+        "objID": "8a036108-a32a-436a-aa19-db14a828a893",
+        "name": "sys_temp_ch5_label",
+        "tags": "temperature",
+        "description": "the name of the 5. power channel with a temperature sensor, \"\" if there is none",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "native": true
+      },
+      {
+        "objID": "04812d84-2f99-4330-86db-468b32d0b2f9",
+        "name": "sys_temp_ch6",
+        "tags": "temperature",
+        "description": "the temperature of the 6. power channel with a temperature sensor",
+        "type": "string",
+        "defaultValue": "\"35.0°C\"",
+        "native": true
+      },
+      {
+        "objID": "9fbd9f52-ce6f-49fd-95f6-528193b0f929",
+        "name": "sys_temp_ch6_label",
+        "tags": "temperature",
+        "description": "the name of the 6. power channel with a temperature sensor, \"\" if there is none",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "native": true
+      },
+      {
+        "objID": "8aa57d6f-c0f7-47e9-8db0-0969819b9e23",
+        "name": "sys_temp_sysmcu_otp_state",
+        "tags": "protection, temperature",
+        "type": "boolean",
+        "defaultValue": "1",
+        "native": true
+      },
+      {
+        "objID": "36676bce-f932-4453-8a81-318269a6947f",
+        "name": "sys_temp_sysmcu_otp_level",
+        "tags": "protection, temperature",
+        "type": "string",
+        "defaultValue": "\"70°C\"",
+        "native": true
+      },
+      {
+        "objID": "ad213a5e-5ad9-4f99-ad4f-d69347aba2ef",
+        "name": "sys_temp_sysmcu_otp_delay",
+        "tags": "protection, temperature",
+        "type": "string",
+        "defaultValue": "\"30s\"",
+        "native": true
+      },
+      {
+        "objID": "c9a5f425-4933-4b7e-9642-8190c814e2f7",
+        "name": "sys_temp_sysmcu_otp_is_tripped",
+        "tags": "protection, temperature",
+        "type": "boolean",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "b2a654b3-2be2-4675-a759-7e29b28c9f1a",
+        "name": "sys_temp_cm5_otp_state",
+        "tags": "protection, temperature",
+        "type": "boolean",
+        "defaultValue": "1",
+        "native": true
+      },
+      {
+        "objID": "9df20441-1ab1-4633-8a00-fe5f144aa0f7",
+        "name": "sys_temp_cm5_otp_level",
+        "tags": "protection, temperature",
+        "type": "string",
+        "defaultValue": "\"70°C\"",
+        "native": true
+      },
+      {
+        "objID": "8b3ccb1d-2e29-4e53-972c-f128f1a33bf6",
+        "name": "sys_temp_cm5_otp_delay",
+        "tags": "protection, temperature",
+        "type": "string",
+        "defaultValue": "\"30s\"",
+        "native": true
+      },
+      {
+        "objID": "edeb35ee-a3a8-42ea-8b9c-9d6d4e770130",
+        "name": "sys_temp_cm5_otp_is_tripped",
+        "tags": "protection, temperature",
+        "type": "boolean",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "812ee3d2-b3b0-4e9c-b3d2-83a433e8fb3a",
+        "name": "sys_temp_otp_is_tripped",
+        "tags": "protection, temperature",
+        "description": "the protection of SYSMCU or CM5 is tripped",
+        "type": "boolean",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "84cfde65-21a8-42d8-93a9-eed2f99a998d",
+        "name": "sys_fan_level",
+        "tags": "temperature",
+        "description": "the level the fan is driven at",
+        "type": "string",
+        "defaultValue": "\"35%\"",
+        "native": true
+      },
+      {
+        "objID": "750a475d-60d9-4f46-bdc4-8546776347ea",
+        "name": "sys_fan_manual_level",
+        "tags": "temperature",
+        "description": "the level of the Manual mode",
+        "type": "string",
+        "defaultValue": "\"50%\"",
         "native": true
       },
       {
@@ -904,14 +1070,6 @@
         "description": "1",
         "type": "enum:Sys_fan_mode",
         "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "484c46ec-196e-4c1d-7f54-8c2213c974a9",
-        "name": "sys_fan_speed",
-        "tags": "temperature",
-        "type": "string",
-        "defaultValue": "\"95%\"",
         "native": true
       },
       {
@@ -3555,50 +3713,6 @@
         ]
       },
       {
-        "objID": "614ee516-3c45-7a7d-3a50-34c79c88a7ff",
-        "name": "Sys_temp_aux_status",
-        "tags": "temperature",
-        "members": [
-          {
-            "objID": "50d22355-a10c-ac28-b875-b92d52646708",
-            "name": "Invalid",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "1ef14932-0968-2bb3-f0e6-8ed7e6f594c1",
-            "name": "Valid",
-            "automaticValue": false,
-            "specificValue": 1
-          },
-          {
-            "objID": "cd988664-a70b-c928-dc36-2fadb727988c",
-            "name": "Not installed",
-            "automaticValue": false,
-            "specificValue": 2
-          }
-        ]
-      },
-      {
-        "objID": "e62bf0b7-ee07-1bfe-309e-d11f783d7031",
-        "name": "Sys_temp_aux_otp_state",
-        "tags": "protection, temperature",
-        "members": [
-          {
-            "objID": "6f73dbdb-42f0-98e7-84a4-0911baf29719",
-            "name": "Off",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "a25342b4-2597-1a0c-1909-031b9e34dbc6",
-            "name": "On",
-            "automaticValue": false,
-            "specificValue": 1
-          }
-        ]
-      },
-      {
         "objID": "cc8911b7-30cb-0d2a-8dd7-0cc3723aa95c",
         "name": "Sys_info_fan_status",
         "tags": "temperature, sys-info",
@@ -4444,25 +4558,6 @@
           {
             "objID": "0f3d2efa-a72c-79b1-8ed8-8f4d13564a87",
             "name": "Manual",
-            "automaticValue": false,
-            "specificValue": 1
-          }
-        ]
-      },
-      {
-        "objID": "40e54f9b-aa15-298f-e5a3-a03685ff7514",
-        "name": "Sys_fan_speed",
-        "tags": "temperature",
-        "members": [
-          {
-            "objID": "775f9b4a-fecb-0aca-5bd7-ab80f8e5427f",
-            "name": "Manual",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "50a45bd8-0eee-8f20-8d2e-617636bd5d73",
-            "name": "Auto",
             "automaticValue": false,
             "specificValue": 1
           }
@@ -5576,7 +5671,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "show_sys_settings_aux_otp",
+      "name": "show_sys_settings_temperature",
       "tags": "protection, temperature, sys-settings",
       "implementationType": "native"
     },
@@ -5746,35 +5841,68 @@
       "implementationType": "native"
     },
     {
-      "objID": "cb608990-b5cb-743f-96dc-f4e33ece374b",
+      "objID": "91107a94-c1c3-4975-ae4c-3db5b0aa3d63",
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "sys_settings_protections_aux_otp_edit_level",
+      "name": "sys_temp_sysmcu_otp_edit_level",
       "tags": "protection, temperature, sys-settings",
       "implementationType": "native"
     },
     {
-      "objID": "b048c903-5354-ff5d-b825-8ace3e5e5547",
+      "objID": "c0a4a92c-4457-41c4-9d1b-1c59eca19217",
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "sys_settings_protections_aux_otp_edit_delay",
+      "name": "sys_temp_sysmcu_otp_edit_delay",
       "tags": "protection, temperature, sys-settings",
       "implementationType": "native"
     },
     {
-      "objID": "5b7396d9-62b4-2c8e-7894-fdb93980d72c",
+      "objID": "fe367647-7ab7-49e6-88c5-80b61eac7f60",
       "components": [],
       "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "sys_settings_protections_aux_otp_clear",
+      "name": "sys_temp_sysmcu_otp_clear",
+      "tags": "protection, temperature, sys-settings",
+      "implementationType": "native"
+    },
+    {
+      "objID": "d40bbe03-ee6e-414e-90d9-6f6c114ea911",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "sys_temp_cm5_otp_edit_level",
+      "tags": "protection, temperature, sys-settings",
+      "implementationType": "native"
+    },
+    {
+      "objID": "0e212fbf-2a83-44e9-abfa-1c0d39cc90dd",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "sys_temp_cm5_otp_edit_delay",
+      "tags": "protection, temperature, sys-settings",
+      "implementationType": "native"
+    },
+    {
+      "objID": "08384667-f7ef-4aef-b3fe-6a3bbbb01406",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "sys_temp_cm5_otp_clear",
       "tags": "protection, temperature, sys-settings",
       "implementationType": "native"
     },
@@ -6005,7 +6133,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "sys_settings_fan_edit_speed",
+      "name": "sys_settings_fan_edit_manual_level",
       "tags": "temperature, sys-settings",
       "implementationType": "native"
     },
@@ -20464,7 +20592,7 @@
                     {
                       "objID": "5a8e52b7-6ae1-41f0-b02c-cbaf5edda982",
                       "variant": "warning",
-                      "condition": "sys_temp_aux_otp_is_tripped"
+                      "condition": "sys_temp_otp_is_tripped"
                     }
                   ],
                   "style": {
@@ -20480,7 +20608,7 @@
                       "objID": "584d1763-083a-18df-a580-41ef89719ef1",
                       "eventName": "CLICKED",
                       "handlerType": "action",
-                      "action": "show_sys_settings_aux_otp",
+                      "action": "show_sys_settings_temperature",
                       "userData": 0
                     }
                   ],
@@ -21590,27 +21718,31 @@
               "name": "Content",
               "widgets": [
                 {
-                  "objID": "28649a22-2d07-40e4-b08b-2f981556ccd4",
+                  "objID": "47ac3ed6-efb2-4651-b18c-8683dc0b5d9a",
                   "type": "Container",
                   "left": 0,
                   "top": 0,
                   "width": 768,
-                  "height": 358,
+                  "height": 553,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
                     "isStateStyle": false,
-                    "objID": "99488510-54c3-4cba-8b10-1b6da23e25c0",
+                    "objID": "1964cd9d-2301-4e3c-9d45-5ec5e6e8dcc9",
                     "useStyle": "ui_text",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
                   "timeline": [],
                   "eventHandlers": [],
-                  "name": "AUX temperature",
+                  "name": "Temperatures",
+                  "layout": "vertical",
+                  "gap": 2,
+                  "alignItems": "stretch",
+                  "fitToContent": "height",
                   "widgets": [
                     {
-                      "objID": "56d8103f-3cc9-409e-bfee-1bada322c060",
+                      "objID": "bed79d37-c2c9-43e1-8a49-860325b13ba2",
                       "type": "Text",
                       "left": 0,
                       "top": 0,
@@ -21618,10 +21750,10 @@
                       "height": 30,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"AUX TEMPERATURE\"",
+                      "data": "\"TEMPERATURES\"",
                       "style": {
                         "isStateStyle": false,
-                        "objID": "38f30d88-116c-4acf-985f-0dc32cd3c4e7",
+                        "objID": "e994bbc2-934e-4560-81a1-ff2716756fba",
                         "useStyle": "ui_label",
                         "conditionalStyles": [],
                         "childStyles": []
@@ -21631,169 +21763,424 @@
                       "fitToContent": "none"
                     },
                     {
-                      "objID": "11c3ad23-9cb9-43e7-af1a-fdc867c697f6",
+                      "objID": "8d4df0b8-04d7-421b-a3c0-c2c550fd7627",
                       "type": "Container",
                       "left": 0,
                       "top": 0,
                       "width": 768,
-                      "height": 326,
+                      "height": 521,
                       "customInputs": [],
                       "customOutputs": [],
                       "style": {
                         "isStateStyle": false,
-                        "objID": "988ff1ef-1c00-48a4-905e-d4ec427f3b5f",
+                        "objID": "84de780b-8a07-47fb-b038-9d8b568dd3b3",
                         "useStyle": "ui_group",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [],
-                      "name": "AUX temperature",
+                      "name": "Temperatures",
+                      "layout": "vertical",
+                      "gap": 0,
+                      "alignItems": "stretch",
+                      "fitToContent": "height",
+                      "dividers": true,
                       "widgets": [
                         {
-                          "objID": "5f7a883b-1ba6-467e-970f-1d70f31d8a4f",
-                          "type": "Select",
+                          "objID": "1ff663e2-7746-4325-9863-578cac1afe97",
+                          "type": "DisplayData",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "sys_temp_aux_status",
+                          "data": "sys_temp_sysmcu",
+                          "preset": "Info row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "6deaa972-bb59-4389-af8e-e2032aebdacf",
-                            "useStyle": "ui_text",
+                            "objID": "c8ae3258-0a53-4b52-854a-e2800acc7990",
+                            "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "widgets": [
-                            {
-                              "objID": "da75905b-aea0-418a-b038-e6b13e81d588",
-                              "type": "DisplayData",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"Invalid\"",
-                              "preset": "Info row",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "9bb91504-a1cb-4f40-a8f9-17aa0623b60a",
-                                "useStyle": "ui_row",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "font": "RobotoMedium17",
-                                "color": "error"
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "0",
-                              "label": "\"Current temperature\"",
-                              "labelPosition": "left",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "e459abc6-894e-b85b-4344-63f15b947914",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 14 0 0"
-                              },
-                              "unitStyle": {
-                                "isStateStyle": false,
-                                "objID": "bc06ca89-25b6-08e3-75a2-c533c4d19eee",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
-                              "objID": "210dfd2b-c57f-40d0-ff47-86ab07ee0689",
-                              "type": "DisplayData",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "sys_temp_aux",
-                              "preset": "Info row",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "010610ee-d1f1-4b2f-aee9-e784ccec932f",
-                                "useStyle": "ui_row",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "",
-                              "label": "\"Current temperature\"",
-                              "labelPosition": "left",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "e1dc6e71-68ca-57a4-8fb5-fc3832808786",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 14 0 0"
-                              },
-                              "unitStyle": {
-                                "isStateStyle": false,
-                                "objID": "9cefc5cd-d9b8-4e1c-fb14-577d7c74fa76",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
-                              "objID": "5655f0c6-f04d-4c96-8632-4ba7b52b7601",
-                              "type": "DisplayData",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 64,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"Not installed\"",
-                              "preset": "Info row",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "caac083c-8248-446f-bc9b-07f322abdc9e",
-                                "useStyle": "ui_row",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "color": "fg_disabled"
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "0",
-                              "label": "\"Current temperature\"",
-                              "labelPosition": "left",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "732a6c5b-4588-fa0d-dccc-b2fc4bc9a663",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 14 0 0"
-                              },
-                              "unitStyle": {
-                                "isStateStyle": false,
-                                "objID": "3fc80099-f746-0b4c-b557-f1cc2c82ea91",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            }
-                          ]
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"SYSMCU (mainboard)\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "9e576d98-8d42-48e7-b416-0592a5f008dc",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "f3d07183-307c-4a82-9240-aa096f558938",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
                         },
                         {
-                          "objID": "f893cd08-26a9-4744-b504-dc2b384e5095",
+                          "objID": "5b43cdc2-468f-4110-ac54-34bfbddf2fe0",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_cm5",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "f60bf459-fd17-420e-9e20-cdca86a034a5",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"CM5 CPU\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "1e027d04-e6d2-48bb-afab-4b3d73289701",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "45c7b275-b9cb-4d0a-9406-ece9cb15be77",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "76e72348-2ca7-45e1-96bf-0ca42840c37a",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_ch1",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "f2cc9760-3c59-48af-8456-27f915284aa2",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "sys_temp_ch1_label",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "44733954-9efb-4f81-b77a-6b6784a0e11c",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "82d5bc1f-30cd-49e0-a27e-bc7aad7581ab",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "visible": "sys_temp_ch1_label != \"\""
+                        },
+                        {
+                          "objID": "48dfa55f-1916-434e-ac76-dc35a332d114",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_ch2",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "3e83af1d-9a21-430f-a5c0-6d6fddb52fb3",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "sys_temp_ch2_label",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "844e3fbb-2699-4529-b37f-2b1493032f16",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "f8acb3b5-bd83-40be-8dd8-e024017ee10e",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "visible": "sys_temp_ch2_label != \"\""
+                        },
+                        {
+                          "objID": "b6a640f0-056d-41d8-ac72-b0bee8b5479e",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_ch3",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "2b2894ee-4f24-468c-b543-5005cb7824d1",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "sys_temp_ch3_label",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "f480be27-2aa5-4903-b53b-2e2d0c908b1c",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "48c7defd-ad2e-4b84-a7dd-32a2b7636db7",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "visible": "sys_temp_ch3_label != \"\""
+                        },
+                        {
+                          "objID": "89c9beb5-1bd7-4b40-8450-4735bdda6c92",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_ch4",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "2639be28-de0c-442f-bf41-726980095019",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "sys_temp_ch4_label",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "c0bab015-a2f9-40b7-9f0a-c40563cfc19b",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "c5108807-787e-45a8-afdf-cb13b85837f6",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "visible": "sys_temp_ch4_label != \"\""
+                        },
+                        {
+                          "objID": "a480f619-051d-4055-8b6d-62955edba5de",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_ch5",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "261d972e-30cf-4acf-87a0-ae8e82a87c01",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "sys_temp_ch5_label",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "59663027-7a2f-4b02-8ecf-89ead76ec3a4",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "6c912680-dea9-4d07-be6b-bc5045a6af18",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "visible": "sys_temp_ch5_label != \"\""
+                        },
+                        {
+                          "objID": "33ecf8d8-d50a-448b-bdb2-059414b786b4",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_ch6",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "32cbb402-1496-48c5-9df5-f14c806cf548",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "sys_temp_ch6_label",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "24acac7b-b70c-4dbe-a9b6-59dce5a6b97e",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "e0cb537c-b598-4d7b-9e94-6976a52cb354",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "visible": "sys_temp_ch6_label != \"\""
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "objID": "7af62004-3aec-47af-bd51-c0863188b14b",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 768,
+                  "height": 293,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "79d937d3-c374-44d2-b082-1e4f047ff11e",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "SYSMCU protection",
+                  "layout": "vertical",
+                  "gap": 2,
+                  "alignItems": "stretch",
+                  "fitToContent": "height",
+                  "widgets": [
+                    {
+                      "objID": "b57ceeb0-659b-4537-8ce5-f0afb26b8b93",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 30,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"SYSMCU OVERTEMPERATURE PROTECTION\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "35442e07-05c3-4e99-97ef-a3106a828a41",
+                        "useStyle": "ui_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "2620067b-82f2-4478-96b1-727ea20354f8",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 261,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "4c32a640-6a9c-44e2-8d01-ceedcff8bc77",
+                        "useStyle": "ui_group",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "SYSMCU protection",
+                      "layout": "vertical",
+                      "gap": 0,
+                      "alignItems": "stretch",
+                      "fitToContent": "height",
+                      "dividers": true,
+                      "widgets": [
+                        {
+                          "objID": "e3174769-e91b-4274-b439-b87659ccdf8d",
                           "type": "SwitchWidget",
                           "left": 0,
                           "top": 0,
@@ -21801,10 +22188,10 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "sys_temp_aux_otp_state",
+                          "data": "sys_temp_sysmcu_otp_state",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "604e9759-0587-481c-9be7-bd818d428550",
+                            "objID": "6398faa2-22d5-4a80-85b5-f6e85ac0fb1d",
                             "useStyle": "ui_switch_row",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -21814,7 +22201,7 @@
                           "label": "\"Overtemperature protection\"",
                           "labelStyle": {
                             "isStateStyle": false,
-                            "objID": "3bc4a9cf-e301-46d2-afcb-e87f5099839f",
+                            "objID": "7f71ab96-05e0-4973-ae5c-71c0cfc1fcce",
                             "useStyle": "ui_row_label",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -21822,14 +22209,14 @@
                           "showStateText": true,
                           "stateTextStyle": {
                             "isStateStyle": false,
-                            "objID": "ef5ebf8c-4637-4c49-944e-428f2b87e958",
+                            "objID": "0abd48e8-bcb0-466f-893c-bea8867ebc96",
                             "useStyle": "ui_switch_state",
                             "conditionalStyles": [],
                             "childStyles": []
                           }
                         },
                         {
-                          "objID": "75fecc56-a53d-4397-f614-73459c7c0691",
+                          "objID": "ca29604f-e824-483c-ab55-abe0bb202596",
                           "type": "DisplayData",
                           "left": 0,
                           "top": 0,
@@ -21837,11 +22224,11 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "sys_temp_aux_otp_level",
+                          "data": "sys_temp_sysmcu_otp_level",
                           "preset": "Choice row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "c5162d49-22b1-458d-b803-3d52f6c343a5",
+                            "objID": "d19b5425-be3a-4c27-b0b1-24daf3eab1f7",
                             "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -21849,10 +22236,10 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "9270bd8c-a7c9-7c7f-81ba-59ec46485096",
+                              "objID": "186e4386-7eee-4192-ad7c-fb706c0daa1c",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "sys_settings_protections_aux_otp_edit_level",
+                              "action": "sys_temp_sysmcu_otp_edit_level",
                               "userData": 0
                             }
                           ],
@@ -21862,7 +22249,7 @@
                           "labelPosition": "left",
                           "labelStyle": {
                             "isStateStyle": false,
-                            "objID": "fcda9d13-530b-bedf-0ea1-e13e542804d8",
+                            "objID": "bf639c84-4391-4550-a133-e4be71e32fe5",
                             "useStyle": "ui_row_label",
                             "conditionalStyles": [],
                             "childStyles": [],
@@ -21870,14 +22257,14 @@
                           },
                           "unitStyle": {
                             "isStateStyle": false,
-                            "objID": "2b82f293-4f05-5ba2-f999-812cb16d2671",
+                            "objID": "2752892e-103a-4f98-b39f-2df8800b49fc",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "trailingIcon": "\">\"",
                           "trailingIconStyle": {
                             "isStateStyle": false,
-                            "objID": "f77794ef-2f5b-99d1-8e05-18dee53db466",
+                            "objID": "ee951e52-f372-4b30-a44c-35c19dbd57d3",
                             "useStyle": "ui_chevron",
                             "conditionalStyles": [],
                             "childStyles": [],
@@ -21885,7 +22272,7 @@
                           }
                         },
                         {
-                          "objID": "b8c47961-e7f7-47df-b66e-6d1c3f641c99",
+                          "objID": "0278af94-5045-4a8a-ac3a-9acd60de89da",
                           "type": "DisplayData",
                           "left": 0,
                           "top": 0,
@@ -21893,11 +22280,11 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "sys_temp_aux_otp_delay",
+                          "data": "sys_temp_sysmcu_otp_delay",
                           "preset": "Choice row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "80856e6f-be89-4fdd-b47d-6eacb9f6e73e",
+                            "objID": "9171e0c6-dd8d-4c1d-a6eb-fa00638a11ed",
                             "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -21905,10 +22292,10 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "d8c587c0-eeba-c283-24ca-a14d7dbe8cc2",
+                              "objID": "3fdd662a-0d2b-47ab-bc33-937ba17059ed",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "sys_settings_protections_aux_otp_edit_delay",
+                              "action": "sys_temp_sysmcu_otp_edit_delay",
                               "userData": 0
                             }
                           ],
@@ -21918,7 +22305,7 @@
                           "labelPosition": "left",
                           "labelStyle": {
                             "isStateStyle": false,
-                            "objID": "c250c158-9906-b53b-0fd1-2172e5eaeaef",
+                            "objID": "6f7b3454-d837-46ac-a672-2a34267fc4c2",
                             "useStyle": "ui_row_label",
                             "conditionalStyles": [],
                             "childStyles": [],
@@ -21926,14 +22313,14 @@
                           },
                           "unitStyle": {
                             "isStateStyle": false,
-                            "objID": "6f5fd9e4-8ba8-7e8e-823e-1a96a06c15b6",
+                            "objID": "d444bfb2-4e41-4aee-af14-bd72f36a1fdb",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "trailingIcon": "\">\"",
                           "trailingIconStyle": {
                             "isStateStyle": false,
-                            "objID": "8b664cbb-5e33-8aba-51d8-9ea311168442",
+                            "objID": "5dbacb19-1037-4ecf-8425-5ad43eb78070",
                             "useStyle": "ui_chevron",
                             "conditionalStyles": [],
                             "childStyles": [],
@@ -21941,7 +22328,7 @@
                           }
                         },
                         {
-                          "objID": "76cb448e-1756-4e1c-bd14-772c05fb8ff4",
+                          "objID": "b0755db6-8907-4b27-b93c-8cc6c9e0743c",
                           "type": "Button",
                           "left": 0,
                           "top": 0,
@@ -21953,7 +22340,7 @@
                           "variant": "warning",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "91105e2b-120e-44da-8d7c-783fab833853",
+                            "objID": "7797e9e6-a713-4573-ac1c-207995459bac",
                             "useStyle": "ui_command_row",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -21961,27 +22348,270 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "452040a3-60d8-0511-29d9-c237d84f8f56",
+                              "objID": "3cd76954-60b5-416e-9405-2054e2eaa727",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "sys_settings_protections_aux_otp_clear",
+                              "action": "sys_temp_sysmcu_otp_clear",
                               "userData": 0
                             }
                           ],
-                          "enabled": "sys_temp_aux_otp_is_tripped"
+                          "enabled": "sys_temp_sysmcu_otp_is_tripped"
                         }
-                      ],
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "objID": "b1a83681-cb56-4cf7-9339-71faae22dd76",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 768,
+                  "height": 293,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "5894c59f-2bd5-449b-ab66-897e3e16b309",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "CM5 protection",
+                  "layout": "vertical",
+                  "gap": 2,
+                  "alignItems": "stretch",
+                  "fitToContent": "height",
+                  "widgets": [
+                    {
+                      "objID": "a35ec41e-9f4c-48c6-acff-e00082cfe566",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 30,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"CM5 OVERTEMPERATURE PROTECTION\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "c2a7f4b6-fc97-46ad-9564-53d4fe904742",
+                        "useStyle": "ui_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "31a2075f-9fcb-4bfe-a1d4-7417cc45cabf",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 261,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "63f2b465-0578-48ae-9ca7-477151f154ee",
+                        "useStyle": "ui_group",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "CM5 protection",
                       "layout": "vertical",
                       "gap": 0,
                       "alignItems": "stretch",
                       "fitToContent": "height",
-                      "dividers": true
+                      "dividers": true,
+                      "widgets": [
+                        {
+                          "objID": "3ac80a51-eaba-42d3-ad6f-5d9e03c4f5e4",
+                          "type": "SwitchWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_cm5_otp_state",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "a71e31ed-499d-48a4-ab87-65b9a6df1643",
+                            "useStyle": "ui_switch_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "label": "\"Overtemperature protection\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "3d1d5354-8806-4c6a-9977-b5cfc2f07ccd",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "showStateText": true,
+                          "stateTextStyle": {
+                            "isStateStyle": false,
+                            "objID": "ec9fdc9f-31f2-4bbf-9d83-fd3c3f89b982",
+                            "useStyle": "ui_switch_state",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "66a3c13e-3435-4363-b75c-37dcfcf73efa",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_cm5_otp_level",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "9dfbb321-0eab-40f6-bedc-07796b48cce3",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "8e947643-de50-433b-8360-4dcb428e6be4",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "sys_temp_cm5_otp_edit_level",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Trip level\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "09fbe99c-1659-4b27-863f-6bf5715cdef9",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "a9e23489-dfd3-435d-8a4d-a26dff954c92",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "5d84a43b-5bfb-46f4-997d-0cb11db096ed",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "22a3ba25-826c-4f8d-89ae-0d23c2e920f0",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_cm5_otp_delay",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "6b240a9f-e483-4133-883d-627ece792e3c",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "12941188-3b93-42b3-8582-27c857e1657f",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "sys_temp_cm5_otp_edit_delay",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Trip delay\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "7920dc9f-5989-4799-bb2c-41877deec752",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "274f9ecd-34e3-4e1c-8c21-fc3065dfbcd7",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "a473eaf2-4065-4514-8237-6cca86463686",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "bcd00319-c918-4a44-9522-daedacb5c108",
+                          "type": "Button",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"Clear trip\"",
+                          "variant": "warning",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "995c73eb-df9c-4413-bf73-76b586643ac5",
+                            "useStyle": "ui_command_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "5d417648-6743-4d47-b1be-e0f7a9e39479",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "sys_temp_cm5_otp_clear",
+                              "userData": 0
+                            }
+                          ],
+                          "enabled": "sys_temp_cm5_otp_is_tripped"
+                        }
+                      ]
                     }
-                  ],
-                  "layout": "vertical",
-                  "gap": 2,
-                  "alignItems": "stretch",
-                  "fitToContent": "height"
+                  ]
                 },
                 {
                   "objID": "bb16664f-4caf-4aca-bc59-2656a0841dc4",
@@ -21989,7 +22619,7 @@
                   "left": 0,
                   "top": 0,
                   "width": 768,
-                  "height": 423,
+                  "height": 488,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -22030,7 +22660,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 768,
-                      "height": 391,
+                      "height": 456,
                       "customInputs": [],
                       "customOutputs": [],
                       "style": {
@@ -22096,7 +22726,7 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "sys_fan_mode",
-                          "visible": "sys_info_fan_status == 1",
+                          "visible": "sys_info_fan_status != 3",
                           "style": {
                             "isStateStyle": false,
                             "objID": "3f865e97-693c-44f0-afd5-82ee40048bc8",
@@ -22214,6 +22844,46 @@
                           ]
                         },
                         {
+                          "objID": "2eaabeea-5431-419e-8bc9-b4ee25f07816",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_fan_level",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "eb3886e5-5b85-4348-baec-06cea51b8b00",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Level\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "05d0694d-cd15-4977-8489-14e37b070785",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "0d351d49-a3f9-491c-bcfe-fb62dd1a6190",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "visible": "sys_info_fan_status != 3"
+                        },
+                        {
                           "objID": "a934aab9-a08e-43e4-f988-3dab7df9935d",
                           "type": "DisplayData",
                           "left": 0,
@@ -22223,7 +22893,7 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "sys_info_fan_speed",
-                          "visible": "sys_info_fan_status == 1",
+                          "visible": "sys_info_fan_status != 3",
                           "preset": "Info row",
                           "style": {
                             "isStateStyle": false,
@@ -22236,7 +22906,7 @@
                           "eventHandlers": [],
                           "displayOption": 0,
                           "refreshRate": "",
-                          "label": "\"Fan speed\"",
+                          "label": "\"Speed\"",
                           "labelPosition": "left",
                           "labelStyle": {
                             "isStateStyle": false,
@@ -22262,8 +22932,8 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "sys_fan_speed",
-                          "visible": "sys_info_fan_status == 1 && sys_fan_mode == 1",
+                          "data": "sys_fan_manual_level",
+                          "visible": "sys_info_fan_status != 3 && sys_fan_mode == 1",
                           "preset": "Choice row",
                           "style": {
                             "isStateStyle": false,
@@ -22278,13 +22948,13 @@
                               "objID": "546b2104-fee1-90d1-eb19-36c268001dd8",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "sys_settings_fan_edit_speed",
+                              "action": "sys_settings_fan_edit_manual_level",
                               "userData": 0
                             }
                           ],
                           "displayOption": 0,
                           "refreshRate": "",
-                          "label": "\"Set speed to\"",
+                          "label": "\"Manual level\"",
                           "labelPosition": "left",
                           "labelStyle": {
                             "isStateStyle": false,
@@ -22465,11 +23135,11 @@
                   "type": "Text",
                   "left": 68,
                   "top": 1,
-                  "width": 595,
+                  "width": 732,
                   "height": 55,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "\"AUX temp. protection and cooling fan control\"",
+                  "data": "\"System temperature and fan\"",
                   "style": {
                     "isStateStyle": false,
                     "objID": "56963dab-8b5d-13a9-d2f3-bc8de26a23dc",
@@ -22480,148 +23150,6 @@
                   "timeline": [],
                   "eventHandlers": [],
                   "fitToContent": "none"
-                },
-                {
-                  "objID": "4afdabde-1e42-443d-a6ce-3acd59405890",
-                  "type": "Select",
-                  "left": 663,
-                  "top": 1,
-                  "width": 136,
-                  "height": 55,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "set_page_dirty",
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "37c7cc1d-5a70-9ae3-f8c0-abe268c2d51a",
-                    "useStyle": "ui_text",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "widgets": [
-                    {
-                      "objID": "3068f418-cc55-40d7-f2d0-83ef9189d0a2",
-                      "type": "Container",
-                      "left": 0,
-                      "top": 0,
-                      "width": 136,
-                      "height": 55,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "c3183d39-3a62-4296-54ca-6d3869fd17ed",
-                        "useStyle": "ui_text",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "widgets": [
-                        {
-                          "objID": "d948bd41-486c-46b9-adef-1905aecd4c88",
-                          "type": "Spacer",
-                          "left": 0,
-                          "top": 0,
-                          "width": 136,
-                          "height": 55,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "8faccea1-01b3-54c5-7986-38c11ed5ec2a",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": []
-                        }
-                      ],
-                      "layout": "static"
-                    },
-                    {
-                      "objID": "4ce9e0c4-d17f-4f22-c6a4-aa2786ce807a",
-                      "type": "Container",
-                      "left": 0,
-                      "top": 0,
-                      "width": 136,
-                      "height": 55,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "c145f057-e19f-bad2-9a61-18b961f37a90",
-                        "useStyle": "ui_text",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "widgets": [
-                        {
-                          "objID": "fa011c56-7008-4202-8ca2-9238a40179c1",
-                          "type": "Text",
-                          "left": 0,
-                          "top": 0,
-                          "width": 68,
-                          "height": 55,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "\"_\"",
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "3e2880b6-6e97-d491-407c-11a4ef47f55f",
-                            "useStyle": "ui_status_icon",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [
-                            {
-                              "objID": "2bc69a4a-deed-f2b8-2142-c50b70b1a787",
-                              "eventName": "CLICKED",
-                              "handlerType": "action",
-                              "action": "set",
-                              "userData": 0
-                            }
-                          ],
-                          "fitToContent": "none"
-                        },
-                        {
-                          "objID": "58731e62-a7b5-4735-8dfd-0423b013cdb2",
-                          "type": "Text",
-                          "left": 68,
-                          "top": 0,
-                          "width": 68,
-                          "height": 55,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "\"X\"",
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "a0acff92-1f0c-b333-25fd-186fabe1b542",
-                            "useStyle": "ui_status_icon",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [
-                            {
-                              "objID": "769a8282-e424-29d6-edbe-dcdd4063c359",
-                              "eventName": "CLICKED",
-                              "handlerType": "action",
-                              "action": "discard",
-                              "userData": 0
-                            }
-                          ],
-                          "fitToContent": "none"
-                        }
-                      ],
-                      "layout": "static"
-                    }
-                  ]
                 }
               ],
               "layout": "static"
@@ -22636,7 +23164,7 @@
       "userProperties": [],
       "name": "sys_settings_temperature",
       "tags": "temperature, sys-settings",
-      "description": "AUX temperature sensor settings\n",
+      "description": "The temperatures of SYSMCU, CM5 and the power channels, the over-temperature protection of SYSMCU and CM5, the fan\n",
       "style": "ui_screen",
       "left": 0,
       "top": 0,
@@ -33192,146 +33720,82 @@
                       "name": "Status",
                       "widgets": [
                         {
-                          "objID": "c99b9e19-ddc3-407d-ac76-adb6a519fffc",
-                          "type": "Select",
+                          "objID": "f90ca371-40fe-4c6c-a6d6-def8ded875c2",
+                          "type": "DisplayData",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 48,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "sys_temp_aux_status",
+                          "data": "sys_temp_sysmcu",
+                          "preset": "Info row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "e5195159-a0cd-4017-a9b2-9cf1546b9b03",
-                            "useStyle": "ui_text",
+                            "objID": "d8ce2833-9567-4464-83fe-88a56052c694",
+                            "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "widgets": [
-                            {
-                              "objID": "a880dee5-6534-4377-9048-80b73585428b",
-                              "type": "DisplayData",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 48,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"Invalid\"",
-                              "preset": "Info row",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "4a52f8fd-b7c6-444f-a50d-f059ac2276d4",
-                                "useStyle": "ui_row",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "font": "RobotoMedium17",
-                                "color": "error"
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "0",
-                              "label": "\"AUX temperature\"",
-                              "labelPosition": "left",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "67b80d4e-3d51-a365-f149-3cf3884b803f",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 14 0 0"
-                              },
-                              "unitStyle": {
-                                "isStateStyle": false,
-                                "objID": "98404113-22da-223d-75ac-95368fa76765",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
-                              "objID": "7475237b-94db-4df1-ef0e-c8505fbb7590",
-                              "type": "DisplayData",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 48,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "sys_temp_aux",
-                              "preset": "Info row",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "ea925d30-a4dc-4e91-8393-e9e1d3087296",
-                                "useStyle": "ui_row",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "",
-                              "label": "\"AUX temperature\"",
-                              "labelPosition": "left",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "548bb083-e580-838e-1c71-ae4e20254446",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 14 0 0"
-                              },
-                              "unitStyle": {
-                                "isStateStyle": false,
-                                "objID": "fa30fed4-d876-9705-9ee9-050e231f9626",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
-                              "objID": "4885733e-8efd-4296-edf4-4cfdf8f9bdb1",
-                              "type": "DisplayData",
-                              "left": 0,
-                              "top": 0,
-                              "width": 766,
-                              "height": 48,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "\"Not installed\"",
-                              "preset": "Info row",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "bbb454bd-21be-44e8-9e10-7a0a1f6e5e41",
-                                "useStyle": "ui_row",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "color": "fg_disabled"
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "displayOption": 0,
-                              "refreshRate": "0",
-                              "label": "\"AUX temperature\"",
-                              "labelPosition": "left",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "e5847888-0709-7d77-4126-8703fb323022",
-                                "useStyle": "ui_row_label",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 14 0 0"
-                              },
-                              "unitStyle": {
-                                "isStateStyle": false,
-                                "objID": "7d7f6c9a-cd72-0ec1-838b-f5e8243562d9",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            }
-                          ]
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"SYSMCU temperature\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "4715ac1f-5e5b-435c-8ada-8d8a628b7aef",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "ebf0af39-2031-46ed-8178-e48914b8d6fc",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "152abd04-8b6d-4386-b2ec-e954f69271f9",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 48,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_temp_cm5",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "1224991f-293b-4342-8fa6-ef0c173314af",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"CM5 temperature\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "3c0a8ddf-3a7e-414d-9309-4c3814c87c7b",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "79f678a3-3932-4dce-8ae0-5b80be932d1d",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
                         },
                         {
                           "objID": "0e658b21-5660-4ee4-c6a6-a8f62111d2f0",
@@ -35137,7 +35601,7 @@
       "userProperties": [],
       "name": "sys_settings_scripting",
       "tags": "scripting, sys-settings",
-      "description": "AUX temperature sensor settings\n",
+      "description": "Scripting settings\n",
       "style": "ui_screen",
       "left": 0,
       "top": 0,
@@ -56077,7 +56541,7 @@
             "objID": "e39350da-58b6-25a7-def3-a87d172528fc",
             "name": "*TST?",
             "tags": "self-test",
-            "description": "Runs the self-test of the BB3+: the storage, the Ethernet (the link of the network interface; no link is a warning, not a failure), the AUX temperature sensor (not installed, skipped), the battery and the modules (a module that doesn't run, because it has no firmware or its slot is in error, fails with error 760). The fan test is skipped (no fan control yet). The state is saved before the test and recalled after it; the test does a reset of the settings (`*RST`), the error queue and the status registers are not changed. A failed test beeps and pushes error -330 `\"Self-test failed\"`, followed by the errors of the failed tests.",
+            "description": "Runs the self-test of the BB3+: the storage, the Ethernet (the link of the network interface; no link is a warning, not a failure), the SYSMCU and CM5 temperature sensors (a sensor without a valid reading fails, errors 720 and 721), the battery and the modules (a module that doesn't run, because it has no firmware or its slot is in error, fails with error 760). The fan test starts again (see `SYSTem:FAN:STATus?`), its result is known 6 s later: a fan that doesn't turn pushes error 630 then. The state is saved before the test and recalled after it; the test does a reset of the settings (`*RST`), the error queue and the status registers are not changed. A failed test beeps and pushes error -330 `\"Self-test failed\"`, followed by the errors of the failed tests.",
             "helpLink": "EEZ BB3 SCPI reference 4 - common comand reference.html#tst",
             "parameters": [],
             "response": {
@@ -56189,7 +56653,7 @@
             "objID": "67811f5c-9fc4-8042-2e30-8ef55b70cb0a",
             "name": "DIAGnostic[:INFOrmation]:TEST?",
             "tags": "self-test",
-            "description": "The self-test results of the BB3+ devices: the storage, the Ethernet, the fan, the AUX temperature sensor, the channel temperatures, the power channels and the slots.",
+            "description": "The self-test results of the BB3+ devices: the storage, the Ethernet, the fan, the SYSMCU and CM5 temperature sensors, the channel temperatures, the power channels and the slots.",
             "helpLink": "EEZ BB3 SCPI reference 5.3 - DIAGnostic.html#diag_test",
             "parameters": [
               {
@@ -56203,7 +56667,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "The device:\n\n- `STORage`\n- `ETHernet`\n- `FAN` (no fan control yet: not installed)\n- `AUXTemp`\n- `CH1Temp` to `CH6Temp` (the temperature measured by the module of the power channel)\n- `CH1` to `CH6` (the power channels)\n- `SLOT1` to `SLOT5`.\n\nWithout it all the devices."
+                "description": "The device:\n\n- `STORage`\n- `ETHernet`\n- `FAN` (not installed without a fan controller)\n- `SYSMCUTemp`\n- `CM5Temp`\n- `CH1Temp` to `CH6Temp` (the temperature measured by the module of the power channel)\n- `CH1` to `CH6` (the power channels)\n- `SLOT1` to `SLOT5`.\n\nWithout it all the devices."
               }
             ],
             "response": {
@@ -63571,10 +64035,145 @@
             }
           },
           {
+            "objID": "175af70c-a61c-4657-94c3-7185a536e179",
+            "name": "SYSTem:FAN:LEVel",
+            "tags": "temperature",
+            "description": "Sets the fan level of the `MANual` mode (`SYSTem:FAN:MODE`), in %. Saved in the device settings. Default 50 %.",
+            "parameters": [
+              {
+                "objID": "f3216b93-3231-4c3f-bde2-cd6ae295228a",
+                "name": "level",
+                "type": [
+                  {
+                    "objID": "a4156aa8-a4d6-45e2-afd5-b07a8c7fdba9",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Level in %, 0 to 100 (error -222), or `MIN` (0 %), `MAX` (100 %) or `DEF` (50 %).",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "273d51d2-5995-4720-badc-9c53998d48b4",
+              "type": [
+                {
+                  "objID": "94113cb1-6b9e-463b-9704-c3d40f28eb06"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "0a94e36f-2bd5-41e8-b7e3-2e694a5fdef6",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "2c8c521e-bb5d-44aa-8d62-5a2998ab49ad",
+            "name": "SYSTem:FAN:LEVel:ACTual?",
+            "tags": "temperature",
+            "description": "The level the fan is driven at now: set by BB3+ in the `AUTO` mode, the set level in the `MANual` mode, 30 % during the fan test. Error -241 \"Hardware missing\" if there is no fan controller (SYSMCU doesn't answer, or its firmware has no fan control).",
+            "parameters": [],
+            "response": {
+              "objID": "e9713533-409a-4f45-bf46-337ecfd94535",
+              "type": [
+                {
+                  "objID": "23419b40-b47b-4b4b-b28f-730e675c4d73",
+                  "type": "nr1"
+                }
+              ],
+              "items": [],
+              "description": "Level in %."
+            },
+            "addressing": {
+              "objID": "ccc6fa6d-986c-4cad-97ce-c25a5e7f413e",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "027c04be-3e7f-4293-9bfa-743a997425a0",
+            "name": "SYSTem:FAN:LEVel?",
+            "tags": "temperature",
+            "description": "The fan level of the `MANual` mode.",
+            "parameters": [],
+            "response": {
+              "objID": "1343f015-a362-42c4-8d49-2a55f27cb1d5",
+              "type": [
+                {
+                  "objID": "a0814da0-e274-498d-9fae-9e22bf6b56e6",
+                  "type": "nr1"
+                }
+              ],
+              "items": [],
+              "description": "Level in %."
+            },
+            "addressing": {
+              "objID": "fb87b648-e4a0-4950-a358-3330827aad63",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "ed7c938d-304b-440d-87d7-7d78594a528a",
+            "name": "SYSTem:FAN:MODE",
+            "tags": "temperature",
+            "description": "Sets how the fan level is set. Saved in the device settings. Default `AUTO`.\n\n`AUTO`: BB3+ sets the level every second from the temperatures of the power channels (measured by their modules), SYSMCU and CM5. Each of them asks for 20 % at its start temperature, up to 100 % at its full temperature: the power channels 45 to 70 °C, SYSMCU 50 to 70 °C, CM5 65 to 80 °C. The highest level wins. The fan stops when all of them are 3 °C below their start temperature.\n\n`MANual`: the level set with `SYSTem:FAN:LEVel`.\n\nWhen the BB3+ application stops (no frames to SYSMCU for 3 s) SYSMCU sets the fan to 50 %.",
+            "parameters": [
+              {
+                "objID": "1581f3e8-83ad-4b19-92ad-f56026d7a906",
+                "name": "mode",
+                "type": [
+                  {
+                    "objID": "85338256-28d6-41cf-986c-9628403837a3",
+                    "type": "discrete",
+                    "enumeration": "FanMode"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`AUTO` or `MANual`."
+              }
+            ],
+            "response": {
+              "objID": "8a9c7843-010a-4a59-96c2-0d803200deba",
+              "type": [
+                {
+                  "objID": "6edfea53-cd29-41cc-8ad0-58cab6c5f10e"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "e3aef304-30ad-48cf-9d32-a2b7ae1f4a7c",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "a9e92714-0baf-4ab7-89bc-1e26c01adb9e",
+            "name": "SYSTem:FAN:MODE?",
+            "tags": "temperature",
+            "description": "How the fan level is set.",
+            "parameters": [],
+            "response": {
+              "objID": "8babeb92-ee43-4ebe-ada8-cdffd3de46c0",
+              "type": [
+                {
+                  "objID": "2d0be1f6-756c-47f9-bb92-d4c4418de02c",
+                  "type": "discrete",
+                  "enumeration": "FanMode"
+                }
+              ],
+              "items": [],
+              "description": "The short form, unquoted: `AUTO` or `MAN`."
+            },
+            "addressing": {
+              "objID": "4d6ab105-6c23-49a4-a979-b9f9c5ae3e69",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "a5396d23-b2b6-a8ae-dec8-afad3756c145",
             "name": "SYSTem:FAN:SPEed?",
             "tags": "temperature",
-            "description": "The speed of the fan. BB3+ doesn't control the fan yet: error -241 \"Hardware missing\".",
+            "description": "The speed of the fan. Error -241 \"Hardware missing\" if there is no fan controller (SYSMCU doesn't answer, or its firmware has no fan control).",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_fan_spe",
             "parameters": [],
             "response": {
@@ -63586,7 +64185,7 @@
                 }
               ],
               "items": [],
-              "description": "Speed in RPM."
+              "description": "Speed in RPM, 0 when the fan doesn't turn (e.g. stopped in the `AUTO` mode)."
             },
             "addressing": {
               "objID": "83b6a8eb-e488-f98e-b360-e354ea335c05",
@@ -63597,7 +64196,7 @@
             "objID": "84bdd55d-211b-70f1-1d5e-f022d4d23087",
             "name": "SYSTem:FAN:STATus?",
             "tags": "temperature",
-            "description": "The status of the fan. BB3+ doesn't control the fan yet: error -241 \"Hardware missing\".",
+            "description": "The status of the fan. At boot and with `*TST?` the fan runs at 30 % for 6 s and the test fails if it doesn't turn. Later the fan fails when it doesn't turn for 3 s while it is driven: error 630 \"Fan test failed\" and the bit 12 (FAN) of the questionable status register. It is valid again when it turns.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_fan_stat",
             "parameters": [],
             "response": {
@@ -63816,7 +64415,7 @@
             "objID": "00a3f13f-9020-dfc2-8ac4-0e9fc5438254",
             "name": "SYSTem:MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?",
             "tags": "temperature",
-            "description": "The temperature measured by a temperature sensor.\n\n`AUX` is the sensor of BB3+; it is not installed yet, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
+            "description": "The temperature measured by a temperature sensor.\n\n`SYSMCU` (the temperature of the mainboard, measured by the system MCU) and `CM5` (the CPU of the CM5) are the sensors of BB3+. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor). A sensor without a valid reading gives error -240 \"Hardware error\".",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_meas_temp",
             "parameters": [
               {
@@ -63834,7 +64433,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX` (the sensor on the BB3+ board) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `AUX`."
+                "description": "`SYSMCU` (the mainboard), `CM5` (the CPU of the CM5) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -64603,7 +65202,7 @@
             "objID": "b0101e22-07f0-d311-190b-5822155bdc9e",
             "name": "SYSTem:TEMPerature:PROTection[:HIGH]:CLEar",
             "tags": "protection, temperature",
-            "description": "Clears the tripped over-temperature protection (OTP) of a temperature sensor.\n\n`AUX` is the sensor of BB3+; it is not installed yet, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
+            "description": "Clears the tripped over-temperature protection (OTP) of a temperature sensor.\n\n`SYSMCU` (the temperature of the mainboard, measured by the system MCU) and `CM5` (the CPU of the CM5) are the sensors of BB3+. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_temp_prot_cle",
             "parameters": [
               {
@@ -64621,7 +65220,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX` (the sensor on the BB3+ board) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `AUX`."
+                "description": "`SYSMCU` (the mainboard), `CM5` (the CPU of the CM5) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -64643,7 +65242,7 @@
             "objID": "f66ef3a6-f01c-ccb3-09b7-5014933da67b",
             "name": "SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]",
             "tags": "protection, temperature",
-            "description": "Sets the delay of the over-temperature protection (OTP) of a temperature sensor: it trips when the temperature stays at or above the level for this time.\n\n`AUX` is the sensor of BB3+; it is not installed yet, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor). `AUX`: saved in the user profile, `*RST`: 30 s.",
+            "description": "Sets the delay of the over-temperature protection (OTP) of a temperature sensor: it trips when the temperature stays at or above the level for this time.\n\n`SYSMCU` (the temperature of the mainboard, measured by the system MCU) and `CM5` (the CPU of the CM5) are the sensors of BB3+. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor). `SYSMCU`, `CM5`: saved in the user profile, `*RST`: 30 s.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_temp_prot_del",
             "parameters": [
               {
@@ -64675,7 +65274,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX` (the sensor on the BB3+ board) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `AUX`."
+                "description": "`SYSMCU` (the mainboard), `CM5` (the CPU of the CM5) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -64697,7 +65296,7 @@
             "objID": "8467bccf-05ae-6863-020c-cdaaf14a4935",
             "name": "SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]?",
             "tags": "protection, temperature",
-            "description": "The delay of the over-temperature protection (OTP) of a temperature sensor.\n\n`AUX` is the sensor of BB3+; it is not installed yet, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
+            "description": "The delay of the over-temperature protection (OTP) of a temperature sensor.\n\n`SYSMCU` (the temperature of the mainboard, measured by the system MCU) and `CM5` (the CPU of the CM5) are the sensors of BB3+. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_temp_prot_del",
             "parameters": [
               {
@@ -64715,7 +65314,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX` (the sensor on the BB3+ board) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `AUX`."
+                "description": "`SYSMCU` (the mainboard), `CM5` (the CPU of the CM5) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -64738,7 +65337,7 @@
             "objID": "a862da3b-3c69-bb49-0b56-2f86388cea53",
             "name": "SYSTem:TEMPerature:PROTection[:HIGH]:STATe",
             "tags": "protection, temperature",
-            "description": "Turns the over-temperature protection (OTP) of a temperature sensor on or off.\n\n`AUX` is the sensor of BB3+; it is not installed yet, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor). `AUX`: saved in the user profile, `*RST`: `ON`.",
+            "description": "Turns the over-temperature protection (OTP) of a temperature sensor on or off.\n\n`SYSMCU` (the temperature of the mainboard, measured by the system MCU) and `CM5` (the CPU of the CM5) are the sensors of BB3+. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor). `SYSMCU`, `CM5`: saved in the user profile, `*RST`: `ON`.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_temp_prot_stat",
             "parameters": [
               {
@@ -64768,7 +65367,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX` (the sensor on the BB3+ board) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `AUX`."
+                "description": "`SYSMCU` (the mainboard), `CM5` (the CPU of the CM5) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -64790,7 +65389,7 @@
             "objID": "a3de7260-9a0f-cd0a-5f29-da9d1ffb787f",
             "name": "SYSTem:TEMPerature:PROTection[:HIGH]:STATe?",
             "tags": "protection, temperature",
-            "description": "The state of the over-temperature protection (OTP) of a temperature sensor.\n\n`AUX` is the sensor of BB3+; it is not installed yet, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
+            "description": "The state of the over-temperature protection (OTP) of a temperature sensor.\n\n`SYSMCU` (the temperature of the mainboard, measured by the system MCU) and `CM5` (the CPU of the CM5) are the sensors of BB3+. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_temp_prot_stat",
             "parameters": [
               {
@@ -64808,7 +65407,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX` (the sensor on the BB3+ board) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `AUX`."
+                "description": "`SYSMCU` (the mainboard), `CM5` (the CPU of the CM5) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -64831,7 +65430,7 @@
             "objID": "01a1d7bb-8717-1100-2ef2-cc8194cf9833",
             "name": "SYSTem:TEMPerature:PROTection[:HIGH]:TRIPped?",
             "tags": "protection, temperature",
-            "description": "Whether the over-temperature protection (OTP) of a temperature sensor has tripped.\n\n`AUX` is the sensor of BB3+; it is not installed yet, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
+            "description": "Whether the over-temperature protection (OTP) of a temperature sensor has tripped.\n\n`SYSMCU` (the temperature of the mainboard, measured by the system MCU) and `CM5` (the CPU of the CM5) are the sensors of BB3+. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_temp_prot_trip",
             "parameters": [
               {
@@ -64849,7 +65448,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX` (the sensor on the BB3+ board) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `AUX`."
+                "description": "`SYSMCU` (the mainboard), `CM5` (the CPU of the CM5) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -64872,7 +65471,7 @@
             "objID": "df880ba9-9e36-1d10-fa34-2e77a5e29c4f",
             "name": "SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]",
             "tags": "protection, temperature",
-            "description": "Sets the temperature at which the over-temperature protection (OTP) of a temperature sensor trips.\n\n`AUX` is the sensor of BB3+; it is not installed yet, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor). `AUX`: when it trips, all outputs are switched off; saved in the user profile, `*RST`: 50 °C.",
+            "description": "Sets the temperature at which the over-temperature protection (OTP) of a temperature sensor trips.\n\n`SYSMCU` (the temperature of the mainboard, measured by the system MCU) and `CM5` (the CPU of the CM5) are the sensors of BB3+. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor). `SYSMCU`, `CM5`: when it trips, all outputs are switched off, and `SYSTem:POWer ON` gives error 201 \"Cannot execute before clearing protection\" until it is cleared; saved in the user profile, `*RST`: 70 °C for `SYSMCU`, 90 °C for `CM5`.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_temp_prot",
             "parameters": [
               {
@@ -64885,7 +65484,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Temperature in °C, 0 to 100 (error -222), or `MIN` (0 °C) or `MAX` (100 °C).\n\n`DEF`: 50 °C for `AUX`.",
+                "description": "Temperature in °C, 0 to 100 (error -222), or `MIN` (0 °C) or `MAX` (100 °C).\n\n`DEF`: 70 °C for `SYSMCU`, 90 °C for `CM5`.",
                 "unit": "celsius",
                 "specialValues": "MIN,MAX,DEF"
               },
@@ -64904,7 +65503,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX` (the sensor on the BB3+ board) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `AUX`."
+                "description": "`SYSMCU` (the mainboard), `CM5` (the CPU of the CM5) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -64925,7 +65524,7 @@
             "objID": "2805f2bc-2722-ac59-e991-b9bd9eba3013",
             "name": "SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]?",
             "tags": "protection, temperature",
-            "description": "The temperature at which the over-temperature protection (OTP) of a temperature sensor trips.\n\n`AUX` is the sensor of BB3+; it is not installed yet, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
+            "description": "The temperature at which the over-temperature protection (OTP) of a temperature sensor trips.\n\n`SYSMCU` (the temperature of the mainboard, measured by the system MCU) and `CM5` (the CPU of the CM5) are the sensors of BB3+. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module has no temperature sensor).",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_temp_prot",
             "parameters": [
               {
@@ -64943,7 +65542,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX` (the sensor on the BB3+ board) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `AUX`."
+                "description": "`SYSMCU` (the mainboard), `CM5` (the CPU of the CM5) or a channel, e.g. `(@101)`: the temperature sensor of the module of the channel (the module command of the same name, e.g. on the DCP405+), error -241 if its module has none. Without it the selected channel (`INSTrument:SELect`) if its module has a temperature sensor, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -66215,7 +66814,7 @@
             "objID": "0a5e6c20-8e41-1339-5be9-e4ca64399f58",
             "name": "SIMUlator:TEMPerature",
             "tags": "temperature, simulator",
-            "description": "Sets the simulated temperature of a temperature sensor. Only in the simulator.\n\n`AUX` is the sensor of BB3+; it is not installed, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module doesn't simulate a temperature sensor). On the BB3+ hardware error -113.",
+            "description": "Sets the simulated temperature of a temperature sensor. Only in the simulator.\n\n`SYSMCU` and `CM5` are the sensors of BB3+, 25 °C when the simulator starts. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel (error -241 if the module doesn't simulate a temperature sensor). On the BB3+ hardware error -113.",
             "helpLink": "EEZ BB3 SCPI reference 9 - Software simulator.html#simu_temp",
             "usedIn": [
               "simulator"
@@ -66250,7 +66849,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX`, or a channel, e.g. `(@101)`, whose module simulates its temperature sensor (the module command of the same name, e.g. in the DCP405+ simulator); a channel of another module gives error -241. Without it the selected channel (`INSTrument:SELect`) if its module has the command, otherwise `AUX`."
+                "description": "`SYSMCU`, `CM5`, or a channel, e.g. `(@101)`, whose module simulates its temperature sensor (the module command of the same name, e.g. in the DCP405+ simulator); a channel of another module gives error -241. Without it the selected channel (`INSTrument:SELect`) if its module has the command, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -66272,7 +66871,7 @@
             "objID": "0b388b62-aa63-8965-ec79-cc8c7259b403",
             "name": "SIMUlator:TEMPerature?",
             "tags": "temperature, simulator",
-            "description": "The simulated temperature of a temperature sensor. Only in the simulator.\n\n`AUX` is the sensor of BB3+; it is not installed, so `AUX` gives error -241. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel. `MIN`, `MAX` or `DEF` after the sensor gives that value instead. On the BB3+ hardware error -113.",
+            "description": "The simulated temperature of a temperature sensor. Only in the simulator.\n\n`SYSMCU` and `CM5` are the sensors of BB3+, 25 °C when the simulator starts. For a channel, e.g. `(@101)`, BB3+ sends the command to the module of the channel. `MIN`, `MAX` or `DEF` after the sensor gives that value instead. On the BB3+ hardware error -113.",
             "helpLink": "EEZ BB3 SCPI reference 9 - Software simulator.html#simu_temp",
             "usedIn": [
               "simulator"
@@ -66293,7 +66892,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`AUX`, or a channel, e.g. `(@101)`, whose module simulates its temperature sensor (the module command of the same name, e.g. in the DCP405+ simulator); a channel of another module gives error -241. Without it the selected channel (`INSTrument:SELect`) if its module has the command, otherwise `AUX`."
+                "description": "`SYSMCU`, `CM5`, or a channel, e.g. `(@101)`, whose module simulates its temperature sensor (the module command of the same name, e.g. in the DCP405+ simulator); a channel of another module gives error -241. Without it the selected channel (`INSTrument:SELect`) if its module has the command, otherwise `SYSMCU`."
               }
             ],
             "response": {
@@ -66850,7 +67449,29 @@
         "members": [
           {
             "objID": "60185af2-6ff1-8c6d-d418-bae8e9ce9e3e",
-            "name": "AUX",
+            "name": "SYSMCU",
+            "value": "1"
+          },
+          {
+            "objID": "0c34ae61-c35a-40d5-9db0-b2f91913cd30",
+            "name": "CM5",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "objID": "5ea43652-57f2-49c3-acd3-1dcff176b908",
+        "name": "FanMode",
+        "tags": "temperature",
+        "members": [
+          {
+            "objID": "4445d9ab-e199-429e-931b-654cf43b0b61",
+            "name": "AUTO",
+            "value": "0"
+          },
+          {
+            "objID": "0ba82839-ed28-45e3-a5db-a085df13519d",
+            "name": "MANual",
             "value": "1"
           }
         ]
@@ -67257,7 +67878,12 @@
           },
           {
             "objID": "de0f8643-5f2f-725c-c6ba-4db131fd558f",
-            "name": "AUXTemp",
+            "name": "SYSMCUTemp",
+            "value": ""
+          },
+          {
+            "objID": "92a75287-8b56-45e5-8390-a66000abd013",
+            "name": "CM5Temp",
             "value": ""
           },
           {

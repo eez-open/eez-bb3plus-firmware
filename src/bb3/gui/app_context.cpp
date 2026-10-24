@@ -1500,7 +1500,6 @@ static SysSettingsEthernetPage g_SysSettingsEthernetPage;
 static SysSettingsMqttPage g_SysSettingsMqttPage;
 static SysSettingsTriggerPage g_SysSettingsTriggerPage;
 static SysSettingsIOPinsPage g_SysSettingsIOPinsPage;
-static SysSettingsTemperaturePage g_SysSettingsTemperaturePage;
 static SysSettingsEncoderPage g_SysSettingsEncoderPage;
 static UserProfilesPage g_UserProfilesPage;
 static file_manager::FileBrowserPage g_FileBrowserPage;
@@ -1531,9 +1530,6 @@ Page *getPageFromIdHook(int pageId) {
         break;
     case PAGE_ID_SYS_SETTINGS_IO:
         page = &g_SysSettingsIOPinsPage;
-        break;
-    case PAGE_ID_SYS_SETTINGS_TEMPERATURE:
-        page = &g_SysSettingsTemperaturePage;
         break;
     case PAGE_ID_SYS_SETTINGS_ENCODER:
         page = &g_SysSettingsEncoderPage;

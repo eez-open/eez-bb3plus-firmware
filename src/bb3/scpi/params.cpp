@@ -60,9 +60,9 @@ static scpi_choice_def_t channelChoiceWithAll[] = {
     SCPI_CHOICE_LIST_END
 };
 
-#define TEMP_SENSOR(NAME, QUES_REG_BIT, SCPI_ERROR) { #NAME, temp_sensor::NAME }
+#define TEMP_SENSOR(NAME, QUES_REG_BIT, SCPI_ERROR) { #NAME, temp_sensor::NAME },
 static scpi_choice_def_t tempSensorChoice[] = {
-    TEMP_SENSORS,
+    TEMP_SENSORS
     SCPI_CHOICE_LIST_END
 };
 #undef TEMP_SENSOR
@@ -378,12 +378,7 @@ bool getTempSensorParam(scpi_t *context, int32_t &sensor) {
         if (SCPI_ParamErrorOccurred(context)) {
             return false;
         }
-#if OPTION_AUX_TEMP_SENSOR
-        sensor = temp_sensor::AUX;
-#else
-        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        return false;
-#endif
+        sensor = temp_sensor::SYSMCU;
     } else {
         // A channel: the module commands of the same pattern take the
         // channels, so the module of this channel has no such temperature

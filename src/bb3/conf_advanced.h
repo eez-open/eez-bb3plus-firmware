@@ -52,17 +52,11 @@
 /// Temperature reading interval.
 #define TEMP_SENSOR_READ_EVERY_MS 1000
 
-/// Minimum OTP delay
-#define OTP_AUX_MIN_DELAY 0.0f
-
-/// Maximum OTP delay
-#define OTP_AUX_MAX_DELAY 300.0f
-
-/// Minimum OTP level
-#define OTP_AUX_MIN_LEVEL 0.0f
-
-/// Maximum OTP level
-#define OTP_AUX_MAX_LEVEL 100.0f
+/// The range of the OTP delay and level of the BB3+ temperature sensors
+#define OTP_MIN_DELAY 0.0f
+#define OTP_MAX_DELAY 300.0f
+#define OTP_MIN_LEVEL 0.0f
+#define OTP_MAX_LEVEL 100.0f
 
 /// Number of profile storage locations
 #define NUM_PROFILE_LOCATIONS 11
@@ -88,11 +82,33 @@
 /// (power_channels.cpp).
 #define CH_OTP_POWER_DOWN_TEMP 75
 
-/// PWM value for max. fan speed
-#define FAN_MAX_PWM 255
-
 /// See CH_OTP_POWER_DOWN_TEMP.
 #define CH_OTP_POWER_DOWN_DELAY 30
+
+/// The fan in the Auto mode (fan.cpp): a temperature curve per source. Below
+/// START the source doesn't need the fan, from START to FULL its level goes
+/// from FAN_MIN_LEVEL to 100 %. The fan level is the highest of the sources.
+#define FAN_CH_TEMP_START 45     // the power channels (the modules measure them)
+#define FAN_CH_TEMP_FULL 70
+#define FAN_SYSMCU_TEMP_START 50 // the mainboard
+#define FAN_SYSMCU_TEMP_FULL 70
+#define FAN_CM5_TEMP_START 65    // the CPU
+#define FAN_CM5_TEMP_FULL 80
+/// The fan stops when all sources are this much below their START.
+#define FAN_TEMP_HYSTERESIS 3
+/// The lowest level (in %) at which the fan runs in the Auto mode.
+#define FAN_MIN_LEVEL 20
+/// How fast the level changes in the Auto mode (in % per second).
+#define FAN_LEVEL_RAMP_UP 10
+#define FAN_LEVEL_RAMP_DOWN 2
+/// The default level of the Manual mode (in %).
+#define FAN_DEFAULT_MANUAL_LEVEL 50
+/// The fan test at boot: the fan runs at this level for this long, it fails
+/// if it doesn't turn (SYSMCU waits 4 s for the spin up).
+#define FAN_TEST_LEVEL 30
+#define FAN_TEST_DURATION_MS 6000
+/// A stalled fan is reported after this time.
+#define FAN_FAILED_DELAY_MS 3000
 
 /// Interval (in minutes) at which the on-time counters are saved (persist_conf,
 /// /config.txt). They are also saved at shutdown.

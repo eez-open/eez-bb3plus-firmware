@@ -157,9 +157,7 @@ void boot() {
     ethernet::init();
     push::init();
 
-#if OPTION_FAN
-    aux_ps::fan::init();
-#endif
+    fan::init();
 
     temperature::init();
 
@@ -202,12 +200,10 @@ bool testMaster() {
 	g_numMasterErrors = 0;
     g_masterErrorMessage[0] = 0;
 
-#if OPTION_FAN
-    if (!aux_ps::fan::test()) {
+    if (!fan::test()) {
         g_numMasterErrors++;
         stringAppendString(g_masterErrorMessage, MASTER_ERROR_MESSAGE_SIZE, g_masterErrorMessage[0] ? ", FAN" : "FAN");
     }
-#endif
 
     if (!storage::test()) {
         g_numMasterErrors++;
@@ -565,14 +561,9 @@ bool resetState() {
         g_slots[slotIndex]->resetConfiguration();
     }
 
-    // TEMP:PROT[AUX]
-    // TEMP:PROT:DEL
-    // TEMP:PROT:STAT[AUX]
+    // SYST:TEMP:PROT, SYST:TEMP:PROT:DEL, SYST:TEMP:PROT:STAT of SYSMCU and CM5
     for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
-        temperature::ProtectionConfiguration &temp_prot = temperature::sensors[i].prot_conf;
-        temp_prot.delay = OTP_AUX_DEFAULT_DELAY;
-        temp_prot.level = OTP_AUX_DEFAULT_LEVEL;
-        temp_prot.state = OTP_AUX_DEFAULT_STATE;
+        temperature::getDefaultProtection(i, temperature::sensors[i].prot_conf);
     }
 
     //
@@ -801,7 +792,7 @@ void tick() {
 
     io_pins::tick();
     temperature::tick();
-    aux_ps::fan::tick();
+    fan::tick();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

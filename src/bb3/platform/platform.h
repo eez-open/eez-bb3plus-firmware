@@ -96,5 +96,25 @@ void requestCouplingRelays(uint8_t relays);
 // combination is switched.
 bool getCouplingRelays(uint8_t &relays);
 
+// The temperature sensors of BB3+ (temp_sensor.h: SYSMCU, CM5) in degrees
+// Celsius, NAN if not known, from the control thread. CM5: SYSMCU sends its
+// temperature in every frame (NAN without frames or with a SYSMCU firmware
+// without it), the CPU temperature is /sys/class/thermal/thermal_zone0/temp.
+// Simulator: SIMulator:TEMPerature.
+float readTemperature(int sensor);
+
+// The fan (fan.h), from the control thread. CM5: SYSMCU drives it with the
+// EMC2301 fan controller, the level goes in every frame; when the frames stop
+// SYSMCU sets 50 % after 3 s. Simulator: the speed follows the level.
+struct FanState {
+    bool installed; // the fan controller answers (false: no frames from SYSMCU or its firmware has no fan control)
+    bool stall;     // the fan doesn't turn while it is driven
+    int level;      // the level the fan is driven at, in %
+    int rpm;        // 0 when the fan doesn't turn
+};
+// 0 .. 100 %
+void setFanLevel(int level);
+FanState getFanState();
+
 } // namespace platform
 } // namespace eez

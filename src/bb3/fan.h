@@ -22,9 +22,22 @@
 
 #include <eez/core/os.h>
 
+// The cooling fan. SYSMCU drives it (platform::setFanLevel), BB3+ decides
+// the level every second in the control thread:
+// - Auto mode: from the temperatures of the power channels, SYSMCU and CM5,
+//   a curve per source (FAN_..._TEMP_START/FULL in conf_advanced.h), the
+//   highest level wins.
+// - Manual mode: the level set by the user.
+// The mode and the manual level are in /config.txt (persist_conf).
+//
+// At boot the fan runs FAN_TEST_DURATION_MS at FAN_TEST_LEVEL, the test fails
+// if it doesn't turn. Later a fan that stops turning while it is driven fails
+// too (SCPI error 630, QUES bit FAN); it is OK again when it turns.
+
 #define FAN_MODE_AUTO 0
 #define FAN_MODE_MANUAL 1
 
+// SYSTem:FAN:STATus? and the Select widgets of the GUI
 enum FanStatus {
     FAN_STATUS_INVALID,
     FAN_STATUS_VALID,
@@ -33,19 +46,26 @@ enum FanStatus {
 };
 
 namespace eez {
-namespace aux_ps {
 namespace fan {
 
 extern TestResult g_testResult;
-extern int g_rpm;
 
 void init();
 bool test();
 void tick();
 
-
 FanStatus getStatus();
 
+// the level the fan is driven at now, in %
+int getLevel();
+// 0 when the fan doesn't turn or isn't installed
+int getRpm();
+
+int getMode();
+void setMode(int mode);
+// the level of the Manual mode, 0 .. 100 %
+int getManualLevel();
+void setManualLevel(int level);
+
 } // namespace fan
-} // namespace aux_ps
 } // namespace eez

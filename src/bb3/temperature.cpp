@@ -20,11 +20,6 @@
 
 #include <bb3/firmware.h>
 
-
-#include <bb3/serial_scpi.h>
-
-#include <bb3/ethernet_scpi.h>
-
 #include <bb3/module/module.h>
 #include <bb3/event_queue.h>
 #include <bb3/persist_conf.h>
@@ -34,9 +29,12 @@
 namespace eez {
 namespace temperature {
 
-#define TEMP_SENSOR(NAME, QUES_REG_BIT, SCPI_ERROR) TempSensorTemperature(temp_sensor::NAME)
+#define TEMP_SENSOR(NAME, QUES_REG_BIT, SCPI_ERROR) TempSensorTemperature(temp_sensor::NAME),
 TempSensorTemperature sensors[temp_sensor::NUM_TEMP_SENSORS] = { TEMP_SENSORS };
 #undef TEMP_SENSOR
+
+// the OTP tripped events of the sensors follow each other
+static_assert(event_queue::EVENT_ERROR_CM5_OTP_TRIPPED == event_queue::EVENT_ERROR_SYSMCU_OTP_TRIPPED + temp_sensor::CM5, "OTP tripped event of a sensor");
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -49,7 +47,13 @@ void init() {
 }
 
 bool test() {
-    return temp_sensor::sensors[temp_sensor::AUX].test();
+    bool ok = true;
+    for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
+        if (!temp_sensor::sensors[i].test()) {
+            ok = false;
+        }
+    }
+    return ok;
 }
 
 void tick() {
@@ -61,6 +65,27 @@ void tick() {
             sensors[i].tick(tickCountMs);
         }
     }
+}
+
+void getDefaultProtection(int sensorIndex, ProtectionConfiguration &conf) {
+    if (sensorIndex == temp_sensor::CM5) {
+        conf.delay = OTP_CM5_DEFAULT_DELAY;
+        conf.level = OTP_CM5_DEFAULT_LEVEL;
+        conf.state = OTP_CM5_DEFAULT_STATE;
+    } else {
+        conf.delay = OTP_SYSMCU_DEFAULT_DELAY;
+        conf.level = OTP_SYSMCU_DEFAULT_LEVEL;
+        conf.state = OTP_SYSMCU_DEFAULT_STATE;
+    }
+}
+
+bool isAnyTripped() {
+    for (int i = 0; i < temp_sensor::NUM_TEMP_SENSORS; ++i) {
+        if (sensors[i].isTripped()) {
+            return true;
+        }
+    }
+    return false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -81,20 +106,20 @@ bool TempSensorTemperature::isTestOK() {
     return temp_sensor::sensors[sensorIndex].testResult == TEST_OK;
 }
 
+// A failed sensor is read too, it is OK again with a valid reading.
 void TempSensorTemperature::tick(uint32_t tickMs) {
-    if (isInstalled() && isTestOK()) {
+    if (isInstalled()) {
         measure();
-        if (temp_sensor::sensors[sensorIndex].testResult == TEST_OK) {
+        if (isTestOK()) {
             protection_check(tickMs);
+        } else {
+            otp_alarmed = false;
         }
     }
 }
 
 float TempSensorTemperature::measure() {
-    float newTemperature = temp_sensor::sensors[sensorIndex].read();
-    if (!isNaN(newTemperature)) {
-        temperature = newTemperature;
-    }
+    temperature = temp_sensor::sensors[sensorIndex].read();
     return temperature;
 }
 
@@ -102,7 +127,7 @@ void TempSensorTemperature::clearProtection() {
     otp_tripped = false;
     set_otp_reg(false);
 
-    if (event_queue::getLastErrorEventId() == event_queue::EVENT_ERROR_AUX_OTP_TRIPPED + sensorIndex) {
+    if (event_queue::getLastErrorEventId() == event_queue::EVENT_ERROR_SYSMCU_OTP_TRIPPED + sensorIndex) {
         event_queue::markAsRead();
     }
 }
@@ -111,37 +136,30 @@ bool TempSensorTemperature::isTripped() {
     return otp_tripped;
 }
 
+// QUES_TEMP is shared by the sensors: on while any of them is tripped
 void TempSensorTemperature::set_otp_reg(bool on) {
-    setQuesBits(temp_sensor::sensors[sensorIndex].ques_bit, on);
+    setQuesBits(temp_sensor::sensors[sensorIndex].ques_bit, on || isAnyTripped());
 }
 
 void TempSensorTemperature::protection_check(uint32_t tickMs) {
-    if (temp_sensor::sensors[sensorIndex].isInstalled()) {
-        if (!otp_tripped && prot_conf.state && temperature >= prot_conf.level) {
-            float delay = prot_conf.delay;
-            if (delay > 0) {
-                if (otp_alarmed) {
-                    if (tickMs - otp_alarmed_started_tick >= delay * 1000) {
-                        otp_alarmed = 0;
-                        protection_enter(*this);
-                    }
-                } else {
-                    otp_alarmed = 1;
-                    otp_alarmed_started_tick = tickMs;
+    if (!otp_tripped && prot_conf.state && temperature >= prot_conf.level) {
+        float delay = prot_conf.delay;
+        if (delay > 0) {
+            if (otp_alarmed) {
+                if (tickMs - otp_alarmed_started_tick >= delay * 1000) {
+                    otp_alarmed = false;
+                    protection_enter();
                 }
             } else {
-                protection_enter(*this);
+                otp_alarmed = true;
+                otp_alarmed_started_tick = tickMs;
             }
         } else {
-            otp_alarmed = 0;
+            protection_enter();
         }
+    } else {
+        otp_alarmed = false;
     }
-}
-
-void TempSensorTemperature::protection_enter(TempSensorTemperature &sensor) {
-    sensor.protection_enter();
-
-    onProtectionTripped();
 }
 
 void TempSensorTemperature::protection_enter() {
@@ -149,9 +167,11 @@ void TempSensorTemperature::protection_enter() {
 
     modules::allOutputsOff();
 
-    event_queue::pushEvent(event_queue::EVENT_ERROR_AUX_OTP_TRIPPED);
+    event_queue::pushEvent(event_queue::EVENT_ERROR_SYSMCU_OTP_TRIPPED + sensorIndex);
 
     set_otp_reg(true);
+
+    onProtectionTripped();
 }
 
 } // namespace temperature

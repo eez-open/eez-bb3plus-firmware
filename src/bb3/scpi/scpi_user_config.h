@@ -116,7 +116,9 @@ extern "C" {
     X(SCPI_ERROR_RECALL_FROM_PROFILE,                        402, "Recall from profile not possible")             \
     X(SCPI_ERROR_DOWN_PROGRAMMER_SWITCHED_OFF,               500, "Sink power limit exceeded")                    \
     X(SCPI_ERROR_EXTERNAL_VOLTAGE_DETECTED,                  510, "External voltage detected")                    \
-    X(SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED,                720, "AUX temperature sensor test failed")           \
+    X(SCPI_ERROR_FAN_TEST_FAILED,                            630, "Fan test failed")                              \
+    X(SCPI_ERROR_SYSMCU_TEMP_SENSOR_TEST_FAILED,             720, "SYSMCU temperature sensor test failed")        \
+    X(SCPI_ERROR_CM5_TEMP_SENSOR_TEST_FAILED,                721, "CM5 temperature sensor test failed")           \
     X(SCPI_ERROR_CHANNEL_TEMP_SENSOR_TEST_FAILED,            722, "Temperature sensor test failed")               \
     X(SCPI_ERROR_BUFFER_OVERFLOW,                            750, "Buffer overflow")                              \
     X(SCPI_ERROR_DLOG_NOT_IDLE,                              752, "Cannot be changed while data logging is active") \

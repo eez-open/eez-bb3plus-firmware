@@ -36,13 +36,16 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
 ////////////////////////////////////////////////////////////////////////////////
 
 #define LIST_OF_EVENTS                                                                             \
-    EVENT_SCPI_ERROR(SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED, "AUX temp failed")                    \
+    EVENT_SCPI_ERROR(SCPI_ERROR_SYSMCU_TEMP_SENSOR_TEST_FAILED, "SYSMCU temp failed")              \
+    EVENT_SCPI_ERROR(SCPI_ERROR_CM5_TEMP_SENSOR_TEST_FAILED, "CM5 temp failed")                    \
+    EVENT_SCPI_ERROR(SCPI_ERROR_FAN_TEST_FAILED, "Fan failed")                                     \
     EVENT_SCPI_ERROR(SCPI_ERROR_CHANNEL_TEMP_SENSOR_TEST_FAILED, "Temp sensor failed")             \
     EVENT_SCPI_ERROR(SCPI_ERROR_DOWN_PROGRAMMER_SWITCHED_OFF, "Sink power limit exceeded")         \
     EVENT_SCPI_ERROR(SCPI_ERROR_OUTPUT_FAULT_DETECTED, "Output fault")                             \
     EVENT_ERROR(FILE_UPLOAD_FAILED, 30, "File upload failed")                                      \
     EVENT_ERROR(FILE_DOWNLOAD_FAILED, 31, "File download failed")                                  \
-    EVENT_ERROR(AUX_OTP_TRIPPED, 60, "AUX OTP tripped")                                            \
+    EVENT_ERROR(SYSMCU_OTP_TRIPPED, 60, "SYSMCU OTP tripped")                                      \
+    EVENT_ERROR(CM5_OTP_TRIPPED, 61, "CM5 OTP tripped")                                            \
 	EVENT_ERROR(DLOG_FILE_OPEN_ERROR, 110, "DLOG file open error")                                 \
 	EVENT_ERROR(DLOG_TRUNCATE_ERROR, 111, "DLOG truncate error")                                   \
 	EVENT_ERROR(DLOG_FILE_REOPEN_ERROR, 112, "DLOG file reopen error")                             \

@@ -26,6 +26,13 @@ uint32_t g_sysmcuCouplingRequest;
 uint32_t g_sysmcuCouplingRelays;
 uint32_t g_sysmcuCouplingStatus;
 
+int32_t g_sysmcuFanRequest = -1;
+uint32_t g_sysmcuStatus;
+uint32_t g_sysmcuFanLevel;
+uint32_t g_sysmcuFanRpm;
+int32_t g_sysmcuTemperature;
+uint64_t g_sysmcuLastFrameMs;
+
 // encoder
 int32_t g_encoder_value;
 bool g_encoder_sw;

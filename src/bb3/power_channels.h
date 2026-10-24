@@ -98,6 +98,14 @@ bool isListExitStandby();
 /// stays too hot (the module protects only its channel).
 void tick();
 
+/// The temperature of the power channel measured by its module
+/// (MEASure:TEMPerature?, read every second while the power is up), NAN if
+/// it is not known: the module has no temperature sensor, the power is down
+/// or the module doesn't answer. Any thread.
+float getTemperature(int powerChannelIndex);
+/// The module of the power channel has the temperature sensor (any thread).
+bool hasTemperature(int powerChannelIndex);
+
 ////////////////////////////////////////////////////////////////////////////////
 // The power channels
 

@@ -209,6 +209,27 @@ bool getCouplingRelays(uint8_t &relays) {
     return true;
 }
 
+float readTemperature(int sensor) {
+    return simulator::getTemperature(sensor);
+}
+
+// a fan with 3000 RPM at 100 %, it stalls below 10 % (a manual level of
+// 1 .. 9 % tests the fan failure)
+static int g_fanLevel = 10;
+
+void setFanLevel(int level) {
+    g_fanLevel = level < 0 ? 0 : level > 100 ? 100 : level;
+}
+
+FanState getFanState() {
+    FanState state;
+    state.installed = true;
+    state.stall = g_fanLevel > 0 && g_fanLevel < 10;
+    state.level = g_fanLevel;
+    state.rpm = g_fanLevel >= 10 ? 30 * g_fanLevel : 0;
+    return state;
+}
+
 std::string getDataFolderPath() {
     if (!simulator::g_stateFolder.empty()) {
         return simulator::g_stateFolder;
