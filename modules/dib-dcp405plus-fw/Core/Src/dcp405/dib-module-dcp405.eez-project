@@ -4630,148 +4630,448 @@
                                   "flexGrow": true,
                                   "widgets": [
                                     {
-                                      "objID": "c1bb0413-f7ec-4ede-8d9b-c88e48fc1e52",
-                                      "type": "BarGraph",
+                                      "objID": "06686492-3b72-43c2-b7d5-83c7d48b0fd6",
+                                      "type": "Container",
                                       "left": 0,
                                       "top": 0,
                                       "width": 100,
                                       "height": 214,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "ch_u_mon",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "501f4a53-4b9d-4fc7-aaa3-ddc5b7ba56d7",
-                                        "useStyle": "bar_graph_U_default",
+                                        "objID": "c6c0201f-33f2-4505-b129-a247509dbd7d",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
-                                      "orientation": "bottom-top",
-                                      "displayValue": true,
-                                      "textStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "1b22153b-61c0-4aa5-9c0b-3223a2d63aa7",
-                                        "useStyle": "bar_graph_text",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line1Data": "ch_u_set",
-                                      "line1Style": {
-                                        "isStateStyle": false,
-                                        "objID": "bbd62665-dc09-42fe-95a2-b31dab7f049d",
-                                        "useStyle": "bar_graph_set_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line2Data": "ch_u_limit",
-                                      "line2Style": {
-                                        "isStateStyle": false,
-                                        "objID": "1a01f0d8-7fd6-40b6-8e02-7b3afd96df5f",
-                                        "useStyle": "bar_graph_limit_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "min": "0",
-                                      "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 40 : ch_u_limit",
-                                      "refreshRate": "channel_refresh_rate"
+                                      "name": "Bar U MON",
+                                      "widgets": [
+                                        {
+                                          "objID": "6af1d58a-3d2a-4236-8f89-92b9d9e524ed",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 18,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"U MON\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "3e716182-18f5-4b33-a567-092a53ccf333",
+                                            "useStyle": "ui_label",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "67f382b1-c94a-4a9b-a021-a324438f49a4",
+                                          "type": "DisplayData",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 26,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_u_mon",
+                                          "variant": "voltage",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "7778be8e-9882-40c5-96c8-7ae9b17b03de",
+                                            "useStyle": "ui_readonly",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "preview": "10.000 V",
+                                          "displayOption": 7,
+                                          "refreshRate": "channel_refresh_rate",
+                                          "labelStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "d990b04b-872e-4446-8e7c-55f6d0fe031f",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "unitStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "ed03ed99-deca-45ba-84fe-0059260e82c2",
+                                            "useStyle": "ui_unit",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "0 0 0 3"
+                                          }
+                                        },
+                                        {
+                                          "objID": "c1bb0413-f7ec-4ede-8d9b-c88e48fc1e52",
+                                          "type": "BarGraph",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 166,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_u_mon",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "501f4a53-4b9d-4fc7-aaa3-ddc5b7ba56d7",
+                                            "useStyle": "bar_graph_U_default",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "8 0 8 0"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "flexGrow": true,
+                                          "orientation": "bottom-top",
+                                          "displayValue": false,
+                                          "textStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "1b22153b-61c0-4aa5-9c0b-3223a2d63aa7",
+                                            "useStyle": "bar_graph_text",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line1Data": "ch_u_set",
+                                          "line1Style": {
+                                            "isStateStyle": false,
+                                            "objID": "bbd62665-dc09-42fe-95a2-b31dab7f049d",
+                                            "useStyle": "bar_graph_set_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line2Data": "ch_u_limit",
+                                          "line2Style": {
+                                            "isStateStyle": false,
+                                            "objID": "1a01f0d8-7fd6-40b6-8e02-7b3afd96df5f",
+                                            "useStyle": "bar_graph_limit_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "min": "0",
+                                          "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 40 : ch_u_limit",
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "0cffdfbd-b103-4e6a-a665-a3057259023f",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 40,
+                                          "line1Marker": true,
+                                          "zone": true
+                                        }
+                                      ],
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "stretch"
                                     },
                                     {
-                                      "objID": "770ccbd5-2cb5-4fac-a18e-9e930fb6d610",
-                                      "type": "BarGraph",
+                                      "objID": "5f4bd467-e809-4f84-b796-858f757c7182",
+                                      "type": "Container",
                                       "left": 0,
                                       "top": 0,
                                       "width": 100,
                                       "height": 214,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "ch_i_mon",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "d8a620fd-1079-4912-9191-89e633921618",
-                                        "useStyle": "bar_graph_I_default",
+                                        "objID": "d561481a-c9ea-4efb-b5a1-fd660a18e407",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
-                                      "orientation": "bottom-top",
-                                      "displayValue": true,
-                                      "textStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "e70cc171-68b5-4297-83eb-a2ce58e05c54",
-                                        "useStyle": "bar_graph_text",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line1Data": "ch_i_set",
-                                      "line1Style": {
-                                        "isStateStyle": false,
-                                        "objID": "6ec853b3-49ed-4749-a252-037bf1e6d22d",
-                                        "useStyle": "bar_graph_set_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line2Data": "ch_i_limit",
-                                      "line2Style": {
-                                        "isStateStyle": false,
-                                        "objID": "d85f59d3-f8bd-468b-a0a9-37710718fc84",
-                                        "useStyle": "bar_graph_limit_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "min": "0",
-                                      "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit",
-                                      "refreshRate": "channel_refresh_rate"
+                                      "name": "Bar I MON",
+                                      "widgets": [
+                                        {
+                                          "objID": "21013b92-3d9e-46a4-8b93-fabd3d661c14",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 18,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"I MON\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "e892731f-ad16-4ab8-be62-b5f0af085552",
+                                            "useStyle": "ui_label",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "e28130f1-0c17-43b1-bedf-6fde6d8291bc",
+                                          "type": "DisplayData",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 26,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_i_mon",
+                                          "variant": "current",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "49efa951-abba-4cd2-813f-1fc0725e7df8",
+                                            "useStyle": "ui_readonly",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "preview": "1.0000 A",
+                                          "displayOption": 7,
+                                          "refreshRate": "channel_refresh_rate",
+                                          "displayUnit": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? \"mA\" : \"A\"",
+                                          "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.005 : 0.0005",
+                                          "labelStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "d3177df0-cc3b-4cfe-9eba-9d9ba9f563a8",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "unitStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "e1b2bee3-703f-45e5-aed0-7902ea78e342",
+                                            "useStyle": "ui_unit",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "0 0 0 3"
+                                          }
+                                        },
+                                        {
+                                          "objID": "770ccbd5-2cb5-4fac-a18e-9e930fb6d610",
+                                          "type": "BarGraph",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 166,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_i_mon",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "d8a620fd-1079-4912-9191-89e633921618",
+                                            "useStyle": "bar_graph_I_default",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "8 0 8 0"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "flexGrow": true,
+                                          "orientation": "bottom-top",
+                                          "displayValue": false,
+                                          "textStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "e70cc171-68b5-4297-83eb-a2ce58e05c54",
+                                            "useStyle": "bar_graph_text",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line1Data": "ch_i_set",
+                                          "line1Style": {
+                                            "isStateStyle": false,
+                                            "objID": "6ec853b3-49ed-4749-a252-037bf1e6d22d",
+                                            "useStyle": "bar_graph_set_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line2Data": "ch_i_limit",
+                                          "line2Style": {
+                                            "isStateStyle": false,
+                                            "objID": "d85f59d3-f8bd-468b-a0a9-37710718fc84",
+                                            "useStyle": "bar_graph_limit_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "min": "0",
+                                          "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit",
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "ff8cae5a-1cbe-46d7-9d34-5f5d4f768600",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 40,
+                                          "line1Marker": true,
+                                          "zone": true
+                                        }
+                                      ],
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "stretch"
                                     },
                                     {
-                                      "objID": "4e5b70f8-9d42-4a67-89b9-5d07455b86d8",
-                                      "type": "BarGraph",
+                                      "objID": "294d8a8c-79f6-4c1d-8248-52e74a597130",
+                                      "type": "Container",
                                       "left": 0,
                                       "top": 0,
                                       "width": 100,
                                       "height": 214,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "ch_p_mon",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "2f1d568a-9352-4745-93da-e6984a776ad1",
-                                        "useStyle": "bar_graph_P_default",
+                                        "objID": "822b7fb0-98ff-440f-84c3-4e9a98655e2b",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
-                                      "orientation": "bottom-top",
-                                      "displayValue": true,
-                                      "textStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "24420562-1ad1-4f47-989b-2d97694c3edf",
-                                        "useStyle": "bar_graph_text",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line1Data": "ch_p_limit",
-                                      "line1Style": {
-                                        "isStateStyle": false,
-                                        "objID": "2a469655-fa22-4e8f-b78d-398c6d918ae0",
-                                        "useStyle": "bar_graph_set_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line2Data": "ch_p_limit",
-                                      "line2Style": {
-                                        "isStateStyle": false,
-                                        "objID": "87f54f6d-4f2e-47a7-b922-cda6a9c0a6c2",
-                                        "useStyle": "bar_graph_limit_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "min": "0",
-                                      "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 155 : ch_p_limit",
-                                      "refreshRate": "channel_refresh_rate"
+                                      "name": "Bar P MON",
+                                      "widgets": [
+                                        {
+                                          "objID": "109f5abe-cbc5-4cb8-ae40-fc172f8c5325",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 18,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"P MON\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "36d92271-1e6f-40c1-9856-8bc944734ad8",
+                                            "useStyle": "ui_label",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "4a3c9899-2e04-45c4-9daa-f34958f9355d",
+                                          "type": "DisplayData",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 26,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_p_mon",
+                                          "variant": "power",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "a080faf4-c806-486c-aa0b-a1af558a1505",
+                                            "useStyle": "ui_readonly",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "preview": "10.000 W",
+                                          "displayOption": 7,
+                                          "refreshRate": "channel_refresh_rate",
+                                          "precision": "0.01",
+                                          "labelStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "cfc4c513-d26f-47f0-a93e-94e400c4d1bc",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "unitStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "d35394fa-3321-40a7-9650-2915e8a90e6e",
+                                            "useStyle": "ui_unit",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "0 0 0 3"
+                                          }
+                                        },
+                                        {
+                                          "objID": "4e5b70f8-9d42-4a67-89b9-5d07455b86d8",
+                                          "type": "BarGraph",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 166,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_p_mon",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "2f1d568a-9352-4745-93da-e6984a776ad1",
+                                            "useStyle": "bar_graph_P_default",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "8 0 8 0"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "flexGrow": true,
+                                          "orientation": "bottom-top",
+                                          "displayValue": false,
+                                          "textStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "24420562-1ad1-4f47-989b-2d97694c3edf",
+                                            "useStyle": "bar_graph_text",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line1Data": "ch_p_limit",
+                                          "line1Style": {
+                                            "isStateStyle": false,
+                                            "objID": "2a469655-fa22-4e8f-b78d-398c6d918ae0",
+                                            "useStyle": "bar_graph_set_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line2Data": "ch_p_limit",
+                                          "line2Style": {
+                                            "isStateStyle": false,
+                                            "objID": "87f54f6d-4f2e-47a7-b922-cda6a9c0a6c2",
+                                            "useStyle": "bar_graph_limit_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "min": "0",
+                                          "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 155 : ch_p_limit",
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "d4bb639c-1f76-4a3f-98ff-54948dabd690",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 40,
+                                          "line1Marker": true,
+                                          "zone": true
+                                        }
+                                      ],
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "stretch"
                                     }
                                   ]
                                 },
@@ -4797,148 +5097,448 @@
                                   "flexGrow": true,
                                   "widgets": [
                                     {
-                                      "objID": "d03f4d66-695e-4f6d-9efd-23587cec930a",
-                                      "type": "BarGraph",
+                                      "objID": "67dc22c3-9735-4c6e-b069-3084f59e393d",
+                                      "type": "Container",
                                       "left": 0,
                                       "top": 0,
                                       "width": 100,
                                       "height": 214,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "ch_u_mon",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "f9e7b3ae-82fc-4c94-8e2d-80afdf0f2922",
-                                        "useStyle": "bar_graph_U_default",
+                                        "objID": "f32e73b4-ea11-451b-9e1c-1e63a13d4bc1",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
-                                      "orientation": "bottom-top",
-                                      "displayValue": true,
-                                      "textStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "124ebe0c-3c89-4509-8e77-8dac764c8579",
-                                        "useStyle": "bar_graph_text",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line1Data": "ch_u_set",
-                                      "line1Style": {
-                                        "isStateStyle": false,
-                                        "objID": "702dd14f-7085-40f5-867a-f53279181307",
-                                        "useStyle": "bar_graph_set_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line2Data": "ch_u_limit",
-                                      "line2Style": {
-                                        "isStateStyle": false,
-                                        "objID": "605184e3-2717-4af8-b34e-afc36883fd4b",
-                                        "useStyle": "bar_graph_limit_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "min": "0",
-                                      "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 40 : ch_u_limit",
-                                      "refreshRate": "channel_refresh_rate"
+                                      "name": "Bar U MON",
+                                      "widgets": [
+                                        {
+                                          "objID": "a9250dd5-117f-452d-879d-4d1e33eab954",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 18,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"U MON\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "a6a4d99b-7230-46ee-8e60-d79c37c8fcec",
+                                            "useStyle": "ui_label",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "96cc72df-8df3-4bd2-921e-c8b70c1eb23c",
+                                          "type": "DisplayData",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 26,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_u_mon",
+                                          "variant": "voltage",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "43f61564-d34d-48c2-9065-cffb7aca5a27",
+                                            "useStyle": "ui_readonly",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "preview": "10.000 V",
+                                          "displayOption": 7,
+                                          "refreshRate": "channel_refresh_rate",
+                                          "labelStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "d546ef97-cd5b-4de3-ad3a-dce1e2af232c",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "unitStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "41f7f40e-2344-445f-9413-0383503a054a",
+                                            "useStyle": "ui_unit",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "0 0 0 3"
+                                          }
+                                        },
+                                        {
+                                          "objID": "d03f4d66-695e-4f6d-9efd-23587cec930a",
+                                          "type": "BarGraph",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 166,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_u_mon",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "f9e7b3ae-82fc-4c94-8e2d-80afdf0f2922",
+                                            "useStyle": "bar_graph_U_default",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "8 0 8 0"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "flexGrow": true,
+                                          "orientation": "bottom-top",
+                                          "displayValue": false,
+                                          "textStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "124ebe0c-3c89-4509-8e77-8dac764c8579",
+                                            "useStyle": "bar_graph_text",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line1Data": "ch_u_set",
+                                          "line1Style": {
+                                            "isStateStyle": false,
+                                            "objID": "702dd14f-7085-40f5-867a-f53279181307",
+                                            "useStyle": "bar_graph_set_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line2Data": "ch_u_limit",
+                                          "line2Style": {
+                                            "isStateStyle": false,
+                                            "objID": "605184e3-2717-4af8-b34e-afc36883fd4b",
+                                            "useStyle": "bar_graph_limit_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "min": "0",
+                                          "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 40 : ch_u_limit",
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "d7294cb9-4284-4934-a394-d681dafa4bb6",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 40,
+                                          "line1Marker": true,
+                                          "zone": true
+                                        }
+                                      ],
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "stretch"
                                     },
                                     {
-                                      "objID": "82b2f37b-2647-434d-a055-3fb1508e4c69",
-                                      "type": "BarGraph",
+                                      "objID": "c55cf3db-4e00-4d78-aeee-19a36e7c3372",
+                                      "type": "Container",
                                       "left": 0,
                                       "top": 0,
                                       "width": 100,
                                       "height": 214,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "ch_i_mon",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "aa26adbd-5ec0-4f98-be91-554a71b1062f",
-                                        "useStyle": "bar_graph_I_default",
+                                        "objID": "8e866625-26be-480a-834b-f83adba63c50",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
-                                      "orientation": "bottom-top",
-                                      "displayValue": true,
-                                      "textStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "1f9eba8d-fa62-4289-953c-36c0509e7f49",
-                                        "useStyle": "bar_graph_text",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line1Data": "ch_i_set",
-                                      "line1Style": {
-                                        "isStateStyle": false,
-                                        "objID": "33bfaf7a-39bd-4618-bfce-47a6dcfc18da",
-                                        "useStyle": "bar_graph_set_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line2Data": "ch_i_limit",
-                                      "line2Style": {
-                                        "isStateStyle": false,
-                                        "objID": "0f4e6c99-c3f9-4bd9-80d8-6cad67578aec",
-                                        "useStyle": "bar_graph_limit_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "min": "0",
-                                      "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit",
-                                      "refreshRate": "channel_refresh_rate"
+                                      "name": "Bar I MON",
+                                      "widgets": [
+                                        {
+                                          "objID": "359f6fc8-2bd8-4bc9-996d-3009d08ac239",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 18,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"I MON\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "de3628a2-365f-40e7-9e59-ee20499762a3",
+                                            "useStyle": "ui_label",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "26e87a42-3ccc-4196-b2d5-80e9680d132f",
+                                          "type": "DisplayData",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 26,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_i_mon",
+                                          "variant": "current",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "b0c9c36b-563f-44c1-9b85-b3850ef74746",
+                                            "useStyle": "ui_readonly",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "preview": "1.0000 A",
+                                          "displayOption": 7,
+                                          "refreshRate": "channel_refresh_rate",
+                                          "displayUnit": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? \"mA\" : \"A\"",
+                                          "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.005 : 0.0005",
+                                          "labelStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "cda8d3f7-f642-4122-bb01-f836ae498346",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "unitStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "224d2461-2202-4e89-b759-d921559b575c",
+                                            "useStyle": "ui_unit",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "0 0 0 3"
+                                          }
+                                        },
+                                        {
+                                          "objID": "82b2f37b-2647-434d-a055-3fb1508e4c69",
+                                          "type": "BarGraph",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 166,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_i_mon",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "aa26adbd-5ec0-4f98-be91-554a71b1062f",
+                                            "useStyle": "bar_graph_I_default",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "8 0 8 0"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "flexGrow": true,
+                                          "orientation": "bottom-top",
+                                          "displayValue": false,
+                                          "textStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "1f9eba8d-fa62-4289-953c-36c0509e7f49",
+                                            "useStyle": "bar_graph_text",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line1Data": "ch_i_set",
+                                          "line1Style": {
+                                            "isStateStyle": false,
+                                            "objID": "33bfaf7a-39bd-4618-bfce-47a6dcfc18da",
+                                            "useStyle": "bar_graph_set_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line2Data": "ch_i_limit",
+                                          "line2Style": {
+                                            "isStateStyle": false,
+                                            "objID": "0f4e6c99-c3f9-4bd9-80d8-6cad67578aec",
+                                            "useStyle": "bar_graph_limit_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "min": "0",
+                                          "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit",
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "d1659072-e0ac-4579-ba9b-4d164129f083",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 40,
+                                          "line1Marker": true,
+                                          "zone": true
+                                        }
+                                      ],
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "stretch"
                                     },
                                     {
-                                      "objID": "a4ab4d55-893e-4844-ae9d-60e18d914cdc",
-                                      "type": "BarGraph",
+                                      "objID": "abe6b849-d7d6-4e44-bcd1-d28f490b8bcd",
+                                      "type": "Container",
                                       "left": 0,
                                       "top": 0,
                                       "width": 100,
                                       "height": 214,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "ch_p_mon",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "8dea760d-749f-42b6-8e55-309e7b0686b8",
-                                        "useStyle": "bar_graph_P_default",
+                                        "objID": "1b8cf137-31fc-46e8-a951-abf5b167a19c",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
                                       "eventHandlers": [],
-                                      "orientation": "bottom-top",
-                                      "displayValue": true,
-                                      "textStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "f5efae9a-2c52-4401-8db8-b6b64e8a962c",
-                                        "useStyle": "bar_graph_text",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line1Data": "ch_p_limit",
-                                      "line1Style": {
-                                        "isStateStyle": false,
-                                        "objID": "a2b38a75-9118-4c18-bcf3-0a1b5092b69c",
-                                        "useStyle": "bar_graph_set_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "line2Data": "ch_p_limit",
-                                      "line2Style": {
-                                        "isStateStyle": false,
-                                        "objID": "70f5b0ba-14bd-480d-b370-30ff98eafa5a",
-                                        "useStyle": "bar_graph_limit_line",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "min": "0",
-                                      "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 155 : ch_p_limit",
-                                      "refreshRate": "channel_refresh_rate"
+                                      "name": "Bar P MON",
+                                      "widgets": [
+                                        {
+                                          "objID": "19b51a29-2d3f-4b9d-b3b2-f9afa1d479b1",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 18,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"P MON\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "9252bb19-fa48-411d-832b-94ee6a45e950",
+                                            "useStyle": "ui_label",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "0d867a7d-f9d3-4c87-8a89-cf17f00d09e8",
+                                          "type": "DisplayData",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 26,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_p_mon",
+                                          "variant": "power",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "0e9be050-ca52-47b6-9231-a2dd5847b912",
+                                            "useStyle": "ui_readonly",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "alignHorizontal": "center"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "preview": "10.000 W",
+                                          "displayOption": 7,
+                                          "refreshRate": "channel_refresh_rate",
+                                          "precision": "0.01",
+                                          "labelStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "89a5d7b8-e230-47b5-b1af-05dbe89c4f28",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "unitStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "6df04c30-71ca-4dc3-95d3-6b8e0973bf7f",
+                                            "useStyle": "ui_unit",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "0 0 0 3"
+                                          }
+                                        },
+                                        {
+                                          "objID": "a4ab4d55-893e-4844-ae9d-60e18d914cdc",
+                                          "type": "BarGraph",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 100,
+                                          "height": 166,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "ch_p_mon",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "8dea760d-749f-42b6-8e55-309e7b0686b8",
+                                            "useStyle": "bar_graph_P_default",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "padding": "8 0 8 0"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "flexGrow": true,
+                                          "orientation": "bottom-top",
+                                          "displayValue": false,
+                                          "textStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "f5efae9a-2c52-4401-8db8-b6b64e8a962c",
+                                            "useStyle": "bar_graph_text",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line1Data": "ch_p_limit",
+                                          "line1Style": {
+                                            "isStateStyle": false,
+                                            "objID": "a2b38a75-9118-4c18-bcf3-0a1b5092b69c",
+                                            "useStyle": "bar_graph_set_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "line2Data": "ch_p_limit",
+                                          "line2Style": {
+                                            "isStateStyle": false,
+                                            "objID": "70f5b0ba-14bd-480d-b370-30ff98eafa5a",
+                                            "useStyle": "bar_graph_limit_line",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "min": "0",
+                                          "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 155 : ch_p_limit",
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "0ed2e7e4-731a-4fd0-ba80-61fcd5580b8f",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 40,
+                                          "line1Marker": true,
+                                          "zone": true
+                                        }
+                                      ],
+                                      "layout": "vertical",
+                                      "gap": 2,
+                                      "alignItems": "stretch"
                                     }
                                   ]
                                 }
@@ -8476,7 +9076,10 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 40 : ch_u_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "thickness": 14,
+                                          "line1Marker": true,
+                                          "zone": true
                                         },
                                         {
                                           "objID": "f1e40e40-4add-46b3-b8f8-e7b4492c324b",
@@ -8524,7 +9127,10 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "thickness": 14,
+                                          "line1Marker": true,
+                                          "zone": true
                                         },
                                         {
                                           "objID": "9a408c37-c844-4708-9d07-dd9e876fdd0e",
@@ -8572,7 +9178,10 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 155 : ch_p_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "thickness": 14,
+                                          "line1Marker": true,
+                                          "zone": true
                                         }
                                       ]
                                     }
@@ -8822,7 +9431,10 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 40 : ch_u_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "thickness": 14,
+                                          "line1Marker": true,
+                                          "zone": true
                                         },
                                         {
                                           "objID": "c5039eac-bc94-4fef-8282-f5330df1399b",
@@ -8870,7 +9482,10 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "thickness": 14,
+                                          "line1Marker": true,
+                                          "zone": true
                                         },
                                         {
                                           "objID": "5759214b-8d77-46ee-ad89-1d73d14e7d63",
@@ -8918,7 +9533,10 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 155 : ch_p_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "thickness": 14,
+                                          "line1Marker": true,
+                                          "zone": true
                                         }
                                       ]
                                     }
@@ -12581,7 +13199,19 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 40 : ch_u_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "a5402597-f1d3-4bba-a15e-443dec8eb6cf",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 24,
+                                          "line1Marker": true,
+                                          "line1Label": "\"SET\"",
+                                          "zone": true
                                         },
                                         {
                                           "objID": "29fa56f5-b4a6-4eaf-8884-712cf6a9dacd",
@@ -12629,7 +13259,19 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "9d978bea-ca6c-431c-bfcb-51dc33d07afa",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 24,
+                                          "line1Marker": true,
+                                          "line1Label": "\"SET\"",
+                                          "zone": true
                                         },
                                         {
                                           "objID": "f12d8d81-1bf0-443b-8716-9de421f18d89",
@@ -12677,7 +13319,19 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 155 : ch_p_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "117bdfb8-40ca-415b-948f-3c1de0e13640",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 24,
+                                          "line1Marker": true,
+                                          "line1Label": "\"SET\"",
+                                          "zone": true
                                         }
                                       ]
                                     },
@@ -13059,7 +13713,19 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 40 : ch_u_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "63fa0648-fd2a-4b0c-9632-d2b6eab071f2",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 24,
+                                          "line1Marker": true,
+                                          "line1Label": "\"SET\"",
+                                          "zone": true
                                         },
                                         {
                                           "objID": "6f844106-1796-46d5-bc30-c90e81115e29",
@@ -13107,7 +13773,19 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "651ff523-abd3-44b5-9ac5-2ad24da07366",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 24,
+                                          "line1Marker": true,
+                                          "line1Label": "\"SET\"",
+                                          "zone": true
                                         },
                                         {
                                           "objID": "407b6ad7-1369-4158-83c8-c089057ee372",
@@ -13155,7 +13833,19 @@
                                           },
                                           "min": "0",
                                           "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 155 : ch_p_limit",
-                                          "refreshRate": "channel_refresh_rate"
+                                          "refreshRate": "channel_refresh_rate",
+                                          "scale": true,
+                                          "scaleStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "fcc3ba72-b390-4ed5-b0d6-de0784b6392f",
+                                            "useStyle": "bar_graph_scale",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "thickness": 24,
+                                          "line1Marker": true,
+                                          "line1Label": "\"SET\"",
+                                          "zone": true
                                         }
                                       ]
                                     },
@@ -24328,7 +25018,8 @@
       "alwaysBuild": true,
       "font": "RobotoCondensedMedium18",
       "color": "current",
-      "backgroundColor": "surface_high",
+      "backgroundColor": "bg",
+      "borderRadius": "4",
       "borderColor": "line",
       "padding": 0
     },
@@ -24354,7 +25045,8 @@
       "alwaysBuild": true,
       "font": "RobotoCondensedMedium18",
       "color": "voltage",
-      "backgroundColor": "surface_high",
+      "backgroundColor": "bg",
+      "borderRadius": "4",
       "borderColor": "line",
       "padding": 0
     },
@@ -24380,7 +25072,8 @@
       "alwaysBuild": true,
       "font": "RobotoCondensedMedium18",
       "color": "power",
-      "backgroundColor": "surface_high",
+      "backgroundColor": "bg",
+      "borderRadius": "4",
       "borderColor": "line",
       "padding": 0
     },
@@ -24429,7 +25122,7 @@
       "tags": "slot-view, bar-graph",
       "conditionalStyles": [],
       "childStyles": [],
-      "font": "RobotoCondensedMedium18",
+      "font": "RobotoCondensedMedium11",
       "color": "fg",
       "backgroundColor": "fg",
       "borderSize": 1,
@@ -24471,6 +25164,18 @@
       "childStyles": [],
       "color": "status_warning",
       "backgroundColor": "status_warning"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "48e22018-c7d3-4adf-8e2a-b8338a3839c3",
+      "name": "bar_graph_scale",
+      "tags": "slot-view, bar-graph",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "font": "RobotoCondensedMedium11",
+      "color": "fg_muted",
+      "backgroundColor": "transparent",
+      "padding": 0
     }
   ],
   "fonts": [],
