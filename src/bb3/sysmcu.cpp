@@ -32,6 +32,7 @@ uint32_t g_sysmcuFanLevel;
 uint32_t g_sysmcuFanRpm;
 int32_t g_sysmcuTemperature;
 uint64_t g_sysmcuLastFrameMs;
+uint64_t g_sysmcuLastTickMs;
 
 // encoder
 int32_t g_encoder_value;

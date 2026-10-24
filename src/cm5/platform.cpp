@@ -101,11 +101,15 @@ bool getCouplingRelays(uint8_t &relays) {
     return true;
 }
 
-// the state from SYSMCU is valid while its frames come
+// The state from SYSMCU is valid while its frames come when the link is
+// serviced: not older than SYSMCU_STATE_TIMEOUT_MS at the last sysmcu_tick.
+// Measured from the last tick, not from now, because the boot test reads it
+// before the control thread exchanges frames (only the first frame of
+// sysmcu_init has come then).
 static const uint64_t SYSMCU_STATE_TIMEOUT_MS = 2000;
 
 static bool isSysmcuStateValid() {
-    return g_sysmcuLastFrameMs != 0 && monotonicMilliseconds() - g_sysmcuLastFrameMs < SYSMCU_STATE_TIMEOUT_MS;
+    return g_sysmcuLastFrameMs != 0 && g_sysmcuLastTickMs - g_sysmcuLastFrameMs < SYSMCU_STATE_TIMEOUT_MS;
 }
 
 static float readCpuTemperature() {

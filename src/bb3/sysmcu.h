@@ -39,13 +39,15 @@ extern uint32_t g_sysmcuCouplingStatus;
 // level sent in every frame (-1: none, SYSMCU keeps its own level), and from
 // the last frame SYSMCU_STATUS_*, the fan level and speed, the temperature in
 // 0.01 oC; g_sysmcuLastFrameMs is the time of that frame
-// (monotonicMilliseconds, 0 before the first one)
+// (monotonicMilliseconds, 0 before the first one), g_sysmcuLastTickMs the
+// time of the last sysmcu_tick
 extern int32_t g_sysmcuFanRequest;
 extern uint32_t g_sysmcuStatus;
 extern uint32_t g_sysmcuFanLevel;
 extern uint32_t g_sysmcuFanRpm;
 extern int32_t g_sysmcuTemperature;
 extern uint64_t g_sysmcuLastFrameMs;
+extern uint64_t g_sysmcuLastTickMs;
 
 extern uint32_t g_debugSysmcuSpiSuccess;
 extern uint32_t g_debugSysmcuSpiError;

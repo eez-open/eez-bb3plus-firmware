@@ -243,6 +243,7 @@ void sysmcu_tick() {
 	}
 
 	uint64_t now = eez::monotonicMilliseconds();
+	g_sysmcuLastTickMs = now;
 
 	if (g_spiFd < 0 || g_irqFd < 0) {
 		if (now < g_nextOpenAttemptMs) {

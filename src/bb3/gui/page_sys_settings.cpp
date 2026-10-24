@@ -617,7 +617,8 @@ static void getChannelTemperature(int n, Value &value) {
     }
     float temperature = power_channels::getTemperature(powerChannelIndex);
     if (isNaN(temperature)) {
-        value = Value(g_powerIsUp ? "Unknown" : "Power is down");
+        // the module doesn't measure it (e.g. no sensor driver) or doesn't answer
+        value = Value(g_powerIsUp ? "Not measured" : "Power is down");
     } else {
         value = Value(temperature, UNIT_CELSIUS);
     }
