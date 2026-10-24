@@ -400,23 +400,27 @@ bool isModuleTripped(int slotIndex) {
     return false;
 }
 
-int outputEnable(int powerChannelIndex, bool enable) {
+int outputEnable(int powerChannelIndex, bool enable, bool byUser) {
     auto powerChannel = get(powerChannelIndex);
     if (!powerChannel) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
 
     ChannelAddress channelAddress = powerChannel->channelAddress;
+    auto send = [channelAddress, enable, byUser] {
+        ScpiClient scpi(channelAddress);
+        return byUser ? scpi.userCommand("OUTP", { enable }) : scpi.command("OUTP", { enable });
+    };
     if (isControlThread()) {
         Module *module = getModule(channelAddress.slotIndex);
         if (module) {
-            module->client.post([channelAddress, enable] {
-                ScpiClient(channelAddress).command("OUTP", { enable });
+            module->client.post([send] {
+                send();
             });
         }
         return 0;
     }
-    return ScpiClient(channelAddress).command("OUTP", { enable });
+    return send();
 }
 
 // The SCPI client of the power channel. For an invalid index one without a
@@ -494,6 +498,13 @@ int setRampAndDelay(const RampAndDelay *rampAndDelay) {
     };
 
     for (int i = 0; i < CH_NUM; i++) {
+        // the follower of a series or parallel coupling gets the leader's ramp
+        // and delay through the leader's link fields
+        int slotIndex, channelIndex;
+        if (getChannelAddress(i, slotIndex, channelIndex) && coupling::isFollower(slotIndex)) {
+            continue;
+        }
+
         const RampAndDelay &channel = rampAndDelay[i];
         ScpiClient scpi = getScpiClient(i);
 

@@ -33,6 +33,8 @@
 #include <bb3/tasks.h>
 #include <bb3/debug_log.h>
 #include <bb3/power_channels.h>
+#include <bb3/coupling/coupling.h>
+#include <bb3/tracking/tracking.h>
 
 #include "module.h"
 #include "module-comm.h"
@@ -246,7 +248,7 @@ int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, cons
 // Request body (see BB3_FIELD_TAG_SCPI_REQUEST): the channel goes where the
 // addressing of the command expects it, the arguments are the other
 // parameters in order. Returns 0 or the SCPI error.
-int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *header, int channelIndex, std::initializer_list<ScpiArg> args, std::vector<uint8_t> &request) {
+int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *header, int channelIndex, ScpiArgs args, std::vector<uint8_t> &request) {
     const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
     bb3_scpi_addressing_t addressingKind = (bb3_scpi_addressing_t)meta->addressing.kind;
     int addressingIndex = meta->addressing.index;
@@ -492,6 +494,151 @@ int ScpiClient::command(const char *header, std::initializer_list<ScpiArg> args)
     return execute(header, args, nullptr);
 }
 
+// the SCPI_COMMAND_FLAG_... of the command in the module in the slot, false
+// if the module doesn't have it
+static bool getCommandFlags(int slotIndex, const char *header, uint16_t &flags) {
+    int commandId = findCommand(slotIndex, header);
+    if (commandId == -1) {
+        return false;
+    }
+    flags = getSlotMetadata(slotIndex)->scpiCommands[commandId]->flags;
+    return true;
+}
+
+// The parameter of the command that takes the first argument (the channel
+// and the calibration password are not arguments), nullptr if none.
+static const ScpiParamMetadata *getFirstArgParam(const ScpiCommandMetadata *meta) {
+    bb3_scpi_addressing_t addressingKind = (bb3_scpi_addressing_t)meta->addressing.kind;
+    bool hasAddressingParam =
+        addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_PARAM ||
+        addressingKind == BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM;
+    for (uint32_t i = 0; i < meta->params.count; i++) {
+        const ScpiParamMetadata *paramMeta = meta->params[i];
+        if ((hasAddressingParam && (int)i == meta->addressing.index) || (paramMeta->flags & SCPI_PARAM_FLAG_CALIBRATION_PASSWORD)) {
+            continue;
+        }
+        return paramMeta;
+    }
+    return nullptr;
+}
+
+// The number argument (the first argument) of a command for the channels of a
+// tracking group of different module types, as checkTrackingRange in
+// bb3/scpi/dispatch.cpp: checked against the range of every channel (the query
+// of the command with MIN and MAX) before anything is sent, MIN and MAX are
+// replaced by the highest MIN and the lowest MAX of the group. A channel whose
+// module can't tell its range is not checked. Returns 0 or
+// SCPI_ERROR_DATA_OUT_OF_RANGE.
+static int checkGroupRange(const char *header, const std::vector<ChannelAddress> &targets, std::vector<ScpiArg> &args) {
+    bool differentTypes = false;
+    for (const ChannelAddress &target : targets) {
+        if (getSlotMetadata(target.slotIndex)->moduleType != getSlotMetadata(targets[0].slotIndex)->moduleType) {
+            differentTypes = true;
+        }
+    }
+    if (!differentTypes || args.empty()) {
+        return 0;
+    }
+
+    ScpiArg &arg = args[0];
+    bool isLimit = arg.kind == ScpiArg::KIND_SPECIAL && (arg.special == BB3_SCPI_NUMBER_MIN || arg.special == BB3_SCPI_NUMBER_MAX);
+    if (arg.kind != ScpiArg::KIND_NUMBER && !isLimit) {
+        // DEF, a text, ...: each channel by itself
+        return 0;
+    }
+    int commandId = findCommand(targets[0].slotIndex, header);
+    const ScpiParamMetadata *paramMeta = commandId != -1 ? getFirstArgParam(getSlotMetadata(targets[0].slotIndex)->scpiCommands[commandId]) : nullptr;
+    if (!paramMeta || !hasWireType(paramMeta->wireTypeMask, BB3_SCPI_WIRE_TYPE_NUMBER)) {
+        // e.g. a boolean
+        return 0;
+    }
+
+    std::string query = std::string(header) + "?";
+    double low = -INFINITY;
+    double high = INFINITY;
+    for (const ChannelAddress &target : targets) {
+        ScpiClient scpi(target);
+        float min;
+        float max;
+        if (!scpi.queryNumber(query.c_str(), { BB3_SCPI_NUMBER_MIN }, min) && !scpi.queryNumber(query.c_str(), { BB3_SCPI_NUMBER_MAX }, max)) {
+            if (min > low) {
+                low = min;
+            }
+            if (max < high) {
+                high = max;
+            }
+        }
+    }
+
+    if (isLimit) {
+        double limit = arg.special == BB3_SCPI_NUMBER_MIN ? low : high;
+        if (isfinite(limit)) {
+            arg = ScpiArg(limit);
+        }
+        return 0;
+    }
+
+    double tolerance = 1E-6 * (isfinite(high) && fabs(high) > 1 ? fabs(high) : 1);
+    if (arg.number < low - tolerance || arg.number > high + tolerance) {
+        return SCPI_ERROR_DATA_OUT_OF_RANGE;
+    }
+    return 0;
+}
+
+int ScpiClient::userCommand(const char *header, std::initializer_list<ScpiArg> args) const {
+    uint16_t flags;
+    if (!getCommandFlags(slotIndex, header, flags)) {
+        return SCPI_ERROR_HARDWARE_MISSING;
+    }
+
+    int err = coupling::checkCommand(slotIndex, flags);
+    if (err) {
+        return err;
+    }
+
+    int powerChannelIndex = channelIndex >= 0 ? power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channelIndex)) : -1;
+    if ((flags & SCPI_COMMAND_FLAG_QUERY) || powerChannelIndex < 0 || !tracking::isTracked(powerChannelIndex)) {
+        return command(header, args);
+    }
+    if (flags & SCPI_COMMAND_FLAG_TRACKING_REFUSED) {
+        return SCPI_ERROR_EXECUTE_ERROR_IN_TRACKING_MODE;
+    }
+    if (!(flags & SCPI_COMMAND_FLAG_TRACKING_GROUP)) {
+        return command(header, args);
+    }
+
+    // this channel first, then the other channels of the group whose module
+    // has it as a group command
+    std::vector<ChannelAddress> targets{ ChannelAddress(slotIndex, channelIndex) };
+    for (int i = 0; i < CH_NUM; i++) {
+        if (i == powerChannelIndex || !tracking::isTracked(i)) {
+            continue;
+        }
+        ChannelAddress channelAddress = power_channels::getChannelAddress(i);
+        uint16_t otherFlags;
+        if (getCommandFlags(channelAddress.slotIndex, header, otherFlags) && (otherFlags & SCPI_COMMAND_FLAG_TRACKING_GROUP)) {
+            targets.push_back(channelAddress);
+        }
+    }
+
+    std::vector<ScpiArg> groupArgs(args);
+    err = checkGroupRange(header, targets, groupArgs);
+    if (err) {
+        return err;
+    }
+
+    for (size_t i = 0; i < targets.size(); i++) {
+        int targetErr = ScpiClient(targets[i]).execute(header, groupArgs, nullptr);
+        if (targetErr && i == 0) {
+            return targetErr;
+        }
+        if (targetErr && !err) {
+            err = targetErr;
+        }
+    }
+    return err;
+}
+
 int ScpiClient::query(const char *header, std::initializer_list<ScpiArg> args, ScpiResult &result) const {
     result.items.clear();
     return execute(header, args, &result);
@@ -515,7 +662,7 @@ int ScpiClient::queryInt(const char *header, std::initializer_list<ScpiArg> args
     return result.getInt(0, value) ? 0 : SCPI_ERROR_HARDWARE_ERROR;
 }
 
-int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args, ScpiResult *result) const {
+int ScpiClient::execute(const char *header, ScpiArgs args, ScpiResult *result) const {
     if (isControlThread()) {
         // the control thread exchanges the frames, it can't wait for the response
         modules::reportModuleError(slotIndex, "ScpiClient: %s called from the control thread", header);

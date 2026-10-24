@@ -339,7 +339,8 @@ enum DataEnum {
     DATA_ID_TRACKING_CHANNEL_STATE = 303,
     DATA_ID_TRACKING_CHANNEL_LABEL = 304,
     DATA_ID_COUPLING_TYPE = 305,
-    DATA_ID_SLOT_COUPLED_TEXT = 306
+    DATA_ID_SLOT_COUPLED_TEXT = 306,
+    DATA_ID_CHANNEL_COUPLED_TEXT = 307
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -649,6 +650,7 @@ void data_tracking_channel_state(DataOperationEnum operation, const WidgetCursor
 void data_tracking_channel_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_coupling_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_channel_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -1388,7 +1390,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[437570];
+extern const uint8_t assets[437552];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1700,8 +1702,9 @@ enum DataEnum {
     DATA_ID_TRACKING_CHANNEL_LABEL = 304,
     DATA_ID_COUPLING_TYPE = 305,
     DATA_ID_SLOT_COUPLED_TEXT = 306,
-    DATA_ID_MAIN_APP_VIEW = 307,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 308
+    DATA_ID_CHANNEL_COUPLED_TEXT = 307,
+    DATA_ID_MAIN_APP_VIEW = 308,
+    DATA_ID_FRONT_PANEL_SLOT_VIEW = 309
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2011,6 +2014,7 @@ void data_tracking_channel_state(DataOperationEnum operation, const WidgetCursor
 void data_tracking_channel_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_coupling_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_channel_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
@@ -2772,7 +2776,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[466222];
+extern const uint8_t assets[466535];
 
 #endif
 

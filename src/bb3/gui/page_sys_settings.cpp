@@ -43,6 +43,9 @@
 #include <bb3/gui/password.h>
 
 #include <bb3/fan.h>
+#include <bb3/power_channels.h>
+#include <bb3/coupling/coupling.h>
+#include <bb3/tracking/tracking.h>
 
 #include <bb3/gui/document.h>
 #include <bb3/storage/storage.h>
@@ -1532,7 +1535,61 @@ void action_io_pin_select_uart_stop_bits() {
 ////////////////////////////////////////////////////////////////////////////////
 // Ramp and delay of the power channels (PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY,
 // power_channels::getRampAndDelay, setRampAndDelay), the page edits copies of
-// them
+// them.
+//
+// Coupling and tracking work as over SCPI (and as in BB3): the follower of a
+// series or parallel coupling has a read-only row, the leader's row edits the
+// coupled channel and the leader's link fields give the follower the same
+// ramp and delay; an edit of a tracked channel changes all the tracked
+// channels, within the range that all of them accept.
+
+// the module of the power channel is the follower of a series or parallel
+// coupling
+static bool isFollowerChannel(int powerChannelIndex) {
+    int slotIndex, channelIndex;
+    return power_channels::getChannelAddress(powerChannelIndex, slotIndex, channelIndex) && coupling::isFollower(slotIndex);
+}
+
+// an edit of the row of the power channel changes the other power channel too
+static bool isLinkedChannel(int powerChannelIndex, int otherPowerChannelIndex) {
+    return otherPowerChannelIndex == powerChannelIndex ||
+        (tracking::isTracked(powerChannelIndex) && tracking::isTracked(otherPowerChannelIndex));
+}
+
+// sets the value of the row of the power channel and of its linked channels
+template <typename T>
+static void setLinkedValue(T *values, int powerChannelIndex, T value) {
+    if (isFollowerChannel(powerChannelIndex)) {
+        return;
+    }
+    for (int i = 0; i < CH_NUM; i++) {
+        if (isLinkedChannel(powerChannelIndex, i)) {
+            values[i] = value;
+        }
+    }
+}
+
+// the minimum and the maximum of a value of the row of the power channel: the
+// range that all the linked channels accept
+static float getLinkedMin(const float *mins, int powerChannelIndex) {
+    float min = mins[powerChannelIndex];
+    for (int i = 0; i < CH_NUM; i++) {
+        if (isLinkedChannel(powerChannelIndex, i)) {
+            min = MAX(min, mins[i]);
+        }
+    }
+    return min;
+}
+
+static float getLinkedMax(const float *maxs, int powerChannelIndex) {
+    float max = maxs[powerChannelIndex];
+    for (int i = 0; i < CH_NUM; i++) {
+        if (isLinkedChannel(powerChannelIndex, i)) {
+            max = MIN(max, maxs[i]);
+        }
+    }
+    return max;
+}
 
 void SysSettingsRampAndDelayPage::pageAlloc() {
     for (int i = 0; i < CH_NUM; i++) {
@@ -1600,32 +1657,32 @@ void SysSettingsRampAndDelayPage::set() {
 }
 
 void SysSettingsRampAndDelayPage::toggleRampState(int powerChannelIndex) {
-    rampState[powerChannelIndex] = !rampState[powerChannelIndex];
+    setLinkedValue(rampState, powerChannelIndex, !rampState[powerChannelIndex]);
     version++;
 }
 
 void SysSettingsRampAndDelayPage::setTriggerVoltage(int powerChannelIndex, float value) {
-    triggerVoltage[powerChannelIndex] = value;
+    setLinkedValue(triggerVoltage, powerChannelIndex, value);
     version++;
 }
 
 void SysSettingsRampAndDelayPage::setTriggerCurrent(int powerChannelIndex, float value) {
-    triggerCurrent[powerChannelIndex] = value;
+    setLinkedValue(triggerCurrent, powerChannelIndex, value);
     version++;
 }
 
 void SysSettingsRampAndDelayPage::setVoltageRampDuration(int powerChannelIndex, float value) {
-    voltageRampDuration[powerChannelIndex] = value;
+    setLinkedValue(voltageRampDuration, powerChannelIndex, value);
     version++;
 }
 
 void SysSettingsRampAndDelayPage::setCurrentRampDuration(int powerChannelIndex, float value) {
-    currentRampDuration[powerChannelIndex] = value;
+    setLinkedValue(currentRampDuration, powerChannelIndex, value);
     version++;
 }
 
 void SysSettingsRampAndDelayPage::setOutputDelayDuration(int powerChannelIndex, float value) {
-    outputDelayDuration[powerChannelIndex] = value;
+    setLinkedValue(outputDelayDuration, powerChannelIndex, value);
     version++;
 }
 
@@ -1647,8 +1704,14 @@ void SysSettingsRampAndDelayPage::draw(const WidgetCursor &widgetCursor) {
     float T = 1E-3f;
     float limit = 1E-3f;
 
+    // the follower's ramp is the leader's
+    bool drawn[CH_MAX];
     for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
-        if (page->rampState[powerChannelIndex]) {
+        drawn[powerChannelIndex] = page->rampState[powerChannelIndex] && !isFollowerChannel(powerChannelIndex);
+    }
+
+    for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
+        if (drawn[powerChannelIndex]) {
             T = MAX(T, page->outputDelayDuration[powerChannelIndex] + (drawVoltageRamps ? page->voltageRampDuration[powerChannelIndex] : page->currentRampDuration[powerChannelIndex]));
             limit = MAX(limit, (drawVoltageRamps ? page->triggerVoltage[powerChannelIndex] : page->triggerCurrent[powerChannelIndex]));
         }
@@ -1658,12 +1721,12 @@ void SysSettingsRampAndDelayPage::draw(const WidgetCursor &widgetCursor) {
     limit *= 1.1f;
 
     for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; powerChannelIndex++) {
-        if (page->rampState[powerChannelIndex] && powerChannelIndex != g_focusCursor.cursor) {
+        if (drawn[powerChannelIndex] && powerChannelIndex != g_focusCursor.cursor) {
             page->drawRamp(widgetCursor, powerChannelIndex, drawVoltageRamps, T, limit);
         }
     }
 
-    if (g_focusCursor.cursor != -1 && page->rampState[g_focusCursor.cursor]) {
+    if (g_focusCursor.cursor >= 0 && g_focusCursor.cursor < CH_NUM && drawn[g_focusCursor.cursor]) {
         page->drawRamp(widgetCursor, g_focusCursor.cursor, drawVoltageRamps, T, limit);
         page->drawRamp(widgetCursor, g_focusCursor.cursor, drawVoltageRamps, T, limit, 1);
     }
@@ -1734,12 +1797,12 @@ static void triggerValueOperation(Unit unit, DataOperationEnum operation, const 
     } else if (operation == DATA_OPERATION_GET_MIN) {
         auto page = getRampAndDelayPage();
         if (page) {
-            value = Value(isVoltage ? page->triggerVoltageMin[cursor] : page->triggerCurrentMin[cursor], unit);
+            value = Value(getLinkedMin(isVoltage ? page->triggerVoltageMin : page->triggerCurrentMin, cursor), unit);
         }
     } else if (operation == DATA_OPERATION_GET_MAX || operation == DATA_OPERATION_GET_LIMIT) {
         auto page = getRampAndDelayPage();
         if (page) {
-            value = Value(isVoltage ? page->triggerVoltageMax[cursor] : page->triggerCurrentMax[cursor], unit);
+            value = Value(getLinkedMax(isVoltage ? page->triggerVoltageMax : page->triggerCurrentMax, cursor), unit);
         }
     } else if (operation == DATA_OPERATION_GET_UNIT) {
         value = unit;
@@ -1776,7 +1839,8 @@ void data_channel_ramp_state(DataOperationEnum operation, const WidgetCursor &wi
     if (operation == DATA_OPERATION_GET) {
         auto page = getRampAndDelayPage();
         if (page) {
-            value = page->rampState[cursor];
+            // 2: the follower's read-only row
+            value = isFollowerChannel(cursor) ? 2 : (page->rampState[cursor] ? 1 : 0);
         }
     }
 }
@@ -1858,7 +1922,7 @@ void data_channel_voltage_ramp_duration(DataOperationEnum operation, const Widge
         // the minimum of the module
         auto page = getRampAndDelayPage();
         if (page) {
-            value = Value(page->voltageRampDurationMin[widgetCursor.cursor], UNIT_SECOND);
+            value = Value(getLinkedMin(page->voltageRampDurationMin, widgetCursor.cursor), UNIT_SECOND);
         }
     } else {
         rampAndDelayDurationOperation(VOLTAGE_RAMP_DURATION, operation, widgetCursor, value);

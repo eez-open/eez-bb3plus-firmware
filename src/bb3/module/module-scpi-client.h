@@ -89,6 +89,20 @@ struct ScpiArg {
     uint32_t length = 0;
 };
 
+/// The arguments of a request: an initializer list or a vector (not copied,
+/// they must live while the request is built).
+struct ScpiArgs {
+    ScpiArgs(std::initializer_list<ScpiArg> args) : first(args.begin()), last(args.end()) {}
+    ScpiArgs(const std::vector<ScpiArg> &args) : first(args.data()), last(args.data() + args.size()) {}
+
+    const ScpiArg *begin() const { return first; }
+    const ScpiArg *end() const { return last; }
+
+private:
+    const ScpiArg *first;
+    const ScpiArg *last;
+};
+
 /// Response items of a module SCPI query.
 struct ScpiResult {
     struct Item {
@@ -127,6 +141,21 @@ public:
 
     int command(const char *header, std::initializer_list<ScpiArg> args = {}) const;
 
+    // A change the user makes outside of the SCPI parser (a page, the user
+    // switch, MQTT): the rules of coupling and tracking apply as for the same
+    // command over SCPI (bb3/scpi/dispatch.cpp). A command refused in a
+    // coupled pair returns 312 (e.g. a setting of the follower), one refused
+    // while tracked 313, and a tracking group command for a tracked power
+    // channel goes to all the tracked power channels whose module has it as a
+    // group command. If the group has modules of different types, a number
+    // argument is checked against the range of every channel first (the
+    // query of the command with MIN and MAX) and refused with -222 before
+    // anything is sent, MIN and MAX are the values all of them take. Then this
+    // channel first (nothing else is sent if it fails), the others even if
+    // one fails, the first error is returned. Internal changes (e.g. the
+    // outputs off of a protection, a profile recall) use command.
+    int userCommand(const char *header, std::initializer_list<ScpiArg> args = {}) const;
+
     int query(const char *header, std::initializer_list<ScpiArg> args, ScpiResult &result) const;
     int query(const char *header, ScpiResult &result) const {
         return query(header, {}, result);
@@ -146,7 +175,7 @@ private:
     int slotIndex;
     int channelIndex;
 
-    int execute(const char *header, std::initializer_list<ScpiArg> args, ScpiResult *result) const;
+    int execute(const char *header, ScpiArgs args, ScpiResult *result) const;
 };
 
 /// A module query in Module::start, before the control thread exchanges the

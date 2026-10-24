@@ -1504,7 +1504,8 @@
         "objID": "1397395c-b09d-c794-aa7b-dded1190c4a5",
         "name": "channel_ramp_state",
         "tags": "ramp",
-        "type": "boolean",
+        "description": "The row of the power channel (cursor) on the ramp and delay page: 0 ramp off, 1 ramp on, 2 the follower of a series or parallel coupling (read-only, it has the leader's ramp and delay).",
+        "type": "integer",
         "defaultValue": "1",
         "native": true
       },
@@ -2551,6 +2552,15 @@
         "name": "slot_coupled_text",
         "tags": "slots, coupling",
         "description": "The slot view of the follower of a series or parallel coupling, e.g. \"Parallel with Ch1\".",
+        "type": "string",
+        "defaultValue": "\"Parallel with Ch1\"",
+        "native": true
+      },
+      {
+        "objID": "fe67b1f9-ed80-46ce-9c9c-963a6307496e",
+        "name": "channel_coupled_text",
+        "tags": "ramp, coupling",
+        "description": "The follower of a series or parallel coupling in a list of the power channels (cursor), e.g. \"Parallel with Ch1\".",
         "type": "string",
         "defaultValue": "\"Parallel with Ch1\"",
         "native": true
@@ -29614,6 +29624,121 @@
                                 "unitStyle": {
                                   "isStateStyle": false,
                                   "objID": "54222cdc-d002-0539-fb8a-bee950b64b70",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
+                                }
+                              }
+                            ],
+                            "layout": "static"
+                          },
+                          {
+                            "objID": "d60dc407-fb50-42b9-bd94-9856f937c4f6",
+                            "type": "Container",
+                            "left": 0,
+                            "top": 0,
+                            "width": 766,
+                            "height": 42,
+                            "customInputs": [],
+                            "customOutputs": [],
+                            "style": {
+                              "isStateStyle": false,
+                              "objID": "a1f2c933-b6e5-4a72-ac48-79e92589823c",
+                              "useStyle": "ui_text",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            },
+                            "timeline": [],
+                            "eventHandlers": [],
+                            "widgets": [
+                              {
+                                "objID": "e5621dff-c96c-4000-af94-d4d1577293b0",
+                                "type": "Container",
+                                "left": 0,
+                                "top": 0,
+                                "width": 76,
+                                "height": 42,
+                                "customInputs": [],
+                                "customOutputs": [],
+                                "style": {
+                                  "isStateStyle": false,
+                                  "objID": "cc5c672f-aed4-4f2e-9ffa-55411301cefd",
+                                  "useStyle": "ui_text",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
+                                },
+                                "timeline": [],
+                                "eventHandlers": [],
+                                "widgets": [
+                                  {
+                                    "objID": "5a2698d5-9d24-4e83-bcb5-760b9e65ae80",
+                                    "type": "DisplayData",
+                                    "left": 36,
+                                    "top": 0,
+                                    "width": 40,
+                                    "height": 42,
+                                    "customInputs": [],
+                                    "customOutputs": [],
+                                    "data": "\"#\" + (slot_title_short + 1)",
+                                    "style": {
+                                      "isStateStyle": false,
+                                      "objID": "f7d17f76-b3d3-4e7f-92c1-615753f6afc3",
+                                      "useStyle": "ui_readonly",
+                                      "conditionalStyles": [],
+                                      "childStyles": [],
+                                      "alignHorizontal": "center",
+                                      "color": "channel1"
+                                    },
+                                    "timeline": [],
+                                    "eventHandlers": [],
+                                    "displayOption": 0,
+                                    "refreshRate": "",
+                                    "labelStyle": {
+                                      "isStateStyle": false,
+                                      "objID": "bf9026b0-a92e-4c6e-95cf-5099a180311b",
+                                      "conditionalStyles": [],
+                                      "childStyles": []
+                                    },
+                                    "unitStyle": {
+                                      "isStateStyle": false,
+                                      "objID": "455e5fd4-c717-4579-ba7c-5c81808c1960",
+                                      "conditionalStyles": [],
+                                      "childStyles": []
+                                    }
+                                  }
+                                ],
+                                "layout": "static"
+                              },
+                              {
+                                "objID": "5cd45f5a-5033-40f5-83bf-e5b26c9cce39",
+                                "type": "DisplayData",
+                                "left": 80,
+                                "top": 4,
+                                "width": 678,
+                                "height": 34,
+                                "customInputs": [],
+                                "customOutputs": [],
+                                "data": "channel_coupled_text",
+                                "style": {
+                                  "isStateStyle": false,
+                                  "objID": "5baed8ee-483c-4824-b803-d86be5ce4d53",
+                                  "useStyle": "ui_readonly",
+                                  "conditionalStyles": [],
+                                  "childStyles": [],
+                                  "color": "fg_muted"
+                                },
+                                "timeline": [],
+                                "eventHandlers": [],
+                                "displayOption": 0,
+                                "refreshRate": "",
+                                "labelStyle": {
+                                  "isStateStyle": false,
+                                  "objID": "61800498-7a02-411f-a178-7c7f4543c4b9",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
+                                },
+                                "unitStyle": {
+                                  "isStateStyle": false,
+                                  "objID": "c2819558-653b-406c-ab13-65545787bcdc",
                                   "conditionalStyles": [],
                                   "childStyles": []
                                 }

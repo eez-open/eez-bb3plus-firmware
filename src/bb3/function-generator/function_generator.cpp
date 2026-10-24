@@ -18,6 +18,7 @@
 
 #include <eez/conf-internal.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -568,10 +569,14 @@ static std::vector<Resource> getTrackingGroupResources(const Resource &resource)
 	return resources;
 }
 
-// Calls the change for the resource and its tracking group, the first error
+// Calls the change for the resource, then for its tracking group if that
+// worked (the others even if one fails), the first error
 template <typename Change>
 static int changeWithTrackingGroup(const Resource &resource, Change change) {
 	int err = change(resource);
+	if (err) {
+		return err;
+	}
 	for (const auto &other : getTrackingGroupResources(resource)) {
 		int otherErr = change(other);
 		if (!err) {
@@ -579,6 +584,40 @@ static int changeWithTrackingGroup(const Resource &resource, Change change) {
 		}
 	}
 	return err;
+}
+
+// The new frequency and amplitude of the resource are in the range of every
+// resource of its tracking group (they can be of different module types),
+// checked before anything is changed, as bb3/scpi/dispatch.cpp does for the
+// SCPI commands. 0 or SCPI_ERROR_DATA_OUT_OF_RANGE.
+static int checkTrackingGroupRange(const Resource &resource) {
+	std::vector<Resource> group = getTrackingGroupResources(resource);
+	if (group.empty()) {
+		return 0;
+	}
+
+	Resource current;
+	if (!getStored(resource, current)) {
+		return 0;
+	}
+	bool checkFrequency = resource.frequency != current.frequency;
+	bool checkAmplitude = resource.type != RESOURCE_TYPE_DIGITAL && resource.amplitude != current.amplitude;
+
+	group.push_back(resource);
+	for (const auto &member : group) {
+		Resource stored;
+		if (!getStored(member, stored)) {
+			continue;
+		}
+		if (checkFrequency && (resource.frequency < stored.frequencyMin * (1 - 1E-6f) || resource.frequency > stored.frequencyMax * (1 + 1E-6f))) {
+			return SCPI_ERROR_DATA_OUT_OF_RANGE;
+		}
+		float tolerance = 1E-6f * (fabsf(stored.amplitudeMax) > 1 ? fabsf(stored.amplitudeMax) : 1);
+		if (checkAmplitude && (resource.amplitude < stored.amplitudeMin - tolerance || resource.amplitude > stored.amplitudeMax + tolerance)) {
+			return SCPI_ERROR_DATA_OUT_OF_RANGE;
+		}
+	}
+	return 0;
 }
 
 int setInFunctionGenerator(const Resource &resource, bool inFunctionGenerator) {
@@ -590,6 +629,10 @@ int setWaveform(const Resource &resource, bb3_waveform_shape_t waveform) {
 }
 
 int setParameters(const Resource &resource) {
+	int err = checkTrackingGroupRange(resource);
+	if (err) {
+		return err;
+	}
 	return changeWithTrackingGroup(resource, [&](const Resource &r) { return doSetParameters(r); });
 }
 

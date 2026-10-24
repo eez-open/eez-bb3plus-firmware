@@ -139,7 +139,11 @@ enum MergeRule {
     // on in all if on in one (the protection states, the hardware OVP)
     MERGE_ANY_ON,
     // off (0) in all
-    MERGE_OFF
+    MERGE_OFF,
+    // on (1) in all
+    MERGE_ON,
+    // the value of the first channel of the group (the lowest CHn)
+    MERGE_FIRST
 };
 
 static MergeRule getMergeRule(bb3_tracking_role_t role) {
@@ -152,21 +156,44 @@ static MergeRule getMergeRule(bb3_tracking_role_t role) {
     case BB3_TRACKING_ROLE_OVP_TYPE:
     case BB3_TRACKING_ROLE_OCP_STATE:
     case BB3_TRACKING_ROLE_OPP_STATE:
+    case BB3_TRACKING_ROLE_OTP_STATE:
         return MERGE_ANY_ON;
 
+    // the lists stop with the output off (BB3_LIST_STOP_OUTPUT_OFF), as BB3
     case BB3_TRACKING_ROLE_OUTPUT_ENABLE:
     case BB3_TRACKING_ROLE_REMOTE_SENSE:
     case BB3_TRACKING_ROLE_REMOTE_PROGRAMMING:
     case BB3_TRACKING_ROLE_U_TRIGGER_MODE:
     case BB3_TRACKING_ROLE_I_TRIGGER_MODE:
+    case BB3_TRACKING_ROLE_TRIGGER_ON_LIST_STOP:
         return MERGE_OFF;
+
+    // as BB3
+    case BB3_TRACKING_ROLE_TRIGGER_OUTPUT_STATE:
+        return MERGE_ON;
+
+    // a waveform is a whole (the shape, the frequency, the amplitude, ...),
+    // not the lowest of each
+    case BB3_TRACKING_ROLE_U_FUNC_WAVEFORM:
+    case BB3_TRACKING_ROLE_U_FUNC_FREQUENCY:
+    case BB3_TRACKING_ROLE_U_FUNC_PHASE_SHIFT:
+    case BB3_TRACKING_ROLE_U_FUNC_AMPLITUDE:
+    case BB3_TRACKING_ROLE_U_FUNC_OFFSET:
+    case BB3_TRACKING_ROLE_U_FUNC_DUTY:
+    case BB3_TRACKING_ROLE_I_FUNC_WAVEFORM:
+    case BB3_TRACKING_ROLE_I_FUNC_FREQUENCY:
+    case BB3_TRACKING_ROLE_I_FUNC_PHASE_SHIFT:
+    case BB3_TRACKING_ROLE_I_FUNC_AMPLITUDE:
+    case BB3_TRACKING_ROLE_I_FUNC_OFFSET:
+    case BB3_TRACKING_ROLE_I_FUNC_DUTY:
+        return MERGE_FIRST;
 
     default:
         return MERGE_LOWEST;
     }
 }
 
-static const int LAST_ROLE = BB3_TRACKING_ROLE_REMOTE_PROGRAMMING;
+static const int LAST_ROLE = BB3_TRACKING_ROLE_I_FUNC_DUTY;
 
 // The modules of the channels in the group
 static void getGroupSlots(uint32_t group, bool *slots) {
@@ -254,6 +281,11 @@ static void mergeRoles(uint32_t group, bool offRules) {
                     value = 1;
                 }
             }
+        } else if (rule == MERGE_ON) {
+            value = 1;
+        } else if (rule == MERGE_FIRST) {
+            // the fields are in the order of the channels
+            value = fields[0].module->getModuleField(fields[0].fieldIndex).toDouble();
         }
 
         for (int j = 0; j < numFields; j++) {

@@ -123,7 +123,10 @@ bool isModuleTripped(int slotIndex);
 
 /// OUTPut of the channel (applied on the next sync), returns 0 or the
 /// SCPI error (always 0 from the control thread, the command is sent later).
-int outputEnable(int powerChannelIndex, bool enable);
+/// byUser: the user switches it (ScpiClient::userCommand: the follower of a
+/// pair refuses it, a tracked channel switches the tracked channels), else
+/// BB3+ itself (e.g. the outputs off of a protection).
+int outputEnable(int powerChannelIndex, bool enable, bool byUser = false);
 
 /// Trigger modes of the voltage and the current, from the module
 /// ({VOLTage|CURRent}:MODE?), BB3_TRIGGER_MODE_FIXED if it can't be read. Not from
@@ -163,8 +166,9 @@ void getRampAndDelay(int powerChannelIndex, RampAndDelay &rampAndDelay);
 /// power channel index). An enabled channel gets its values and both trigger
 /// modes STEP with OUTPut:TRIGgered ON, a disabled channel in the trigger mode
 /// STEP gets the trigger mode FIXED. The trigger is aborted (once) before a
-/// trigger mode is changed. Stops at the first error and returns it, 0 if
-/// there is none. Not from the control thread.
+/// trigger mode is changed. The follower of a series or parallel coupling is
+/// skipped (it has the leader's ramp and delay). Stops at the first error and
+/// returns it, 0 if there is none. Not from the control thread.
 int setRampAndDelay(const RampAndDelay *rampAndDelay);
 
 } // namespace power_channels

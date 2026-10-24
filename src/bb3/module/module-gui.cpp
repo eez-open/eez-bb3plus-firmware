@@ -216,13 +216,8 @@ void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &wi
     }
 }
 
-// the slot view of the follower of a coupling (PAGE_ID_SLOT_COUPLED), e.g.
-// "Parallel with Ch1"
-void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation != DATA_OPERATION_GET) {
-        return;
-    }
-    int slotIndex = hmi::g_selectedSlotIndex;
+// the follower of a coupling in the slot, e.g. "Parallel with Ch1"
+static void getCoupledText(int slotIndex, Value &value) {
     int leaderSlotIndex = coupling::getPartnerSlot(slotIndex);
     int leaderPowerChannelIndex = leaderSlotIndex >= 0 ? power_channels::getFirstPowerChannelIndex(leaderSlotIndex) : -1;
     if (leaderPowerChannelIndex < 0) {
@@ -234,6 +229,22 @@ void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &wid
         g_slots[slotIndex]->couplingType == BB3_COUPLING_TYPE_SERIES ? "Series" : "Parallel",
         labels_and_colors::getChannelLabelOrDefault(power_channels::getChannelAddress(leaderPowerChannelIndex)));
     value = Value::makeStringRef(text, -1, 0x5c71e2a3);
+}
+
+// the slot view of the follower of a coupling (PAGE_ID_SLOT_COUPLED)
+void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        getCoupledText(hmi::g_selectedSlotIndex, value);
+    }
+}
+
+// the follower in a list of the power channels (cursor), e.g. the ramp and
+// delay page
+void data_channel_coupled_text(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    int slotIndex, channelIndex;
+    if (operation == DATA_OPERATION_GET && power_channels::getChannelAddress(widgetCursor.cursor, slotIndex, channelIndex)) {
+        getCoupledText(slotIndex, value);
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

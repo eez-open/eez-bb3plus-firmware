@@ -180,13 +180,13 @@ bool match(const char **pTopic, const char *pattern) {
 }
 
 // VOLTage or CURRent of the power channel, sent by the module thread (this
-// can be the control thread)
+// can be the control thread), with the rules of coupling and tracking
 static void setChannelValue(int powerChannelIndex, const char *header, float value) {
     ChannelAddress channelAddress = power_channels::getChannelAddress(powerChannelIndex);
     auto module = modules::getModule(channelAddress.slotIndex);
     if (module) {
         module->client.post([channelAddress, header, value] {
-            modules::ScpiClient(channelAddress).command(header, { value });
+            modules::ScpiClient(channelAddress).userCommand(header, { value });
         });
     }
 }
@@ -246,7 +246,7 @@ void onIncomingPublish(const char *topic, const char *payload) {
             if (strcmp(p, "oe") == 0) {
                 int oe = strtol(payload, &endptr, 10);
                 if (endptr > payload) {
-                    power_channels::outputEnable(powerChannelIndex, oe != 0);
+                    power_channels::outputEnable(powerChannelIndex, oe != 0, true);
                 }
             } else if (strcmp(p, "u") == 0 || strcmp(p, "i") == 0) {
                 float value = (float)strtof(payload, &endptr);

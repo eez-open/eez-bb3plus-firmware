@@ -1,0 +1,70 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// Touches on the simulator (SIMUlator:TOUCH) for the tests of the GUI. The
+// simulator window has the front panel, the display is at DISPLAY_X,
+// DISPLAY_Y in it. A touch lands in the next frames, so every touch waits.
+
+import { setTimeout as sleep } from "node:timers/promises";
+
+export const DISPLAY_X = 178;
+export const DISPLAY_Y = 97;
+
+// front panel buttons left of the display, window coordinates: 1 the main
+// menu, 4 the user switch with the configurable action
+export const USER_SWITCH_1 = [89, 141];
+export const USER_SWITCH_4 = [89, 535];
+
+// display coordinates
+export const MENU_MODULE_SETTINGS = { 1: [88, 66], 2: [243, 66] }; // by slot
+export const MENU_FUNCTION_GENERATOR = [711, 231];
+export const MENU_SETTINGS = [555, 348];
+
+// the numeric keypad
+export const KEYPAD = {
+    0: [259, 352], 1: [259, 288], 2: [352, 288], 3: [446, 288], 4: [259, 224],
+    5: [352, 224], 6: [446, 224], 7: [259, 160], 8: [352, 160], 9: [446, 160],
+    ".": [352, 352]
+};
+export const KEYPAD_OK = [493, 424];
+
+// The front panel (window coordinates).
+export async function touchWindow(bb3, [x, y]) {
+    await bb3.write(`SIMU:TOUCH ${x},${y}`);
+    await sleep(1000);
+}
+
+// The display (display coordinates).
+export async function touch(bb3, [x, y]) {
+    await touchWindow(bb3, [x + DISPLAY_X, y + DISPLAY_Y]);
+}
+
+// Types the number on the open numeric keypad and takes it.
+export async function enterOnKeypad(bb3, text) {
+    for (const ch of text) {
+        await touch(bb3, KEYPAD[ch]);
+    }
+    await touch(bb3, KEYPAD_OK);
+}
+
+// The main menu, from the main page. The first touch after the start can be
+// lost while the GUI starts, so it waits first.
+export async function openMainMenu(bb3) {
+    await sleep(2000);
+    await touchWindow(bb3, USER_SWITCH_1);
+}

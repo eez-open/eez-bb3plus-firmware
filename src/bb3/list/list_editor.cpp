@@ -161,7 +161,9 @@ void data_ch_trigger_on_list_stop(DataOperationEnum operation, const WidgetCurso
             return;
         }
 
-        int err = modules::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).command("TRIG:EXIT:COND", { TRIGGER_ON_LIST_STOP_MNEMONICS[triggerOnListStop] });
+        // as over SCPI: the follower of a pair refuses it, the tracked
+        // channels get it too
+        int err = modules::ScpiClient(power_channels::getChannelAddress(powerChannelIndex)).userCommand("TRIG:EXIT:COND", { TRIGGER_ON_LIST_STOP_MNEMONICS[triggerOnListStop] });
         if (err) {
             scpiErrorMessage(err);
             return;

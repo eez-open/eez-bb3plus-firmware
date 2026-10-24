@@ -185,3 +185,59 @@ test("tracking: a list goes to the group", options, async bb3 => {
     assert.equal(await bb3.query("LIST:VOLT?"), "1,2,3");
     assert.equal(await bb3.query("LIST:COUN?"), "5");
 });
+
+test("tracking: entering merges the exit condition, the output trigger and OTP", options, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("TRIG:EXIT:COND LAST");
+    await bb3.write("OUTP:TRIG OFF");
+    await bb3.write("SYST:TEMP:PROT 70");
+    await bb3.write("SYST:TEMP:PROT:DEL 20");
+    await bb3.write("SYST:TEMP:PROT:STAT OFF");
+    await bb3.write("INST:SEL CH2");
+    await bb3.write("TRIG:EXIT:COND FIRS");
+    await bb3.write("OUTP:TRIG OFF");
+    await bb3.write("SYST:TEMP:PROT 60");
+    await bb3.write("SYST:TEMP:PROT:DEL 30");
+    await bb3.write("SYST:TEMP:PROT:STAT ON");
+
+    await bb3.write("OUTP:TRAC (@101,201)");
+
+    for (const channel of [1, 2]) {
+        await bb3.write(`INST:SEL CH${channel}`);
+        // the lists stop with the output off and the output is on at the
+        // trigger, as BB3; OTP as the other protections
+        assert.equal(await bb3.query("TRIG:EXIT:COND?"), "OFF", `CH${channel}`);
+        assert.equal(await bb3.query("OUTP:TRIG?"), "1", `CH${channel}`);
+        assert.equal(await bb3.query("SYST:TEMP:PROT:STAT?"), "1", `CH${channel}`);
+        assertNear(await bb3.queryFloat("SYST:TEMP:PROT?"), 60, { abs: 1e-3 });
+        assertNear(await bb3.queryFloat("SYST:TEMP:PROT:DEL?"), 20, { abs: 1e-3 });
+    }
+});
+
+test("tracking: entering takes the function generator of the first channel", options, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT:FUNC:SHAP SQU");
+    await bb3.write("VOLT:FUNC:FREQ 50");
+    await bb3.write("VOLT:FUNC:PHAS 90");
+    const shape = await bb3.query("VOLT:FUNC:SHAP?");
+    // the demo PSU, another module type
+    await bb3.write("INST:SEL CH3");
+    await bb3.write("VOLT:FUNC:SHAP SIN");
+    await bb3.write("VOLT:FUNC:FREQ 20");
+    await bb3.write("VOLT:FUNC:PHAS 0");
+    assert.notEqual(await bb3.query("VOLT:FUNC:SHAP?"), shape);
+
+    await bb3.write("OUTP:TRAC (@101,301)");
+
+    await bb3.write("INST:SEL CH3");
+    assert.equal(await bb3.query("VOLT:FUNC:SHAP?"), shape);
+    assertNear(await bb3.queryFloat("VOLT:FUNC:FREQ?"), 50, { abs: 1e-3 });
+    assertNear(await bb3.queryFloat("VOLT:FUNC:PHAS?"), 90, { abs: 1e-3 });
+});
+
+test("tracking: a page sets the exit condition of the group", options, async bb3 => {
+    await bb3.write("OUTP:TRAC (@101,201)");
+    await setFieldAsPage(bb3, 1, "ch_trigger_on_list_stop", 2);
+    await bb3.write("INST:SEL CH2");
+    assert.equal(await bb3.query("TRIG:EXIT:COND?"), "LAST");
+});

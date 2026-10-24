@@ -225,9 +225,11 @@ void action_user_switch4_clicked() {
                     anyEnabled = true;
                 }
             }
+            // as the user: the follower of a pair refuses it (its leader
+            // switches it)
             for (int i = 0; i < CH_NUM; ++i) {
                 if (power_channels::isOk(i)) {
-                    power_channels::outputEnable(i, !anyEnabled);
+                    power_channels::outputEnable(i, !anyEnabled, true);
                 }
             }
         }
