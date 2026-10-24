@@ -98,11 +98,6 @@ bool isListExitStandby();
 /// stays too hot (the module protects only its channel).
 void tick();
 
-/// The modules report the errors of a channel as the errors of CH1 (e.g.
-/// SCPI_ERROR_CH1_FAULT_DETECTED, they don't know the CHn of their channels):
-/// the error of the power channel, the other errors as they are.
-int toChannelError(int err, int powerChannelIndex);
-
 ////////////////////////////////////////////////////////////////////////////////
 // The power channels
 
@@ -111,6 +106,9 @@ int getPowerChannelIndex(ChannelAddress channelAddress);
 bool isPowerChannel(ChannelAddress channelAddress);
 ChannelAddress getChannelAddress(int powerChannelIndex);
 bool getChannelAddress(int powerChannelIndex, int &slotIndex, int &channelIndex);
+/// The channel of an error of the power channel (scpi::toErrorChannel), 0 if
+/// there is no such power channel.
+int16_t getErrorChannel(int powerChannelIndex);
 /// The first power channel of the module, -1 if it has none.
 int getFirstPowerChannelIndex(int slotIndex);
 

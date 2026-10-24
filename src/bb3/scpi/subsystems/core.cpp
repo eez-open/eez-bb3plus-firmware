@@ -30,6 +30,7 @@ namespace scpi {
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_coreCls(scpi_t *context) {
+    cancelOperationComplete(context);
     return SCPI_CoreCls(context);
 }
 
@@ -49,12 +50,18 @@ scpi_result_t scpi_cmd_coreIdnQ(scpi_t *context) {
     return SCPI_CoreIdnQ(context);
 }
 
+// The pending operations: the module syncs of the commands that the modules
+// apply on sync (see PendingOperations)
+
 scpi_result_t scpi_cmd_coreOpc(scpi_t *context) {
-    return SCPI_CoreOpc(context);
+    setOperationCompleteWhenDone(context);
+    return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_coreOpcQ(scpi_t *context) {
-    return SCPI_CoreOpcQ(context);
+    waitForPendingOperations(context);
+    SCPI_ResultInt32(context, 1);
+    return SCPI_RES_OK;
 }
 
 /**
@@ -116,31 +123,45 @@ scpi_result_t scpi_cmd_coreSreQ(scpi_t *context) {
 scpi_result_t scpi_cmd_coreStbQ(scpi_t *context) {
     modules::syncStatus();
 
-    scpi_result_t result = SCPI_CoreStbQ(context);
+    // MAV (Message AVailable): the response of this program message is not
+    // sent yet, e.g. *IDN?;*STB?. It is not kept in the register, setting it
+    // there could send an SRQ in the middle of the response.
+    scpi_reg_val_t stb = SCPI_RegGet(context, SCPI_REG_STB) & ~STB_MAV;
+    ScpiChannel *channel = ((scpi_user_context_t *)context->user_context)->channel;
+    if (channel && channel->isResponsePending()) {
+        stb |= STB_MAV;
+        // MSS/RQS (bit 6) is the summary of the enabled bits
+        if (stb & SCPI_RegGet(context, SCPI_REG_SRE) & ~STB_SRQ) {
+            stb |= STB_SRQ;
+        }
+    }
 
-    // clear MAV (Message AVailable) bit
-    SCPI_RegSet(context, SCPI_REG_STB, SCPI_RegGet(context, SCPI_REG_STB) & ~STB_MAV);
-    ((scpi_user_context_t *)context->user_context)->stbQueryExecuted = true;
-
-    return result;
+    SCPI_ResultInt32(context, stb);
+    return SCPI_RES_OK;
 }
 
-/**
- * Implement IEEE488.2 *TST?
- *
- * Result should be 0 if everything is ok
- * Result should be 1 if something goes wrong
- *
- * Return SCPI_RES_OK
- */
+// IEEE488.2 *TST?: 0 if the test passed, 1 if it failed. A failed test
+// pushes -330 "Self-test failed" and the errors of the failed tests.
 scpi_result_t scpi_cmd_coreTstQ(scpi_t *context) {
-    SCPI_ResultInt(context, test() ? 0 : 1);
+    beginTestErrors();
+    bool passed = test();
+    std::vector<QueuedError> errors = endTestErrors();
+
+    if (!passed) {
+        SCPI_ErrorPush(context, SCPI_ERROR_SELF_TEST_FAILED);
+    }
+    for (auto &error : errors) {
+        pushError(context, error.error, error.errorChannel);
+    }
+
+    SCPI_ResultInt(context, passed ? 0 : 1);
 
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_coreWai(scpi_t *context) {
-    return SCPI_CoreWai(context);
+    waitForPendingOperations(context);
+    return SCPI_RES_OK;
 }
 
 } // namespace scpi

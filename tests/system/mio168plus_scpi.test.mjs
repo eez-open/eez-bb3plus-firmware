@@ -1,0 +1,138 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// SCPI commands of the MIO168+ (dib-mio168plus-fw scpi.c, cal.c): the trigger
+// modes of the analog outputs, their output state and the calibration while
+// the trigger is initiated. AOUT1 is (@307), AOUT3 (@309).
+
+import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
+
+import { test } from "../lib/bb3test.mjs";
+
+const slots = { 3: "mio168plus" };
+
+// The test starts when the module answers, BB3+ connects to it a bit later
+// (when its status is polled the first time, which also brings the settings of
+// the module to BB3+): until then INITiate gives 309. AOUT3 in the function
+// generator mode, then INITiate.
+async function initiateAout3(bb3) {
+    for (let i = 0; ; i++) {
+        try {
+            await bb3.write("INST:SEL (@309)");
+            await bb3.write("VOLT:MODE FUNC");
+            await bb3.write("INIT");
+            return;
+        } catch (err) {
+            if (err.code !== 309 || i == 30) {
+                throw err;
+            }
+        }
+        await sleep(200);
+    }
+}
+
+// waits until BB3+ has connected to the module
+async function waitConnected(bb3) {
+    await bb3.write("TRIG:SOUR BUS");
+    await initiateAout3(bb3);
+    await bb3.write("ABOR");
+    await bb3.write("VOLT:MODE FIX");
+}
+
+test("mio168+ VOLT:MODE and CURR:MODE take FIXed and FUNCgen only", { slots }, async bb3 => {
+    await waitConnected(bb3);
+    await bb3.write("INST:SEL (@307)");
+    await bb3.expectError("VOLT:MODE LIST", -224);
+    await bb3.expectError("VOLT:MODE STEP", -224);
+    await bb3.write("VOLT:MODE FUNC");
+    assert.equal(await bb3.queryStr("VOLT:MODE?"), "FUNC");
+    await bb3.write("VOLT:MODE FIX");
+    assert.equal(await bb3.queryStr("VOLT:MODE?"), "FIX");
+
+    await bb3.write("SOUR:FUNC CURR,(@307)");
+    await bb3.expectError("CURR:MODE LIST", -224);
+    await bb3.write("CURR:MODE FUNC");
+    assert.equal(await bb3.queryStr("CURR:MODE?"), "FUNC");
+});
+
+test("mio168+ calibration on and off while the trigger is initiated: 308", { slots }, async bb3 => {
+    await waitConnected(bb3);
+    // the module takes part in the run
+    await bb3.write("VOLT:MODE FUNC");
+
+    await bb3.write("INST:SEL (@307)");
+    await bb3.write('CAL ON,"eezbb3"');
+    await bb3.write("INIT");
+    await bb3.write("INST:SEL (@307)");
+    await bb3.expectError('CAL OFF,"eezbb3"', 308);
+    assert.equal(await bb3.queryInt("CAL?"), 1);
+    await bb3.write("ABOR");
+    await bb3.write('CAL OFF,"eezbb3"');
+    assert.equal(await bb3.queryInt("CAL?"), 0);
+
+    await bb3.write("INIT");
+    await bb3.write("INST:SEL (@307)");
+    await bb3.expectError('CAL ON,"eezbb3"', 308);
+    await bb3.write("ABOR");
+});
+
+test("mio168+ OUTPut of a FUNCgen output while the trigger is initiated: on 308, off aborts", { slots }, async bb3 => {
+    await waitConnected(bb3);
+    await bb3.write("INST:SEL (@307)");
+    await bb3.write("VOLT:MODE FUNC");
+
+    // on is refused, the trigger stays initiated
+    await bb3.write("OUTP OFF,(@307)");
+    await bb3.write("INIT");
+    await bb3.expectError("OUTP ON,(@307)", 308);
+    assert.equal(await bb3.queryInt("OUTP? (@307)"), 0);
+    // still initiated: refused again
+    await bb3.expectError("OUTP ON,(@307)", 308);
+
+    // an output in the FIXed mode is not part of the trigger
+    await bb3.write("OUTP ON,(@308)");
+    assert.equal(await bb3.queryInt("OUTP? (@308)"), 1);
+    await bb3.write("OUTP OFF,(@308)");
+    await bb3.write("ABOR");
+
+    // off aborts the trigger: on is accepted again
+    await bb3.write("OUTP ON,(@307)");
+    await bb3.write("INIT");
+    await bb3.write("OUTP OFF,(@307)");
+    assert.equal(await bb3.queryInt("OUTP? (@307)"), 0);
+    await bb3.write("OUTP ON,(@307)");
+    assert.equal(await bb3.queryInt("OUTP? (@307)"), 1);
+    await bb3.write("OUTP OFF,(@307)");
+    await bb3.write("VOLT:MODE FIX");
+});
+
+test("mio168+ CALibration:REMark? of another channel while calibrating", { slots }, async bb3 => {
+    await waitConnected(bb3);
+    await bb3.write("INST:SEL (@309)");
+    const saved = await bb3.queryStr("CAL:REM?");
+    await bb3.write("INST:SEL (@307)");
+    await bb3.write('CAL ON,"eezbb3"');
+    await bb3.write('CAL:REM "edited remark"');
+    assert.equal(await bb3.queryStr("CAL:REM?"), "edited remark");
+    // another channel: its saved remark
+    await bb3.write("INST:SEL (@309)");
+    assert.equal(await bb3.queryStr("CAL:REM?"), saved);
+    await bb3.write("INST:SEL (@307)");
+    await bb3.write('CAL OFF,"eezbb3"');
+});

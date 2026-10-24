@@ -135,8 +135,6 @@
 /// Width of the trigger output pulse, in milliseconds.
 #define CONF_TOUTPUT_PULSE_WIDTH_MS 100
 
-#define CONF_DEFAULT_NTP_SERVER "europe.pool.ntp.org"
-
 // Default duration of all animations in seconds
 #define CONF_DEFAULT_ANIMATIONS_DURATION 0.15f
 

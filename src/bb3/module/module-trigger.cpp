@@ -58,7 +58,11 @@ int initiateModules(bool &armed, int &errorPowerChannelIndex) {
         }
         if (err) {
             abortModules();
-            return power_channels::toChannelError(err, power_channels::getFirstPowerChannelIndex(slotIndex));
+            // the INIT of the module failed: its (first) power channel
+            if (errorPowerChannelIndex == -1) {
+                errorPowerChannelIndex = power_channels::getFirstPowerChannelIndex(slotIndex);
+            }
+            return err;
         }
 
         int state;

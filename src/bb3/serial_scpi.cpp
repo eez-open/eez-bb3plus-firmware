@@ -63,7 +63,9 @@ void onLineStateChanged(bool connected) {
     bool wasConnected = isConnected();
     g_isConnected = connected;
     if (isConnected() && !wasConnected) {
-        initScpi();
+        g_scpiChannel.connect();
+    } else if (!isConnected() && wasConnected) {
+        onRemoteClientDisconnected();
     }
 }
 

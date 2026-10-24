@@ -186,7 +186,7 @@
     SCPI_COMMAND("STATus:OPERation:INSTrument:ISUMmary#[:EVENt]?", scpi_cmd_statusOperationInstrumentIsummaryEventQ) \
     SCPI_COMMAND("STATus:OPERation:INSTrument[:EVENt]?", scpi_cmd_statusOperationInstrumentEventQ) \
     SCPI_COMMAND("STATus:OPERation[:EVENt]?", scpi_cmd_statusOperationEventQ) \
-    SCPI_COMMAND("STATus:PREset", scpi_cmd_statusPreset) \
+    SCPI_COMMAND("STATus:PRESet", scpi_cmd_statusPreset) \
     SCPI_COMMAND("STATus:QUEStionable:CONDition?", scpi_cmd_statusQuestionableConditionQ) \
     SCPI_COMMAND("STATus:QUEStionable:ENABle", scpi_cmd_statusQuestionableEnable) \
     SCPI_COMMAND("STATus:QUEStionable:ENABle?", scpi_cmd_statusQuestionableEnableQ) \
@@ -242,10 +242,6 @@
     SCPI_COMMAND("SYSTem:COMMunicate:ETHernet:SMASk?", scpi_cmd_systemCommunicateEthernetSmaskQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:MQTT:SETTings", scpi_cmd_systemCommunicateMqttSettings) \
     SCPI_COMMAND("SYSTem:COMMunicate:MQTT:STATe?", scpi_cmd_systemCommunicateMqttStateQ) \
-    SCPI_COMMAND("SYSTem:COMMunicate:NTP", scpi_cmd_systemCommunicateNtp) \
-    SCPI_COMMAND("SYSTem:COMMunicate:NTP?", scpi_cmd_systemCommunicateNtpQ) \
-    SCPI_COMMAND("SYSTem:COMMunicate:NTP:FREQuency", scpi_cmd_systemCommunicateNtpFrequency) \
-    SCPI_COMMAND("SYSTem:COMMunicate:NTP:FREQuency?", scpi_cmd_systemCommunicateNtpFrequencyQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:RLSTate", scpi_cmd_systemCommunicateRlstate) \
     SCPI_COMMAND("SYSTem:COMMunicate:RLSTate?", scpi_cmd_systemCommunicateRlstateQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:TRANsmit", scpi_cmd_systemCommunicateUartTransmit) \
@@ -315,14 +311,10 @@
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH]:TRIPped?", scpi_cmd_systemTemperatureProtectionHighTrippedQ) \
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]", scpi_cmd_systemTemperatureProtectionHighLevel) \
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]?", scpi_cmd_systemTemperatureProtectionHighLevelQ) \
-    SCPI_COMMAND("SYSTem:TIME:DST", scpi_cmd_systemTimeDst) \
     SCPI_COMMAND("SYSTem:TIME:DST?", scpi_cmd_systemTimeDstQ) \
-    SCPI_COMMAND("SYSTem:TIME:ZONE", scpi_cmd_systemTimeZone) \
     SCPI_COMMAND("SYSTem:TIME:ZONE?", scpi_cmd_systemTimeZoneQ) \
     SCPI_COMMAND("SYSTem:TIME?", scpi_cmd_systemTimeQ) \
     SCPI_COMMAND("SYSTem:VERSion?", scpi_cmd_systemVersionQ) \
-    SCPI_COMMAND("SYSTem:LFRequency", scpi_cmd_systemLfrequency) \
-    SCPI_COMMAND("SYSTem:LFRequency?", scpi_cmd_systemLfrequencyQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD", scpi_cmd_systemCommunicateUartBaud) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD?", scpi_cmd_systemCommunicateUartBaudQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:PARIty", scpi_cmd_systemCommunicateUartParity) \
@@ -530,7 +522,7 @@
     SCPI_COMMAND("STATus:OPERation:INSTrument:ISUMmary#[:EVENt]?", scpi_cmd_statusOperationInstrumentIsummaryEventQ) \
     SCPI_COMMAND("STATus:OPERation:INSTrument[:EVENt]?", scpi_cmd_statusOperationInstrumentEventQ) \
     SCPI_COMMAND("STATus:OPERation[:EVENt]?", scpi_cmd_statusOperationEventQ) \
-    SCPI_COMMAND("STATus:PREset", scpi_cmd_statusPreset) \
+    SCPI_COMMAND("STATus:PRESet", scpi_cmd_statusPreset) \
     SCPI_COMMAND("STATus:QUEStionable:CONDition?", scpi_cmd_statusQuestionableConditionQ) \
     SCPI_COMMAND("STATus:QUEStionable:ENABle", scpi_cmd_statusQuestionableEnable) \
     SCPI_COMMAND("STATus:QUEStionable:ENABle?", scpi_cmd_statusQuestionableEnableQ) \
@@ -586,10 +578,6 @@
     SCPI_COMMAND("SYSTem:COMMunicate:ETHernet:SMASk?", scpi_cmd_systemCommunicateEthernetSmaskQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:MQTT:SETTings", scpi_cmd_systemCommunicateMqttSettings) \
     SCPI_COMMAND("SYSTem:COMMunicate:MQTT:STATe?", scpi_cmd_systemCommunicateMqttStateQ) \
-    SCPI_COMMAND("SYSTem:COMMunicate:NTP", scpi_cmd_systemCommunicateNtp) \
-    SCPI_COMMAND("SYSTem:COMMunicate:NTP?", scpi_cmd_systemCommunicateNtpQ) \
-    SCPI_COMMAND("SYSTem:COMMunicate:NTP:FREQuency", scpi_cmd_systemCommunicateNtpFrequency) \
-    SCPI_COMMAND("SYSTem:COMMunicate:NTP:FREQuency?", scpi_cmd_systemCommunicateNtpFrequencyQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:RLSTate", scpi_cmd_systemCommunicateRlstate) \
     SCPI_COMMAND("SYSTem:COMMunicate:RLSTate?", scpi_cmd_systemCommunicateRlstateQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:TRANsmit", scpi_cmd_systemCommunicateUartTransmit) \
@@ -659,14 +647,10 @@
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH]:TRIPped?", scpi_cmd_systemTemperatureProtectionHighTrippedQ) \
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]", scpi_cmd_systemTemperatureProtectionHighLevel) \
     SCPI_COMMAND("SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]?", scpi_cmd_systemTemperatureProtectionHighLevelQ) \
-    SCPI_COMMAND("SYSTem:TIME:DST", scpi_cmd_systemTimeDst) \
     SCPI_COMMAND("SYSTem:TIME:DST?", scpi_cmd_systemTimeDstQ) \
-    SCPI_COMMAND("SYSTem:TIME:ZONE", scpi_cmd_systemTimeZone) \
     SCPI_COMMAND("SYSTem:TIME:ZONE?", scpi_cmd_systemTimeZoneQ) \
     SCPI_COMMAND("SYSTem:TIME?", scpi_cmd_systemTimeQ) \
     SCPI_COMMAND("SYSTem:VERSion?", scpi_cmd_systemVersionQ) \
-    SCPI_COMMAND("SYSTem:LFRequency", scpi_cmd_systemLfrequency) \
-    SCPI_COMMAND("SYSTem:LFRequency?", scpi_cmd_systemLfrequencyQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD", scpi_cmd_systemCommunicateUartBaud) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD?", scpi_cmd_systemCommunicateUartBaudQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:PARIty", scpi_cmd_systemCommunicateUartParity) \

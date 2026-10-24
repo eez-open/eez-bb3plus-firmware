@@ -22,9 +22,8 @@
 #include <stdint.h>
 
 namespace eez {
-/// System date and time: the system clock (UTC, kept by the OS) shown in the
-/// local time of the time zone and DST rule settings. BB3+ doesn't set the
-/// clock (SYSTem:DATE and SYSTem:TIME report "hardware missing").
+/// System date and time: the clock, the time zone and the daylight saving
+/// time are those of the OS, BB3+ doesn't set them.
 namespace datetime {
 
 bool getDate(uint8_t &year, uint8_t &month, uint8_t &day);
@@ -56,13 +55,15 @@ void breakTime(uint32_t time, int &resultYear, int &resultMonth, int &resultDay,
 // "dd - mm - yyyy" (dmy) or "mm - dd - yyyy"
 void formatDate(uint32_t time, bool dmy, char *text, int count);
 
-enum DstRule { DST_RULE_OFF, DST_RULE_EUROPE, DST_RULE_USA, DST_RULE_AUSTRALIA };
 enum Format { FORMAT_DMY_24, FORMAT_MDY_24, FORMAT_DMY_12, FORMAT_MDY_12 };
 
-uint32_t utcToLocal(uint32_t utc, int16_t timeZone, DstRule dstRule);
-uint32_t localToUtc(uint32_t local, int16_t timeZone, DstRule dstRule);
-
-bool isDst(uint32_t local, DstRule dstRule);
+/// the local time of the OS of the time (seconds since 1970)
+uint32_t utcToLocal(uint32_t utc);
+/// the offset of the local time from UTC now in minutes, the daylight saving
+/// time included
+int getUtcOffsetMinutes();
+/// the local time is the daylight saving time now
+bool isDst();
 
 uint8_t dayOfWeek(int y, int m, int d);
 

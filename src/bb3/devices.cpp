@@ -163,7 +163,7 @@ const char *getTestResultString(TestResult testResult) {
         return "skipped";
     if (testResult == TEST_WARNING)
         return "warning";
-    return "";
+    return "none";
 }
 
 } // namespace devices

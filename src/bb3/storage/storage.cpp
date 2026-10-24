@@ -87,7 +87,7 @@ static bool getModifiedTimeUtc(const std::string &realPath, uint32_t &modifiedTi
 }
 
 static uint32_t utcToLocal(uint32_t utc) {
-    return datetime::utcToLocal(utc, persist_conf::devConf.timeZone, (datetime::DstRule)persist_conf::devConf.dstRule);
+    return datetime::utcToLocal(utc);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

@@ -309,9 +309,8 @@ scpi_result_t scpi_cmd_statusOperationInstrumentIsummaryEnableQ(scpi_t *context)
     return SCPI_RES_OK;
 }
 
+// the SCPI enable registers, not *ESE and *SRE (IEEE 488.2)
 scpi_result_t scpi_cmd_statusPreset(scpi_t *context) {
-    SCPI_RegSet(context, SCPI_REG_ESE, 0);
-
     SCPI_RegSet(context, SCPI_REG_QUESE, 0);
     SCPI_RegSet(context, SCPI_REG_OPERE, 0);
 

@@ -37,24 +37,9 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
 
 #define LIST_OF_EVENTS                                                                             \
     EVENT_SCPI_ERROR(SCPI_ERROR_AUX_TEMP_SENSOR_TEST_FAILED, "AUX temp failed")                    \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH1_TEMP_SENSOR_TEST_FAILED, "CH1 temp failed")                    \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH2_TEMP_SENSOR_TEST_FAILED, "CH2 temp failed")                    \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH3_TEMP_SENSOR_TEST_FAILED, "CH3 temp failed")                    \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH4_TEMP_SENSOR_TEST_FAILED, "CH4 temp failed")                    \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH5_TEMP_SENSOR_TEST_FAILED, "CH5 temp failed")                    \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH6_TEMP_SENSOR_TEST_FAILED, "CH6 temp failed")                    \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH1_DOWN_PROGRAMMER_SWITCHED_OFF, "Sink power limit exceeded on CH1") \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH2_DOWN_PROGRAMMER_SWITCHED_OFF, "Sink power limit exceeded on CH2") \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH3_DOWN_PROGRAMMER_SWITCHED_OFF, "Sink power limit exceeded on CH3") \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH4_DOWN_PROGRAMMER_SWITCHED_OFF, "Sink power limit exceeded on CH4") \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH5_DOWN_PROGRAMMER_SWITCHED_OFF, "Sink power limit exceeded on CH5") \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH6_DOWN_PROGRAMMER_SWITCHED_OFF, "Sink power limit exceeded on CH6") \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH1_OUTPUT_FAULT_DETECTED, "CH1 output fault")                     \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH2_OUTPUT_FAULT_DETECTED, "CH2 output fault")                     \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH3_OUTPUT_FAULT_DETECTED, "CH3 output fault")                     \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH4_OUTPUT_FAULT_DETECTED, "CH4 output fault")                     \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH5_OUTPUT_FAULT_DETECTED, "CH5 output fault")                     \
-    EVENT_SCPI_ERROR(SCPI_ERROR_CH6_OUTPUT_FAULT_DETECTED, "CH6 output fault")                     \
+    EVENT_SCPI_ERROR(SCPI_ERROR_CHANNEL_TEMP_SENSOR_TEST_FAILED, "Temp sensor failed")             \
+    EVENT_SCPI_ERROR(SCPI_ERROR_DOWN_PROGRAMMER_SWITCHED_OFF, "Sink power limit exceeded")         \
+    EVENT_SCPI_ERROR(SCPI_ERROR_OUTPUT_FAULT_DETECTED, "Output fault")                             \
     EVENT_ERROR(FILE_UPLOAD_FAILED, 30, "File upload failed")                                      \
     EVENT_ERROR(FILE_DOWNLOAD_FAILED, 31, "File download failed")                                  \
     EVENT_ERROR(AUX_OTP_TRIPPED, 60, "AUX OTP tripped")                                            \
@@ -184,7 +169,9 @@ const char *getEventMessage(int16_t eventId);
 
 void setFilter(int filter);
 
-void pushEvent(int16_t eventId);
+// info: added to the message after a space, e.g. the channel of an error
+// ("Fault detected (@101)"), or nullptr
+void pushEvent(int16_t eventId, const char *info = nullptr);
 // Event of a module (SYSTem:EVENt?) with its text, the type is
 // EVENT_TYPE_ERROR, EVENT_TYPE_WARNING or EVENT_TYPE_INFO. An error is shown
 // in a toast that closes by itself.

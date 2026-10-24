@@ -57,9 +57,10 @@ scpi_result_t scpi_cmd_instrumentSelect(scpi_t *context) {
 scpi_result_t scpi_cmd_instrumentSelectQ(scpi_t *context) {
     scpi_user_context_t *userContext = (scpi_user_context_t *)context->user_context;
 
+    // only when BB3+ has no channels (*RST selects the first one)
     if (userContext->selectedChannels.numChannels == 0) {
-        SCPI_ResultText(context, "none");
-        return SCPI_RES_OK;
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+        return SCPI_RES_ERR;
     }
 
     for (int i = 0; i < userContext->selectedChannels.numChannels; i++) {
@@ -192,8 +193,9 @@ scpi_result_t scpi_cmd_instrumentCoupleTracking(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_instrumentCoupleTrackingQ(scpi_t *context) {
-    static const char *const NAMES[] = { "NONE", "CGND", "SRAIL", "PAR1_2", "PAR1_3", "SERIES" };
-    SCPI_ResultText(context, NAMES[coupling::getType()]);
+    // the short forms, unquoted
+    static const char *const NAMES[] = { "NONE", "CGND", "SRA", "PAR1_2", "PAR1_3", "SER" };
+    SCPI_ResultMnemonic(context, NAMES[coupling::getType()]);
     return SCPI_RES_OK;
 }
 

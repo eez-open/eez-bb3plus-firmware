@@ -33,7 +33,6 @@
 #include <bb3/firmware.h>
 #include <bb3/platform/encoder.h>
 #include <bb3/event_queue.h>
-#include <bb3/ntp.h>
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
 #include <bb3/gui/document.h>
@@ -178,25 +177,18 @@ static void initDefaultDevConf() {
     // no system password
     makePasswordHash(CALIBRATION_PASSWORD_DEFAULT, strlen(CALIBRATION_PASSWORD_DEFAULT), conf.calibrationPasswordHash);
 
-    conf.timeZone = 0;
-    conf.dstRule = datetime::DST_RULE_OFF;
     conf.dateTimeFormat = datetime::FORMAT_DMY_24;
-    conf.ntpEnabled = false;
-    stringCopy(conf.ntpServer, sizeof(conf.ntpServer), CONF_DEFAULT_NTP_SERVER);
-    conf.ntpRefreshFrequency = NTP_REFRESH_FREQUENCY_DEF;
 
     conf.profileAutoRecallEnabled = true;
     conf.profileAutoRecallLocation = 0;
 
-    conf.powerLineFrequency = 50;
 
     conf.ethernetEnabled = true;
-    stringCopy(conf.ethernetHostName, sizeof(conf.ethernetHostName), DEFAULT_ETHERNET_HOST_NAME);
     conf.ethernetScpiPort = TCP_PORT;
 
     conf.mqttEnabled = false;
     conf.mqttPort = 1883;
-    conf.mqttPeriod = 15.0f;
+    conf.mqttPeriod = mqtt::PERIOD_DEFAULT;
 
     conf.displayState = true;
     conf.displayBrightness = DISPLAY_BRIGHTNESS_DEFAULT;
@@ -346,12 +338,7 @@ static const Property PROPERTIES[] = {
     PROPERTY("security", "frontPanelLocked", isFrontPanelLocked),
     PROPERTY("security", "storageLocked", storageLocked),
 
-    PROPERTY("datetime", "timeZone", timeZone),
-    RANGE_PROPERTY("datetime", "dstRule", dstRule, datetime::DST_RULE_OFF, datetime::DST_RULE_AUSTRALIA),
     RANGE_PROPERTY("datetime", "format", dateTimeFormat, datetime::FORMAT_DMY_24, datetime::FORMAT_MDY_12),
-    PROPERTY("datetime", "ntpEnabled", ntpEnabled),
-    PROPERTY("datetime", "ntpServer", ntpServer),
-    RANGE_PROPERTY("datetime", "ntpRefreshFrequency", ntpRefreshFrequency, NTP_REFRESH_FREQUENCY_MIN, NTP_REFRESH_FREQUENCY_MAX),
 
     PROPERTY("profile", "autoRecallEnabled", profileAutoRecallEnabled),
     RANGE_PROPERTY("profile", "autoRecallLocation", profileAutoRecallLocation, 0, NUM_PROFILE_LOCATIONS - 1),
@@ -360,10 +347,8 @@ static const Property PROPERTIES[] = {
     PROPERTY("outputs", "shutdownWhenProtectionTripped", shutdownWhenProtectionTripped),
     PROPERTY("outputs", "forceDisablingAllOutputsOnPowerUp", forceDisablingAllOutputsOnPowerUp),
     PROPERTY("outputs", "inhibitedByUser", isInhibitedByUser),
-    RANGE_PROPERTY("outputs", "powerLineFrequency", powerLineFrequency, 50, 60),
 
     PROPERTY("ethernet", "enabled", ethernetEnabled),
-    PROPERTY("ethernet", "hostName", ethernetHostName),
     PROPERTY("ethernet", "scpiPort", ethernetScpiPort),
 
     PROPERTY("mqtt", "enabled", mqttEnabled),
@@ -844,59 +829,12 @@ bool isEthernetEnabled() {
     return g_devConf.ethernetEnabled;
 }
 
-const char *validateEthernetHostName(const char *hostName) {
-    if (strlen(hostName) > ETHERNET_HOST_NAME_SIZE) {
-#define MSG(X) "Max. "#X" characters are allowed."
-        return MSG(ETHERNET_HOST_NAME_SIZE);
-#undef MSG
-    }
-
-    for (const char *p = hostName; *p; p++) {
-        if (!isalnum(*p) && !(p > hostName && *p == '-')) {
-            return "Valid characters are letters from a to z,\nthe digits from 0 to 9, and the hyphen(-).\nA hostname may not start with a hyphen.";
-        }
-    }
-
-    return nullptr;
-}
-
-bool setEthernetHostName(const char *hostName) {
-    if (strcmp(g_devConf.ethernetHostName, hostName) != 0) {
-        stringCopy(g_devConf.ethernetHostName, sizeof(g_devConf.ethernetHostName), hostName);
-        ethernet::update();
-    }
-    return true;
-}
-
 bool setEthernetScpiPort(uint16_t scpiPort) {
     if (g_devConf.ethernetScpiPort != scpiPort) {
         g_devConf.ethernetScpiPort = scpiPort;
         ethernet::update();
     }
     return true;
-}
-
-void enableNtp(bool enable) {
-    g_devConf.ntpEnabled = enable;
-}
-
-bool isNtpEnabled() {
-    return g_devConf.ntpEnabled;
-}
-
-void setNtpServer(const char *ntpServer, size_t ntpServerLength) {
-    memcpy(g_devConf.ntpServer, ntpServer, ntpServerLength);
-    g_devConf.ntpServer[ntpServerLength] = 0;
-}
-
-void setNtpRefreshFrequency(uint32_t ntpRefreshFrequency) {
-    g_devConf.ntpRefreshFrequency = ntpRefreshFrequency;
-}
-
-void setNtpSettings(bool enable, const char *ntpServer, uint32_t ntpRefreshFrequency) {
-    g_devConf.ntpEnabled = enable;
-    stringCopy(g_devConf.ntpServer, sizeof(g_devConf.ntpServer), ntpServer);
-    g_devConf.ntpRefreshFrequency = ntpRefreshFrequency;
 }
 
 bool setMqttSettings(bool enable, const char *host, uint16_t port, const char *username, const char *password, float period) {
@@ -934,14 +872,6 @@ bool isStorageLocked() {
 
 void setAnimationsDuration(float value) {
     g_devConf.animationsDuration = value;
-}
-
-void setTimeZone(int16_t timeZone) {
-    g_devConf.timeZone = timeZone;
-}
-
-void setDstRule(uint8_t dstRule) {
-    g_devConf.dstRule = dstRule;
 }
 
 void setDateTimeFormat(unsigned dateTimeFormat) {
@@ -993,16 +923,6 @@ void setSlotEnabled(int slotIndex, bool enabled) {
         g_devConf.slotEnabledBits |= 1 << slotIndex;
     } else {
         g_devConf.slotEnabledBits &= ~(1 << slotIndex);
-    }
-}
-
-int getPowerLineFrequency() {
-    return g_devConf.powerLineFrequency == 60 ? 60 : 50;
-}
-
-void setPowerLineFrequency(int powerLineFrequency) {
-    if (powerLineFrequency == 50 || powerLineFrequency == 60) {
-        g_devConf.powerLineFrequency = (uint8_t)powerLineFrequency;
     }
 }
 

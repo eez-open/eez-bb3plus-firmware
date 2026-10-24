@@ -360,19 +360,41 @@ bool getSlotParam(scpi_t *context, int &slotIndex) {
     return true;
 }
 
+bool isChannelListMnemonic(const scpi_parameter_t &parameter) {
+    if (parameter.type != SCPI_TOKEN_PROGRAM_MNEMONIC) {
+        return false;
+    }
+    for (const scpi_choice_def_t *choice = channelChoiceWithAll; choice->name; choice++) {
+        if (SCPI_Match(choice->name, parameter.ptr, parameter.len)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool getTempSensorParam(scpi_t *context, int32_t &sensor) {
-    if (!SCPI_ParamChoice(context, tempSensorChoice, &sensor, false)) {
-#if OPTION_AUX_TEMP_SENSOR
+    scpi_parameter_t parameter;
+    if (!SCPI_Parameter(context, &parameter, false)) {
         if (SCPI_ParamErrorOccurred(context)) {
             return false;
         }
+#if OPTION_AUX_TEMP_SENSOR
         sensor = temp_sensor::AUX;
 #else
-        if (!SCPI_ParamErrorOccurred(context)) {
-            SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-        }
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return false;
 #endif
+    } else {
+        // A channel: the module commands of the same pattern take the
+        // channels, so the module of this channel has no such temperature
+        // sensor.
+        if (parameter.type == SCPI_TOKEN_PROGRAM_EXPRESSION || isChannelListMnemonic(parameter)) {
+            SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+            return false;
+        }
+        if (!SCPI_ParamToChoice(context, &parameter, tempSensorChoice, &sensor)) {
+            return false;
+        }
     }
 
     if (!temp_sensor::sensors[sensor].isInstalled()) {

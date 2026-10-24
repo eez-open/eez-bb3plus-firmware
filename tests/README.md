@@ -85,6 +85,7 @@ commands, for the tests:
 | `SIMUlator:RELay <relay>[,<relay>[,<relay>]]` | Energizes these coupling relays: `NONE`, `SER`, `PAR`, `PAR3`, `CGND`, `SRA`. A combination that SYSMCU refuses (`coupling_relays.c`) fails with -221. Returns when the relays are switched. `SIMUlator:RELay?` returns the energized relays. |
 | `SIMUlator:DIBFault <bool>` | Pulls `~DIB_FAULT` low, as a module would. `SIMUlator:DIBFault?` is 1 while the line is low. |
 | `SIMUlator:LOAD <ohm>` | A command of the DCP405+: the load on the terminals of its slot. In series and parallel the output is on the CH1 terminals. |
+| `SIMUlator:TEMPerature <celsius>,<channel>` | A command of the DCP405+: the temperature of its power stage, for the over-temperature protection, e.g. `SIMU:TEMP 70,(@101)`. |
 
 ## Unit tests
 

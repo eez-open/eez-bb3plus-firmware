@@ -76,6 +76,13 @@ scpi_result_t scpi_cmd_memoryStateName(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
+    // the state kept in memory (*SAV 10) has no name and isn't recalled at
+    // power up
+    if (location == profile::MEMORY_LOCATION) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
     if (!profile::isValid(location)) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
@@ -139,6 +146,13 @@ scpi_result_t scpi_cmd_memoryStateRecallAutoQ(scpi_t *context) {
 scpi_result_t scpi_cmd_memoryStateRecallSelect(scpi_t *context) {
     int location;
     if (!getProfileLocationParam(context, location, true)) {
+        return SCPI_RES_ERR;
+    }
+
+    // the state kept in memory (*SAV 10) has no name and isn't recalled at
+    // power up
+    if (location == profile::MEMORY_LOCATION) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
         return SCPI_RES_ERR;
     }
 

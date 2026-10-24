@@ -179,9 +179,9 @@ static bool writeBlock(bool create, const void *buffer, size_t size, int *perr) 
 }
 
 void setDownloadFileName(const char *filePath) {
+    // the download in progress is finished, the name is for the next one
     if (g_downloading) {
         finishDownload(event_queue::EVENT_INFO_FILE_DOWNLOAD_SUCCEEDED);
-        return;
     }
 
     stringCopy(g_downloadFilePath, sizeof(g_downloadFilePath), filePath);
@@ -229,7 +229,9 @@ bool downloadData(const void *buffer, size_t size, int *err) {
 void abortDownload() {
     if (!isBackgroundThread()) {
         sendMessageToBackgroundThread(BACKGROUND_MESSAGE_ABORT_DOWNLOADING);
-    } else {
+    } else if (g_downloading) {
+        // the file of this download (made by its first block) is deleted;
+        // nothing to do before the first block
         finishDownload(event_queue::EVENT_WARNING_FILE_DOWNLOAD_ABORTED);
         g_aborted = true;
     }

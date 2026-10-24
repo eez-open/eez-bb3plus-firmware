@@ -47,7 +47,7 @@ scpi_result_t scpi_cmd_diagnosticInformationTestQ(scpi_t *context) {
         devices::Device device;
         for (int i = 0; devices::getDevice(i, device); ++i) {
             snprintf(buffer, sizeof(buffer), "%d, %s, %s, %s",
-                device.testResult ? (int)device.testResult : TEST_SKIPPED, device.name,
+                (int)device.testResult, device.name,
                 devices::getInstalledString(device.installed),
                 devices::getTestResultString(device.testResult));
             SCPI_ResultText(context, buffer);

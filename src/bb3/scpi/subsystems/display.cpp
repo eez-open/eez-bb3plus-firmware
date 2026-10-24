@@ -213,6 +213,12 @@ static scpi_choice_def_t menuTypeChoice[] = {
     SCPI_CHOICE_LIST_END /* termination of option list */
 };
 
+// the result of a canceled NUMBer or INTeger input: 9.91E37, the SCPI NaN
+static void resultCanceledNumber(scpi_t *context) {
+    static const char SCPI_NAN[] = "9.91E37";
+    SCPI_ResultCharacters(context, SCPI_NAN, sizeof(SCPI_NAN) - 1);
+}
+
 scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
     const char *labelText;
     size_t labelTextLen;
@@ -281,10 +287,9 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
         memcpy(value, valueText, valueTextLen);
         value[valueTextLen] = 0;
 
+        // canceled: an empty string
         const char *result = gui::g_deviceAppContext.textInput(label, min, max, value);
-        if (result) {
-            SCPI_ResultText(context, result);
-        }
+        SCPI_ResultText(context, result ? result : "");
     } else if (type == INPUT_TYPE_NUMBER)  {
         int32_t unit;
         if (!SCPI_ParamChoice(context, unitChoice, &unit, true)) {
@@ -313,6 +318,8 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
         float result = gui::g_deviceAppContext.numberInput(label, (Unit)unit, min, max, value);
         if (!isNaN(result)) {
             resultNumber(context, result);
+        } else {
+            resultCanceledNumber(context);
         }
     } else if (type == INPUT_TYPE_INTEGER) {
         // min
@@ -340,6 +347,8 @@ scpi_result_t scpi_cmd_displayWindowInputQ(scpi_t *context) {
 
         if (gui::g_deviceAppContext.integerInput(label, min, max, value)) {
             SCPI_ResultInt32(context, value);
+        } else {
+            resultCanceledNumber(context);
         }
     } else {
         int32_t menuType;

@@ -47,12 +47,27 @@ struct IPAddress {
 
 void begin();
 
+// The settings of the network interface, from the OS (it configures the
+// network). An address is 0 if it is not known (e.g. the Windows simulator).
 IPAddress localIP();
+IPAddress subnetMask();
+IPAddress gatewayIP();
+// the first DNS server of the OS
+IPAddress dnsServerIP();
+// 1 if the address of the interface comes from DHCP, 0 if not, -1 if not
+// known
+int isDhcpEnabled();
+// true if the network interface has a link (the cable is connected); always
+// true in the simulator
+bool isLinkUp();
 void getMacAddress(uint8_t *macAddress);
 const char *getHostName();
 
 void beginServer(uint16_t port);
 void endServer();
+// Closes the SCPI client connection and listens on the new port (the
+// debugger server stays).
+void restartScpiServer(uint16_t port);
 
 void getScpiInputBuffer(char **buffer, uint32_t *length);
 void releaseScpiInputBuffer();

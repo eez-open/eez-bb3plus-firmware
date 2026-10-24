@@ -45,34 +45,40 @@ static const uint8_t monthDays[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30,
 
 ////////////////////////////////////////////////////////////////////////////////
 
-enum Week { Last, First, Second, Third, Fourth };
-enum DayOfWeek { Sun = 1, Mon, Tue, Wed, Thu, Fri, Sat };
-enum Month { Jan = 1, Feb, Mar, Apr, May, Jun, Jul, Aug, Sep, Oct, Nov, Dec };
-
-struct TimeChangeRule {
-    Week week;
-    DayOfWeek dow;
-    uint8_t month;
-    uint8_t hour;
-};
-
-static struct {
-    TimeChangeRule dstStart;
-    TimeChangeRule dstEnd;
-} g_dstRules[] = {
-    { { Last, Sun, Mar, 2 }, { Last, Sun, Oct, 3 } },    // EUROPE
-    { { Second, Sun, Mar, 2 }, { First, Sun, Nov, 2 } }, // USA
-    { { First, Sun, Oct, 2 }, { First, Sun, Apr, 3 } },  // Australia
-};
-
-////////////////////////////////////////////////////////////////////////////////
-
 uint32_t nowUtc() {
     return (uint32_t)time(nullptr);
 }
 
 uint32_t now() {
-    return utcToLocal(nowUtc(), persist_conf::devConf.timeZone, (DstRule)persist_conf::devConf.dstRule);
+    return utcToLocal(nowUtc());
+}
+
+// the local time of the OS, broken down
+static bool getLocalTm(uint32_t utc, struct tm &tm) {
+    time_t t = (time_t)utc;
+#if defined(_WIN32)
+    return localtime_s(&tm, &t) == 0;
+#else
+    return localtime_r(&t, &tm) != nullptr;
+#endif
+}
+
+uint32_t utcToLocal(uint32_t utc) {
+    struct tm tm;
+    if (!getLocalTm(utc, tm)) {
+        return utc;
+    }
+    return makeTime(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+}
+
+int getUtcOffsetMinutes() {
+    uint32_t utc = nowUtc();
+    return (int)((int64_t)utcToLocal(utc) - (int64_t)utc) / 60;
+}
+
+bool isDst() {
+    struct tm tm;
+    return getLocalTm(nowUtc(), tm) && tm.tm_isdst > 0;
 }
 
 bool getDateTime(uint8_t &year, uint8_t &month, uint8_t &day, uint8_t &hour, uint8_t &minute, uint8_t &second) {
@@ -265,60 +271,6 @@ uint8_t dayOfWeek(int y, int m, int d) {
         --y;
     }
     return (y + y / 4 - y / 100 + y / 400 + t[m - 1] + d) % 7 + 1;
-}
-
-uint32_t timeChangeRuleToLocal(TimeChangeRule &r, int year) {
-    uint8_t month = r.month;
-    uint8_t week = r.week;
-    if (week == 0) {        // Last week == 0
-        if (++month > 12) { // for "Last", go to the next month
-            month = 1;
-            ++year;
-        }
-        week = 1; // and treat as first week of next month, subtract 7 days later
-    }
-
-    uint32_t t = makeTime(year, month, 1, r.hour, 0, 0);
-
-    uint8_t dow = dayOfWeek(year, month, 1);
-
-    t += (7 * (week - 1) + (r.dow - dow + 7) % 7) * SECONDS_PER_DAY;
-    if (r.week == 0) {
-        t -= 7 * SECONDS_PER_DAY; // back up a week if this is a "Last" rule
-    }
-
-    return t;
-}
-
-bool isDst(uint32_t local, DstRule dstRule) {
-    if (dstRule == DST_RULE_OFF) {
-        return false;
-    }
-
-    int year, month, day, hour, minute, second;
-    breakTime(local, year, month, day, hour, minute, second);
-
-    uint32_t dstStart = timeChangeRuleToLocal(g_dstRules[dstRule - 1].dstStart, year);
-    uint32_t dstEnd = timeChangeRuleToLocal(g_dstRules[dstRule - 1].dstEnd, year);
-
-    return (dstStart < dstEnd && (local >= dstStart && local < dstEnd)) ||
-           (dstStart > dstEnd && (local >= dstStart || local < dstEnd));
-}
-
-uint32_t utcToLocal(uint32_t utc, int16_t timeZone, DstRule dstRule) {
-    uint32_t local = utc + ((timeZone / 100) * 60 + timeZone % 100) * 60L;
-    if (isDst(local, dstRule)) {
-        local += SECONDS_PER_HOUR;
-    }
-    return local;
-}
-
-uint32_t localToUtc(uint32_t local, int16_t timeZone, DstRule dstRule) {
-    uint32_t utc = local - ((timeZone / 100) * 60 + timeZone % 100) * 60L;
-    if (isDst(local, dstRule)) {
-        utc -= SECONDS_PER_HOUR;
-    }
-    return utc;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

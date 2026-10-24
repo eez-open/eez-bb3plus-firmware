@@ -84,7 +84,8 @@ static const size_t EVENT_MESSAGE_MAX_SIZE = 256;
 struct QueueEvent {
     uint32_t dateTime;
     int16_t eventId;
-    // the text of a module event (EVENT_..._MODULE)
+    // the text of a module event (EVENT_..._MODULE), the information added to
+    // the message of another event (e.g. the channel of an error)
     char text[MODULE_EVENT_TEXT_MAX_SIZE];
 };
 static QueueEvent g_writeQueue[WRITE_QUEUE_MAX_SIZE];
@@ -253,7 +254,7 @@ const char *getEventMessage(int16_t eventId) {
     return 0;
 }
 
-static void writeEventToDebugLog(int16_t eventId) {
+static void writeEventToDebugLog(int16_t eventId, const char *info) {
     int eventType = getEventType(eventId);
 
     debug_log::Record record(debug_log::LEVEL_BASIC, "event");
@@ -261,6 +262,9 @@ static void writeEventToDebugLog(int16_t eventId) {
     record.num("id", eventId);
     const char *message = findEventMessage(eventId);
     record.str("msg", message ? message : "");
+    if (info && *info) {
+        record.str("info", info);
+    }
     record.write();
 }
 
@@ -277,14 +281,21 @@ static bool isErrorMessageAllowed() {
         activePageId != PAGE_ID_DISPLAY_OFF;
 }
 
-void pushEvent(int16_t eventId) {
-    addEventToWriteQueue(eventId);
+void pushEvent(int16_t eventId, const char *info) {
+    addEventToWriteQueue(eventId, info);
 
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
-        writeEventToDebugLog(eventId);
+        writeEventToDebugLog(eventId, info);
     }
 
-    eez::platform::ethernet::pushEvent(eventId, getEventMessage(eventId));
+    char message[EVENT_MESSAGE_MAX_SIZE];
+    if (info && *info) {
+        snprintf(message, sizeof(message), "%s %s", getEventMessage(eventId), info);
+    } else {
+        stringCopy(message, sizeof(message), getEventMessage(eventId));
+    }
+
+    eez::platform::ethernet::pushEvent(eventId, message);
 
     if (getEventType(eventId) == EVENT_TYPE_ERROR) {
         g_lastErrorEventId = eventId;
@@ -292,9 +303,14 @@ void pushEvent(int16_t eventId) {
         sound::playBeep();
 
         if (isErrorMessageAllowed()) {
-            // the text of the event list (a string constant)
-            const char *message = findEventMessage(eventId);
-            showErrorMessage(Value(message ? message : ""));
+            if (info && *info) {
+                // the toast copies the text
+                g_deviceAppContext.errorMessage(message);
+            } else {
+                // the text of the event list (a string constant)
+                const char *eventMessage = findEventMessage(eventId);
+                showErrorMessage(Value(eventMessage ? eventMessage : ""));
+            }
         }
     }
 }
@@ -375,7 +391,13 @@ static bool isModuleEvent(int16_t eventId) {
 
 // the message of the event, the module text for a module event
 static const char *getQueueEventMessage(const QueueEvent *event, char *buffer, size_t bufferSize) {
-    stringCopy(buffer, bufferSize, isModuleEvent(event->eventId) ? event->text : getEventMessage(event->eventId));
+    if (isModuleEvent(event->eventId)) {
+        stringCopy(buffer, bufferSize, event->text);
+    } else if (event->text[0]) {
+        snprintf(buffer, bufferSize, "%s %s", getEventMessage(event->eventId), event->text);
+    } else {
+        stringCopy(buffer, bufferSize, getEventMessage(event->eventId));
+    }
     return buffer;
 }
 

@@ -43,6 +43,7 @@
 #include <memory.h>
 #include <net/if.h>
 #include <netinet/in.h>
+#include <arpa/inet.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -95,6 +96,7 @@ enum {
 	QUEUE_MESSAGE_CONNECT,
 	QUEUE_MESSAGE_CREATE_TCP_SERVER,
     QUEUE_MESSAGE_DESTROY_TCP_SERVER,
+    QUEUE_MESSAGE_RESTART_SCPI_SERVER,
 	QUEUE_MESSAGE_ACCEPT_SCPI_CLIENT,
     QUEUE_MESSAGE_ACCEPT_DEBUGGER_CLIENT,
     QUEUE_MESSAGE_PUSH_EVENT
@@ -472,6 +474,24 @@ void onEvent(uint8_t eventType) {
         g_debuggerListenSocket = -1;
 #endif    
         break;
+
+    case QUEUE_MESSAGE_RESTART_SCPI_SERVER:
+        if (connected(g_scpiClientSocket)) {
+            stop(g_scpiClientSocket);
+        }
+#ifdef EEZ_PLATFORM_SIMULATOR_WIN32
+        if (g_scpiListenSocket != INVALID_SOCKET) {
+            closesocket(g_scpiListenSocket);
+            g_scpiListenSocket = INVALID_SOCKET;
+        }
+#else
+        if (g_scpiListenSocket != -1) {
+            close(g_scpiListenSocket);
+            g_scpiListenSocket = -1;
+        }
+#endif
+        bind(g_scpiPort, g_scpiListenSocket);
+        break;
     }
 }
 
@@ -605,6 +625,98 @@ IPAddress localIP() {
     return IPAddress();
 }
 
+IPAddress subnetMask() {
+#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+    ifreq ifr;
+    if (queryInterface(SIOCGIFNETMASK, ifr)) {
+        return IPAddress(((sockaddr_in *)&ifr.ifr_netmask)->sin_addr.s_addr);
+    }
+#endif
+
+    return IPAddress();
+}
+
+// the default route of the interface in the routing table of the kernel
+IPAddress gatewayIP() {
+#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+    FILE *file = fopen("/proc/net/route", "r");
+    if (file) {
+        char line[256];
+        // the first line is the header:
+        // Iface Destination Gateway Flags RefCnt Use Metric Mask ...
+        while (fgets(line, sizeof(line), file)) {
+            char iface[32];
+            unsigned destination;
+            unsigned gateway;
+            if (sscanf(line, "%31s %x %x", iface, &destination, &gateway) == 3 &&
+                strcmp(iface, NETWORK_INTERFACE) == 0 && destination == 0 && gateway != 0
+            ) {
+                fclose(file);
+                // the address in the network byte order, as in /proc
+                return IPAddress((uint32_t)gateway);
+            }
+        }
+        fclose(file);
+    }
+#endif
+
+    return IPAddress();
+}
+
+// the first "nameserver" of /etc/resolv.conf
+IPAddress dnsServerIP() {
+#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+    FILE *file = fopen("/etc/resolv.conf", "r");
+    if (file) {
+        char line[256];
+        while (fgets(line, sizeof(line), file)) {
+            char address[64];
+            in_addr addr;
+            if (sscanf(line, " nameserver %63s", address) == 1 && inet_pton(AF_INET, address, &addr) == 1) {
+                fclose(file);
+                return IPAddress(addr.s_addr);
+            }
+        }
+        fclose(file);
+    }
+#endif
+
+    return IPAddress();
+}
+
+// An address from DHCP has a lease, the kernel shows it as "dynamic" (an
+// address without the IFA_F_PERMANENT flag).
+int isDhcpEnabled() {
+#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+    FILE *pipe = popen("ip -4 -o addr show dev " NETWORK_INTERFACE " 2>/dev/null", "r");
+    if (pipe) {
+        int result = -1;
+        char line[512];
+        while (fgets(line, sizeof(line), pipe)) {
+            if (strstr(line, " inet ")) {
+                result = strstr(line, " dynamic") ? 1 : 0;
+            }
+        }
+        pclose(pipe);
+        return result;
+    }
+#endif
+
+    return -1;
+}
+
+bool isLinkUp() {
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    ifreq ifr;
+    if (queryInterface(SIOCGIFFLAGS, ifr)) {
+        return (ifr.ifr_flags & IFF_UP) && (ifr.ifr_flags & IFF_RUNNING);
+    }
+    return false;
+#else
+    return true;
+#endif
+}
+
 void getMacAddress(uint8_t *macAddress) {
 #if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
     ifreq ifr;
@@ -617,15 +729,16 @@ void getMacAddress(uint8_t *macAddress) {
     memset(macAddress, 0, 6);
 }
 
+// the host name of the OS (DEFAULT_ETHERNET_HOST_NAME if not known)
 const char *getHostName() {
-#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+#if !defined(__EMSCRIPTEN__)
     static char hostName[ETHERNET_HOST_NAME_SIZE + 1];
-    if (gethostname(hostName, sizeof(hostName)) == 0) {
+    if (gethostname(hostName, sizeof(hostName)) == 0 && hostName[0]) {
         return hostName;
     }
 #endif
 
-    return persist_conf::devConf.ethernetHostName;
+    return DEFAULT_ETHERNET_HOST_NAME;
 }
 
 void beginServer(uint16_t port) {
@@ -639,6 +752,14 @@ void beginServer(uint16_t port) {
 void endServer() {
     Message obj;
     obj.type = QUEUE_MESSAGE_DESTROY_TCP_SERVER;
+	g_messageQueue.put(obj);
+}
+
+void restartScpiServer(uint16_t port) {
+    g_scpiPort = port;
+
+    Message obj;
+    obj.type = QUEUE_MESSAGE_RESTART_SCPI_SERVER;
 	g_messageQueue.put(obj);
 }
 

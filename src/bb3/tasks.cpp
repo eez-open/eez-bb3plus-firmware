@@ -265,7 +265,7 @@ static void onBackgroundThreadMessage(BackgroundThreadMessage type, uint32_t par
         sound::tick();
         break;
     case BACKGROUND_MESSAGE_GENERATE_ERROR:
-        scpi::generateError(param);
+        scpi::onGenerateErrorMessage(param);
         break;
     case BACKGROUND_MESSAGE_AUTO_START_SCRIPT:
         scripting::autoStart();
@@ -286,6 +286,8 @@ static void backgroundThreadTick() {
     event_queue::tick();
 
     sound::tick();
+
+    scpi::tickPendingOperations();
 
     if (g_backgroundTickMs - g_backgroundSecondTickMs >= 1000) {
         g_backgroundSecondTickMs = g_backgroundTickMs;

@@ -38,7 +38,8 @@ enum ConnectionState {
 
 static const float PERIOD_MIN = 0.1f;
 static const float PERIOD_MAX = 120.0f;
-static const float PERIOD_DEFAULT = 1.0f;
+// the device setting and DEF of SYSTem:COMMunicate:MQTT:SETTings
+static const float PERIOD_DEFAULT = 15.0f;
 
 extern ConnectionState g_connectionState;
     

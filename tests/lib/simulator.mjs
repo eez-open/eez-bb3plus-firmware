@@ -108,12 +108,15 @@ export function moduleType(name) {
 
 export class Simulator {
     // slots: { slot number (1-5): module name or module type }
-    constructor(exe, runDir, slots, { show = false, env = {} } = {}) {
+    // beforeStart(stateDir): called after the data folder is written, before
+    // the simulator starts
+    constructor(exe, runDir, slots, { show = false, env = {}, beforeStart = null } = {}) {
         this.exe = exe;
         this.runDir = runDir;
         this.slots = { ...slots };
         this.show = show;
         this.env = env;
+        this.beforeStart = beforeStart;
         this.stateDir = path.join(runDir, "state");
         this.logPath = path.join(runDir, "simulator.log");
         this.process = null;
@@ -147,6 +150,9 @@ export class Simulator {
         [this.scpiPort, this.pushPort, this.debuggerPort] = await freePorts(3);
         fs.mkdirSync(this.runDir, { recursive: true });
         this._writeState();
+        if (this.beforeStart) {
+            this.beforeStart(this.stateDir);
+        }
         const env = { ...process.env, ...this.env, SDL_AUDIODRIVER: "dummy" };
         if (!this.show) {
             // no window, the display is drawn with the software renderer
@@ -185,6 +191,20 @@ export class Simulator {
         const deadline = Date.now() + timeout;
         const scpi = await this._connect(deadline);
         try {
+            // the errors of the power up test come at the first input of the
+            // first client (their "**ERROR" lines), they stay in the error
+            // queue for the test
+            this.powerOnErrors = [];
+            try {
+                // a command without an answer (the client takes the line
+                // after an error for the answer of *OPC?), *WAI does nothing
+                await scpi.write("*WAI");
+            } catch (err) {
+                if (!(err instanceof ScpiError)) {
+                    throw err;
+                }
+                this.powerOnErrors = err.errors;
+            }
             await this._waitForModules(scpi, deadline);
         } catch (err) {
             scpi.close();

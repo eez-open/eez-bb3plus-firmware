@@ -40,6 +40,14 @@ TestResult g_testResult = TEST_FAILED;
 
 static bool g_isConnected = false;
 
+// the port the SCPI server listens on, 0 if it doesn't
+static uint16_t g_serverPort;
+
+static void beginServer() {
+    g_serverPort = persist_conf::devConf.ethernetScpiPort;
+    eez::platform::ethernet::beginServer(g_serverPort);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static const size_t OUTPUT_BUFFER_MAX_SIZE = 1024;
@@ -71,7 +79,17 @@ void initScpi() {
     g_scpiChannel.init();
 }
 
+// The link state of the OS network interface: no link is a warning, not a
+// failure (the SCPI server works again when the cable is connected).
 bool test() {
+    if (g_testResult == TEST_OK || g_testResult == TEST_WARNING) {
+        TestResult testResult = eez::platform::ethernet::isLinkUp() ? TEST_OK : TEST_WARNING;
+        if (testResult != g_testResult) {
+            event_queue::pushEvent(testResult == TEST_OK ? event_queue::EVENT_INFO_ETHERNET_CONNECTED : event_queue::EVENT_WARNING_ETHERNET_NOT_CONNECTED);
+            g_testResult = testResult;
+        }
+    }
+
     if (g_testResult == TEST_FAILED) {
         scpi::generateError(SCPI_ERROR_ETHERNET_TEST_FAILED);
     }
@@ -92,17 +110,18 @@ void onConnected(bool connected) {
 
     g_testResult = TEST_OK;
 
-    eez::platform::ethernet::beginServer(persist_conf::devConf.ethernetScpiPort);
+    beginServer();
     push::setEnabled(true);
 }
 
 void onClientConnected() {
     g_isConnected = true;
-    initScpi();
+    g_scpiChannel.connect();
 }
 
 void onClientDisconnected() {
     g_isConnected = false;
+    onRemoteClientDisconnected();
 }
 
 void onInputAvailable() {
@@ -132,8 +151,13 @@ void update() {
         g_testResult = g_testResultAtBoot;
 
         if (callBeginServer) {
-            eez::platform::ethernet::beginServer(persist_conf::devConf.ethernetScpiPort);
+            beginServer();
             push::setEnabled(true);
+        } else if (g_serverPort != 0 && g_serverPort != persist_conf::devConf.ethernetScpiPort) {
+            // the port is changed: the server listens on the new one at
+            // once, the connected client is closed
+            g_serverPort = persist_conf::devConf.ethernetScpiPort;
+            eez::platform::ethernet::restartScpiServer(g_serverPort);
         }
     } else {
         if (g_isConnected) {
@@ -142,6 +166,7 @@ void update() {
         }
 
         eez::platform::ethernet::endServer();
+        g_serverPort = 0;
         push::setEnabled(false);
 
         if (g_testResult != TEST_SKIPPED) {

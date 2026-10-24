@@ -28,7 +28,9 @@ namespace modules {
 /// INITiate of all the modules, then the lists of their power channels
 /// (power_channels::startLists). Returns 0 or the SCPI error (the modules are
 /// aborted then), armed is true if some module waits for the trigger. The
-/// power channel of a list error is set in errorPowerChannelIndex.
+/// power channel of the error is set in errorPowerChannelIndex: the channel of
+/// a list error, else the first power channel of the module whose INITiate
+/// failed (-1 if it has none).
 int initiateModules(bool &armed, int &errorPowerChannelIndex);
 
 /// *TRG to the initiated modules: they start together, at one sync

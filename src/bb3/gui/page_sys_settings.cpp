@@ -31,7 +31,6 @@
 #include <bb3/persist_conf.h>
 #include <bb3/profile.h>
 #include <bb3/temperature.h>
-#include <bb3/ntp.h>
 #include <bb3/platform/battery.h>
 #include <bb3/platform/encoder.h>
 #include <bb3/platform/ethernet.h>
@@ -158,14 +157,6 @@ void action_show_sys_settings_ramp_and_delay() {
 ////////////////////////////////////////////////////////////////////////////////
 // Date and time (PAGE_ID_SYS_SETTINGS_DATE_TIME)
 
-EnumItem g_enumDefinition_DST_RULE[] = {
-    { datetime::DST_RULE_OFF, "Off" },
-    { datetime::DST_RULE_EUROPE, "Europe" },
-    { datetime::DST_RULE_USA, "USA" },
-    { datetime::DST_RULE_AUSTRALIA, "Australia" },
-    { 0, 0 }
-};
-
 EnumItem g_enumDefinition_DATE_TIME_FORMAT[] = {
     { datetime::FORMAT_DMY_24, "DD-MM-YY 24H" },
     { datetime::FORMAT_MDY_24, "MM-DD-YY 24H" },
@@ -174,64 +165,11 @@ EnumItem g_enumDefinition_DATE_TIME_FORMAT[] = {
     { 0, 0 }
 };
 
+// The date, the time, the time zone and the daylight saving time are those of
+// the OS, the page shows them; only the format is set here.
+
 void SysSettingsDateTimePage::pageAlloc() {
-    ntpEnabled = origNtpEnabled = persist_conf::isEthernetEnabled() && persist_conf::isNtpEnabled();
-    stringCopy(ntpServer, sizeof(ntpServer), persist_conf::devConf.ntpServer);
-    stringCopy(origNtpServer, sizeof(origNtpServer), persist_conf::devConf.ntpServer);
-    ntpRefreshFrequency = origNtpRefreshFrequency = persist_conf::devConf.ntpRefreshFrequency;
-    timeZone = origTimeZone = persist_conf::devConf.timeZone;
-    dstRule = origDstRule = (datetime::DstRule)persist_conf::devConf.dstRule;
     dateTimeFormat = origDateTimeFormat = (datetime::Format)persist_conf::devConf.dateTimeFormat;
-    powerLineFrequency = origPowerLineFrequency = persist_conf::getPowerLineFrequency();
-}
-
-void SysSettingsDateTimePage::editNtpServer() {
-    startTextKeypad(0, ntpServer, 0, 32, false, onSetNtpServer, popPage);
-}
-
-void SysSettingsDateTimePage::onSetNtpServer(char *value) {
-    auto page = getDateTimePage();
-    if (page) {
-        stringCopy(page->ntpServer, sizeof(page->ntpServer), value);
-    }
-
-    popPage();
-}
-
-void SysSettingsDateTimePage::edit() {
-    const Widget *widget = getFoundWidgetAtDown().widget;
-    int id = widget->data;
-
-    NumericKeypadOptions options;
-
-    const char *label = 0;
-
-    Value value;
-
-    if (id == DATA_ID_DATE_TIME_TIME_ZONE) {
-        label = "Time zone";
-        options.min = -12.00;
-        options.max = 14.00;
-        options.def = 0;
-        options.flags.dotButtonEnabled = true;
-        options.flags.signButtonEnabled = true;
-        value = Value(timeZone, VALUE_TYPE_TIME_ZONE);
-    }
-
-    if (label) {
-        editDataId = id;
-        startNumericKeypad(label, value, options, onSetValue, 0, 0);
-    }
-}
-
-void SysSettingsDateTimePage::onDstRuleSet(uint16_t value) {
-    popPage();
-    SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getActivePage();
-    page->dstRule = (datetime::DstRule)value;
-}
-
-void SysSettingsDateTimePage::selectDstRule() {
-    pushSelectFromEnumPage(ENUM_DEFINITION_DST_RULE, dstRule, 0, onDstRuleSet);
 }
 
 void SysSettingsDateTimePage::onDateTimeFormatSet(uint16_t value) {
@@ -244,137 +182,26 @@ void SysSettingsDateTimePage::selectFormat() {
     pushSelectFromEnumPage(ENUM_DEFINITION_DATE_TIME_FORMAT, dateTimeFormat, 0, onDateTimeFormatSet);
 }
 
-void SysSettingsDateTimePage::setValue(float value) {
-    if (editDataId == DATA_ID_DATE_TIME_TIME_ZONE) {
-        timeZone = int16_t(roundf(value * 100));
-    }
-}
-
 int SysSettingsDateTimePage::getDirty() {
-    if (ntpEnabled && !ntpServer[0]) {
-        return 0;
-    }
-
-    if (ntpEnabled != origNtpEnabled) {
-        return 1;
-    }
-
-    if (ntpEnabled) {
-        if (ntpServer[0] && strcmp(ntpServer, origNtpServer)) {
-            return 1;
-        }
-        if (ntpRefreshFrequency != origNtpRefreshFrequency) {
-            return 1;
-        }
-    }
-
-    return (
-        timeZone != origTimeZone ||
-        dstRule != origDstRule ||
-        dateTimeFormat != origDateTimeFormat ||
-        powerLineFrequency != origPowerLineFrequency
-    ) ? 1 : 0;
-}
-
-void SysSettingsDateTimePage::checkTestNtpServerStatus() {
-    bool testResult;
-    if (ntp::isTestNtpServerDone(testResult)) {
-        popPage();
-
-        if (testResult) {
-            SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getActivePage();
-            page->doSet();
-        } else {
-			g_deviceAppContext.errorMessage("Unable to connect to NTP server!");
-        }
-    }
-}
-
-void SysSettingsDateTimePage::testNtpServer() {
-    ntp::testNtpServer(ntpServer);
-    showAsyncOperationInProgress("Testing NTP server...", checkTestNtpServerStatus);
+    return dateTimeFormat != origDateTimeFormat ? 1 : 0;
 }
 
 void SysSettingsDateTimePage::set() {
     if (getDirty()) {
-        if (ntpEnabled && strcmp(ntpServer, origNtpServer)) {
-            testNtpServer();
-            return;
-        }
-        doSet();
-    }
-}
-
-void SysSettingsDateTimePage::doSet() {
-    if (ntpEnabled != origNtpEnabled || strcmp(ntpServer, origNtpServer) || ntpRefreshFrequency != origNtpRefreshFrequency) {
-        persist_conf::setNtpSettings(ntpEnabled, ntpServer, ntpRefreshFrequency);
-    }
-
-    if (dstRule != origDstRule) {
-        persist_conf::setDstRule(dstRule);
-    }
-
-    if (dateTimeFormat != origDateTimeFormat) {
         persist_conf::setDateTimeFormat(dateTimeFormat);
     }
 
-    if (timeZone != origTimeZone) {
-        persist_conf::setTimeZone(timeZone);
-    }
-
-    ntp::reset();
-
-    event_queue::pushEvent(event_queue::EVENT_INFO_SYSTEM_DATE_TIME_CHANGED);
-
-	if (powerLineFrequency != origPowerLineFrequency) {
-		persist_conf::setPowerLineFrequency(powerLineFrequency);
-	}
-
     popPage();
-
-    return;
 }
 
 void data_date_time_date(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
-        if (page && page->ntpEnabled) {
-            uint32_t nowUtc = datetime::nowUtc();
-            uint32_t nowLocal = datetime::utcToLocal(nowUtc, page->timeZone, page->dstRule);
+        if (page) {
             bool dmy = page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_DMY_12;
             static char text[32];
-            datetime::formatDate(nowLocal, dmy, text, sizeof(text));
+            datetime::formatDate(datetime::now(), dmy, text, sizeof(text));
             value = text;
-        }
-    }
-}
-
-// The date and time fields of the page without NTP are numbers, the page shows
-// them with two digits (except the year).
-
-void data_date_time_year(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page && !page->ntpEnabled) {
-            value = (int)datetime::DateTime::now().year;
-        }
-    }
-}
-
-void data_date_time_month(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page && !page->ntpEnabled) {
-            value = (int)datetime::DateTime::now().month;
-        }
-    }
-}
-
-void data_date_time_day(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page && !page->ntpEnabled) {
-            value = (int)datetime::DateTime::now().day;
         }
     }
 }
@@ -383,11 +210,9 @@ void data_date_time_day(DataOperationEnum operation, const WidgetCursor &widgetC
 void data_date_time_time(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getDateTimePage();
-        if (page && page->ntpEnabled) {
-            uint32_t nowUtc = datetime::nowUtc();
-            uint32_t nowLocal = datetime::utcToLocal(nowUtc, page->timeZone, page->dstRule);
+        if (page) {
             int year, month, day, hour, minute, second;
-            datetime::breakTime(nowLocal, year, month, day, hour, minute, second);
+            datetime::breakTime(datetime::now(), year, month, day, hour, minute, second);
             static char text[32];
             if (page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_MDY_24) {
                 snprintf(text, sizeof(text), "%02d : %02d : %02d", hour, minute, second);
@@ -401,56 +226,18 @@ void data_date_time_time(DataOperationEnum operation, const WidgetCursor &widget
     }
 }
 
-void data_date_time_hour(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page && !page->ntpEnabled) {
-            datetime::DateTime dateTime = datetime::DateTime::now();
-            if (page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_MDY_24) {
-                value = (int)dateTime.hour;
-            } else {
-                uint8_t hour = dateTime.hour;
-                bool am;
-                datetime::convertTime24to12(hour, am);
-                value = (int)hour;
-            }
-        }
-    }
-}
-
-void data_date_time_minute(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page && !page->ntpEnabled) {
-            value = (int)datetime::DateTime::now().minute;
-        }
-    }
-}
-
-void data_date_time_second(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page && !page->ntpEnabled) {
-            value = (int)datetime::DateTime::now().second;
-        }
-    }
-}
-
+// the offset of the local time of the OS from UTC, the daylight saving time
+// included
 void data_date_time_time_zone(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            value = Value(page->timeZone, VALUE_TYPE_TIME_ZONE);
-        }
+        int utcOffsetMinutes = datetime::getUtcOffsetMinutes();
+        value = Value((int16_t)((utcOffsetMinutes / 60) * 100 + utcOffsetMinutes % 60), VALUE_TYPE_TIME_ZONE);
     }
 }
 
 void data_date_time_dst(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            value = MakeEnumDefinitionValue(page->dstRule, ENUM_DEFINITION_DST_RULE);
-        }
+        value = datetime::isDst() ? "On" : "Off";
     }
 }
 
@@ -463,126 +250,8 @@ void data_date_time_format(DataOperationEnum operation, const WidgetCursor &widg
     }
 }
 
-void data_date_time_format_is_dmy(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            value = page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_DMY_12 ? 1 : 0;
-        }
-    }
-}
-
-void data_date_time_format_is_24h(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            value = page->dateTimeFormat == datetime::FORMAT_DMY_24 || page->dateTimeFormat == datetime::FORMAT_MDY_24 ? 1 : 0;
-        }
-    }
-}
-
-void data_date_time_am_pm(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            uint8_t hour = datetime::DateTime::now().hour;
-            bool am;
-            datetime::convertTime24to12(hour, am);
-            value = am ? "AM" : "PM";
-        }
-    }
-}
-
-// the NTP switch of the page sets it
-void data_ntp_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            value = page->ntpEnabled;
-        } else {
-            value = persist_conf::isNtpEnabled();
-        }
-    } else if (operation == DATA_OPERATION_SET) {
-        auto page = getDateTimePage();
-        if (page) {
-            page->ntpEnabled = value.getInt() != 0;
-        }
-    }
-}
-
-void data_ntp_server(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            value = page->ntpServer[0] ? page->ntpServer : "<not specified>";
-        }
-    }
-}
-
-void data_ntp_refresh_frequency(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            value = Value((float)page->ntpRefreshFrequency, UNIT_MINUTE);
-        }
-    }
-}
-
-void data_ac_mains(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            value = Value(1.0f * page->powerLineFrequency, UNIT_HERTZ);
-        }
-    }
-}
-
-void action_date_time_select_dst_rule() {
-    ((SysSettingsDateTimePage *)getActivePage())->selectDstRule();
-}
-
 void action_date_time_select_format() {
     ((SysSettingsDateTimePage *)getActivePage())->selectFormat();
-}
-
-void action_date_time_toggle_am_pm() {
-    // the date and time are not editable (the system clock is the OS clock)
-}
-
-void action_ntp_edit_server() {
-    ((SysSettingsDateTimePage *)getActivePage())->editNtpServer();
-}
-
-static void onSetNtpRefreshFrequency(float value) {
-    popPage();
-    auto page = getDateTimePage();
-    if (page) {
-        page->ntpRefreshFrequency = (uint32_t)value;
-    }
-}
-
-void action_edit_ntp_refresh_frequency() {
-    NumericKeypadOptions options;
-
-    options.min = NTP_REFRESH_FREQUENCY_MIN;
-    options.max = NTP_REFRESH_FREQUENCY_MAX;
-    options.def = NTP_REFRESH_FREQUENCY_DEF;
-
-    options.enableMaxButton();
-    options.enableDefButton();
-    options.enableMinButton();
-
-    auto page = getDateTimePage();
-    if (page) {
-        startNumericKeypad("Refresh frequency", Value(page->ntpRefreshFrequency, VALUE_TYPE_UINT32), options, onSetNtpRefreshFrequency, 0, 0);
-    }
-}
-
-void action_select_ac_mains() {
-    auto page = getDateTimePage();
-    if (page) {
-        page->powerLineFrequency = page->powerLineFrequency == 50 ? 60 : 50;
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -595,7 +264,7 @@ void SysSettingsEthernetPage::pageAlloc() {
 
 void SysSettingsEthernetPage::onSetScpiPort(float value) {
     auto port = (uint16_t)value;
-    if (port == platform::getDebuggerPort()) {
+    if (port == platform::getDebuggerPort() || port == platform::getPushPort()) {
         static char message[32];
         snprintf(message, sizeof(message), "Port %d is reserved!", (int)port);
         g_deviceAppContext.errorMessage(message);
@@ -610,7 +279,7 @@ void SysSettingsEthernetPage::onSetScpiPort(float value) {
 void SysSettingsEthernetPage::editScpiPort() {
     NumericKeypadOptions options;
 
-    options.min = 0;
+    options.min = 1;
     options.max = 65535;
     options.def = TCP_PORT;
 
@@ -1410,7 +1079,10 @@ EnumItem g_enumDefinition_IO_PINS_INPUT1_FUNCTION[] = {
     { io_pins::FUNCTION_INPUT, "Input" },
     { io_pins::FUNCTION_INHIBIT, "Inhibit" },
     { io_pins::FUNCTION_SYSTRIG, "System trigger", "SysTrig" },
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    // the UART of the IO port works only in the simulator
     { io_pins::FUNCTION_UART, "UART RX" },
+#endif
     { 0, 0 }
 };
 
@@ -1419,7 +1091,10 @@ EnumItem g_enumDefinition_IO_PINS_INPUT1_FUNCTION_WITH_DLOG_TRIGGER[] = {
     { io_pins::FUNCTION_INPUT, "Input" },
     { io_pins::FUNCTION_INHIBIT, "Inhibit" },
     { io_pins::FUNCTION_SYSTRIG, "System trigger", "SysTrig" },
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    // the UART of the IO port works only in the simulator
     { io_pins::FUNCTION_UART, "UART RX" },
+#endif
     { io_pins::FUNCTION_DLOGTRIG, "DLOG trigger", "DlogTrig" },
     { 0, 0 }
 };
@@ -1447,17 +1122,20 @@ EnumItem g_enumDefinition_IO_PINS_OUTPUT1_FUNCTION[] = {
     { io_pins::FUNCTION_FAULT, "Fault" },
     { io_pins::FUNCTION_ON_COUPLE, "Channel ON couple", "ONcoup" },
     { io_pins::FUNCTION_TOUTPUT, "Trigger output", "Toutput" },
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    // the UART of the IO port works only in the simulator
     { io_pins::FUNCTION_UART, "UART TX" },
+#endif
     { 0, 0 }
 };
 
+// no PWM: BB3+ has no PWM driver for the IO port yet
 EnumItem g_enumDefinition_IO_PINS_OUTPUT2_FUNCTION[] = {
     { io_pins::FUNCTION_NONE, "None" },
     { io_pins::FUNCTION_OUTPUT, "Output" },
     { io_pins::FUNCTION_FAULT, "Fault" },
     { io_pins::FUNCTION_ON_COUPLE, "Channel ON couple", "ONcoup" },
     { io_pins::FUNCTION_TOUTPUT, "Trigger output", "Toutput" },
-    { io_pins::FUNCTION_PWM, "PWM" },
     { 0, 0 }
 };
 

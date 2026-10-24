@@ -77,13 +77,8 @@ struct DeviceConfiguration {
     bool isFrontPanelLocked;
     bool storageLocked;
 
-    // date and time
-    int16_t timeZone;
-    uint8_t dstRule; // datetime::DstRule
+    // date and time (the clock and the time zone are those of the OS)
     uint8_t dateTimeFormat; // datetime::Format
-    bool ntpEnabled;
-    char ntpServer[32 + 1];
-    uint32_t ntpRefreshFrequency; // in minutes
 
     // profiles
     bool profileAutoRecallEnabled;
@@ -94,11 +89,9 @@ struct DeviceConfiguration {
     bool shutdownWhenProtectionTripped;
     bool forceDisablingAllOutputsOnPowerUp;
     bool isInhibitedByUser;
-    uint8_t powerLineFrequency; // 50 or 60 Hz
 
-    // ethernet, the OS configures the network itself
+    // ethernet, the OS configures the network itself (also the host name)
     bool ethernetEnabled;
-    char ethernetHostName[ETHERNET_HOST_NAME_SIZE + 1];
     uint16_t ethernetScpiPort;
 
     // MQTT
@@ -230,15 +223,7 @@ void setEncoderSettings(uint8_t confirmationMode, uint8_t movingSpeedDown, uint8
 void setDisplayState(unsigned state);
 void setDisplayBrightness(uint8_t displayBrightness);
 
-const char *validateEthernetHostName(const char *hostName);
-bool setEthernetHostName(const char *hostName);
 bool setEthernetScpiPort(uint16_t scpiPort);
-
-void enableNtp(bool enable);
-bool isNtpEnabled();
-void setNtpServer(const char *ntpServer, size_t ntpServerLength);
-void setNtpRefreshFrequency(uint32_t ntpRefreshFrequency);
-void setNtpSettings(bool enable, const char *ntpServer, uint32_t ntpRefreshFrequency);
 
 bool setMqttSettings(bool enable, const char *host, uint16_t port, const char *username, const char *password, float period);
 void enableMqtt(bool enable);
@@ -248,8 +233,6 @@ bool isStorageLocked();
 
 void setAnimationsDuration(float value);
 
-void setTimeZone(int16_t time_zone);
-void setDstRule(uint8_t dstRule);
 void setDateTimeFormat(unsigned dateTimeFormat);
 
 void setSelectedThemeIndex(uint8_t selectedThemeIndex);
@@ -270,12 +253,6 @@ void setDlogViewDrawerIsOpen(bool drawerIsOpen);
 
 bool isSlotEnabled(int slotIndex);
 void setSlotEnabled(int slotIndex, bool enabled);
-
-// returns 50 or 60
-int getPowerLineFrequency();
-
-// powerLineFrequency parameter accepts value 50 or 60
-void setPowerLineFrequency(int powerLineFrequency);
 
 void setOverlayVisibility(uint8_t overlayVisibility);
 void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffsetMaximized, int yOffsetMaximized);

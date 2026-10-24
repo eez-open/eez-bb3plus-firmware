@@ -1456,9 +1456,11 @@ void stateManagmentHook() {
 	// hook), which deletes the stopped flow states
 	modules::stopFlowsAfterError();
 
-	// the Date functions of the flows use the BB3+ settings
-	flow::date::g_timeZone = persist_conf::devConf.timeZone;
-	flow::date::g_dstRule = (flow::date::DstRule)persist_conf::devConf.dstRule;
+	// the Date functions of the flows use the time zone of the OS (its offset
+	// now, the daylight saving time included) and the BB3+ format setting
+	int utcOffsetMinutes = datetime::getUtcOffsetMinutes();
+	flow::date::g_timeZone = (utcOffsetMinutes / 60) * 100 + utcOffsetMinutes % 60;
+	flow::date::g_dstRule = flow::date::DST_RULE_OFF;
 	flow::date::g_localeFormat = (flow::date::Format)persist_conf::devConf.dateTimeFormat;
 
 	// the script assets that no flow state uses after the previous flow tick

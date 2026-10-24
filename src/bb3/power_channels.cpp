@@ -38,6 +38,7 @@
 #include <bb3/power_channels.h>
 #include <bb3/coupling/coupling.h>
 #include <bb3/scpi/regs.h>
+#include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
 
 #include <bb3/module/module.h>
@@ -166,7 +167,7 @@ void onChannelStatus(ModuleChannel *channel, uint16_t quesCondition, uint16_t qu
     }
 
     if ((quesEvent & BB3_QUES_FAULT) && g_powerIsUp) {
-        generateChannelError(SCPI_ERROR_CH1_FAULT_DETECTED, powerChannelIndex);
+        scpi::generateError(SCPI_ERROR_FAULT_DETECTED, channel->channelAddress.slotIndex, channel->channelAddress.channelIndex);
         powerDownOnlyPowerChannels();
     }
 }
@@ -316,31 +317,6 @@ bool isListExitStandby() {
     return false;
 }
 
-int toChannelError(int err, int powerChannelIndex) {
-    // the errors with a CH1 .. CH6 variant
-    static const int16_t CH1_ERRORS[] = {
-        SCPI_ERROR_CH1_FAULT_DETECTED,
-        SCPI_ERROR_CH1_OUTPUT_FAULT_DETECTED,
-        SCPI_ERROR_CH1_IOEXP_TEST_FAILED,
-        SCPI_ERROR_CH1_ADC_TEST_FAILED,
-        SCPI_ERROR_CH1_DAC_TEST_FAILED,
-        SCPI_ERROR_CH1_DOWN_PROGRAMMER_SWITCHED_OFF,
-        SCPI_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED,
-        SCPI_ERROR_CH1_TEMP_SENSOR_TEST_FAILED,
-        SCPI_ERROR_CH1_MODULE_FAULT_DETECTED
-    };
-
-    if (powerChannelIndex <= 0 || powerChannelIndex >= CH_MAX) {
-        return err;
-    }
-    for (size_t i = 0; i < sizeof(CH1_ERRORS) / sizeof(CH1_ERRORS[0]); i++) {
-        if (err == CH1_ERRORS[i]) {
-            return err > 0 ? err + powerChannelIndex : err - powerChannelIndex;
-        }
-    }
-    return err;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // The power channels
 
@@ -374,6 +350,15 @@ bool getChannelAddress(int powerChannelIndex, int &slotIndex, int &channelIndex)
     slotIndex = powerChannel->channelAddress.slotIndex;
     channelIndex = powerChannel->channelAddress.channelIndex;
     return true;
+}
+
+int16_t getErrorChannel(int powerChannelIndex) {
+    int slotIndex;
+    int channelIndex;
+    if (!getChannelAddress(powerChannelIndex, slotIndex, channelIndex)) {
+        return 0;
+    }
+    return scpi::toErrorChannel(slotIndex, channelIndex);
 }
 
 int getFirstPowerChannelIndex(int slotIndex) {

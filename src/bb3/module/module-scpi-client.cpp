@@ -561,9 +561,6 @@ int ScpiClient::execute(const char *header, std::initializer_list<ScpiArg> args,
 
     if (transactResult == ModuleScpiTransport::RESULT_OK) {
         err = decodeResponse(metadata, meta, response, result);
-        if (err && channelIndex >= 0) {
-            err = power_channels::toChannelError(err, power_channels::getPowerChannelIndex(ChannelAddress(slotIndex, channelIndex)));
-        }
     } else if (transactResult == ModuleScpiTransport::RESULT_TOO_LARGE) {
         err = SCPI_ERROR_TOO_MUCH_DATA;
     } else if (transactResult == ModuleScpiTransport::RESULT_TIMEOUT) {

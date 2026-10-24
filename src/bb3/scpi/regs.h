@@ -85,8 +85,6 @@ void reg_set(scpi_t *context, scpi_user_reg_name_t name, scpi_reg_val_t val);
 
 void reg_set(scpi_user_reg_name_t name, scpi_reg_val_t val);
 
-void reg_set_esr_bits(int bit_mask);
-
 void reg_set_ques_bit(int bit_mask, bool on);
 void reg_set_ques_isum_bit(int iChannel /* zero based */, int bit_mask, bool on);
 

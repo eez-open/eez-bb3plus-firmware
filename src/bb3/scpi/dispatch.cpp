@@ -162,6 +162,12 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
             return RESOLVE_OK;
         }
 
+        // another keyword (e.g. AUX of SYSTem:TEMPerature) is for the
+        // built-in command of the same pattern
+        if (entry.builtinCallback && param.type == SCPI_TOKEN_PROGRAM_MNEMONIC && !scpi::isChannelListMnemonic(param)) {
+            return RESOLVE_NO_TARGET;
+        }
+
         // (@...) channel list or CHn power channel, as in the built-in commands
         ChannelList channelList;
         if (!scpi::getChannelListFromParam(context, param, channelList)) {
@@ -631,12 +637,10 @@ bool encodeRequest(scpi_t *context, const ScpiModuleProvider &provider, const Ta
     return true;
 }
 
-// The power channel of the target, -1 if none. The module reports the errors
-// of a power channel as the errors of CH1, power_channels::toChannelError
-// changes them to the errors of the channel.
-int getTargetPowerChannelIndex(const Target &target) {
-    int channelIndex = target.localChannel != BB3_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
-    return channelIndex != -1 ? power_channels::getPowerChannelIndex(ChannelAddress(target.slotIndex, channelIndex)) : -1;
+// The channel of the target for its errors (scpi::pushError), the first one
+// of a channel list, -1 if none.
+int getTargetChannelIndex(const Target &target) {
+    return target.localChannel != BB3_SCPI_NO_CHANNEL ? target.localChannel : !target.channels.empty() ? target.channels[0] : -1;
 }
 
 // Pushes the module errors and writes the results, numValues is incremented
@@ -657,7 +661,7 @@ bool decodeResponse(scpi_t *context, const ScpiModuleProvider &provider, const T
             SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_ERROR);
             return false;
         }
-        SCPI_ErrorPush(context, (int16_t)power_channels::toChannelError(error, getTargetPowerChannelIndex(target)));
+        pushError(context, error, target.slotIndex, getTargetChannelIndex(target));
     }
 
     uint16_t numItems;
@@ -1116,10 +1120,12 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
 
     // the command is applied by all the target modules at the same time, on
     // the sync sent after it (also a command sent to a tracking group)
+    // (the sync is a pending operation of the context, for *OPC)
     struct SyncGroup {
+        scpi_t *context;
         bool active;
         bool slots[NUM_SLOTS] = {};
-        explicit SyncGroup(bool active_) : active(active_) {
+        SyncGroup(scpi_t *context_, bool active_) : context(context_), active(active_) {
             if (active) {
                 modules::beginSyncGroup();
             }
@@ -1127,9 +1133,10 @@ scpi_result_t scpi_cmd_dispatch(scpi_t *context) {
         ~SyncGroup() {
             if (active) {
                 modules::endSyncGroup(slots);
+                addPendingSyncs(context, slots);
             }
         }
-    } syncGroup((providers[0]->meta->flags & modules::SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0 || trackingGroupAdded);
+    } syncGroup(context, (providers[0]->meta->flags & modules::SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0 || trackingGroupAdded);
     for (const auto &target : targets) {
         syncGroup.slots[target.slotIndex] = true;
     }

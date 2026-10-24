@@ -28,4 +28,9 @@ uint64_t monotonicMilliseconds();
 
 const char *getSerialNumber();
 
+// CM5: the revision of the Raspberry Pi CM5 (from the model in the device
+// tree, e.g. "1.0" of "Raspberry Pi Compute Module 5 Rev 1.0"), "unknown" if
+// not found; the simulator: "N/A".
+const char *getCpuRevision();
+
 } // namespace eez

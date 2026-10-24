@@ -45,6 +45,12 @@
 namespace eez {
 namespace scpi {
 
+// an error of queueError: the code and the channel (see scpi::pushError)
+struct QueuedError {
+    int16_t error;
+    int16_t errorChannel;
+};
+
 struct ContextLock {
     std::mutex mutex;
     std::condition_variable turn;
@@ -54,7 +60,7 @@ struct ContextLock {
     int depth = 0;
 
     // errors to push to the context, see queueError
-    std::vector<int16_t> pendingErrors;
+    std::vector<QueuedError> pendingErrors;
 };
 
 void lockContext(scpi_t *context);
@@ -81,7 +87,7 @@ bool execute(scpi_t *context, const char *text, size_t length);
 
 // Queues the error, it is pushed to the context at its next input. Can be
 // called from any thread.
-void queueError(scpi_t *context, int16_t error);
+void queueError(scpi_t *context, int16_t error, int16_t errorChannel = 0);
 
 // Pushes the queued errors, called with the context locked.
 void pushQueuedErrors(scpi_t *context);

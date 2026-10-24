@@ -341,6 +341,10 @@ bool isLoaded(int location) {
 }
 
 bool isValid(int location) {
+    // the state kept in memory (*SAV 10)
+    if (location == MEMORY_LOCATION) {
+        return g_profilesCache[MEMORY_LOCATION].flags.isValid;
+    }
     if (location >= 0 && location < NUM_PROFILE_LOCATIONS) {
         Parameters *profile = getProfileParametersFromCache(location);
         if (profile) {
@@ -500,6 +504,11 @@ static void resetProfileToDefaults(Parameters &profile) {
         profile.tempProt[i].delay = OTP_AUX_DEFAULT_DELAY;
         profile.tempProt[i].level = OTP_AUX_DEFAULT_LEVEL;
         profile.tempProt[i].state = OTP_AUX_DEFAULT_STATE;
+    }
+
+    // POSitive: active high, as after *RST (io_pins::reset)
+    for (int i = 0; i < NUM_IO_PINS; i++) {
+        profile.ioPins[i].polarity = io_pins::POLARITY_POSITIVE;
     }
 
     profile.uartMode = uart::UART_MODE_BUFFER;

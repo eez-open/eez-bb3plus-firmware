@@ -31,7 +31,6 @@
 #include <bb3/scpi/scpi.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/ethernet_scpi.h>
-#include <bb3/ntp.h>
 #include <bb3/mqtt.h>
 #include <bb3/platform/ethernet.h>
 #include <bb3/platform/platform.h>
@@ -43,7 +42,6 @@
 #include <bb3/ontime.h>
 #include <bb3/temperature.h>
 
-#include <bb3/fan.h>
 #include <bb3/platform/battery.h>
 #include <bb3/function-generator/function_generator.h>
 
@@ -123,54 +121,21 @@ scpi_result_t scpi_cmd_systemTimeQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-static scpi_choice_def_t dstChoice[] = { { "OFF", datetime::DST_RULE_OFF },
-                                         { "EU", datetime::DST_RULE_EUROPE },
-                                         { "USA", datetime::DST_RULE_USA },
-                                         { "AUS", datetime::DST_RULE_AUSTRALIA },
-                                         SCPI_CHOICE_LIST_END };
+// The time zone and the daylight saving time are those of the OS.
 
-scpi_result_t scpi_cmd_systemTimeDst(scpi_t *context) {
-    int32_t dstRule;
-    if (!SCPI_ParamChoice(context, dstChoice, &dstRule, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setDstRule((uint8_t)dstRule);
-
-    ntp::reset();
-
-    return SCPI_RES_OK;
-}
-
+// 1 if the local time of the OS is the daylight saving time now
 scpi_result_t scpi_cmd_systemTimeDstQ(scpi_t *context) {
-    resultChoiceName(context, dstChoice, persist_conf::devConf.dstRule);
+    SCPI_ResultBool(context, datetime::isDst());
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_systemTimeZone(scpi_t *context) {
-    const char *timeZoneStr;
-    size_t timeZoneStrLength;
-
-    if (!SCPI_ParamCharacters(context, &timeZoneStr, &timeZoneStrLength, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    int16_t timeZone;
-    if (!parseTimeZone(timeZoneStr, timeZoneStrLength, timeZone)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setTimeZone(timeZone);
-
-    ntp::reset();
-
-    return SCPI_RES_OK;
-}
-
+// the offset of the local time of the OS from UTC now, "+01:00" (the daylight
+// saving time included)
 scpi_result_t scpi_cmd_systemTimeZoneQ(scpi_t *context) {
-    char timeZoneStr[32];
-    formatTimeZone(persist_conf::devConf.timeZone, timeZoneStr, 32);
+    int utcOffsetMinutes = datetime::getUtcOffsetMinutes();
+    int absMinutes = utcOffsetMinutes < 0 ? -utcOffsetMinutes : utcOffsetMinutes;
+    char timeZoneStr[16];
+    snprintf(timeZoneStr, sizeof(timeZoneStr), "%c%02d:%02d", utcOffsetMinutes < 0 ? '-' : '+', absMinutes / 60, absMinutes % 60);
     SCPI_ResultText(context, timeZoneStr);
     return SCPI_RES_OK;
 }
@@ -450,8 +415,9 @@ scpi_result_t scpi_cmd_systemChannelInformationPowerQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
+    // a module that can't talk gives -240 (checkPowerChannel)
     ChannelAddress channelAddress;
-    if (!getPowerChannelFromParam(context, channelAddress, false, true)) {
+    if (!getPowerChannelFromParam(context, channelAddress, false, false)) {
         return SCPI_RES_ERR;
     }
 
@@ -477,10 +443,17 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
     };
 
     modules::ScpiClient scpi(channelAddress);
+    int numOptions = 0;
     for (size_t i = 0; i < sizeof(OPTIONS) / sizeof(OPTIONS[0]); i++) {
         if (scpi.has(OPTIONS[i].header)) {
             SCPI_ResultText(context, OPTIONS[i].option);
+            numOptions++;
         }
+    }
+
+    // none: one empty string, the query always has a result
+    if (numOptions == 0) {
+        SCPI_ResultText(context, "");
     }
 
     return SCPI_RES_OK;
@@ -595,11 +568,8 @@ scpi_result_t scpi_cmd_systemCpuModelQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// the revision of the BB3+ board, it is not read from the hardware
-static const char *CPU_BOARD_REVISION = "R1B1";
-
 scpi_result_t scpi_cmd_systemCpuVersionQ(scpi_t *context) {
-    SCPI_ResultText(context, CPU_BOARD_REVISION);
+    SCPI_ResultText(context, getCpuRevision());
     return SCPI_RES_OK;
 }
 
@@ -685,8 +655,18 @@ scpi_result_t scpi_cmd_systemPasswordCalibrationReset(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// SYSTem:KLOCk [ON|OFF]: OFF clears the saved lock (lockFrontPanel sets the
+// remote/local state)
 scpi_result_t scpi_cmd_systemKlock(scpi_t *context) {
-    persist_conf::lockFrontPanel(true);
+    bool lock;
+    if (!SCPI_ParamBool(context, &lock, FALSE)) {
+        if (SCPI_ParamErrorOccurred(context)) {
+            return SCPI_RES_ERR;
+        }
+        lock = true;
+    }
+
+    persist_conf::lockFrontPanel(lock);
 
     refreshScreen();
 
@@ -745,14 +725,12 @@ scpi_result_t scpi_cmd_systemRwlock(scpi_t *context) {
 enum CommInterface {
     COMM_INTERFACE_USB,
     COMM_INTERFACE_ETHERNET,
-    COMM_INTERFACE_NTP,
     COMM_INTERFACE_MQTT
 };
 
 static scpi_choice_def_t commInterfaceChoice[] = {
     { "USB", COMM_INTERFACE_USB },
     { "ETHernet", COMM_INTERFACE_ETHERNET },
-    { "NTP", COMM_INTERFACE_NTP },
     { "MQTT", COMM_INTERFACE_MQTT },
     SCPI_CHOICE_LIST_END
 };
@@ -770,8 +748,6 @@ scpi_result_t scpi_cmd_systemCommunicateEnable(scpi_t *context) {
 
     if (commInterface == COMM_INTERFACE_ETHERNET) {
         persist_conf::enableEthernet(enable);
-    } else if (commInterface == COMM_INTERFACE_NTP) {
-        persist_conf::enableNtp(enable);
     } else if (commInterface == COMM_INTERFACE_MQTT) {
         persist_conf::enableMqtt(enable);
     }
@@ -790,13 +766,18 @@ scpi_result_t scpi_cmd_systemCommunicateEnableQ(scpi_t *context) {
         SCPI_ResultBool(context, true);
     } else if (commInterface == COMM_INTERFACE_ETHERNET) {
         SCPI_ResultBool(context, persist_conf::isEthernetEnabled());
-    } else if (commInterface == COMM_INTERFACE_NTP) {
-        SCPI_ResultBool(context, persist_conf::isNtpEnabled());
     } else {
         SCPI_ResultBool(context, persist_conf::devConf.mqttEnabled ? true : false);
     }
 
     return SCPI_RES_OK;
+}
+
+// an address of the network settings, "0.0.0.0" if the OS doesn't tell
+static void resultIpAddress(scpi_t *context, uint32_t ipAddress) {
+    char ipAddressStr[16];
+    ipAddressToString(ipAddress, ipAddressStr, sizeof(ipAddressStr));
+    SCPI_ResultText(context, ipAddressStr);
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetDhcp(scpi_t *context) {
@@ -811,8 +792,8 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetDhcpQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    // the OS configures the network, BB3+ reports it as DHCP
-    SCPI_ResultBool(context, true);
+    // the OS configures the network: 0 if it doesn't tell
+    SCPI_ResultBool(context, platform::ethernet::isDhcpEnabled() == 1);
     return SCPI_RES_OK;
 }
 
@@ -828,9 +809,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetAddressQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    char ipAddressStr[16];
-    ipAddressToString(ethernet::getIpAddress(), ipAddressStr, sizeof(ipAddressStr));
-    SCPI_ResultText(context, ipAddressStr);
+    resultIpAddress(context, ethernet::getIpAddress());
     return SCPI_RES_OK;
 }
 
@@ -846,7 +825,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetDnsQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultText(context, "unknown");
+    resultIpAddress(context, platform::ethernet::dnsServerIP());
     return SCPI_RES_OK;
 }
 
@@ -862,41 +841,14 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetGatewayQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultText(context, "unknown");
+    resultIpAddress(context, platform::ethernet::gatewayIP());
     return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetHostname(scpi_t *context) {
-    if (!persist_conf::isEthernetEnabled()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
-        return SCPI_RES_ERR;
-    }
-
-    const char *hostNameStr;
-    size_t hostNameStrLength;
-
-    if (!SCPI_ParamCharacters(context, &hostNameStr, &hostNameStrLength, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (hostNameStrLength > ETHERNET_HOST_NAME_SIZE) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CHARACTER_DATA_TOO_LONG);
-        return SCPI_RES_ERR;
-    }
-
-    char hostName[ETHERNET_HOST_NAME_SIZE + 1];
-    memcpy(hostName, hostNameStr, hostNameStrLength);
-    hostName[hostNameStrLength] = 0;
-
-    // the error message, nullptr if valid
-    if (persist_conf::validateEthernetHostName(hostName)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;        
-    }
-
-    persist_conf::setEthernetHostName(hostName);
-
-    return SCPI_RES_OK;
+    // the OS configures the network
+    SCPI_ErrorPush(context, SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED);
+    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_systemCommunicateEthernetHostnameQ(scpi_t *context) {
@@ -904,7 +856,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetHostnameQ(scpi_t *context) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }
-    SCPI_ResultText(context, persist_conf::devConf.ethernetHostName);
+    SCPI_ResultText(context, platform::ethernet::getHostName());
     return SCPI_RES_OK;
 }
 
@@ -920,7 +872,7 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetSmaskQ(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultText(context, "unknown");
+    resultIpAddress(context, platform::ethernet::subnetMask());
     return SCPI_RES_OK;
 }
 
@@ -935,11 +887,18 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetPort(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (port < 0 || port > 65535 || port == platform::getDebuggerPort()) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    if (port < 1 || port > 65535) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
         return SCPI_RES_ERR;
     }
 
+    if (port == platform::getDebuggerPort() || port == platform::getPushPort()) {
+        SCPI_ErrorPush(context, SCPI_ERROR_SETTINGS_CONFLICT);
+        return SCPI_RES_ERR;
+    }
+
+    // the server listens on the new port at once, the connected client is
+    // closed (ethernet::update)
     persist_conf::setEthernetScpiPort((uint16_t)port);
 
     return SCPI_RES_OK;
@@ -967,52 +926,6 @@ scpi_result_t scpi_cmd_systemCommunicateEthernetMacQ(scpi_t *context) {
     char macAddressStr[18];
     macAddressToString(macAddress, macAddressStr);
     SCPI_ResultText(context, macAddressStr);
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_systemCommunicateNtp(scpi_t *context) {
-    const char *ntpServer;
-    size_t ntpServerLength;
-
-    if (!SCPI_ParamCharacters(context, &ntpServer, &ntpServerLength, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (ntpServerLength > sizeof(persist_conf::devConf.ntpServer) - 1) {
-        SCPI_ErrorPush(context, SCPI_ERROR_CHARACTER_DATA_TOO_LONG);
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setNtpServer(ntpServer, ntpServerLength);
-    ntp::reset();
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_systemCommunicateNtpQ(scpi_t *context) {
-    SCPI_ResultText(context, persist_conf::devConf.ntpServer);
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_systemCommunicateNtpFrequency(scpi_t *context) {
-    uint32_t freq;
-    if (!SCPI_ParamUInt32(context, &freq, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (freq < NTP_REFRESH_FREQUENCY_MIN || freq > NTP_REFRESH_FREQUENCY_MAX) {
-        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setNtpRefreshFrequency(freq);
-    ntp::reset();
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_systemCommunicateNtpFrequencyQ(scpi_t *context) {
-    SCPI_ResultUInt32(context, persist_conf::devConf.ntpRefreshFrequency);
     return SCPI_RES_OK;
 }
 
@@ -1103,6 +1016,17 @@ scpi_result_t scpi_cmd_systemDigitalOutputDataQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// The UART of the IO port works only in the simulator, BB3+ has no driver for
+// the UART of the CM5 yet: -241 on the hardware.
+static bool checkUart(scpi_t *context) {
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    return true;
+#else
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return false;
+#endif
+}
+
 static scpi_choice_def_t functionChoice[] = { { "NONE", io_pins::FUNCTION_NONE },
                                               { "DINPut", io_pins::FUNCTION_INPUT },
                                               { "DOUTput", io_pins::FUNCTION_OUTPUT },
@@ -1173,6 +1097,16 @@ scpi_result_t scpi_cmd_systemDigitalPinFunction(scpi_t *context) {
             SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
             return SCPI_RES_ERR;
         }
+    }
+
+    // no PWM driver yet, so the pin can't output PWM
+    if (function == io_pins::FUNCTION_PWM) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+        return SCPI_RES_ERR;
+    }
+
+    if (function == io_pins::FUNCTION_UART && !checkUart(context)) {
+        return SCPI_RES_ERR;
     }
 
     io_pins::setPinFunction(pin, function);
@@ -1425,14 +1359,15 @@ scpi_result_t scpi_cmd_systemFormatTimeQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// BB3+ doesn't control the fan yet
 scpi_result_t scpi_cmd_systemFanStatusQ(scpi_t *context) {
-    SCPI_ResultInt(context, aux_ps::fan::getStatus());
-    return SCPI_RES_OK;
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_systemFanSpeedQ(scpi_t *context) {
-    SCPI_ResultInt(context, aux_ps::fan::g_rpm);
-    return SCPI_RES_OK;
+    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+    return SCPI_RES_ERR;
 }
 
 scpi_result_t scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(scpi_t *context) {
@@ -1559,9 +1494,16 @@ scpi_result_t scpi_cmd_systemChannelLabel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
+    // a channel without a label
+    size_t maxLength = labels_and_colors::getChannelLabelMaxLength(channelAddress);
+    if (maxLength == 0) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+        return SCPI_RES_ERR;
+    }
+
     const char *label;
     size_t labelLength;
-    if (!getLabelFromParam(context, label, labelLength, labels_and_colors::getChannelLabelMaxLength(channelAddress))) {
+    if (!getLabelFromParam(context, label, labelLength, maxLength)) {
         return SCPI_RES_ERR;
     }
 
@@ -1652,9 +1594,16 @@ scpi_result_t scpi_cmd_systemChannelPinLabel(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
+    // a pin the channel doesn't have
+    size_t maxLength = labels_and_colors::getChannelPinLabelMaxLength(channelAddress, pin);
+    if (maxLength == 0) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+        return SCPI_RES_ERR;
+    }
+
     const char *label;
     size_t labelLength;
-    if (!getLabelFromParam(context, label, labelLength, labels_and_colors::getChannelPinLabelMaxLength(channelAddress, pin))) {
+    if (!getLabelFromParam(context, label, labelLength, maxLength)) {
         return SCPI_RES_ERR;
     }
 
@@ -1700,28 +1649,11 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_systemLfrequency(scpi_t *context) {
-    uint32_t powerLineFrequency;
-    if (!SCPI_ParamUInt32(context, &powerLineFrequency, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    if (powerLineFrequency != 50 && powerLineFrequency != 60) {
-        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return SCPI_RES_ERR;
-    }
-
-    persist_conf::setPowerLineFrequency(powerLineFrequency);
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_systemLfrequencyQ(scpi_t *context) {
-    SCPI_ResultUInt32(context, persist_conf::getPowerLineFrequency());
-    return SCPI_RES_OK;
-}
-
 scpi_result_t scpi_cmd_systemCommunicateUartTransmit(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     const char *uartStr;
     size_t uartStrLen;
     if (!SCPI_ParamCharacters(context, &uartStr, &uartStrLen, true)) {
@@ -1746,6 +1678,10 @@ scpi_result_t scpi_cmd_systemCommunicateUartTransmit(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartReceiveQ(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     char text[256 + 1];
 	uint16_t n;
     int err;
@@ -1768,6 +1704,10 @@ static scpi_choice_def_t g_uartModeChoice[] = {
 };
 
 scpi_result_t scpi_cmd_systemCommunicateUartMode(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     int32_t uartMode;
     if (!SCPI_ParamChoice(context, g_uartModeChoice, &uartMode, true)) {
         return SCPI_RES_ERR;
@@ -1780,11 +1720,19 @@ scpi_result_t scpi_cmd_systemCommunicateUartMode(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartModeQ(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     resultChoiceName(context, g_uartModeChoice, io_pins::g_uartMode);
 	return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartBaud(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     uint32_t uartBaudRate;
     if (!SCPI_ParamUInt32(context, &uartBaudRate, true)) {
         return SCPI_RES_ERR;
@@ -1802,6 +1750,10 @@ scpi_result_t scpi_cmd_systemCommunicateUartBaud(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartBaudQ(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     SCPI_ResultUInt32(context, io_pins::g_uartBaudRate);
 	return SCPI_RES_OK;
 }
@@ -1814,6 +1766,10 @@ static scpi_choice_def_t g_uartParityChoice[] = {
 };
 
 scpi_result_t scpi_cmd_systemCommunicateUartParity(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     int32_t uartParity;
     if (!SCPI_ParamChoice(context, g_uartParityChoice, &uartParity, true)) {
         return SCPI_RES_ERR;
@@ -1826,11 +1782,19 @@ scpi_result_t scpi_cmd_systemCommunicateUartParity(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartParityQ(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     resultChoiceName(context, g_uartParityChoice, io_pins::g_uartParity);
 	return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartData(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     uint32_t uartDataBits;
     if (!SCPI_ParamUInt32(context, &uartDataBits, true)) {
         return SCPI_RES_ERR;
@@ -1848,11 +1812,19 @@ scpi_result_t scpi_cmd_systemCommunicateUartData(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartDataQ(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     SCPI_ResultUInt32(context, io_pins::g_uartDataBits);
 	return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartStop(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     uint32_t uartStopBits;
     if (!SCPI_ParamUInt32(context, &uartStopBits, true)) {
         return SCPI_RES_ERR;
@@ -1870,6 +1842,10 @@ scpi_result_t scpi_cmd_systemCommunicateUartStop(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartStopQ(scpi_t *context) {
+    if (!checkUart(context)) {
+        return SCPI_RES_ERR;
+    }
+
     SCPI_ResultUInt32(context, io_pins::g_uartStopBits);
 	return SCPI_RES_OK;
 }

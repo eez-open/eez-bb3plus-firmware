@@ -195,11 +195,6 @@ void reg_set(scpi_user_reg_name_t name, scpi_reg_val_t val) {
     });
 }
 
-void reg_set_esr_bits(int bit_mask) {
-    forEachRemoteContext([=](scpi_t *context) {
-        SCPI_RegSetBits(context, SCPI_REG_ESR, bit_mask);
-    });
-}
 
 void reg_set_ques_bit(scpi_t *context, int bit_mask, bool on) {
     scpi_reg_val_t val = reg_get(context, SCPI_USER_REG_QUES_COND);

@@ -19,6 +19,7 @@
 #include <eez/conf-internal.h>
 
 #include <stdio.h>
+#include <string.h>
 
 #include <chrono>
 
@@ -63,6 +64,39 @@ const char *getSerialNumber() {
 	}
 
 	return g_serialNumber;
+}
+
+const char *getCpuRevision() {
+	static char g_cpuRevision[32] = { 0 };
+	if (!g_cpuRevision[0]) {
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+		char model[128] = { 0 };
+		FILE *file = fopen("/proc/device-tree/model", "r");
+		if (file) {
+			size_t n = fread(model, 1, sizeof(model) - 1, file);
+			fclose(file);
+			model[n] = 0;
+		}
+		const char *rev = strstr(model, " Rev ");
+		if (rev) {
+			stringCopy(g_cpuRevision, sizeof(g_cpuRevision), rev + 5);
+			// it ends with a NUL (device tree string), maybe a newline
+			for (char *p = g_cpuRevision; *p; p++) {
+				if (*p == '\n' || *p == '\r' || *p == ' ') {
+					*p = 0;
+					break;
+				}
+			}
+		}
+		if (!g_cpuRevision[0]) {
+			stringCopy(g_cpuRevision, sizeof(g_cpuRevision), "unknown");
+		}
+#else
+		stringCopy(g_cpuRevision, sizeof(g_cpuRevision), "N/A");
+#endif
+	}
+
+	return g_cpuRevision;
 }
 
 } // namespace eez

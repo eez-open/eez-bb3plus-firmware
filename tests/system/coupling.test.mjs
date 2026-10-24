@@ -72,7 +72,7 @@ test("coupling: the calibration of a coupled module is refused", options, async 
 test("coupling: split rails, from common ground", options, async bb3 => {
     await bb3.write("INST:COUP:TRAC CGND");
     await bb3.write("INST:COUP:TRAC SRA");
-    assert.equal(await bb3.queryStr("INST:COUP:TRAC?"), "SRAIL");
+    assert.equal(await bb3.queryStr("INST:COUP:TRAC?"), "SRA");
     assert.equal(await bb3.query("SIMU:REL?"), "SRA");
     const oper = await operCondition(bb3);
     assert.equal(oper & (OPER_GROUP_COMMON_GND | OPER_GROUP_SPLIT_RAILS), OPER_GROUP_SPLIT_RAILS);
@@ -96,7 +96,7 @@ test("coupling: split rails with tracking", options, async bb3 => {
     await bb3.write("INST:COUP:TRAC SRA");
     await bb3.write("OUTP:TRAC (@101,201)");
     assert.equal(await bb3.query("OUTP:TRAC? (@101,201)"), "1,1");
-    assert.equal(await bb3.queryStr("INST:COUP:TRAC?"), "SRAIL");
+    assert.equal(await bb3.queryStr("INST:COUP:TRAC?"), "SRA");
 });
 
 test("coupling: *RST uncouples", options, async bb3 => {

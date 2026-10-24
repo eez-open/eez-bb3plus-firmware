@@ -50,6 +50,8 @@ bool channelNumberToChannelAddress(int channelNumber, ChannelAddress &channelAdd
 bool getChannelListParam(scpi_t *context, ChannelList &channelList, bool mandatory = false, bool skipPowerChannelCheck = false);
 // The same for a parameter already read with SCPI_Parameter.
 bool getChannelListFromParam(scpi_t *context, scpi_parameter_t &parameter, ChannelList &channelList, bool skipPowerChannelCheck = false);
+// the parameter is ALL or CHn (a channel list as a keyword)
+bool isChannelListMnemonic(const scpi_parameter_t &parameter);
 
 // One channel from the channel list parameter (or the selected channel).
 bool getChannelFromParam(scpi_t *context, ChannelAddress &channelAddress, bool mandatory = false);
@@ -82,6 +84,10 @@ bool getNumberParam(scpi_t *context, Unit unit, float &value);
 bool getSlotParam(scpi_t *context, int &slotIndex);
 
 // The temperature sensor parameter, the sensor has to be installed.
+// The sensor parameter of the built-in temperature commands: AUX (the
+// default). A channel list or CHn gives -241: the module commands of the same
+// pattern take the channels (see scpi_cmd_dispatch), so the module of the
+// channel has no such sensor.
 bool getTempSensorParam(scpi_t *context, int32_t &sensor);
 
 // The profile location parameter, 0 (the last state) only if allLocations.

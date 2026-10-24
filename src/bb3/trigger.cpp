@@ -163,6 +163,20 @@ int generateTrigger(Source source, bool checkImmediately) {
     return SCPI_ERROR_NO_ERROR;
 }
 
+int triggerImmediately() {
+    // the time before the state, the control thread checks the delay
+    g_triggeredTime = millis();
+
+    State initiated = STATE_INITIATED;
+    if (!g_state.compare_exchange_strong(initiated, STATE_TRIGGERED)) {
+        return SCPI_ERROR_TRIGGER_IGNORED;
+    }
+
+    check(g_triggeredTime);
+
+    return SCPI_ERROR_NO_ERROR;
+}
+
 void triggerFinished() {
     if (g_triggerContinuousInitializationEnabled) {
         initiate();
@@ -241,9 +255,10 @@ int initiate(int *errorPowerChannelIndex) {
         // e.g. the continuous initiation, the modules are initiated by the
         // job
         modules::postJob([] {
-            int err = initiate();
+            int powerChannelIndex = -1;
+            int err = initiate(&powerChannelIndex);
             if (err) {
-                scpi::generateError(err);
+                scpi::generateError(err, power_channels::getErrorChannel(powerChannelIndex));
             }
         });
         return SCPI_ERROR_NO_ERROR;

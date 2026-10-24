@@ -33,46 +33,17 @@ class SysSettingsDateTimePage : public SetPage {
   public:
     void pageAlloc();
 
-    void edit();
-    void setValue(float value);
     int getDirty();
     void set();
 
-    void editNtpServer();
-    void selectDstRule();
     void selectFormat();
 
-    bool ntpEnabled;
-    char ntpServer[32 + 1];
-    uint32_t ntpRefreshFrequency;
-    int16_t timeZone;
-    datetime::DstRule dstRule;
     datetime::Format dateTimeFormat;
-    int powerLineFrequency;
 
   private:
-    bool origNtpEnabled;
-    char origNtpServer[32 + 1];
-    uint32_t origNtpRefreshFrequency;
-    int16_t origTimeZone;
-    datetime::DstRule origDstRule;
     datetime::Format origDateTimeFormat;
-    int origPowerLineFrequency;
 
-    static void onDstRuleSet(uint16_t value);
     static void onDateTimeFormatSet(uint16_t value);
-
-    enum {
-        TEST_NTP_SERVER_OPERATION_STATE_INIT = -1,
-        TEST_NTP_SERVER_OPERATION_STATE_STARTED = -2
-    };
-
-    static void onSetNtpServer(char *value);
-
-    static void checkTestNtpServerStatus();
-    void testNtpServer();
-
-    void doSet();
 };
 
 class SysSettingsEthernetPage : public SetPage {

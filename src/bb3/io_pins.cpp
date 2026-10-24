@@ -94,7 +94,7 @@ void initOutputPin(int pin) {
 
 void reset() {
     for (int i = 0; i < NUM_IO_PINS; i++) {
-        g_ioPins[i].polarity = 0;
+        g_ioPins[i].polarity = io_pins::POLARITY_POSITIVE;
         g_ioPins[i].function = 0;
         if (i >= DOUT1) {
             g_pwmFrequency[i - DOUT1] = PWM_DEFAULT_FREQUENCY;

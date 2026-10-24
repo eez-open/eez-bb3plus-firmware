@@ -55,8 +55,6 @@ extern uint8_t g_numMasterErrors;
 static const size_t MASTER_ERROR_MESSAGE_SIZE = 100;
 extern char g_masterErrorMessage[MASTER_ERROR_MESSAGE_SIZE];
 
-void generateChannelError(int16_t error, int powerChannelIndex);
-
 
 void onControlThreadMessage(ControlThreadMessage type, uint32_t param);
 
@@ -84,5 +82,10 @@ void setOperBits(int bit_mask, bool on);
 enum RLState { RL_STATE_LOCAL = 0, RL_STATE_REMOTE = 1, RL_STATE_RW_LOCK = 2 };
 
 extern RLState g_rlState;
+
+// The client of a remote interface (ethernet, serial) disconnected: the remote
+// state ends (LOCal), so a client that is gone can't leave the front panel
+// locked; the lock of SYSTem:KLOCk stays.
+void onRemoteClientDisconnected();
 
 } // namespace eez

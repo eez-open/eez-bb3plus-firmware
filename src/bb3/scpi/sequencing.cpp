@@ -112,24 +112,24 @@ bool execute(scpi_t *context, const char *text, size_t length) {
     return true;
 }
 
-void queueError(scpi_t *context, int16_t error) {
+void queueError(scpi_t *context, int16_t error, int16_t errorChannel) {
     ContextLock &lock = getContextLock(context);
     std::lock_guard<std::mutex> guard(lock.mutex);
     // same limit as the error queue of the context
     if (lock.pendingErrors.size() < SCPI_PARSER_ERROR_QUEUE_SIZE) {
-        lock.pendingErrors.push_back(error);
+        lock.pendingErrors.push_back(QueuedError{ error, errorChannel });
     }
 }
 
 void pushQueuedErrors(scpi_t *context) {
-    std::vector<int16_t> errors;
+    std::vector<QueuedError> errors;
     {
         ContextLock &lock = getContextLock(context);
         std::lock_guard<std::mutex> guard(lock.mutex);
         errors.swap(lock.pendingErrors);
     }
-    for (auto error : errors) {
-        SCPI_ErrorPush(context, error);
+    for (auto &error : errors) {
+        pushError(context, error.error, error.errorChannel);
     }
 }
 

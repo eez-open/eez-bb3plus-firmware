@@ -21,11 +21,14 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <mutex>
 #include <string>
 #include <vector>
 
+#include <eez/core/os.h>
 #include <eez/core/sound.h>
 #include <bb3/system.h>
+#include <bb3/module/module.h>
 #include <bb3/debug_log.h>
 
 #include <bb3/scpi/commands.h>
@@ -89,9 +92,6 @@ void init(scpi_t &scpi_context, scpi_user_context_t &scpi_user_context, scpi_int
     scpi_user_context.debugLogSource = debugLogSource;
     scpi_user_context.debugLogSlotIndex = -1;
     scpi_user_context.debugLogCapture = nullptr;
-
-    scpi_user_context.messageAvailable = false;
-    scpi_user_context.stbQueryExecuted = false;
 
     scpi_context.user_context = &scpi_user_context;
 
@@ -281,9 +281,6 @@ void input(scpi_t &context, const char *str, size_t size) {
         }
     }
 
-    userContext->messageAvailable = false;
-    userContext->stbQueryExecuted = false;
-
     // use the latest command table if module commands were changed
     eez::scpi::beginInput(&context);
 
@@ -298,11 +295,6 @@ void input(scpi_t &context, const char *str, size_t size) {
     }
     if (result == -1) {
         onBufferOverrun(context);
-    } else {
-        if (userContext->messageAvailable && !userContext->stbQueryExecuted) {
-            // set MAV (Message AVailable) bit
-            SCPI_RegSet(&context, SCPI_REG_STB, SCPI_RegGet(&context, SCPI_REG_STB) | STB_MAV);
-        }
     }
 }
 
@@ -320,7 +312,8 @@ void resultChoiceName(scpi_t *context, const scpi_choice_def_t *choice, int tag)
             }
             *dst = 0;
 
-            SCPI_ResultText(context, text);
+            // character response data, without quotes
+            SCPI_ResultMnemonic(context, text);
             break;
         }
     }
@@ -383,16 +376,27 @@ static scpi_result_t channelFlush(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// the device-dependent information of the error pushError pushes now, for the
+// "**ERROR" line
+static thread_local const char *g_pushedErrorInfo;
+
 static int channelError(scpi_t *context, int_fast16_t err) {
     if (err != 0) {
         sound::playBeep();
 
+        char description[256];
+        if (g_pushedErrorInfo) {
+            snprintf(description, sizeof(description), "%s;%s", SCPI_ErrorTranslate(err), g_pushedErrorInfo);
+        } else {
+            stringCopy(description, sizeof(description), SCPI_ErrorTranslate(err));
+        }
+
         char text[512];
         char datetimeText[32] = { 0 };
         if (datetime::getDateTimeAsString(datetimeText, sizeof(datetimeText))) {
-            snprintf(text, sizeof(text), "**ERROR [%s]: %d,\"%s\"\r\n", datetimeText, (int16_t)err, SCPI_ErrorTranslate(err));
+            snprintf(text, sizeof(text), "**ERROR [%s]: %d,\"%s\"\r\n", datetimeText, (int16_t)err, description);
         } else {
-            snprintf(text, sizeof(text), "**ERROR: %d,\"%s\"\r\n", (int16_t)err, SCPI_ErrorTranslate(err));
+            snprintf(text, sizeof(text), "**ERROR: %d,\"%s\"\r\n", (int16_t)err, description);
         }
         getChannel(context)->write(text, strlen(text));
 
@@ -441,9 +445,16 @@ void ScpiChannel::init() {
     scpi::init(m_context, m_userContext, &g_channelInterface, m_inputBuffer, sizeof(m_inputBuffer), m_errorQueueData, SCPI_PARSER_ERROR_QUEUE_SIZE + 1, m_debugLogSource);
 }
 
+void ScpiChannel::connect() {
+    init();
+    sendPowerOn();
+}
+
 void ScpiChannel::write(const char *data, size_t len) {
     if (len > 0) {
-        m_userContext.messageAvailable = true;
+        // libscpi ends the response of a program message with "\r\n", also
+        // the "**ERROR" and "**SRQ" lines end with it
+        m_responsePending = data[len - 1] != '\n';
         m_outputBufferWriter.write(data, len);
     }
 }
@@ -469,23 +480,281 @@ void resetContext() {
         auto userContext = (scpi_user_context_t *)context->user_context;
         setDefaultSelectedChannel(*userContext);
         userContext->currentDirectory[0] = 0;
+        // *RST ends the wait for the pending operations of *OPC
+        userContext->pendingOperations.opc = false;
+    });
+}
+
+void clearErrorQueues() {
+    forEachRemoteContext([](scpi_t *context) {
         SCPI_ErrorClear(context);
     });
 }
 
-void generateError(int error) {
-    if (g_isBooted && !isBackgroundThread()) {
-        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_GENERATE_ERROR, error);
+////////////////////////////////////////////////////////////////////////////////
+// The power on status (beginPowerOn, endPowerOn)
+
+static std::mutex g_powerOnMutex;
+// the errors are kept between beginPowerOn and endPowerOn
+static bool g_powerOnCollecting;
+static std::vector<QueuedError> g_powerOnErrors;
+// incremented at endPowerOn, ScpiChannel::m_powerOnCount is the last one the
+// context got
+static unsigned g_powerOnCount;
+
+void beginPowerOn() {
+    std::lock_guard<std::mutex> guard(g_powerOnMutex);
+    g_powerOnCollecting = true;
+    g_powerOnErrors.clear();
+}
+
+void endPowerOn() {
+    {
+        std::lock_guard<std::mutex> guard(g_powerOnMutex);
+        g_powerOnCollecting = false;
+        g_powerOnCount++;
+    }
+
+    forEachRemoteContext([](scpi_t *context) {
+        ((scpi_user_context_t *)context->user_context)->channel->sendPowerOn();
+    }, true);
+}
+
+// true if the error is kept for the power on status
+static bool collectPowerOnError(int error, int16_t errorChannel) {
+    std::lock_guard<std::mutex> guard(g_powerOnMutex);
+    if (!g_powerOnCollecting) {
+        return false;
+    }
+    // same limit as the error queue of the context
+    if (g_powerOnErrors.size() < SCPI_PARSER_ERROR_QUEUE_SIZE) {
+        g_powerOnErrors.push_back(QueuedError{ (int16_t)error, errorChannel });
+    }
+    return true;
+}
+
+// the errors of *TST? (beginTestErrors, endTestErrors)
+static bool g_testErrorsCollecting;
+static std::vector<QueuedError> g_testErrors;
+
+void beginTestErrors() {
+    std::lock_guard<std::mutex> guard(g_powerOnMutex);
+    g_testErrorsCollecting = true;
+    g_testErrors.clear();
+}
+
+std::vector<QueuedError> endTestErrors() {
+    std::lock_guard<std::mutex> guard(g_powerOnMutex);
+    g_testErrorsCollecting = false;
+    std::vector<QueuedError> errors;
+    errors.swap(g_testErrors);
+    return errors;
+}
+
+// true if the error is kept for *TST?
+static bool collectTestError(int error, int16_t errorChannel) {
+    std::lock_guard<std::mutex> guard(g_powerOnMutex);
+    if (!g_testErrorsCollecting) {
+        return false;
+    }
+    if (g_testErrors.size() < SCPI_PARSER_ERROR_QUEUE_SIZE) {
+        g_testErrors.push_back(QueuedError{ (int16_t)error, errorChannel });
+    }
+    return true;
+}
+
+void ScpiChannel::sendPowerOn() {
+    std::vector<QueuedError> errors;
+    {
+        std::lock_guard<std::mutex> guard(g_powerOnMutex);
+        if (m_powerOnCount == g_powerOnCount) {
+            return;
+        }
+        m_powerOnCount = g_powerOnCount;
+        errors = g_powerOnErrors;
+    }
+
+    // Power On (PON) bit of the ESR register
+    SCPI_RegSetBits(&m_context, SCPI_REG_ESR, ESR_PON);
+
+    // the context can be executing a command in another thread, the errors
+    // are pushed at its next input
+    for (auto &error : errors) {
+        eez::scpi::queueError(&m_context, error.error, error.errorChannel);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Pending operations (*OPC, *OPC?, *WAI)
+
+static_assert(NUM_SLOTS <= PendingOperations::MAX_SLOTS, "PendingOperations::MAX_SLOTS");
+
+// how long *OPC? and *WAI wait at most (a sync that the module doesn't
+// acknowledge ends with a timeout in the control thread before this)
+static const uint32_t PENDING_OPERATIONS_TIMEOUT_MS = 5000;
+
+static PendingOperations &getPendingOperations(scpi_t *context) {
+    return ((scpi_user_context_t *)context->user_context)->pendingOperations;
+}
+
+void addPendingSyncs(scpi_t *context, const bool *slots) {
+    PendingOperations &pending = getPendingOperations(context);
+    std::lock_guard<std::mutex> guard(pending.mutex);
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        modules::Module *module = modules::getModule(slotIndex);
+        if (slots[slotIndex] && module) {
+            pending.sync[slotIndex] = true;
+            pending.syncSeq[slotIndex] = module->syncRequestSeq;
+        }
+    }
+}
+
+bool arePendingOperationsDone(scpi_t *context) {
+    PendingOperations &pending = getPendingOperations(context);
+    std::lock_guard<std::mutex> guard(pending.mutex);
+    bool done = true;
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (!pending.sync[slotIndex]) {
+            continue;
+        }
+        modules::Module *module = modules::getModule(slotIndex);
+        // no sync is sent to a module BB3+ can't talk to
+        if (!module || !module->canTalk() || (int32_t)(module->syncDoneSeq - pending.syncSeq[slotIndex]) >= 0) {
+            pending.sync[slotIndex] = false;
+        } else {
+            done = false;
+        }
+    }
+    return done;
+}
+
+void waitForPendingOperations(scpi_t *context) {
+    uint32_t startTime = millis();
+    while (!arePendingOperationsDone(context) && millis() - startTime < PENDING_OPERATIONS_TIMEOUT_MS) {
+        sleepMs(1);
+    }
+}
+
+void setOperationCompleteWhenDone(scpi_t *context) {
+    if (arePendingOperationsDone(context)) {
+        SCPI_RegSetBits(context, SCPI_REG_ESR, ESR_OPC);
         return;
     }
 
-    // the contexts can be executing a command in another thread, the error
-    // is pushed at their next input
-    forEachRemoteContext([error](scpi_t *context) {
-        eez::scpi::queueError(context, (int16_t)error);
-    }, true);
+    if (((scpi_user_context_t *)context->user_context)->channel) {
+        // set by tickPendingOperations
+        getPendingOperations(context).opc = true;
+    } else {
+        // the flow context is not in tickPendingOperations
+        waitForPendingOperations(context);
+        SCPI_RegSetBits(context, SCPI_REG_ESR, ESR_OPC);
+    }
+}
 
-    event_queue::pushEvent(error);
+void cancelOperationComplete(scpi_t *context) {
+    getPendingOperations(context).opc = false;
+}
+
+void tickPendingOperations() {
+    forEachRemoteContext([](scpi_t *context) {
+        PendingOperations &pending = getPendingOperations(context);
+        if (pending.opc && arePendingOperationsDone(context)) {
+            bool expected = true;
+            if (pending.opc.compare_exchange_strong(expected, false)) {
+                SCPI_RegSetBits(context, SCPI_REG_ESR, ESR_OPC);
+            }
+        }
+    });
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Errors
+
+bool isChannelError(int error) {
+    switch (error) {
+    case SCPI_ERROR_FAULT_DETECTED:
+    case SCPI_ERROR_OUTPUT_FAULT_DETECTED:
+    case SCPI_ERROR_IOEXP_TEST_FAILED:
+    case SCPI_ERROR_ADC_TEST_FAILED:
+    case SCPI_ERROR_DAC_TEST_FAILED:
+    case SCPI_ERROR_DOWN_PROGRAMMER_SWITCHED_OFF:
+    case SCPI_ERROR_EXTERNAL_VOLTAGE_DETECTED:
+    case SCPI_ERROR_CHANNEL_TEMP_SENSOR_TEST_FAILED:
+    case SCPI_ERROR_MODULE_FAULT_DETECTED:
+        return true;
+    default:
+        return false;
+    }
+}
+
+int16_t toErrorChannel(int slotIndex, int channelIndex) {
+    if (slotIndex < 0 || channelIndex < 0) {
+        return 0;
+    }
+    return (int16_t)((slotIndex + 1) * 100 + channelIndex + 1);
+}
+
+// "(@101)" of a channel error, false if the error has no channel
+static bool getErrorInfo(int error, int16_t errorChannel, char *info, size_t size) {
+    if (errorChannel <= 0 || !isChannelError(error)) {
+        return false;
+    }
+    snprintf(info, size, "(@%d)", (int)errorChannel);
+    return true;
+}
+
+void pushError(scpi_t *context, int error, int16_t errorChannel) {
+    char info[16];
+    if (getErrorInfo(error, errorChannel, info, sizeof(info))) {
+        g_pushedErrorInfo = info;
+        SCPI_ErrorPushEx(context, (int16_t)error, info, 0);
+        g_pushedErrorInfo = nullptr;
+    } else {
+        SCPI_ErrorPush(context, (int16_t)error);
+    }
+}
+
+// in the parameter of BACKGROUND_MESSAGE_GENERATE_ERROR: the error code is in
+// the low 16 bits, then the flag that the error is kept for the power on
+// status or *TST?, then the channel (toErrorChannel)
+static const uint32_t GENERATE_ERROR_COLLECTED = 1u << 16;
+static const int GENERATE_ERROR_CHANNEL_SHIFT = 17;
+
+static void doGenerateError(int16_t error, int16_t errorChannel, bool collected) {
+    if (!collected) {
+        // the contexts can be executing a command in another thread, the
+        // error is pushed at their next input
+        forEachRemoteContext([error, errorChannel](scpi_t *context) {
+            eez::scpi::queueError(context, error, errorChannel);
+        }, true);
+    }
+
+    char info[16];
+    event_queue::pushEvent(error, getErrorInfo(error, errorChannel, info, sizeof(info)) ? info : nullptr);
+}
+
+void generateError(int error, int16_t errorChannel) {
+    // kept for the power on status or *TST? before it goes to the background
+    // thread: the power up and the test run in the control thread
+    bool collected = collectPowerOnError(error, errorChannel) || collectTestError(error, errorChannel);
+
+    if (g_isBooted && !isBackgroundThread()) {
+        sendMessageToBackgroundThread(BACKGROUND_MESSAGE_GENERATE_ERROR,
+            (uint16_t)(int16_t)error |
+            (collected ? GENERATE_ERROR_COLLECTED : 0) |
+            ((uint32_t)(uint16_t)errorChannel << GENERATE_ERROR_CHANNEL_SHIFT));
+        return;
+    }
+
+    doGenerateError((int16_t)error, errorChannel, collected);
+}
+
+void onGenerateErrorMessage(uint32_t param) {
+    doGenerateError(
+        (int16_t)(param & 0xFFFF),
+        (int16_t)(param >> GENERATE_ERROR_CHANNEL_SHIFT),
+        (param & GENERATE_ERROR_COLLECTED) != 0
+    );
 }
 
 } // namespace scpi

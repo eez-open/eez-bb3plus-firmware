@@ -59,7 +59,6 @@
 #include <bb3/scpi/scpi.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/push/push.h>
-#include <bb3/ntp.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/document.h>
 #include <bb3/platform/battery.h>
@@ -170,6 +169,10 @@ void boot() {
 
     // TEST
 
+    // the errors of the test are kept for the remote interfaces until
+    // powerUp (resetState) ends the power on
+    scpi::beginPowerOn();
+
     g_bootTestSuccess = true;
 
     g_bootTestSuccess &= testMaster();
@@ -235,6 +238,23 @@ bool testMaster() {
     return true;
 }
 
+// *TST?: a module that doesn't run (no firmware, or the slot is in error)
+// fails the test
+static bool testModules() {
+    bool result = true;
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        auto module = g_slots[slotIndex];
+        if (module->moduleType == MODULE_TYPE_NONE || !module->enabled) {
+            continue;
+        }
+        if (!module->isStarted() || module->getTestResult() == TEST_FAILED) {
+            scpi::generateError(SCPI_ERROR_MODULE_FAULT_DETECTED, slotIndex, 0);
+            result = false;
+        }
+    }
+    return result;
+}
+
 bool doTest() {
     bool testResult = true;
 
@@ -243,6 +263,7 @@ bool doTest() {
     io_pins::refresh();
 
     testResult &= testMaster();
+    testResult &= testModules();
 
     initChannels();
 
@@ -392,15 +413,6 @@ TestResult g_masterTestResult;
 uint8_t g_numMasterErrors;
 char g_masterErrorMessage[MASTER_ERROR_MESSAGE_SIZE];
 
-// error is the error of CH1, the errors of CH2 ... CH6 follow it
-void generateChannelError(int16_t error, int powerChannelIndex) {
-    if (powerChannelIndex < CH_MAX) {
-        eez::scpi::generateError(error > 0 ? error + powerChannelIndex : error - powerChannelIndex);
-    } else {
-        eez::scpi::generateError(error);
-    }
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 bool g_powerIsUp;
@@ -408,6 +420,14 @@ static bool g_testPowerUpDelay;
 static uint32_t g_powerDownTime;
 
 RLState g_rlState = RL_STATE_LOCAL;
+
+void onRemoteClientDisconnected() {
+    RLState rlState = persist_conf::devConf.isFrontPanelLocked ? RL_STATE_REMOTE : RL_STATE_LOCAL;
+    if (g_rlState != rlState) {
+        g_rlState = rlState;
+        gui::refreshScreen();
+    }
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -458,9 +478,10 @@ void initChannels() {
  
 ////////////////////////////////////////////////////////////////////////////////
 
-bool resetState() {
-    modules::allOutputsOff();
-
+// The status registers and the error queues of the remote interfaces, at the
+// power on. *RST doesn't change them (IEEE 488.2); *CLS clears the event
+// registers and the error queue.
+static void resetStatus() {
     // *ESE 0
     scpi_reg_set(SCPI_REG_ESE, 0);
 
@@ -529,9 +550,13 @@ bool resetState() {
         reg_set((scpi_user_reg_name_t)(SCPI_USER_CH_REG_OPER_INST_ISUM_ENABLE1 + i), 0);
     }
 
-    eez::scpi::resetContext();
+    eez::scpi::clearErrorQueues();
+}
 
-    ntp::reset();
+bool resetState() {
+    modules::allOutputsOff();
+
+    eez::scpi::resetContext();
 
     labels_and_colors::resetConfiguration();
     tracking::reset();
@@ -611,6 +636,7 @@ bool powerUp() {
 
     g_powerIsUp = true;
 
+    resetStatus();
     resetState();
 
     ontime::g_systemCounter.start();
@@ -626,11 +652,14 @@ bool powerUp() {
     bool testSuccess = true;
 
     if (g_isBooted) {
+        // (at boot the test is done before, see boot)
+        scpi::beginPowerOn();
     	testSuccess &= testMaster();
     }
 
-    // turn on Power On (PON) bit of ESE register
-    reg_set_esr_bits(ESR_PON);
+    // the Power On (PON) bit of the ESR register and the errors of the test
+    // for the remote interfaces
+    scpi::endPowerOn();
 
     DebugLogInfo(debug_log::LEVEL_BASIC, "system", "Power up (v%s)", FIRMWARE_VERSION_STRING);
 

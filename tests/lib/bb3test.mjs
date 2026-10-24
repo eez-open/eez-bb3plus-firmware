@@ -115,9 +115,9 @@ function testDir(t) {
     return dir;
 }
 
-async function runOnSimulator(t, slots, env, fn) {
+async function runOnSimulator(t, slots, env, beforeStart, fn) {
     const dir = testDir(t);
-    const sim = new Simulator(getSimulatorExe(), dir, slots, { show: config.show, env });
+    const sim = new Simulator(getSimulatorExe(), dir, slots, { show: config.show, env, beforeStart });
     let scpi = null;
     let failed = true;
     try {
@@ -163,6 +163,8 @@ async function runOnHardware(t, slots, fn) {
 //   skipped with --target hw
 // - env: environment variables of the simulator, e.g. the test settings of
 //   the module simulators ({ DCP405PLUS_SLOT2_U_OFFSET: "0.5" })
+// - beforeStart(stateDir): changes the data folder of the simulator before it
+//   starts (simulator only, use with simOnly)
 // - timeout: ms, default 120000
 // - other options of node:test (skip, todo, only)
 // fn(bb3, t): bb3 is the SCPI client, t the node:test context.
@@ -171,7 +173,7 @@ export function test(name, options, fn) {
         fn = options;
         options = {};
     }
-    const { slots = {}, simOnly = false, env = {}, timeout = 120000, ...rest } = options;
+    const { slots = {}, simOnly = false, env = {}, beforeStart = null, timeout = 120000, ...rest } = options;
     if (simOnly && config.target === "hw") {
         rest.skip = "simulator only";
     }
@@ -179,7 +181,7 @@ export function test(name, options, fn) {
         if (config.target === "hw") {
             await runOnHardware(t, slots, fn);
         } else {
-            await runOnSimulator(t, slots, env, fn);
+            await runOnSimulator(t, slots, env, beforeStart, fn);
         }
     });
 }

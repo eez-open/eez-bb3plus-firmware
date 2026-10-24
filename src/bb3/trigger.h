@@ -51,9 +51,12 @@ bool isInitiated(Source source);
 
 // These return SCPI_ERROR_NO_ERROR (0) or the SCPI error.
 int generateTrigger(Source source, bool checkImmediately = true);
+// TRIGger[:SEQuence][:IMMediate]: triggers the initiated trigger system
+// whatever its source, SCPI_ERROR_TRIGGER_IGNORED if it is not initiated
+int triggerImmediately();
 int startImmediately();
-// the power channel of an error in the lists of the power channels is set in
-// errorPowerChannelIndex (-1 for the other errors)
+// the power channel of an error of the lists or of the INITiate of a module
+// is set in errorPowerChannelIndex (-1 for the other errors)
 int initiate(int *errorPowerChannelIndex = nullptr);
 int enableInitiateContinuous(bool enable);
 

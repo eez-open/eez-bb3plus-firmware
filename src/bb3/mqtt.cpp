@@ -29,6 +29,7 @@
 
 #include <bb3/trigger.h>
 #include <bb3/ethernet_scpi.h>
+#include <bb3/platform/ethernet.h>
 #include <bb3/event_queue.h>
 #include <bb3/profile.h>
 #include <bb3/temperature.h>
@@ -294,7 +295,7 @@ bool publish(char *topic, char *payload, bool retain) {
 
 bool publish(const char *pubTopic, int value, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
-    snprintf(topic, sizeof(topic), pubTopic, persist_conf::devConf.ethernetHostName);
+    snprintf(topic, sizeof(topic), pubTopic, platform::ethernet::getHostName());
 
     char payload[MAX_PAYLOAD_LENGTH + 1];
     snprintf(payload, sizeof(payload), "%d", value);
@@ -304,7 +305,7 @@ bool publish(const char *pubTopic, int value, bool retain) {
 
 bool publishOnTimeCounter(const char *pubTopic, uint32_t value, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
-    snprintf(topic, sizeof(topic), pubTopic, persist_conf::devConf.ethernetHostName);
+    snprintf(topic, sizeof(topic), pubTopic, platform::ethernet::getHostName());
 
     char payload[MAX_PAYLOAD_LENGTH + 1];
     ontime::counterToString(payload, MAX_PAYLOAD_LENGTH, value);
@@ -315,7 +316,7 @@ bool publishOnTimeCounter(const char *pubTopic, uint32_t value, bool retain) {
 
 bool publish(const char *pubTopic, float value, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
-    snprintf(topic, sizeof(topic), pubTopic, persist_conf::devConf.ethernetHostName);
+    snprintf(topic, sizeof(topic), pubTopic, platform::ethernet::getHostName());
 
     char payload[MAX_PAYLOAD_LENGTH + 1];
     snprintf(payload, sizeof(payload), "%g", value);
@@ -325,7 +326,7 @@ bool publish(const char *pubTopic, float value, bool retain) {
 
 bool publishEvent(int16_t eventId, const char *text, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
-    snprintf(topic, sizeof(topic), PUB_TOPIC_SYSTEM_EVENT, persist_conf::devConf.ethernetHostName);
+    snprintf(topic, sizeof(topic), PUB_TOPIC_SYSTEM_EVENT, platform::ethernet::getHostName());
 
     char payload[MAX_PAYLOAD_LENGTH + 1];
     snprintf(payload, MAX_PAYLOAD_LENGTH, "[%d, \"%s\", \"%s\"]", (int)eventId, event_queue::getEventTypeName(eventId), text);
@@ -336,7 +337,7 @@ bool publishEvent(int16_t eventId, const char *text, bool retain) {
 
 bool publishFanStatus(const char *pubTopic, TestResult fanTestResult, int rpm, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
-    snprintf(topic, sizeof(topic), pubTopic, persist_conf::devConf.ethernetHostName);
+    snprintf(topic, sizeof(topic), pubTopic, platform::ethernet::getHostName());
 
     char payload[MAX_PAYLOAD_LENGTH + 1];
 
@@ -357,7 +358,7 @@ bool publishFanStatus(const char *pubTopic, TestResult fanTestResult, int rpm, b
 
 bool publish(int powerChannelIndex, const char *pubTopic, int value, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
-    snprintf(topic, sizeof(topic), pubTopic, persist_conf::devConf.ethernetHostName, powerChannelIndex + 1);
+    snprintf(topic, sizeof(topic), pubTopic, platform::ethernet::getHostName(), powerChannelIndex + 1);
 
     char payload[MAX_PAYLOAD_LENGTH + 1];
     snprintf(payload, sizeof(payload), "%d", value);
@@ -367,7 +368,7 @@ bool publish(int powerChannelIndex, const char *pubTopic, int value, bool retain
 
 bool publish(int powerChannelIndex, const char *pubTopic, float value, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
-    snprintf(topic, sizeof(topic), pubTopic, persist_conf::devConf.ethernetHostName, powerChannelIndex + 1);
+    snprintf(topic, sizeof(topic), pubTopic, platform::ethernet::getHostName(), powerChannelIndex + 1);
 
     char payload[MAX_PAYLOAD_LENGTH + 1];
     snprintf(payload, sizeof(payload), "%g", value);
@@ -377,14 +378,14 @@ bool publish(int powerChannelIndex, const char *pubTopic, float value, bool reta
 
 bool publish(int powerChannelIndex, const char *pubTopic, char *payload, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
-    snprintf(topic, sizeof(topic), pubTopic, persist_conf::devConf.ethernetHostName, powerChannelIndex + 1);
+    snprintf(topic, sizeof(topic), pubTopic, platform::ethernet::getHostName(), powerChannelIndex + 1);
 
     return publish(topic, payload, retain);
 }
 
 bool publishOnTimeCounter(int powerChannelIndex, const char *pubTopic, uint32_t value, bool retain) {
     char topic[MAX_PUB_TOPIC_LENGTH + 1];
-    snprintf(topic, sizeof(topic), pubTopic, persist_conf::devConf.ethernetHostName, powerChannelIndex + 1);
+    snprintf(topic, sizeof(topic), pubTopic, platform::ethernet::getHostName(), powerChannelIndex + 1);
 
     char payload[MAX_PAYLOAD_LENGTH + 1];
     ontime::counterToString(payload, MAX_PAYLOAD_LENGTH, value);
@@ -401,7 +402,7 @@ const char *getClientId() {
         snprintf(g_clientId, sizeof(g_clientId), "BB3_Simulator_%s", getSerialNumber());
 #else
         // the serial number is not unique on CM5 yet, the host name is
-        snprintf(g_clientId, sizeof(g_clientId), "BB3_%s", persist_conf::devConf.ethernetHostName);
+        snprintf(g_clientId, sizeof(g_clientId), "BB3_%s", platform::ethernet::getHostName());
 #endif
     }
     
@@ -419,10 +420,10 @@ void setState(ConnectionState connectionState) {
         g_lastError = EEZ_MQTT_ERROR_NONE;
 
         char subTopicSystem[MAX_SUB_TOPIC_LENGTH + 1];
-        snprintf(subTopicSystem, MAX_SUB_TOPIC_LENGTH, SUB_TOPIC_SYSTEM_PATTERN, persist_conf::devConf.ethernetHostName);
+        snprintf(subTopicSystem, MAX_SUB_TOPIC_LENGTH, SUB_TOPIC_SYSTEM_PATTERN, platform::ethernet::getHostName());
 
         char subTopicDcpsupply[MAX_SUB_TOPIC_LENGTH + 1];
-        snprintf(subTopicDcpsupply, MAX_SUB_TOPIC_LENGTH, SUB_TOPIC_DCPSUPPLY_PATTERN, persist_conf::devConf.ethernetHostName);
+        snprintf(subTopicDcpsupply, MAX_SUB_TOPIC_LENGTH, SUB_TOPIC_DCPSUPPLY_PATTERN, platform::ethernet::getHostName());
 
         mqtt_subscribe(&g_client, subTopicSystem, 0);
         mqtt_subscribe(&g_client, subTopicDcpsupply, 0);

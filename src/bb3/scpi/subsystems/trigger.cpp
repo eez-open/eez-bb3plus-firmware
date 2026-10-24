@@ -21,6 +21,7 @@
 #include <bb3/firmware.h>
 
 #include <bb3/io_pins.h>
+#include <bb3/power_channels.h>
 #include <bb3/profile.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
@@ -41,7 +42,7 @@ static scpi_choice_def_t sourceChoice[] = { { "BUS", trigger::SOURCE_BUS },
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t scpi_cmd_triggerSequenceImmediate(scpi_t *context) {
-    int result = trigger::generateTrigger(trigger::SOURCE_IMMEDIATE);
+    int result = trigger::triggerImmediately();
     if (result) {
         SCPI_ErrorPush(context, result);
         return SCPI_RES_ERR;
@@ -83,9 +84,10 @@ scpi_result_t scpi_cmd_triggerSequenceSourceQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_initiateImmediate(scpi_t *context) {
-    int result = trigger::initiate();
+    int powerChannelIndex = -1;
+    int result = trigger::initiate(&powerChannelIndex);
     if (result) {
-        SCPI_ErrorPush(context, result);
+        pushError(context, result, power_channels::getErrorChannel(powerChannelIndex));
         return SCPI_RES_ERR;
     }
 
