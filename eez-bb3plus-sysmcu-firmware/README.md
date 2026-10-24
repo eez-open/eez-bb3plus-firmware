@@ -30,6 +30,8 @@ Copy `Core/Inc/sysmcu_protocol.h` to the master project; it is the single source
 - Send `SYSMCU_Data` with `tag = SYSMCU_TAG`. Always set the tag explicitly; the slave ignores frames with any other tag.
 - Accept received frames only when `tag == SYSMCU_TAG`. Ignore any other tag, for example `SYSMCU_FW_REPLY_TAG` right after an update.
 - `dib_empty_slots` has a bit per slot (bit 0 is DIB1), set if the slot has no module. SYSMCU detects this once, when it starts.
+- Fan: send `fan_request = SYSMCU_FAN_REQUEST_SET | level` (0 to 100 %) in every frame. SYSMCU drives the EMC2301 fan controller in direct PWM mode and reports `fan_level`, `fan_rpm` and, in `status`, `SYSMCU_STATUS_FAN_CONTROLLER` (the controller answers) and `SYSMCU_STATUS_FAN_STALL` (the fan doesn't turn 4 s after it was started). Without a request the fan runs at 10 % after power up, and at 50 % when no request came for 3 s (the master stopped). The master decides the level (BB3+: temperature curves, `src/bb3/fan.cpp`).
+- Temperature: `temperature` is the temperature of the SYSMCU chip (the internal sensor of the STM32G071, with its factory calibration) in 0.01 °C, valid with `SYSMCU_STATUS_TEMPERATURE_VALID`. It is the temperature of the mainboard near SYSMCU, not of the air.
 
 **Firmware update**
 

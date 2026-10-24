@@ -31,6 +31,8 @@
 #include "fw_update.h"
 #include "sysmcu_protocol.h"
 #include "coupling_relays.h"
+#include "fan.h"
+#include "mcu_temp.h"
 
 /* USER CODE END Includes */
 
@@ -193,35 +195,6 @@ void power_switch_tick(void) {
 	} else {
 		power_sw_on_tick = HAL_GetTick();
 	}
-}
-
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-// EMC2301 Fan Controller
-
-#define EMC2301_ADDRESS     (0x2F << 1)
-#define EMC2301_FAN_CONFIG1 0x32  // bit7 ENAG: 0=direct PWM, 1=closed-loop RPM
-#define EMC2301_FAN_SETTING 0x30  // PWM duty cycle: 0x00=0%, 0xFF=100%
-
-void emc2301_set_fan_speed_percent(uint8_t percent) {
-    uint8_t data[2];
-
-    // Disable closed-loop RPM control, use direct PWM
-    data[0] = EMC2301_FAN_CONFIG1;
-    data[1] = 0x00; // ENAG=0: direct PWM mode
-    HAL_StatusTypeDef res1 = HAL_I2C_Master_Transmit(&hi2c1, EMC2301_ADDRESS, data, 2, 100);
-    if (res1 == HAL_OK) {
-    	HAL_Delay(1);
-    }
-
-    // Set PWM duty cycle
-    data[0] = EMC2301_FAN_SETTING;
-    data[1] = (uint8_t)((uint32_t)(100 - percent) * 255 / 100);
-    HAL_StatusTypeDef res2 = HAL_I2C_Master_Transmit(&hi2c1, EMC2301_ADDRESS, data, 2, 100);
-    if (res2 == HAL_OK) {
-    	HAL_Delay(1);
-    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -751,6 +724,10 @@ void spi_init(void) {
 static void handle_data_frame(SYSMCU_Data *rx) {
 	coupling_on_request(rx->coupling_relays_request);
 
+	if ((rx->fan_request & SYSMCU_FAN_REQUEST_SET) != 0) {
+		fan_on_request(rx->fan_request & SYSMCU_FAN_REQUEST_LEVEL);
+	}
+
 	if ((rx->action & SYSMCU_ACTION_DIB1_RESET_HIGH) != 0) {
 		HAL_GPIO_WritePin(DIB1_RESET_PORT, DIB1_RESET_PIN, GPIO_PIN_SET);
 	}
@@ -850,6 +827,12 @@ void spi_tick(void) {
 			sysmcu_data_tx.data.coupling_relays_request = 0;
 			sysmcu_data_tx.data.coupling_relays = coupling_relays.output;
 			sysmcu_data_tx.data.coupling_status = coupling_status();
+			sysmcu_data_tx.data.fan_request = 0;
+			sysmcu_data_tx.data.status = fan_status() |
+				(mcu_temp_valid() ? SYSMCU_STATUS_TEMPERATURE_VALID : 0);
+			sysmcu_data_tx.data.fan_level = fan_level();
+			sysmcu_data_tx.data.fan_rpm = fan_rpm();
+			sysmcu_data_tx.data.temperature = mcu_temp_get();
 		}
 
 		g_spiDone = 0;
@@ -990,10 +973,9 @@ int main(void)
   // Encoder
   HAL_TIM_Encoder_Start(&htim3, TIM_CHANNEL_ALL);
 
-  // FAN
-#if 1
-  emc2301_set_fan_speed_percent(10);
-#endif
+  fan_init();
+
+  mcu_temp_init();
 
   coupling_init();
 
@@ -1024,18 +1006,6 @@ int main(void)
       power_switch_tick();
     }
 
-	  // FAN
-	#if 0
-    {
-      static uint32_t last_tick;
-      uint32_t tick = HAL_GetTick();
-      if (tick - last_tick >= 100) {
-        last_tick = tick;
-	      emc2301_set_fan_speed_percent((tick % 100000) / 1000);
-      }
-    }
-	#endif
-
     HAL_GPIO_WritePin(TEST_LED_GPIO_Port, TEST_LED_Pin, HAL_GetTick() % 700 < 350 ? GPIO_PIN_SET : GPIO_PIN_RESET);
 
 
@@ -1044,6 +1014,10 @@ int main(void)
       usbc_conn_det_tick();
 
       coupling_tick();
+
+      fan_tick();
+
+      mcu_temp_tick();
 
       spi_tick();
 
