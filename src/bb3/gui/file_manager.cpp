@@ -1169,6 +1169,15 @@ void data_file_manager_opened_image(DataOperationEnum operation, const WidgetCur
     }
 }
 
+// the file name of the opened image, shown over the image (a screenshot looks
+// like the live page otherwise)
+void data_file_manager_opened_image_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        const char *name = strrchr(g_imageFilePath, '/');
+        value = name ? name + 1 : g_imageFilePath;
+    }
+}
+
 void data_file_manager_browser_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = g_fileBrowserTitle;

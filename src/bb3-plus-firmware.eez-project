@@ -1211,6 +1211,14 @@
         "native": true
       },
       {
+        "objID": "d8dbfb16-9083-4970-9d2b-e59383188b61",
+        "name": "file_manager_opened_image_name",
+        "tags": "file-manager",
+        "type": "string",
+        "defaultValue": "\"image.jpg\"",
+        "native": true
+      },
+      {
         "objID": "8e51d8bb-4872-7de5-f47d-ea845fa9b1d4",
         "name": "script_info",
         "tags": "scripting",
@@ -47234,33 +47242,131 @@
               "layout": "static"
             },
             {
-              "objID": "d7272cba-d9c1-4e0b-91b3-c218d32539df",
-              "type": "Bitmap",
+              "objID": "c0a435cb-9e22-4467-a293-3fef0a0a60ca",
+              "type": "Container",
               "left": 0,
               "top": 0,
               "width": 800,
               "height": 480,
               "customInputs": [],
               "customOutputs": [],
-              "data": "file_manager_opened_image",
               "style": {
                 "isStateStyle": false,
-                "objID": "a3794e22-479a-fd43-d77f-f7c36987c96c",
+                "objID": "73d2e9cd-b32d-4770-a6b0-7595e19934e4",
                 "useStyle": "ui_screen",
                 "conditionalStyles": [],
-                "childStyles": [],
-                "alignHorizontal": "center"
+                "childStyles": []
               },
               "timeline": [],
-              "eventHandlers": [
+              "eventHandlers": [],
+              "widgets": [
                 {
-                  "objID": "531fe004-61f2-2eba-e6e7-29be28bba01d",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_previous_page",
-                  "userData": 0
+                  "objID": "d7272cba-d9c1-4e0b-91b3-c218d32539df",
+                  "type": "Bitmap",
+                  "left": 0,
+                  "top": 0,
+                  "width": 800,
+                  "height": 480,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "file_manager_opened_image",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "a3794e22-479a-fd43-d77f-f7c36987c96c",
+                    "useStyle": "ui_screen",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "alignHorizontal": "center"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "531fe004-61f2-2eba-e6e7-29be28bba01d",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_previous_page",
+                      "userData": 0
+                    }
+                  ]
+                },
+                {
+                  "objID": "a0d69d9a-51c3-4296-8c73-e04f59a844b8",
+                  "type": "ContainerWidget",
+                  "left": 472,
+                  "top": 8,
+                  "width": 320,
+                  "height": 48,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "5012d96a-a13a-454b-b624-122e25f2e085",
+                    "useStyle": "ui_dialog",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "padding": "0 0 0 16"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "widgets": [
+                    {
+                      "objID": "86f1c223-648d-49eb-a66d-34d93fe7e177",
+                      "type": "Text",
+                      "left": 17,
+                      "top": 1,
+                      "width": 253,
+                      "height": 46,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "file_manager_opened_image_name",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "a65e68d0-c797-4f6b-ae64-1cd98a8fd9ba",
+                        "useStyle": "ui_body_strong",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "flexGrow": false,
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "f3e76cf7-d587-434a-85f4-bd97738ac5f0",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 48,
+                      "height": 46,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"X\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "27e56c8f-3b0d-4e59-90f4-395fc78b3db8",
+                        "useStyle": "ui_icon_button",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "02acf400-f75f-4c83-bbf6-dcc73716f059",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "show_previous_page",
+                          "userData": 0
+                        }
+                      ],
+                      "fitToContent": "none"
+                    }
+                  ],
+                  "layout": "horizontal",
+                  "gap": 0,
+                  "alignItems": "center"
                 }
-              ]
+              ],
+              "layout": "static"
             },
             {
               "objID": "ee2ec6bf-1ffa-4bc9-c27c-87fdb152062f",
