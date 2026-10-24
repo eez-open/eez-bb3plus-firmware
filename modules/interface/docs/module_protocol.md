@@ -340,7 +340,9 @@ While the state is INITIATED, the channels that wait for the trigger have the
 OPERation bit `BB3_OPER_TRIG` set.
 
 While the state is INITIATED or EXECUTING, the trigger modes can't be changed. The
-module returns the SCPI error 308.
+module returns the SCPI error 308. In these states a channel that takes part in the
+run also refuses `OUTPut ON` with 308, and `OUTPut OFF` aborts the trigger. The
+calibration can't be started or stopped (308).
 
 The runtime implements the state, `*TRG` at the sync pulse, `BB3_OPER_TRIG` and the
 four commands. The module checks its channels at `INITiate` and runs its outputs,
@@ -388,7 +390,7 @@ modes can't be changed. Continuing from the ramp, a step to 5 V:
 
 ```
 > VOLT:TRIG 5
-> VOLT:RAMP:DUR 0
+> VOLT:RAMP:DUR MIN
 > TRIG:SOUR BUS
 > INIT
 > STAT:OPER:INST:ISUM1:COND?
@@ -457,6 +459,14 @@ BB3+ powers down. The device list and MQTT read it too.
 
 BB3+ doesn't call the protection commands (OVP, OCP, OPP). Your module defines them
 for external applications.
+
+A module can also define a command with the pattern of a BB3+ command whose
+parameter names a temperature sensor, `SYSTem:MEASure:TEMPerature?` and
+`SYSTem:TEMPerature:PROTection...`, with a channel list as that parameter. BB3+
+sends the command to the module of the channel, e.g.
+`SYSTem:TEMPerature:PROTection 70,(@101)`, and runs its own handler for its own
+sensor `AUX`. The DCP405+ has its over-temperature protection (OTP) behind these
+commands; a tripped OTP sets the QUEStionable bit `BB3_QUES_TEMP` of the channel.
 
 #### What has to match
 

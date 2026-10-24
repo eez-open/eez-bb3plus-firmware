@@ -1834,6 +1834,21 @@ bool bb3_trigger_is_locked(void) {
     return bb3_trigger_state == BB3_TRIGGER_STATE_INITIATED || bb3_trigger_state == BB3_TRIGGER_STATE_EXECUTING;
 }
 
+int bb3_trigger_check_output_enable(bool in_run, bool enable) {
+    if (!in_run || !bb3_trigger_is_locked()) {
+        return 0;
+    }
+    if (enable) {
+        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
+    }
+    bb3_trigger_abort();
+    return 0;
+}
+
+int bb3_trigger_check_calibration_mode(void) {
+    return bb3_trigger_is_locked() ? BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER : 0;
+}
+
 void bb3_trigger_tick(void) {
     if (bb3_sync_action_take(&bb3_trigger_start_action) && bb3_trigger_state == BB3_TRIGGER_STATE_INITIATED) {
         bb3_trigger_set_state(BB3_TRIGGER_STATE_EXECUTING);

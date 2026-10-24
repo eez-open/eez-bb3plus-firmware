@@ -38,7 +38,7 @@ const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
     /* i_set */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(float), offsetof(module_fields_t, i_set), 0, { .f = 0.0f }, { .f = 5.0f } },
     /* output_enable */ { BB3_FIELD_TYPE_BOOL, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(bool), offsetof(module_fields_t, output_enable), 0, { 0 }, { 0 } },
     /* ovp_state */ { BB3_FIELD_TYPE_BOOL, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT, sizeof(bool), offsetof(module_fields_t, ovp_state), 0, { 0 }, { 0 } },
-    /* ovp_level */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(float), offsetof(module_fields_t, ovp_level), 0, { .f = 0.0f }, { .f = 42.0f } },
+    /* ovp_level */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(float), offsetof(module_fields_t, ovp_level), 0, { .f = 0.0f }, { .f = 40.0f } },
     /* ocp_state */ { BB3_FIELD_TYPE_BOOL, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT, sizeof(bool), offsetof(module_fields_t, ocp_state), 0, { 0 }, { 0 } },
     /* clear_protection */ { BB3_FIELD_TYPE_BOOL, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(bool), offsetof(module_fields_t, clear_protection), 0, { 0 }, { 0 } },
     /* load_r */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(float), offsetof(module_fields_t, load_r), 0, { .f = 1.0f }, { .f = 1000.0f } },

@@ -48,7 +48,8 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         return true;
 
     case MODULE_FIELD_OVP_LEVEL:
-        ch.ovp_level = value->f;
+        ch_set_ovp_level(value->f);
+        value->f = ch.ovp_level;
         return true;
 
     case MODULE_FIELD_OCP_STATE:
@@ -67,7 +68,9 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         if (bb3_trigger_is_locked()) {
             return false; // refused: the field keeps its old value
         }
-        trg.mode = (bb3_trigger_mode_t)value->i32;
+        // the page has one trigger mode for the channel
+        trg.u_mode = (bb3_trigger_mode_t)value->i32;
+        trg.i_mode = (bb3_trigger_mode_t)value->i32;
         return true;
 
     case MODULE_FIELD_LIST_STOP:
@@ -110,7 +113,7 @@ static void update_fields(void) {
     module_fields.ovp_state = ch.ovp_enabled;
     module_fields.ovp_level = ch.ovp_level;
     module_fields.ocp_state = ch.ocp_enabled;
-    module_fields.trigger_mode = trg.mode;
+    module_fields.trigger_mode = trigger_get_mode();
     module_fields.list_stop = trg.list_stop;
     module_fields.state = get_state();
     // one decimal is enough for the pages, and the field changes less often

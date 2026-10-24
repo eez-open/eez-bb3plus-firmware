@@ -177,6 +177,9 @@ void ch_set_voltage(float voltage) {
     if (ch.i_set > ch_get_max_current()) {
         ch.i_set = ch_get_max_current();
     }
+    if (ch.ovp_level < ch.u_set) {
+        ch.ovp_level = ch.u_set;
+    }
 }
 
 void ch_set_current(float current) {
@@ -188,6 +191,10 @@ void ch_set_current(float current) {
 
 ////////////////////////////////////////////////////////////////////////////////
 // Protections
+
+void ch_set_ovp_level(float level) {
+    ch.ovp_level = level < ch.u_set ? ch.u_set : level > U_MAX ? U_MAX : level;
+}
 
 bool ch_is_tripped(void) {
     return ch.ovp_tripped || ch.ocp_tripped;
@@ -251,7 +258,7 @@ void ch_reset(void) {
     ch.u_set = U_DEF;
     ch.i_set = I_DEF;
     ch.ovp_enabled = false;
-    ch.ovp_level = OVP_LEVEL_MAX;
+    ch.ovp_level = U_MAX;
     ch.ocp_enabled = false;
 
     trigger_reset();

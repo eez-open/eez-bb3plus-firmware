@@ -150,7 +150,7 @@
         "bb3ModuleFieldUnit": "volt",
         "bb3ModuleFieldTrackingRole": "ovp_level",
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 42
+        "bb3ModuleFieldMax": 40
       },
       {
         "objID": "756bc71e-b9dd-5143-bd37-353f55f6fd3a",
@@ -193,7 +193,7 @@
         "objID": "a7b019fe-b94d-5900-a8f9-3528bd261d18",
         "name": "trigger_mode",
         "tags": "trigger",
-        "description": "Trigger mode: 0 fixed, 1 list, 2 step, 3 function generator",
+        "description": "Trigger mode of the voltage and the current (the page has one): 0 fixed, 1 list, 2 step, 3 function generator. Setting it sets both, it shows the voltage mode, or the current mode if the voltage is fixed",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
@@ -3110,7 +3110,7 @@
             "objID": "b2b7ac91-701d-566d-943e-e8ad805dbb9a",
             "name": "[SOURce#]:VOLTage[:LEVel]",
             "tags": "source",
-            "description": "Set voltage.",
+            "description": "Sets the output voltage of the channel.\n\nFrom 0 to 40 V. Refused with error 150 when the voltage times the set current is above 100 W, error 308 while the trigger is initiated, and error 312 on the follower of a coupling. `*RST`: 5 V.",
             "parameters": [
               {
                 "objID": "5bff0b5d-2979-5ff4-bcce-11c3460c6132",
@@ -3122,6 +3122,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Voltage in V, or `MIN`, `MAX` or `DEF`.\n\n`MIN` 0 V, `MAX` 40 V, `DEF` 5 V.",
                 "unit": "volt",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -3142,7 +3143,7 @@
             "objID": "10a34953-70c0-5aff-aafe-a41bfa408dda",
             "name": "[SOURce#]:VOLTage[:LEVel]?",
             "tags": "source",
-            "description": "Set voltage.",
+            "description": "The output voltage of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "2922dcae-43c9-581d-9a29-656b4afcda25",
@@ -3154,6 +3155,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -3166,7 +3168,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Voltage in V."
             },
             "addressing": {
               "objID": "f7a7ea50-9b38-5721-b83d-efe486b54006",
@@ -3178,7 +3181,7 @@
             "objID": "9af76ec9-46d4-588c-8eb3-7c4457c596ef",
             "name": "[SOURce#]:CURRent[:LEVel]",
             "tags": "source",
-            "description": "Set current.",
+            "description": "Sets the output current of the channel.\n\nFrom 0 to 5 A. Refused with error 150 when the set voltage times the current is above 100 W, error 308 while the trigger is initiated, and error 312 on the follower of a coupling. `*RST`: 1 A.",
             "parameters": [
               {
                 "objID": "ff17db8f-744d-5e74-a439-f5139f1a9b62",
@@ -3190,6 +3193,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Current in A, or `MIN`, `MAX` or `DEF`.\n\n`MIN` 0 A, `MAX` 5 A, `DEF` 1 A.",
                 "unit": "amper",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -3210,7 +3214,7 @@
             "objID": "5ba47cd2-0e71-5fd2-bf03-c096a28d483b",
             "name": "[SOURce#]:CURRent[:LEVel]?",
             "tags": "source",
-            "description": "Set current.",
+            "description": "The output current of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "9960e089-3170-5908-9137-43e823c32d14",
@@ -3222,6 +3226,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -3234,7 +3239,8 @@
                 }
               ],
               "unit": "amper",
-              "items": []
+              "items": [],
+              "description": "Current in A."
             },
             "addressing": {
               "objID": "c1e4d691-96d0-5029-b4c5-9af70eac1db5",
@@ -3246,7 +3252,7 @@
             "objID": "358724a5-2494-5da4-8ad2-62d05fe8eafa",
             "name": "[SOURce#]:VOLTage:LIMit?",
             "tags": "source",
-            "description": "The highest voltage of the channel, BB3+ checks the lists against it.",
+            "description": "The voltage limit of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nThe limit is the highest voltage of the channel, 40 V. BB3+ checks the lists against it.",
             "parameters": [
               {
                 "objID": "87f2ff47-4144-542b-87e1-8eb8203de825",
@@ -3258,6 +3264,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead. `MIN` 0 V, `MAX` and `DEF` 40 V.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -3270,7 +3277,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Voltage in V."
             },
             "addressing": {
               "objID": "ca156c9e-e24d-5795-93aa-810d79a7629a",
@@ -3282,7 +3290,7 @@
             "objID": "ceefea1c-a29a-5388-933e-cea5f4a300b4",
             "name": "[SOURce#]:CURRent:LIMit?",
             "tags": "source",
-            "description": "The highest current of the channel, BB3+ checks the lists against it.",
+            "description": "The current limit of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nThe limit is the highest current of the channel, 5 A. BB3+ checks the lists against it.",
             "parameters": [
               {
                 "objID": "c5d4dfab-f3b3-5ad6-9e43-5d02299e19b8",
@@ -3294,6 +3302,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0 A, `MAX` and `DEF` 5 A.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -3306,7 +3315,8 @@
                 }
               ],
               "unit": "amper",
-              "items": []
+              "items": [],
+              "description": "Current in A."
             },
             "addressing": {
               "objID": "d16431b1-13be-5aa8-bbed-7aea801c7f9b",
@@ -3318,7 +3328,7 @@
             "objID": "ce92fe88-fe5a-5630-b2d2-3d36c858d27b",
             "name": "[SOURce#]:POWer:LIMit?",
             "tags": "source",
-            "description": "The highest power of the channel, BB3+ checks the lists against it and uses it for the data logging range.",
+            "description": "The power limit of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nThe limit is the highest power of the channel, 100 W. BB3+ checks the lists against it and uses it for the data logging range.",
             "parameters": [
               {
                 "objID": "4d57eeec-2e81-5a89-831e-b033c4d6d74f",
@@ -3330,6 +3340,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0 W, `MAX` and `DEF` 100 W.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -3342,7 +3353,8 @@
                 }
               ],
               "unit": "watt",
-              "items": []
+              "items": [],
+              "description": "Power in W."
             },
             "addressing": {
               "objID": "af087f3c-7ac6-5fdd-9ded-2beeac3e06c3",
@@ -3361,7 +3373,7 @@
             "objID": "70527252-0f8a-57af-b59e-05e13d71d72e",
             "name": "[SOURce#]:VOLTage:PROTection[:LEVel]",
             "tags": "protection",
-            "description": "OVP level.",
+            "description": "Sets the OVP level of the channel.\n\nFrom the set voltage to 40 V. A higher set voltage (`VOLTage`) raises the level. The OVP trips when the measured voltage is above the level. `*RST`: 40 V.",
             "parameters": [
               {
                 "objID": "1e1ead0f-8094-5480-af32-b2097bd7a39b",
@@ -3373,6 +3385,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "OVP level in V, or `MIN`, `MAX` or `DEF`.\n\n`MIN` is the set voltage, `MAX` and `DEF` 40 V.",
                 "unit": "volt",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -3393,7 +3406,7 @@
             "objID": "e89fc12f-0483-517f-a941-ce0ba5a58036",
             "name": "[SOURce#]:VOLTage:PROTection[:LEVel]?",
             "tags": "protection",
-            "description": "OVP level.",
+            "description": "The OVP level of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "2599269b-9230-597a-b580-ecc8590dab23",
@@ -3405,6 +3418,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` is the set voltage, `MAX` and `DEF` 40 V.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -3417,7 +3431,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Voltage in V."
             },
             "addressing": {
               "objID": "5ce4ce2a-6901-5748-8ea2-d406ea74c169",
@@ -3429,7 +3444,7 @@
             "objID": "c0f48482-2c2b-5e92-b1da-b20b243c4b68",
             "name": "[SOURce#]:VOLTage:PROTection:STATe",
             "tags": "protection",
-            "description": "OVP is enabled.",
+            "description": "Turns the OVP of the channel on or off.\n\n`*RST`: off.",
             "parameters": [
               {
                 "objID": "234ab96a-0497-5139-bc24-5e6dbba454a5",
@@ -3440,7 +3455,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`1` (`ON`): on, `0` (`OFF`): off."
               }
             ],
             "response": {
@@ -3459,7 +3475,7 @@
             "objID": "1ce232b4-07ca-520c-aa7b-ee27fefadfc1",
             "name": "[SOURce#]:VOLTage:PROTection:STATe?",
             "tags": "protection",
-            "description": "OVP is enabled.",
+            "description": "The OVP state of the channel.",
             "parameters": [],
             "response": {
               "objID": "dc90e70e-ab56-5528-ac87-08e286456e60",
@@ -3469,7 +3485,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the OVP is on, `0` if it is off."
             },
             "addressing": {
               "objID": "659820df-3e72-5f6a-b129-32c4235928de",
@@ -3481,7 +3498,7 @@
             "objID": "4a6eace8-a79e-5ea7-b58a-55e755afecf3",
             "name": "[SOURce#]:VOLTage:PROTection:TRIPped?",
             "tags": "protection",
-            "description": "Has the OVP tripped.",
+            "description": "Whether the OVP of the channel has tripped.",
             "parameters": [],
             "response": {
               "objID": "5e25cb88-1286-52d0-ab66-ade486045147",
@@ -3491,7 +3508,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the OVP has tripped, `0` if not. `OUTPut:PROTection:CLEar` clears it."
             },
             "addressing": {
               "objID": "a9d7a204-51c6-516e-986c-7530b9b482c0",
@@ -3503,7 +3521,7 @@
             "objID": "d66592db-54c5-577c-b66b-ab0ed2920ac9",
             "name": "[SOURce#]:CURRent:PROTection:STATe",
             "tags": "protection",
-            "description": "OCP is enabled.",
+            "description": "Turns the OCP of the channel on or off.\n\nThe OCP turns the output off when the channel stays in constant current for 100 ms. `*RST`: off.",
             "parameters": [
               {
                 "objID": "a73d326e-0bbe-5cd0-9a0d-d4c212debf6f",
@@ -3514,7 +3532,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`1` (`ON`): on, `0` (`OFF`): off."
               }
             ],
             "response": {
@@ -3533,7 +3552,7 @@
             "objID": "e5ffb102-1b8d-5e43-b3d8-ebfe8cbd234a",
             "name": "[SOURce#]:CURRent:PROTection:STATe?",
             "tags": "protection",
-            "description": "OCP is enabled.",
+            "description": "The OCP state of the channel.",
             "parameters": [],
             "response": {
               "objID": "d2c52adf-b10e-545e-8658-96b696f31287",
@@ -3543,7 +3562,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the OCP is on, `0` if it is off."
             },
             "addressing": {
               "objID": "9940959a-5a7e-5119-9114-9eac018ea600",
@@ -3555,7 +3575,7 @@
             "objID": "d0748622-91b9-5738-a492-400634fa41be",
             "name": "[SOURce#]:CURRent:PROTection:TRIPped?",
             "tags": "protection",
-            "description": "Has the OCP tripped.",
+            "description": "Whether the OCP of the channel has tripped.",
             "parameters": [],
             "response": {
               "objID": "3a6e81a3-8f8a-5f04-ab1c-bf85a29a541c",
@@ -3565,7 +3585,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the OCP has tripped, `0` if not. `OUTPut:PROTection:CLEar` clears it."
             },
             "addressing": {
               "objID": "07713207-dc69-5ca7-964d-fa4b7b3e1940",
@@ -3577,7 +3598,7 @@
             "objID": "9863d23b-1c76-5f42-9cb5-73dcffb00240",
             "name": "OUTPut:PROTection:CLEar",
             "tags": "protection",
-            "description": "Clears the tripped protections.",
+            "description": "Clears the tripped protections of the channels.\n\nThe OVP and the OCP.",
             "parameters": [
               {
                 "objID": "0b80c6c2-724f-529f-9ed6-1586f93c3a05",
@@ -3589,7 +3610,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Channels, e.g. `(@101,201)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -3614,7 +3635,7 @@
             "objID": "dcf0099a-a879-577f-8a55-864d74d261a7",
             "name": "OUTPut[:STATe]",
             "tags": "output",
-            "description": "Turns the output on or off. All the modules do it at the same moment, at the sync pulse.",
+            "description": "Turns the output of the channels on or off.\n\nWith a transient mode (`VOLTage:MODE`, `CURRent:MODE`) and the trigger initiated or executing, turning the output on is refused with error 308 and the trigger stays as it is; turning it off aborts the trigger.\n\nAll the channels of the command switch at the same moment, at the sync pulse. Turning the output on is refused with error 201 while a protection is tripped. Refused with error 312 on the follower of a coupling. `*RST`: off.",
             "parameters": [
               {
                 "objID": "f6386b99-8c16-5ada-b258-53ee7047b981",
@@ -3625,7 +3646,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`1` (`ON`): on, `0` (`OFF`): off."
               },
               {
                 "objID": "b090d1fb-3964-55fc-a5c0-314ea2c22225",
@@ -3637,7 +3659,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Channels, e.g. `(@101,201)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -3656,7 +3678,7 @@
             "objID": "25ac05fc-fd6e-52df-8afd-2d02c4d6a132",
             "name": "OUTPut[:STATe]?",
             "tags": "output",
-            "description": "Is the output on.",
+            "description": "The output state of the channels.",
             "parameters": [
               {
                 "objID": "452eb776-9e9c-54bc-8ba6-9f97c49b0c92",
@@ -3668,7 +3690,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Channels, e.g. `(@101,201)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -3679,7 +3701,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "For each channel, `1` if the output is on, `0` if it is off."
             },
             "addressing": {
               "objID": "fbe5bdf5-abfe-5c7a-84dc-b8e58438fe1d",
@@ -3698,7 +3721,7 @@
             "objID": "08313f7a-ca17-5753-b543-1f5943ab9ded",
             "name": "MEASure[:SCALar][:VOLTage][:DC]?",
             "tags": "measure",
-            "description": "Measured voltage.",
+            "description": "The measured voltage of the channel.\n\nThe output voltage.",
             "parameters": [
               {
                 "objID": "63c7ed68-d143-598f-8b01-817e2ebdaa83",
@@ -3722,7 +3745,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Voltage in V."
             },
             "addressing": {
               "objID": "187d23a9-b483-5af0-bd0f-ff20bc029a55",
@@ -3734,7 +3758,7 @@
             "objID": "8095f162-0e10-5a05-8028-47803df5f687",
             "name": "MEASure[:SCALar]:CURRent[:DC]?",
             "tags": "measure",
-            "description": "Measured current.",
+            "description": "The measured current of the channel.\n\nThe output current.",
             "parameters": [
               {
                 "objID": "f61a8ea1-bf80-5c4a-a77a-1a80395366bd",
@@ -3758,7 +3782,8 @@
                 }
               ],
               "unit": "amper",
-              "items": []
+              "items": [],
+              "description": "Current in A."
             },
             "addressing": {
               "objID": "d88a7ca5-e0e8-5a83-83b5-bbeece6f731b",
@@ -3770,7 +3795,7 @@
             "objID": "490baf5a-f0c9-578c-9315-cc3a97618596",
             "name": "MEASure[:SCALar]:POWer[:DC]?",
             "tags": "measure",
-            "description": "Measured power.",
+            "description": "The measured power of the channel.\n\nThe output power.",
             "parameters": [
               {
                 "objID": "a55cc53a-9a78-5216-a8c3-e128e079e747",
@@ -3794,7 +3819,8 @@
                 }
               ],
               "unit": "watt",
-              "items": []
+              "items": [],
+              "description": "Power in W."
             },
             "addressing": {
               "objID": "1a48bedc-d9af-5224-bec4-80efe1bc49ed",
@@ -3806,7 +3832,7 @@
             "objID": "c2e6f814-5694-5518-bbd1-fa20161fce59",
             "name": "MEASure[:SCALar]:TEMPerature[:DC]?",
             "tags": "measure, temperature",
-            "description": "Measured temperature, NaN if the module doesn't measure it.",
+            "description": "The measured temperature of the channel.",
             "parameters": [
               {
                 "objID": "eda12cd1-37b8-5133-9707-7c7dbc823948",
@@ -3830,7 +3856,8 @@
                 }
               ],
               "unit": "celsius",
-              "items": []
+              "items": [],
+              "description": "Temperature in °C, `NaN` if the module doesn't measure it."
             },
             "addressing": {
               "objID": "67bdb053-3d6d-59bc-8eb2-2a2c73020ef7",
@@ -3842,7 +3869,7 @@
             "objID": "28c6df81-d235-5529-94cc-71e1f91443f0",
             "name": "MEASure:DIGital[:BYTE]?",
             "tags": "measure, din",
-            "description": "The digital input pins.",
+            "description": "The state of the digital input pins.",
             "parameters": [
               {
                 "objID": "8ab4ae91-968e-5253-90ff-0793ea0862b7",
@@ -3865,7 +3892,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "0 to 255: the sum of the bit values of the pins that are high, bit 0 is pin 1."
             },
             "addressing": {
               "objID": "e14ea56f-2879-56e9-993a-d5084270a7da",
@@ -3884,7 +3912,7 @@
             "objID": "ebc0ba30-4659-5325-a5e4-c8a434f058f7",
             "name": "SIMUlator:LOAD",
             "tags": "simulator",
-            "description": "The simulated load of the selected channel.",
+            "description": "Sets the resistance of the simulated load on the output of the selected channel. Only in the simulator.\n\nSaved in the user profile. Default 10 Ω.",
             "parameters": [
               {
                 "objID": "0266a787-718d-5155-9d43-192ceaee9a15",
@@ -3896,7 +3924,9 @@
                   }
                 ],
                 "isOptional": false,
-                "unit": "ohm"
+                "description": "Resistance in Ω.\n\n1 to 1000 (error -222). `MIN` (1), `MAX` (1000) and `DEF` (10).",
+                "unit": "ohm",
+                "specialValues": "MIN,MAX,DEF"
               }
             ],
             "response": {
@@ -3914,7 +3944,7 @@
             "objID": "06ae002e-f4b2-5e58-a95c-ba406b940c9d",
             "name": "SIMUlator:LOAD?",
             "tags": "simulator",
-            "description": "The simulated load of the selected channel.",
+            "description": "The resistance of the simulated load on the output of the selected channel. Only in the simulator.",
             "parameters": [],
             "response": {
               "objID": "4dd0a23e-fc8a-54f3-8359-f0c82635c27c",
@@ -3925,7 +3955,8 @@
                 }
               ],
               "unit": "ohm",
-              "items": []
+              "items": [],
+              "description": "Resistance in Ω."
             },
             "addressing": {
               "objID": "445d780f-d8a3-5dab-abbd-409a52e52be6",
@@ -3937,7 +3968,7 @@
             "objID": "a084558b-beaf-5fec-aca7-6f5377c86353",
             "name": "SIMUlator:TEMPerature:AMBient",
             "tags": "temperature, simulator",
-            "description": "The simulated ambient temperature.",
+            "description": "Sets the simulated ambient temperature of the module. The simulated module temperature follows the ambient temperature plus a rise proportional to the output power. Default 25 °C.",
             "parameters": [
               {
                 "objID": "ba322801-3b0e-5cac-b4fd-c6f0c6066597",
@@ -3949,6 +3980,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Temperature in °C.",
                 "unit": "celsius"
               }
             ],
@@ -3978,7 +4010,8 @@
                 }
               ],
               "unit": "celsius",
-              "items": []
+              "items": [],
+              "description": "Temperature in °C."
             },
             "addressing": {
               "objID": "9e5a7c05-dced-574c-9167-330545458f18",
@@ -4000,7 +4033,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Number of readings, an integer."
             },
             "addressing": {
               "objID": "4de81561-6c19-50cb-bfcf-0e0e9e535217",
@@ -4019,7 +4053,7 @@
             "objID": "6933299f-e92d-5197-a140-45298d523dde",
             "name": "[SOURce#]:VOLTage:MODE",
             "tags": "trigger",
-            "description": "Trigger mode.",
+            "description": "Sets the trigger mode of the voltage of the channel.\n\n`INITiate` needs the same mode for the voltage and the current (`CURRent:MODE`), error 304 otherwise. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
             "parameters": [
               {
                 "objID": "27f52aad-6248-5fa8-bcc8-82468b71831a",
@@ -4031,7 +4065,8 @@
                     "enumeration": "TriggerMode"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "- `FIXed`: the trigger doesn't change the voltage.\n- `STEP`: the trigger sets the triggered voltage (`VOLTage:TRIGgered`).\n- `LIST`: the trigger runs the list.\n- `FUNCgen`: the trigger starts the function generator."
               }
             ],
             "response": {
@@ -4050,7 +4085,7 @@
             "objID": "c21da235-833a-5696-af6f-694602bc05c3",
             "name": "[SOURce#]:VOLTage:MODE?",
             "tags": "trigger",
-            "description": "Trigger mode.",
+            "description": "The trigger mode of the voltage of the channel.",
             "parameters": [],
             "response": {
               "objID": "ac95cd8e-d2d7-53f4-abd9-9caa7b0630b1",
@@ -4061,7 +4096,8 @@
                   "enumeration": "TriggerMode"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`FIXed`, `LIST`, `STEP` or `FUNCgen`."
             },
             "addressing": {
               "objID": "920fac44-716f-5fb7-b03e-b7c373b3a773",
@@ -4073,7 +4109,7 @@
             "objID": "f8cdf29a-546b-5220-a11a-28735a70a79e",
             "name": "[SOURce#]:CURRent:MODE",
             "tags": "trigger",
-            "description": "Trigger mode.",
+            "description": "Sets the trigger mode of the current of the channel.\n\n`INITiate` needs the same mode for the voltage (`VOLTage:MODE`) and the current, error 304 otherwise. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
             "parameters": [
               {
                 "objID": "88b1517d-6e5c-563f-9e5e-cfd67bb405b2",
@@ -4085,7 +4121,8 @@
                     "enumeration": "TriggerMode"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "- `FIXed`: the trigger doesn't change the current.\n- `STEP`: the trigger sets the triggered current (`CURRent:TRIGgered`).\n- `LIST`: the trigger runs the list.\n- `FUNCgen`: the trigger starts the function generator."
               }
             ],
             "response": {
@@ -4104,7 +4141,7 @@
             "objID": "1794d6c5-b181-5ac6-a70a-31aa502deff0",
             "name": "[SOURce#]:CURRent:MODE?",
             "tags": "trigger",
-            "description": "Trigger mode.",
+            "description": "The trigger mode of the current of the channel.",
             "parameters": [],
             "response": {
               "objID": "609f2008-8e43-59b6-9997-db7ee61d47ae",
@@ -4115,7 +4152,8 @@
                   "enumeration": "TriggerMode"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`FIXed`, `LIST`, `STEP` or `FUNCgen`."
             },
             "addressing": {
               "objID": "27026d85-cef8-5f5f-bca5-7c1d948c37d3",
@@ -4127,7 +4165,7 @@
             "objID": "85c2ecf7-77df-517e-b56a-7384298ce4b1",
             "name": "[SOURce#]:VOLTage:TRIGgered",
             "tags": "trigger",
-            "description": "Voltage after the trigger, in the step mode.",
+            "description": "Sets the voltage that the trigger sets in the `STEP` mode. After the output delay (`OUTPut:DELay:DURation`) the output goes to it in the ramp duration (`VOLTage:RAMP:DURation`).\n\nFrom 0 to 40 V. The ramp starts from 0 V. `*RST`: 0 V.",
             "parameters": [
               {
                 "objID": "6f23f241-b269-5eb3-975d-81a634e60719",
@@ -4139,6 +4177,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Voltage in V, or `MIN`, `MAX` or `DEF`.\n\n`MIN` 0 V, `MAX` 40 V, `DEF` 5 V.",
                 "unit": "volt",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -4159,7 +4198,7 @@
             "objID": "b53ab981-f566-5119-9a15-879604255d0d",
             "name": "[SOURce#]:VOLTage:TRIGgered?",
             "tags": "trigger",
-            "description": "Voltage after the trigger, in the step mode.",
+            "description": "The voltage that the trigger sets in the `STEP` mode, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "fe1c9a15-a77a-547f-a289-f061b82b3607",
@@ -4171,6 +4210,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0 V, `MAX` 40 V, `DEF` 5 V.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -4183,7 +4223,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Voltage in V."
             },
             "addressing": {
               "objID": "b5fbdcee-5e73-5ee4-a2f3-d43e7051cd41",
@@ -4195,7 +4236,7 @@
             "objID": "c88a5487-98ad-5fed-8ecd-5633b6f8a651",
             "name": "[SOURce#]:CURRent:TRIGgered",
             "tags": "trigger",
-            "description": "Current after the trigger, in the step mode.",
+            "description": "Sets the current that the trigger sets in the `STEP` mode. After the output delay (`OUTPut:DELay:DURation`) the output goes to it in the ramp duration (`CURRent:RAMP:DURation`).\n\nFrom 0 to 5 A. The ramp starts from 0 A. `*RST`: 0 A.",
             "parameters": [
               {
                 "objID": "bdaae43a-991b-5597-866b-2b969fb25379",
@@ -4207,6 +4248,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Current in A, or `MIN`, `MAX` or `DEF`.\n\n`MIN` 0 A, `MAX` 5 A, `DEF` 1 A.",
                 "unit": "amper",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -4227,7 +4269,7 @@
             "objID": "2ebde7c1-256d-5845-a3bf-7e84c8a8de9f",
             "name": "[SOURce#]:CURRent:TRIGgered?",
             "tags": "trigger",
-            "description": "Current after the trigger, in the step mode.",
+            "description": "The current that the trigger sets in the `STEP` mode, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "bb1af580-e1d9-57ed-9032-467b25d5f79b",
@@ -4239,6 +4281,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0 A, `MAX` 5 A, `DEF` 1 A.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -4251,7 +4294,8 @@
                 }
               ],
               "unit": "amper",
-              "items": []
+              "items": [],
+              "description": "Current in A."
             },
             "addressing": {
               "objID": "8383f0b7-2504-5ff6-90a5-4344f69059f8",
@@ -4263,7 +4307,7 @@
             "objID": "36d6065e-aa29-5592-91fc-6ec58f96b286",
             "name": "[SOURce#]:VOLTage:RAMP:DURation",
             "tags": "ramp",
-            "description": "How long the voltage takes to reach its level, in the step mode.",
+            "description": "Sets the ramp duration of the voltage in the `STEP` mode: how long the output takes to reach the triggered voltage (`VOLTage:TRIGgered`). `*RST`: 0.01 s.",
             "parameters": [
               {
                 "objID": "b5dffab0-4f8c-513a-aaf7-f6d7faa3bb6c",
@@ -4275,6 +4319,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Duration in s, or `MIN`, `MAX` or `DEF`.\n\n0.001 to 10 s. `MIN` 0.001 s, `MAX` 10 s, `DEF` 0.01 s.",
                 "unit": "second",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -4295,7 +4340,7 @@
             "objID": "972adc81-5c69-5f11-872e-13d69de262e8",
             "name": "[SOURce#]:VOLTage:RAMP:DURation?",
             "tags": "ramp",
-            "description": "How long the voltage takes to reach its level, in the step mode.",
+            "description": "The ramp duration of the voltage in the `STEP` mode, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "d65d0760-85ae-542a-af19-2cefb6bda291",
@@ -4307,6 +4352,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0.001 s, `MAX` 10 s, `DEF` 0.01 s.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -4319,7 +4365,8 @@
                 }
               ],
               "unit": "second",
-              "items": []
+              "items": [],
+              "description": "Duration in s."
             },
             "addressing": {
               "objID": "de482b98-1a9c-542a-a2ff-ef1df452245f",
@@ -4331,7 +4378,7 @@
             "objID": "3ab068d9-7a60-5ea3-b745-0d83e5187f6c",
             "name": "[SOURce#]:CURRent:RAMP:DURation",
             "tags": "ramp",
-            "description": "How long the current takes to reach its level, in the step mode.",
+            "description": "Sets the ramp duration of the current in the `STEP` mode: how long the output takes to reach the triggered current (`CURRent:TRIGgered`).\n\n`*RST`: 0.01 s.",
             "parameters": [
               {
                 "objID": "37d78227-9461-5dc3-ad89-646bd435d0fa",
@@ -4343,6 +4390,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Duration in s, or `MIN`, `MAX` or `DEF`.\n\n0.001 to 10 s. `MIN` 0.001 s, `MAX` 10 s, `DEF` 0.01 s.",
                 "unit": "second",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -4363,7 +4411,7 @@
             "objID": "2ac94ccd-3d66-52a2-a127-94e0bf60f20c",
             "name": "[SOURce#]:CURRent:RAMP:DURation?",
             "tags": "ramp",
-            "description": "How long the current takes to reach its level, in the step mode.",
+            "description": "The ramp duration of the current in the `STEP` mode, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "1470db54-e9cb-5c9f-bfad-fd1bb20c58c4",
@@ -4375,6 +4423,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0.001 s, `MAX` 10 s, `DEF` 0.01 s.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -4387,7 +4436,8 @@
                 }
               ],
               "unit": "second",
-              "items": []
+              "items": [],
+              "description": "Duration in s."
             },
             "addressing": {
               "objID": "cefb8f1e-1e4b-5f6e-8a3f-33860e0e2c81",
@@ -4399,7 +4449,7 @@
             "objID": "b1084f7a-edb9-579d-8975-842eab9b9eca",
             "name": "OUTPut:DELay:DURation",
             "tags": "ramp",
-            "description": "The delay before the ramps, in the step mode.",
+            "description": "Sets the delay in the `STEP` mode from the start of the run to the start of the ramps. `*RST`: 0 s.",
             "parameters": [
               {
                 "objID": "c4db5fca-f903-527c-ae80-f0d32512ec46",
@@ -4411,6 +4461,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Delay in s, or `MIN`, `MAX` or `DEF`.\n\n0 to 10 s. `MIN` 0 s, `MAX` 10 s, `DEF` 0 s.",
                 "unit": "second",
                 "specialValues": "MIN,MAX,DEF"
               },
@@ -4424,7 +4475,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Channel, e.g. `(@101)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -4443,7 +4494,7 @@
             "objID": "6114d35f-7e49-5ad0-9e0f-dc9e2ae76add",
             "name": "OUTPut:DELay:DURation?",
             "tags": "ramp",
-            "description": "The delay before the ramps, in the step mode.",
+            "description": "The delay before the ramps in the `STEP` mode, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "697986e4-f039-5ee8-adee-02bbd5433243",
@@ -4455,7 +4506,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Channel, e.g. `(@101)`. Without it the selected channel."
               },
               {
                 "objID": "8c47688f-53e0-5487-bcf6-11188060c270",
@@ -4467,6 +4518,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0 s, `MAX` 10 s, `DEF` 0 s.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -4479,7 +4531,8 @@
                 }
               ],
               "unit": "second",
-              "items": []
+              "items": [],
+              "description": "Delay in s."
             },
             "addressing": {
               "objID": "fe6f4040-5229-54be-a535-a248f53ce390",
@@ -4491,7 +4544,7 @@
             "objID": "7c509cf7-fb52-5eaf-83bf-39219e3057ec",
             "name": "OUTPut[:STATe]:TRIGgered",
             "tags": "output, trigger",
-            "description": "The output state after the trigger.",
+            "description": "Sets the output state that the trigger sets when the run starts. `*RST`: on.",
             "parameters": [
               {
                 "objID": "acd6b172-bf79-59f7-ab5a-9f0865499437",
@@ -4502,7 +4555,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`1` (`ON`): the output turns on, `0` (`OFF`): the output turns off."
               },
               {
                 "objID": "bfb833de-4938-5e7d-b43e-f9c197987deb",
@@ -4514,7 +4568,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Channel, e.g. `(@101)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -4533,7 +4587,7 @@
             "objID": "2880e33f-0589-5877-bd35-3070e561408c",
             "name": "OUTPut[:STATe]:TRIGgered?",
             "tags": "output, trigger",
-            "description": "The output state after the trigger.",
+            "description": "The output state that the trigger sets when the run starts.",
             "parameters": [
               {
                 "objID": "4992060f-f746-5b88-9368-cf027ec09249",
@@ -4545,7 +4599,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Channel, e.g. `(@101)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -4556,7 +4610,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the trigger turns the output on, `0` if it turns it off."
             },
             "addressing": {
               "objID": "1e45c2b0-ff15-51a5-ba35-7cc1a4a22c8f",
@@ -4568,7 +4623,7 @@
             "objID": "9332b65e-900b-5908-a60b-70772aee69b1",
             "name": "TRIGger[:SEQuence]:EXIT:CONDition",
             "tags": "trigger, lists",
-            "description": "What is done at the end of the list.",
+            "description": "Sets what the channel does when its list ends:\n\n- `OFF` switches the output off (voltage and current 0)\n- `FIRSt` and `LAST` set the values of the first or the last list step\n- `STANdby` switches the output off and BB3+ goes to the standby.\n\nError 308 while the trigger is initiated or executing. Saved in the user profile. `*RST`: `OFF`.",
             "parameters": [
               {
                 "objID": "7b594413-e86b-513d-815e-eebc5098f810",
@@ -4580,7 +4635,8 @@
                     "enumeration": "ListStop"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`OFF`, `FIRSt`, `LAST` or `STANdby`."
               },
               {
                 "objID": "944415cc-deae-5de7-b9d9-ab0853c3c5aa",
@@ -4611,7 +4667,7 @@
             "objID": "f734506e-c392-51f1-b132-0273d97f5d1b",
             "name": "TRIGger[:SEQuence]:EXIT:CONDition?",
             "tags": "trigger, lists",
-            "description": "What is done at the end of the list.",
+            "description": "What the channel does when its list ends.",
             "parameters": [
               {
                 "objID": "b37f61f8-a844-561f-9f3a-d67ec9efe36f",
@@ -4635,7 +4691,8 @@
                   "enumeration": "ListStop"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`OFF`, `FIRSt`, `LAST` or `STANdby`."
             },
             "addressing": {
               "objID": "1e8029a3-8425-584e-b1de-ca61fdae75d6",
@@ -4647,7 +4704,7 @@
             "objID": "0f216841-1a1c-5202-891c-838ff8758a35",
             "name": "[SOURce#]:LIST:BUFFer:CAPability?",
             "tags": "lists",
-            "description": "Size of the step buffer, the shortest and the longest dwell.",
+            "description": "The list step buffer of the module: its size in steps, the shortest and the longest dwell time in s (`16, 0.0001, 65535`). BB3+ reads it to send the steps of a list run.",
             "parameters": [],
             "response": {
               "objID": "6b9cd666-118d-5301-8e34-f3ccc2aa45b0",
@@ -4661,7 +4718,8 @@
                       "objID": "802c3cf8-667d-5a9a-b567-34f3e184bddb",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "Number of the list steps the buffer of the module holds."
                 },
                 {
                   "objID": "2b263b5a-fcf4-5358-9621-bc6d403c20d7",
@@ -4671,7 +4729,8 @@
                       "objID": "d185a29c-6e57-565d-b5b5-a6dd9dc3f585",
                       "type": "nr3"
                     }
-                  ]
+                  ],
+                  "description": "The shortest dwell time of a step, in s."
                 },
                 {
                   "objID": "049efedb-01c6-59a9-beee-7d878114d98f",
@@ -4681,7 +4740,8 @@
                       "objID": "560f8a18-acd1-5c64-9f1e-9a0295c8ffa5",
                       "type": "nr3"
                     }
-                  ]
+                  ],
+                  "description": "The longest dwell time of a step, in s."
                 }
               ]
             },
@@ -4695,7 +4755,7 @@
             "objID": "2e61f296-57a7-5529-864a-4a5c403a3a28",
             "name": "[SOURce#]:LIST:BUFFer:DEFine",
             "tags": "lists",
-            "description": "Describes the list before the run. BB3+ sends the steps with LIST:BUFFer:DATA.",
+            "description": "Describes the list that runs at the next trigger. BB3+ sends it before `INITiate`, then the steps with `LIST:BUFFer:DATA`. Refused with error 308 while the trigger is executing, and with error -224 for a cyclic length above the buffer size.",
             "parameters": [
               {
                 "objID": "0ea79e8e-f5d9-52cb-975c-e2e76f037d1d",
@@ -4706,7 +4766,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Number of steps of the run, `0` for a run without an end."
               },
               {
                 "objID": "4170c7c2-cb4b-587f-955e-05cd34bc2154",
@@ -4718,6 +4779,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "The highest current of the list in A.\n\nNot used.",
                 "unit": "amper"
               },
               {
@@ -4730,6 +4792,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Voltage of the first step in V, for the list stop action (`TRIGger:EXIT:CONDition`).",
                 "unit": "volt"
               },
               {
@@ -4742,6 +4805,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Current of the first step in A, for the list stop action (`TRIGger:EXIT:CONDition`).",
                 "unit": "amper"
               },
               {
@@ -4754,6 +4818,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Voltage of the last step in V, for the list stop action (`TRIGger:EXIT:CONDition`).",
                 "unit": "volt"
               },
               {
@@ -4766,6 +4831,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Current of the last step in A, for the list stop action (`TRIGger:EXIT:CONDition`).",
                 "unit": "amper"
               },
               {
@@ -4777,7 +4843,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": true
+                "isOptional": true,
+                "description": "Number of steps that the module keeps and repeats, when all of them fit in the buffer: BB3+ sends them once. `0` or omitted: BB3+ keeps sending the steps during the run."
               }
             ],
             "response": {
@@ -4795,7 +4862,7 @@
             "objID": "7453f76b-7cd0-59d5-a00f-5cdde8c753a0",
             "name": "[SOURce#]:LIST:BUFFer:DATA",
             "tags": "lists",
-            "description": "Steps from the first step: N x (f32 voltage, f32 current, f32 dwell), little endian. Only the steps the module needs and has room for are taken.",
+            "description": "Steps from the first step: N x (f32 voltage, f32 current, f32 dwell), little endian. Only the steps the module needs and has room for are taken. Refused with error -200 before `LIST:BUFFer:DEFine`.",
             "parameters": [
               {
                 "objID": "05157e68-fe0d-5931-8a1d-0be04a52a3ff",
@@ -4806,7 +4873,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Index of the first step of the block in the run, from 0."
               },
               {
                 "objID": "7957fa97-e40f-50de-a868-d77fade283b8",
@@ -4817,7 +4885,8 @@
                     "type": "data-block"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Steps of 12 bytes each: f32 voltage in V, f32 current in A, f32 dwell in s, little endian. Error -224 if the length is not a multiple of 12, error -222 for a dwell outside 0.0001 to 65535 s."
               }
             ],
             "response": {
@@ -4849,7 +4918,8 @@
                       "objID": "8718d284-ce3c-5dd0-89fe-fd606903da47",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "The step being executed."
                 },
                 {
                   "objID": "5e9210f0-84b9-549c-8a2a-cf65c901ab2f",
@@ -4859,7 +4929,8 @@
                       "objID": "d6d3e3b3-133a-5ab2-90be-2bb4d67ad70d",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "The next step the module needs (the first step that is not in the buffer)."
                 },
                 {
                   "objID": "80704697-73b7-57e0-8544-d79382159e67",
@@ -4869,7 +4940,8 @@
                       "objID": "e0dca332-d4ee-52a9-9ec2-6d8964e02936",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "Number of the free steps in the buffer."
                 },
                 {
                   "objID": "454a5cc9-07ce-52b4-be76-109272a140b8",
@@ -4879,7 +4951,8 @@
                       "objID": "9c036a63-5487-50af-ba60-a72a3201177c",
                       "type": "boolean"
                     }
-                  ]
+                  ],
+                  "description": "`1` if a step was not in the buffer in time and the list was stopped, `0` otherwise."
                 }
               ]
             },
@@ -4893,7 +4966,7 @@
             "objID": "42857b0e-ff62-5cb1-8010-864840ef91f8",
             "name": "SYSTem:CHANnel:FUNCtion[:CATalog]?",
             "tags": "funcgen",
-            "description": "Function generator resources of the channel: pairs of the type (\"U\", \"I\", \"UI\", \"DIG\") and the default label.",
+            "description": "Function generator resources of the channel: pairs of the type (`\"U\"`, `\"I\"`, `\"UI\"`, `\"DIG\"`) and the default label.",
             "parameters": [
               {
                 "objID": "01d0fdef-d047-5393-95f6-010b71b84b8a",
@@ -4917,7 +4990,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "Pairs of strings: the type and the default label of each resource of the channel.\n\n`\"U\",\"U\"`: the voltage of the power channel."
             },
             "addressing": {
               "objID": "bb450664-a47c-5356-9e8d-960e6982f463",
@@ -4929,7 +5003,7 @@
             "objID": "edf99de4-018e-5b21-afe6-8ca2b1ee6d65",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe",
             "tags": "funcgen",
-            "description": "Function generator waveform.",
+            "description": "Sets the waveform of the function generator of the channel. `*RST`: `DC`.",
             "parameters": [
               {
                 "objID": "51fcacd4-d14f-57ed-8adb-1b90f9b4f6eb",
@@ -4941,7 +5015,8 @@
                     "enumeration": "Waveform"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`DC`, `SINe`, `HALFrectified`, `FULLrectified`, `TRIangle`, `SQUare`, `PULSe` or `SAWTooth`."
               }
             ],
             "response": {
@@ -4960,7 +5035,7 @@
             "objID": "96cad165-03e5-54cf-a06a-5a6581933b9e",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe?",
             "tags": "funcgen",
-            "description": "Function generator waveform.",
+            "description": "The waveform of the function generator of the channel.",
             "parameters": [],
             "response": {
               "objID": "07a8cb0e-78d4-52ce-bc46-f3f86d7678cd",
@@ -4971,7 +5046,8 @@
                   "enumeration": "Waveform"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`DC`, `SINe`, `HALFrectified`, `FULLrectified`, `TRIangle`, `SQUare`, `PULSe` or `SAWTooth`."
             },
             "addressing": {
               "objID": "1f6b6f20-aaa1-522a-851f-7d5bbca4a86e",
@@ -4983,7 +5059,7 @@
             "objID": "5ca4602b-90ec-5197-827d-f945ab1db296",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency",
             "tags": "funcgen",
-            "description": "Function generator frequency.",
+            "description": "Sets the frequency of the function generator of the channel. `*RST`: 10 Hz.\n\n0.01 to 1000 Hz, error -222 outside.",
             "parameters": [
               {
                 "objID": "41d7d653-ab2b-58e2-a9fd-2131f27484b0",
@@ -4995,6 +5071,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Frequency in Hz, or `MIN`, `MAX` or `DEF` (10 Hz).\n\n`MIN` 0.01 Hz, `MAX` 1000 Hz.",
                 "unit": "hertz",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -5015,7 +5092,7 @@
             "objID": "409a9a88-da93-5700-97ea-1fb23b9bf5b1",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency?",
             "tags": "funcgen",
-            "description": "Function generator frequency.",
+            "description": "The frequency of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "5823ac49-aa98-56a4-898f-ea79c842a020",
@@ -5027,6 +5104,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0.01 Hz, `MAX` 1000 Hz.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -5039,7 +5117,8 @@
                 }
               ],
               "unit": "hertz",
-              "items": []
+              "items": [],
+              "description": "Frequency in Hz."
             },
             "addressing": {
               "objID": "51a249e8-b7a6-5620-a762-67662c9f1a48",
@@ -5051,7 +5130,7 @@
             "objID": "7feb39c0-a2c8-54ba-a384-d28bad5698c6",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift",
             "tags": "funcgen",
-            "description": "Function generator phase shift.",
+            "description": "Sets the phase shift of the function generator of the channel, 0 to 360°, error -222 outside. `*RST`: 0°.",
             "parameters": [
               {
                 "objID": "22dc4701-6f4a-52c2-8161-3744a177fdcf",
@@ -5063,6 +5142,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Phase shift in degrees, or `MIN` (0°), `MAX` (360°) or `DEF` (0°).",
                 "unit": "degree",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -5083,7 +5163,7 @@
             "objID": "9b28fac3-f745-5218-b382-de5e97daef7c",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift?",
             "tags": "funcgen",
-            "description": "Function generator phase shift.",
+            "description": "The phase shift of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "deb987bf-89c8-5398-965e-e3b7a1117ad8",
@@ -5095,6 +5175,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -5107,7 +5188,8 @@
                 }
               ],
               "unit": "degree",
-              "items": []
+              "items": [],
+              "description": "Phase shift in degrees."
             },
             "addressing": {
               "objID": "46457f6e-0355-5c1e-aaf5-e625b1d7446c",
@@ -5119,7 +5201,7 @@
             "objID": "151d40dc-a602-5ae5-a56c-e137aca9a673",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude",
             "tags": "funcgen",
-            "description": "Function generator amplitude.",
+            "description": "Sets the amplitude of the function generator of the channel: the level of the `DC` waveform, the peak to peak value of the other waveforms (of the rectified waveforms from the offset up). Error -222 if the waveform doesn't stay within the output range.\n\nThe output range is 0 to 40 V. `*RST`: 20 V.",
             "parameters": [
               {
                 "objID": "4d92b3b8-48d6-5a9b-a4ac-5e7c2639116b",
@@ -5131,6 +5213,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Amplitude in V, or `MIN`, `MAX` or `DEF`.\n\n`MIN` 0 V, `MAX` 40 V, `DEF` 20 V.",
                 "unit": "volt",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -5151,7 +5234,7 @@
             "objID": "f0669f61-4e42-5035-a6cf-ecd061c14501",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude?",
             "tags": "funcgen",
-            "description": "Function generator amplitude.",
+            "description": "The amplitude of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "7eb71eaf-f17e-59f6-870d-dd263807d638",
@@ -5163,6 +5246,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0 V, `MAX` 40 V, `DEF` 20 V.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -5175,7 +5259,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Amplitude in V."
             },
             "addressing": {
               "objID": "728be06d-338a-5b0e-b354-005cffa25432",
@@ -5187,7 +5272,7 @@
             "objID": "8a8386a7-f2a2-55c2-8fb9-b592c577eb04",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet",
             "tags": "funcgen",
-            "description": "Function generator offset.",
+            "description": "Sets the offset of the function generator of the channel: the middle of the waveform, of the rectified waveforms its lowest value. Error -222 if the waveform doesn't stay within the output range.\n\nRefused with error -200 for the `DC` waveform. The output range is 0 to 40 V. `*RST`: 0 V.",
             "parameters": [
               {
                 "objID": "3a8debfb-bd69-501d-9207-b88903a23243",
@@ -5199,6 +5284,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Offset in V, or `MIN`, `MAX` or `DEF` (0 V).\n\n`MIN` 0 V, `MAX` 40 V.",
                 "unit": "volt",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -5219,7 +5305,7 @@
             "objID": "6e13aff7-fd2a-5a3e-b780-457bc5ed8526",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet?",
             "tags": "funcgen",
-            "description": "Function generator offset.",
+            "description": "The offset of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "4bfe8ca0-dff6-5721-8d59-8c318e81f848",
@@ -5231,6 +5317,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0 V, `MAX` 40 V.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -5243,7 +5330,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Offset in V."
             },
             "addressing": {
               "objID": "199bfb82-bdc5-5bd1-9363-2682ecff7fa4",
@@ -5255,7 +5343,7 @@
             "objID": "9077823f-5ef2-5ae6-80b2-5bf3ee107450",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY",
             "tags": "funcgen",
-            "description": "Function generator duty cycle.",
+            "description": "Sets the duty cycle of the `PULSe` waveform of the function generator of the channel, 0 to 100 %, error -222 outside. `*RST`: 25 %.",
             "parameters": [
               {
                 "objID": "be3a5de5-f880-5fe2-8db2-a5d85a8da94e",
@@ -5267,6 +5355,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Duty cycle in %, or `MIN` (0 %), `MAX` (100 %) or `DEF` (25 %).",
                 "unit": "percent",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -5287,7 +5376,7 @@
             "objID": "9e741929-7f5c-529a-993e-92e6e6bb7512",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY?",
             "tags": "funcgen",
-            "description": "Function generator duty cycle.",
+            "description": "The duty cycle of the `PULSe` waveform of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "74256127-fef4-59df-bc7b-852e8e88368f",
@@ -5299,6 +5388,7 @@
                   }
                 ],
                 "isOptional": true,
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -5311,7 +5401,8 @@
                 }
               ],
               "unit": "percent",
-              "items": []
+              "items": [],
+              "description": "Duty cycle in %."
             },
             "addressing": {
               "objID": "8f65bffb-6df0-54e7-bfe4-6470b123da97",
@@ -5340,7 +5431,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "The sum of the bit values set:\n\n- `4` the event queue is not empty\n- `8` a QUEStionable condition of a channel changed\n- `128` an OPERation condition of a channel changed.\n\n`8` and `128` are cleared when BB3+ reads `STATus:INSTrument:ISUMmary?`, `4` when the event queue is empty."
             },
             "addressing": {
               "objID": "942b832b-019e-58bc-89c5-66da60612f36",
@@ -5352,7 +5444,7 @@
             "objID": "057408e2-6141-5706-a0e9-fd2ab2adade2",
             "name": "STATus:INSTrument:ISUMmary?",
             "tags": "status",
-            "description": "For every module channel: QUES condition, QUES event, OPER condition, OPER event.",
+            "description": "For every module channel: QUEStionable condition, QUEStionable event, OPERation condition, OPERation event (BB3 INSTrument summary bits). The event registers are cleared.",
             "parameters": [],
             "response": {
               "objID": "cb7f19ec-2902-5a73-b7ae-74ca3042ba54",
@@ -5363,7 +5455,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "Four integers for each channel with status registers, in the order of the channels: QUEStionable condition, QUEStionable event, OPERation condition, OPERation event."
             },
             "addressing": {
               "objID": "2625f045-d0f3-57b5-bda8-4d0d0b5dc8bb",
@@ -5375,7 +5468,7 @@
             "objID": "f7dfc67c-57ec-5d7d-8bc7-0603fdc5c697",
             "name": "SYSTem:EVENt[:NEXT]?",
             "tags": "status",
-            "description": "The oldest event: type (0 none, 1 info, 2 warning, 3 error), module channel (255 for the module) and the text without the channel.",
+            "description": "The oldest event: type (`0` none, `1` info, `2` warning, `3` error), module channel (`255` for the module) and the text without the channel.",
             "parameters": [],
             "response": {
               "objID": "c50357d8-9250-583f-a971-7ec8377b0dee",
@@ -5389,7 +5482,8 @@
                       "objID": "5a2f6fe7-b30f-5a70-a5c9-2563bd5632bd",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "Type of the event:\n\n- `0` none (the queue is empty)\n- `1` info\n- `2` warning\n- `3` error."
                 },
                 {
                   "objID": "efbd8437-8f01-5b73-b6b3-487a0688a842",
@@ -5399,7 +5493,8 @@
                       "objID": "52fbafa9-3427-54e4-a637-51d96dd3ab99",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "The module channel of the event, `255` for an event of the whole module."
                 },
                 {
                   "objID": "d7897bb4-c8a2-5a37-8c63-59bab228dce7",
@@ -5409,7 +5504,8 @@
                       "objID": "c6c49c7a-9062-51d9-a92f-859dc2568870",
                       "type": "quoted-string"
                     }
-                  ]
+                  ],
+                  "description": "Text of the event, without the channel (BB3+ adds it)."
                 }
               ]
             },
@@ -5430,7 +5526,7 @@
             "objID": "9c600260-e603-5b57-a8c4-ebcc44382736",
             "name": "INITiate[:IMMediate]",
             "tags": "trigger",
-            "description": "The channels in a non-fixed trigger mode wait for the trigger, error if they can't.",
+            "description": "BB3+ sends it at `INITiate[:IMMediate]`. The channels in a non-fixed trigger mode wait for the trigger (`TRIGger:STATe?` `1`); if there are none, the state is idle (`0`). Error -213 \"Init ignored\" while executing, or the error why a channel can't run.",
             "parameters": [],
             "response": {
               "objID": "e60bb04e-6341-5624-ba14-5dbc15902610",
@@ -5447,7 +5543,7 @@
             "objID": "4b3443a4-2b7c-5266-a537-b57c63ea1bdd",
             "name": "*TRG",
             "tags": "trigger",
-            "description": "Starts the execution at the sync pulse that follows the next SYNC field.",
+            "description": "Starts the execution of the initiated channels at the sync pulse that follows the next SYNC field. Nothing happens if the module is not initiated (`TRIGger:STATe?` `1`). BB3+ sends it to all the initiated modules with one sync, so they start together.",
             "parameters": [],
             "response": {
               "objID": "82aa5ff1-3e97-5acc-909d-46748d8c99e0",
@@ -5464,7 +5560,7 @@
             "objID": "6a537542-c5b1-5888-979f-45be3ba9a9e4",
             "name": "ABORt",
             "tags": "trigger",
-            "description": "Stops the execution and goes back to idle.",
+            "description": "Stops the execution and goes back to the idle state (`TRIGger:STATe?` `0`). BB3+ sends it at `ABORt` and when `INITiate` fails.",
             "parameters": [],
             "response": {
               "objID": "b081d3f4-3d84-5e95-9d49-20b899cb6f5c",
@@ -5481,7 +5577,7 @@
             "objID": "33a25b3d-9718-57e3-a7fa-7f3de181e32a",
             "name": "TRIGger:STATe?",
             "tags": "trigger",
-            "description": "Trigger state: 0 idle, 1 initiated, 2 executing, 3 finished.",
+            "description": "Trigger state:\n\n- `0` idle\n- `1` initiated\n- `2` executing\n- `3` finished.",
             "parameters": [],
             "response": {
               "objID": "a847a6df-da0a-5b20-83b1-331460c04017",
@@ -5491,7 +5587,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "- `0` idle\n- `1` initiated\n- `2` executing\n- `3` finished."
             },
             "addressing": {
               "objID": "3731051f-b864-5628-85f5-55fa1855d86f",
@@ -5510,7 +5607,7 @@
             "objID": "6cec3f46-93fa-5a0f-8a11-8a3634e6dad3",
             "name": "SYSTem:CHANnel:CATalog?",
             "tags": "info",
-            "description": "For every module channel its type: 0 power, 1 digital input, 2 digital output, 3 analog input, 4 analog output, 5 PWM source, 6 relay, 7 route, 8 temperature. BB3+ reads it at boot.",
+            "description": "For every module channel its type:\n\n- `0` power\n- `1` digital input\n- `2` digital output\n- `3` analog input\n- `4` analog output\n- `5` PWM source\n- `6` relay\n- `7` route\n- `8` temperature.\n\nBB3+ reads it at boot.",
             "parameters": [],
             "response": {
               "objID": "34466124-eba0-58d6-bde5-e638d2370891",
@@ -5521,7 +5618,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "One integer per module channel, in the order of the module channel indexes: the channel type.\n\n`0,1`: the power channel and a digital input channel."
             },
             "addressing": {
               "objID": "90e9dc6e-60bd-55db-964d-fa3c2b523770",
@@ -5543,7 +5641,8 @@
                   "type": "quoted-string"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "24 hexadecimal digits: the three 32-bit words of the unique device ID of the MCU, 8 digits each, the first word first."
             },
             "addressing": {
               "objID": "0791abe7-bd1d-4611-b183-03c29e9e9d98",
@@ -5555,7 +5654,7 @@
             "objID": "cdc7665d-7a85-5771-840e-c5ead66cd6b6",
             "name": "*RST",
             "tags": "reset",
-            "description": "Resets the module channels to the defaults.",
+            "description": "Resets the channels of the module to the default settings and clears its event queue (`SYSTem:EVENt?`). BB3+ sends it at its `*RST` and after an uncaught module flow error.",
             "parameters": [],
             "response": {
               "objID": "0160e3c3-e224-5401-85bf-b3209b4544bf",

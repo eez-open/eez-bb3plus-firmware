@@ -24,7 +24,6 @@
 #define I_MAX 5.0f
 #define I_DEF 1.0f
 #define P_MAX 100.0f
-#define OVP_LEVEL_MAX 42.0f
 #define LOAD_MIN 1.0f
 #define LOAD_MAX 1000.0f
 #define LOAD_DEF 10.0f
@@ -57,9 +56,11 @@ void ch_tick(void);
 float ch_get_max_voltage(void);
 float ch_get_max_current(void);
 
-// For the fields: the new value wins, and the other one gives way
+// The new value wins, and the other one gives way (the power limit). The OVP
+// level is at least the set voltage, as in the DCP405+.
 void ch_set_voltage(float voltage);
 void ch_set_current(float current);
+void ch_set_ovp_level(float level);
 
 bool ch_is_tripped(void);
 void ch_clear_protection(void);
@@ -106,9 +107,11 @@ void ch_on_link_field(void);
 #define LIST_DWELL_MAX 65535.0f
 
 typedef struct {
-    // This channel has one trigger mode. BB3+ sets VOLTage:MODE and
-    // CURRent:MODE, and here both change it.
-    bb3_trigger_mode_t mode;
+    // VOLTage:MODE and CURRent:MODE. INITiate refuses different modes when
+    // one of them isn't fixed (BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES),
+    // so a run has one mode, trigger_get_mode().
+    bb3_trigger_mode_t u_mode;
+    bb3_trigger_mode_t i_mode;
 
     // step mode
     float u_level;
@@ -137,6 +140,12 @@ void trigger_tick(void);
 void output_tick(void);
 
 void trigger_on_output_disabled(void);
+
+// The mode of the run: the voltage mode, or the current mode if the voltage
+// is fixed. Also the value of the field trigger_mode, which sets both.
+bb3_trigger_mode_t trigger_get_mode(void);
+// a resource isn't in the fixed mode: the channel takes part in the run
+bool trigger_is_armed_mode(void);
 
 // New function generator parameters, returns 0 or a SCPI error
 int trigger_set_funcgen(const bb3_waveform_params_t *params);

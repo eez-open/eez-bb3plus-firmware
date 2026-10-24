@@ -31,7 +31,7 @@ int scpi_cmd_sourceVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_n
     if (voltage > ch_get_max_voltage()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_POWER_LIMIT_EXCEEDED);
     }
-    ch.u_set = voltage;
+    ch_set_voltage(voltage);
     return BB3_SCPI_OK;
 }
 
@@ -76,12 +76,13 @@ int scpi_cmd_sourcePowerLimitQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_s
 ////////////////////////////////////////////////////////////////////////////////
 // Protections
 
+// from the set voltage to the maximum voltage, as in the DCP405+
 int scpi_cmd_sourceVoltageProtectionLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_get_number(req, &value, 0, OVP_LEVEL_MAX, OVP_LEVEL_MAX, 0, &ch.ovp_level) ? BB3_SCPI_OK : BB3_SCPI_ERR;
+    return bb3_scpi_get_number(req, &value, ch.u_set, U_MAX, U_MAX, 0, &ch.ovp_level) ? BB3_SCPI_OK : BB3_SCPI_ERR;
 }
 
 int scpi_cmd_sourceVoltageProtectionLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, ch.ovp_level, 0, OVP_LEVEL_MAX, OVP_LEVEL_MAX);
+    return bb3_scpi_result_value(req, value, ch.ovp_level, ch.u_set, U_MAX, U_MAX);
 }
 
 int scpi_cmd_sourceVoltageProtectionState(bb3_scpi_req_t *req, uint8_t channel, bool state) {
@@ -137,6 +138,13 @@ int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channe
     }
     if (enable && ch_is_tripped()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION);
+    }
+    // the rules of the trigger, the same in all the modules
+    if (enable != ch_is_output_enabled()) {
+        int err = bb3_trigger_check_output_enable(trigger_is_armed_mode(), enable);
+        if (err) {
+            return bb3_scpi_error(req, (int16_t)err);
+        }
     }
     ch_output_enable_on_sync(enable);
     return BB3_SCPI_OK;
@@ -227,29 +235,29 @@ int scpi_cmd_simulatorReadingsQ(bb3_scpi_req_t *req) {
 ////////////////////////////////////////////////////////////////////////////////
 // The trigger settings
 
-static int set_trigger_mode(bb3_scpi_req_t *req, int32_t mode) {
+static int set_trigger_mode(bb3_scpi_req_t *req, bb3_trigger_mode_t *resource_mode, int32_t mode) {
     if (bb3_trigger_is_locked()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
-    trg.mode = (bb3_trigger_mode_t)mode;
+    *resource_mode = (bb3_trigger_mode_t)mode;
     return BB3_SCPI_OK;
 }
 
 int scpi_cmd_sourceVoltageMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode) {
-    return set_trigger_mode(req, mode);
+    return set_trigger_mode(req, &trg.u_mode, mode);
 }
 
 int scpi_cmd_sourceVoltageModeQ(bb3_scpi_req_t *req, uint8_t channel) {
-    bb3_scpi_result_choice(req, trg.mode);
+    bb3_scpi_result_choice(req, trg.u_mode);
     return BB3_SCPI_OK;
 }
 
 int scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode) {
-    return set_trigger_mode(req, mode);
+    return set_trigger_mode(req, &trg.i_mode, mode);
 }
 
 int scpi_cmd_sourceCurrentModeQ(bb3_scpi_req_t *req, uint8_t channel) {
-    bb3_scpi_result_choice(req, trg.mode);
+    bb3_scpi_result_choice(req, trg.i_mode);
     return BB3_SCPI_OK;
 }
 
@@ -439,6 +447,10 @@ int scpi_cmd_sourceVoltageFunctionAmplitudeQ(bb3_scpi_req_t *req, uint8_t channe
 
 int scpi_cmd_sourceVoltageFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     bb3_waveform_params_t params = trg.funcgen;
+    // the DC level is the amplitude, as in the other modules
+    if (params.waveform == BB3_WAVEFORM_DC) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
+    }
     if (!bb3_scpi_get_number(req, &value, 0, U_MAX, 0, 0, &params.offset)) {
         return BB3_SCPI_ERR;
     }

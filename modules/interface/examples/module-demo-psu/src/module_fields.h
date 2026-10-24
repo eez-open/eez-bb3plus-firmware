@@ -22,7 +22,7 @@ enum ModuleFieldIndex {
     MODULE_FIELD_I_SET = 1, // input-output, persistent, float [amper], 0 .. 5
     MODULE_FIELD_OUTPUT_ENABLE = 2, // input-output, boolean
     MODULE_FIELD_OVP_STATE = 3, // input-output, persistent, boolean
-    MODULE_FIELD_OVP_LEVEL = 4, // input-output, persistent, float [volt], 0 .. 42
+    MODULE_FIELD_OVP_LEVEL = 4, // input-output, persistent, float [volt], 0 .. 40
     MODULE_FIELD_OCP_STATE = 5, // input-output, persistent, boolean
     MODULE_FIELD_CLEAR_PROTECTION = 6, // input-output, boolean
     MODULE_FIELD_LOAD_R = 7, // input-output, persistent, float [ohm], 1 .. 1000

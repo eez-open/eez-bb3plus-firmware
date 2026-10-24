@@ -993,12 +993,18 @@ Your module checks its channels and runs its outputs, in three callbacks. From
 ```c
 // INITiate: check the channels in a non-fixed trigger mode, prepare the run
 static int initiate(uint32_t *channels) {
-    if (trg.mode != BB3_TRIGGER_MODE_FIXED && ch_is_tripped()) {
-        return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
+    if (trigger_is_armed_mode()) {
+        if (ch_is_tripped()) {
+            return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
+        }
+        // the voltage and the current run in the same mode
+        if (trg.u_mode != trg.i_mode) {
+            return BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
+        }
     }
     list_reset(); // BB3+ sends the list after INITiate
     // the channels that take part in the run, none: the state stays IDLE
-    *channels = trg.mode != BB3_TRIGGER_MODE_FIXED ? 1U << CHANNEL_POWER : 0;
+    *channels = trigger_is_armed_mode() ? 1U << CHANNEL_POWER : 0;
     return 0;
 }
 
@@ -1034,6 +1040,13 @@ Then:
 - While `bb3_trigger_is_locked()` is true (INITIATED or EXECUTING), refuse the
   changes of the trigger modes and of the settings the run uses with
   `BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER`.
+- In the handler of `OUTPut[:STATe]`, when the output of a channel changes, call
+  `bb3_trigger_check_output_enable(in_run, enable)`, where `in_run` says that the
+  channel takes part in the run. While the trigger is locked it refuses turning
+  the output on and aborts the trigger before the output is turned off.
+- In the handler of `CALibration[:MODE]`, call
+  `bb3_trigger_check_calibration_mode()` first: the calibration can't be started
+  or stopped while the trigger is locked.
 
 The trigger needs `BB3_STATUS_NUM_CHANNELS` and the SCPI commands.
 

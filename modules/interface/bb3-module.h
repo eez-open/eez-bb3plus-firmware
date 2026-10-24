@@ -591,6 +591,9 @@ bb3_coupling_type_t bb3_get_coupling_type(void);
 #define BB3_SCPI_ERROR_CAL_PARAMS_MISSING 110
 #define BB3_SCPI_ERROR_POWER_LIMIT_EXCEEDED 150
 #define BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION 201
+// INITiate: the resources of a channel (e.g. the voltage and the current)
+// are in different trigger modes
+#define BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES 304
 // The trigger modes can't be changed while the trigger runs,
 // see "Trigger" in docs/module_protocol.md.
 #define BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER 308
@@ -880,6 +883,18 @@ bb3_trigger_state_t bb3_trigger_get_state(void);
 // INITIATED or EXECUTING: the trigger modes and what the run uses can't be
 // changed (BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER).
 bool bb3_trigger_is_locked(void);
+
+// The rules every module follows while the trigger is INITIATED or EXECUTING.
+// They return 0, or a SCPI error and nothing changes.
+//
+// OUTPut[:STATe] changes the output of a channel. in_run: the channel takes
+// part in the run (its trigger mode isn't fixed). Turning such an output on
+// gives BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER and the trigger stays
+// as it is. Turning it off aborts the trigger (bb3_trigger_abort), then the
+// module turns the output off. Call it only when the output changes.
+int bb3_trigger_check_output_enable(bool in_run, bool enable);
+// CALibration[:MODE] ON or OFF: BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER.
+int bb3_trigger_check_calibration_mode(void);
 
 // The handlers of the internal trigger commands, each handler is one call.
 int bb3_trigger_scpi_initiate(bb3_scpi_req_t *req); // INITiate[:IMMediate]

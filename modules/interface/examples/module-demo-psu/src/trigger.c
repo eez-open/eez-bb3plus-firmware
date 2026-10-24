@@ -235,10 +235,10 @@ void list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free_steps, b
 // BB3_LIST_STOP_STANDBY.
 static void list_stop_action(void) {
     if (trg.list_stop == BB3_LIST_STOP_SET_TO_FIRST_STEP) {
-        ch.u_set = tr.list_first_u;
+        ch_set_voltage(tr.list_first_u);
         ch.i_set = tr.list_first_i;
     } else if (trg.list_stop == BB3_LIST_STOP_SET_TO_LAST_STEP) {
-        ch.u_set = tr.list_last_u;
+        ch_set_voltage(tr.list_last_u);
         ch.i_set = tr.list_last_i;
     } else {
         ch.u_set = 0;
@@ -262,11 +262,12 @@ void output_tick(void) {
     float i = ch_get_i_set_share();
 
     if (tr.running) {
-        if (trg.mode == BB3_TRIGGER_MODE_STEP) {
+        bb3_trigger_mode_t mode = trigger_get_mode();
+        if (mode == BB3_TRIGGER_MODE_STEP) {
             step_output(&u, &i);
-        } else if (trg.mode == BB3_TRIGGER_MODE_LIST) {
+        } else if (mode == BB3_TRIGGER_MODE_LIST) {
             list_output(&u, &i);
-        } else if (trg.mode == BB3_TRIGGER_MODE_FUNCGEN) {
+        } else if (mode == BB3_TRIGGER_MODE_FUNCGEN) {
             u = bb3_waveform_get_value(&tr.waveform, tr.ticks);
         }
         tr.ticks++;
@@ -298,8 +299,8 @@ static void start(void) {
 
     // after running is set: until then a tick would send these levels straight
     // to the DACs, and the ramp must start from 0
-    if (trg.mode == BB3_TRIGGER_MODE_STEP) {
-        ch.u_set = trg.u_level;
+    if (trigger_get_mode() == BB3_TRIGGER_MODE_STEP) {
+        ch_set_voltage(trg.u_level);
         ch.i_set = trg.i_level;
     }
 
@@ -335,7 +336,7 @@ void trigger_tick(void) {
         }
 
         // before finish(), because after it the output follows the set values
-        if (trg.mode == BB3_TRIGGER_MODE_LIST) {
+        if (trigger_get_mode() == BB3_TRIGGER_MODE_LIST) {
             list_stop_action();
         }
         finish();
@@ -352,12 +353,20 @@ void trigger_on_output_disabled(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // INITiate and ABORt
 
+bb3_trigger_mode_t trigger_get_mode(void) {
+    return trg.u_mode != BB3_TRIGGER_MODE_FIXED ? trg.u_mode : trg.i_mode;
+}
+
+bool trigger_is_armed_mode(void) {
+    return trg.u_mode != BB3_TRIGGER_MODE_FIXED || trg.i_mode != BB3_TRIGGER_MODE_FIXED;
+}
+
 // BB3+ checks the lists before INITiate, the rest is up to the module
 static bool is_over_power_limit(void) {
-    if (trg.mode == BB3_TRIGGER_MODE_STEP) {
+    if (trg.u_mode == BB3_TRIGGER_MODE_STEP) {
         return trg.u_level * trg.i_level > P_MAX;
     }
-    if (trg.mode == BB3_TRIGGER_MODE_FUNCGEN) {
+    if (trg.u_mode == BB3_TRIGGER_MODE_FUNCGEN) {
         float min, max;
         bb3_waveform_get_range(&trg.funcgen, &min, &max);
         return max * ch.i_set > P_MAX;
@@ -368,9 +377,13 @@ static bool is_over_power_limit(void) {
 // INITiate, not while EXECUTING (the runtime checks that)
 static int initiate(uint32_t *channels) {
     // a channel in the fixed mode doesn't take part in the run
-    if (trg.mode != BB3_TRIGGER_MODE_FIXED) {
+    if (trigger_is_armed_mode()) {
         if (ch_is_tripped()) {
             return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
+        }
+        // the voltage and the current run in the same mode, as in the DCP405+
+        if (trg.u_mode != trg.i_mode) {
+            return BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
         }
         if (is_over_power_limit()) {
             return BB3_SCPI_ERROR_POWER_LIMIT_EXCEEDED;
@@ -382,7 +395,7 @@ static int initiate(uint32_t *channels) {
     tr.list_underrun = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
-    *channels = trg.mode != BB3_TRIGGER_MODE_FIXED ? 1U << CHANNEL_POWER : 0;
+    *channels = trigger_is_armed_mode() ? 1U << CHANNEL_POWER : 0;
     return 0;
 }
 
@@ -413,7 +426,8 @@ void trigger_reset(void) {
     tr.list_underrun = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
-    trg.mode = BB3_TRIGGER_MODE_FIXED;
+    trg.u_mode = BB3_TRIGGER_MODE_FIXED;
+    trg.i_mode = BB3_TRIGGER_MODE_FIXED;
     trg.u_level = 0;
     trg.i_level = 0;
     trg.u_ramp = RAMP_DURATION_DEF;
