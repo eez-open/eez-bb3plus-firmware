@@ -2014,6 +2014,20 @@
     },
     {
       "isStateStyle": false,
+      "objID": "08e64c40-47e8-4cd4-8354-692d3cba735b",
+      "name": "ui_badge_slot_pressed",
+      "tags": "design",
+      "description": "the slot badge keeps the slot colors while its button is pressed",
+      "useStyle": "ui_badge",
+      "state": "pressed",
+      "variant": "slot",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "channel1_text",
+      "backgroundColor": "channel1"
+    },
+    {
+      "isStateStyle": false,
       "objID": "3d1471a7-3178-47bb-b228-e74f33ff8acf",
       "id": 17,
       "name": "ui_chip",
