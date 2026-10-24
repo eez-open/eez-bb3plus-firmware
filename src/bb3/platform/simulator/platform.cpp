@@ -24,11 +24,15 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <mutex>
+#include <string>
+
 #include <eez/core/util.h>
 
 #include <bb3/firmware.h>
 #include <bb3/temp_sensor.h>
 #include <bb3/io_pins.h>
+#include <bb3/uart.h>
 #include <bb3/module/module.h>
 #include <bb3/module/module-bridge-local.h>
 #include <bb3/platform/platform.h>
@@ -142,6 +146,36 @@ void writePin(int pin, int state) {
     g_pins[pin] = state;
 }
 
+bool isPinAvailable(int pin) {
+    return pin >= 0 && pin < NUM_IO_PINS;
+}
+
+// the UART: SIMulator:UART receives, SIMulator:UART? returns what was sent
+static std::mutex g_uartMutex;
+static bool g_uartOpen;
+static std::string g_uartTransmitted;
+static const size_t UART_TRANSMITTED_MAX_SIZE = 64 * 1024;
+
+bool uartOpen(const UartFormat &format) {
+    std::lock_guard<std::mutex> lock(g_uartMutex);
+    g_uartOpen = true;
+    return true;
+}
+
+void uartClose() {
+    std::lock_guard<std::mutex> lock(g_uartMutex);
+    g_uartOpen = false;
+}
+
+bool uartTransmit(const uint8_t *data, size_t size) {
+    std::lock_guard<std::mutex> lock(g_uartMutex);
+    if (!g_uartOpen || g_uartTransmitted.size() + size > UART_TRANSMITTED_MAX_SIZE) {
+        return false;
+    }
+    g_uartTransmitted.append((const char *)data, size);
+    return true;
+}
+
 uint16_t getPushPort() {
     return simulator::g_pushPort;
 }
@@ -199,6 +233,27 @@ std::string getDataFolderPath() {
 }
 
 } // namespace platform
+
+namespace simulator {
+
+void uartReceive(const char *text, size_t textLen) {
+    {
+        std::lock_guard<std::mutex> lock(platform::g_uartMutex);
+        if (!platform::g_uartOpen) {
+            return;
+        }
+    }
+    uart::onReceived((const uint8_t *)text, textLen);
+}
+
+std::string uartTakeTransmitted() {
+    std::lock_guard<std::mutex> lock(platform::g_uartMutex);
+    std::string text;
+    text.swap(platform::g_uartTransmitted);
+    return text;
+}
+
+} // namespace simulator
 } // namespace eez
 
 #endif

@@ -14,6 +14,8 @@ add_executable(unit-tests
     test_main.cpp
     coupling_relays_test.cpp
     ${SRC}/bb3/coupling/coupling_relays.c
+    uart_bitbang_test.cpp
+    ${SRC}/cm5/uart_bitbang.cpp
 )
 
 if(MSVC)

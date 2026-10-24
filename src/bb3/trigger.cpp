@@ -93,19 +93,17 @@ void setDelay(float delay) {
 void setSource(Source triggerSource) {
     g_triggerSource = triggerSource;
 
-    if (triggerSource == trigger::SOURCE_PIN1) {
-        if (io_pins::g_ioPins[0].function != io_pins::FUNCTION_SYSTRIG) {
-            io_pins::setPinFunction(0, io_pins::FUNCTION_SYSTRIG);
-        }
-    } else if (triggerSource == trigger::SOURCE_PIN2) {
-        if (io_pins::g_ioPins[1].function != io_pins::FUNCTION_SYSTRIG) {
-            io_pins::setPinFunction(1, io_pins::FUNCTION_SYSTRIG);
+    // the input pin of the source gets the function, another input loses it
+    int sourcePin = io_pins::getTriggerSourcePin(triggerSource);
+    if (sourcePin != -1) {
+        if (io_pins::g_ioPins[sourcePin].function != io_pins::FUNCTION_SYSTRIG) {
+            io_pins::setPinFunction(sourcePin, io_pins::FUNCTION_SYSTRIG);
         }
     } else {
-        if (io_pins::g_ioPins[0].function == io_pins::FUNCTION_SYSTRIG) {
-            io_pins::setPinFunction(0, io_pins::FUNCTION_NONE);
-        } else if (io_pins::g_ioPins[1].function == io_pins::FUNCTION_SYSTRIG) {
-            io_pins::setPinFunction(1, io_pins::FUNCTION_NONE);
+        for (int pin = DIN1; pin < DOUT1; pin++) {
+            if (io_pins::g_ioPins[pin].function == io_pins::FUNCTION_SYSTRIG) {
+                io_pins::setPinFunction(pin, io_pins::FUNCTION_NONE);
+            }
         }
     }
 }

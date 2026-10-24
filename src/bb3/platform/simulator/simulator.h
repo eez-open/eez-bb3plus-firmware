@@ -18,6 +18,9 @@
 
 #pragma once
 
+#include <stddef.h>
+#include <string>
+
 // Simulator only (SIMulator SCPI subsystem).
 
 namespace eez {
@@ -28,6 +31,12 @@ float getTemperature(int sensor);
 
 // SIMulator:EXIT, the same as closing the window
 void exit();
+
+// SIMulator:UART: the bytes as if the UART of the IO port received them,
+// dropped while the UART is closed (platform::uartOpen).
+void uartReceive(const char *text, size_t textLen);
+// SIMulator:UART?: the bytes the UART transmitted since the last call.
+std::string uartTakeTransmitted();
 
 // The command line options (main.cpp), used by the tests (tests/README.md):
 //

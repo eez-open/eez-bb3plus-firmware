@@ -87,6 +87,14 @@ commands, for the tests:
 | `SIMUlator:LOAD <ohm>` | A command of the DCP405+: the load on the terminals of its slot. In series and parallel the output is on the CH1 terminals. |
 | `SIMUlator:TEMPerature <celsius>,<channel>` | A command of the DCP405+: the temperature of its power stage, for the over-temperature protection, e.g. `SIMU:TEMP 70,(@101)`. |
 
+The IO port of the simulator (`src/bb3/platform/simulator/platform.cpp`):
+
+| Command | |
+|---|---|
+| `SIMUlator:PIN<n> <bool>` | The level of the input pin `<n>`, 1 to 3 (DIN1 to DIN3). `SIMUlator:PIN<n>?` returns it. |
+| `SIMUlator:UART <text>` | The text as if the UART received it; dropped while the UART is off (pin 1 without the `UART` function). |
+| `SIMUlator:UART?` | The bytes the UART transmitted since the last query, as a definite length block (`queryBlock`). |
+
 ## Unit tests
 
 `unit/test.h` has the test runner: `TEST(name) { CHECK(...); CHECK_EQ(a, b); }`.

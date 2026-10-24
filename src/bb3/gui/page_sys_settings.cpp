@@ -932,6 +932,7 @@ EnumItem g_enumDefinition_TRIGGER_SOURCE[] = {
     { trigger::SOURCE_MANUAL, "Manual" },
     { trigger::SOURCE_PIN1, "Pin1" },
     { trigger::SOURCE_PIN2, "Pin2" },
+    { trigger::SOURCE_PIN3, "Pin3" },
     { 0, 0 }
 };
 
@@ -1082,10 +1083,7 @@ EnumItem g_enumDefinition_IO_PINS_INPUT1_FUNCTION[] = {
     { io_pins::FUNCTION_INPUT, "Input" },
     { io_pins::FUNCTION_INHIBIT, "Inhibit" },
     { io_pins::FUNCTION_SYSTRIG, "System trigger", "SysTrig" },
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    // the UART of the IO port works only in the simulator
     { io_pins::FUNCTION_UART, "UART RX" },
-#endif
     { 0, 0 }
 };
 
@@ -1094,10 +1092,7 @@ EnumItem g_enumDefinition_IO_PINS_INPUT1_FUNCTION_WITH_DLOG_TRIGGER[] = {
     { io_pins::FUNCTION_INPUT, "Input" },
     { io_pins::FUNCTION_INHIBIT, "Inhibit" },
     { io_pins::FUNCTION_SYSTRIG, "System trigger", "SysTrig" },
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    // the UART of the IO port works only in the simulator
     { io_pins::FUNCTION_UART, "UART RX" },
-#endif
     { io_pins::FUNCTION_DLOGTRIG, "DLOG trigger", "DlogTrig" },
     { 0, 0 }
 };
@@ -1125,14 +1120,11 @@ EnumItem g_enumDefinition_IO_PINS_OUTPUT1_FUNCTION[] = {
     { io_pins::FUNCTION_FAULT, "Fault" },
     { io_pins::FUNCTION_ON_COUPLE, "Channel ON couple", "ONcoup" },
     { io_pins::FUNCTION_TOUTPUT, "Trigger output", "Toutput" },
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    // the UART of the IO port works only in the simulator
     { io_pins::FUNCTION_UART, "UART TX" },
-#endif
     { 0, 0 }
 };
 
-// no PWM: BB3+ has no PWM driver for the IO port yet
+// DOUT2 and DOUT3; no PWM: BB3+ has no PWM driver for the IO port yet
 EnumItem g_enumDefinition_IO_PINS_OUTPUT2_FUNCTION[] = {
     { io_pins::FUNCTION_NONE, "None" },
     { io_pins::FUNCTION_OUTPUT, "Output" },
@@ -1155,8 +1147,6 @@ EnumItem g_enumDefinition_UART_BAUD_RATE[] = {
     { 1, "14400" },
     { 2, "19200" },
     { 3, "38400" },
-    { 4, "57600" },
-    { 5, "115200" },
     { 0, 0 }
 };
 static_assert(sizeof(g_enumDefinition_UART_BAUD_RATE) / sizeof(EnumItem) == uart::NUM_BAUD_RATES + 1, "a label for each of uart::BAUD_RATES");
@@ -1211,6 +1201,17 @@ void SysSettingsIOPinsPage::onFunctionSet(uint16_t value) {
     if (page->m_function[pin] != function) {
 		using namespace io_pins;
 
+        // the GPIO line of the pin (both for the UART) couldn't be requested
+        if (function != FUNCTION_NONE) {
+            bool available = function == FUNCTION_UART
+                ? platform::isPinAvailable(DIN1) && platform::isPinAvailable(DOUT1)
+                : platform::isPinAvailable(pin);
+            if (!available) {
+                g_deviceAppContext.errorMessage("The pin can't be used (see the debug log)");
+                return;
+            }
+        }
+
         if (pin == DIN1 && page->m_function[DIN1] == FUNCTION_UART) {
             page->m_function[DOUT1] = FUNCTION_NONE;
         }
@@ -1230,9 +1231,10 @@ void SysSettingsIOPinsPage::onFunctionSet(uint16_t value) {
         }
 
         if (value == io_pins::FUNCTION_SYSTRIG) {
-            int otherPin = pin == DIN1 ? DIN2 : DIN1;
-            if (page->m_function[otherPin] == io_pins::FUNCTION_SYSTRIG) {
-                page->m_function[otherPin] = io_pins::FUNCTION_NONE;
+            for (int otherPin = DIN1; otherPin < DOUT1; otherPin++) {
+                if (otherPin != pin && page->m_function[otherPin] == io_pins::FUNCTION_SYSTRIG) {
+                    page->m_function[otherPin] = io_pins::FUNCTION_NONE;
+                }
             }
         }
     }
@@ -1242,7 +1244,7 @@ void SysSettingsIOPinsPage::selectFunction() {
     m_pinNumber = getFoundWidgetAtDown().cursor;
     if (m_pinNumber == DIN1) {
         pushSelectFromEnumPage(ENUM_DEFINITION_IO_PINS_INPUT1_FUNCTION, m_function[m_pinNumber], 0, onFunctionSet);
-    } else if (m_pinNumber == DIN2) {
+    } else if (m_pinNumber < DOUT1) {
 		pushSelectFromEnumPage(ENUM_DEFINITION_IO_PINS_INPUT2_FUNCTION, m_function[m_pinNumber], 0, onFunctionSet);
 	} else if (m_pinNumber == DOUT1) {
         pushSelectFromEnumPage(ENUM_DEFINITION_IO_PINS_OUTPUT1_FUNCTION, m_function[m_pinNumber], 0, onFunctionSet);
@@ -1350,9 +1352,12 @@ void data_io_pin_label(DataOperationEnum operation, const WidgetCursor &widgetCu
 		const char *g_pin_label[] = {
 			"#1 Din1",
 			"#2 Din2",
-			"#3 Dout1",
-			"#4 Dout2",
+			"#3 Din3",
+			"#4 Dout1",
+			"#5 Dout2",
+			"#6 Dout3",
 		};
+		static_assert(sizeof(g_pin_label) / sizeof(g_pin_label[0]) == NUM_IO_PINS, "a label for each pin");
         value = g_pin_label[cursor];
     }
 }
@@ -1397,7 +1402,7 @@ void data_io_pin_function_name(DataOperationEnum operation, const WidgetCursor &
         if (page) {
             if (cursor == DIN1) {
                 value = MakeEnumDefinitionValue(page->m_function[cursor], ENUM_DEFINITION_IO_PINS_INPUT1_FUNCTION_WITH_DLOG_TRIGGER);
-            } else if (cursor == DIN2) {
+            } else if (cursor < DOUT1) {
 				value = MakeEnumDefinitionValue(page->m_function[cursor], ENUM_DEFINITION_IO_PINS_INPUT2_FUNCTION_WITH_DLOG_TRIGGER);
 			} else if (cursor == DOUT1) {
 				value = MakeEnumDefinitionValue(page->m_function[cursor], ENUM_DEFINITION_IO_PINS_OUTPUT1_FUNCTION);

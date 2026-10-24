@@ -29,8 +29,10 @@ enum Source {
     SOURCE_BUS,
     SOURCE_IMMEDIATE,
     SOURCE_MANUAL,
+    // DIN1 .. DIN3 of the IO port (io_pins.h)
     SOURCE_PIN1,
-    SOURCE_PIN2
+    SOURCE_PIN2,
+    SOURCE_PIN3
 };
 
 extern Source g_triggerSource;

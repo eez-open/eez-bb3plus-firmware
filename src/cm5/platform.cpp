@@ -32,6 +32,7 @@
 #include <bb3/platform/ethernet.h>
 #include <bb3/push/push_protocol.h>
 
+#include "io_port.h"
 #include "ioexp.h"
 #include "sysmcu_spi.h"
 #include "sysmcu_protocol.h"
@@ -46,19 +47,12 @@ void init() {
     sysmcu_init();
     ioexp_init();
     touch_init();
+    io_port_init();
 }
 
 void tick() {
     sysmcu_tick();
     ioexp_tick();
-}
-
-// the IO pins are not connected to the CM5 GPIOs yet
-int readPin(int pin) {
-    return 0;
-}
-
-void writePin(int pin, int state) {
 }
 
 std::string getDataFolderPath() {

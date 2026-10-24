@@ -28,8 +28,10 @@
 #include <bb3/tasks.h>
 #include <bb3/uart.h>
 
+#include <bb3/debug_log.h>
 #include <bb3/io_pins.h>
 #include <bb3/dlog/dlog_record.h>
+#include <bb3/platform/platform.h>
 #include <bb3/scpi/scpi.h>
 
 using namespace eez::scpi;
@@ -59,8 +61,8 @@ public:
 		m_bufferSize = bufferSize;
 	}
 
-	// the methods lock: put runs in the SCPI thread (SIMU:UART), the rest in
-	// the background thread
+	// the methods lock: put runs in the UART receive thread of the platform
+	// (or the SCPI thread for SIMU:UART), the rest in the background thread
 
 	void reset() {
 		std::lock_guard<std::mutex> lock(m_mutex);
@@ -133,8 +135,11 @@ CircularBuffer g_inputBuffer;
 static const size_t OUTPUT_BUFFER_MAX_SIZE = 1024;
 static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
 
-// BB3+ has no UART driver yet, the output is dropped
+// the output of the SCPI mode; dropped if the transmit queue is full
 static size_t uartWrite(void *writeContext, const char *data, size_t len) {
+    if (g_initialized) {
+        platform::uartTransmit((const uint8_t *)data, len);
+    }
     return len;
 }
 
@@ -201,16 +206,27 @@ void tick() {
 	}
 }
 
+static bool open() {
+    platform::UartFormat format;
+    format.baudRate = io_pins::g_uartBaudRate;
+    format.dataBits = (uint8_t)io_pins::g_uartDataBits;
+    format.parity = (uint8_t)io_pins::g_uartParity;
+    format.stopBits = (uint8_t)io_pins::g_uartStopBits;
+    if (!platform::uartOpen(format)) {
+        debug_log::report("error", "uart", -1, "UART: the pins DIN1 and DOUT1 can't be used");
+        return false;
+    }
+    g_inputBuffer.reset();
+    return true;
+}
+
 void refresh() {
-    if (g_initialized) {
-        if (io_pins::g_ioPins[DIN1].function != io_pins::FUNCTION_UART) {
-            g_initialized = false;
-        }
-    } else {
-        if (io_pins::g_ioPins[DIN1].function == io_pins::FUNCTION_UART) {
-            g_inputBuffer.reset();
-            g_initialized = true;
-        }
+    bool enabled = io_pins::g_ioPins[DIN1].function == io_pins::FUNCTION_UART;
+    if (g_initialized && !enabled) {
+        g_initialized = false;
+        platform::uartClose();
+    } else if (!g_initialized && enabled) {
+        g_initialized = open();
     }
 
     if (g_initialized) {
@@ -220,33 +236,43 @@ void refresh() {
 
 void reinit() {
 	if (g_initialized) {
-		g_inputBuffer.reset();
+		g_initialized = open();
 	}
 }
 
 void disable() {
     if (g_initialized) {
 		g_initialized = false;
+        platform::uartClose();
     }
 }
 
-// BB3+ has no UART driver yet
-bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err) {
-	if (err) {
-		*err = !g_initialized || io_pins::g_uartMode != UART_MODE_BUFFER ? SCPI_ERROR_EXECUTION_ERROR : SCPI_ERROR_HARDWARE_MISSING;
+void onReceived(const uint8_t *data, size_t size) {
+	for (size_t i = 0; i < size; i++) {
+		g_inputBuffer.put(data[i]);
 	}
-	return false;
+}
+
+bool transmit(const uint8_t *data, size_t size, int *err) {
+	if (!g_initialized || io_pins::g_uartMode != UART_MODE_BUFFER) {
+		if (err) {
+			*err = SCPI_ERROR_EXECUTION_ERROR;
+		}
+		return false;
+	}
+
+	// the transmit queue is full
+	if (!platform::uartTransmit(data, size)) {
+		if (err) {
+			*err = SCPI_ERROR_OUT_OF_MEMORY_FOR_REQ_OP;
+		}
+		return false;
+	}
+
+	return true;
 }
 
 bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err) {
-#if !defined(EEZ_PLATFORM_SIMULATOR)
-	// no UART driver on CM5 yet, only the simulator fills the input (SIMU:UART)
-	if (err) {
-		*err = SCPI_ERROR_HARDWARE_MISSING;
-	}
-	return false;
-#endif
-
 	if (!g_initialized || io_pins::g_uartMode != UART_MODE_BUFFER) {
 		if (err) {
 			*err = SCPI_ERROR_EXECUTION_ERROR;
@@ -267,14 +293,6 @@ static void initScpi() {
         g_scpiInitialized = true;
     }
 }
-
-#ifdef EEZ_PLATFORM_SIMULATOR
-void simulatorPut(const char *text, size_t textLen) {
-	for (size_t i = 0; i < textLen; i++) {
-		g_inputBuffer.put(text[i]);
-	}
-}
-#endif
 
 } // uart
 } // eez

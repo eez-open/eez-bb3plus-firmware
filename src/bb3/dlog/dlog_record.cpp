@@ -610,19 +610,17 @@ uint32_t getFileLength() {
 void setTriggerSource(trigger::Source source) {
 	g_recordingParameters.triggerSource = source;
 
-    if (source == trigger::SOURCE_PIN1) {
-        if (io_pins::g_ioPins[0].function != io_pins::FUNCTION_DLOGTRIG) {
-            io_pins::setPinFunction(0, io_pins::FUNCTION_DLOGTRIG);
-        }
-    } else if (source == trigger::SOURCE_PIN2) {
-        if (io_pins::g_ioPins[1].function != io_pins::FUNCTION_DLOGTRIG) {
-            io_pins::setPinFunction(1, io_pins::FUNCTION_DLOGTRIG);
+    // the input pin of the source gets the function, another input loses it
+    int sourcePin = io_pins::getTriggerSourcePin(source);
+    if (sourcePin != -1) {
+        if (io_pins::g_ioPins[sourcePin].function != io_pins::FUNCTION_DLOGTRIG) {
+            io_pins::setPinFunction(sourcePin, io_pins::FUNCTION_DLOGTRIG);
         }
     } else {
-        if (io_pins::g_ioPins[0].function == io_pins::FUNCTION_DLOGTRIG) {
-            io_pins::setPinFunction(0, io_pins::FUNCTION_NONE);
-        } else if (io_pins::g_ioPins[1].function == io_pins::FUNCTION_DLOGTRIG) {
-            io_pins::setPinFunction(1, io_pins::FUNCTION_NONE);
+        for (int pin = DIN1; pin < DOUT1; pin++) {
+            if (io_pins::g_ioPins[pin].function == io_pins::FUNCTION_DLOGTRIG) {
+                io_pins::setPinFunction(pin, io_pins::FUNCTION_NONE);
+            }
         }
     }
 }

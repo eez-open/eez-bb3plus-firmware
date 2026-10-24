@@ -21,6 +21,7 @@
 // The platform layer: the CM5 hardware (src/cm5/platform.cpp) or the simulator
 // (src/bb3/platform/simulator/platform.cpp).
 
+#include <stddef.h>
 #include <stdint.h>
 #include <string>
 
@@ -35,11 +36,33 @@ void init();
 // In tick() of the control thread. CM5: SYSMCU frames and the user switches.
 void tick();
 
-// The IO pins (io_pins.h: DIN1, DIN2, DOUT1, DOUT2), 1 is high. CM5: not
-// connected yet (inputs read 0). Simulator: the inputs are set with
-// SIMulator:PIN1/PIN2, the outputs are kept for the queries.
+// The pins of the IO port (io_pins.h: DIN1 .. DIN3, DOUT1 .. DOUT3), 1 is
+// high. CM5: the RP1 GPIOs (src/cm5/io_port.cpp). Simulator: the inputs are
+// set with SIMulator:PIN1 .. PIN3, the outputs are kept for the queries.
 int readPin(int pin);
 void writePin(int pin, int state);
+
+// The GPIO line of the pin can be used. CM5: false if the line couldn't be
+// requested at boot, e.g. GPIO2/GPIO3 (DIN1/DOUT1) while the rp1-pio-uart
+// overlay has them; always true in the simulator.
+bool isPinAvailable(int pin);
+
+// The UART of the IO port: DIN1 is RX, DOUT1 is TX (uart.h). CM5: bit-banged
+// on the GPIOs, the received bytes go to uart::onReceived from a thread of the
+// platform. Simulator: the received bytes come from SIMulator:UART, the
+// transmitted bytes are kept for SIMulator:UART?.
+struct UartFormat {
+    uint32_t baudRate;
+    uint8_t dataBits; // 6 .. 8
+    uint8_t parity;   // 0 - none, 1 - even, 2 - odd
+    uint8_t stopBits; // 1 or 2
+};
+// False if the pins can't be used. Opening an open UART reopens it with the
+// new format.
+bool uartOpen(const UartFormat &format);
+void uartClose();
+// Queues the bytes for sending, false if the UART is closed or its queue full.
+bool uartTransmit(const uint8_t *data, size_t size);
 
 // The folder of the BB3+ files, without a trailing separator: ~/.bb3_plus on
 // CM5, ~/.bb3_plus_sim_64bit in the simulator (~/.bb3_plus_sim for a 32-bit

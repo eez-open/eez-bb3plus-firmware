@@ -78,14 +78,14 @@ test("choice queries return the short form without quotes", { slots: dcp }, asyn
 test("I/O pins: POSitive after *RST, NONE accepted, PWM refused", { slots: dcp }, async bb3 => {
     await bb3.write("SYST:DIG:PIN1:POL NEG");
     await bb3.write("*RST");
-    for (let pin = 1; pin <= 4; pin++) {
+    for (let pin = 1; pin <= 6; pin++) {
         assert.equal(await bb3.query(`SYST:DIG:PIN${pin}:POL?`), "POS");
     }
     await bb3.write("SYST:DIG:PIN2:FUNC NONE");
     assert.equal(await bb3.query("SYST:DIG:PIN2:FUNC?"), "NONE");
-    // no PWM driver yet
-    await bb3.expectError("SYST:DIG:PIN4:FUNC PWM", -241);
-    assert.equal(await bb3.query("SYST:DIG:PIN4:FUNC?"), "NONE");
+    // no PWM driver yet (PWM is on pin 5, DOUT2)
+    await bb3.expectError("SYST:DIG:PIN5:FUNC PWM", -241);
+    assert.equal(await bb3.query("SYST:DIG:PIN5:FUNC?"), "NONE");
 });
 
 test("the time zone and the DST come from the OS, they can't be set", { slots: dcp }, async bb3 => {

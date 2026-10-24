@@ -30,12 +30,20 @@ void tick();
 // executes the received SCPI input, called from the SCPI thread
 void onScpiInputAvailable();
 
+// Opens or closes the UART (platform::uartOpen) by the function of DIN1
+// (io_pins::FUNCTION_UART).
 void refresh();
+// Reopens the UART with the format of io_pins (g_uartBaudRate, ...) and
+// clears the receive buffer.
 void reinit();
 void disable();
 
+// The bytes received by the UART, from the thread of the platform (CM5) or
+// SIMulator:UART.
+void onReceived(const uint8_t *data, size_t size);
+
 // called from SCPI
-bool transmit(uint8_t *data, uint16_t size, uint32_t timeout, int *err);
+bool transmit(const uint8_t *data, size_t size, int *err);
 bool receive(uint8_t *data, uint16_t size, uint16_t &n, int *err);
 
 enum UartMode {
@@ -45,8 +53,10 @@ enum UartMode {
 };
 
 /// The baud rates of the UART (SYSTem:COMMunicate:UART:BAUD, the IO pins
-/// page), the index is the value of ENUM_DEFINITION_UART_BAUD_RATE.
-static const uint32_t BAUD_RATES[] = { 9600, 14400, 19200, 38400, 57600, 115200 };
+/// page), the index is the value of ENUM_DEFINITION_UART_BAUD_RATE. The UART
+/// is bit-banged on the CM5 GPIOs, above 38400 baud it loses bytes.
+static const uint32_t BAUD_RATES[] = { 9600, 14400, 19200, 38400 };
+static const uint32_t DEFAULT_BAUD_RATE = 9600;
 static const int NUM_BAUD_RATES = (int)(sizeof(BAUD_RATES) / sizeof(BAUD_RATES[0]));
 
 /// The index of the baud rate in BAUD_RATES, -1 if it is not one of them.
@@ -58,10 +68,6 @@ inline int getBaudRateIndex(uint32_t baudRate) {
     }
     return -1;
 }
-
-#ifdef EEZ_PLATFORM_SIMULATOR
-void simulatorPut(const char *text, size_t textLen);
-#endif
 
 } // uart
 } // eez

@@ -35,6 +35,8 @@
 
 #include <string.h>
 
+#include <string>
+
 // the range of the simulated temperatures (SIMUlator:TEMPerature)
 static const float SIM_TEMP_MIN = -100.0f;
 static const float SIM_TEMP_DEF = 25.0f;
@@ -168,6 +170,22 @@ scpi_result_t scpi_cmd_simulatorPin2Q(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+scpi_result_t scpi_cmd_simulatorPin3(scpi_t *context) {
+    bool value;
+    if (!SCPI_ParamBool(context, &value, TRUE)) {
+        return SCPI_RES_ERR;
+    }
+
+    platform::writePin(DIN3, value ? 1 : 0);
+
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_simulatorPin3Q(scpi_t *context) {
+    SCPI_ResultBool(context, platform::readPin(DIN3) ? 1 : 0);
+    return SCPI_RES_OK;
+}
+
 scpi_result_t scpi_cmd_simulatorUart(scpi_t *context) {
 	const char *text;
 	size_t textLen;
@@ -176,8 +194,14 @@ scpi_result_t scpi_cmd_simulatorUart(scpi_t *context) {
 		return SCPI_RES_ERR;
 	}
 
-	uart::simulatorPut(text, textLen);
+	simulator::uartReceive(text, textLen);
 
+	return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_simulatorUartQ(scpi_t *context) {
+	std::string text = simulator::uartTakeTransmitted();
+	SCPI_ResultArbitraryBlock(context, text.data(), text.size());
 	return SCPI_RES_OK;
 }
 
@@ -317,6 +341,16 @@ scpi_result_t scpi_cmd_simulatorPin2Q(scpi_t *context) {
     return SCPI_RES_ERR;
 }
 
+scpi_result_t scpi_cmd_simulatorPin3(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorPin3Q(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
 scpi_result_t scpi_cmd_simulatorRelay(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
@@ -338,6 +372,11 @@ scpi_result_t scpi_cmd_simulatorDibfaultQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_simulatorUart(scpi_t *context) {
+	SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+	return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorUartQ(scpi_t *context) {
 	SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
 	return SCPI_RES_ERR;
 }

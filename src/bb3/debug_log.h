@@ -70,7 +70,7 @@
 //     system, ethernet, mqtt, datetime, profile, uart, usb, gui, flow, ...
 //             messages (DebugLog macros) of the firmware parts
 //     platform  messages of the CM5 drivers (SYSMCU, I2C, IO expander,
-//             touch)
+//             touch, IO port and its UART)
 //     script  messages of the scripting (apps)
 //     event   event queue event: "id"
 //     scpi    command line executed in a SCPI context: "src" ("serial",

@@ -90,18 +90,103 @@ They can be overridden with `EEZ_DIB1_SPI_DEVICE`, `EEZ_GPIO_CHIP`,
 
 ## I/O ports
 
-BB3+ mainboard has 6 I/O ports which are connected to the hosted CM5 Raspberry module.
+The rear panel I/O connector has three digital inputs and three digital
+outputs, isolated by an ISO6763F (non-inverting; an output of the isolator is
+low while its input side is unpowered). BB3+ drives them through the RP1 GPIOs
+(`src/cm5/io_port.cpp`), each pin is its own line request of `/dev/gpiochip0`.
 
-Here is the port mapping to CM5 connector:
+| Pin (SCPI) | Signal | Terminal | CM5 pin | RP1 GPIO | Also |
+|---|---|---|---|---|---|
+| 1 | DIN1 | 8 | 58 | GPIO2 | UART RX |
+| 2 | DIN2 | 9 | 36 | GPIO0 (ID_SD) | r1B2 boards: GPIO1 (ID_SC), CM5 pin 35 |
+| 3 | DIN3 | 10 | 100 | GPIO35 (CAM_GPIO1) | RS485 RX |
+| 4 | DOUT1 | 5 | 56 | GPIO3 | UART TX, SYSMCU programming sequence |
+| 5 | DOUT2 | 6 | 29 | GPIO16 | RS485 transmit enable |
+| 6 | DOUT3 | 7 | 97 | GPIO34 (CAM_GPIO0) | RS485 TX |
 
-|Direction|BB3+ Usage|CM5 Pin|CM5 Signal|CM5 Description|Raspi function (?)|
-|---------|----|-------|----------|---------------|--------------|
-|Output|RS485_TX/DOUT3|97|CAM_GPIO0|3.3 V signal: can be a GPIO (GPIO34) or part of the bus with pin 100|UART1_TX (a2)
-|Output|RS485_TX_EN/DOUT2|29|GPIO16|GPIO: typically a 3.3 V signal, but can be a 1.8 V signal by connecting GPIO_VREF to CM5_1.8V|PIO[16] (a7)
-|Output|UART_TX/DOUT1|56|GPIO3|GPIO: typically a 3.3 V signal, but can be a 1.8 V signal by connecting GPIO_VREF to CM5_1.8V; internal 1.8 kΩ pull-up to GPIO_VREF|	PIO[3] (a7)
-Input|UART_RX/DIN1|58|GPIO2|GPIO: typically a 3.3 V signal, but can be a 1.8 V signal by connecting GPIO_VREF to CM5_1.8V; internal 1.8 kΩ pull-up to GPIO_VREF|PIO[2] (a7)
-Input|DIN2|35|ID_SC|(RP1 GPIO 1) GPIO: typically a 3.3 V signal, but can be a 1.8 V signal by connecting GPIO_VREF to CM5_1.8V|Note: When using these pins as GPIO pins, add force_eeprom_read=0 to the config.txt file.
-Input|RS485_RX/DIN3|100|CAM_GPIO1|3.3 V signal (GPIO35): internally pulled up with 15 kΩ to CM5_3.3V|UART1_RX (a2) Note: CAM_GPIO1 corresponds to GPIO35 on RP1.
+`GND_ISO` is terminal 4. The pin numbers are the numbers of
+`SYSTem:DIGital:PIN<n>`, `SYSTem:DIGital:INPut:DATA?`/`OUTPut:DATA` and the
+I/O pins page; the inputs are the trigger sources `PIN1` to `PIN3`.
+
+1) `config.txt`:
+
+```text
+[all]
+force_eeprom_read=0
+camera_auto_detect=0
+dtparam=cam0_reg=off
+```
+
+- `force_eeprom_read=0`: GPIO0 (DIN2) is ID_SD, the firmware would read a HAT
+  EEPROM on it.
+- `dtparam=cam0_reg=off`: the base device tree has a camera regulator that
+  drives GPIO34 (DOUT3).
+- No `dtoverlay=rp1-pio-uart` line: the overlay takes GPIO2/GPIO3, then DIN1,
+  DOUT1 and the UART can't be used. BB3+ logs `IO port: cannot request GPIO2
+  for DIN1: Device or resource busy (remove dtoverlay=rp1-pio-uart from
+  config.txt)` and refuses a function on these pins with error -241.
+
+2) The `bb3-plus` process needs read/write access to `/dev/gpiochip0` (the
+`gpio` group).
+
+Check after a reboot that nothing else has the lines:
+
+```sh
+gpioinfo -c gpiochip0 | grep -E '"GPIO(0|2|3|16|34|35)"'
+```
+
+While `bb3-plus` runs, the six lines have the consumer `bb3-plus-io`.
+
+### UART
+
+The UART on DIN1 (RX) and DOUT1 (TX) is bit-banged, the RP1 PIO UART is not
+used (`src/cm5/uart_bitbang.*`):
+
+- TX: a thread sets GPIO3 for each bit and busy-waits until the end of the bit.
+  It writes the RP1 RIO registers through `/dev/gpiomem0` (the `gpio` group),
+  the ioctl of `/dev/gpiochip0` was too slow and too often late. The timeline
+  starts again with each frame, so a delay spoils one byte, not the following
+  ones. It uses CPU only while it sends. A real-time priority is requested for
+  it, granted only if the user may (`ulimit -r`, e.g. `@gpio - rtprio 50` in
+  `/etc/security/limits.conf`).
+- RX: GPIO2 is requested with edge events. A thread decodes the frames from the
+  kernel timestamps of the edges, so it uses CPU only while the line moves.
+
+Rates: 9600, 14400, 19200 and 38400 baud; 6 to 8 data bits, no, even or odd
+parity, 1 or 2 stop bits. 9600 is the default.
+
+The timing depends on the load of the CPU, the kernel isn't real-time. Measured
+on the reference unit (2026-11-21, bb3-plus running with a DCP405+ in slot 1,
+the TX observed by sampling the GPIO3 pad, the RX through a loopback on GPIO16):
+
+| | 9600 / 19200 baud | 38400 baud |
+|---|---|---|
+| TX: frames with a bit late by more than half a bit (normal priority) | about 0.4 % | about 1 to 1.7 % |
+| TX: the same with a real-time priority | 0 to 0.3 % | about 0.3 to 0.5 %, sometimes more |
+| RX: bytes lost or wrong | about 0.1 % | about 0.8 % |
+
+Above 38400 baud the RX loses too many edges (two edges within the interrupt
+latency of the kernel): about 17 % bad bytes at 115200. Received bytes with a
+framing or parity error are dropped. When the UART is closed, the debug log
+(`platform`, level 1) has the RX framing and parity error counts and the
+number of late TX frames.
+
+### RS485
+
+The RS485 transceiver (THVD1420) shares DOUT2 (transmit enable), DOUT3 (TX)
+and DIN3 (RX). BB3+ has no RS485 function: while DOUT2 is high the transceiver
+drives the RS485 lines with the level of DOUT3. Its receiver is disabled on the
+r1B2/r1B3 boards: RE (pin 2) is pulled up to `+VCC_ISO` by R51 (18 kΩ); remove
+R51 or tie RE to `GNDIO` to enable it. The receiver output doesn't load DIN3
+while it is disabled.
+
+### Not implemented
+
+- PWM on DOUT2: there is no PWM driver, the function is refused with error
+  -241.
+
+The test programs used to bring the port up (UART through the PIO overlay,
+RS485 bit-banged in Python and C) are in [io-ports-test](io-ports-test).
 
 ## TFT LCD
 

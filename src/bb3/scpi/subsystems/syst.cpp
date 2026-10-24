@@ -28,6 +28,8 @@
 
 #include <stdio.h>
 
+#include <string>
+
 #include <bb3/scpi/scpi.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/ethernet_scpi.h>
@@ -934,8 +936,8 @@ scpi_result_t scpi_cmd_systemInhibitQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// The pins are 1 .. NUM_IO_PINS: 1 and 2 are DIN1 and DIN2, 3 and 4 are DOUT1
-// and DOUT2. pin is the 0-based index (DIN1, ...).
+// The pins are 1 .. NUM_IO_PINS: 1 to 3 are DIN1 to DIN3, 4 to 6 are DOUT1 to
+// DOUT3. pin is the 0-based index (DIN1, ...).
 
 // the pin parameter, one of the pins firstPin .. lastPin
 static bool getPinParam(scpi_t *context, uint8_t firstPin, uint8_t lastPin, int &pin) {
@@ -965,7 +967,7 @@ static bool getPinFromCommandNumber(scpi_t *context, int &pin) {
 
 scpi_result_t scpi_cmd_systemDigitalInputDataQ(scpi_t *context) {
     int pin;
-    if (!getPinParam(context, DIN1, DIN2, pin)) {
+    if (!getPinParam(context, DIN1, DIN3, pin)) {
         return SCPI_RES_ERR;
     }
 
@@ -981,7 +983,7 @@ scpi_result_t scpi_cmd_systemDigitalInputDataQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemDigitalOutputData(scpi_t *context) {
     int pin;
-    if (!getPinParam(context, DOUT1, DOUT2, pin)) {
+    if (!getPinParam(context, DOUT1, DOUT3, pin)) {
         return SCPI_RES_ERR;
     }
 
@@ -1002,7 +1004,7 @@ scpi_result_t scpi_cmd_systemDigitalOutputData(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemDigitalOutputDataQ(scpi_t *context) {
     int pin;
-    if (!getPinParam(context, DOUT1, DOUT2, pin)) {
+    if (!getPinParam(context, DOUT1, DOUT3, pin)) {
         return SCPI_RES_ERR;
     }
 
@@ -1014,17 +1016,6 @@ scpi_result_t scpi_cmd_systemDigitalOutputDataQ(scpi_t *context) {
     SCPI_ResultBool(context, io_pins::getPinState(pin));
 
     return SCPI_RES_OK;
-}
-
-// The UART of the IO port works only in the simulator, BB3+ has no driver for
-// the UART of the CM5 yet: -241 on the hardware.
-static bool checkUart(scpi_t *context) {
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    return true;
-#else
-    SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
-    return false;
-#endif
 }
 
 static scpi_choice_def_t functionChoice[] = { { "NONE", io_pins::FUNCTION_NONE },
@@ -1051,52 +1042,9 @@ scpi_result_t scpi_cmd_systemDigitalPinFunction(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (pin == DIN1) {
-        if (
-            function != io_pins::FUNCTION_NONE &&
-            function != io_pins::FUNCTION_INPUT &&
-            function != io_pins::FUNCTION_INHIBIT &&
-            function != io_pins::FUNCTION_SYSTRIG &&
-            function != io_pins::FUNCTION_DLOGTRIG &&
-            function != io_pins::FUNCTION_UART
-        ) {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
-    } else if (pin == DIN2) {
-        if (
-            function != io_pins::FUNCTION_NONE &&
-            function != io_pins::FUNCTION_INPUT &&
-            function != io_pins::FUNCTION_INHIBIT &&
-            function != io_pins::FUNCTION_SYSTRIG &&
-            function != io_pins::FUNCTION_DLOGTRIG
-        ) {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
-    } else if (pin == DOUT1) {
-        if (
-            function != io_pins::FUNCTION_NONE &&
-            function != io_pins::FUNCTION_OUTPUT &&
-            function != io_pins::FUNCTION_FAULT &&
-            function != io_pins::FUNCTION_ON_COUPLE &&
-            function != io_pins::FUNCTION_UART
-        ) {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
-    } else {
-        if (
-            function != io_pins::FUNCTION_NONE &&
-            function != io_pins::FUNCTION_OUTPUT &&
-            function != io_pins::FUNCTION_FAULT &&
-            function != io_pins::FUNCTION_ON_COUPLE &&
-            function != io_pins::FUNCTION_TOUTPUT &&
-            function != io_pins::FUNCTION_PWM
-        ) {
-            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return SCPI_RES_ERR;
-        }
+    if (!io_pins::isFunctionAllowed(pin, function)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return SCPI_RES_ERR;
     }
 
     // no PWM driver yet, so the pin can't output PWM
@@ -1105,8 +1053,15 @@ scpi_result_t scpi_cmd_systemDigitalPinFunction(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (function == io_pins::FUNCTION_UART && !checkUart(context)) {
-        return SCPI_RES_ERR;
+    // the GPIO line of the pin (both for the UART) couldn't be requested
+    if (function != io_pins::FUNCTION_NONE) {
+        bool available = function == io_pins::FUNCTION_UART
+            ? platform::isPinAvailable(DIN1) && platform::isPinAvailable(DOUT1)
+            : platform::isPinAvailable(pin);
+        if (!available) {
+            SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+            return SCPI_RES_ERR;
+        }
     }
 
     io_pins::setPinFunction(pin, function);
@@ -1650,26 +1605,18 @@ scpi_result_t scpi_cmd_systemChannelPinLabelQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartTransmit(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     const char *uartStr;
     size_t uartStrLen;
     if (!SCPI_ParamCharacters(context, &uartStr, &uartStrLen, true)) {
         return SCPI_RES_ERR;
     }
 
-    //uart::reinit();
+    // queued as one piece, the line feed after the string
+    std::string line(uartStr, uartStrLen);
+    line += '\n';
 
     int err;
-
-    if (!uart::transmit((uint8_t *)uartStr, (uint16_t)uartStrLen, 100, &err)) {
-        SCPI_ErrorPush(context, err);
-		return SCPI_RES_ERR;
-    }
-    
-    if (!uart::transmit((uint8_t *)"\n", 1, 100, &err)) {
+    if (!uart::transmit((const uint8_t *)line.data(), line.size(), &err)) {
         SCPI_ErrorPush(context, err);
 		return SCPI_RES_ERR;
     }
@@ -1678,10 +1625,6 @@ scpi_result_t scpi_cmd_systemCommunicateUartTransmit(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartReceiveQ(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     char text[256 + 1];
 	uint16_t n;
     int err;
@@ -1704,10 +1647,6 @@ static scpi_choice_def_t g_uartModeChoice[] = {
 };
 
 scpi_result_t scpi_cmd_systemCommunicateUartMode(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     int32_t uartMode;
     if (!SCPI_ParamChoice(context, g_uartModeChoice, &uartMode, true)) {
         return SCPI_RES_ERR;
@@ -1720,19 +1659,11 @@ scpi_result_t scpi_cmd_systemCommunicateUartMode(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartModeQ(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     resultChoiceName(context, g_uartModeChoice, io_pins::g_uartMode);
 	return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartBaud(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     uint32_t uartBaudRate;
     if (!SCPI_ParamUInt32(context, &uartBaudRate, true)) {
         return SCPI_RES_ERR;
@@ -1750,10 +1681,6 @@ scpi_result_t scpi_cmd_systemCommunicateUartBaud(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartBaudQ(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     SCPI_ResultUInt32(context, io_pins::g_uartBaudRate);
 	return SCPI_RES_OK;
 }
@@ -1766,10 +1693,6 @@ static scpi_choice_def_t g_uartParityChoice[] = {
 };
 
 scpi_result_t scpi_cmd_systemCommunicateUartParity(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     int32_t uartParity;
     if (!SCPI_ParamChoice(context, g_uartParityChoice, &uartParity, true)) {
         return SCPI_RES_ERR;
@@ -1782,19 +1705,11 @@ scpi_result_t scpi_cmd_systemCommunicateUartParity(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartParityQ(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     resultChoiceName(context, g_uartParityChoice, io_pins::g_uartParity);
 	return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartData(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     uint32_t uartDataBits;
     if (!SCPI_ParamUInt32(context, &uartDataBits, true)) {
         return SCPI_RES_ERR;
@@ -1812,19 +1727,11 @@ scpi_result_t scpi_cmd_systemCommunicateUartData(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartDataQ(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     SCPI_ResultUInt32(context, io_pins::g_uartDataBits);
 	return SCPI_RES_OK;
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartStop(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     uint32_t uartStopBits;
     if (!SCPI_ParamUInt32(context, &uartStopBits, true)) {
         return SCPI_RES_ERR;
@@ -1842,10 +1749,6 @@ scpi_result_t scpi_cmd_systemCommunicateUartStop(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_systemCommunicateUartStopQ(scpi_t *context) {
-    if (!checkUart(context)) {
-        return SCPI_RES_ERR;
-    }
-
     SCPI_ResultUInt32(context, io_pins::g_uartStopBits);
 	return SCPI_RES_OK;
 }

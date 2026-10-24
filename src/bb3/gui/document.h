@@ -2780,7 +2780,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[467293];
+extern const uint8_t assets[467400];
 
 #endif
 

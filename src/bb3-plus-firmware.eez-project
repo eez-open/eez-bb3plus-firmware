@@ -23670,7 +23670,7 @@
                   "left": 0,
                   "top": 0,
                   "width": 768,
-                  "height": 294,
+                  "height": 424,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -23711,7 +23711,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 768,
-                      "height": 262,
+                      "height": 392,
                       "customInputs": [],
                       "customOutputs": [],
                       "style": {
@@ -23731,7 +23731,7 @@
                           "left": 0,
                           "top": 0,
                           "width": 766,
-                          "height": 260,
+                          "height": 390,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "io_pins",
@@ -24167,7 +24167,7 @@
                                 "height": 1,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "visible": "Flow.index(0) < 3",
+                                "visible": "Flow.index(0) < 5",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "532bed40-2c12-4ced-8e12-9864bfe5c57e",
@@ -61607,7 +61607,7 @@
             "objID": "060a6d70-0cae-7952-7b5a-bd25d032af04",
             "name": "SYSTem:COMMunicate:UART:TRANsmit",
             "tags": "io-pins",
-            "description": "Sends a string followed by a line feed over the UART of the IO port. BB3+ has no UART driver yet: the command fails, error -241 on the BB3+ hardware. In the simulator error -200 if pin 1 does not have the `UART` function or the UART mode is not `BUFFer`, otherwise error -241.",
+            "description": "Sends a string followed by a line feed over the UART of the IO port. The command returns when the characters are queued, they are sent in the background. Pin 1 (DIN1) and pin 4 (DOUT1) must have the `UART` function and the UART mode must be `BUFFer` (error -200 otherwise). Error -225 if the transmit queue (64 KB) is full.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_tran",
             "parameters": [
               {
@@ -61642,7 +61642,7 @@
             "objID": "bc49c6df-d179-1b05-9f1f-4cdd6577c31d",
             "name": "SYSTem:COMMunicate:UART:RECeive?",
             "tags": "io-pins",
-            "description": "The characters received over the UART of the IO port since the last query. BB3+ has no UART driver yet: error -241 on the BB3+ hardware. In the simulator the input comes from `SIMUlator:UART`; pin 1 must have the `UART` function and the UART mode must be `BUFFer` (error -200 otherwise).",
+            "description": "The characters received over the UART of the IO port since the last query. Characters with a framing or parity error are dropped. Pin 1 (DIN1) and pin 4 (DOUT1) must have the `UART` function and the UART mode must be `BUFFer` (error -200 otherwise).",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_rec",
             "parameters": [],
             "response": {
@@ -61669,7 +61669,7 @@
             "objID": "20891503-277b-eee8-3300-6ae99e530b1e",
             "name": "SYSTem:COMMunicate:UART:MODE",
             "tags": "io-pins",
-            "description": "Sets what BB3+ does with the characters received over the UART of the IO port. Changing it clears the receive buffer. BB3+ has no UART driver yet: error -241 on the BB3+ hardware, only the simulator receives characters (`SIMUlator:UART`). Saved in the user profile. Default: `BUFFer`.",
+            "description": "Sets what BB3+ does with the characters received over the UART of the IO port. Changing it clears the receive buffer. Saved in the user profile. Default: `BUFFer`.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_mode",
             "parameters": [
               {
@@ -61683,7 +61683,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "- `BUFFer`: the characters are kept for `SYSTem:COMMunicate:UART:RECeive?`.\n- `SCPI`: the characters are executed as SCPI commands.\n- `BOOKmark`: every received line is added as a bookmark to the running data logging."
+                "description": "- `BUFFer`: the characters are kept for `SYSTem:COMMunicate:UART:RECeive?`.\n- `SCPI`: the characters are executed as SCPI commands, the replies are sent over the UART.\n- `BOOKmark`: every received line is added as a bookmark to the running data logging."
               }
             ],
             "response": {
@@ -61709,7 +61709,7 @@
             "objID": "3fb3139a-f885-67b7-c8d3-dcc293e93818",
             "name": "SYSTem:COMMunicate:UART:MODE?",
             "tags": "io-pins",
-            "description": "What BB3+ does with the characters received over the UART. Error -241 on the BB3+ hardware (no UART driver yet).",
+            "description": "What BB3+ does with the characters received over the UART.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_mode",
             "parameters": [],
             "response": {
@@ -61993,7 +61993,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Input pin, 1 or 2. Error -224 otherwise."
+                "description": "Input pin, 1 to 3 (DIN1 to DIN3). Error -224 otherwise."
               }
             ],
             "response": {
@@ -62033,7 +62033,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Output pin, 3 or 4. Error -224 otherwise."
+                "description": "Output pin, 4 to 6 (DOUT1 to DOUT3). Error -224 otherwise."
               },
               {
                 "objID": "f06b952a-e4bf-c797-a3fa-caf7526a079d",
@@ -62085,7 +62085,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Output pin, 3 or 4. Error -224 otherwise."
+                "description": "Output pin, 4 to 6 (DOUT1 to DOUT3). Error -224 otherwise."
               }
             ],
             "response": {
@@ -62108,7 +62108,7 @@
             "objID": "cb40f3da-a176-25f4-8319-0005c320a446",
             "name": "SYSTem:DIGital:OUTPut:PWM:DUTY",
             "tags": "io-pins",
-            "description": "Sets the PWM duty cycle of pin 4. The pin must have the `PWM` function (error 315 \"Digital pin function mismatch\" otherwise); BB3+ has no PWM driver yet and refuses the `PWM` function, so the command gives error 315. Saved in the user profile. `*RST`: 50 %.",
+            "description": "Sets the PWM duty cycle of pin 5 (DOUT2). The pin must have the `PWM` function (error 315 \"Digital pin function mismatch\" otherwise); BB3+ has no PWM driver yet and refuses the `PWM` function, so the command gives error 315. Saved in the user profile. `*RST`: 50 %.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_outp_pwm_duty",
             "parameters": [
               {
@@ -62121,7 +62121,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Pin 4. Error -224 for other pins."
+                "description": "Pin 5. Error -224 for other pins."
               },
               {
                 "objID": "18b4a3ff-740f-c23b-2a28-b73b2c923a16",
@@ -62154,7 +62154,7 @@
             "objID": "f8d1c4fb-89b4-e1cd-4e4d-d08a45416787",
             "name": "SYSTem:DIGital:OUTPut:PWM:DUTY?",
             "tags": "io-pins",
-            "description": "The PWM duty cycle of pin 4. The pin must have the `PWM` function (error 315 \"Digital pin function mismatch\" otherwise); BB3+ has no PWM driver yet and refuses the `PWM` function, so the query gives error 315.",
+            "description": "The PWM duty cycle of pin 5 (DOUT2). The pin must have the `PWM` function (error 315 \"Digital pin function mismatch\" otherwise); BB3+ has no PWM driver yet and refuses the `PWM` function, so the query gives error 315.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_outp_pwm_duty",
             "parameters": [
               {
@@ -62167,7 +62167,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Pin 4. Error -224 for other pins."
+                "description": "Pin 5. Error -224 for other pins."
               }
             ],
             "response": {
@@ -62189,7 +62189,7 @@
             "objID": "d158d791-9f98-beac-0ea4-22ba0a232ab7",
             "name": "SYSTem:DIGital:OUTPut:PWM:FREQuency",
             "tags": "io-pins",
-            "description": "Sets the PWM frequency of pin 4. `0` turns the PWM off. The pin must have the `PWM` function (error 315 \"Digital pin function mismatch\" otherwise); BB3+ has no PWM driver yet and refuses the `PWM` function, so the command gives error 315. Saved in the user profile. `*RST`: 0 Hz.",
+            "description": "Sets the PWM frequency of pin 5 (DOUT2). `0` turns the PWM off. The pin must have the `PWM` function (error 315 \"Digital pin function mismatch\" otherwise); BB3+ has no PWM driver yet and refuses the `PWM` function, so the command gives error 315. Saved in the user profile. `*RST`: 0 Hz.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_outp_pwm_freq",
             "parameters": [
               {
@@ -62202,7 +62202,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Pin 4. Error -224 for other pins."
+                "description": "Pin 5. Error -224 for other pins."
               },
               {
                 "objID": "d115fdd4-e47e-98c3-1454-3e56691998cc",
@@ -62235,7 +62235,7 @@
             "objID": "496f7584-642b-b2ce-df54-347fe26df0a9",
             "name": "SYSTem:DIGital:OUTPut:PWM:FREQuency?",
             "tags": "io-pins",
-            "description": "The PWM frequency of pin 4. The pin must have the `PWM` function (error 315 \"Digital pin function mismatch\" otherwise); BB3+ has no PWM driver yet and refuses the `PWM` function, so the query gives error 315.",
+            "description": "The PWM frequency of pin 5 (DOUT2). The pin must have the `PWM` function (error 315 \"Digital pin function mismatch\" otherwise); BB3+ has no PWM driver yet and refuses the `PWM` function, so the query gives error 315.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_outp_pwm_freq",
             "parameters": [
               {
@@ -62248,7 +62248,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Pin 4. Error -224 for other pins."
+                "description": "Pin 5. Error -224 for other pins."
               }
             ],
             "response": {
@@ -62270,7 +62270,7 @@
             "objID": "25aca224-d000-4bc7-dbeb-f29978ade198",
             "name": "SYSTem:DIGital:PIN<n>:FUNCtion",
             "tags": "io-pins",
-            "description": "Sets the function of a pin of the IO port. `<n>` is the pin: 1 and 2 are the inputs, 3 and 4 the outputs (error -114 for other numbers). A function that the pin does not have is refused with error -224.\n\n`PWM` is refused with error -241: BB3+ has no PWM driver for the IO port yet. `UART` is refused with error -241 on the BB3+ hardware (no UART driver yet), it works in the simulator.\n\n`UART` on pin 1 also sets pin 3 to `UART`, and the other way round. Changing one of them from `UART` sets the other to `NONE`.\n\n`SYSTrig` on an input makes the pin the trigger source (`TRIGger:SOURce` `PIN1` or `PIN2`). `DLOGtrig` makes it the trigger source of the data logging. The other input loses the same function (`NONE`). When an input gets another function, the trigger sources that used it are set to `IMMediate`.\n\nSaved in the user profile. `*RST`: `NONE`.",
+            "description": "Sets the function of a pin of the IO port. `<n>` is the pin: 1 to 3 are the inputs DIN1 to DIN3, 4 to 6 the outputs DOUT1 to DOUT3 (error -114 for other numbers). A function that the pin does not have is refused with error -224.\n\n`PWM` is refused with error -241: BB3+ has no PWM driver for the IO port yet. A function other than `NONE` is refused with error -241 if the GPIO of the pin could not be requested at boot, e.g. the pins 1 and 4 while the `rp1-pio-uart` overlay is loaded (the debug log has the reason).\n\n`UART` on pin 1 also sets pin 4 to `UART`, and the other way round. Changing one of them from `UART` sets the other to `NONE`. The UART is bit-banged on the GPIOs (`SYSTem:COMMunicate:UART:BAUD`).\n\n`SYSTrig` on an input makes the pin the trigger source (`TRIGger:SOURce` `PIN1` to `PIN3`). `DLOGtrig` makes it the trigger source of the data logging. The other inputs lose the same function (`NONE`). When an input gets another function, the trigger sources that used it are set to `IMMediate`.\n\nPin 5 (DOUT2) is also the transmit enable of the RS485 transceiver: while it is high, the transceiver drives the RS485 lines with the level of pin 6 (DOUT3).\n\nSaved in the user profile. `*RST`: `NONE`.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_pin_func",
             "parameters": [
               {
@@ -62284,7 +62284,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "- `NONE`: no function.\n- `DINPut`: digital input (pins 1 and 2).\n- `DOUTput`: digital output (pins 3 and 4).\n- `FAULt`: active while a channel is tripped or not OK (pins 3 and 4).\n- `INHibit`: while active, the outputs of the modules are disabled (pins 1 and 2).\n- `ONCouple`: active while an output of a channel is on (pins 3 and 4).\n- `SYSTrig`: a rising edge is a trigger (pins 1 and 2).\n- `TOUTput`: a 100 ms pulse on every trigger (pin 4).\n- `PWM`: PWM output (pin 4).\n- `DLOGtrig`: a rising edge triggers the data logging (pins 1 and 2).\n- `UART`: the UART (pins 1 and 3)."
+                "description": "- `NONE`: no function.\n- `DINPut`: digital input (pins 1 to 3).\n- `DOUTput`: digital output (pins 4 to 6).\n- `FAULt`: active while a channel is tripped or not OK (pins 4 to 6).\n- `INHibit`: while active, the outputs of the modules are disabled (pins 1 to 3).\n- `ONCouple`: active while an output of a channel is on (pins 4 to 6).\n- `SYSTrig`: a rising edge is a trigger (pins 1 to 3).\n- `TOUTput`: a 100 ms pulse on every trigger (pins 4 to 6).\n- `PWM`: PWM output (pin 5).\n- `DLOGtrig`: a rising edge triggers the data logging (pins 1 to 3).\n- `UART`: the UART, RX on pin 1, TX on pin 4."
               }
             ],
             "response": {
@@ -62306,7 +62306,7 @@
             "objID": "58696298-1d96-56f3-29a9-098e9ea72de3",
             "name": "SYSTem:DIGital:PIN<n>:FUNCtion?",
             "tags": "io-pins",
-            "description": "The function of a pin of the IO port. `<n>` is the pin, 1 to 4 (error -114 for other numbers).",
+            "description": "The function of a pin of the IO port. `<n>` is the pin, 1 to 6 (error -114 for other numbers).",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_pin_func",
             "parameters": [],
             "response": {
@@ -62330,7 +62330,7 @@
             "objID": "56c038a8-4839-bb89-5ab1-c14f74e9467c",
             "name": "SYSTem:DIGital:PIN<n>:POLarity",
             "tags": "io-pins",
-            "description": "Sets the polarity of a pin of the IO port. `<n>` is the pin, 1 to 4 (error -114 for other numbers). Saved in the user profile. `*RST` and the default profile: `POSitive`.",
+            "description": "Sets the polarity of a pin of the IO port. `<n>` is the pin, 1 to 6 (error -114 for other numbers). Saved in the user profile. `*RST` and the default profile: `POSitive`.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_pin_pol",
             "parameters": [
               {
@@ -62366,7 +62366,7 @@
             "objID": "6fb233f1-533e-5d52-0628-e85a0c0dbd63",
             "name": "SYSTem:DIGital:PIN<n>:POLarity?",
             "tags": "io-pins",
-            "description": "The polarity of a pin of the IO port. `<n>` is the pin, 1 to 4 (error -114 for other numbers).",
+            "description": "The polarity of a pin of the IO port. `<n>` is the pin, 1 to 6 (error -114 for other numbers).",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_dig_pin_pol",
             "parameters": [],
             "response": {
@@ -63967,7 +63967,7 @@
             "objID": "e72493d3-db0d-985b-040e-12f31a967272",
             "name": "SYSTem:COMMunicate:UART:BAUD",
             "tags": "io-pins",
-            "description": "Sets the baud rate of the UART of the IO port. Error -241 on the BB3+ hardware (no UART driver yet). Saved in the user profile. Default: 115200.",
+            "description": "Sets the baud rate of the UART of the IO port. The UART is bit-banged on the GPIOs of the CM5, so 38400 is the highest rate. Saved in the user profile. Default: 9600.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_baud",
             "parameters": [
               {
@@ -63980,7 +63980,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Baud rate: 9600, 14400, 19200, 38400, 57600 or 115200. Error -222 otherwise."
+                "description": "Baud rate: 9600, 14400, 19200 or 38400. Error -222 otherwise."
               }
             ],
             "response": {
@@ -64001,7 +64001,7 @@
             "objID": "383ed7b8-4cd8-569c-c6d7-def6cb01cf4a",
             "name": "SYSTem:COMMunicate:UART:BAUD?",
             "tags": "io-pins",
-            "description": "The baud rate of the UART. Error -241 on the BB3+ hardware (no UART driver yet).",
+            "description": "The baud rate of the UART.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_baud",
             "parameters": [],
             "response": {
@@ -64018,7 +64018,7 @@
                 }
               ],
               "items": [],
-              "description": "Baud rate, e.g. 115200."
+              "description": "Baud rate, e.g. 9600."
             },
             "addressing": {
               "objID": "d3916c2b-0349-8749-c697-7ca7b75a233e",
@@ -64029,7 +64029,7 @@
             "objID": "2ac4f2f8-8705-5140-405b-74c3251e7f86",
             "name": "SYSTem:COMMunicate:UART:PARIty",
             "tags": "io-pins",
-            "description": "Sets the parity of the UART of the IO port. Error -241 on the BB3+ hardware (no UART driver yet). Saved in the user profile. Default: `EVEN`.",
+            "description": "Sets the parity of the UART of the IO port. Saved in the user profile. Default: `EVEN`.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_pari",
             "parameters": [
               {
@@ -64064,7 +64064,7 @@
             "objID": "0a6616a3-9bf3-2923-62e9-2f2254e1a178",
             "name": "SYSTem:COMMunicate:UART:PARIty?",
             "tags": "io-pins",
-            "description": "The parity of the UART. Error -241 on the BB3+ hardware (no UART driver yet).",
+            "description": "The parity of the UART.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_pari",
             "parameters": [],
             "response": {
@@ -64088,7 +64088,7 @@
             "objID": "b7247e0a-6723-9b36-c590-48b3ed98e245",
             "name": "SYSTem:COMMunicate:UART:DATA",
             "tags": "io-pins",
-            "description": "Sets the number of data bits of the UART of the IO port. Error -241 on the BB3+ hardware (no UART driver yet). Saved in the user profile. Default: 8.",
+            "description": "Sets the number of data bits of the UART of the IO port. Saved in the user profile. Default: 8.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_data",
             "parameters": [
               {
@@ -64122,7 +64122,7 @@
             "objID": "b08107e0-ad96-313c-abc3-124c80078dbf",
             "name": "SYSTem:COMMunicate:UART:DATA?",
             "tags": "io-pins",
-            "description": "The number of data bits of the UART. Error -241 on the BB3+ hardware (no UART driver yet).",
+            "description": "The number of data bits of the UART.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_data",
             "parameters": [],
             "response": {
@@ -64145,7 +64145,7 @@
             "objID": "85f32123-9f4a-fb13-381a-3e0f71f3bf8d",
             "name": "SYSTem:COMMunicate:UART:STOP",
             "tags": "io-pins",
-            "description": "Sets the number of stop bits of the UART of the IO port. Error -241 on the BB3+ hardware (no UART driver yet). Saved in the user profile. Default: 1.",
+            "description": "Sets the number of stop bits of the UART of the IO port. Saved in the user profile. Default: 1.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_stop",
             "parameters": [
               {
@@ -64179,7 +64179,7 @@
             "objID": "a6323fd9-7b19-acd0-f6f7-9b466925062b",
             "name": "SYSTem:COMMunicate:UART:STOP?",
             "tags": "io-pins",
-            "description": "The number of stop bits of the UART. Error -241 on the BB3+ hardware (no UART driver yet).",
+            "description": "The number of stop bits of the UART.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_comm_uart_stop",
             "parameters": [],
             "response": {
@@ -64210,7 +64210,7 @@
             "objID": "4610c567-a86e-ef64-614c-d6055afc8576",
             "name": "TRIGger:DLOG:SOURce",
             "tags": "dlog, trigger",
-            "description": "Sets the trigger source of the data logging (`INITiate:DLOG`):\n\n- `BUS` is `*TRG`\n- `IMMediate` starts the recording at `INITiate:DLOG`\n- `MANual` is the front panel\n- `PIN1` and `PIN2` are a trigger input on the I/O pin (the pin function is set to the data logging trigger).\n\n`*RST`: `IMMediate`.",
+            "description": "Sets the trigger source of the data logging (`INITiate:DLOG`):\n\n- `BUS` is `*TRG`\n- `IMMediate` starts the recording at `INITiate:DLOG`\n- `MANual` is the front panel\n- `PIN1` to `PIN3` are a trigger input on the input pin DIN1 to DIN3 of the IO port (the pin function is set to the data logging trigger).\n\n`*RST`: `IMMediate`.",
             "helpLink": "EEZ BB3 SCPI reference 5.19 - TRIGger.html#trig_dlog_sour",
             "parameters": [
               {
@@ -64224,7 +64224,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "`BUS`, `IMMediate`, `MANual`, `PIN1` or `PIN2`."
+                "description": "`BUS`, `IMMediate`, `MANual`, `PIN1`, `PIN2` or `PIN3`."
               }
             ],
             "response": {
@@ -64259,7 +64259,7 @@
                 }
               ],
               "items": [],
-              "description": "The short form, unquoted: `BUS`, `IMM`, `MAN`, `PIN1` or `PIN2`."
+              "description": "The short form, unquoted: `BUS`, `IMM`, `MAN`, `PIN1`, `PIN2` or `PIN3`."
             },
             "addressing": {
               "objID": "5a0e0d50-cefc-c90f-1313-bfd30dcdaf35",
@@ -64355,7 +64355,7 @@
             "objID": "ee8d174a-b15d-14f5-c6e5-5e5f2fbd6574",
             "name": "TRIGger[:SEQuence]:SOURce",
             "tags": "trigger",
-            "description": "Sets the trigger source of the trigger system (`INITiate[:IMMediate]`):\n\n- `BUS` is `*TRG`\n- `IMMediate` triggers at once at `INITiate`\n- `MANual` is the front panel\n- `PIN1` and `PIN2` are a trigger input on the I/O pin (the pin function is set to the trigger input).\n\nSaved in the user profile. `*RST`: `IMMediate`.",
+            "description": "Sets the trigger source of the trigger system (`INITiate[:IMMediate]`):\n\n- `BUS` is `*TRG`\n- `IMMediate` triggers at once at `INITiate`\n- `MANual` is the front panel\n- `PIN1` to `PIN3` are a trigger input on the input pin DIN1 to DIN3 of the IO port (the pin function is set to the trigger input).\n\nSaved in the user profile. `*RST`: `IMMediate`.",
             "helpLink": "EEZ BB3 SCPI reference 5.19 - TRIGger.html#trig_sour",
             "parameters": [
               {
@@ -64369,7 +64369,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "`BUS`, `IMMediate`, `MANual`, `PIN1` or `PIN2`."
+                "description": "`BUS`, `IMMediate`, `MANual`, `PIN1`, `PIN2` or `PIN3`."
               }
             ],
             "response": {
@@ -64404,7 +64404,7 @@
                 }
               ],
               "items": [],
-              "description": "The short form, unquoted: `BUS`, `IMM`, `MAN`, `PIN1` or `PIN2`."
+              "description": "The short form, unquoted: `BUS`, `IMM`, `MAN`, `PIN1`, `PIN2` or `PIN3`."
             },
             "addressing": {
               "objID": "f1bba64e-d5ca-70b4-c44c-d69b2736c827",
@@ -64914,6 +64914,68 @@
             }
           },
           {
+            "objID": "949e07fd-707a-4154-aad4-00c7aaee2ed0",
+            "name": "SIMUlator:PIN3",
+            "tags": "simulator",
+            "description": "Sets the state of the digital input pin 3 (DIN3). Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "a4acd7ab-00ac-45da-9d0c-f42d631ddcc5",
+                "name": "bool",
+                "type": [
+                  {
+                    "objID": "3ceb4d9e-fb70-4843-8137-b7d3416b08ca",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`ON` or `1`: high. `OFF` or `0`: low."
+              }
+            ],
+            "response": {
+              "objID": "5d19bbcd-e337-4222-96e9-595e3422e630",
+              "type": [
+                {
+                  "objID": "19ecea88-f732-4783-b59b-33a00b19deb9",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "e29ebf21-9142-4786-b248-9327aec9656e",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "fa8b88b5-bee4-4b33-a7c3-ab5760acc88a",
+            "name": "SIMUlator:PIN3?",
+            "tags": "simulator",
+            "description": "The state of the digital input pin 3 (DIN3). Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [],
+            "response": {
+              "objID": "e30b3685-7d7c-4d1e-8fcf-6a8f0e054de4",
+              "type": [
+                {
+                  "objID": "5d0fad54-c913-4094-a227-fdd513d77742",
+                  "type": "numeric"
+                }
+              ],
+              "items": [],
+              "description": "`1` if the pin is high, `0` if it is low."
+            },
+            "addressing": {
+              "objID": "be293b3f-99ae-4284-b069-7956a0e28ad2",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "cf76fd49-ac30-1c1c-4d91-41c394a769cc",
             "name": "SIMUlator:QUIT",
             "tags": "simulator",
@@ -65219,7 +65281,7 @@
             "objID": "053c3f30-2ee1-83a2-851a-8bdcf75e2d34",
             "name": "SIMUlator:UART",
             "tags": "io-pins, simulator",
-            "description": "Puts the text into the receive buffer of the UART, as if BB3+ received it. Only in the simulator; on the BB3+ hardware error -113.",
+            "description": "Puts the text into the receive buffer of the UART of the IO port, as if BB3+ received it. Dropped while the UART is off (pin 1 without the `UART` function). Only in the simulator; on the BB3+ hardware error -113.",
             "usedIn": [
               "simulator"
             ],
@@ -65248,6 +65310,31 @@
             },
             "addressing": {
               "objID": "8dc3cd15-65a3-20c5-4e1f-8fb83859de8a",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "52154cb3-4d57-44a1-b3e4-aa9cf9afc2d5",
+            "name": "SIMUlator:UART?",
+            "tags": "io-pins, simulator",
+            "description": "The bytes the UART of the IO port transmitted since the last query (`SYSTem:COMMunicate:UART:TRANsmit`, the replies in the `SCPI` mode). Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [],
+            "response": {
+              "objID": "05fbc894-f044-4cd5-9c0c-ce88768a8331",
+              "type": [
+                {
+                  "objID": "8489e6c9-ca52-41be-a1ce-bd300a880c95",
+                  "type": "data-block"
+                }
+              ],
+              "items": [],
+              "description": "Definite length arbitrary block with the bytes, empty if nothing was transmitted."
+            },
+            "addressing": {
+              "objID": "d81fe14e-af80-4d76-a14a-a242e7643c19",
               "kind": "auto"
             }
           }
@@ -65628,6 +65715,11 @@
             "objID": "2183fd71-e843-4572-5f47-d00b2d317a5c",
             "name": "PIN2",
             "value": "5"
+          },
+          {
+            "objID": "2534f894-2048-43d3-b615-7345c1a3f71e",
+            "name": "PIN3",
+            "value": "6"
           }
         ]
       },
@@ -66242,16 +66334,6 @@
             "objID": "0c2af03e-2e59-8655-d240-5a51c2e0ffcf",
             "name": "38400",
             "value": "38400"
-          },
-          {
-            "objID": "b53b53e6-8e20-2655-b7ad-2a257cc9ae4b",
-            "name": "57600",
-            "value": "57600"
-          },
-          {
-            "objID": "2db87a16-1103-f468-ad23-c102bd20de13",
-            "name": "115200",
-            "value": "115200"
           }
         ]
       },

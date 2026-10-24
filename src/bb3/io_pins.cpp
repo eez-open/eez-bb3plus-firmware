@@ -50,11 +50,11 @@ static struct {
 
 static uint32_t g_toutputPulseStartTickCountMs;
 
-float g_pwmFrequency[NUM_IO_PINS - DOUT1] = { PWM_DEFAULT_FREQUENCY, PWM_DEFAULT_FREQUENCY };
-float g_pwmDuty[NUM_IO_PINS - DOUT1] = { PWM_DEFAULT_DUTY, PWM_DEFAULT_DUTY };
+float g_pwmFrequency[NUM_OUTPUT_PINS] = { PWM_DEFAULT_FREQUENCY, PWM_DEFAULT_FREQUENCY, PWM_DEFAULT_FREQUENCY };
+float g_pwmDuty[NUM_OUTPUT_PINS] = { PWM_DEFAULT_DUTY, PWM_DEFAULT_DUTY, PWM_DEFAULT_DUTY };
 
 uart::UartMode g_uartMode;
-uint32_t g_uartBaudRate = 115200;
+uint32_t g_uartBaudRate = uart::DEFAULT_BAUD_RATE;
 uint32_t g_uartDataBits = 8;
 uint32_t g_uartStopBits = 1;
 uint32_t g_uartParity = 1;
@@ -86,10 +86,41 @@ uint8_t isOutputEnabled() {
     return 0;
 }
 
-void initOutputPin(int pin) {
-    if (pin == DOUT2 && g_ioPins[pin].function != io_pins::FUNCTION_PWM) {
-        platform::writePin(pin, 0);
+bool isFunctionAllowed(int pin, unsigned function) {
+    if (pin < 0 || pin >= NUM_IO_PINS) {
+        return false;
     }
+
+    if (function == FUNCTION_NONE) {
+        return true;
+    }
+
+    if (function == FUNCTION_UART) {
+        return pin == DIN1 || pin == DOUT1;
+    }
+
+    if (pin < DOUT1) {
+        return function == FUNCTION_INPUT || function == FUNCTION_INHIBIT || function == FUNCTION_SYSTRIG ||
+            function == FUNCTION_DLOGTRIG;
+    }
+
+    if (function == FUNCTION_PWM) {
+        return pin == DOUT2;
+    }
+
+    return function == FUNCTION_OUTPUT || function == FUNCTION_FAULT || function == FUNCTION_ON_COUPLE ||
+        function == FUNCTION_TOUTPUT;
+}
+
+int getTriggerSourcePin(int triggerSource) {
+    if (triggerSource >= trigger::SOURCE_PIN1 && triggerSource < trigger::SOURCE_PIN1 + NUM_INPUT_PINS) {
+        return DIN1 + (triggerSource - trigger::SOURCE_PIN1);
+    }
+    return -1;
+}
+
+int getPinTriggerSource(int pin) {
+    return trigger::SOURCE_PIN1 + (pin - DIN1);
 }
 
 void reset() {
@@ -103,25 +134,26 @@ void reset() {
     }
 }
 
+// the state of an input pin with its polarity
+static bool readInputState(int pin) {
+    bool value = platform::readPin(pin) ? true : false;
+    return g_ioPins[pin].polarity == io_pins::POLARITY_NEGATIVE ? !value : value;
+}
+
 void tick() {
     // execute input pins function
-    const IOPin &inputPin1 = g_ioPins[DIN1];
-    int inputPin1Value = platform::readPin(DIN1);
-    bool inputPin1State = (inputPin1Value && inputPin1.polarity == io_pins::POLARITY_POSITIVE) || (!inputPin1Value && inputPin1.polarity == io_pins::POLARITY_NEGATIVE);
-
-    const IOPin &inputPin2 = g_ioPins[DIN2];
-    int inputPin2Value = platform::readPin(DIN2);
-    bool inputPin2State = (inputPin2Value && inputPin2.polarity == io_pins::POLARITY_POSITIVE) || (!inputPin2Value && inputPin2.polarity == io_pins::POLARITY_NEGATIVE);
+    bool inputStates[NUM_INPUT_PINS];
+    for (int pin = DIN1; pin < DOUT1; pin++) {
+        inputStates[pin] = readInputState(pin);
+    }
 
     unsigned inhibited = persist_conf::devConf.isInhibitedByUser;
 
     if (!inhibited) {
-        if (inputPin1.function == io_pins::FUNCTION_INHIBIT) {
-            inhibited = inputPin1State;
-        }
-
-        if (inputPin2.function == io_pins::FUNCTION_INHIBIT) {
-            inhibited = inputPin2State;
+        for (int pin = DIN1; pin < DOUT1; pin++) {
+            if (g_ioPins[pin].function == io_pins::FUNCTION_INHIBIT && inputStates[pin]) {
+                inhibited = 1;
+            }
         }
     }
 
@@ -131,16 +163,14 @@ void tick() {
         modules::setInhibited(inhibited);
     }
 
-    if ((inputPin1.function == io_pins::FUNCTION_SYSTRIG || inputPin1.function == io_pins::FUNCTION_DLOGTRIG) && inputPin1State && !g_ioPins[DIN1].state) {
-        trigger::generateTrigger(trigger::SOURCE_PIN1);
+    for (int pin = DIN1; pin < DOUT1; pin++) {
+        const IOPin &inputPin = g_ioPins[pin];
+        if ((inputPin.function == io_pins::FUNCTION_SYSTRIG || inputPin.function == io_pins::FUNCTION_DLOGTRIG) &&
+            inputStates[pin] && !inputPin.state) {
+            trigger::generateTrigger((trigger::Source)getPinTriggerSource(pin));
+        }
+        g_ioPins[pin].state = inputStates[pin];
     }
-
-    if ((inputPin2.function == io_pins::FUNCTION_SYSTRIG || inputPin2.function == io_pins::FUNCTION_DLOGTRIG) && inputPin2State && !g_ioPins[DIN2].state) {
-        trigger::generateTrigger(trigger::SOURCE_PIN2);
-    }
-
-    g_ioPins[DIN1].state = inputPin1State;
-    g_ioPins[DIN2].state = inputPin2State;
 
     // end trigger output pulse
     if (g_lastState.toutputPulse) {
@@ -208,15 +238,14 @@ void onTrigger() {
 }
 
 void refresh() {
+    // a closed UART gives DOUT1 back before the outputs are set
     if (g_ioPins[DIN1].function != FUNCTION_UART) {
         uart::refresh();
     }
 
     for (int pin = DOUT1; pin < NUM_IO_PINS; ++pin) {
-        initOutputPin(pin);
-
         const IOPin &ioPin = g_ioPins[pin];
-        if (ioPin.function == io_pins::FUNCTION_NONE) {
+        if (ioPin.function == io_pins::FUNCTION_NONE || ioPin.function == io_pins::FUNCTION_PWM) {
             setPinState(pin, false);
         } else if (ioPin.function == io_pins::FUNCTION_OUTPUT) {
             setPinState(pin, g_ioPins[pin].state);
@@ -227,6 +256,10 @@ void refresh() {
         } else if (ioPin.function == io_pins::FUNCTION_ON_COUPLE) {
             if (g_lastState.outputEnabled != 2) {
                 setPinState(pin, g_lastState.outputEnabled);
+            }
+        } else if (ioPin.function == io_pins::FUNCTION_TOUTPUT) {
+            if (!g_lastState.toutputPulse) {
+                setPinState(pin, false);
             }
         }
     }
@@ -273,16 +306,19 @@ void setPinFunction(int pin, unsigned function) {
             g_ioPins[DIN1].function = FUNCTION_UART;
         }
 
-        if (pin == DIN1 || pin == DIN2) {
-            int otherPin = pin == DIN1 ? DIN2 : DIN1;
+        if (pin < DOUT1) {
+            trigger::Source triggerSource = (trigger::Source)getPinTriggerSource(pin);
+
+            if (function == io_pins::FUNCTION_SYSTRIG || function == io_pins::FUNCTION_DLOGTRIG) {
+                // one input at most has the function
+                for (int otherPin = DIN1; otherPin < DOUT1; otherPin++) {
+                    if (otherPin != pin && g_ioPins[otherPin].function == function) {
+                        g_ioPins[otherPin].function = io_pins::FUNCTION_NONE;
+                    }
+                }
+            }
 
             if (function == io_pins::FUNCTION_SYSTRIG) {
-                if (g_ioPins[otherPin].function == io_pins::FUNCTION_SYSTRIG) {
-                    g_ioPins[otherPin].function = io_pins::FUNCTION_NONE;
-                }
-
-                trigger::Source triggerSource = pin == 0 ? trigger::SOURCE_PIN1 : trigger::SOURCE_PIN2;
-
                 if (dlog_record::g_recordingParameters.triggerSource == triggerSource) {
                     dlog_record::setTriggerSource(trigger::SOURCE_IMMEDIATE);
                 }
@@ -291,12 +327,6 @@ void setPinFunction(int pin, unsigned function) {
                     trigger::setSource(triggerSource);
                 }
             } else if (function == io_pins::FUNCTION_DLOGTRIG) {
-                if (g_ioPins[otherPin].function == io_pins::FUNCTION_DLOGTRIG) {
-                    g_ioPins[otherPin].function = io_pins::FUNCTION_NONE;
-                }
-
-                trigger::Source triggerSource = pin == 0 ? trigger::SOURCE_PIN1 : trigger::SOURCE_PIN2;
-
                 if (trigger::g_triggerSource == triggerSource) {
                     trigger::setSource(trigger::SOURCE_IMMEDIATE);
                 }
@@ -305,17 +335,11 @@ void setPinFunction(int pin, unsigned function) {
                     dlog_record::setTriggerSource(triggerSource);
                 }
             } else {
-                if (
-					(pin == 0 && dlog_record::g_recordingParameters.triggerSource == trigger::SOURCE_PIN1) ||
-					(pin == 1 && dlog_record::g_recordingParameters.triggerSource == trigger::SOURCE_PIN2)
-				) {
+                if (dlog_record::g_recordingParameters.triggerSource == triggerSource) {
                     dlog_record::setTriggerSource(trigger::SOURCE_IMMEDIATE);
                 }
 
-                if (
-					(pin == 0 && trigger::g_triggerSource == trigger::SOURCE_PIN1) || 
-					(pin == 1 && trigger::g_triggerSource == trigger::SOURCE_PIN2)
-				) {
+                if (trigger::g_triggerSource == triggerSource) {
                     trigger::setSource(trigger::SOURCE_IMMEDIATE);
                 }
             }
@@ -326,7 +350,7 @@ void setPinFunction(int pin, unsigned function) {
 }
 
 void setPinState(int pin, bool state) {
-    if (pin >= 2) {
+    if (pin >= DOUT1) {
         g_ioPins[pin].state = state;
 
         if (g_ioPins[pin].polarity == io_pins::POLARITY_NEGATIVE) {
@@ -338,27 +362,14 @@ void setPinState(int pin, bool state) {
 }
 
 bool getPinState(int pin) {
-    if (pin < 2) {
-        bool state;
-        if (pin == 0) {
-            state = platform::readPin(DIN1) ? true : false;
-            if (g_ioPins[DIN1].polarity == io_pins::POLARITY_NEGATIVE) {
-                state = !state;
-            }
-        } else {
-            state = platform::readPin(DIN2) ? true : false;
-            if (g_ioPins[DIN2].polarity == io_pins::POLARITY_NEGATIVE) {
-                state = !state;
-            }
-        }
-        return state;
+    if (pin < DOUT1) {
+        return readInputState(pin);
     }
-
     return g_ioPins[pin].state;
 }
 
 // BB3+ has no PWM output yet: the PWM frequency and duty of the output pins
-// are only stored (the IO pins page, SCPI, the profile).
+// are only stored (SCPI, the profile).
 void setPwmFrequency(int pin, float frequency) {
     if (pin >= DOUT1) {
         g_pwmFrequency[pin - DOUT1] = frequency;

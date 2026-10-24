@@ -345,6 +345,8 @@
     SCPI_COMMAND("SIMUlator:PIN1?", scpi_cmd_simulatorPin1Q) \
     SCPI_COMMAND("SIMUlator:PIN2", scpi_cmd_simulatorPin2) \
     SCPI_COMMAND("SIMUlator:PIN2?", scpi_cmd_simulatorPin2Q) \
+    SCPI_COMMAND("SIMUlator:PIN3", scpi_cmd_simulatorPin3) \
+    SCPI_COMMAND("SIMUlator:PIN3?", scpi_cmd_simulatorPin3Q) \
     SCPI_COMMAND("SIMUlator:QUIT", scpi_cmd_simulatorQuit) \
     SCPI_COMMAND("SIMUlator:RELay", scpi_cmd_simulatorRelay) \
     SCPI_COMMAND("SIMUlator:RELay?", scpi_cmd_simulatorRelayQ) \
@@ -352,6 +354,7 @@
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \
     SCPI_COMMAND("SIMUlator:UART", scpi_cmd_simulatorUart) \
+    SCPI_COMMAND("SIMUlator:UART?", scpi_cmd_simulatorUartQ) \
     SCPI_COMMAND("DEBUg:EVENt", scpi_cmd_debugEvent) \
     SCPI_COMMAND("DEBUg:MODule:FIELd", scpi_cmd_debugModuleField) \
     SCPI_COMMAND("DEBUg:MODule:FIELd?", scpi_cmd_debugModuleFieldQ) \
@@ -681,6 +684,8 @@
     SCPI_COMMAND("SIMUlator:PIN1?", scpi_cmd_simulatorPin1Q) \
     SCPI_COMMAND("SIMUlator:PIN2", scpi_cmd_simulatorPin2) \
     SCPI_COMMAND("SIMUlator:PIN2?", scpi_cmd_simulatorPin2Q) \
+    SCPI_COMMAND("SIMUlator:PIN3", scpi_cmd_simulatorPin3) \
+    SCPI_COMMAND("SIMUlator:PIN3?", scpi_cmd_simulatorPin3Q) \
     SCPI_COMMAND("SIMUlator:QUIT", scpi_cmd_simulatorQuit) \
     SCPI_COMMAND("SIMUlator:RELay", scpi_cmd_simulatorRelay) \
     SCPI_COMMAND("SIMUlator:RELay?", scpi_cmd_simulatorRelayQ) \
@@ -688,6 +693,7 @@
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \
     SCPI_COMMAND("SIMUlator:UART", scpi_cmd_simulatorUart) \
+    SCPI_COMMAND("SIMUlator:UART?", scpi_cmd_simulatorUartQ) \
     SCPI_COMMAND("DEBUg:EVENt", scpi_cmd_debugEvent) \
     SCPI_COMMAND("DEBUg:MODule:FIELd", scpi_cmd_debugModuleField) \
     SCPI_COMMAND("DEBUg:MODule:FIELd?", scpi_cmd_debugModuleFieldQ) \

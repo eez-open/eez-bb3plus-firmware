@@ -32,6 +32,7 @@
 #include <bb3/event_queue.h>
 #include <bb3/list/list_program.h>
 #include <bb3/persist_conf.h>
+#include <bb3/platform/platform.h>
 #include <bb3/profile.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/trigger.h>
@@ -512,7 +513,7 @@ static void resetProfileToDefaults(Parameters &profile) {
     }
 
     profile.uartMode = uart::UART_MODE_BUFFER;
-    profile.uartBaudRate = 115200;
+    profile.uartBaudRate = uart::DEFAULT_BAUD_RATE;
     profile.uartDataBits = 8;
     profile.uartStopBits = 1;
     profile.uartParity = 1;
@@ -777,17 +778,30 @@ static bool recallState(Parameters &profile, List *lists, int recallOptions, int
 
     trigger::g_triggerContinuousInitializationEnabled = profile.flags.triggerContinuousInitializationEnabled;
     trigger::g_triggerInitiateAll = profile.flags.triggerInitiateAll;
-    trigger::g_triggerSource = (trigger::Source)profile.triggerSource;
+    trigger::g_triggerSource = profile.triggerSource <= trigger::SOURCE_PIN3 ? (trigger::Source)profile.triggerSource : trigger::SOURCE_IMMEDIATE;
     trigger::g_triggerDelay = profile.triggerDelay;
 
     memcpy(io_pins::g_ioPins, profile.ioPins, sizeof(profile.ioPins));
+    // no function on a pin that doesn't have it or can't be used, UART on
+    // both of its pins or on none
+    for (int pin = 0; pin < NUM_IO_PINS; pin++) {
+        unsigned function = io_pins::g_ioPins[pin].function;
+        if (!io_pins::isFunctionAllowed(pin, function) || function == io_pins::FUNCTION_PWM ||
+            (function != io_pins::FUNCTION_NONE && !platform::isPinAvailable(pin))) {
+            io_pins::g_ioPins[pin].function = io_pins::FUNCTION_NONE;
+        }
+    }
+    if ((io_pins::g_ioPins[DIN1].function == io_pins::FUNCTION_UART) != (io_pins::g_ioPins[DOUT1].function == io_pins::FUNCTION_UART)) {
+        io_pins::g_ioPins[DIN1].function = io_pins::FUNCTION_NONE;
+        io_pins::g_ioPins[DOUT1].function = io_pins::FUNCTION_NONE;
+    }
     memcpy(io_pins::g_pwmFrequency, profile.ioPinsPwmFrequency, sizeof(profile.ioPinsPwmFrequency));
     memcpy(io_pins::g_pwmDuty, profile.ioPinsPwmDuty, sizeof(profile.ioPinsPwmDuty));
     io_pins::g_uartMode = (uart::UartMode)profile.uartMode;
-    io_pins::g_uartBaudRate = profile.uartBaudRate;
-    io_pins::g_uartDataBits = profile.uartDataBits;
-    io_pins::g_uartStopBits = profile.uartStopBits;
-    io_pins::g_uartParity = profile.uartParity;
+    io_pins::g_uartBaudRate = uart::getBaudRateIndex(profile.uartBaudRate) != -1 ? profile.uartBaudRate : uart::DEFAULT_BAUD_RATE;
+    io_pins::g_uartDataBits = profile.uartDataBits >= 6 && profile.uartDataBits <= 8 ? profile.uartDataBits : 8;
+    io_pins::g_uartStopBits = profile.uartStopBits >= 1 && profile.uartStopBits <= 2 ? profile.uartStopBits : 1;
+    io_pins::g_uartParity = profile.uartParity <= 2 ? profile.uartParity : 0;
     io_pins::refresh();
 
     eez::gui::edit_mode_step::setProfileParameters(profile);
@@ -1470,7 +1484,7 @@ static bool profileReadCallback(ReadContext &ctx, Parameters &parameters, List *
     }
 
     int ioPinIndex;
-    if (ctx.matchGroup("io_pin", ioPinIndex)) {
+    if (ctx.matchGroup("io_pin", ioPinIndex) && ioPinIndex >= 1 && ioPinIndex <= NUM_IO_PINS) {
         --ioPinIndex;
 
         auto &ioPin = parameters.ioPins[ioPinIndex];

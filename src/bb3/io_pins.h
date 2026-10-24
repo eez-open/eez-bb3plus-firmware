@@ -18,12 +18,19 @@
  
 #pragma once
 
-// the pins of the IO port; the inputs are also the external trigger inputs
+// The pins of the IO port: three inputs and three outputs. The index + 1 is
+// the pin number of SCPI (SYSTem:DIGital:PIN<n>) and of the IO pins page. The
+// inputs are also the external trigger inputs (trigger::SOURCE_PIN1 ..
+// SOURCE_PIN3, the same number). DIN1 and DOUT1 are also the UART (RX, TX).
 static const uint8_t DIN1 = 0;
 static const uint8_t DIN2 = 1;
-static const uint8_t DOUT1 = 2;
-static const uint8_t DOUT2 = 3;
-static const uint8_t NUM_IO_PINS = 4;
+static const uint8_t DIN3 = 2;
+static const uint8_t DOUT1 = 3;
+static const uint8_t DOUT2 = 4;
+static const uint8_t DOUT3 = 5;
+static const uint8_t NUM_IO_PINS = 6;
+static const uint8_t NUM_INPUT_PINS = DOUT1;
+static const uint8_t NUM_OUTPUT_PINS = NUM_IO_PINS - DOUT1;
 
 #include <bb3/uart.h>
 
@@ -56,8 +63,8 @@ struct IOPin {
 };
 
 extern IOPin g_ioPins[NUM_IO_PINS];
-extern float g_pwmFrequency[NUM_IO_PINS - DOUT1];
-extern float g_pwmDuty[NUM_IO_PINS - DOUT1];
+extern float g_pwmFrequency[NUM_OUTPUT_PINS];
+extern float g_pwmDuty[NUM_OUTPUT_PINS];
 
 extern uart::UartMode g_uartMode;
 extern uint32_t g_uartBaudRate;
@@ -73,7 +80,21 @@ void refresh();
 // When BB3+ is in inhibited state all outputs are disabled and execution of LIST on channels is stopped.
 bool isInhibited();
 
+// The functions a pin has (SCPI refuses the others with -224):
+//   inputs: NONE, INPUT, INHIBIT, SYSTRIG, DLOGTRIG, DIN1 also UART
+//   outputs: NONE, OUTPUT, FAULT, ON_COUPLE, TOUTPUT, DOUT1 also UART, DOUT2
+//   also PWM (no PWM driver yet, SCPI refuses it with -241)
+bool isFunctionAllowed(int pin, unsigned function);
+
+// The pin of a trigger source (trigger::SOURCE_PIN1 ..), -1 if the source is
+// not a pin, and the source of an input pin.
+int getTriggerSourcePin(int triggerSource);
+int getPinTriggerSource(int pin);
+
 void setPinPolarity(int pin, unsigned polarity);
+// Sets the function, without checking isFunctionAllowed. UART on DIN1 or
+// DOUT1 sets it on both, SYSTRIG and DLOGTRIG are on one input at most and
+// set the trigger source of the trigger system or the data logging.
 void setPinFunction(int pin, unsigned function);
 
 void setPinState(int pin, bool state);

@@ -37,6 +37,7 @@ static scpi_choice_def_t sourceChoice[] = { { "BUS", trigger::SOURCE_BUS },
                                             { "MANual", trigger::SOURCE_MANUAL },
                                             { "PIN1", trigger::SOURCE_PIN1 },
                                             { "PIN2", trigger::SOURCE_PIN2 },
+                                            { "PIN3", trigger::SOURCE_PIN3 },
                                             SCPI_CHOICE_LIST_END };
 
 ////////////////////////////////////////////////////////////////////////////////
