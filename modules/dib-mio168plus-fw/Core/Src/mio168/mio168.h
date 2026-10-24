@@ -838,8 +838,9 @@ int cal_set_data(bool voltage, float value);
 // AIN: measures the current input value, measured is false if not valid
 int cal_measure_data(bool voltage, bool *measured);
 int cal_set_remark(const char *remark, uint16_t length);
-// remark of the calibration in progress ("" if not set yet), else the saved
-// one of the channel, NULL if the channel is not an analog input or output
+// remark of the calibration in progress ("" if not set yet) for the channel
+// being calibrated, else the saved one of the channel, NULL if the channel is
+// not an analog input or output
 const char *cal_get_remark(uint8_t channel);
 int cal_save(void);
 

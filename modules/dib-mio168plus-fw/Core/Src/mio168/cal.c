@@ -476,6 +476,11 @@ void cal_stop(void) {
 }
 
 int cal_set_mode(uint8_t channel, bool enable) {
+    int err = bb3_trigger_check_calibration_mode();
+    if (err) {
+        return err;
+    }
+
     if (enable == editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
@@ -487,10 +492,6 @@ int cal_set_mode(uint8_t channel, bool enable) {
 
     if (!cal_is_analog_channel(channel)) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
-    }
-
-    if (bb3_trigger_is_locked()) {
-        return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
 
     channel_info_t info;
@@ -745,7 +746,8 @@ int cal_set_remark(const char *remark, uint16_t length) {
 }
 
 const char *cal_get_remark(uint8_t channel) {
-    if (editor.active) {
+    // the remark being edited is of the channel in calibration
+    if (editor.active && channel == editor.channel) {
         return editor.remark_set ? editor.remark : "";
     }
     const cal_conf_t *conf = cal_get_channel_conf(channel, NULL);

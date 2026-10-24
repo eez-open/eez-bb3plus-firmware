@@ -546,6 +546,19 @@ int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channe
     if (!check_aout_channels(req, chanlist, true)) {
         return BB3_SCPI_ERR;
     }
+    // An output in the function generator mode is part of the trigger: on
+    // is refused while the trigger is initiated or executing, off aborts it.
+    // Checked for all the channels before any output switches.
+    for (uint8_t i = 0; i < chanlist->count; i++) {
+        uint8_t aout = chanlist->channels[i] - CHANNEL_AOUT1;
+        if (enable != aout_is_output_enabled(aout)) {
+            bool in_run = funcgen_get_trigger_mode(FUNCGEN_RESOURCE_AOUT1 + aout) == BB3_TRIGGER_MODE_FUNCGEN;
+            int err = bb3_trigger_check_output_enable(in_run, enable);
+            if (err) {
+                return bb3_scpi_error(req, err);
+            }
+        }
+    }
     for (uint8_t i = 0; i < chanlist->count; i++) {
         if (!aout_set_output_enabled(chanlist->channels[i] - CHANNEL_AOUT1, enable)) {
             return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);

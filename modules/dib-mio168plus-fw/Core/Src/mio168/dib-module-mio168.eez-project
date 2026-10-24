@@ -27593,7 +27593,7 @@
             "objID": "8f55b06e-ac04-4503-9863-9288214f74b1",
             "name": "MEASure:DIGital[:BYTE]?",
             "tags": "din",
-            "description": "Reads all eight digital inputs (bit 0 is DIN1).",
+            "description": "The state of the digital input pins.\n\nThe eight digital inputs DIN1 to DIN8. Error -240 if they can't be read.",
             "parameters": [
               {
                 "objID": "48173921-970a-4605-b9bb-d4e431058590",
@@ -27616,7 +27616,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "0 to 255: the sum of the bit values of the pins that are high, bit 0 is pin 1."
             },
             "addressing": {
               "objID": "c4f1fdcc-2f86-498e-bd10-c3a0c07a7ad0",
@@ -27627,7 +27628,7 @@
             "objID": "b2450e9d-538c-4a5e-9771-132bba4adab8",
             "name": "SOURce:DIGital:DATA[:BYTE]",
             "tags": "dout",
-            "description": "Sets all eight digital outputs (bit 0 is DOUT1) of the selected channel.",
+            "description": "Sets the eight digital outputs (DOUT1 to DOUT8) of the selected channel, which must be the digital outputs (e.g. `(@302)`), error -241 otherwise. A pin in the `FUNCgen` mode follows the function generator while it runs. `*RST`: 0.",
             "parameters": [
               {
                 "objID": "227d7385-fd1d-449b-b49e-63953dac363d",
@@ -27638,7 +27639,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Output states, 0 to 255 (error -224 outside). Bit 0 is DOUT1, bit 7 is DOUT8."
               }
             ],
             "response": {
@@ -27655,7 +27657,7 @@
             "objID": "a845f9c2-a0cc-4139-b7ca-d4603b828956",
             "name": "SOURce:DIGital:DATA[:BYTE]?",
             "tags": "dout",
-            "description": "Returns the digital outputs of the selected channel.",
+            "description": "The states of the digital outputs set with `SOURce:DIGital:DATA`, of the selected channel.",
             "parameters": [],
             "response": {
               "objID": "b802267b-ad9a-45b3-9f2e-0375691cecd1",
@@ -27665,7 +27667,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Output states, 0 to 255. Bit 0 is DOUT1, bit 7 is DOUT8."
             },
             "addressing": {
               "objID": "d7897811-5104-4b77-9b10-ea347b83b15c",
@@ -27683,7 +27686,7 @@
             "objID": "5513905a-12b4-485b-8f56-6ac70ce6ce5d",
             "name": "MEASure[:SCALar][:VOLTage][:DC]?",
             "tags": "ain",
-            "description": "Measured voltage of each voltage input (AIN1, AIN3) in the channel list.",
+            "description": "The measured voltage of the channel.\n\nThe value of each analog voltage input (AIN1, AIN3) in the channel list. Error -221 for a current input, -241 without the AFE3+ board.",
             "parameters": [
               {
                 "objID": "b8eccb58-2da2-4b3a-9567-97a2f3690919",
@@ -27708,7 +27711,8 @@
               ],
               "unit": "volt",
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "Voltage in V.\n\nA value for each input in the channel list, `NaN` while the input has no reading."
             },
             "addressing": {
               "objID": "68565a69-3050-4ebf-94d2-66ebcca8da8d",
@@ -27719,7 +27723,7 @@
             "objID": "02cbffdd-ab62-4287-b890-4e60e658d577",
             "name": "MEASure[:SCALar]:CURRent[:DC]?",
             "tags": "ain",
-            "description": "Measured current of each current input (AIN2, AIN4) in the channel list.",
+            "description": "The measured current of the channel.\n\nThe value of each analog current input (AIN2, AIN4) in the channel list. Error -221 for a voltage input, -241 without the AFE3+ board.",
             "parameters": [
               {
                 "objID": "f36dad32-1b72-4d15-a87a-e3c346fe98a0",
@@ -27744,7 +27748,8 @@
               ],
               "unit": "amper",
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "Current in A.\n\nA value for each input in the channel list, `NaN` while the input has no reading."
             },
             "addressing": {
               "objID": "4abff444-0715-40ae-b19a-1a73915c1758",
@@ -27755,7 +27760,7 @@
             "objID": "572bc932-7f36-4f17-8c52-73534320a3d0",
             "name": "SENSe:FUNCtion[:ON]",
             "tags": "ain",
-            "description": "Measurement function. It is fixed for each input (AIN1, AIN3: VOLTage, AIN2, AIN4: CURRent), so only that function is accepted.",
+            "description": "Measurement function. It is fixed for each input (AIN1, AIN3: `VOLTage`, AIN2, AIN4: `CURRent`), so only that function is accepted.",
             "parameters": [
               {
                 "objID": "94ea0ee1-fccf-45c1-b886-d0136ebc1499",
@@ -27767,7 +27772,8 @@
                     "enumeration": "SenseFunction"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`VOLTage` for AIN1 and AIN3, `CURRent` for AIN2 and AIN4. Error -221 for the other function."
               },
               {
                 "objID": "f08e956c-da56-4d8f-9101-0b6e04c7c2e8",
@@ -27820,7 +27826,8 @@
                   "enumeration": "SenseFunction"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`VOLTage` or `CURRent` for each input in the channel list."
             },
             "addressing": {
               "objID": "1f218dc1-d7d6-4c4e-b84e-b5ab4e62c183",
@@ -27831,7 +27838,7 @@
             "objID": "2769c10b-ead6-42ea-ab82-d974268af166",
             "name": "SENSe:VOLTage[:DC]:RANGe",
             "tags": "ain",
-            "description": "Range of the voltage input: 0 - auto, AIN1 1: +-50 V, 2: +-450 V; AIN3 1: +-2.4 V, 2: +-48 V, 3: +-240 V.",
+            "description": "Range of the voltage input:\n\n- `0` - auto\n- AIN1 `1`: +-50 V, `2`: +-450 V\n- AIN3 `1`: +-2.4 V, `2`: +-48 V, `3`: +-240 V.",
             "parameters": [
               {
                 "objID": "2e148ce7-f205-483c-9159-316bf8f40a8e",
@@ -27842,7 +27849,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`0` for auto range, or the range number of the input (see above). Error -224 for another number, -240 if the range switch fails."
               },
               {
                 "objID": "44f633eb-37c2-404f-8090-a244809c11a5",
@@ -27871,7 +27879,7 @@
             "objID": "bd77a392-9929-4226-9458-3ea9469124b7",
             "name": "SENSe:VOLTage[:DC]:RANGe?",
             "tags": "ain",
-            "description": "Range of the voltage input, 0 if auto range is on.",
+            "description": "Range of the voltage input, `0` if auto range is on.",
             "parameters": [
               {
                 "objID": "bf0c3e99-f160-4a61-91cd-6965793cfd55",
@@ -27894,7 +27902,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "The range number for each input in the channel list, `0` if auto range is on."
             },
             "addressing": {
               "objID": "a3af8d9f-4641-462f-8189-022abf486623",
@@ -27905,7 +27914,7 @@
             "objID": "64418561-00f6-4558-9833-1eef93231222",
             "name": "SENSe:CURRent[:DC]:RANGe",
             "tags": "ain",
-            "description": "Range of the current input: 0 - auto, AIN2 1: +-1 A, 2: +-5 A; AIN4 1: +-24 mA, 2: +-1 A, 3: +-5 A.",
+            "description": "Range of the current input:\n\n- `0` - auto\n- AIN2 `1`: +-1 A, `2`: +-5 A\n- AIN4 `1`: +-24 mA, `2`: +-1 A, `3`: +-5 A.",
             "parameters": [
               {
                 "objID": "77a8cce7-7a4c-4221-b821-a506ffb1878a",
@@ -27916,7 +27925,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`0` for auto range, or the range number of the input (see above). Error -224 for another number, -240 if the range switch fails."
               },
               {
                 "objID": "5fbc59e1-87be-4748-a825-221f01794627",
@@ -27945,7 +27955,7 @@
             "objID": "822e4b8d-1656-432e-912e-bad80b4fe351",
             "name": "SENSe:CURRent[:DC]:RANGe?",
             "tags": "ain",
-            "description": "Range of the current input, 0 if auto range is on.",
+            "description": "Range of the current input, `0` if auto range is on.",
             "parameters": [
               {
                 "objID": "847ff3c2-9ceb-45d0-925f-182ce34b9ece",
@@ -27968,7 +27978,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "The range number for each input in the channel list, `0` if auto range is on."
             },
             "addressing": {
               "objID": "fd08f9b1-6590-4613-aed5-6ea411df9b7d",
@@ -27990,7 +28001,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Number of samples, 1 to 512. Error -222 outside."
               },
               {
                 "objID": "2c696960-a56e-43c9-b68a-d35c36364527",
@@ -28042,7 +28054,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Number of samples for each input in the channel list."
             },
             "addressing": {
               "objID": "e12abd1e-c7e8-464e-be10-b3b7f3305c4f",
@@ -28053,7 +28066,7 @@
             "objID": "bd6bd495-c23b-417e-92ef-6aa2e6ab4ca4",
             "name": "SENSe:NPLCycles",
             "tags": "ain",
-            "description": "Integration time of the input in number of power line cycles (0 - 25), see SENSe:LFRequency. Same window as AVERage:COUNt.",
+            "description": "Integration time of the input in number of power line cycles (0 - 25), see `SENSe:LFRequency`. Same window as `AVERage:COUNt`.",
             "parameters": [
               {
                 "objID": "e8dee721-ca14-49fc-803f-cc390c067edb",
@@ -28064,7 +28077,8 @@
                     "type": "nr3"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Number of power line cycles, 0 to 25. Error -224 outside. It is converted to a number of samples, 1 to 512."
               },
               {
                 "objID": "bad3e4c3-5c9a-416a-8f80-68667362c69c",
@@ -28116,7 +28130,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Number of power line cycles for each input in the channel list, rounded to 0.001."
             },
             "addressing": {
               "objID": "54cfea08-e285-4351-9888-e7405ba4e1e5",
@@ -28139,6 +28154,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Integration time in s, 0 to 25 power line cycles (0.5 s at 50 Hz). Error -224 outside.",
                 "unit": "second"
               },
               {
@@ -28192,7 +28208,8 @@
                 }
               ],
               "unit": "second",
-              "items": []
+              "items": [],
+              "description": "Integration time in s for each input in the channel list."
             },
             "addressing": {
               "objID": "2d32d4ff-6e7b-41ae-9914-ca0dba897847",
@@ -28227,7 +28244,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Full scale in V for each input in the channel list, `0` if the range is not set."
             },
             "addressing": {
               "objID": "c9dc2fc2-d237-46fe-8e81-f658f5cb5d69",
@@ -28263,7 +28281,8 @@
                 }
               ],
               "unit": "amper",
-              "items": []
+              "items": [],
+              "description": "Full scale in A for each input in the channel list, `0` if the range is not set."
             },
             "addressing": {
               "objID": "cca645be-ef6d-4f8d-b543-1e80d5b9d051",
@@ -28283,7 +28302,7 @@
             "objID": "0223efb6-8067-4fe3-9bc7-b06a221fd824",
             "name": "SENSe:DIGital:RANGe",
             "tags": "din",
-            "description": "Threshold of all the digital inputs: LOW or HIGH. Unlike in BB3 MIO168, it is one setting for all the pins.",
+            "description": "Threshold of all the digital inputs: `LOW` or `HIGH`. Unlike in BB3 MIO168, it is one setting for all the pins.",
             "parameters": [
               {
                 "objID": "84d555b9-7508-4537-828a-3d3bdbc570d3",
@@ -28295,7 +28314,8 @@
                     "enumeration": "DigitalRange"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`LOW` or `HIGH` threshold."
               }
             ],
             "response": {
@@ -28323,7 +28343,8 @@
                   "enumeration": "DigitalRange"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`LOW` or `HIGH`."
             },
             "addressing": {
               "objID": "94f06f2e-9055-42ca-9e4f-546d9d019fbe",
@@ -28334,7 +28355,7 @@
             "objID": "21e4bd1b-3bf3-4253-b015-3349b3618f44",
             "name": "SENSe:DIGital:SPEed",
             "tags": "din",
-            "description": "Speed of the digital inputs DIN1 and DIN2: FAST or SLOW (low pass filter). Unlike in BB3 MIO168, it is one setting for both pins.",
+            "description": "Speed of the digital inputs DIN1 and DIN2: `FAST` or `SLOW` (low pass filter). Unlike in BB3 MIO168, it is one setting for both pins.",
             "parameters": [
               {
                 "objID": "711dd02f-0ef1-4b47-bb54-bed70d09dce8",
@@ -28346,7 +28367,8 @@
                     "enumeration": "DigitalSpeed"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`FAST` (no filter) or `SLOW` (low pass filter)."
               }
             ],
             "response": {
@@ -28374,7 +28396,8 @@
                   "enumeration": "DigitalSpeed"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`FAST` or `SLOW`."
             },
             "addressing": {
               "objID": "70143cc9-82d4-4da9-8a70-df8fd932ad58",
@@ -28385,7 +28408,7 @@
             "objID": "7f5ae7d0-0a9d-4d1f-9e6b-bac194d7cccf",
             "name": "SOURce:BIAS[:STATe]",
             "tags": "bias, pwm",
-            "description": "Sensor bias outputs: +15 V on the PWM1 pin and -15 V on the PWM2 pin. Can't be turned on while a PWM output is on (and the other way around).",
+            "description": "Turns the sensor bias outputs on or off: +15 V on the PWM1 pin and -15 V on the PWM2 pin. Turning them on while a PWM output is on (`SOURce:PWM:STATe`) is refused with error -221. `*RST`: off.",
             "parameters": [
               {
                 "objID": "f3e70f31-194d-4411-af85-5bf61fb473b7",
@@ -28396,7 +28419,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`1` (`ON`): on, `0` (`OFF`): off."
               }
             ],
             "response": {
@@ -28413,7 +28437,7 @@
             "objID": "935c3677-c149-4389-ba97-08aea502631c",
             "name": "SOURce:BIAS[:STATe]?",
             "tags": "bias, pwm",
-            "description": "Sensor bias outputs state.",
+            "description": "The state of the sensor bias outputs.",
             "parameters": [],
             "response": {
               "objID": "e8d79276-6882-42b6-b761-263ae367b70a",
@@ -28423,7 +28447,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the bias outputs are on, `0` if they are off."
             },
             "addressing": {
               "objID": "6848e1e9-d368-47fb-b6fa-0aece3e78e5a",
@@ -28434,7 +28459,7 @@
             "objID": "ab93d80c-acd0-496c-b2ec-839fdbf767bf",
             "name": "DIAGnostic:AFE?",
             "tags": "ain",
-            "description": "AFE diagnostics: AFE ID (1 - AFE3+, -1 - not detected), AIN1 isolated amplifier fault, AIN2 isolated amplifier fault.",
+            "description": "AFE diagnostics: AFE ID (`1` - AFE3+, `-1` - not detected), AIN1 isolated amplifier fault, AIN2 isolated amplifier fault.",
             "parameters": [],
             "response": {
               "objID": "5086b9e0-d99e-4ffb-850a-a967748c48c6",
@@ -28484,7 +28509,7 @@
             "objID": "d01f7452-3457-47a6-86a3-a9e30f72a80c",
             "name": "DIAGnostic:AOUT:ALARm?",
             "tags": "aout",
-            "description": "DAC7760 (AOUT1, AOUT2) alarm: 1 if active (e.g. open current loop, over temperature).",
+            "description": "DAC7760 (AOUT1, AOUT2) alarm: `1` if active (e.g. open current loop, over temperature).",
             "parameters": [],
             "response": {
               "objID": "b60eb90e-dd8f-4528-9108-bb1353135c70",
@@ -28494,7 +28519,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the alarm is active, `0` if not."
             },
             "addressing": {
               "objID": "ff1ae99f-96db-42be-a5f6-2c3e33539114",
@@ -28516,7 +28542,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Power line frequency in Hz: 50 or 60. Error -224 for another value. The NPLC of the inputs is kept, their number of samples changes."
               }
             ],
             "response": {
@@ -28543,7 +28570,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Power line frequency in Hz, 50 or 60."
             },
             "addressing": {
               "objID": "08b246aa-bb6c-4532-ad45-b7236621fae5",
@@ -28562,7 +28590,7 @@
             "objID": "4a0cb7f1-6569-443a-a7a5-bab663bb76a8",
             "name": "SOURce:FUNCtion[:ON]",
             "tags": "aout",
-            "description": "Source mode of the output: VOLTage or CURRent (AOUT1, AOUT2 only).",
+            "description": "Sets the source mode of the analog outputs: `VOLTage` or `CURRent`. Only AOUT1 and AOUT2 have the current mode: `CURRent` for AOUT3 or AOUT4 is refused with error -241. A new mode sets the function generator parameters of the output to their defaults. Refused with error 308 while the function generator runs on the output. `*RST`: `VOLTage`.",
             "parameters": [
               {
                 "objID": "3b4b3c04-7cec-4f5a-b801-2a2995cd0818",
@@ -28574,7 +28602,8 @@
                     "enumeration": "SourceMode"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`VOLTage`: voltage output. `CURRent`: current output."
               },
               {
                 "objID": "4c77f17f-ab30-4497-a03a-f1ee0927eeb0",
@@ -28586,7 +28615,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Analog output channels, e.g. `(@307,308)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -28603,7 +28632,7 @@
             "objID": "fb3a1d10-fa20-43ba-bbee-0b7d7b78c881",
             "name": "SOURce:FUNCtion[:ON]?",
             "tags": "aout",
-            "description": "Source mode of the output.",
+            "description": "The source mode of the analog outputs.",
             "parameters": [
               {
                 "objID": "92a67be1-809d-467e-8cf1-51aaa7b600d7",
@@ -28615,7 +28644,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Analog output channels, e.g. `(@307,308)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -28627,7 +28656,8 @@
                   "enumeration": "SourceMode"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "For each channel, `VOLTage` or `CURRent`."
             },
             "addressing": {
               "objID": "1146d447-ed5a-45f7-afce-917cb7652880",
@@ -28638,7 +28668,7 @@
             "objID": "065cb29c-c3c2-4737-a95c-8c7c65d6c636",
             "name": "SOURce:VOLTage[:DC]:RANGe",
             "tags": "aout",
-            "description": "Voltage range of AOUT1, AOUT2: 1: 0 - 5 V, 2: 0 - 10 V, 3: +-5 V, 4: +-10 V.",
+            "description": "Sets the voltage range of the analog outputs AOUT1 and AOUT2, error -241 for another channel. The set voltage is clamped to the new range. `*RST`: `1`.",
             "parameters": [
               {
                 "objID": "411362d4-17a2-481d-b5ad-40c6f45a075e",
@@ -28649,7 +28679,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "- `1`: 0 to 5 V\n- `2`: 0 to 10 V\n- `3`: -5 to 5 V\n- `4`: -10 to 10 V.\n\nError -224 for another value."
               },
               {
                 "objID": "787271bc-f75b-430a-8dbb-44d33634e781",
@@ -28661,7 +28692,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Analog output channels, e.g. `(@307,308)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -28678,7 +28709,7 @@
             "objID": "4ae81439-62d7-4929-a0c4-d9dfba04a816",
             "name": "SOURce:VOLTage[:DC]:RANGe?",
             "tags": "aout",
-            "description": "Voltage range of AOUT1, AOUT2.",
+            "description": "The voltage range of the analog outputs AOUT1 and AOUT2.",
             "parameters": [
               {
                 "objID": "4fa2a00e-5939-4c19-b7cf-3b9fa96f0abf",
@@ -28690,7 +28721,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Analog output channels, e.g. `(@307,308)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -28701,7 +28732,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "For each channel:\n\n- `1`: 0 to 5 V\n- `2`: 0 to 10 V\n- `3`: -5 to 5 V\n- `4`: -10 to 10 V."
             },
             "addressing": {
               "objID": "a1889f6b-6e47-45cf-89a8-d89f99b0727f",
@@ -28712,7 +28744,7 @@
             "objID": "be63ab99-1a30-4875-ae3c-9937e4c09deb",
             "name": "SOURce:CURRent[:DC]:RANGe",
             "tags": "aout",
-            "description": "Current range of AOUT1, AOUT2: 1: 4 - 20 mA, 2: 0 - 20 mA, 3: 0 - 24 mA.",
+            "description": "Sets the current range of the analog outputs AOUT1 and AOUT2, error -241 for another channel. The set current is clamped to the new range. `*RST`: `1`.",
             "parameters": [
               {
                 "objID": "3952ba94-8fc7-4986-9336-57ff4bdc8741",
@@ -28723,7 +28755,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "- `1`: 4 to 20 mA\n- `2`: 0 to 20 mA\n- `3`: 0 to 24 mA.\n\nError -224 for another value."
               },
               {
                 "objID": "4ecf02d8-8c34-43e1-8d12-0f6cf2195536",
@@ -28735,7 +28768,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Analog output channels, e.g. `(@307,308)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -28752,7 +28785,7 @@
             "objID": "40e63b91-2d6f-4061-af36-5daed786d9ad",
             "name": "SOURce:CURRent[:DC]:RANGe?",
             "tags": "aout",
-            "description": "Current range of AOUT1, AOUT2.",
+            "description": "The current range of the analog outputs AOUT1 and AOUT2.",
             "parameters": [
               {
                 "objID": "ca497245-c2ec-498e-9d60-1b94964dd276",
@@ -28764,7 +28797,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Analog output channels, e.g. `(@307,308)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -28775,7 +28808,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "For each channel:\n\n- `1`: 4 to 20 mA\n- `2`: 0 to 20 mA\n- `3`: 0 to 24 mA."
             },
             "addressing": {
               "objID": "716369ab-af8f-43c4-9b13-d393da977200",
@@ -28786,7 +28820,7 @@
             "objID": "69147b05-ea81-4d56-8832-8026cb3cf28f",
             "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]",
             "tags": "aout",
-            "description": "Output voltage, within the limits of the voltage range. The channel is the selected one (INSTrument), the header suffix is the power channel number.",
+            "description": "Sets the output voltage of the channel.\n\nFor the analog outputs AOUT1 to AOUT4, within the voltage range of the output (`SOURce:VOLTage:RANGe` for AOUT1 and AOUT2, -10 to 10 V for AOUT3 and AOUT4). Error -222 outside the range, error -241 for another channel. `*RST`: 0 V.",
             "parameters": [
               {
                 "objID": "98285047-7c39-4ac6-9169-c44f0357c234",
@@ -28798,6 +28832,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Voltage in V, or `MIN`, `MAX` or `DEF`.\n\n`MIN` and `MAX` are the limits of the voltage range, `DEF` is 0 V.",
                 "unit": "volt",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -28816,7 +28851,7 @@
             "objID": "73ef248e-b238-4681-bdaf-671def74641e",
             "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?",
             "tags": "aout",
-            "description": "Output voltage, or its MIN, MAX, DEF value.",
+            "description": "The output voltage of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "f8a6ec5c-d70c-4ab4-a1d2-7cd8af240ea7",
@@ -28828,7 +28863,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -28841,7 +28876,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Voltage in V."
             },
             "addressing": {
               "objID": "835e8603-fc35-4ab3-9bac-fd952be7486c",
@@ -28852,7 +28888,7 @@
             "objID": "cb8e2f9d-be9b-42d3-a589-f92871ddc673",
             "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]",
             "tags": "aout",
-            "description": "Output current of AOUT1, AOUT2, within the limits of the current range.",
+            "description": "Sets the output current of the channel.\n\nFor the analog outputs AOUT1 and AOUT2, within the current range of the output (`SOURce:CURRent:RANGe`). Error -222 outside the range, error -241 for another channel. `*RST`: 0.004 A.",
             "parameters": [
               {
                 "objID": "14cce3a5-33a7-4438-a372-d40acab11fff",
@@ -28864,6 +28900,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Current in A, or `MIN`, `MAX` or `DEF`.\n\n`MIN` and `MAX` are the limits of the current range. `DEF` is 0 A, or 0.004 A in the 4 to 20 mA range.",
                 "unit": "amper",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -28882,7 +28919,7 @@
             "objID": "43e91866-bc65-4795-af5b-116d400d74ab",
             "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?",
             "tags": "aout",
-            "description": "Output current, or its MIN, MAX, DEF value.",
+            "description": "The output current of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "a60e9bca-1368-4c47-bf83-3879963bed0c",
@@ -28894,7 +28931,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -28907,7 +28944,8 @@
                 }
               ],
               "unit": "amper",
-              "items": []
+              "items": [],
+              "description": "Current in A."
             },
             "addressing": {
               "objID": "d8cbe873-f1cc-41d3-b6b9-b30cfdb07eac",
@@ -28918,7 +28956,7 @@
             "objID": "c3a74b6d-40b5-4d29-be41-e63b6daf705f",
             "name": "OUTPut[:STATe]",
             "tags": "aout",
-            "description": "Output enable of AOUT1, AOUT2 (AOUT3, AOUT4 are always enabled).",
+            "description": "Turns the output of the channels on or off.\n\nWith a transient mode (`VOLTage:MODE`, `CURRent:MODE`) and the trigger initiated or executing, turning the output on is refused with error 308 and the trigger stays as it is; turning it off aborts the trigger.\n\nFor the analog outputs AOUT1 and AOUT2, error -241 for another channel. AOUT3 and AOUT4 have no output enable, they are always on. The outputs switch at once, they don't wait for the sync pulse as the outputs of the power modules. The transient mode of an analog output is the function generator (`FUNCgen`). `*RST`: off.",
             "parameters": [
               {
                 "objID": "357aa5dd-fb6d-4675-be85-04c9b7573b66",
@@ -28929,7 +28967,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`1` (`ON`): on, `0` (`OFF`): off."
               },
               {
                 "objID": "732f51c6-56b0-4290-9c68-86554752d4f6",
@@ -28941,7 +28980,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Channels, e.g. `(@101,201)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -28958,7 +28997,7 @@
             "objID": "2389b96d-8be5-466c-8a93-4440ac558ca1",
             "name": "OUTPut[:STATe]?",
             "tags": "aout",
-            "description": "Output enable state.",
+            "description": "The output state of the channels.\n\nFor the analog outputs AOUT1 to AOUT4, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "0e82575e-5229-40d7-827c-dbc892871d77",
@@ -28970,7 +29009,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "Channels, e.g. `(@101,201)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -28982,7 +29021,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "For each channel, `1` if the output is on, `0` if it is off."
             },
             "addressing": {
               "objID": "b11ef6dc-21a9-4306-854d-30db11e8016e",
@@ -29001,7 +29041,7 @@
             "objID": "a163840b-37dc-4198-ab77-a1c3f3be8216",
             "name": "SOURce:PWM:STATe",
             "tags": "pwm",
-            "description": "PWM output state, off is low. Can't be turned on while the sensor bias (SOURce:BIAS) is on.",
+            "description": "Turns the PWM outputs on or off. An output that is off is low. Turning an output on while the sensor bias (`SOURce:BIAS`) is on is refused with error -221. `*RST`: off.",
             "parameters": [
               {
                 "objID": "a90afaaf-2baf-4173-9fdb-99e9baa6cde3",
@@ -29012,7 +29052,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`1` (`ON`): on, `0` (`OFF`): off."
               },
               {
                 "objID": "0b4849cf-18a7-45b7-b820-af0cd6264998",
@@ -29024,7 +29065,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "PWM channels, e.g. `(@311,312)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -29041,7 +29082,7 @@
             "objID": "7a5cc8e9-2d62-4c51-b2ec-0c75fae0c389",
             "name": "SOURce:PWM:STATe?",
             "tags": "pwm",
-            "description": "PWM output state.",
+            "description": "The state of the PWM outputs.",
             "parameters": [
               {
                 "objID": "31d27f3f-fb39-4162-b38f-3bd19e1438bb",
@@ -29053,7 +29094,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "PWM channels, e.g. `(@311,312)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -29064,7 +29105,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "For each channel, `1` if the output is on, `0` if it is off."
             },
             "addressing": {
               "objID": "ea09b8f3-2d6f-450a-88d9-0f8be0ebed4e",
@@ -29075,7 +29117,7 @@
             "objID": "dc81a7ed-2574-4d8e-8e7b-7a572329a4d9",
             "name": "SOURce:PWM:FREQuency",
             "tags": "pwm",
-            "description": "PWM frequency (0.1 Hz - 1 MHz), of both outputs.",
+            "description": "Sets the PWM frequency. PWM1 and PWM2 have one frequency: setting it for one sets it for both. `*RST`: 1000 Hz.",
             "parameters": [
               {
                 "objID": "9f6edd66-e86b-4524-a768-dd9d6fd0d00f",
@@ -29087,6 +29129,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Frequency in Hz, 0.1 Hz to 1 MHz. Error -224 outside.",
                 "unit": "hertz"
               },
               {
@@ -29099,7 +29142,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "PWM channels, e.g. `(@311,312)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -29116,7 +29159,7 @@
             "objID": "d244d1fd-5945-4bd6-9b6f-76095ce9f84a",
             "name": "SOURce:PWM:FREQuency?",
             "tags": "pwm",
-            "description": "PWM frequency.",
+            "description": "The PWM frequency.",
             "parameters": [
               {
                 "objID": "1fbc4874-e999-42a3-9520-def6a352cd47",
@@ -29128,7 +29171,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "PWM channels, e.g. `(@311,312)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -29140,7 +29183,8 @@
                 }
               ],
               "unit": "hertz",
-              "items": []
+              "items": [],
+              "description": "For each channel, the frequency in Hz."
             },
             "addressing": {
               "objID": "f1a44a88-febd-4cb0-a671-3859e5b95c49",
@@ -29151,7 +29195,7 @@
             "objID": "9761986d-2125-4438-ac18-101904886b90",
             "name": "SOURce:PWM:DUTY",
             "tags": "pwm",
-            "description": "PWM duty cycle in percent (0 - 100).",
+            "description": "Sets the duty cycle of the PWM outputs. `*RST`: 50 %.",
             "parameters": [
               {
                 "objID": "05af4ec3-a2f0-4379-934e-24f095e513e9",
@@ -29162,7 +29206,8 @@
                     "type": "nr3"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Duty cycle in %, 0 to 100. Error -224 outside."
               },
               {
                 "objID": "819c9083-0379-461e-9564-c547b8b8260e",
@@ -29174,7 +29219,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "PWM channels, e.g. `(@311,312)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -29191,7 +29236,7 @@
             "objID": "9d7bb725-5832-4f4d-87d0-899cb4cdae68",
             "name": "SOURce:PWM:DUTY?",
             "tags": "pwm",
-            "description": "PWM duty cycle in percent.",
+            "description": "The duty cycle of the PWM outputs.",
             "parameters": [
               {
                 "objID": "4ddfff20-96fa-4588-a8f3-25b52b3ea799",
@@ -29203,7 +29248,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Channel, the selected channel (INSTrument) if not given"
+                "description": "PWM channels, e.g. `(@311,312)`. Without it the selected channel."
               }
             ],
             "response": {
@@ -29214,7 +29259,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "For each channel, the duty cycle in %."
             },
             "addressing": {
               "objID": "926478fd-843f-472e-b106-bb6d9e6652ea",
@@ -29233,7 +29279,7 @@
             "objID": "c8b180fa-c62d-4888-b48d-694b5ab71cf7",
             "name": "[SOURce#]:VOLTage:MODE",
             "tags": "aout, funcgen, trigger",
-            "description": "Trigger mode of the selected analog output (AOUT1 .. AOUT4 in voltage mode): FIXed or FUNCgen (LIST and STEP are not supported). Can't be changed while the trigger is initiated.",
+            "description": "Sets the trigger mode of the voltage of the channel.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
             "parameters": [
               {
                 "objID": "8952e49f-70b1-4974-a79e-096c8b86e54c",
@@ -29245,7 +29291,8 @@
                     "enumeration": "TriggerMode"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "- `FIXed`: the trigger doesn't change the voltage.\n- `FUNCgen`: the trigger starts the function generator."
               }
             ],
             "response": {
@@ -29262,7 +29309,7 @@
             "objID": "a39ade44-08e6-4932-98dc-e078bb3a51e3",
             "name": "[SOURce#]:VOLTage:MODE?",
             "tags": "aout, funcgen, trigger",
-            "description": "Trigger mode of the selected analog output.",
+            "description": "The trigger mode of the voltage of the channel.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [],
             "response": {
               "objID": "71c281d4-452d-4120-9286-48f4070eb286",
@@ -29273,7 +29320,8 @@
                   "enumeration": "TriggerMode"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`FIXed` or `FUNCgen`."
             },
             "addressing": {
               "objID": "cc3b53da-4f84-4e81-9cae-22bf609321e2",
@@ -29284,7 +29332,7 @@
             "objID": "2fcb8fb5-3504-488e-a5d9-921c66b090c3",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe",
             "tags": "aout, funcgen",
-            "description": "Waveform of the selected analog output (AOUT1 .. AOUT4 in voltage mode).",
+            "description": "Sets the waveform of the function generator of the channel. `*RST`: `DC`.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "4b13667d-d4a7-4bf9-b41c-1929c8e87f40",
@@ -29296,7 +29344,8 @@
                     "enumeration": "Waveform"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`DC`, `SINe`, `HALFrectified`, `FULLrectified`, `TRIangle`, `SQUare`, `PULSe` or `SAWTooth`."
               }
             ],
             "response": {
@@ -29313,7 +29362,7 @@
             "objID": "c8da1aa3-5c5c-47fc-a61e-be06d5afe11b",
             "name": "[SOURce#]:VOLTage:FUNCtion:SHAPe?",
             "tags": "aout, funcgen",
-            "description": "Waveform of the selected analog output.",
+            "description": "The waveform of the function generator of the channel.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [],
             "response": {
               "objID": "dfa228a9-401e-421d-94bb-14b778bfd263",
@@ -29324,7 +29373,8 @@
                   "enumeration": "Waveform"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`DC`, `SINe`, `HALFrectified`, `FULLrectified`, `TRIangle`, `SQUare`, `PULSe` or `SAWTooth`."
             },
             "addressing": {
               "objID": "31f1066b-3b50-4145-b080-4ff0842d048a",
@@ -29335,7 +29385,7 @@
             "objID": "0ea8a9af-4cfc-423a-b885-366c0b339bc7",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency",
             "tags": "aout, funcgen",
-            "description": "Waveform frequency: 0.01 - 120 Hz (AOUT1, AOUT2), 0.01 - 200 Hz (AOUT3, AOUT4).",
+            "description": "Sets the frequency of the function generator of the channel. `*RST`: 10 Hz.\n\n0.01 to 120 Hz for AOUT1 and AOUT2, 0.01 to 200 Hz for AOUT3 and AOUT4, error -222 outside. For the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "4731763d-828e-49b3-8575-5b3247c2baba",
@@ -29347,6 +29397,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Frequency in Hz, or `MIN`, `MAX` or `DEF` (10 Hz).\n\n`MIN` 0.01 Hz, `MAX` 120 Hz for AOUT1 and AOUT2, 200 Hz for AOUT3 and AOUT4.",
                 "unit": "hertz",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -29365,7 +29416,7 @@
             "objID": "2d8ab888-998e-4309-b69a-8d40f7d53ab3",
             "name": "[SOURce#]:VOLTage:FUNCtion:FREQuency?",
             "tags": "aout, funcgen",
-            "description": "Waveform frequency.",
+            "description": "The frequency of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "e6bbe6b7-0c3b-4100-9321-f80391968b4f",
@@ -29377,7 +29428,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0.01 Hz, `MAX` 120 Hz for AOUT1 and AOUT2, 200 Hz for AOUT3 and AOUT4.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29390,7 +29441,8 @@
                 }
               ],
               "unit": "hertz",
-              "items": []
+              "items": [],
+              "description": "Frequency in Hz."
             },
             "addressing": {
               "objID": "bdbdf263-97b1-4245-8dd4-df87829ee3be",
@@ -29401,7 +29453,7 @@
             "objID": "f1fdfd47-338f-44dc-be44-c61c5978e2c8",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift",
             "tags": "aout, funcgen",
-            "description": "Waveform phase shift in degrees (0 - 360).",
+            "description": "Sets the phase shift of the function generator of the channel, 0 to 360°, error -222 outside. `*RST`: 0°.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "e4e3706d-b80a-4052-98f2-09749e2ba88b",
@@ -29413,6 +29465,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Phase shift in degrees, or `MIN` (0°), `MAX` (360°) or `DEF` (0°).",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29430,7 +29483,7 @@
             "objID": "722dcfaf-e4bc-4378-adf2-ca20fbf18b11",
             "name": "[SOURce#]:VOLTage:FUNCtion:PHASeshift?",
             "tags": "aout, funcgen",
-            "description": "Waveform phase shift in degrees.",
+            "description": "The phase shift of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "1b61e87d-53e0-41ba-86dc-4e93cdef1314",
@@ -29442,7 +29495,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29454,7 +29507,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Phase shift in degrees."
             },
             "addressing": {
               "objID": "2068135b-2631-4931-8c7c-29faaf2d2e1f",
@@ -29465,7 +29519,7 @@
             "objID": "3e924726-3e22-420a-b8ec-9d82cebd7d3f",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude",
             "tags": "aout, funcgen",
-            "description": "Waveform amplitude, peak to peak (DC: the voltage, rectified: from the offset up).",
+            "description": "Sets the amplitude of the function generator of the channel: the level of the `DC` waveform, the peak to peak value of the other waveforms (of the rectified waveforms from the offset up). Error -222 if the waveform doesn't stay within the output range.\n\nThe output range is -10 to 10 V. For the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel. `*RST`: 0 V.",
             "parameters": [
               {
                 "objID": "714fde1f-5833-4e76-8688-bbf99dcf0820",
@@ -29477,6 +29531,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Amplitude in V, or `MIN`, `MAX` or `DEF`.\n\n`MIN` -10 V, `MAX` 10 V, `DEF` 0 V.",
                 "unit": "volt",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -29495,7 +29550,7 @@
             "objID": "e3f423cb-f440-4bbe-99df-6b5efd36b4b9",
             "name": "[SOURce#]:VOLTage:FUNCtion:AMPLitude?",
             "tags": "aout, funcgen",
-            "description": "Waveform amplitude.",
+            "description": "The amplitude of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "88eff614-499e-4127-a8d2-a788175d2c4d",
@@ -29507,7 +29562,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` -10 V, `MAX` 10 V, `DEF` 0 V.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29520,7 +29575,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Amplitude in V."
             },
             "addressing": {
               "objID": "06ddd778-131d-4458-81d5-5203acc10e29",
@@ -29531,7 +29587,7 @@
             "objID": "b5a8fb09-e446-409f-8ec1-c736c9dae1f3",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet",
             "tags": "aout, funcgen",
-            "description": "Waveform offset (not for DC).",
+            "description": "Sets the offset of the function generator of the channel: the middle of the waveform, of the rectified waveforms its lowest value. Error -222 if the waveform doesn't stay within the output range.\n\nRefused with error -200 for the `DC` waveform. The output range is -10 to 10 V. For the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel. `*RST`: 0 V.",
             "parameters": [
               {
                 "objID": "fe99ae77-2cf1-46fe-b72e-4426feba42b5",
@@ -29543,6 +29599,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Offset in V, or `MIN`, `MAX` or `DEF` (0 V).\n\n`MIN` -10 V, `MAX` 10 V.",
                 "unit": "volt",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -29561,7 +29618,7 @@
             "objID": "0683453f-05ec-4598-828d-fb045d9916f1",
             "name": "[SOURce#]:VOLTage:FUNCtion:OFFSet?",
             "tags": "aout, funcgen",
-            "description": "Waveform offset.",
+            "description": "The offset of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "40a31c00-97b3-4f5c-a440-507fe03032a8",
@@ -29573,7 +29630,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` -10 V, `MAX` 10 V.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29586,7 +29643,8 @@
                 }
               ],
               "unit": "volt",
-              "items": []
+              "items": [],
+              "description": "Offset in V."
             },
             "addressing": {
               "objID": "e97448c2-726f-46e0-bd3e-caa6582b014f",
@@ -29597,7 +29655,7 @@
             "objID": "f3ab365b-88fe-4daf-bc9d-c5cf07867ab5",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY",
             "tags": "aout, funcgen",
-            "description": "PULSe waveform duty cycle in percent (0 - 100).",
+            "description": "Sets the duty cycle of the `PULSe` waveform of the function generator of the channel, 0 to 100 %, error -222 outside. `*RST`: 25 %.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "dc865e94-d1ab-4781-828e-793e07f05071",
@@ -29609,6 +29667,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Duty cycle in %, or `MIN` (0 %), `MAX` (100 %) or `DEF` (25 %).",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29626,7 +29685,7 @@
             "objID": "b7f9ccc6-2048-4823-9329-5a52740ab2e8",
             "name": "[SOURce#]:VOLTage:FUNCtion:DUTY?",
             "tags": "aout, funcgen",
-            "description": "PULSe waveform duty cycle in percent.",
+            "description": "The duty cycle of the `PULSe` waveform of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 to AOUT4 in the voltage mode (`SOURce:FUNCtion`): error -200 for AOUT1 or AOUT2 in the current mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "45c4738c-91b4-4d7f-9262-72337b061411",
@@ -29638,7 +29697,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29650,7 +29709,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Duty cycle in %."
             },
             "addressing": {
               "objID": "5f55cbcc-f9e7-4368-90a0-7a4c10902341",
@@ -29661,7 +29721,7 @@
             "objID": "dc6d3956-2724-4e11-8a72-7b8fb27da60f",
             "name": "[SOURce#]:CURRent:MODE",
             "tags": "aout, funcgen, trigger",
-            "description": "Trigger mode of the selected analog output (AOUT1, AOUT2 in current mode): FIXed or FUNCgen (LIST and STEP are not supported). Can't be changed while the trigger is initiated.",
+            "description": "Sets the trigger mode of the current of the channel.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
             "parameters": [
               {
                 "objID": "4fbdda55-f7ac-427a-9ca3-8e3838ddb1de",
@@ -29673,7 +29733,8 @@
                     "enumeration": "TriggerMode"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "- `FIXed`: the trigger doesn't change the current.\n- `FUNCgen`: the trigger starts the function generator."
               }
             ],
             "response": {
@@ -29690,7 +29751,7 @@
             "objID": "74ea5994-f398-4077-9987-614949b86c10",
             "name": "[SOURce#]:CURRent:MODE?",
             "tags": "aout, funcgen, trigger",
-            "description": "Trigger mode of the selected analog output.",
+            "description": "The trigger mode of the current of the channel.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [],
             "response": {
               "objID": "c2948c9d-68eb-4426-9cc9-b2460b3edf55",
@@ -29701,7 +29762,8 @@
                   "enumeration": "TriggerMode"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`FIXed` or `FUNCgen`."
             },
             "addressing": {
               "objID": "71370021-7cd2-4c89-b237-492f6fd31396",
@@ -29712,7 +29774,7 @@
             "objID": "1c2622cb-caa5-45f6-a19f-8dccf5417d46",
             "name": "[SOURce#]:CURRent:FUNCtion:SHAPe",
             "tags": "aout, funcgen",
-            "description": "Waveform of the selected analog output (AOUT1, AOUT2 in current mode).",
+            "description": "Sets the waveform of the function generator of the channel. `*RST`: `DC`.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "d6dcf3a4-9f52-481f-b454-75015e44d964",
@@ -29724,7 +29786,8 @@
                     "enumeration": "Waveform"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`DC`, `SINe`, `HALFrectified`, `FULLrectified`, `TRIangle`, `SQUare`, `PULSe` or `SAWTooth`."
               }
             ],
             "response": {
@@ -29741,7 +29804,7 @@
             "objID": "9f5b1e2f-5624-49d4-9fb4-f572c51f7e69",
             "name": "[SOURce#]:CURRent:FUNCtion:SHAPe?",
             "tags": "aout, funcgen",
-            "description": "Waveform of the selected analog output.",
+            "description": "The waveform of the function generator of the channel.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [],
             "response": {
               "objID": "7575ff13-8edf-4e7e-b950-870535d0d7d9",
@@ -29752,7 +29815,8 @@
                   "enumeration": "Waveform"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`DC`, `SINe`, `HALFrectified`, `FULLrectified`, `TRIangle`, `SQUare`, `PULSe` or `SAWTooth`."
             },
             "addressing": {
               "objID": "a1e3c85e-f099-49ee-b51b-d92c1a4efbc2",
@@ -29763,7 +29827,7 @@
             "objID": "a90ad3e7-adb2-4cc5-bed7-d21fbc121219",
             "name": "[SOURce#]:CURRent:FUNCtion:FREQuency",
             "tags": "aout, funcgen",
-            "description": "Waveform frequency: 0.01 - 120 Hz (AOUT1, AOUT2), 0.01 - 200 Hz (AOUT3, AOUT4).",
+            "description": "Sets the frequency of the function generator of the channel. `*RST`: 10 Hz.\n\n0.01 to 120 Hz, error -222 outside. For the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "8fb7e930-5a54-4770-a8f4-36ae9cceeb00",
@@ -29775,6 +29839,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Frequency in Hz, or `MIN`, `MAX` or `DEF` (10 Hz).\n\n`MIN` 0.01 Hz, `MAX` 120 Hz.",
                 "unit": "hertz",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -29793,7 +29858,7 @@
             "objID": "013c820d-7793-43b5-a89f-6043349fe41a",
             "name": "[SOURce#]:CURRent:FUNCtion:FREQuency?",
             "tags": "aout, funcgen",
-            "description": "Waveform frequency.",
+            "description": "The frequency of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "d5e3ab55-e9c7-4ca8-abf3-edbc1b37b642",
@@ -29805,7 +29870,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0.01 Hz, `MAX` 120 Hz.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29818,7 +29883,8 @@
                 }
               ],
               "unit": "hertz",
-              "items": []
+              "items": [],
+              "description": "Frequency in Hz."
             },
             "addressing": {
               "objID": "68439b98-d351-4d6d-97c0-b22b13b1a4f1",
@@ -29829,7 +29895,7 @@
             "objID": "24f966c5-904f-40d6-83ed-4200ab4142d3",
             "name": "[SOURce#]:CURRent:FUNCtion:PHASeshift",
             "tags": "aout, funcgen",
-            "description": "Waveform phase shift in degrees (0 - 360).",
+            "description": "Sets the phase shift of the function generator of the channel, 0 to 360°, error -222 outside. `*RST`: 0°.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "8e1ff551-eb69-4339-9884-63227f319f0d",
@@ -29841,6 +29907,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Phase shift in degrees, or `MIN` (0°), `MAX` (360°) or `DEF` (0°).",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29858,7 +29925,7 @@
             "objID": "e7f4851c-41c6-4b79-ae44-daa70fccba27",
             "name": "[SOURce#]:CURRent:FUNCtion:PHASeshift?",
             "tags": "aout, funcgen",
-            "description": "Waveform phase shift in degrees.",
+            "description": "The phase shift of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "84a3fc03-548f-4fdc-b23a-ab0cb17d9060",
@@ -29870,7 +29937,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29882,7 +29949,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Phase shift in degrees."
             },
             "addressing": {
               "objID": "e5ce121a-a5e6-44ef-bfa4-10dfa0855a04",
@@ -29893,7 +29961,7 @@
             "objID": "3f6b5871-9342-4de3-8012-41750f9392c9",
             "name": "[SOURce#]:CURRent:FUNCtion:AMPLitude",
             "tags": "aout, funcgen",
-            "description": "Waveform amplitude, peak to peak (DC: the current, rectified: from the offset up).",
+            "description": "Sets the amplitude of the function generator of the channel: the level of the `DC` waveform, the peak to peak value of the other waveforms (of the rectified waveforms from the offset up). Error -222 if the waveform doesn't stay within the output range.\n\nThe output range is 0 to 0.024 A. For the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel. `*RST`: 0.012 A.",
             "parameters": [
               {
                 "objID": "a468a5cb-2365-472a-b0d8-c8d057c97f4a",
@@ -29905,6 +29973,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Amplitude in A, or `MIN`, `MAX` or `DEF`.\n\n`MIN` 0 A, `MAX` 0.024 A, `DEF` 0.012 A.",
                 "unit": "amper",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -29923,7 +29992,7 @@
             "objID": "c6a53ffa-3d8d-4714-88c4-5fa3e24545c1",
             "name": "[SOURce#]:CURRent:FUNCtion:AMPLitude?",
             "tags": "aout, funcgen",
-            "description": "Waveform amplitude.",
+            "description": "The amplitude of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "c13d8f09-95f4-44a5-bc81-56fd7875588a",
@@ -29935,7 +30004,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0 A, `MAX` 0.024 A, `DEF` 0.012 A.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -29948,7 +30017,8 @@
                 }
               ],
               "unit": "amper",
-              "items": []
+              "items": [],
+              "description": "Amplitude in A."
             },
             "addressing": {
               "objID": "9c933a1c-1f1b-4a8f-b869-0160a501f765",
@@ -29959,7 +30029,7 @@
             "objID": "e6a1bb54-6d6e-4079-bae2-36475b2e1f11",
             "name": "[SOURce#]:CURRent:FUNCtion:OFFSet",
             "tags": "aout, funcgen",
-            "description": "Waveform offset (not for DC).",
+            "description": "Sets the offset of the function generator of the channel: the middle of the waveform, of the rectified waveforms its lowest value. Error -222 if the waveform doesn't stay within the output range.\n\nRefused with error -200 for the `DC` waveform. The output range is 0 to 0.024 A. For the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel. `*RST`: 0 A.",
             "parameters": [
               {
                 "objID": "62046f16-80d4-4d47-8176-c5f22ab90122",
@@ -29971,6 +30041,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Offset in A, or `MIN`, `MAX` or `DEF` (0 A).\n\n`MIN` 0 A, `MAX` 0.024 A.",
                 "unit": "amper",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -29989,7 +30060,7 @@
             "objID": "3a91561d-7d4d-4527-a4c4-e08e4f53091c",
             "name": "[SOURce#]:CURRent:FUNCtion:OFFSet?",
             "tags": "aout, funcgen",
-            "description": "Waveform offset.",
+            "description": "The offset of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "ec43cecd-4b8e-4b7f-bfb2-d41a3a9713ae",
@@ -30001,7 +30072,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.\n\n`MIN` 0 A, `MAX` 0.024 A.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -30014,7 +30085,8 @@
                 }
               ],
               "unit": "amper",
-              "items": []
+              "items": [],
+              "description": "Offset in A."
             },
             "addressing": {
               "objID": "bf06b7c6-f39b-4278-bb6d-85fc676801ae",
@@ -30025,7 +30097,7 @@
             "objID": "fa9c5fbb-28bc-487d-81f8-a59e817aa4f8",
             "name": "[SOURce#]:CURRent:FUNCtion:DUTY",
             "tags": "aout, funcgen",
-            "description": "PULSe waveform duty cycle in percent (0 - 100).",
+            "description": "Sets the duty cycle of the `PULSe` waveform of the function generator of the channel, 0 to 100 %, error -222 outside. `*RST`: 25 %.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "9b35090d-739b-4f73-8f77-e85caccacafb",
@@ -30037,6 +30109,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Duty cycle in %, or `MIN` (0 %), `MAX` (100 %) or `DEF` (25 %).",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -30054,7 +30127,7 @@
             "objID": "0f47e0b3-502d-4d3e-90a4-d434f33a690b",
             "name": "[SOURce#]:CURRent:FUNCtion:DUTY?",
             "tags": "aout, funcgen",
-            "description": "PULSe waveform duty cycle in percent.",
+            "description": "The duty cycle of the `PULSe` waveform of the function generator of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nFor the analog outputs AOUT1 and AOUT2 in the current mode (`SOURce:FUNCtion`): error -200 in the voltage mode, error -241 for another channel.",
             "parameters": [
               {
                 "objID": "0985404d-19d4-4dfb-968e-49b2c8fec91b",
@@ -30066,7 +30139,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -30078,7 +30151,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Duty cycle in %."
             },
             "addressing": {
               "objID": "82d50e58-1974-4be9-ad7c-c92e8571c025",
@@ -30089,7 +30163,7 @@
             "objID": "ed964822-0a39-4087-bf31-8973673ff7fe",
             "name": "SOURce:DIGital:MODE",
             "tags": "dout, funcgen, trigger",
-            "description": "Trigger mode of the pin of the selected digital output channel: FIXed or FUNCgen. Can't be changed while the trigger is initiated.",
+            "description": "Sets the trigger mode of a pin of the digital outputs: `FIXed` (`SOURce:DIGital:DATA`) or `FUNCgen` (the trigger starts the function generator). The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
             "parameters": [
               {
                 "objID": "0265be96-7393-4b30-9ef6-a62e92a94ef6",
@@ -30101,7 +30175,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               },
               {
                 "objID": "0ee67d87-0643-427a-8060-f751f56760a1",
@@ -30113,7 +30187,8 @@
                     "enumeration": "DigitalTriggerMode"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`FIXed` or `FUNCgen`."
               }
             ],
             "response": {
@@ -30130,7 +30205,7 @@
             "objID": "28944fa8-eef8-4855-a8ba-e1f038047c9f",
             "name": "SOURce:DIGital:MODE?",
             "tags": "dout, funcgen, trigger",
-            "description": "Trigger mode of the pin.",
+            "description": "The trigger mode of a pin of the digital outputs. The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8.",
             "parameters": [
               {
                 "objID": "20d4cab7-0e37-4ea5-b1bb-557e4637d92f",
@@ -30142,7 +30217,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               }
             ],
             "response": {
@@ -30154,7 +30229,8 @@
                   "enumeration": "DigitalTriggerMode"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`FIXed` or `FUNCgen`."
             },
             "addressing": {
               "objID": "1920dc6c-c45b-409f-936f-176b657066d9",
@@ -30165,7 +30241,7 @@
             "objID": "1cde85a3-5080-48fe-9db6-0570073d03de",
             "name": "SOURce:DIGital:FUNCtion:SHAPe",
             "tags": "dout, funcgen",
-            "description": "Waveform of the pin: DC (high), SQUare or PULSe.",
+            "description": "Sets the function generator waveform of a pin of the digital outputs: `DC` (high), `SQUare` or `PULSe`. Error -222 for another waveform. The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8. `*RST`: `SQUare`.",
             "parameters": [
               {
                 "objID": "2900a469-a3fd-4f91-9933-e83e56249fc5",
@@ -30177,7 +30253,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               },
               {
                 "objID": "46b019f6-00f5-449d-8e92-95a812b12dfd",
@@ -30189,7 +30265,8 @@
                     "enumeration": "DigitalWaveform"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`DC`, `SQUare` or `PULSe`."
               }
             ],
             "response": {
@@ -30206,7 +30283,7 @@
             "objID": "b93f6d03-486e-48ba-9191-85d2acbf0a6c",
             "name": "SOURce:DIGital:FUNCtion:SHAPe?",
             "tags": "dout, funcgen",
-            "description": "Waveform of the pin.",
+            "description": "The function generator waveform of a pin of the digital outputs. The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8.",
             "parameters": [
               {
                 "objID": "01bd04c4-749c-46ec-b1fc-8891bc5b5221",
@@ -30218,7 +30295,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               }
             ],
             "response": {
@@ -30230,7 +30307,8 @@
                   "enumeration": "DigitalWaveform"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`DC`, `SQUare` or `PULSe`."
             },
             "addressing": {
               "objID": "f9470c7a-0c7d-47d4-9685-a891232544cf",
@@ -30241,7 +30319,7 @@
             "objID": "8b9383cf-a09d-47e0-a477-944d6c4252e6",
             "name": "SOURce:DIGital:FUNCtion:FREQuency",
             "tags": "dout, funcgen",
-            "description": "Waveform frequency of the pin (0.01 - 8000 Hz).",
+            "description": "Sets the function generator frequency of a pin of the digital outputs, 0.01 to 8000 Hz, error -222 outside. The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8. `*RST`: 10 Hz.",
             "parameters": [
               {
                 "objID": "88faf486-d640-4be0-ad0c-ae49771f2804",
@@ -30253,7 +30331,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               },
               {
                 "objID": "97e3b8c6-ec39-4745-8aa9-3db4b6868aa0",
@@ -30265,6 +30343,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Frequency in Hz, or `MIN` (0.01 Hz), `MAX` (8000 Hz) or `DEF` (10 Hz).",
                 "unit": "hertz",
                 "specialValues": "MIN,MAX,DEF"
               }
@@ -30283,7 +30362,7 @@
             "objID": "6391a4c7-6006-42bf-9a93-02e22078a971",
             "name": "SOURce:DIGital:FUNCtion:FREQuency?",
             "tags": "dout, funcgen",
-            "description": "Waveform frequency of the pin.",
+            "description": "The function generator frequency of a pin of the digital outputs, or its `MIN`, `MAX` or `DEF` value. The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8.",
             "parameters": [
               {
                 "objID": "5c0bf9d7-0159-4192-8385-907bd95c5d48",
@@ -30295,7 +30374,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               },
               {
                 "objID": "8e92fc64-47ff-498d-bdb8-04f966f19f1d",
@@ -30307,7 +30386,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -30320,7 +30399,8 @@
                 }
               ],
               "unit": "hertz",
-              "items": []
+              "items": [],
+              "description": "Frequency in Hz."
             },
             "addressing": {
               "objID": "5d5f62fd-469e-42b7-befd-84e186eb9e12",
@@ -30331,7 +30411,7 @@
             "objID": "6f8f1a99-77aa-40b9-b37a-6fd2c5e84032",
             "name": "SOURce:DIGital:FUNCtion:PHASeshift",
             "tags": "dout, funcgen",
-            "description": "Waveform phase shift of the pin in degrees (0 - 360).",
+            "description": "Sets the function generator phase shift of a pin of the digital outputs, 0 to 360°, error -222 outside. The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8. `*RST`: 0°.",
             "parameters": [
               {
                 "objID": "d5d28d4e-1532-4195-a52e-ec6f7dbe631c",
@@ -30343,7 +30423,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               },
               {
                 "objID": "957f76cb-07c3-4a47-b32a-7cc9427195d1",
@@ -30355,6 +30435,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Phase shift in degrees, or `MIN` (0°), `MAX` (360°) or `DEF` (0°).",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -30372,7 +30453,7 @@
             "objID": "f3fad9fa-4938-4008-b92a-92899f3b7f87",
             "name": "SOURce:DIGital:FUNCtion:PHASeshift?",
             "tags": "dout, funcgen",
-            "description": "Waveform phase shift of the pin in degrees.",
+            "description": "The function generator phase shift of a pin of the digital outputs, or its `MIN`, `MAX` or `DEF` value. The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8.",
             "parameters": [
               {
                 "objID": "0903f88d-61d1-44f4-b39b-b78b214169e7",
@@ -30384,7 +30465,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               },
               {
                 "objID": "7e321c0c-d13e-47ca-97f1-b729dd40ef9f",
@@ -30396,7 +30477,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -30408,7 +30489,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Phase shift in degrees."
             },
             "addressing": {
               "objID": "c473aef9-29bc-4ce2-8e34-811d32c8c9ad",
@@ -30419,7 +30501,7 @@
             "objID": "599b4d55-b2a2-4725-a3d0-6aa97e7e5df7",
             "name": "SOURce:DIGital:FUNCtion:DUTY",
             "tags": "dout, funcgen",
-            "description": "PULSe waveform duty cycle of the pin in percent (0 - 100).",
+            "description": "Sets the duty cycle of the `PULSe` waveform of a pin of the digital outputs, 0 to 100 %, error -222 outside. The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8. `*RST`: 25 %.",
             "parameters": [
               {
                 "objID": "dc77f910-ae48-4d78-a469-0c2f389ec4bc",
@@ -30431,7 +30513,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               },
               {
                 "objID": "39fc6a6e-4931-4464-bc5a-6b7796fbad4e",
@@ -30443,6 +30525,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Duty cycle in %, or `MIN` (0 %), `MAX` (100 %) or `DEF` (25 %).",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -30460,7 +30543,7 @@
             "objID": "a4aa2219-660d-4190-a47a-14c85efd2f32",
             "name": "SOURce:DIGital:FUNCtion:DUTY?",
             "tags": "dout, funcgen",
-            "description": "PULSe waveform duty cycle of the pin in percent.",
+            "description": "The duty cycle of the `PULSe` waveform of a pin of the digital outputs, or its `MIN`, `MAX` or `DEF` value. The selected channel must be the digital outputs (e.g. `(@302)`), error -241 otherwise. Error -224 for a pin outside 1 to 8.",
             "parameters": [
               {
                 "objID": "15168f0c-02f3-430e-9431-2b76f3ddbc02",
@@ -30472,7 +30555,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Digital output pin, 1 - 8"
+                "description": "Digital output pin, 1 to 8."
               },
               {
                 "objID": "ecd31aa1-61a5-4a17-a5ac-b73c71bd3e70",
@@ -30484,7 +30567,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "MIN, MAX or DEF instead of the value",
+                "description": "`MIN`, `MAX` or `DEF`: the query returns that value instead.",
                 "specialValues": "MIN,MAX,DEF"
               }
             ],
@@ -30496,7 +30579,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Duty cycle in %."
             },
             "addressing": {
               "objID": "9a702dd3-a70e-4582-a7a0-3da61a626251",
@@ -30507,7 +30591,7 @@
             "objID": "9e9652fa-21e7-4cdf-a383-4afb87f3b5bd",
             "name": "SYSTem:CHANnel:FUNCtion[:CATalog]?",
             "tags": "funcgen",
-            "description": "Function generator resources of the channel: pairs of the type (\"U\", \"I\", \"UI\", \"DIG\") and the default label.",
+            "description": "Function generator resources of the channel: pairs of the type (`\"U\"`, `\"I\"`, `\"UI\"`, `\"DIG\"`) and the default label.",
             "parameters": [
               {
                 "objID": "4d779ccf-201b-4f11-b918-87f42667f810",
@@ -30531,7 +30615,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "Pairs of strings: the type and the default label of each resource of the channel.\n\n- DOUT: `\"DIG\"` and `\"DOUT1\"` to `\"DOUT8\"` for the 8 pins.\n- AOUT1, AOUT2: `\"UI\"` and `\"AOUT1\"`, `\"AOUT2\"`.\n- AOUT3, AOUT4: `\"U\"` and `\"AOUT3\"`, `\"AOUT4\"`.\n\nNothing for the other channels."
             },
             "addressing": {
               "objID": "5c691932-64df-4277-9594-8d14e50ab2be",
@@ -30551,7 +30636,7 @@
             "objID": "e7966057-fd3a-4277-9382-1a9861ae13d8",
             "name": "CALibration[:MODE]",
             "tags": "calibration",
-            "description": "Starts (ON) or stops (OFF) the calibration of the selected analog input or output, in its current mode and range.",
+            "description": "Starts (`ON`) or stops (`OFF`) the calibration of the selected channel (`INSTrument:SELect`). Error 308 while the trigger is initiated or executing, 104 if the calibration is already in that state.\n\nAn analog input or output (error 104 for another channel), in its current mode and range (error -241 without the AFE3+ board or while the input range is not set). An analog input is calibrated with auto range off and NPLC 25; the output of AOUT1 and AOUT2 is enabled. When the calibration stops, the input settings are restored, an output is set to the minimum of its range and the output of AOUT1 and AOUT2 is disabled.",
             "parameters": [
               {
                 "objID": "0351679c-64b7-474d-8dc3-97e8602ccec2",
@@ -30562,7 +30647,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`ON` (`1`) starts the calibration, `OFF` (`0`) stops it."
               },
               {
                 "objID": "c0a483c2-f8d6-436c-908a-70f166239b4c",
@@ -30592,7 +30678,7 @@
             "objID": "e799a830-2a65-4605-a81b-11e7ee50fba7",
             "name": "CALibration[:MODE]?",
             "tags": "calibration",
-            "description": "Is the calibration in progress.",
+            "description": "The calibration state of the module.",
             "parameters": [],
             "response": {
               "objID": "6cc7b69e-870d-4ff7-b70a-d3ba2fad6a41",
@@ -30602,7 +30688,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if a calibration is in progress on the module, `0` if not."
             },
             "addressing": {
               "objID": "1a56715a-f989-4428-9d14-400208a3f94a",
@@ -30613,7 +30700,7 @@
             "objID": "1ca6be42-7b47-4ddb-9084-09a7fa278673",
             "name": "CALibration:VOLTage:LEVel",
             "tags": "calibration",
-            "description": "Calibration point (1 or 2) and its level: an analog output is set to the level (not calibrated), for an analog input it is the value applied to the input.",
+            "description": "Selects a calibration point of the voltage and sets its level, while calibrating (error 101 otherwise).\n\nAn analog output is set to the level (not calibrated); for an analog input it is the value applied to the input. The first of these commands of a calibration starts from no points. Error 104 if the calibrated value is a current.",
             "parameters": [
               {
                 "objID": "8ae6df68-0f0e-4177-99f1-2a2951fa3532",
@@ -30624,7 +30711,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Point number, 1 or 2. Error -224 for another number."
               },
               {
                 "objID": "9760ba37-52f0-4199-99bf-a2bbe99645f2",
@@ -30636,6 +30724,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Level in V. Error -222 outside the range.\n\nThe range of the analog input or output (`CALibration:VALue:INFO?`).",
                 "unit": "volt"
               }
             ],
@@ -30653,7 +30742,7 @@
             "objID": "be9b9f37-ee40-49cf-b526-000e21c703a4",
             "name": "CALibration:VOLTage[:DATA]",
             "tags": "calibration",
-            "description": "Analog output: the measured output value of the current calibration point.",
+            "description": "Sets the measured value of the point selected with `CALibration:VOLTage:LEVel`, while calibrating (error 101 otherwise). Error 104 if no point is selected.\n\nThe measured output of an analog output. Error 104 for an analog input (it measures the value itself, `CALibration:VOLTage:MEASure?`) or if the calibrated value is a current.",
             "parameters": [
               {
                 "objID": "fbf673e4-1e6a-4696-804c-a3ddad5c2146",
@@ -30665,6 +30754,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Measured voltage in V.",
                 "unit": "volt"
               }
             ],
@@ -30682,7 +30772,7 @@
             "objID": "bba339bb-f03a-4fbc-879f-f3dbd4dbd75d",
             "name": "CALibration:VOLTage:MEASure?",
             "tags": "calibration",
-            "description": "Analog input: measures the input of the current calibration point, 1 if measured.",
+            "description": "Analog input: measures the input of the current calibration point, `1` if measured.",
             "parameters": [],
             "response": {
               "objID": "99cad94e-baa7-464f-ba44-77e53b3df7c3",
@@ -30692,7 +30782,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the input was measured and the point is set, `0` if the input has no reading."
             },
             "addressing": {
               "objID": "71b904d3-6fea-4a38-8cdf-3e5d0b0477b3",
@@ -30703,7 +30794,7 @@
             "objID": "1e7fed54-1d74-4e19-8983-459dcd6f02e9",
             "name": "CALibration:CURRent:LEVel",
             "tags": "calibration",
-            "description": "Calibration point (1 or 2) and its level: an analog output is set to the level (not calibrated), for an analog input it is the value applied to the input.",
+            "description": "Selects a calibration point of the current and sets its level, while calibrating (error 101 otherwise).\n\nAn analog output is set to the level (not calibrated); for an analog input it is the value applied to the input. The first of these commands of a calibration starts from no points. Error 104 if the calibrated value is a voltage.",
             "parameters": [
               {
                 "objID": "5e435c87-575b-4204-919a-82b2ac26c2da",
@@ -30714,7 +30805,8 @@
                     "type": "nr1"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Point number, 1 or 2. Error -224 for another number."
               },
               {
                 "objID": "d79f4c14-cf7b-4569-a85e-9d8ea26cc5e2",
@@ -30726,6 +30818,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Level in A. Error -222 outside the range.\n\nThe range of the analog input or output (`CALibration:VALue:INFO?`).",
                 "unit": "amper"
               }
             ],
@@ -30743,7 +30836,7 @@
             "objID": "824bab75-7495-4531-810a-162b2fc92f4b",
             "name": "CALibration:CURRent[:DATA]",
             "tags": "calibration",
-            "description": "Analog output: the measured output value of the current calibration point.",
+            "description": "Sets the measured value of the point selected with `CALibration:CURRent:LEVel`, while calibrating (error 101 otherwise). Error 104 if no point is selected.\n\nThe measured output of an analog output. Error 104 for an analog input (it measures the value itself, `CALibration:CURRent:MEASure?`) or if the calibrated value is a voltage.",
             "parameters": [
               {
                 "objID": "3353536f-d37b-4715-a9b7-2f13004edaeb",
@@ -30755,6 +30848,7 @@
                   }
                 ],
                 "isOptional": false,
+                "description": "Measured current in A.",
                 "unit": "amper"
               }
             ],
@@ -30772,7 +30866,7 @@
             "objID": "9408f8ef-e62e-47e5-a474-ab85c9d55189",
             "name": "CALibration:CURRent:MEASure?",
             "tags": "calibration",
-            "description": "Analog input: measures the input of the current calibration point, 1 if measured.",
+            "description": "Analog input: measures the input of the current calibration point, `1` if measured.",
             "parameters": [],
             "response": {
               "objID": "0381c923-fc79-40ef-9f32-005fc86a53f6",
@@ -30782,7 +30876,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the input was measured and the point is set, `0` if the input has no reading."
             },
             "addressing": {
               "objID": "8393b94a-01a2-43f8-9c45-f04b0e000d5d",
@@ -30793,7 +30888,7 @@
             "objID": "2874d2c2-9ce3-4252-a997-736037ebd80b",
             "name": "CALibration:REMark",
             "tags": "calibration",
-            "description": "Calibration remark (up to 28 characters), required to save.",
+            "description": "Sets the remark of the calibration, while calibrating (error 101 otherwise). `CALibration:SAVE` needs it.",
             "parameters": [
               {
                 "objID": "68982eac-b23c-4857-a315-727acf2fe3ec",
@@ -30804,7 +30899,8 @@
                     "type": "quoted-string"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Remark text.\n\nUp to 28 characters, error -223 if it is longer."
               }
             ],
             "response": {
@@ -30821,7 +30917,7 @@
             "objID": "43002a1e-2c1e-4690-ae40-8252ea5ec09e",
             "name": "CALibration:REMark?",
             "tags": "calibration",
-            "description": "Remark of the calibration in progress, or of the saved calibration of the current range.",
+            "description": "The calibration remark: for the channel in calibration the remark set with `CALibration:REMark` (empty if not set), otherwise the remark of the saved calibration.\n\nThe saved calibration of the current mode and range of the selected channel.",
             "parameters": [],
             "response": {
               "objID": "3297d1ac-1872-4393-9ba1-47d80d05b532",
@@ -30831,7 +30927,8 @@
                   "type": "quoted-string"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Remark text."
             },
             "addressing": {
               "objID": "d570cd7b-1755-42b1-9515-c03acbfedfbb",
@@ -30842,7 +30939,7 @@
             "objID": "679e7bd9-22a8-4118-932d-4b2366456454",
             "name": "CALibration:SAVE",
             "tags": "calibration",
-            "description": "Saves the calibration to the module EEPROM, with the BB3+ date.",
+            "description": "Saves the calibration to the module EEPROM with the date of BB3+, while calibrating (error 101 otherwise). The saved calibration is used when the calibration stops. Error 104 if the remark is not set or the points are not complete, -200 if the EEPROM write fails.\n\nThe calibration of the current mode and range is saved: both points need to be set (error 104), with different levels and values (error 109).",
             "parameters": [],
             "response": {
               "objID": "2e6b8658-f23b-4b06-9f5d-59e56d627432",
@@ -30858,7 +30955,7 @@
             "objID": "9ae179a2-3c43-430a-a192-8b24998c9a35",
             "name": "CALibration:STATe",
             "tags": "calibration",
-            "description": "Enables or disables the saved calibration of the current range.",
+            "description": "Enables (`ON`) or disables (`OFF`) the saved calibration and saves the state to the module EEPROM. Error 104 while calibrating or if the state is already set, 110 if there is no saved calibration.\n\nThe saved calibration of the current mode and range of the selected channel.",
             "parameters": [
               {
                 "objID": "a9a0161e-24ed-4a27-ac1f-5a498d011977",
@@ -30869,7 +30966,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`ON` (`1`) uses the saved calibration, `OFF` (`0`) doesn't."
               }
             ],
             "response": {
@@ -30886,7 +30984,7 @@
             "objID": "90ba3ae7-7901-4463-be4e-070e98a91416",
             "name": "CALibration:STATe?",
             "tags": "calibration",
-            "description": "Is the calibration of the current range enabled.",
+            "description": "The state of the saved calibration.\n\nThe saved calibration of the current mode and range of the selected channel.",
             "parameters": [],
             "response": {
               "objID": "b3ce2053-da46-47e0-ae76-89fb66974393",
@@ -30896,7 +30994,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the saved calibration is used, `0` if not."
             },
             "addressing": {
               "objID": "101776be-7add-4f29-b9d9-c182baa80f6d",
@@ -30907,7 +31006,7 @@
             "objID": "2191c5ac-b5a3-4c67-aed8-1a3f9c830f93",
             "name": "CALibration:CLEar",
             "tags": "calibration",
-            "description": "Clears the calibration of the current range.",
+            "description": "Deletes the saved calibration from the module EEPROM. Error 104 while calibrating.\n\nThe saved calibration of the current mode and range of the selected channel.",
             "parameters": [
               {
                 "objID": "f5fcd5a8-d7fc-49fe-af97-667dad86237a",
@@ -30937,7 +31036,7 @@
             "objID": "9626a30b-af79-47ad-8966-d5c457968f7c",
             "name": "CALibration:VALue:CATalog?",
             "tags": "calibration",
-            "description": "Names of the calibrated values of the channel (e.g. voltage and the current ranges), the index in this list is the value in the other CALibration:VALue and CALibration:POINt commands.",
+            "description": "Names of the calibrated values of the channel (e.g. voltage and the current ranges), the index in this list is the value in the other `CALibration:VALue` and `CALibration:POINt` commands.",
             "parameters": [],
             "response": {
               "objID": "5fc54c8b-d022-4428-82f4-76c6e8474d07",
@@ -30948,7 +31047,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "A quoted string for each calibrated value.\n\nOne value, the current mode and range of the channel, e.g. `\"Voltage [±50 V]\"`. Error -241 without the AFE3+ board or while the input range is not set."
             },
             "addressing": {
               "objID": "256839d1-a4d9-49e2-8ee5-5348921936fe",
@@ -30960,7 +31060,7 @@
             "objID": "3ebbac95-03c1-412b-a948-f77ce0f5e22b",
             "name": "CALibration:VALue",
             "tags": "calibration",
-            "description": "Selects the calibrated value of the CALibration:POINt commands, while calibrating. The level is set to its first point.",
+            "description": "Selects the calibrated value of the `CALibration:POINt` commands, while calibrating. The level is set to its first point.",
             "parameters": [
               {
                 "objID": "f5d0af0c-4c0e-4e91-b433-6fc74c755641",
@@ -30972,7 +31072,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Index in CALibration:VALue:CATalog?"
+                "description": "Index in `CALibration:VALue:CATalog?`"
               }
             ],
             "response": {
@@ -30990,7 +31090,7 @@
             "objID": "4c4c8372-aed8-4267-81b3-b3e72318afe0",
             "name": "CALibration:VALue?",
             "tags": "calibration",
-            "description": "The calibrated value of the CALibration:POINt commands.",
+            "description": "The calibrated value of the `CALibration:POINt` commands.",
             "parameters": [],
             "response": {
               "objID": "c0a18c39-0809-4b21-acd3-ca9be65b98a0",
@@ -31000,7 +31100,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Index in `CALibration:VALue:CATalog?`.\n\nAlways `0`."
             },
             "addressing": {
               "objID": "4b0e30e4-682c-4db2-be38-1f802263f86a",
@@ -31012,7 +31113,7 @@
             "objID": "df68399c-71d7-4fed-96d1-ddc23121aa3d",
             "name": "CALibration:VALue:INFO?",
             "tags": "calibration",
-            "description": "Information about the calibrated value: unit (\"V\" or \"A\"), level min and max, resolution, max number of points, source (0 - the measured value is entered with CALibration:POINt:DATA <value>, 1 - the module measures it) and the channel mode needed (0 - any, 1 - CV, 2 - CC).",
+            "description": "Information about the calibrated value: unit (`\"V\"` or `\"A\"`), level min and max, resolution, max number of points, source (`0` - the measured value is entered with `CALibration:POINt:DATA` `<value>`, `1` - the module measures it) and the channel mode needed (`0` - any, `1` - `CV`, `2` - `CC`).",
             "parameters": [
               {
                 "objID": "c2f288a3-0527-45ab-bd13-500c21dbb70f",
@@ -31024,7 +31125,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Index in CALibration:VALue:CATalog?, the selected value (CALibration:VALue) if not given"
+                "description": "Index in `CALibration:VALue:CATalog?`, the selected value (`CALibration:VALue`) if not given"
               }
             ],
             "response": {
@@ -31039,7 +31140,8 @@
                       "objID": "97bc838a-5955-455a-b378-687bbd9acc4b",
                       "type": "quoted-string"
                     }
-                  ]
+                  ],
+                  "description": "Unit of the value, `\"V\"` or `\"A\"`."
                 },
                 {
                   "objID": "012f9104-d134-42a9-baad-ccdb9b5d4be4",
@@ -31049,7 +31151,8 @@
                       "objID": "4a46f171-44f9-4728-9ed3-ab45b96daa89",
                       "type": "nr3"
                     }
-                  ]
+                  ],
+                  "description": "The lowest calibration level."
                 },
                 {
                   "objID": "64bb8d20-407a-4e13-8a9c-95883439f483",
@@ -31059,7 +31162,8 @@
                       "objID": "45200593-7f9e-412b-80e1-403be4469345",
                       "type": "nr3"
                     }
-                  ]
+                  ],
+                  "description": "The highest calibration level."
                 },
                 {
                   "objID": "2a0b03dd-d6fb-4746-976c-cd1314b1a68e",
@@ -31069,7 +31173,8 @@
                       "objID": "cca20efc-4b43-40e6-b7d7-ec0ff6c2b564",
                       "type": "nr3"
                     }
-                  ]
+                  ],
+                  "description": "Resolution of the level."
                 },
                 {
                   "objID": "513dd7f3-74d8-4dd9-8793-38531d028ead",
@@ -31079,7 +31184,8 @@
                       "objID": "27494bd5-42e6-4be1-90c8-b474183c016b",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "The highest number of calibration points."
                 },
                 {
                   "objID": "3b7dd08b-d8f2-4911-bd52-76d96b6170c5",
@@ -31089,7 +31195,8 @@
                       "objID": "f7b459e7-991f-4c20-8f6e-4e8d119b603a",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "`0`: the measured value is entered with `CALibration:POINt:DATA` `<value>`, `1`: the module measures it."
                 },
                 {
                   "objID": "c4311e80-9145-493f-bcc6-14e11498aa04",
@@ -31099,7 +31206,8 @@
                       "objID": "adef10cf-1f90-43ef-b61a-2f720246abc3",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "The channel mode needed for the calibration:\n\n- `0` any\n- `1` `CV`\n- `2` `CC`."
                 }
               ]
             },
@@ -31124,7 +31232,8 @@
                     "type": "nr3"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "Level in the unit of the value, within its min and max (`CALibration:VALue:INFO?`). Error -222 outside, -224 for `MIN`, `MAX` or `DEF`."
               }
             ],
             "response": {
@@ -31152,7 +31261,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Level in the unit of the value."
             },
             "addressing": {
               "objID": "271485c2-e99a-4c02-824a-3f032f1d2c17",
@@ -31164,7 +31274,7 @@
             "objID": "64858a8d-720b-4e69-b208-0ced3a1fc9f4",
             "name": "CALibration:POINt:DATA",
             "tags": "calibration",
-            "description": "Adds the point at the level of the selected value, or replaces the point at that level. The value is the measured value, without it the module measures it (source 1 in CALibration:VALue:INFO?).",
+            "description": "Adds the point at the level of the selected value, or replaces the point at that level. The value is the measured value, without it the module measures it (source `1` in `CALibration:VALue:INFO?`).",
             "parameters": [
               {
                 "objID": "587ca9d4-ae4f-45ee-87da-f719ae4fd4d9",
@@ -31175,7 +31285,8 @@
                     "type": "nr3"
                   }
                 ],
-                "isOptional": true
+                "isOptional": true,
+                "description": "The measured value in the unit of the value.\n\nRequired for an analog output (error -109). Not allowed for an analog input (error -108), it measures the value itself."
               }
             ],
             "response": {
@@ -31222,7 +31333,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "Index in CALibration:VALue:CATalog?, the selected value (CALibration:VALue) if not given"
+                "description": "Index in `CALibration:VALue:CATalog?`, the selected value (`CALibration:VALue`) if not given"
               }
             ],
             "response": {
@@ -31234,7 +31345,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "Two numbers for each point, the level and the measured value, in the order of the points.\n\n`NaN` for a value not set yet."
             },
             "addressing": {
               "objID": "61a4838e-7dcc-4105-8962-28a99425174f",
@@ -31256,7 +31368,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "The measured value in the unit of the value.\n\n`NaN` for an analog output, the module doesn't measure it."
             },
             "addressing": {
               "objID": "1c7aa5a7-19de-47e7-a3df-50a5d4c2153f",
@@ -31268,7 +31381,7 @@
             "objID": "0214ee20-5568-4247-b2fc-4b368498932d",
             "name": "CALibration:DATE?",
             "tags": "calibration",
-            "description": "Date of the saved calibration, seconds since 1970 (0 if unknown).",
+            "description": "Date of the saved calibration, seconds since 1970 (`0` if unknown).",
             "parameters": [],
             "response": {
               "objID": "b12d5a30-7e5d-4f57-9e5a-c965929459f1",
@@ -31278,7 +31391,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Seconds since 1970, `0` if there is no saved calibration."
             },
             "addressing": {
               "objID": "3ef4e7e7-2a12-4bd9-aa97-d61c0a5287b2",
@@ -31290,7 +31404,7 @@
             "objID": "a41daef1-62b5-4579-8f94-b84d1bee476a",
             "name": "DIAGnostic[:INFOrmation]:CALibration?",
             "tags": "calibration",
-            "description": "Calibration of the current range: remark, date and points (BB3 format).",
+            "description": "Calibration remark, date and points of the channel (BB3 format).\n\nThe calibration of the range the analog input or output uses now.",
             "parameters": [
               {
                 "objID": "34de0880-b119-4d0d-88a2-b44e322e78a4",
@@ -31314,7 +31428,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "A quoted string for each line. While calibrating: the remark (if set) and the points set, e.g. `\"u_point1_dac=...\"` (the level) and `\"u_point1_data=...\"` (the measured value). Otherwise: `\"remark=<date> <remark>\"`, then for each value `\"<prefix>_cal_params_exists=0|1\"` and the lines of its points.\n\nThe prefixes are `u` and `i`."
             },
             "addressing": {
               "objID": "4aa6ebe2-d6a1-4958-8481-93e8bbea9916",
@@ -31344,7 +31459,8 @@
                     "type": "boolean"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`ON` (`1`) enables the AC analysis, `OFF` (`0`) disables it. Error -241 without the AFE3+ board."
               }
             ],
             "response": {
@@ -31371,7 +31487,8 @@
                   "type": "boolean"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`1` if the AC analysis is enabled, `0` if it is disabled."
             },
             "addressing": {
               "objID": "35c38396-fb1a-4ea9-8b26-ccf57cf79614",
@@ -31382,7 +31499,7 @@
             "objID": "6d3509ce-7c0e-4a8b-9b58-6e910e224f19",
             "name": "SENSe:ACANalysis:PAIR",
             "tags": "ac-analysis",
-            "description": "Input pair: P1 (AIN1, AIN2) or P2 (AIN3, AIN4), the results are reset.",
+            "description": "Input pair: `P1` (AIN1, AIN2) or `P2` (AIN3, AIN4), the results are reset.",
             "parameters": [
               {
                 "objID": "0be8b06f-179d-4d95-a214-03375f89da4c",
@@ -31394,7 +31511,8 @@
                     "enumeration": "AcPair"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`P1`: AIN1 voltage and AIN2 current, `P2`: AIN3 voltage and AIN4 current. Error -241 without the AFE3+ board."
               }
             ],
             "response": {
@@ -31422,7 +31540,8 @@
                   "enumeration": "AcPair"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "`P1` or `P2`."
             },
             "addressing": {
               "objID": "eaca931a-76be-4dfa-8646-a61bd7511eda",
@@ -31449,7 +31568,7 @@
             "objID": "6373f983-0d14-4f3b-8d80-6fe0c9b9cef8",
             "name": "MEASure:ACANalysis?",
             "tags": "ac-analysis",
-            "description": "AC analysis results: voltage RMS, current RMS, active power (W), reactive power (var), apparent power (VA), power factor, charge (Ah), energy (Wh), running time (s). -221 if the AC analysis is off, -230 if there are no results yet.",
+            "description": "AC analysis results: voltage RMS, current RMS, active power (W), reactive power (var), apparent power (VA), power factor, charge (Ah), energy (Wh), running time (s). -221 if the AC analysis is off, -200 if there are no results yet.",
             "parameters": [],
             "response": {
               "objID": "e52d5a96-f361-4a18-b979-7befde969df1",
@@ -31569,7 +31688,7 @@
             "objID": "a61c55dd-cd36-4f95-b425-6ff91bce3b4b",
             "name": "MEASure:ACANalysis:EFFiciency?",
             "tags": "ac-analysis",
-            "description": "Efficiency in percent between the AC active power of the analysed pair and the DC power (voltage times current) of the other pair: ACDC - AC / DC (e.g. an inverter), DCAC - DC / AC (e.g. a rectifier).",
+            "description": "Efficiency in percent between the AC active power of the analysed pair and the DC power (voltage times current) of the other pair: `ACDC` - AC / DC (e.g. an inverter), `DCAC` - DC / AC (e.g. a rectifier).",
             "parameters": [
               {
                 "objID": "dea7c2b3-0d82-491d-a50b-2a852dbcee81",
@@ -31581,7 +31700,8 @@
                     "enumeration": "AcEfficiency"
                   }
                 ],
-                "isOptional": false
+                "isOptional": false,
+                "description": "`ACDC`: the AC active power divided by the DC power (e.g. an inverter), `DCAC`: the DC power divided by the AC active power (e.g. a rectifier)."
               }
             ],
             "response": {
@@ -31592,7 +31712,8 @@
                   "type": "nr3"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "Efficiency in percent. Error -221 if the AC analysis is off, -200 if there are no results yet or a power is not measured or 0."
             },
             "addressing": {
               "objID": "c9965c95-332a-4d9a-9322-3cbedf1b8e1b",
@@ -31610,7 +31731,7 @@
             "objID": "9cd48b66-b8a4-487e-8f6a-bcc208f50ebd",
             "name": "SYSTem:CHANnel:CATalog?",
             "tags": "info",
-            "description": "For every module channel its type: 0 power, 1 digital input, 2 digital output, 3 analog input, 4 analog output, 5 PWM source, 6 relay, 7 route, 8 temperature. BB3+ reads it at boot.",
+            "description": "For every module channel its type:\n\n- `0` power\n- `1` digital input\n- `2` digital output\n- `3` analog input\n- `4` analog output\n- `5` PWM source\n- `6` relay\n- `7` route\n- `8` temperature.\n\nBB3+ reads it at boot.",
             "parameters": [],
             "response": {
               "objID": "cc159c3c-c883-4ce9-95a1-90994f555e7b",
@@ -31621,7 +31742,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "One integer per module channel, in the order of the module channel indexes: the channel type.\n\n`1,2,3,3,3,3,4,4,4,4,5,5`: DIN, DOUT, AIN1 to AIN4, AOUT1 to AOUT4, PWM1, PWM2."
             },
             "addressing": {
               "objID": "04ad27c0-89e9-4414-9bd1-030fec6a40be",
@@ -31643,7 +31765,8 @@
                   "type": "quoted-string"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "24 hexadecimal digits: the three 32-bit words of the unique device ID of the MCU, 8 digits each, the first word first."
             },
             "addressing": {
               "objID": "28795423-4bfc-404a-a371-ef4383b99b7a",
@@ -31665,7 +31788,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "The sum of the bit values set:\n\n- `4` the event queue is not empty\n- `8` a QUEStionable condition of a channel changed\n- `128` an OPERation condition of a channel changed.\n\n`8` and `128` are cleared when BB3+ reads `STATus:INSTrument:ISUMmary?`, `4` when the event queue is empty."
             },
             "addressing": {
               "objID": "b0ad670e-6b84-423a-b4a2-6fe5b22fccfd",
@@ -31688,7 +31812,8 @@
                 }
               ],
               "repeat": "list",
-              "items": []
+              "items": [],
+              "description": "Four integers for each channel with status registers, in the order of the channels: QUEStionable condition, QUEStionable event, OPERation condition, OPERation event."
             },
             "addressing": {
               "objID": "64a7291a-6aea-4e8e-88b1-1563e0e29ec7",
@@ -31700,7 +31825,7 @@
             "objID": "94da160a-8560-4aab-a928-a058c090b122",
             "name": "SYSTem:EVENt[:NEXT]?",
             "tags": "status",
-            "description": "The oldest event: type (0 none, 1 info, 2 warning, 3 error), module channel (255 for the module) and the text without the channel.",
+            "description": "The oldest event: type (`0` none, `1` info, `2` warning, `3` error), module channel (`255` for the module) and the text without the channel.",
             "parameters": [],
             "response": {
               "objID": "0e7700f0-de6e-44c1-bfb2-29c82211c23c",
@@ -31714,7 +31839,8 @@
                       "objID": "64bf2629-e2a2-417f-995d-2de33112933f",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "Type of the event:\n\n- `0` none (the queue is empty)\n- `1` info\n- `2` warning\n- `3` error."
                 },
                 {
                   "objID": "9936b2e5-3abf-49b4-b3b9-89b72c493d5a",
@@ -31724,7 +31850,8 @@
                       "objID": "587a8904-0320-47da-b122-5b457ac22e67",
                       "type": "nr1"
                     }
-                  ]
+                  ],
+                  "description": "The module channel of the event, `255` for an event of the whole module."
                 },
                 {
                   "objID": "ac9a7c57-bb34-4576-be21-77c14d4f714d",
@@ -31734,7 +31861,8 @@
                       "objID": "d366ee2d-74a1-4bf8-a7f8-b00bb81f56ad",
                       "type": "quoted-string"
                     }
-                  ]
+                  ],
+                  "description": "Text of the event, without the channel (BB3+ adds it)."
                 }
               ]
             },
@@ -31755,7 +31883,7 @@
             "objID": "0990857b-e23f-4690-8f22-263a32e1bdff",
             "name": "INITiate[:IMMediate]",
             "tags": "trigger",
-            "description": "The channels in a non-fixed trigger mode wait for the trigger, error if they can't.",
+            "description": "BB3+ sends it at `INITiate[:IMMediate]`. The channels in a non-fixed trigger mode wait for the trigger (`TRIGger:STATe?` `1`); if there are none, the state is idle (`0`). Error -213 \"Init ignored\" while executing, or the error why a channel can't run.",
             "parameters": [],
             "response": {
               "objID": "91132a05-0f03-4449-88d7-8b2983e93e5d",
@@ -31772,7 +31900,7 @@
             "objID": "c5a2049e-cdd1-4275-8513-3a3446d06ff5",
             "name": "*TRG",
             "tags": "trigger",
-            "description": "Starts the execution at the sync pulse that follows the next SYNC field.",
+            "description": "Starts the execution of the initiated channels at the sync pulse that follows the next SYNC field. Nothing happens if the module is not initiated (`TRIGger:STATe?` `1`). BB3+ sends it to all the initiated modules with one sync, so they start together.",
             "parameters": [],
             "response": {
               "objID": "9249ac15-5f70-4ba6-95db-1c74c6405441",
@@ -31789,7 +31917,7 @@
             "objID": "579b1f61-f4d8-46d5-88cd-dc9f01a42e03",
             "name": "ABORt",
             "tags": "trigger",
-            "description": "Stops the execution, back to the idle state.",
+            "description": "Stops the execution and goes back to the idle state (`TRIGger:STATe?` `0`). BB3+ sends it at `ABORt` and when `INITiate` fails.",
             "parameters": [],
             "response": {
               "objID": "a412fcd1-ae6c-40f8-8e4b-b1f61fad70b2",
@@ -31806,7 +31934,7 @@
             "objID": "8a330fab-6182-4b2a-b396-b69336a878e6",
             "name": "TRIGger:STATe?",
             "tags": "trigger",
-            "description": "Trigger state: 0 idle, 1 initiated, 2 executing, 3 finished.",
+            "description": "Trigger state:\n\n- `0` idle\n- `1` initiated\n- `2` executing\n- `3` finished.",
             "parameters": [],
             "response": {
               "objID": "04de78b5-54b4-417e-9a4a-0e7dd58156ec",
@@ -31816,7 +31944,8 @@
                   "type": "nr1"
                 }
               ],
-              "items": []
+              "items": [],
+              "description": "- `0` idle\n- `1` initiated\n- `2` executing\n- `3` finished."
             },
             "addressing": {
               "objID": "ec085515-bac2-4e30-a2ad-1cb8cf74fd5f",
@@ -31835,7 +31964,7 @@
             "objID": "c5b85821-7ba5-430a-aa74-3da81833152c",
             "name": "*RST",
             "tags": "reset",
-            "description": "Resets the module channels to the defaults.",
+            "description": "Resets the channels of the module to the default settings and clears its event queue (`SYSTem:EVENt?`). BB3+ sends it at its `*RST` and after an uncaught module flow error.\n\nIt also stops the function generator and a calibration in progress. The line frequency and the calibrations are kept.",
             "parameters": [],
             "response": {
               "objID": "19d021d6-3e3d-48ae-aec3-a83a4d97aa27",
@@ -31929,16 +32058,6 @@
             "objID": "b153877f-8041-41ba-b314-6f22f343bd57",
             "name": "FIXed",
             "value": "0"
-          },
-          {
-            "objID": "ad08901c-0fc6-47f9-9573-cce1312efd6a",
-            "name": "LIST",
-            "value": "1"
-          },
-          {
-            "objID": "e1b34def-5ae3-4c77-8dda-13822af10d2b",
-            "name": "STEP",
-            "value": "2"
           },
           {
             "objID": "a06aa358-9c63-4f11-ba3e-afb496e26720",
