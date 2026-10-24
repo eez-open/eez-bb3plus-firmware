@@ -13162,7 +13162,7 @@
                               "height": 48,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "\"\\u0029\"",
+                              "data": "\"\\u0032\"",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "59305a28-e34f-1bc5-a18c-dd4722f934e9",
@@ -53789,6 +53789,7 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "slot_number",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "c87d8d4d-8888-bc36-f1d2-acd70c9fcba6",
@@ -53864,6 +53865,7 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "slot_number",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "a903cabe-94ee-121c-93d7-277b71bfe892",
@@ -53961,6 +53963,7 @@
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "slot_number",
+                  "variant": "slot",
                   "style": {
                     "isStateStyle": false,
                     "objID": "846f88cb-76d0-10c8-a7e2-3416fcd2f376",
