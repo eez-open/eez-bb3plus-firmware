@@ -283,6 +283,7 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "otp_state",
         "bb3ModuleFieldLink": "leader"
       },
       {
@@ -295,6 +296,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "celsius",
+        "bb3ModuleFieldTrackingRole": "otp_level",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 100,
         "bb3ModuleFieldLink": "leader"
@@ -309,6 +311,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "second",
+        "bb3ModuleFieldTrackingRole": "otp_delay",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 300,
         "bb3ModuleFieldLink": "leader"
@@ -496,6 +499,7 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "trigger_output_state",
         "bb3ModuleFieldLink": "leader"
       },
       {
@@ -507,6 +511,7 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "trigger_on_list_stop",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 3,
         "bb3ModuleFieldLink": "leader"
@@ -520,6 +525,7 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "u_func_waveform",
         "bb3ModuleFieldMin": 1,
         "bb3ModuleFieldMax": 8,
         "bb3ModuleFieldLink": "leader"
@@ -534,6 +540,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "hertz",
+        "bb3ModuleFieldTrackingRole": "u_func_frequency",
         "bb3ModuleFieldMin": 0.01,
         "bb3ModuleFieldMax": 200,
         "bb3ModuleFieldLink": "leader"
@@ -548,6 +555,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "degree",
+        "bb3ModuleFieldTrackingRole": "u_func_phase_shift",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 360,
         "bb3ModuleFieldLink": "leader"
@@ -561,7 +569,8 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "volt"
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldTrackingRole": "u_func_amplitude"
       },
       {
         "objID": "0eef0a53-5cd5-48d1-80bf-4d6ec974696e",
@@ -572,7 +581,8 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "volt"
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldTrackingRole": "u_func_offset"
       },
       {
         "objID": "f81aa288-a758-4fee-a53c-f195749adb06",
@@ -584,6 +594,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "percent",
+        "bb3ModuleFieldTrackingRole": "u_func_duty",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 100,
         "bb3ModuleFieldLink": "leader"
@@ -597,6 +608,7 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "i_func_waveform",
         "bb3ModuleFieldMin": 1,
         "bb3ModuleFieldMax": 8,
         "bb3ModuleFieldLink": "leader"
@@ -611,6 +623,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "hertz",
+        "bb3ModuleFieldTrackingRole": "i_func_frequency",
         "bb3ModuleFieldMin": 0.01,
         "bb3ModuleFieldMax": 200,
         "bb3ModuleFieldLink": "leader"
@@ -625,6 +638,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "degree",
+        "bb3ModuleFieldTrackingRole": "i_func_phase_shift",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 360,
         "bb3ModuleFieldLink": "leader"
@@ -638,7 +652,8 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "amper"
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldTrackingRole": "i_func_amplitude"
       },
       {
         "objID": "b0ee9554-f4bb-4ce3-90d9-9a4e388e61c3",
@@ -649,7 +664,8 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "amper"
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldTrackingRole": "i_func_offset"
       },
       {
         "objID": "2b1dd52a-a535-4726-9c70-52f2a6e8e3f0",
@@ -661,6 +677,7 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "percent",
+        "bb3ModuleFieldTrackingRole": "i_func_duty",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 100,
         "bb3ModuleFieldLink": "leader"
