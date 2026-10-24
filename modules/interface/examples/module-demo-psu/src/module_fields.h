@@ -39,9 +39,15 @@ enum ModuleFieldIndex {
     MODULE_FIELD_LINK_I_SET = 18, // input-output, float [amper]
     MODULE_FIELD_LINK_OUTPUT = 19, // input-output, boolean
     MODULE_FIELD_LINK_I_MON = 20, // input-output, float [amper]
+    MODULE_FIELD_FUNC_WAVEFORM = 21, // input-output, persistent, integer, 1 .. 8
+    MODULE_FIELD_FUNC_FREQUENCY = 22, // input-output, persistent, float [hertz], 0.01 .. 1000
+    MODULE_FIELD_FUNC_PHASE_SHIFT = 23, // input-output, persistent, float [degree], 0 .. 360
+    MODULE_FIELD_FUNC_AMPLITUDE = 24, // input-output, persistent, float [volt]
+    MODULE_FIELD_FUNC_OFFSET = 25, // input-output, persistent, float [volt]
+    MODULE_FIELD_FUNC_DUTY = 26, // input-output, persistent, float [percent], 0 .. 100
 };
 
-#define MODULE_NUM_FIELDS 21
+#define MODULE_NUM_FIELDS 27
 
 typedef struct {
     float u_set;
@@ -65,6 +71,12 @@ typedef struct {
     float link_i_set;
     bool link_output;
     float link_i_mon;
+    int32_t func_waveform;
+    float func_frequency;
+    float func_phase_shift;
+    float func_amplitude;
+    float func_offset;
+    float func_duty;
 } module_fields_t;
 
 // The field values. The module writes the output fields (and the

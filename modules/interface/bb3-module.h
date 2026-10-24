@@ -101,11 +101,13 @@ typedef enum {
 // the same settings: when they enter the group, every role is set to the
 // lowest value of the group (the protection states and the OVP type: on in
 // one channel, on in all), the output enable, remote sense, remote
-// programming and trigger modes to off (FIXED), then a field with a role set
-// from a module page on one channel of the group is set to the field with the
-// same role of the other channels. A field with the role REFUSED (e.g. the
-// calibration, the current range) or REMOTE_PROGRAMMING can't be set on a
-// channel in the group.
+// programming and trigger modes to off (FIXED), the exit condition of the
+// lists to OUTPUT_OFF, the output trigger state on (as BB3) and the function
+// generator settings to those of the first channel of the group, then a field
+// with a role set from a module page on one channel of the group is set to
+// the field with the same role of the other channels. A field with the role
+// REFUSED (e.g. the calibration, the current range) or REMOTE_PROGRAMMING
+// can't be set on a channel in the group.
 typedef enum {
     BB3_TRACKING_ROLE_NONE = 0,
     BB3_TRACKING_ROLE_REFUSED = 1,
@@ -132,7 +134,24 @@ typedef enum {
     BB3_TRACKING_ROLE_I_TRIGGER_LEVEL = 22,
     BB3_TRACKING_ROLE_OUTPUT_ENABLE = 23,
     BB3_TRACKING_ROLE_REMOTE_SENSE = 24,
-    BB3_TRACKING_ROLE_REMOTE_PROGRAMMING = 25
+    BB3_TRACKING_ROLE_REMOTE_PROGRAMMING = 25,
+    BB3_TRACKING_ROLE_OTP_STATE = 26,
+    BB3_TRACKING_ROLE_OTP_LEVEL = 27,
+    BB3_TRACKING_ROLE_OTP_DELAY = 28,
+    BB3_TRACKING_ROLE_TRIGGER_OUTPUT_STATE = 29, // OUTPut:STATe:TRIGgered
+    BB3_TRACKING_ROLE_TRIGGER_ON_LIST_STOP = 30, // bb3_list_stop_t
+    BB3_TRACKING_ROLE_U_FUNC_WAVEFORM = 31, // bb3_waveform_shape_t
+    BB3_TRACKING_ROLE_U_FUNC_FREQUENCY = 32,
+    BB3_TRACKING_ROLE_U_FUNC_PHASE_SHIFT = 33,
+    BB3_TRACKING_ROLE_U_FUNC_AMPLITUDE = 34,
+    BB3_TRACKING_ROLE_U_FUNC_OFFSET = 35,
+    BB3_TRACKING_ROLE_U_FUNC_DUTY = 36,
+    BB3_TRACKING_ROLE_I_FUNC_WAVEFORM = 37,
+    BB3_TRACKING_ROLE_I_FUNC_FREQUENCY = 38,
+    BB3_TRACKING_ROLE_I_FUNC_PHASE_SHIFT = 39,
+    BB3_TRACKING_ROLE_I_FUNC_AMPLITUDE = 40,
+    BB3_TRACKING_ROLE_I_FUNC_OFFSET = 41,
+    BB3_TRACKING_ROLE_I_FUNC_DUTY = 42
 } bb3_tracking_role_t;
 
 // The coupling of the power modules (INSTrument:COUPle:TRACking): the relays

@@ -10,6 +10,34 @@
 
 bb3_link_t module_link;
 
+// A function generator field (BB3+ sets them, e.g. when the channel enters a
+// tracking group): one parameter changes in a copy, as the SCPI commands do,
+// refused if the waveform would leave the output range.
+static bool on_funcgen_field(uint16_t index, bb3_field_value_t *value) {
+    bb3_waveform_params_t params = trg.funcgen;
+    switch (index) {
+    case MODULE_FIELD_FUNC_WAVEFORM:
+        bb3_waveform_set_shape(&params, (bb3_waveform_shape_t)value->i32);
+        break;
+    case MODULE_FIELD_FUNC_FREQUENCY:
+        params.frequency = value->f;
+        break;
+    case MODULE_FIELD_FUNC_PHASE_SHIFT:
+        params.phase_shift = value->f;
+        break;
+    case MODULE_FIELD_FUNC_AMPLITUDE:
+        params.amplitude = value->f;
+        break;
+    case MODULE_FIELD_FUNC_OFFSET:
+        params.offset = value->f;
+        break;
+    case MODULE_FIELD_FUNC_DUTY:
+        params.duty = value->f;
+        break;
+    }
+    return trigger_set_funcgen(&params) == 0;
+}
+
 // The runtime already applied the ranges declared in the project. The value this
 // function leaves in *value is stored, and BB3+ gets it if it differs from the
 // value BB3+ sent.
@@ -80,6 +108,14 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         trg.list_stop = (bb3_list_stop_t)value->i32;
         return true;
 
+    case MODULE_FIELD_FUNC_WAVEFORM:
+    case MODULE_FIELD_FUNC_FREQUENCY:
+    case MODULE_FIELD_FUNC_PHASE_SHIFT:
+    case MODULE_FIELD_FUNC_AMPLITUDE:
+    case MODULE_FIELD_FUNC_OFFSET:
+    case MODULE_FIELD_FUNC_DUTY:
+        return on_funcgen_field(index, value);
+
     default:
         // load_r and yt_rate: the runtime stores them, and that is all they need
         return true;
@@ -115,6 +151,12 @@ static void update_fields(void) {
     module_fields.ocp_state = ch.ocp_enabled;
     module_fields.trigger_mode = trigger_get_mode();
     module_fields.list_stop = trg.list_stop;
+    module_fields.func_waveform = trg.funcgen.waveform;
+    module_fields.func_frequency = trg.funcgen.frequency;
+    module_fields.func_phase_shift = trg.funcgen.phase_shift;
+    module_fields.func_amplitude = trg.funcgen.amplitude;
+    module_fields.func_offset = trg.funcgen.offset;
+    module_fields.func_duty = trg.funcgen.duty;
     module_fields.state = get_state();
     // one decimal is enough for the pages, and the field changes less often
     module_fields.temperature = roundf(hw_read_temperature() * 10.0f) / 10.0f;

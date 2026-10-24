@@ -31,6 +31,12 @@ module_fields_t module_fields = {
     .link_i_set = 0.0f,
     .link_output = false,
     .link_i_mon = 0.0f,
+    .func_waveform = 0,
+    .func_frequency = 0.0f,
+    .func_phase_shift = 0.0f,
+    .func_amplitude = 0.0f,
+    .func_offset = 0.0f,
+    .func_duty = 0.0f,
 };
 
 const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
@@ -55,4 +61,10 @@ const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
     /* link_i_set */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_i_set), 0, { 0 }, { 0 } },
     /* link_output */ { BB3_FIELD_TYPE_BOOL, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(bool), offsetof(module_fields_t, link_output), 0, { 0 }, { 0 } },
     /* link_i_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link_i_mon), 0, { 0 }, { 0 } },
+    /* func_waveform */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(int32_t), offsetof(module_fields_t, func_waveform), 0, { .i32 = 1 }, { .i32 = 8 } },
+    /* func_frequency */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(float), offsetof(module_fields_t, func_frequency), 0, { .f = 0.01f }, { .f = 1000.0f } },
+    /* func_phase_shift */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(float), offsetof(module_fields_t, func_phase_shift), 0, { .f = 0.0f }, { .f = 360.0f } },
+    /* func_amplitude */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT, sizeof(float), offsetof(module_fields_t, func_amplitude), 0, { 0 }, { 0 } },
+    /* func_offset */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT, sizeof(float), offsetof(module_fields_t, func_offset), 0, { 0 }, { 0 } },
+    /* func_duty */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(float), offsetof(module_fields_t, func_duty), 0, { .f = 0.0f }, { .f = 100.0f } },
 };

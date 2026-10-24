@@ -767,10 +767,15 @@ fields and the commands that take part.
 channel, and the **BB3 module field channel** if the module has more than one
 channel. The roles are `bb3_tracking_role_t` in `bb3-module.h`: the set values,
 the limits, the protections, the ramps, the output delay, the trigger modes and
-levels, the output enable, remote sense and remote programming. When channels
-enter the group, BB3+ sets every role to the lowest value in the group (a
-protection is on in all of them if it is on in one), and the output, remote
-sense, remote programming and the trigger modes off. When a page of your module
+levels, the output enable, remote sense and remote programming, the output state
+at the trigger, the exit condition of the lists and the function generator
+settings. When channels enter the group, BB3+ sets every role to the lowest
+value in the group (a protection is on in all of them if it is on in one), the
+output, remote sense, remote programming and the trigger modes off, the exit
+condition of the lists to output off, the output state at the trigger on, and the
+function generator settings to those of the first channel of the group. A
+setting without a field can't be merged, so give every setting that a "Sent to
+the group" command changes a field with its role. When a page of your module
 sets a field with a role on a channel in the group, BB3+ sets the field with the
 same role in the other channels. Fields with the role `REFUSED`, such as the
 current range or the calibration, can't be set on a channel in the group.
