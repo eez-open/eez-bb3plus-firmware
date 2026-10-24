@@ -215,6 +215,13 @@ struct Module {
     // in error
     std::atomic<bool> flowErrorResetDone{false};
 
+    // Firmware update of a module (system_update.h): no frames are exchanged
+    // with the module and the devices of its link are closed, a started
+    // module is in error. Requested by stopLink, done in tick() (control
+    // thread), until resumeLink.
+    std::atomic<bool> linkStopRequested{false};
+    std::atomic<bool> linkStopped{false};
+
     // sample streams and YT histories of the sampled module fields
     FieldStreams fieldStreams;
 
@@ -244,6 +251,14 @@ struct Module {
     void resync();
     void initChannels();
     void tick();
+
+    // Firmware update (system_update.h), not from the control thread:
+    // stopLink waits until the link is stopped (false on timeout),
+    // resumeLink resyncs a started module (Module::tick), a module that was
+    // not started is started by the resync of the GUI thread.
+    bool stopLink(uint32_t timeoutMs);
+    void resumeLink();
+    void doStopLink();
     void registerScpiCommands();
     int getSlotView();
     int getSlotSettingsPageId();

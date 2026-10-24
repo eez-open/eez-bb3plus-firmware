@@ -1651,6 +1651,10 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param) {
         g_deviceAppContext.doShowAsyncOperationInProgress();
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_HIDE_ASYNC_OPERATION_IN_PROGRESS) {
         g_deviceAppContext.doHideAsyncOperationInProgress();
+    } else if (type == GUI_QUEUE_MESSAGE_TYPE_MODULE_RESYNC) {
+        if (param >= 0 && param < NUM_SLOTS) {
+            g_slots[param]->resync();
+        }
     } else if (type == GUI_QUEUE_MESSAGE_KEY_DOWN) {
         keyboard::onKeyDown((uint16_t)param);
     }

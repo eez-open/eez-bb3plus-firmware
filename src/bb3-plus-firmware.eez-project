@@ -2572,6 +2572,78 @@
         "type": "string",
         "defaultValue": "\"Parallel with Ch1\"",
         "native": true
+      },
+      {
+        "objID": "70ddc027-8292-45a9-b41f-fa65ec57d613",
+        "name": "system_update_view",
+        "tags": "system-update",
+        "description": "0: the list of the targets, 1: the update",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "a6ee0b0b-4e72-4965-acec-76f13ead5914",
+        "name": "system_update_is_running",
+        "tags": "system-update",
+        "description": "the update is not finished",
+        "type": "boolean",
+        "defaultValue": "false",
+        "native": true
+      },
+      {
+        "objID": "7efcd825-8431-48fc-bd1a-d3b92f2ce3f2",
+        "name": "system_update_result",
+        "tags": "system-update",
+        "description": "0: running, 1: succeeded, 2: failed",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "983173d6-847b-4a2b-ba5e-1d9db83040d6",
+        "name": "system_update_finish_action",
+        "tags": "system-update",
+        "description": "after the update: 0 nothing, 1 shut down, 2 restart",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "101db7ed-6be0-4477-80d0-66784e316be6",
+        "name": "system_update_target",
+        "tags": "system-update",
+        "description": "the target of the update",
+        "type": "string",
+        "defaultValue": "\"Slot 1: DCP405+\"",
+        "native": true
+      },
+      {
+        "objID": "855bb4d8-3dae-4552-8cc2-dea482608dc8",
+        "name": "system_update_file",
+        "tags": "system-update",
+        "description": "the name of the firmware file",
+        "type": "string",
+        "defaultValue": "\"firmware.hex\"",
+        "native": true
+      },
+      {
+        "objID": "cd234728-bd98-4322-8d2e-2bf67ff735af",
+        "name": "system_update_step",
+        "tags": "system-update",
+        "description": "the current step or the result",
+        "type": "string",
+        "defaultValue": "\"Writing\"",
+        "native": true
+      },
+      {
+        "objID": "81e99d56-590d-41c0-8cb1-fa421a9a5229",
+        "name": "system_update_progress",
+        "tags": "system-update",
+        "description": "progress of the step 0 - 100, -1 if none",
+        "type": "integer",
+        "defaultValue": "50",
+        "native": true
       }
     ],
     "structures": [
@@ -7434,6 +7506,61 @@
       "userProperties": [],
       "name": "show_sys_settings_tracking",
       "tags": "tracking, sys-settings",
+      "implementationType": "native"
+    },
+    {
+      "objID": "d4fd0fdf-4c3c-4baa-801a-7d7736d574d9",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "system_update_select_sysmcu",
+      "tags": "system-update",
+      "implementationType": "native"
+    },
+    {
+      "objID": "53e54170-6614-45b8-9668-f2b5961fbddb",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "system_update_select_slot",
+      "tags": "system-update",
+      "implementationType": "native"
+    },
+    {
+      "objID": "1d7d7f78-4686-4c95-9c45-ac239db0c170",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "system_update_back",
+      "tags": "system-update",
+      "implementationType": "native"
+    },
+    {
+      "objID": "7924ba28-6525-4902-bb1b-266b527168a2",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "system_update_shutdown",
+      "tags": "system-update",
+      "implementationType": "native"
+    },
+    {
+      "objID": "f944210c-e82e-41f5-998c-53f6b6006b83",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "system_update_restart",
+      "tags": "system-update",
       "implementationType": "native"
     }
   ],
@@ -34030,7 +34157,7 @@
                   "type": "Text",
                   "left": 68,
                   "top": 1,
-                  "width": 572,
+                  "width": 396,
                   "height": 55,
                   "customInputs": [],
                   "customOutputs": [],
@@ -34045,6 +34172,33 @@
                   "timeline": [],
                   "eventHandlers": [],
                   "fitToContent": "none"
+                },
+                {
+                  "objID": "269053d3-bdbe-4f43-8648-9acab781fb23",
+                  "type": "ButtonWidget",
+                  "left": 472,
+                  "top": 9,
+                  "width": 168,
+                  "height": 40,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"System update\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "1b40517b-fc56-41c6-81af-7acea2f99b72",
+                    "useStyle": "ui_status_button",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "6b18d2d1-f1ac-4871-8d95-815d7e79a035",
+                      "eventName": "CLICKED",
+                      "handlerType": "flow",
+                      "userData": 0
+                    }
+                  ]
                 },
                 {
                   "objID": "4b68708b-6f39-476c-9b84-b2852b8f2c41",
@@ -34089,6 +34243,17 @@
           "customInputs": [],
           "customOutputs": [],
           "page": "debug_info"
+        },
+        {
+          "objID": "f6eea07e-8257-4ce5-b2ad-41adf1bbb14d",
+          "type": "ShowPageActionComponent",
+          "left": 903,
+          "top": 430,
+          "width": 95,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "page": "system_update"
         }
       ],
       "connectionLines": [
@@ -34097,6 +34262,13 @@
           "source": "4b68708b-6f39-476c-9b84-b2852b8f2c41",
           "output": "CLICKED",
           "target": "b60ace4a-ee29-467c-a7ca-228fbaa9bb68",
+          "input": "@seqin"
+        },
+        {
+          "objID": "928e7aee-ac05-40d6-b3aa-e8bf6b4d1fa9",
+          "source": "269053d3-bdbe-4f43-8648-9acab781fb23",
+          "output": "CLICKED",
+          "target": "f6eea07e-8257-4ce5-b2ad-41adf1bbb14d",
           "input": "@seqin"
         }
       ],
@@ -49918,6 +50090,954 @@
       "userProperties": [],
       "name": "sys_settings_tracking",
       "tags": "tracking, sys-settings",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    },
+    {
+      "objID": "7da89be5-f149-4c6b-b0dc-9927f86591ce",
+      "components": [
+        {
+          "objID": "550876a9-d85e-4c6b-9efd-c82173471570",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 800,
+          "height": 480,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "6eec207e-1c99-4fb7-bd81-865805364b43",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "850aa67f-2bc4-4372-bb6d-8672ddacd367",
+              "type": "Select",
+              "left": 0,
+              "top": 0,
+              "width": 800,
+              "height": 424,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "system_update_view",
+              "style": {
+                "isStateStyle": false,
+                "objID": "30d57d76-3490-4179-a407-b64eca8338cc",
+                "useStyle": "ui_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "widgets": [
+                {
+                  "objID": "f1fec4f5-85d5-495a-b580-248510b04e9e",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 800,
+                  "height": 424,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "ec8dfe2a-fc4b-4ecf-abc7-d9793d622e92",
+                    "useStyle": "ui_screen",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "padding": "6 16 12 16"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Targets",
+                  "widgets": [
+                    {
+                      "objID": "25ced0a0-2e18-4300-b6de-6f7f506d77fd",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 98,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "8b84035d-9c22-4260-8f26-1bac2e49080e",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "System",
+                      "widgets": [
+                        {
+                          "objID": "fff120fb-93bf-41d7-a4cb-8594701d7c2e",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 768,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"SYSTEM\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "ca120093-4280-4aaf-81ad-33289567c85c",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "394ddb0f-8014-41b5-8856-8faffb0c3c7c",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 768,
+                          "height": 66,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "e616f89b-3b73-4bb2-850b-859870cc6a36",
+                            "useStyle": "ui_group",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "System",
+                          "widgets": [
+                            {
+                              "objID": "d1069727-60a7-47bb-bf1e-28fc9cec37b1",
+                              "type": "Button",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"SYSMCU\"",
+                              "preset": "Navigation row",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "ec41c1ad-4776-402d-868f-88d72b8792e1",
+                                "useStyle": "ui_nav_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "3e484afb-9aaf-40c7-b191-e78cf2b32545",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "system_update_select_sysmcu",
+                                  "userData": 0
+                                }
+                              ],
+                              "trailingIcon": "\">\"",
+                              "trailingIconStyle": {
+                                "isStateStyle": false,
+                                "objID": "3ade0f37-78e9-43b0-85ce-b272175e7bce",
+                                "useStyle": "ui_chevron",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 0 0 12"
+                              }
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 0,
+                          "alignItems": "stretch",
+                          "fitToContent": "height",
+                          "dividers": true
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 2,
+                      "alignItems": "stretch",
+                      "fitToContent": "height"
+                    },
+                    {
+                      "objID": "ed848ff7-522b-447d-8276-fc971ef60743",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 359,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "5651f802-a28d-4c10-bd43-d8cc641e1dfd",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Modules",
+                      "widgets": [
+                        {
+                          "objID": "ccf656c6-f4a1-4306-baee-b2cdf44480cb",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 768,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"MODULES\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "6c9d91fb-a02d-4e72-ab4a-f5f064293874",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "4a44dbef-673d-444e-a7cf-4d1eb397a9fa",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 768,
+                          "height": 327,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "11be562f-1589-4118-9d79-d6827e7dfb03",
+                            "useStyle": "ui_group",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Modules",
+                          "widgets": [
+                            {
+                              "objID": "4469765b-7ec6-4597-a290-6fc7a8dce903",
+                              "type": "List",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 325,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "slots",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "0da5fcc9-42a1-4e57-8120-8c256db43c5f",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "itemWidget": {
+                                "objID": "b809109f-7626-49ae-b81f-6dca7de07cbb",
+                                "type": "Container",
+                                "left": 0,
+                                "top": 0,
+                                "width": 766,
+                                "height": 65,
+                                "customInputs": [],
+                                "customOutputs": [],
+                                "style": {
+                                  "isStateStyle": false,
+                                  "objID": "19a613e1-2d86-4ade-9cbb-72db98e6e17d",
+                                  "useStyle": "ui_text",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
+                                },
+                                "timeline": [],
+                                "eventHandlers": [],
+                                "widgets": [
+                                  {
+                                    "objID": "043db0de-7617-4142-b78f-915e770cafe1",
+                                    "type": "DisplayData",
+                                    "left": 0,
+                                    "top": 0,
+                                    "width": 766,
+                                    "height": 64,
+                                    "customInputs": [],
+                                    "customOutputs": [],
+                                    "data": "slot_info_with_fw_ver",
+                                    "preset": "Choice row",
+                                    "style": {
+                                      "isStateStyle": false,
+                                      "objID": "1227a635-e9bc-45ff-a94f-a3e7f3d80f46",
+                                      "useStyle": "ui_row",
+                                      "conditionalStyles": [],
+                                      "childStyles": []
+                                    },
+                                    "timeline": [],
+                                    "eventHandlers": [
+                                      {
+                                        "objID": "0fcc3242-6410-45a0-9307-019be6430f56",
+                                        "eventName": "CLICKED",
+                                        "handlerType": "action",
+                                        "action": "system_update_select_slot",
+                                        "userData": 0
+                                      }
+                                    ],
+                                    "displayOption": 0,
+                                    "refreshRate": "",
+                                    "label": "\"Slot \" + (slot_index + 1)",
+                                    "labelPosition": "left",
+                                    "labelStyle": {
+                                      "isStateStyle": false,
+                                      "objID": "d7047979-e388-43c3-baa6-4871eb87edd7",
+                                      "useStyle": "ui_row_label",
+                                      "conditionalStyles": [],
+                                      "childStyles": [],
+                                      "padding": "0 14 0 0"
+                                    },
+                                    "unitStyle": {
+                                      "isStateStyle": false,
+                                      "objID": "508329b3-6f33-448b-888d-7b80e81ee86e",
+                                      "conditionalStyles": [],
+                                      "childStyles": []
+                                    },
+                                    "trailingIcon": "\">\"",
+                                    "trailingIconStyle": {
+                                      "isStateStyle": false,
+                                      "objID": "6e1434a9-c655-4ddd-89fa-484013557ad4",
+                                      "useStyle": "ui_chevron",
+                                      "conditionalStyles": [],
+                                      "childStyles": [],
+                                      "padding": "0 0 0 12"
+                                    }
+                                  },
+                                  {
+                                    "objID": "cc2d6387-f6f2-4847-8dd5-4a1c26d50258",
+                                    "type": "Rectangle",
+                                    "left": 0,
+                                    "top": 64,
+                                    "width": 766,
+                                    "height": 1,
+                                    "customInputs": [],
+                                    "customOutputs": [],
+                                    "visible": "Flow.index(0) < 4",
+                                    "style": {
+                                      "isStateStyle": false,
+                                      "objID": "85da4c5d-7861-4f41-a911-1a81aa67c1ce",
+                                      "useStyle": "ui_divider",
+                                      "conditionalStyles": [],
+                                      "childStyles": []
+                                    },
+                                    "timeline": [],
+                                    "eventHandlers": []
+                                  }
+                                ],
+                                "layout": "static"
+                              },
+                              "listType": "vertical",
+                              "pageDotsStyle": {
+                                "isStateStyle": false,
+                                "objID": "344e806e-ac2d-40f0-9b97-54cc6bc01b10",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              }
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 0,
+                          "alignItems": "stretch",
+                          "fitToContent": "height"
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 2,
+                      "alignItems": "stretch",
+                      "fitToContent": "height"
+                    },
+                    {
+                      "objID": "6ccf99d9-caf6-4988-82a3-6542b61ce810",
+                      "type": "MultilineText",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 58,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"Copy the firmware files (.hex or .bin) to the Updates folder. During the update the modules are reset (outputs off) and the communication with them is stopped.\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "731938f6-a665-4c75-b9de-e197c6e618a1",
+                        "useStyle": "ui_note",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "text": "",
+                      "firstLineIndent": 0,
+                      "hangingIndent": 0
+                    }
+                  ],
+                  "layout": "vertical",
+                  "gap": 12,
+                  "alignItems": "stretch",
+                  "scroll": "vertical"
+                },
+                {
+                  "objID": "5aac3714-03f6-4413-8415-3f675554e371",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 800,
+                  "height": 424,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "27600c0f-0408-40be-8af9-5cf1453e61af",
+                    "useStyle": "ui_screen",
+                    "conditionalStyles": [],
+                    "childStyles": [],
+                    "padding": "6 16 12 16"
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Update",
+                  "widgets": [
+                    {
+                      "objID": "b2176211-dcad-497a-83a7-76a4d4a2bed2",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 131,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "ef2177e6-d524-49c0-96b9-524ef011abd3",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Update",
+                      "widgets": [
+                        {
+                          "objID": "678bb455-a955-4ca6-9d32-9cfbb8d5ae33",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 768,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"UPDATE\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "6a679fad-a68e-4129-adfe-1233ae34d55e",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "aa98d4e7-fa95-416d-9245-c87fc0e47c03",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 768,
+                          "height": 99,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "623f9d0a-b5a4-4786-8757-34cb0f47c93e",
+                            "useStyle": "ui_group",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Update",
+                          "widgets": [
+                            {
+                              "objID": "65c8a4b6-3fa6-4522-bdb0-a9beee7db9ae",
+                              "type": "DisplayData",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 48,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "system_update_target",
+                              "preset": "Info row",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "744b7685-3a29-4653-a378-e0398737dbfa",
+                                "useStyle": "ui_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "displayOption": 0,
+                              "refreshRate": "",
+                              "label": "\"Target\"",
+                              "labelPosition": "left",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "c5f2f062-42df-4603-bd9a-a37c66257748",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 14 0 0"
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "13a01aac-fc0c-42af-983a-ae5445eee520",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              }
+                            },
+                            {
+                              "objID": "54fc3b5a-b367-47e5-87d5-079f92278efd",
+                              "type": "DisplayData",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 48,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "system_update_file",
+                              "preset": "Info row",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "c6f9d681-1a07-4d4b-aad0-d324190e41e0",
+                                "useStyle": "ui_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "displayOption": 0,
+                              "refreshRate": "",
+                              "label": "\"File\"",
+                              "labelPosition": "left",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "e82b0454-156f-4b00-8c99-2ea6f3b087c8",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 14 0 0"
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "4ce7477f-738d-4cfc-bd39-a233f42c43db",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              }
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 0,
+                          "alignItems": "stretch",
+                          "fitToContent": "height",
+                          "dividers": true
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 2,
+                      "alignItems": "stretch",
+                      "fitToContent": "height"
+                    },
+                    {
+                      "objID": "4cbb1499-25b6-4be1-9a82-db397cddd02f",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 150,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "2a61fabc-e292-42a7-ab06-c82d85e7134e",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Status",
+                      "widgets": [
+                        {
+                          "objID": "714db100-135d-41ce-bc83-6dac8ef0a747",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 768,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"STATUS\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "1034aa01-4e4d-4155-8abe-75b7228c63c2",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "c820e76d-80f3-4596-9fa7-5a62ba55cce3",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 768,
+                          "height": 118,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "b096da61-0784-4f35-8ab4-0db149f91832",
+                            "useStyle": "ui_group",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Status",
+                          "widgets": [
+                            {
+                              "objID": "82f056c3-4ae2-4712-9d11-935f4d0844ad",
+                              "type": "Select",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 88,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "system_update_result",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "e838123f-034d-4763-a721-081dbe28d26c",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "widgets": [
+                                {
+                                  "objID": "f55390ee-e235-4ae6-bdbf-543d23619243",
+                                  "type": "MultilineText",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 766,
+                                  "height": 88,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "system_update_step",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "41aa4bca-efaa-441a-811f-01eaa5617def",
+                                    "useStyle": "ui_text",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "16 16 8 16"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "text": "",
+                                  "firstLineIndent": 0,
+                                  "hangingIndent": 0
+                                },
+                                {
+                                  "objID": "8c896f99-3ad7-4ee9-ac72-60ce00409740",
+                                  "type": "MultilineText",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 766,
+                                  "height": 88,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "system_update_step",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "4dcdb33f-bc22-4d95-82db-9ab48619f950",
+                                    "useStyle": "ui_text_ok",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "16 16 8 16"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "text": "",
+                                  "firstLineIndent": 0,
+                                  "hangingIndent": 0
+                                },
+                                {
+                                  "objID": "ce837505-c350-4a1b-a912-bb8550a395b6",
+                                  "type": "MultilineText",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 766,
+                                  "height": 88,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "system_update_step",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "f739f524-f9d6-4b0d-b7b8-f46f179ba7c9",
+                                    "useStyle": "ui_text_error",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "16 16 8 16"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "text": "",
+                                  "firstLineIndent": 0,
+                                  "hangingIndent": 0
+                                }
+                              ]
+                            },
+                            {
+                              "objID": "976a0e20-9ff0-41b7-b90b-761f6b6be14b",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 28,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "visible": "system_update_progress >= 0",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "5bd54717-8bf3-4703-88cc-3746935134d2",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "name": "Progress",
+                              "widgets": [
+                                {
+                                  "objID": "813e01ba-005d-48fc-bc83-3d84b6d8f5ee",
+                                  "type": "Progress",
+                                  "left": 16,
+                                  "top": 4,
+                                  "width": 734,
+                                  "height": 8,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "system_update_progress",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "aa9f3418-b291-4677-93c7-49d51a27133a",
+                                    "useStyle": "ui_progress",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "min": "0",
+                                  "max": "100",
+                                  "orientation": "horizontal"
+                                }
+                              ],
+                              "layout": "static"
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 0,
+                          "alignItems": "stretch",
+                          "fitToContent": "height"
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 2,
+                      "alignItems": "stretch",
+                      "fitToContent": "height"
+                    }
+                  ],
+                  "layout": "vertical",
+                  "gap": 12,
+                  "alignItems": "stretch",
+                  "scroll": "vertical"
+                }
+              ]
+            },
+            {
+              "objID": "d23a3970-68d1-4516-953c-1d1a5f8451cd",
+              "type": "Container",
+              "left": 0,
+              "top": 0,
+              "width": 800,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "84e6bb92-f5dc-4b56-80d8-85cd4515fe16",
+                "useStyle": "ui_status_bar",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Status line",
+              "widgets": [
+                {
+                  "objID": "c274cde3-124a-4215-8270-86db9ca863a8",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 68,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "visible": "!system_update_is_running",
+                  "data": "\"E\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "b3490bd2-734a-441a-b2b1-f4b28a1612b8",
+                    "useStyle": "ui_status_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "d3376afe-272d-48a8-848c-bb1fca3a9e6b",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "system_update_back",
+                      "userData": 0
+                    }
+                  ],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "e6130fb2-109d-4870-996c-e401f3093776",
+                  "type": "Text",
+                  "left": 68,
+                  "top": 1,
+                  "width": 572,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"System update\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "06fa56e8-5e36-4cc7-9d5c-560fc174303a",
+                    "useStyle": "ui_status_title",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "47010914-ef97-4b3d-87e9-f909222a1d17",
+                  "type": "ButtonWidget",
+                  "left": 648,
+                  "top": 9,
+                  "width": 144,
+                  "height": 40,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "visible": "system_update_finish_action == 1",
+                  "data": "\"Shut down\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "c61a8d56-d2db-49fb-bca3-69b23f2ae759",
+                    "useStyle": "ui_status_button",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "06d2545e-ca18-422f-9692-3b0167441d2c",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "system_update_shutdown",
+                      "userData": 0
+                    }
+                  ]
+                },
+                {
+                  "objID": "fb874678-17d6-4740-a658-1c063521aadc",
+                  "type": "ButtonWidget",
+                  "left": 648,
+                  "top": 9,
+                  "width": 144,
+                  "height": 40,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "visible": "system_update_finish_action == 2",
+                  "data": "\"Restart\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "289edb7c-2da6-4bd7-83e7-5948dbb37bf6",
+                    "useStyle": "ui_status_button",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "dd8ccd0b-c203-4da0-b1ba-11ea8356478c",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "system_update_restart",
+                      "userData": 0
+                    }
+                  ]
+                }
+              ],
+              "layout": "static"
+            }
+          ],
+          "layout": "vertical"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "system_update",
+      "tags": "system-update",
+      "description": "System update: firmware upload to SYSMCU and to the modules (system_update_gui.cpp)",
       "style": "ui_screen",
       "left": 0,
       "top": 0,

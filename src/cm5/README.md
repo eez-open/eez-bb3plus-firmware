@@ -458,6 +458,34 @@ Check with `plymouth-set-default-theme`. Other installed themes are in
 it looks on the TFT LCD (800x480), with an external monitor attached, and on
 shutdown has not been checked yet.
 
+## Firmware update of the modules and SYSMCU
+
+The page System update (Settings, System information, System update) uploads a
+`.hex` or `.bin` firmware file from the `Updates` folder of the storage
+(`~/.bb3_plus/storage/Updates`) to SYSMCU or to the module in a slot. The code
+is `src/bb3/system_update` (the steps), `firmware_upload.cpp` (the module
+bootloader) and `sysmcu.cpp` (SYSMCU), the same protocols as the standalone
+program in `dib-fw-upload-test`.
+
+- A module is reset into its STM32 system bootloader through SYSMCU (RESET and
+  BOOT0). If a USB DFU device (`0483:DF11`) appears within 5 s, the firmware
+  goes over USB (DCP405+), otherwise over the DIB SPI of the slot (STM32
+  bootloader SPI protocol, needs a module whose SPI is on the bootloader pins,
+  e.g. the new MIO168+ revision).
+- SYSMCU gets the application image (at most 30720 bytes) through its running
+  firmware, which keeps it in its staging area. The SYSMCU bootloader installs
+  it at the next power up, so BB3+ has to be shut down after the upload.
+
+The USB DFU device nodes are writable only by root. Add a udev rule for the
+user that runs BB3+, `/etc/udev/rules.d/50-stm32-dfu.rules`:
+
+```text
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0660", GROUP="plugdev"
+```
+
+reload with `sudo udevadm control --reload-rules` and check that the user is
+in the `plugdev` group (`groups`).
+
 ## Miscellaneous
 
 1) If mouse is slow, add to cmdline.txt: `usbhid.mousepoll=2`

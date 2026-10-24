@@ -63,4 +63,10 @@ typedef struct {
     // Sync pulse (rising edge) for the modules without the sync line
     // (simulator), nullptr if the bridge doesn't need it.
     void (*sync_pulse)(void *context);
+
+    // Closes the devices of the link (e.g. for a firmware update of the
+    // module, system_update.h), the next exchange opens them again. Called
+    // only while no exchange is in progress. nullptr if the bridge has
+    // nothing to close.
+    void (*close)(void *context);
 } ModuleBridge;

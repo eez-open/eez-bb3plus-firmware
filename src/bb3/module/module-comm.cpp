@@ -24,6 +24,7 @@
 #include <thread>
 
 #include <eez/conf-internal.h>
+#include <eez/core/util.h>
 
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
@@ -601,14 +602,13 @@ void ModuleComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLeng
 // frame is zero filled. With variable frame size bridge the request frame
 // contains only the assets field and the frames with the response can be
 // of any size.
-Assets *ModuleComm::readAssets() {
+uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
     if (!txFrame) {
         return nullptr;
     }
 
-    Assets *assets = nullptr;
-
     uint8_t *assetsData = nullptr;
+    bool received = false;
 
     writeFieldHeader(txFrame, BB3_FIELD_TAG_ASSETS, 0);
     if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
@@ -687,10 +687,7 @@ Assets *ModuleComm::readAssets() {
                     logComm(debug_log::LEVEL_MODULE, nullptr, "Assets received, %u bytes in %u ms",
                         (unsigned)length, (unsigned)(millis() - requestTime));
                 }
-                assets = loadExternalAssets(assetsData, length, nullptr);
-                if (!assets) {
-                    reportError("error", "Failed to load assets");
-                }
+                received = true;
                 break;
             }
 
@@ -710,10 +707,58 @@ Assets *ModuleComm::readAssets() {
         }
     }
 
-    // use global free, eez::free belongs to the eez allocator
+    if (!received) {
+        // use global free, eez::free belongs to the eez allocator
+        ::free(assetsData);
+        return nullptr;
+    }
+
+    assetsLength = length;
+    return assetsData;
+}
+
+Assets *ModuleComm::readAssets() {
+    uint32_t length;
+    uint8_t *assetsData = readAssetsData(length);
+    if (!assetsData) {
+        return nullptr;
+    }
+
+    assetsCrc32 = crc32(assetsData, length);
+
+    Assets *assets = loadExternalAssets(assetsData, length, nullptr);
+    if (!assets) {
+        reportError("error", "Failed to load assets");
+    }
+
     ::free(assetsData);
 
     return assets;
+}
+
+bool ModuleComm::readAssetsCrc32(uint32_t &crc) {
+    uint32_t length;
+    uint8_t *assetsData = readAssetsData(length);
+    if (!assetsData) {
+        return false;
+    }
+
+    crc = crc32(assetsData, length);
+
+    ::free(assetsData);
+
+    return true;
+}
+
+bool ModuleComm::finishExchange() {
+    if (!transmitInProgress) {
+        return true;
+    }
+    if (bridge->transmit_poll(bridgeContext, rxFrame, bridge->frameSize) == 0) {
+        return false;
+    }
+    transmitInProgress = false;
+    return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

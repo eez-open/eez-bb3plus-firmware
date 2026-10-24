@@ -140,6 +140,9 @@ void init();
 
 
 void saveIfDirty();
+// Saves the state to profile 0 now, also if it didn't change (e.g. before a
+// firmware update, system_update.h).
+bool saveProfile0(int *err);
 
 Parameters *getProfileParameters(int location);
 

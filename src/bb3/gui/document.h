@@ -341,7 +341,15 @@ enum DataEnum {
     DATA_ID_TRACKING_CHANNEL_LABEL = 305,
     DATA_ID_COUPLING_TYPE = 306,
     DATA_ID_SLOT_COUPLED_TEXT = 307,
-    DATA_ID_CHANNEL_COUPLED_TEXT = 308
+    DATA_ID_CHANNEL_COUPLED_TEXT = 308,
+    DATA_ID_SYSTEM_UPDATE_VIEW = 309,
+    DATA_ID_SYSTEM_UPDATE_IS_RUNNING = 310,
+    DATA_ID_SYSTEM_UPDATE_RESULT = 311,
+    DATA_ID_SYSTEM_UPDATE_FINISH_ACTION = 312,
+    DATA_ID_SYSTEM_UPDATE_TARGET = 313,
+    DATA_ID_SYSTEM_UPDATE_FILE = 314,
+    DATA_ID_SYSTEM_UPDATE_STEP = 315,
+    DATA_ID_SYSTEM_UPDATE_PROGRESS = 316
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -653,6 +661,14 @@ void data_tracking_channel_label(DataOperationEnum operation, const WidgetCursor
 void data_coupling_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_is_running(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_result(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_finish_action(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_target(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_file(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_step(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_progress(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -829,7 +845,12 @@ enum ActionsEnum {
     ACTION_ID_CHANNEL_CALIBRATION_POINT_SAVE = 167,
     ACTION_ID_CHANNEL_CALIBRATION_POINT_DELETE = 168,
     ACTION_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 169,
-    ACTION_ID_SHOW_SYS_SETTINGS_TRACKING = 170
+    ACTION_ID_SHOW_SYS_SETTINGS_TRACKING = 170,
+    ACTION_ID_SYSTEM_UPDATE_SELECT_SYSMCU = 171,
+    ACTION_ID_SYSTEM_UPDATE_SELECT_SLOT = 172,
+    ACTION_ID_SYSTEM_UPDATE_BACK = 173,
+    ACTION_ID_SYSTEM_UPDATE_SHUTDOWN = 174,
+    ACTION_ID_SYSTEM_UPDATE_RESTART = 175
 };
 
 void action_show_main_page();
@@ -1002,6 +1023,11 @@ void action_channel_calibration_point_save();
 void action_channel_calibration_point_delete();
 void action_channel_calibration_chart_zoom();
 void action_show_sys_settings_tracking();
+void action_system_update_select_sysmcu();
+void action_system_update_select_slot();
+void action_system_update_back();
+void action_system_update_shutdown();
+void action_system_update_restart();
 
 extern ActionExecFunc g_actionExecFunctions[];
 
@@ -1274,19 +1300,20 @@ enum PagesEnum {
     PAGE_ID_TEST_DRAWING = 59,
     PAGE_ID_DEBUG_INFO = 60,
     PAGE_ID_SYS_SETTINGS_TRACKING = 61,
-    PAGE_ID_SLOT_COLUMN_VIEW = 62,
-    PAGE_ID_SLOT_ROW_VIEW = 63,
-    PAGE_ID_SLOT_MAX_VIEW = 64,
-    PAGE_ID_SLOT_ERROR = 65,
-    PAGE_ID_SLOT_NOT_INSTALLED = 66,
-    PAGE_ID_SLOT_NO_FIRMWARE = 67,
-    PAGE_ID_SLOT_LABELS_AND_COLORS = 68,
-    PAGE_ID_DLOG_VIEW_DRAWER = 69,
-    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 70,
-    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 71,
-    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 72,
-    PAGE_ID_MAIN_MENU_SLOT = 73,
-    PAGE_ID_SLOT_COUPLED = 74
+    PAGE_ID_SYSTEM_UPDATE = 62,
+    PAGE_ID_SLOT_COLUMN_VIEW = 63,
+    PAGE_ID_SLOT_ROW_VIEW = 64,
+    PAGE_ID_SLOT_MAX_VIEW = 65,
+    PAGE_ID_SLOT_ERROR = 66,
+    PAGE_ID_SLOT_NOT_INSTALLED = 67,
+    PAGE_ID_SLOT_NO_FIRMWARE = 68,
+    PAGE_ID_SLOT_LABELS_AND_COLORS = 69,
+    PAGE_ID_DLOG_VIEW_DRAWER = 70,
+    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 71,
+    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 72,
+    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 73,
+    PAGE_ID_MAIN_MENU_SLOT = 74,
+    PAGE_ID_SLOT_COUPLED = 75
 };
 
 enum FlowStructures {
@@ -1392,7 +1419,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[438631];
+extern const uint8_t assets[439627];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1706,8 +1733,16 @@ enum DataEnum {
     DATA_ID_COUPLING_TYPE = 306,
     DATA_ID_SLOT_COUPLED_TEXT = 307,
     DATA_ID_CHANNEL_COUPLED_TEXT = 308,
-    DATA_ID_MAIN_APP_VIEW = 309,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 310
+    DATA_ID_SYSTEM_UPDATE_VIEW = 309,
+    DATA_ID_SYSTEM_UPDATE_IS_RUNNING = 310,
+    DATA_ID_SYSTEM_UPDATE_RESULT = 311,
+    DATA_ID_SYSTEM_UPDATE_FINISH_ACTION = 312,
+    DATA_ID_SYSTEM_UPDATE_TARGET = 313,
+    DATA_ID_SYSTEM_UPDATE_FILE = 314,
+    DATA_ID_SYSTEM_UPDATE_STEP = 315,
+    DATA_ID_SYSTEM_UPDATE_PROGRESS = 316,
+    DATA_ID_MAIN_APP_VIEW = 317,
+    DATA_ID_FRONT_PANEL_SLOT_VIEW = 318
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2019,6 +2054,14 @@ void data_tracking_channel_label(DataOperationEnum operation, const WidgetCursor
 void data_coupling_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_slot_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_channel_coupled_text(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_is_running(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_result(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_finish_action(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_target(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_file(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_step(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_progress(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
@@ -2198,11 +2241,16 @@ enum ActionsEnum {
     ACTION_ID_CHANNEL_CALIBRATION_POINT_DELETE = 168,
     ACTION_ID_CHANNEL_CALIBRATION_CHART_ZOOM = 169,
     ACTION_ID_SHOW_SYS_SETTINGS_TRACKING = 170,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT1 = 171,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT2 = 172,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT3 = 173,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT4 = 174,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT5 = 175
+    ACTION_ID_SYSTEM_UPDATE_SELECT_SYSMCU = 171,
+    ACTION_ID_SYSTEM_UPDATE_SELECT_SLOT = 172,
+    ACTION_ID_SYSTEM_UPDATE_BACK = 173,
+    ACTION_ID_SYSTEM_UPDATE_SHUTDOWN = 174,
+    ACTION_ID_SYSTEM_UPDATE_RESTART = 175,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT1 = 176,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT2 = 177,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT3 = 178,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT4 = 179,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT5 = 180
 };
 
 void action_show_main_page();
@@ -2375,6 +2423,11 @@ void action_channel_calibration_point_save();
 void action_channel_calibration_point_delete();
 void action_channel_calibration_chart_zoom();
 void action_show_sys_settings_tracking();
+void action_system_update_select_sysmcu();
+void action_system_update_select_slot();
+void action_system_update_back();
+void action_system_update_shutdown();
+void action_system_update_restart();
 void action_front_panel_select_slot1();
 void action_front_panel_select_slot2();
 void action_front_panel_select_slot3();
@@ -2659,22 +2712,23 @@ enum PagesEnum {
     PAGE_ID_TEST_DRAWING = 59,
     PAGE_ID_DEBUG_INFO = 60,
     PAGE_ID_SYS_SETTINGS_TRACKING = 61,
-    PAGE_ID_SLOT_COLUMN_VIEW = 62,
-    PAGE_ID_SLOT_ROW_VIEW = 63,
-    PAGE_ID_SLOT_MAX_VIEW = 64,
-    PAGE_ID_SLOT_ERROR = 65,
-    PAGE_ID_SLOT_NOT_INSTALLED = 66,
-    PAGE_ID_SLOT_NO_FIRMWARE = 67,
-    PAGE_ID_SLOT_LABELS_AND_COLORS = 68,
-    PAGE_ID_DLOG_VIEW_DRAWER = 69,
-    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 70,
-    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 71,
-    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 72,
-    PAGE_ID_MAIN_MENU_SLOT = 73,
-    PAGE_ID_SLOT_COUPLED = 74,
-    PAGE_ID_FRONT_PANEL = 75,
-    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 76,
-    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 77
+    PAGE_ID_SYSTEM_UPDATE = 62,
+    PAGE_ID_SLOT_COLUMN_VIEW = 63,
+    PAGE_ID_SLOT_ROW_VIEW = 64,
+    PAGE_ID_SLOT_MAX_VIEW = 65,
+    PAGE_ID_SLOT_ERROR = 66,
+    PAGE_ID_SLOT_NOT_INSTALLED = 67,
+    PAGE_ID_SLOT_NO_FIRMWARE = 68,
+    PAGE_ID_SLOT_LABELS_AND_COLORS = 69,
+    PAGE_ID_DLOG_VIEW_DRAWER = 70,
+    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 71,
+    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 72,
+    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 73,
+    PAGE_ID_MAIN_MENU_SLOT = 74,
+    PAGE_ID_SLOT_COUPLED = 75,
+    PAGE_ID_FRONT_PANEL = 76,
+    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 77,
+    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 78
 };
 
 enum FlowStructures {
@@ -2780,7 +2834,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[467400];
+extern const uint8_t assets[468429];
 
 #endif
 

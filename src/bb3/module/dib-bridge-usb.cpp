@@ -409,6 +409,14 @@ static int dib_bridge_usb_receive(void *context_, uint8_t *data, int max_length,
     }
 }
 
+// The comm port goes away while the module is in its bootloader, after the
+// firmware update it is opened again by the next send or receive.
+static void dib_bridge_usb_close(void *context_) {
+    DibBridgeUsbContext *context = (DibBridgeUsbContext *)context_;
+    closeDevice(context);
+    context->nextOpenAttemptMs = 0;
+}
+
 ModuleBridge g_dibBridgeUSB = {
     FRAME_SIZE,
     true,
@@ -418,7 +426,8 @@ ModuleBridge g_dibBridgeUSB = {
     nullptr,
     dib_bridge_usb_send,
     dib_bridge_usb_receive,
-    nullptr
+    nullptr,
+    dib_bridge_usb_close
 };
 
 #endif

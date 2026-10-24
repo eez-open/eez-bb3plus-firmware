@@ -89,7 +89,7 @@ static void saveState(Parameters &profile, List *lists);
 static bool recallState(Parameters &profile, List *lists, int recallOptions, int *err);
 
 static bool saveProfileToFile(const char *filePath, Parameters &profile, List *lists, bool showProgress, int *err);
-static void saveStateToProfile0(bool merge);
+static bool saveStateToProfile0(bool merge, int *err = nullptr);
 
 enum {
     LOAD_PROFILE_FROM_FILE_OPTION_ONLY_NAME = 0x01
@@ -114,6 +114,10 @@ void saveIfDirty() {
     if (isAutoSaveAllowed() && isProfile0Dirty()) {
         saveStateToProfile0(true);
     }
+}
+
+bool saveProfile0(int *err) {
+    return saveStateToProfile0(true, err);
 }
 
 Parameters *getProfileParameters(int location) {
@@ -1106,7 +1110,8 @@ static bool saveProfileToFile(const char *filePath, Parameters &profile, List *l
     return false;
 }
 
-static void saveStateToProfile0(bool merge) {
+// With err the error is returned, otherwise it is a SCPI error.
+static bool saveStateToProfile0(bool merge, int *err) {
     char filePath[MAX_PATH_LENGTH];
     getProfileFilePath(0, filePath, sizeof(filePath));
 
@@ -1117,11 +1122,17 @@ static void saveStateToProfile0(bool merge) {
 
     saveState(g_profilesCache[0], g_listsProfile0);
 
-    int err;
-    if (!saveProfileToFile(filePath, g_profilesCache[0], g_listsProfile0, false, &err)) {
-        scpi::generateError(err);
-        return;
+    int saveErr;
+    if (!saveProfileToFile(filePath, g_profilesCache[0], g_listsProfile0, false, &saveErr)) {
+        if (err) {
+            *err = saveErr;
+        } else {
+            scpi::generateError(saveErr);
+        }
+        return false;
     }
+
+    return true;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

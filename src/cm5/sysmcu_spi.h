@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 // The SPI link to SYSMCU (sysmcu.cpp).
 
 // Opens the SPI device and waits for the first frame, which says which slots
@@ -26,3 +28,8 @@ void sysmcu_init();
 
 // Exchanges a frame, at most 60 per second.
 void sysmcu_tick();
+
+// Sends the DIB pin action (SYSMCU_ACTION_DIBx_*, sysmcu_protocol.h) in the
+// next frame and waits until SYSMCU has processed it. Not from the control
+// thread (it exchanges the frames). False on timeout.
+bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs);

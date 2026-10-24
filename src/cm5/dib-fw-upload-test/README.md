@@ -4,6 +4,12 @@ module or to SYSMCU.
 Stop `bb3-plus` before running this program. Both use the SYSMCU SPI link and
 the SYSMCU IRQ line.
 
+The BB3+ application has the module (SPI and USB DFU) and the SYSMCU update
+built in: page System update (Settings, System information), code in
+`../firmware_upload.cpp`, `../sysmcu.cpp` and `../../bb3/system_update`. This
+program stays for the first installation of SYSMCU (ROM bootloader) and for
+the UART interface.
+
 ## Build and usage
 
 ```bash

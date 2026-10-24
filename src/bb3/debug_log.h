@@ -71,6 +71,8 @@
 //             messages (DebugLog macros) of the firmware parts
 //     platform  messages of the CM5 drivers (SYSMCU, I2C, IO expander,
 //             touch, IO port and its UART)
+//     update  the system update (system_update.h): the steps, the
+//             bootloader of the module, the result
 //     script  messages of the scripting (apps)
 //     event   event queue event: "id"
 //     scpi    command line executed in a SCPI context: "src" ("serial",

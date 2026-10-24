@@ -40,6 +40,7 @@
 #include <bb3/tracking/tracking.h>
 #include <bb3/coupling/coupling.h>
 #include <bb3/slot_types.h>
+#include <bb3/tasks.h>
 
 #include <bb3/scpi/scpi.h>
 #include <bb3/scpi/registry.h>
@@ -335,6 +336,11 @@ void Module::resync() {
         return;
     }
 
+    // the firmware is updated, resumeLink resyncs
+    if (linkStopRequested || linkStopped) {
+        return;
+    }
+
     // called from the GUI thread
     if (!started) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -359,7 +365,12 @@ void Module::initChannels() {
 }
 
 void Module::tick() {
-    if (!started) {
+    if (linkStopRequested) {
+        doStopLink();
+        return;
+    }
+
+    if (!started || linkStopped) {
         return;
     }
 
@@ -392,6 +403,61 @@ void Module::tick() {
 
     // the status and the events the client thread received
     client.tick();
+}
+
+// Control thread: after the exchange in progress the slot is put in error and
+// the devices of the link are closed. A module that was not started
+// exchanges nothing, but its bridge can have the devices open.
+void Module::doStopLink() {
+    if (started) {
+        if (!comm.finishExchange()) {
+            client.tick();
+            return;
+        }
+        if (!comm.slotInError) {
+            comm.setSlotInError();
+        }
+    }
+
+    if (comm.bridge && comm.bridge->close && comm.bridgeContext) {
+        comm.bridge->close(comm.bridgeContext);
+    }
+
+    linkStopped = true;
+    linkStopRequested = false;
+}
+
+bool Module::stopLink(uint32_t timeoutMs) {
+    if (moduleType == MODULE_TYPE_NONE) {
+        return true;
+    }
+
+    linkStopRequested = true;
+    wakeUpControlThread();
+
+    uint32_t startTime = millis();
+    while (!linkStopped) {
+        if (millis() - startTime >= timeoutMs) {
+            linkStopRequested = false;
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    return true;
+}
+
+void Module::resumeLink() {
+    if (!linkStopped) {
+        return;
+    }
+
+    linkStopped = false;
+
+    // Module::tick resyncs a started module, the slot is in error
+    if (started) {
+        comm.resyncRequested = true;
+        wakeUpControlThread();
+    }
 }
 
 int Module::findPage(const char *name, int fallbackPageId) {

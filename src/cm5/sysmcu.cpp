@@ -24,6 +24,7 @@
 #include <fcntl.h>
 #include <linux/gpio.h>
 #include <linux/spi/spidev.h>
+#include <poll.h>
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -32,10 +33,17 @@
 #include <time.h>
 #include <unistd.h>
 
+#include <atomic>
+#include <mutex>
+
+#include <eez/core/util.h>
+
 #include <bb3/platform/encoder.h>
+#include <bb3/platform/firmware_upload.h>
 #include <bb3/firmware.h>
 #include <bb3/sysmcu.h>
 #include <bb3/system.h>
+#include <bb3/tasks.h>
 #include <bb3/debug_log.h>
 
 #include "sysmcu_protocol.h"
@@ -62,6 +70,25 @@ static SYSMCU_Data g_rxData;
 static uint64_t g_nextOpenAttemptMs;
 static uint64_t g_lastTransferMs;
 static unsigned g_consecutiveErrors;
+
+// Held by sysmcu_tick while it exchanges a frame and by
+// uploadSysmcuFirmware for the whole upload, sysmcu_tick does nothing then.
+static std::mutex g_linkMutex;
+
+// A DIB pin action (sysmcu_dibAction): requested by another thread, sent in
+// the next frame (and again after a failed transfer, it only sets the pin
+// levels), done when SYSMCU is ready for the next frame (IRQ low again), it
+// has processed the frame then.
+enum ActionState {
+	ACTION_NONE,
+	ACTION_REQUESTED,
+	ACTION_SENT,
+	ACTION_DONE
+};
+static std::mutex g_actionMutex;
+static std::atomic<int> g_actionState{ACTION_NONE};
+// SYSMCU_ACTION_DIBx_*, written before g_actionState is ACTION_REQUESTED
+static uint32_t g_action;
 
 //
 // SPI comm
@@ -210,6 +237,11 @@ static void reportError(const char *operation) {
 }
 
 void sysmcu_tick() {
+	std::unique_lock<std::mutex> linkLock(g_linkMutex, std::try_to_lock);
+	if (!linkLock.owns_lock()) {
+		return;
+	}
+
 	uint64_t now = eez::monotonicMilliseconds();
 
 	if (g_spiFd < 0 || g_irqFd < 0) {
@@ -237,8 +269,17 @@ void sysmcu_tick() {
 		return;
 	}
 
+	// SYSMCU is ready again, so it has processed the frame with the action
+	int expected = ACTION_SENT;
+	g_actionState.compare_exchange_strong(expected, ACTION_DONE, std::memory_order_acq_rel);
+
+	bool sendAction = g_actionState.load(std::memory_order_acquire) == ACTION_REQUESTED;
+
 	g_lastTransferMs = now;
+	g_txData.tag = SYSMCU_TAG;
 	g_txData.coupling_relays_request = g_sysmcuCouplingRequest;
+	// an action is set only in the frame which requests the pin change
+	g_txData.action = sendAction ? g_action : 0;
 	if (!transferPacket()) {
 		reportError("SPI transfer");
 		return;
@@ -247,6 +288,11 @@ void sysmcu_tick() {
 		errno = EPROTO;
 		reportError("tag validation");
 		return;
+	}
+
+	if (sendAction) {
+		expected = ACTION_REQUESTED;
+		g_actionState.compare_exchange_strong(expected, ACTION_SENT, std::memory_order_acq_rel);
 	}
 
 	++g_debugSysmcuSpiSuccess;
@@ -290,5 +336,304 @@ void sysmcu_init() {
 
 	waitForFirstFrame();
 }
+
+bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs) {
+	// one action at a time
+	std::lock_guard<std::mutex> lock(g_actionMutex);
+
+	g_action = action;
+	g_actionState.store(ACTION_REQUESTED, std::memory_order_release);
+	eez::wakeUpControlThread();
+
+	uint64_t deadline = eez::monotonicMilliseconds() + timeoutMs;
+	while (g_actionState.load(std::memory_order_acquire) != ACTION_DONE) {
+		if (eez::monotonicMilliseconds() >= deadline) {
+			g_actionState.store(ACTION_NONE, std::memory_order_release);
+			return false;
+		}
+		usleep(1000);
+	}
+
+	g_actionState.store(ACTION_NONE, std::memory_order_release);
+	return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// SYSMCU firmware update through the running SYSMCU firmware
+//
+// Firmware update frames (SYSMCU_FW_TAG) over the SYSMCU link, see
+// sysmcu_protocol.h. The reply to frame N arrives in frame N+1, so each
+// command is followed by a STATUS frame, which clocks out its reply
+// (stop-and-wait). During the upload the link has its own devices: the IRQ
+// line with rising edge events, to see when SYSMCU starts to process a frame
+// (a page erase keeps IRQ high for up to 40 ms). sysmcu_tick opens its
+// devices again afterwards.
+//
+// APPLY is not sent: the staged image is installed by the SYSMCU bootloader
+// at the next power up.
+
+// how long to wait for SYSMCU to become ready (IRQ low) for the next transfer
+#define FW_READY_TIMEOUT_MS 1000U
+// how long to wait for SYSMCU to raise IRQ after a transfer
+#define FW_BUSY_TIMEOUT_MS 20U
+#define FW_COMMAND_RETRIES 5U
+
+namespace {
+
+struct FwLink {
+	int spiFd = -1;
+	int irqFd = -1;
+
+	~FwLink() {
+		if (irqFd >= 0) {
+			close(irqFd);
+		}
+		if (spiFd >= 0) {
+			close(spiFd);
+		}
+	}
+
+	bool open(std::string &error) {
+		spiFd = openSpi(SPI_DEVICE);
+		if (spiFd < 0) {
+			error = std::string("Cannot open ") + SPI_DEVICE + ": " + strerror(errno);
+			return false;
+		}
+
+		int chipFd = ::open(GPIO_CHIP, O_RDONLY | O_CLOEXEC);
+		if (chipFd < 0) {
+			error = std::string("Cannot open ") + GPIO_CHIP + ": " + strerror(errno);
+			return false;
+		}
+		struct gpio_v2_line_request request = {};
+		request.offsets[0] = IRQ_OFFSET;
+		request.num_lines = 1;
+		request.config.flags = GPIO_V2_LINE_FLAG_INPUT | GPIO_V2_LINE_FLAG_EDGE_RISING;
+		snprintf(request.consumer, sizeof(request.consumer), "bb3-plus-sysmcu-fw");
+		int result = ioctl(chipFd, GPIO_V2_GET_LINE_IOCTL, &request);
+		int requestErrno = errno;
+		close(chipFd);
+		if (result < 0) {
+			error = std::string("Cannot request the SYSMCU IRQ line: ") + strerror(requestErrno);
+			return false;
+		}
+		irqFd = request.fd;
+
+		int fdFlags = fcntl(irqFd, F_GETFL);
+		if (fdFlags < 0 || fcntl(irqFd, F_SETFL, fdFlags | O_NONBLOCK) < 0) {
+			error = std::string("Cannot configure the SYSMCU IRQ line: ") + strerror(errno);
+			return false;
+		}
+
+		return true;
+	}
+
+	int readIrq() {
+		struct gpio_v2_line_values values = {};
+		values.mask = 1;
+		if (ioctl(irqFd, GPIO_V2_LINE_GET_VALUES_IOCTL, &values) < 0) {
+			return -1;
+		}
+		return (values.bits & 1U) != 0U;
+	}
+
+	void drainIrqEvents() {
+		struct gpio_v2_line_event events[16];
+		while (read(irqFd, events, sizeof(events)) > 0) {
+		}
+	}
+
+	bool waitReady() {
+		uint64_t deadline = eez::monotonicMilliseconds() + FW_READY_TIMEOUT_MS;
+		for (;;) {
+			int irq = readIrq();
+			if (irq < 0) {
+				return false;
+			}
+			if (irq == 0) {
+				return true;
+			}
+			if (eez::monotonicMilliseconds() >= deadline) {
+				errno = ETIMEDOUT;
+				return false;
+			}
+			usleep(200);
+		}
+	}
+
+	// One frame and its CRC8. False with errno EBADMSG if the received frame
+	// has a wrong CRC.
+	bool transfer(const void *txFrame, void *rxFrame) {
+		if (!waitReady()) {
+			return false;
+		}
+
+		uint8_t txBuffer[SPI_TRANSFER_SIZE];
+		uint8_t rxBuffer[SPI_TRANSFER_SIZE] = {};
+		memcpy(txBuffer, txFrame, SYSMCU_FRAME_SIZE);
+		txBuffer[SYSMCU_FRAME_SIZE] = crc8(txBuffer, SYSMCU_FRAME_SIZE);
+
+		struct spi_ioc_transfer transfer = {};
+		transfer.tx_buf = reinterpret_cast<uintptr_t>(txBuffer);
+		transfer.rx_buf = reinterpret_cast<uintptr_t>(rxBuffer);
+		transfer.len = sizeof(txBuffer);
+		transfer.speed_hz = SPI_SPEED_HZ;
+		transfer.bits_per_word = 8;
+
+		drainIrqEvents();
+
+		int result = ioctl(spiFd, SPI_IOC_MESSAGE(1), &transfer);
+
+		// SYSMCU raises IRQ while it processes the received frame. Wait for
+		// that, so the next ready check doesn't see the IRQ which is still low
+		// from before the transfer. A timeout is not an error, the rising edge
+		// could have been missed.
+		struct pollfd pollFd = {};
+		pollFd.fd = irqFd;
+		pollFd.events = POLLIN;
+		if (poll(&pollFd, 1, FW_BUSY_TIMEOUT_MS) > 0) {
+			drainIrqEvents();
+		}
+
+		if (result < 0) {
+			return false;
+		}
+		if ((size_t)result != sizeof(txBuffer)) {
+			errno = EIO;
+			return false;
+		}
+		if (crc8(rxBuffer, SYSMCU_FRAME_SIZE) != rxBuffer[SYSMCU_FRAME_SIZE]) {
+			errno = EBADMSG;
+			return false;
+		}
+
+		memcpy(rxFrame, rxBuffer, SYSMCU_FRAME_SIZE);
+		return true;
+	}
+
+	bool fwTransfer(uint32_t cmd, uint32_t offset, uint32_t param, const uint8_t *data, uint32_t length, SYSMCU_FwReply &reply) {
+		SYSMCU_Frame frame;
+		memset(&frame, 0, sizeof(frame));
+		frame.fw.tag = SYSMCU_FW_TAG;
+		frame.fw.cmd = cmd;
+		frame.fw.offset = offset;
+		frame.fw.param = param;
+		if (data) {
+			memcpy(frame.fw.data, data, length);
+		}
+
+		SYSMCU_Frame rxFrame;
+		if (!transfer(&frame, &rxFrame)) {
+			return false;
+		}
+		reply = rxFrame.fw_reply;
+		return true;
+	}
+
+	// Sends the command and waits for its reply. Returns SYSMCU_FW_STATUS_*
+	// or -1 if there is no reply.
+	int fwCommand(uint32_t cmd, uint32_t offset, uint32_t param, const uint8_t *data, uint32_t length) {
+		for (unsigned attempt = 1; attempt <= FW_COMMAND_RETRIES; ++attempt) {
+			// the received frame is the reply to the previous frame, ignored
+			SYSMCU_FwReply reply;
+			fwTransfer(cmd, offset, param, data, length, reply);
+
+			if (!fwTransfer(SYSMCU_FW_CMD_STATUS, 0, 0, nullptr, 0, reply)) {
+				continue;
+			}
+
+			if (reply.tag == SYSMCU_FW_REPLY_TAG && reply.cmd == cmd && reply.offset == offset) {
+				return (int)reply.status;
+			}
+
+			// the command frame was lost, it is sent again
+		}
+
+		errno = ETIMEDOUT;
+		return -1;
+	}
+};
+
+const char *fwCommandName(uint32_t cmd) {
+	static const char *const NAMES[] = { "STATUS", "BEGIN", "DATA", "END", "APPLY" };
+	return cmd < sizeof(NAMES) / sizeof(NAMES[0]) ? NAMES[cmd] : "?";
+}
+
+const char *fwStatusName(uint32_t status) {
+	static const char *const NAMES[] = { "OK", "ERR_CMD", "ERR_STATE", "ERR_PARAM", "ERR_FLASH", "ERR_CRC" };
+	return status < sizeof(NAMES) / sizeof(NAMES[0]) ? NAMES[status] : "unknown";
+}
+
+bool fwCommandOk(FwLink &link, uint32_t cmd, uint32_t offset, uint32_t param, const uint8_t *data, uint32_t length, std::string &error) {
+	int status = link.fwCommand(cmd, offset, param, data, length);
+	if (status == SYSMCU_FW_STATUS_OK) {
+		return true;
+	}
+
+	char text[128];
+	if (status < 0) {
+		snprintf(text, sizeof(text), "SYSMCU: %s at offset %u failed: %s", fwCommandName(cmd), (unsigned)offset, strerror(errno));
+	} else {
+		snprintf(text, sizeof(text), "SYSMCU: %s at offset %u failed with %s", fwCommandName(cmd), (unsigned)offset, fwStatusName((uint32_t)status));
+	}
+	error = text;
+	return false;
+}
+
+} // namespace
+
+namespace eez {
+namespace platform {
+namespace firmware_upload {
+
+bool uploadSysmcuFirmware(const uint8_t *data, uint32_t size, const Listener &listener, std::string &error) {
+	if (size == 0 || size > SYSMCU_APP_MAX_SIZE) {
+		error = "Invalid SYSMCU firmware size";
+		return false;
+	}
+
+	std::lock_guard<std::mutex> lock(g_linkMutex);
+
+	// the devices of sysmcu_tick, opened again by it after the upload
+	closeDevices();
+	g_nextOpenAttemptMs = 0;
+	g_lastTransferMs = 0;
+
+	FwLink link;
+	if (!link.open(error)) {
+		return false;
+	}
+
+	uint32_t crc = eez::crc32(data, size);
+	DebugLogInfo(debug_log::LEVEL_BASIC, "update", "SYSMCU firmware: %u bytes, CRC32 0x%08X", (unsigned)size, (unsigned)crc);
+
+	listener.onStep("Uploading");
+	if (!fwCommandOk(link, SYSMCU_FW_CMD_BEGIN, 0, size, nullptr, 0, error)) {
+		return false;
+	}
+
+	for (uint32_t offset = 0; offset < size; offset += SYSMCU_FW_PAYLOAD_SIZE) {
+		uint32_t length = size - offset;
+		if (length > SYSMCU_FW_PAYLOAD_SIZE) {
+			length = SYSMCU_FW_PAYLOAD_SIZE;
+		}
+		if (!fwCommandOk(link, SYSMCU_FW_CMD_DATA, offset, length, data + offset, length, error)) {
+			return false;
+		}
+		listener.onProgress(offset + length, size);
+	}
+
+	// SYSMCU checks the CRC32 of the staged image and marks it valid
+	listener.onStep("Verifying");
+	if (!fwCommandOk(link, SYSMCU_FW_CMD_END, 0, crc, nullptr, 0, error)) {
+		return false;
+	}
+
+	return true;
+}
+
+} // namespace firmware_upload
+} // namespace platform
+} // namespace eez
 
 #endif

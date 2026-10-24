@@ -576,6 +576,17 @@ static int dib_bridge_spi_transmit_poll(void *context_, uint8_t *out_data, int d
     return state == TRANSMIT_DONE_OK ? 1 : -1;
 }
 
+// No exchange is in progress, so the worker thread waits and doesn't use the
+// devices.
+static void dib_bridge_spi_close(void *context_) {
+    DibBridgeSpiContext *context = (DibBridgeSpiContext *)context_;
+
+    std::lock_guard<std::mutex> lock(context->workerMutex);
+    closeDevices(context);
+    context->nextOpenAttemptMs = 0;
+    context->crcErrorDelayUntilMs = 0;
+}
+
 #endif
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
@@ -589,7 +600,8 @@ ModuleBridge g_dibBridgeSPI = {
     dib_bridge_spi_transmit_poll,
     nullptr,
     nullptr,
-    nullptr
+    nullptr,
+    dib_bridge_spi_close
 };
 
 #endif

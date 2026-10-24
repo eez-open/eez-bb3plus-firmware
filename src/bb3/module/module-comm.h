@@ -116,7 +116,20 @@ struct ModuleComm {
     void onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength);
     void updateRxRates();
     void onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength);
+    // Finishes the exchange in progress, without handling the received
+    // frame. True when there is no exchange in progress.
+    bool finishExchange();
+
+    // The assets from the module, blocking: readAssets at boot,
+    // readAssetsCrc32 after a firmware update, while the control thread
+    // doesn't exchange the frames with the module (not started, slot in
+    // error). readAssets keeps the CRC32 of the received assets data in
+    // assetsCrc32.
     Assets *readAssets();
+    bool readAssetsCrc32(uint32_t &crc32);
+    uint32_t assetsCrc32 = 0;
+    // the assets data, malloc'ed, nullptr on an error (reported)
+    uint8_t *readAssetsData(uint32_t &length);
     // Sends the SCPI request (one chunk, it has to fit in the frame) and
     // waits for the response, blocking like readAssets: for the queries at
     // boot, before the control thread exchanges the frames with the
