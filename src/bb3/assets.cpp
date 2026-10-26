@@ -226,6 +226,7 @@ void freeRetiredScriptAssets() {
 			usedAssets.push_back(assets);
 		} else {
 			eez::gui::g_focusCursor = eez::gui::WidgetCursor();
+			eez::gui::g_deviceAppContext.forgetScrollPositions(assets);
 			free(assets);
 		}
 	}
