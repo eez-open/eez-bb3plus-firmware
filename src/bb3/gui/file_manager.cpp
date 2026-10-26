@@ -242,24 +242,17 @@ RootDirectoryType getRootDirectoryType(FileItem *item) {
 	return ROOT_DIRECTORY_TYPE_NONE;
 }
 
+// a difference of two uint32_t values doesn't fit in an int (sizes above 2 GB)
+static int compareUnsigned(uint32_t a, uint32_t b) {
+    return a < b ? -1 : a > b ? 1 : 0;
+}
+
 int compareFunc(const void *p1, const void *p2, SortFilesOption sortFilesOption) {
     FileItem *item1 = (FileItem *)p1;
     FileItem *item2 = (FileItem *)p2;
 
     if (getListViewOption() == LIST_VIEW_LARGE_ICONS) {
-    	// root directory has special sort order
-    	int sortOrder1 = getRootDirectoryType(item1);
-    	int sortOrder2 = getRootDirectoryType(item2);
-    	if (sortOrder1 && !sortOrder2) {
-            return -1;
-        }
-        if (!sortOrder1 && sortOrder2) {
-            return 1;
-        }
-        if (sortOrder1 && sortOrder2) {
-        	return sortOrder1 - sortOrder2;
-        }
-
+        // directories before files, both in the sort order of the sort option
         if (item1->type == FILE_TYPE_DIRECTORY && item2->type != FILE_TYPE_DIRECTORY) {
             return -1;
         }
@@ -277,13 +270,13 @@ int compareFunc(const void *p1, const void *p2, SortFilesOption sortFilesOption)
     } else if (sortFilesOption == SORT_FILES_BY_NAME_DESC) {
         return -strcicmp(item1->name, item2->name);
     } else if (sortFilesOption == SORT_FILES_BY_SIZE_ASC) {
-        return item1->size - item2->size;
+        return compareUnsigned(item1->size, item2->size);
     } else if (sortFilesOption == SORT_FILES_BY_SIZE_DESC) {
-        return item2->size - item1->size;
+        return compareUnsigned(item2->size, item1->size);
     } else if (sortFilesOption == SORT_FILES_BY_TIME_ASC) {
-        return item1->dateTime - item2->dateTime;
+        return compareUnsigned(item1->dateTime, item2->dateTime);
     } else {
-        return item2->dateTime - item1->dateTime;
+        return compareUnsigned(item2->dateTime, item1->dateTime);
     }
 } 
 
