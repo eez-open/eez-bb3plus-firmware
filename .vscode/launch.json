@@ -11,8 +11,7 @@
             "program": "${workspaceFolder}/src/simulator/build/win64/Debug/bb3-plus.exe",
             "cwd": "${workspaceFolder}/src/simulator/build/win64",
             "stopAtEntry": false,
-            "console": "integratedTerminal",
-            "preLaunchTask": "Build all"
+            "console": "integratedTerminal"
         },
         {
             // requires the CodeLLDB extension (vadimcn.vscode-lldb)
