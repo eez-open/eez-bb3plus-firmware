@@ -82,7 +82,6 @@ static const char *getAutoStartConfirmationMessage() {
 
 void clearAutoStartScript() {
 	g_scriptingParameters.autoStartScript[0] = 0;
-	g_scriptParametersVersion++;
 	int location = persist_conf::getProfileAutoRecallLocation();
 	if (location != 0) {
 		profile::saveToLocation(location);

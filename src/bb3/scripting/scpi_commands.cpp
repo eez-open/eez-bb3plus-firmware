@@ -81,7 +81,6 @@ scpi_result_t scpi_cmd_scriptRecall(scpi_t *context) {
     }
 
 	stringCopy(g_scriptingParameters.autoStartScript, sizeof(g_scriptingParameters.autoStartScript), scriptFilePath);
-	g_scriptParametersVersion++;
 	
 	return SCPI_RES_OK;
 }
@@ -94,7 +93,6 @@ scpi_result_t scpi_cmd_scriptRecallQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_scriptRecallClear(scpi_t *context) {
 	g_scriptingParameters.autoStartScript[0] = 0;
-	g_scriptParametersVersion++;
 	
 	return SCPI_RES_OK;
 }
@@ -106,7 +104,6 @@ scpi_result_t scpi_cmd_scriptRecallConfirmation(scpi_t *context) {
 	}
 
 	g_scriptingParameters.options.autoStartConfirmation = enable;
-	g_scriptParametersVersion++;
 
     return SCPI_RES_OK;
 }

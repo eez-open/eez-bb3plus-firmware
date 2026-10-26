@@ -30,12 +30,10 @@ namespace eez {
 namespace scripting {
 
 eez::profile::ScriptingParameters g_scriptingParameters = { "", 1 };
-uint32_t g_scriptParametersVersion;
 
 void resetSettings() {
 	g_scriptingParameters.autoStartScript[0] = 0;
     g_scriptingParameters.options.autoStartConfirmation = 1;
-	g_scriptParametersVersion++;
 }
 
 void resetProfileParameters(profile::Parameters &profileParams) {

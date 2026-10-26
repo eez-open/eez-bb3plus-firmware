@@ -151,9 +151,9 @@ using namespace ::eez::scripting;
 void data_sys_settings_scripting_auto_start_script(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
         if (g_scriptingParameters.autoStartScript[0]) {
-            static char g_fileName[MAX_PATH_LENGTH + 1];
-            getFileName(g_scriptingParameters.autoStartScript, g_fileName, sizeof(g_fileName));
-            value = Value(g_scriptParametersVersion, g_fileName);
+            char fileName[MAX_PATH_LENGTH + 1];
+            getFileName(g_scriptingParameters.autoStartScript, fileName, sizeof(fileName));
+            value = Value::makeStringRef(fileName, -1, 0x4a8c2e17);
         } else {
             value = "<not selected>";
         }
@@ -172,7 +172,6 @@ void data_sys_settings_scripting_auto_start_confirmation(DataOperationEnum opera
 		value = g_scriptingParameters.options.autoStartConfirmation ? 1 : 0;
 	} else if (operation == DATA_OPERATION_SET) {
 		g_scriptingParameters.options.autoStartConfirmation = value.getInt() != 0;
-		g_scriptParametersVersion++;
 	}
 }
 
@@ -182,7 +181,6 @@ void action_show_sys_settings_scripting() {
 
 void onAutoStartScriptFileSelected(const char *filePath) {
 	stringCopy(g_scriptingParameters.autoStartScript, sizeof(g_scriptingParameters.autoStartScript), filePath);
-	g_scriptParametersVersion++;
 }
 
 void action_sys_settings_scripting_select_auto_start_script() {
@@ -201,7 +199,6 @@ void action_sys_settings_scripting_select_auto_start_script() {
 
 void action_sys_settings_scripting_clear_auto_start_script() {
 	g_scriptingParameters.autoStartScript[0] = 0;
-	g_scriptParametersVersion++;
 }
 
 // the running script (the overlay, the dlog view)
