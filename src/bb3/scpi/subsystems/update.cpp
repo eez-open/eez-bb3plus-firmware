@@ -32,6 +32,7 @@
 #include <bb3/storage/storage.h>
 #include <bb3/system_update/firmware_image.h>
 #include <bb3/system_update/firmware_list.h>
+#include <bb3/system_update/software_update.h>
 #include <bb3/system_update/system_update.h>
 
 namespace eez {
@@ -192,6 +193,92 @@ scpi_result_t scpi_cmd_systemUpdateInformationQ(scpi_t *context) {
     SCPI_ResultText(context, info.build.c_str());
 
     return SCPI_RES_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// SYSTem:UPDate:SOFTware: BB3+ itself (software_update.h)
+
+// SYSTem:UPDate:SOFTware?
+scpi_result_t scpi_cmd_systemUpdateSoftwareQ(scpi_t *context) {
+    static const char *const STATES[] = { "NSUP", "IDLE", "CHEC", "DOWN", "INST", "FAIL" };
+
+    auto status = software_update::getStatus();
+    SCPI_ResultMnemonic(context, STATES[status.state]);
+    SCPI_ResultText(context, status.running.c_str());
+    SCPI_ResultText(context, status.available.c_str());
+    SCPI_ResultText(context, status.previous.c_str());
+    SCPI_ResultBool(context, status.isDownloaded);
+    SCPI_ResultBool(context, status.needsRestart);
+    SCPI_ResultInt32(context, status.progress);
+    SCPI_ResultText(context, status.message.c_str());
+
+    return SCPI_RES_OK;
+}
+
+static scpi_result_t startSoftwareUpdate(scpi_t *context, bool (*start)()) {
+    if (software_update::getStatus().state == software_update::STATE_NOT_SUPPORTED) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+        return SCPI_RES_ERR;
+    }
+    if (!start()) {
+        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
+        return SCPI_RES_ERR;
+    }
+    return SCPI_RES_OK;
+}
+
+// SYSTem:UPDate:SOFTware:CHECk
+scpi_result_t scpi_cmd_systemUpdateSoftwareCheck(scpi_t *context) {
+    return startSoftwareUpdate(context, software_update::check);
+}
+
+// SYSTem:UPDate:SOFTware:CHECk:AUTO <bool>
+scpi_result_t scpi_cmd_systemUpdateSoftwareCheckAuto(scpi_t *context) {
+    bool enable;
+    if (!SCPI_ParamBool(context, &enable, TRUE)) {
+        return SCPI_RES_ERR;
+    }
+    persist_conf::setUpdateCheckEnabled(enable);
+    return SCPI_RES_OK;
+}
+
+// SYSTem:UPDate:SOFTware:CHECk:AUTO?
+scpi_result_t scpi_cmd_systemUpdateSoftwareCheckAutoQ(scpi_t *context) {
+    SCPI_ResultBool(context, persist_conf::devConf.updateCheckEnabled);
+    return SCPI_RES_OK;
+}
+
+// SYSTem:UPDate:SOFTware:DOWNload
+scpi_result_t scpi_cmd_systemUpdateSoftwareDownload(scpi_t *context) {
+    if (software_update::getStatus().available.empty()) {
+        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
+        return SCPI_RES_ERR;
+    }
+    return startSoftwareUpdate(context, [] { return software_update::download(false); });
+}
+
+// they switch the outputs off without a question on the display
+static scpi_result_t startInstallation(scpi_t *context, bool isPossible, bool (*start)()) {
+    if (!persist_conf::devConf.developerMode) {
+        SCPI_ErrorPush(context, SCPI_ERROR_COMMAND_PROTECTED);
+        return SCPI_RES_ERR;
+    }
+    if (!isPossible) {
+        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
+        return SCPI_RES_ERR;
+    }
+    return startSoftwareUpdate(context, start);
+}
+
+// SYSTem:UPDate:SOFTware:INSTall
+scpi_result_t scpi_cmd_systemUpdateSoftwareInstall(scpi_t *context) {
+    auto status = software_update::getStatus();
+    return startInstallation(context, !status.available.empty() && status.isDownloaded, software_update::install);
+}
+
+// SYSTem:UPDate:SOFTware:ROLLback
+scpi_result_t scpi_cmd_systemUpdateSoftwareRollback(scpi_t *context) {
+    return startInstallation(context, !software_update::getStatus().previous.empty(), software_update::rollback);
 }
 
 } // namespace scpi

@@ -1,5 +1,7 @@
 #!/usr/bin/make -f
 
+include /usr/share/dpkg/pkg-info.mk
+
 export DEB_BUILD_MAINT_OPTIONS = hardening=+bindnow
 
 %:
@@ -7,6 +9,12 @@ export DEB_BUILD_MAINT_OPTIONS = hardening=+bindnow
 
 execute_before_dh_install-indep:
 	dtc -q -@ -I dts -O dtb -o debian/bb3-touch-i2c.dtbo src/cm5/overlays/bb3-touch-i2c.dts
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DBB3_PACKAGE_VERSION=$(DEB_VERSION)
+
+execute_after_dh_install-arch:
+	chmod 755 debian/bb3-plus/usr/libexec/bb3-plus/*
 
 execute_after_dh_install-indep:
 	chmod 755 debian/bb3-plus-system/usr/sbin/bb3-plus-setup debian/bb3-plus-system/usr/libexec/bb3-plus/session* debian/bb3-plus-system/usr/libexec/bb3-plus/bin/*

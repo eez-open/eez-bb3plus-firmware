@@ -13,7 +13,7 @@ Rules-Requires-Root: no
 
 Package: bb3-plus
 Architecture: arm64
-Depends: ${shlibs:Depends}, ${misc:Depends}, iproute2, polkitd
+Depends: ${shlibs:Depends}, ${misc:Depends}, iproute2, polkitd, procps
 Recommends: bb3-plus-system
 Suggests: benchkick, eezstudio
 Description: EEZ BB3+ application

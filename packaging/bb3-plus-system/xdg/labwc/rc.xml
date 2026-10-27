@@ -28,5 +28,9 @@
       <action name="ToggleFullscreen"/>
       <action name="ToggleAlwaysOnTop"/>
     </windowRule>
+    <!-- the notice while the packages of BB3+ are installed (wait-update) -->
+    <windowRule title="BB3+ update" skipTaskbar="yes" skipWindowSwitcher="yes">
+      <action name="MoveToOutput" output="HDMI-A-2"/>
+    </windowRule>
   </windowRules>
 </openbox_config>

@@ -9,6 +9,6 @@ RUN set -e; \
     fi; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
-        build-essential debhelper fakeroot lintian cmake device-tree-compiler \
+        apt-utils gnupg procps build-essential debhelper fakeroot lintian cmake device-tree-compiler \
         $cross libsdl2-dev:arm64; \
     rm -rf /var/lib/apt/lists/*

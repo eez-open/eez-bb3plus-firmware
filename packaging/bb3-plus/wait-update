@@ -1,0 +1,39 @@
+#!/bin/sh
+# EEZ BB3+ Application
+# Copyright (C) 2026-present, Envox d.o.o.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# Before the start of BB3+ (ExecStartPre): waits until an installation of its
+# packages has ended, and shows a notice meanwhile.
+
+LOCK=/run/bb3-plus/update.lock
+
+if [ ! -e "$LOCK" ] || flock -s -n "$LOCK" true; then
+    exit 0
+fi
+
+if command -v zenity > /dev/null; then
+    tail -f /dev/null | zenity --progress --pulsate --no-cancel --title "BB3+ update" --text "BB3+ is being updated ..." --width 400 > /dev/null 2>&1 &
+    notice=$!
+fi
+
+flock -s -w 900 "$LOCK" true
+
+if [ -n "$notice" ]; then
+    # tail ends with the pipe
+    kill "$notice" 2> /dev/null
+    pkill -P $$ tail 2> /dev/null
+fi
+exit 0

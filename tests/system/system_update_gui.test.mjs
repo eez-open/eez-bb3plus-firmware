@@ -33,8 +33,8 @@ import { MENU_SETTINGS, openMainMenu, touch } from "../lib/gui.mjs";
 // display coordinates
 const SETTINGS_SYSTEM_INFO = [693, 365];
 const SYSTEM_INFO_SYSTEM_UPDATE = [556, 452];
-const UPDATE_SYSMCU = [400, 71];
-const UPDATE_SLOT_1 = [400, 181];
+const UPDATE_SYSMCU = [400, 136];
+const UPDATE_SLOT_1 = [400, 311];
 // the files in the Updates folder, sorted by the name
 const FILE_MODULE = [160, 125];
 const FILE_SYSMCU = [160, 184];
@@ -188,7 +188,7 @@ test("module update with the firmware of another module: allowed in the develope
 });
 
 // the first item of the choice: the firmware files of BB3+ and a storage file
-const CHOICE_FIRST = [675, 250];
+const CHOICE_FIRST = [675, 380];
 
 test("module update with a firmware file of BB3+", {
     ...options,

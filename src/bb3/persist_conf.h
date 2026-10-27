@@ -153,6 +153,11 @@ struct DeviceConfiguration {
     // slot (system_update.h).
     bool developerMode;
 
+    // the daily check for a new version of BB3+, and the version that was already
+    // announced on the display (system_update/software_update.h)
+    bool updateCheckEnabled;
+    char updateAnnounced[48 + 1];
+
     // bit N: the module in the slot N + 1 is enabled
     uint8_t slotEnabledBits;
 
@@ -259,6 +264,9 @@ void setEventQueueFilter(int eventQueueFilter);
 void setDebugLogLevel(uint8_t debugLogLevel);
 
 void setDeveloperMode(bool developerMode);
+
+void setUpdateCheckEnabled(bool enable);
+void setUpdateAnnounced(const char *version);
 
 void setIsInhibitedByUser(int isInhibitedByUser);
 

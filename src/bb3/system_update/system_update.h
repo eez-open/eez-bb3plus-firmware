@@ -117,5 +117,8 @@ namespace gui {
 // a module needs a firmware update (system_update_gui.cpp).
 void showSystemUpdateMessages();
 
+// The question to install the downloaded BB3+ (software_update.h).
+void askToInstallUpdate();
+
 } // namespace gui
 } // namespace eez

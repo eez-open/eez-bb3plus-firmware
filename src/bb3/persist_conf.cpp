@@ -221,6 +221,8 @@ static void initDefaultDevConf() {
 
     conf.debugLogLevel = debug_log::LEVEL_OFF;
     conf.developerMode = false;
+    conf.updateCheckEnabled = true;
+    conf.updateAnnounced[0] = 0;
 
     conf.slotEnabledBits = 0xFF;
 }
@@ -405,6 +407,9 @@ static const Property PROPERTIES[] = {
 
     RANGE_PROPERTY("debug_log", "level", debugLogLevel, debug_log::LEVEL_OFF, debug_log::LEVEL_MAX),
     PROPERTY("developer", "mode", developerMode),
+
+    PROPERTY("update", "checkEnabled", updateCheckEnabled),
+    PROPERTY("update", "announced", updateAnnounced),
 };
 
 static const int NUM_ON_TIME_COUNTERS = sizeof(DeviceConfiguration::totalOnTime) / sizeof(DeviceConfiguration::totalOnTime[0]);
@@ -917,6 +922,14 @@ void setDebugLogLevel(uint8_t debugLogLevel) {
 
 void setDeveloperMode(bool developerMode) {
     g_devConf.developerMode = developerMode;
+}
+
+void setUpdateCheckEnabled(bool enable) {
+    g_devConf.updateCheckEnabled = enable;
+}
+
+void setUpdateAnnounced(const char *version) {
+    stringCopy(g_devConf.updateAnnounced, sizeof(g_devConf.updateAnnounced), version);
 }
 
 void setIsInhibitedByUser(int isInhibitedByUser) {

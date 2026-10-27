@@ -2838,6 +2838,33 @@
         "type": "integer",
         "defaultValue": "0",
         "native": true
+      },
+      {
+        "objID": "110a6c6c-a25b-48c6-a9c9-bb5543741a7b",
+        "name": "system_update_software_info",
+        "tags": "system-update",
+        "description": "The version of BB3+, e.g. \"1.2.0, 1.3.0 available\", or the state of its update (software_update.h)",
+        "type": "string",
+        "defaultValue": "\"1.2.0, 1.3.0 available\"",
+        "native": true
+      },
+      {
+        "objID": "37729e22-b862-49d2-ab3a-bfcac77354db",
+        "name": "system_update_software_suggested",
+        "tags": "system-update",
+        "description": "1: there is a newer version of BB3+, or BB3+ has to be restarted",
+        "type": "integer",
+        "defaultValue": "1",
+        "native": true
+      },
+      {
+        "objID": "c71aa2b8-830b-4d5f-b4ec-dde222cbcb9c",
+        "name": "system_update_check_enabled",
+        "tags": "system-update",
+        "type": "boolean",
+        "defaultValue": "true",
+        "native": true,
+        "description": "The daily check for a new version of BB3+"
       }
     ],
     "structures": [
@@ -7726,6 +7753,18 @@
       "name": "system_update_restart",
       "tags": "system-update",
       "implementationType": "native"
+    },
+    {
+      "objID": "f86f4ecf-e873-40ca-8c25-d2911a6a5558",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "system_update_select_software",
+      "tags": "system-update",
+      "implementationType": "native",
+      "description": "The choice for BB3+: install, check, restart, go back"
     }
   ],
   "userPages": [
@@ -50723,6 +50762,141 @@
                           "name": "System",
                           "widgets": [
                             {
+                              "objID": "f604af26-4c33-48d9-8cb0-8b8db381406f",
+                              "type": "Select",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "system_update_software_suggested",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "cc8e58c7-cb3f-45b9-83a6-966c8e3a903b",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "widgets": [
+                                {
+                                  "objID": "1aa9bb27-9aed-443c-b9af-4df2abd2b097",
+                                  "type": "DisplayData",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 766,
+                                  "height": 64,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "system_update_software_info",
+                                  "preset": "Choice row",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "bb03bd22-f9d0-45dc-a9b9-58223f18aca5",
+                                    "useStyle": "ui_row",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "ec96371a-ac2b-491d-9563-4b69955a78c4",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "system_update_select_software",
+                                      "userData": 0
+                                    }
+                                  ],
+                                  "displayOption": 0,
+                                  "refreshRate": "",
+                                  "label": "\"BB3+\"",
+                                  "labelPosition": "left",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "be8251e3-7204-4080-bd3e-8f76a3ec324c",
+                                    "useStyle": "ui_row_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 14 0 0"
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "6ce2f83e-dadd-4157-a571-c170042d6a58",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "trailingIcon": "\">\"",
+                                  "trailingIconStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "d5fe65ba-595b-4e25-ba5e-5d9e944f8297",
+                                    "useStyle": "ui_chevron",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 0 0 12"
+                                  }
+                                },
+                                {
+                                  "objID": "8610e2d6-438d-4030-a878-6f4862739a0d",
+                                  "type": "DisplayData",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 766,
+                                  "height": 64,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "system_update_software_info",
+                                  "preset": "Choice row",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "8e58d56f-ceb3-47ef-b4b4-cfaca35893d3",
+                                    "useStyle": "ui_row",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "color": "warning"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "63ccfcf2-c8e2-42ab-844e-8e7e2da68787",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "system_update_select_software",
+                                      "userData": 0
+                                    }
+                                  ],
+                                  "displayOption": 0,
+                                  "refreshRate": "",
+                                  "label": "\"BB3+\"",
+                                  "labelPosition": "left",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "e307e682-f155-44ac-8966-abb86e163c61",
+                                    "useStyle": "ui_row_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 14 0 0"
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "2f5fa111-7ee3-4216-b3b6-07ea5af53c51",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "trailingIcon": "\">\"",
+                                  "trailingIconStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "5a6b99e2-c49f-4d56-8c90-29b0d094a52f",
+                                    "useStyle": "ui_chevron",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 0 0 12"
+                                  }
+                                }
+                              ]
+                            },
+                            {
                               "objID": "199b1262-c2af-485f-b904-364516240baf",
                               "type": "Select",
                               "left": 0,
@@ -50856,6 +51030,42 @@
                                   }
                                 }
                               ]
+                            },
+                            {
+                              "objID": "7f56d236-7aea-46a8-9c40-1ef5f382fd9a",
+                              "type": "SwitchWidget",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "system_update_check_enabled",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "4460c6bf-6145-4437-8ce4-2037cd7040a3",
+                                "useStyle": "ui_switch_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "label": "\"Check for a new BB3+ every day\"",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "4eda8ea1-10c7-44ff-b236-89825cfa3642",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "showStateText": true,
+                              "stateTextStyle": {
+                                "isStateStyle": false,
+                                "objID": "dc535e49-3d59-4a29-9b1a-a699d0b53152",
+                                "useStyle": "ui_switch_state",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              }
                             }
                           ],
                           "layout": "vertical",
@@ -66200,6 +66410,248 @@
             }
           },
           {
+            "objID": "d6340e9c-16d3-4af7-a9f2-a0993b9cc84d",
+            "name": "SYSTem:UPDate:SOFTware?",
+            "tags": "system-update",
+            "description": "The version of BB3+ and the state of its update. The update is done by a service of the operating system, from the package repository of BB3+.",
+            "parameters": [],
+            "response": {
+              "objID": "55dae81d-61f9-4313-8d29-a7232900c7d5",
+              "type": [],
+              "items": [
+                {
+                  "objID": "76090157-eca1-451e-a9bf-3f789826f9e7",
+                  "name": "state",
+                  "type": [
+                    {
+                      "objID": "69e8c6e7-1e7b-4f10-91e6-aca80ebf8edc",
+                      "type": "discrete",
+                      "enumeration": "SoftwareUpdateState"
+                    }
+                  ],
+                  "description": "- `NSUP` BB3+ isn't installed from a package\n- `IDLE` nothing is running\n- `CHEC` checking for a new version\n- `DOWN` downloading\n- `INST` installing, BB3+ ends\n- `FAIL` the last action failed, see the text"
+                },
+                {
+                  "objID": "cfab5a79-ea3b-4449-b133-3193b626b764",
+                  "name": "running",
+                  "type": [
+                    {
+                      "objID": "29f4fd5c-d815-411f-9459-8d9af299f826",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "The version that runs."
+                },
+                {
+                  "objID": "191ae7e7-4fb5-443b-97cf-2474934c2a06",
+                  "name": "available",
+                  "type": [
+                    {
+                      "objID": "8db29fa1-693d-41da-ba4f-408d430b029b",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "A newer version, `\"\"` if none is known (`SYSTem:UPDate:SOFTware:CHECk`)."
+                },
+                {
+                  "objID": "0eeea835-b202-4c38-be55-740649c9c313",
+                  "name": "previous",
+                  "type": [
+                    {
+                      "objID": "354156f2-38cb-4323-b221-ad7552b5a073",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "The version to go back to (`SYSTem:UPDate:SOFTware:ROLLback`), `\"\"` if none."
+                },
+                {
+                  "objID": "5e8b16a6-0493-46eb-9988-2668e294676f",
+                  "name": "downloaded",
+                  "type": [
+                    {
+                      "objID": "977e0dbc-0cef-4ba5-a400-607c47fb359c",
+                      "type": "boolean"
+                    }
+                  ],
+                  "description": "`1` the newer version is downloaded."
+                },
+                {
+                  "objID": "cda55088-d006-4166-8959-10bc8059b1ea",
+                  "name": "restart",
+                  "type": [
+                    {
+                      "objID": "47591766-6dae-4cae-aa8e-259006bec1e0",
+                      "type": "boolean"
+                    }
+                  ],
+                  "description": "`1` another version is installed than the one that runs, BB3+ has to be restarted (`SYSTem:REStart`)."
+                },
+                {
+                  "objID": "01ca61f0-614b-4b4c-9121-e3ce8d7a26a7",
+                  "name": "progress",
+                  "type": [
+                    {
+                      "objID": "61f13c85-78fe-4de9-a446-361a17e94c07",
+                      "type": "nr1"
+                    }
+                  ],
+                  "description": "Progress of the state in %, -1 if it has none."
+                },
+                {
+                  "objID": "c412c750-3038-47a9-a6a4-bd4159135acd",
+                  "name": "text",
+                  "type": [
+                    {
+                      "objID": "dfb525e0-08f0-4725-8cb5-97bc1fa20e86",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "The error or the result of the last action."
+                }
+              ],
+              "description": "E.g. `IDLE, \"1.2.0\", \"1.3.0\", \"\", 0, 0, -1, \"\"`."
+            },
+            "addressing": {
+              "objID": "44cce8e3-d758-4bab-adff-a9ea0a4589e9",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "e35cd6f2-5594-4dcc-8578-ecb633a116e3",
+            "name": "SYSTem:UPDate:SOFTware:CHECk",
+            "tags": "system-update",
+            "description": "Checks for a new version of BB3+ in the background. Error -241 if BB3+ isn't installed from a package. Error -200 if an action is running.",
+            "parameters": [],
+            "response": {
+              "objID": "a4e4baf7-088f-4f22-8063-ef04ac7c9b38",
+              "type": [
+                {
+                  "objID": "dd74e208-c6f1-40e8-abea-900a166f04d6"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "e2eac7a5-8b17-43b9-b271-d1033f8b2953",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "e5c2e250-3362-4a78-b04c-d14ec9ca431d",
+            "name": "SYSTem:UPDate:SOFTware:CHECk:AUTO",
+            "tags": "system-update",
+            "description": "Turns the daily check for a new version of BB3+ on or off. Saved in the device settings. Default: `ON`.",
+            "parameters": [
+              {
+                "objID": "4f3ce960-f6b0-4917-9034-63d079df298b",
+                "name": "bool",
+                "type": [
+                  {
+                    "objID": "c745de09-b59a-44de-9201-fcb8c13a8dc5",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`ON` or `1` turns the check on, `OFF` or `0` turns it off."
+              }
+            ],
+            "response": {
+              "objID": "4b30aa67-181f-4669-805d-db82af3eb3e0",
+              "type": [
+                {
+                  "objID": "89861e0c-7857-4288-9c44-c5dfe40904f9"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "8a0d26ef-1616-45fc-84d6-d1244f487855",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "760eeb79-c69b-4634-b0ac-045fff457ac1",
+            "name": "SYSTem:UPDate:SOFTware:CHECk:AUTO?",
+            "tags": "system-update",
+            "description": "The state of the daily check for a new version of BB3+.",
+            "parameters": [],
+            "response": {
+              "objID": "c18dab7c-1a3d-4df1-a467-e414a9fa8002",
+              "type": [
+                {
+                  "objID": "d07477fe-d274-4242-8381-e9d36ecb86fe",
+                  "type": "boolean"
+                }
+              ],
+              "items": [],
+              "description": "`1` on, `0` off."
+            },
+            "addressing": {
+              "objID": "75314b03-8fce-4443-aaf8-6ee87348d277",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "58079bf8-336d-4ef1-85ca-79c76ecb7ab8",
+            "name": "SYSTem:UPDate:SOFTware:DOWNload",
+            "tags": "system-update",
+            "description": "Downloads the new version of BB3+ in the background, nothing is installed. Error -200 if there is no new version. Error -241 if BB3+ isn't installed from a package. Error -200 if an action is running.",
+            "parameters": [],
+            "response": {
+              "objID": "c9ccb241-f0be-467d-b8bc-1488c0570001",
+              "type": [
+                {
+                  "objID": "2de7de72-2b79-4aa6-aada-a340e2d380dd"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "2cde9379-8e6b-45e9-ae5e-37618e022ec5",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "f3900b26-f271-4ea7-be2a-30a063f690c5",
+            "name": "SYSTem:UPDate:SOFTware:INSTall",
+            "tags": "system-update",
+            "description": "Installs the downloaded version of BB3+. The outputs are switched off, profile 0 is saved, BB3+ ends and is started again after the installation. If the installation fails, the old version is started. Error -203 \"Command protected\" if the developer mode (`SYSTem:DEVeloper`) is off. Error -200 if nothing is downloaded. Error -241 if BB3+ isn't installed from a package. Error -200 if an action is running.",
+            "parameters": [],
+            "response": {
+              "objID": "f5ed7802-fe14-4b0b-aec0-f4134fe2f169",
+              "type": [
+                {
+                  "objID": "222c4b8e-3ee5-49b8-b168-bf9e08c23a8d"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "1bcd1381-02b9-484d-bcf0-e17ae2f339fc",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "a4e5391c-729b-47b1-99a0-871973e5d370",
+            "name": "SYSTem:UPDate:SOFTware:ROLLback",
+            "tags": "system-update",
+            "description": "Installs the version of BB3+ that was installed before the last update, without a network. Otherwise as `SYSTem:UPDate:SOFTware:INSTall`. The settings and profiles are not changed, a copy of those from before the update is in the `backup` folder next to the storage.",
+            "parameters": [],
+            "response": {
+              "objID": "a04f4f6d-cdda-451a-8550-73cf2484710b",
+              "type": [
+                {
+                  "objID": "c0d17b16-8846-45a8-95c8-40ab28862cb5"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "c04a817e-6134-41f9-b82d-2480576a4422",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "f6dedf45-9da5-446b-9ff8-30d329e50f75",
             "name": "SYSTem:UPDate:STATe?",
             "tags": "system-update",
@@ -68994,6 +69446,43 @@
           {
             "objID": "dae95a97-4c77-4e00-bf8b-573c731a8e94",
             "name": "NFILe",
+            "value": "5"
+          }
+        ]
+      },
+      {
+        "objID": "2e17abca-2a14-4e32-b3e3-06b684dce2f3",
+        "name": "SoftwareUpdateState",
+        "tags": "system-update",
+        "members": [
+          {
+            "objID": "8ecdb86e-f16c-4b68-8e04-74820ba1df68",
+            "name": "NSUPported",
+            "value": "0"
+          },
+          {
+            "objID": "28fbe766-8362-494c-8f2e-8e5873dba4e1",
+            "name": "IDLE",
+            "value": "1"
+          },
+          {
+            "objID": "bc3564bc-ea1a-4925-be36-6fc232eed9ca",
+            "name": "CHECking",
+            "value": "2"
+          },
+          {
+            "objID": "31380373-3f0c-4686-bf48-623cf1a82b90",
+            "name": "DOWNloading",
+            "value": "3"
+          },
+          {
+            "objID": "3d731eab-59ca-424e-8bef-e1a5b6473253",
+            "name": "INSTalling",
+            "value": "4"
+          },
+          {
+            "objID": "27829087-7e15-4a3e-95b0-46a80812533a",
+            "name": "FAILed",
             "value": "5"
           }
         ]

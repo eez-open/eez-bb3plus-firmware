@@ -1,0 +1,319 @@
+#!/bin/bash
+# EEZ BB3+ Application
+# Copyright (C) 2026-present, Envox d.o.o.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# The update of the BB3+ packages, run as root by bb3-plus-update@<action>.service.
+# BB3+ starts the service and reads the status file, see packaging/README.md and
+# src/bb3/system_update/software_update.h. Only the installed BB3+ packages and what
+# they need are updated, nothing else of the system.
+
+set -u
+
+export LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+RUN=/run/bb3-plus
+STATUS=$RUN/update
+# held during an installation, bb3-plus.service waits for it (wait-update)
+LOCK=$RUN/update.lock
+SOURCE=/etc/apt/sources.list.d/bb3-plus.sources
+CACHE=/var/cache/bb3-plus
+DATA=/var/lib/bb3-plus
+# how long BB3+ can take to end before the installation
+BB3_END_TIMEOUT=60
+BACKUPS=3
+
+APT_OPTIONS=(-o DPkg::Lock::Timeout=120 -o Acquire::Retries=2)
+
+action=${1:-}
+case $action in
+    check | download | install | rollback) ;;
+    *)
+        echo "usage: update check|download|install|rollback" >&2
+        exit 2
+        ;;
+esac
+if [ "$(id -u)" != 0 ]; then
+    echo "must run as root" >&2
+    exit 1
+fi
+
+mkdir -p "$RUN" "$CACHE"
+
+# ------------------------------------------------------------------------------
+# The status file: KEY=VALUE lines, always written as a whole.
+
+declare -A status=([state]=idle [installed]= [available]= [previous]= [downloaded]=0 [size]=0 [progress]=-1 [message]= [finished]= [time]=0)
+
+read_status() {
+    local key value
+    if [ -r "$STATUS" ]; then
+        while IFS='=' read -r key value; do
+            if [ -n "$key" ] && [ -n "${status[$key]+x}" ]; then
+                status[$key]=$value
+            fi
+        done < "$STATUS"
+    fi
+}
+
+write_status() {
+    local key
+    for key in "${!status[@]}"; do
+        printf '%s=%s\n' "$key" "${status[$key]//$'\n'/ }"
+    done > "$STATUS.new"
+    chmod 644 "$STATUS.new"
+    mv "$STATUS.new" "$STATUS"
+}
+
+set_state() {
+    status[state]=$1
+    status[message]=${2:-}
+    status[progress]=-1
+    write_status
+}
+
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+
+# fail <message>: with the first error of the log of apt
+fail() {
+    local detail
+    detail=$(sed -n 's/^E: //p' "$log" | head -n 1)
+    cat "$log" >&2
+    status[finished]=
+    if [ "$action" = install ] || [ "$action" = rollback ]; then
+        status[finished]=failed
+    fi
+    status[time]=$(date +%s)
+    set_state failed "$1${detail:+: $detail}"
+    exit 1
+}
+
+# ------------------------------------------------------------------------------
+
+version_of() {
+    dpkg-query -W -f '${db:Status-Status} ${Version}\n' "$1" 2> /dev/null | sed -n 's/^installed //p'
+}
+
+# the installed BB3+ packages
+packages() {
+    dpkg-query -W -f '${db:Status-Status} ${Package}\n' 'bb3-plus*' 2> /dev/null | sed -n 's/^installed //p' | grep -v -- '-dbgsym$'
+}
+
+# "<package> <new version>" of each package that would be updated
+updates() {
+    apt-get -s -q install --only-upgrade --no-remove $(packages) 2> /dev/null | sed -n 's/^Inst \([^ ]*\) .*(\([^ ]*\) .*/\1 \2/p'
+}
+
+# the version to show: of the program, or of another BB3+ package
+find_available() {
+    local list
+    list=$(updates | grep '^bb3-plus')
+    {
+        grep '^bb3-plus ' <<< "$list"
+        grep -v '^bb3-plus ' <<< "$list"
+    } | sed -n '1s/^[^ ]* //p'
+}
+
+find_previous() {
+    local deb
+    deb=$(ls "$CACHE"/rollback/bb3-plus_*.deb 2> /dev/null | head -n 1)
+    if [ -n "$deb" ]; then
+        dpkg-deb -f "$deb" Version
+    fi
+}
+
+refresh() {
+    status[installed]=$(version_of bb3-plus)
+    status[available]=$(find_available)
+    status[previous]=$(find_previous)
+    if [ "${status[previous]}" = "${status[installed]}" ]; then
+        status[previous]=
+    fi
+    status[downloaded]=0
+    status[size]=0
+    if [ -n "${status[available]}" ]; then
+        # no more to download, "0 B"
+        local need
+        need=$(apt-get --print-uris -y -q --only-upgrade --no-remove install $(packages) 2> /dev/null | sed -n "s/^'[^']*' [^ ]* \([0-9]*\) .*/\1/p" | awk '{ s += $1 } END { print s + 0 }')
+        status[size]=$need
+        if [ "$need" = 0 ]; then
+            status[downloaded]=1
+        fi
+    fi
+}
+
+# the package lists of the BB3+ source only, or of all sources
+update_lists() {
+    if [ "$1" = all ]; then
+        apt-get -q "${APT_OPTIONS[@]}" update > "$log" 2>&1
+    else
+        apt-get -q "${APT_OPTIONS[@]}" -o Dir::Etc::SourceList="$SOURCE" -o Dir::Etc::SourceParts=- \
+            -o APT::Get::List-Cleanup=0 -o APT::Update::Error-Mode=any update > "$log" 2>&1
+    fi
+}
+
+# apt-get with the progress in the status file: dlstatus (download) and pmstatus
+# (installation) lines
+apt_with_progress() {
+    local rest percent last=-1
+    apt-get -y -q "${APT_OPTIONS[@]}" -o APT::Status-Fd=3 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold \
+        "$@" 3>&1 > "$log" 2>&1 < /dev/null 9>&- | while IFS=: read -r kind rest; do
+        case $kind in
+            dlstatus | pmstatus)
+                percent=$(cut -d: -f2 <<< "$rest" | cut -d. -f1)
+                if [[ $percent =~ ^[0-9]+$ ]] && [ "$percent" != "$last" ]; then
+                    last=$percent
+                    status[progress]=$percent
+                    write_status
+                fi
+                ;;
+        esac
+    done
+    return "${PIPESTATUS[0]}"
+}
+
+# ------------------------------------------------------------------------------
+
+do_check() {
+    status[finished]=
+    set_state checking
+    if [ ! -f "$SOURCE" ]; then
+        : > "$log"
+        fail "There is no package source of BB3+"
+    fi
+    update_lists own || fail "The check for updates failed"
+    refresh
+    status[time]=$(date +%s)
+    set_state idle
+}
+
+do_download() {
+    status[finished]=
+    set_state downloading
+    if ! apt_with_progress --download-only --only-upgrade --no-remove install $(packages); then
+        # e.g. a package of the system that the new version needs: its list is old
+        set_state downloading
+        update_lists all || true
+        apt_with_progress --download-only --only-upgrade --no-remove install $(packages) || fail "The download failed"
+    fi
+
+    # the packages of this version, to go back without a network
+    rm -rf "$CACHE/current"
+    mkdir -p "$CACHE/current"
+    chown _apt "$CACHE/current" 2> /dev/null || true
+    local package list=()
+    for package in $(packages); do
+        list+=("$package=$(version_of "$package")")
+    done
+    if ! (cd "$CACHE/current" && apt-get -q "${APT_OPTIONS[@]}" download "${list[@]}") > "$log" 2>&1; then
+        echo "the packages of the installed version are not in the repository" >&2
+        rm -rf "$CACHE/current"
+    fi
+
+    refresh
+    set_state idle
+}
+
+# BB3+ ends when it sees the state "installing"
+wait_for_end_of_bb3() {
+    local i
+    for ((i = 0; i < BB3_END_TIMEOUT * 2; i++)); do
+        if ! pgrep -x bb3-plus > /dev/null; then
+            return 0
+        fi
+        sleep 0.5
+    done
+    return 1
+}
+
+# the settings and profiles: an older BB3+ may not read those of a newer one
+backup_settings() {
+    local storage=$DATA/storage folder
+    folder=$DATA/backup/$(date +%Y%m%d-%H%M%S)-$(version_of bb3-plus)
+    if [ ! -d "$storage" ]; then
+        return
+    fi
+    mkdir -p "$folder"
+    cp -a "$storage/config.txt" "$storage/Profiles" "$folder/" 2> /dev/null || true
+    chown --reference="$storage" "$DATA/backup" "$folder" 2> /dev/null || true
+    ls -d "$DATA"/backup/*/ 2> /dev/null | sort | head -n -$BACKUPS | while read -r old; do
+        rm -rf "$old"
+    done
+}
+
+# the new unit files, for the user manager that runs BB3+
+reload_user_managers() {
+    local uid name
+    systemctl daemon-reload 2> /dev/null || true
+    while read -r uid name _; do
+        if [ -n "$name" ]; then
+            systemctl --user -M "$name@" daemon-reload 2> /dev/null || true
+        fi
+    done < <(loginctl list-users --no-legend 2> /dev/null)
+}
+
+# install_packages <arguments of apt-get install>
+install_packages() {
+    exec 9> "$LOCK"
+    chmod 644 "$LOCK"
+    flock -w 10 9 || fail "Another installation is running"
+    set_state installing
+    wait_for_end_of_bb3 || fail "BB3+ didn't end"
+    backup_settings
+    apt_with_progress "$@" || {
+        # a half done installation
+        dpkg --configure -a > /dev/null 2>&1 || true
+        refresh
+        reload_user_managers
+        fail "The installation failed"
+    }
+    reload_user_managers
+}
+
+do_install() {
+    local before
+    before=$(version_of bb3-plus)
+    if [ -d "$CACHE/current" ] && ls "$CACHE/current"/bb3-plus_*.deb > /dev/null 2>&1; then
+        local keep=1
+    fi
+    install_packages --only-upgrade --no-remove install $(packages)
+    if [ -n "${keep:-}" ]; then
+        rm -rf "$CACHE/rollback"
+        mv "$CACHE/current" "$CACHE/rollback"
+    fi
+    refresh
+    status[finished]=installed
+    status[time]=$(date +%s)
+    set_state idle "BB3+ is updated from $before to $(version_of bb3-plus)"
+}
+
+do_rollback() {
+    local before
+    before=$(version_of bb3-plus)
+    if ! ls "$CACHE"/rollback/bb3-plus_*.deb > /dev/null 2>&1; then
+        : > "$log"
+        fail "There is no previous version"
+    fi
+    install_packages --allow-downgrades --no-remove install "$CACHE"/rollback/*.deb
+    rm -rf "$CACHE/rollback"
+    refresh
+    status[finished]=installed
+    status[time]=$(date +%s)
+    set_state idle "BB3+ is changed from $before back to $(version_of bb3-plus)"
+}
+
+read_status
+"do_$action"

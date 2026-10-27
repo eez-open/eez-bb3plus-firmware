@@ -35,9 +35,67 @@ sudo apt install ./bb3-plus_*.deb ./bb3-plus-system_*.deb
 sudo reboot
 ```
 
-An update doesn't restart a running BB3+ (it would switch the outputs off), the new
-version is used from the next start. `sudo apt purge bb3-plus-system bb3-plus`
+An installation with `apt` doesn't restart a running BB3+ (it would switch the outputs
+off). BB3+ shows that it has to be restarted for the new version. `sudo apt purge bb3-plus-system bb3-plus`
 restores the system files and keeps `/var/lib/bb3-plus`.
+
+## Update
+
+The System update page of BB3+ (also `SYSTem:UPDate:SOFTware`) checks for a new version,
+downloads it while BB3+ works, and installs it. BB3+ has no rights to install anything. It
+starts `bb3-plus-update@<action>.service`, which runs [update](bb3-plus/update) as root.
+The polkit rule allows only these actions, without parameters:
+
+| Action | |
+|---|---|
+| `check` | Reads the package lists of the BB3+ source (`/etc/apt/sources.list.d/bb3-plus.sources`), no others |
+| `download` | Downloads the new packages, and those of the installed version, to go back |
+| `install` | Installs the new packages |
+| `rollback` | Installs the packages of the version before the last update, without a network |
+
+Only the installed `bb3-plus*` packages are updated, with what they need (`--only-upgrade
+--no-remove`). The state is in `/run/bb3-plus/update`, the log in
+`journalctl -u 'bb3-plus-update@*'`.
+
+The installation:
+
+1. The service takes the lock `/run/bb3-plus/update.lock` and sets the state `installing`.
+2. BB3+ sees it, does its shutdown (outputs off, profile 0 saved) and ends as with
+   `SYSTem:REStart`. Its service starts it again, and `wait-update` waits for the lock.
+3. The settings and profiles are copied to `/var/lib/bb3-plus/backup` (the last three
+   are kept), then the packages are installed.
+4. The lock is free, the new BB3+ starts. If the installation failed, the old one does, and
+   shows the error.
+
+If the new BB3+ crashes at each start, the [safe mode](#safe-mode) offers the version
+before. BB3+ looks for a new version once a day (switch on the page), and announces it once.
+
+### Repository
+
+[repo.mjs](repo.mjs) makes an apt repository of static files, with several versions and
+the suites `testing` and `stable`:
+
+```sh
+node packaging/repo.mjs add out/bb3-plus_0.2.0_arm64.deb out/bb3-plus-system_0.2.0_all.deb
+node packaging/repo.mjs promote 0.2.0      # testing -> stable
+node packaging/repo.mjs serve              # http://127.0.0.1:8000, for tests
+```
+
+It is signed with the key in `out/repo-key`. A test key is made if there is none. The key of
+the releases isn't made yet. A unit uses the repository with:
+
+```sh
+ssh -N -R 8000:127.0.0.1:8000 bb3plus      # in a test: the server of the PC on the unit
+sudo cp bb3-plus-archive-keyring.asc /usr/share/keyrings/
+sudo tee /etc/apt/sources.list.d/bb3-plus.sources <<EOF
+Types: deb
+URIs: http://127.0.0.1:8000
+Suites: testing
+Components: main
+Architectures: arm64
+Signed-By: /usr/share/keyrings/bb3-plus-archive-keyring.asc
+EOF
+```
 
 ## bb3-plus-setup
 
@@ -121,5 +179,5 @@ journalctl --user -u bb3-plus -b
 ## Tests
 
 ```sh
-node tests/run.mjs packaging      # bb3-plus-setup, in a temporary folder
+node tests/run.mjs packaging      # bb3-plus-setup in a temporary folder, the update in Docker
 ```

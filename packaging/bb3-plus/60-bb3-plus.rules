@@ -7,3 +7,14 @@ polkit.addRule(function(action, subject) {
         return polkit.Result.YES;
     }
 });
+
+// BB3+ updates its packages with bb3-plus-update@<action>.service. Only these
+// actions, and only to start them: nothing else can be installed this way.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("verb") == "start" &&
+        /^bb3-plus-update@(check|download|install|rollback)\.service$/.test(action.lookup("unit")) &&
+        subject.isInGroup("bb3-plus")) {
+        return polkit.Result.YES;
+    }
+});

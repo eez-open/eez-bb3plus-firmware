@@ -394,7 +394,8 @@ enum {
     GUI_QUEUE_MESSAGE_TYPE_HIDE_ASYNC_OPERATION_IN_PROGRESS,
     // param: the slot index, Module::resync (the system update starts a
     // module which had no firmware)
-    GUI_QUEUE_MESSAGE_TYPE_MODULE_RESYNC
+    GUI_QUEUE_MESSAGE_TYPE_MODULE_RESYNC,
+    GUI_QUEUE_MESSAGE_TYPE_ASK_TO_INSTALL_UPDATE
 };
 
 bool isExternalPageOnStack();

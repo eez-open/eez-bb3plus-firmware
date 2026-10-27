@@ -144,6 +144,16 @@ bool enable_non_blocking(int fd) {
 }
 #endif
 
+// A program started by BB3+ must not have the socket too: it would keep the port
+// in use after BB3+ ended.
+static void disableInheritance(SocketType s) {
+#ifdef EEZ_PLATFORM_SIMULATOR_WIN32
+    SetHandleInformation((HANDLE)s, HANDLE_FLAG_INHERIT, 0);
+#else
+    fcntl(s, F_SETFD, FD_CLOEXEC);
+#endif
+}
+
 bool bind(int port, SocketType &listenSocket);
 bool client_available(SocketType &listenSocket, SocketType &clientSocket);
 bool connected(SocketType &clientSocket);
@@ -194,6 +204,8 @@ bool bind(int port, SocketType &listenSocket) {
         return false;
     }
 
+    disableInheritance(listenSocket);
+
     u_long iMode = 1;
     iResult = ioctlsocket(listenSocket, FIONBIO, &iMode);
     if (iResult != NO_ERROR) {
@@ -232,6 +244,8 @@ bool bind(int port, SocketType &listenSocket) {
         DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "socket failed with error %d", errno);
         return false;
     }
+
+    disableInheritance(listenSocket);
 
     if (!enable_non_blocking(listenSocket)) {
         DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "ioctl on listen socket failed with error %d", errno);
@@ -290,6 +304,8 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
         return false;
     }
 
+    disableInheritance(clientSocket);
+
     return true;
 #else
     if (connected(clientSocket))
@@ -312,6 +328,8 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
         listenSocket = -1;
         return false;
     }
+
+    disableInheritance(clientSocket);
 
     if (!enable_non_blocking(clientSocket)) {
         DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "ioctl on client socket failed with error %d", errno);

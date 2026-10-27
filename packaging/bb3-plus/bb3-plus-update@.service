@@ -1,0 +1,10 @@
+[Unit]
+Description=BB3+ software update (%i)
+# started by BB3+ (60-bb3-plus.rules), not a part of it: it installs a new BB3+
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/bb3-plus/update %i
+RuntimeDirectory=bb3-plus
+RuntimeDirectoryPreserve=yes
+TimeoutStartSec=1800

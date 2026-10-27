@@ -371,7 +371,10 @@ enum DataEnum {
     DATA_ID_SYSTEM_UPDATE_SYSMCU_INFO = 335,
     DATA_ID_SYSTEM_UPDATE_SLOT_INFO = 336,
     DATA_ID_SYSTEM_UPDATE_SYSMCU_SUGGESTED = 337,
-    DATA_ID_SYSTEM_UPDATE_SLOT_SUGGESTED = 338
+    DATA_ID_SYSTEM_UPDATE_SLOT_SUGGESTED = 338,
+    DATA_ID_SYSTEM_UPDATE_SOFTWARE_INFO = 339,
+    DATA_ID_SYSTEM_UPDATE_SOFTWARE_SUGGESTED = 340,
+    DATA_ID_SYSTEM_UPDATE_CHECK_ENABLED = 341
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -713,6 +716,9 @@ void data_system_update_sysmcu_info(DataOperationEnum operation, const WidgetCur
 void data_system_update_slot_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_sysmcu_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_slot_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_software_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_software_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_check_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -897,7 +903,8 @@ enum ActionsEnum {
     ACTION_ID_SYSTEM_UPDATE_SELECT_SLOT = 175,
     ACTION_ID_SYSTEM_UPDATE_BACK = 176,
     ACTION_ID_SYSTEM_UPDATE_SHUTDOWN = 177,
-    ACTION_ID_SYSTEM_UPDATE_RESTART = 178
+    ACTION_ID_SYSTEM_UPDATE_RESTART = 178,
+    ACTION_ID_SYSTEM_UPDATE_SELECT_SOFTWARE = 179
 };
 
 void action_show_main_page();
@@ -1078,6 +1085,7 @@ void action_system_update_select_slot();
 void action_system_update_back();
 void action_system_update_shutdown();
 void action_system_update_restart();
+void action_system_update_select_software();
 
 extern ActionExecFunc g_actionExecFunctions[];
 
@@ -1469,7 +1477,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[440200];
+extern const uint8_t assets[440236];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1813,8 +1821,11 @@ enum DataEnum {
     DATA_ID_SYSTEM_UPDATE_SLOT_INFO = 336,
     DATA_ID_SYSTEM_UPDATE_SYSMCU_SUGGESTED = 337,
     DATA_ID_SYSTEM_UPDATE_SLOT_SUGGESTED = 338,
-    DATA_ID_MAIN_APP_VIEW = 339,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 340
+    DATA_ID_SYSTEM_UPDATE_SOFTWARE_INFO = 339,
+    DATA_ID_SYSTEM_UPDATE_SOFTWARE_SUGGESTED = 340,
+    DATA_ID_SYSTEM_UPDATE_CHECK_ENABLED = 341,
+    DATA_ID_MAIN_APP_VIEW = 342,
+    DATA_ID_FRONT_PANEL_SLOT_VIEW = 343
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2156,6 +2167,9 @@ void data_system_update_sysmcu_info(DataOperationEnum operation, const WidgetCur
 void data_system_update_slot_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_sysmcu_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_slot_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_software_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_software_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_check_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
@@ -2343,11 +2357,12 @@ enum ActionsEnum {
     ACTION_ID_SYSTEM_UPDATE_BACK = 176,
     ACTION_ID_SYSTEM_UPDATE_SHUTDOWN = 177,
     ACTION_ID_SYSTEM_UPDATE_RESTART = 178,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT1 = 179,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT2 = 180,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT3 = 181,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT4 = 182,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT5 = 183
+    ACTION_ID_SYSTEM_UPDATE_SELECT_SOFTWARE = 179,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT1 = 180,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT2 = 181,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT3 = 182,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT4 = 183,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT5 = 184
 };
 
 void action_show_main_page();
@@ -2528,6 +2543,7 @@ void action_system_update_select_slot();
 void action_system_update_back();
 void action_system_update_shutdown();
 void action_system_update_restart();
+void action_system_update_select_software();
 void action_front_panel_select_slot1();
 void action_front_panel_select_slot2();
 void action_front_panel_select_slot3();
@@ -2934,7 +2950,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[468955];
+extern const uint8_t assets[469017];
 
 #endif
 

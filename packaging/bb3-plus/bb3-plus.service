@@ -8,6 +8,9 @@ StartLimitBurst=4
 OnFailure=bb3-plus-safe-mode.service
 
 [Service]
+# an installation of the packages
+ExecStartPre=-/usr/libexec/bb3-plus/wait-update
+TimeoutStartSec=1000
 ExecStart=/usr/bin/bb3-plus --state /var/lib/bb3-plus --watchdog --power-off
 UMask=0002
 Restart=on-failure

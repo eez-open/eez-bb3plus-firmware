@@ -35,6 +35,7 @@
 
 #include <bb3/system_update/firmware_image.h>
 #include <bb3/system_update/firmware_list.h>
+#include <bb3/system_update/software_update.h>
 #include <bb3/system_update/system_update.h>
 
 // The page system_update (Settings, System information): the list of the
@@ -146,6 +147,140 @@ static void selectFirmwareFile(int target) {
     g_firmwareChoiceItems[i + 1] = { 0, nullptr, nullptr };
     pushSelectFromEnumPage(g_firmwareChoiceItems, 0xFFFF, nullptr, onFirmwareChoiceSelected, false, false);
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// BB3+ itself (software_update.h)
+
+static void installUpdate() {
+    if (!software_update::install()) {
+        g_deviceAppContext.errorMessage("The update can't be started.");
+    }
+}
+
+static void rollbackUpdate() {
+    if (!software_update::rollback()) {
+        g_deviceAppContext.errorMessage("The update can't be started.");
+    }
+}
+
+void askToInstallUpdate() {
+    auto status = software_update::getStatus();
+    if (status.available.empty()) {
+        return;
+    }
+    static char message[256];
+    snprintf(message, sizeof(message), "Install BB3+ %s? The outputs are switched off and BB3+ is restarted.", status.available.c_str());
+    g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, message, installUpdate, nullptr, nullptr);
+}
+
+enum SoftwareChoice {
+    SOFTWARE_CHOICE_INSTALL,
+    SOFTWARE_CHOICE_CHECK,
+    SOFTWARE_CHOICE_RESTART,
+    SOFTWARE_CHOICE_ROLLBACK
+};
+
+static void onSoftwareChoiceSelected(uint16_t value) {
+    popPage();
+    auto status = software_update::getStatus();
+    if (value == SOFTWARE_CHOICE_INSTALL) {
+        if (status.isDownloaded) {
+            askToInstallUpdate();
+        } else {
+            // the question comes after the download
+            software_update::download(true);
+        }
+    } else if (value == SOFTWARE_CHOICE_CHECK) {
+        software_update::check();
+    } else if (value == SOFTWARE_CHOICE_RESTART) {
+        action_system_update_restart();
+    } else if (value == SOFTWARE_CHOICE_ROLLBACK) {
+        static char message[256];
+        snprintf(message, sizeof(message), "Go back to BB3+ %s? The outputs are switched off and BB3+ is restarted.", status.previous.c_str());
+        g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, message, rollbackUpdate, nullptr, nullptr);
+    }
+}
+
+void action_system_update_select_software() {
+    auto status = software_update::getStatus();
+    if (status.state == software_update::STATE_NOT_SUPPORTED) {
+        g_deviceAppContext.infoMessage("BB3+ is not installed from a package.");
+        return;
+    }
+    if (status.state != software_update::STATE_IDLE && status.state != software_update::STATE_FAILED) {
+        return;
+    }
+
+    static std::string installLabel;
+    static std::string rollbackLabel;
+    static EnumItem items[5];
+    size_t i = 0;
+    if (!status.available.empty()) {
+        installLabel = "Install " + status.available;
+        items[i++] = { SOFTWARE_CHOICE_INSTALL, installLabel.c_str(), nullptr };
+    }
+    items[i++] = { SOFTWARE_CHOICE_CHECK, "Check for updates", nullptr };
+    if (status.needsRestart) {
+        items[i++] = { SOFTWARE_CHOICE_RESTART, "Restart BB3+", nullptr };
+    }
+    if (!status.previous.empty()) {
+        rollbackLabel = "Go back to " + status.previous;
+        items[i++] = { SOFTWARE_CHOICE_ROLLBACK, rollbackLabel.c_str(), nullptr };
+    }
+    items[i] = { 0, nullptr, nullptr };
+    pushSelectFromEnumPage(items, 0xFFFF, nullptr, onSoftwareChoiceSelected, true, false);
+}
+
+// e.g. "1.2.0, 1.3.0 available"
+static std::string getSoftwareInfo() {
+    auto status = software_update::getStatus();
+    char progress[16] = "";
+    if (status.progress >= 0) {
+        snprintf(progress, sizeof(progress), " %d %%", status.progress);
+    }
+    switch (status.state) {
+    case software_update::STATE_CHECKING:
+        return "Checking ...";
+    case software_update::STATE_DOWNLOADING:
+        return "Downloading " + status.available + progress;
+    case software_update::STATE_INSTALLING:
+        return "Installing ...";
+    case software_update::STATE_FAILED:
+        return status.message;
+    default:
+        break;
+    }
+    if (status.needsRestart) {
+        return status.running + ", restart for the new version";
+    }
+    if (!status.available.empty()) {
+        return status.running + ", " + status.available + " available";
+    }
+    return status.running + (status.checkTime ? ", up to date" : "");
+}
+
+void data_system_update_software_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value::makeStringRef(getSoftwareInfo().c_str(), -1, 0x6c1f2a05);
+    }
+}
+
+void data_system_update_software_suggested(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto status = software_update::getStatus();
+        value = status.needsRestart || !status.available.empty() || status.state == software_update::STATE_FAILED ? 1 : 0;
+    }
+}
+
+void data_system_update_check_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = persist_conf::devConf.updateCheckEnabled;
+    } else if (operation == DATA_OPERATION_SET) {
+        persist_conf::setUpdateCheckEnabled(value.getInt() != 0);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 static void showSystemUpdatePage() {
     showPage(PAGE_ID_SYSTEM_UPDATE);

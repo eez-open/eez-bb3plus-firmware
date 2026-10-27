@@ -8,6 +8,9 @@ StartLimitIntervalSec=120
 StartLimitBurst=4
 
 [Service]
+# an installation of the packages
+ExecStartPre=-/usr/libexec/bb3-plus/wait-update
+TimeoutStartSec=1000
 ExecStart=/usr/bin/bb3-plus --state /var/lib/bb3-plus --watchdog --power-off --safe-mode
 UMask=0002
 Restart=on-failure

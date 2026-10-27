@@ -325,6 +325,13 @@
     SCPI_COMMAND("SYSTem:UPDate:INFormation?", scpi_cmd_systemUpdateInformationQ) \
     SCPI_COMMAND("SYSTem:UPDate:MODule", scpi_cmd_systemUpdateModule) \
     SCPI_COMMAND("SYSTem:UPDate:MODule?", scpi_cmd_systemUpdateModuleQ) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware?", scpi_cmd_systemUpdateSoftwareQ) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:CHECk", scpi_cmd_systemUpdateSoftwareCheck) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:CHECk:AUTO", scpi_cmd_systemUpdateSoftwareCheckAuto) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:CHECk:AUTO?", scpi_cmd_systemUpdateSoftwareCheckAutoQ) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:DOWNload", scpi_cmd_systemUpdateSoftwareDownload) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:INSTall", scpi_cmd_systemUpdateSoftwareInstall) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:ROLLback", scpi_cmd_systemUpdateSoftwareRollback) \
     SCPI_COMMAND("SYSTem:UPDate:STATe?", scpi_cmd_systemUpdateStateQ) \
     SCPI_COMMAND("SYSTem:UPDate:SYSMcu", scpi_cmd_systemUpdateSysmcu) \
     SCPI_COMMAND("SYSTem:UPDate:SYSMcu?", scpi_cmd_systemUpdateSysmcuQ) \
@@ -678,6 +685,13 @@
     SCPI_COMMAND("SYSTem:UPDate:INFormation?", scpi_cmd_systemUpdateInformationQ) \
     SCPI_COMMAND("SYSTem:UPDate:MODule", scpi_cmd_systemUpdateModule) \
     SCPI_COMMAND("SYSTem:UPDate:MODule?", scpi_cmd_systemUpdateModuleQ) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware?", scpi_cmd_systemUpdateSoftwareQ) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:CHECk", scpi_cmd_systemUpdateSoftwareCheck) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:CHECk:AUTO", scpi_cmd_systemUpdateSoftwareCheckAuto) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:CHECk:AUTO?", scpi_cmd_systemUpdateSoftwareCheckAutoQ) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:DOWNload", scpi_cmd_systemUpdateSoftwareDownload) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:INSTall", scpi_cmd_systemUpdateSoftwareInstall) \
+    SCPI_COMMAND("SYSTem:UPDate:SOFTware:ROLLback", scpi_cmd_systemUpdateSoftwareRollback) \
     SCPI_COMMAND("SYSTem:UPDate:STATe?", scpi_cmd_systemUpdateStateQ) \
     SCPI_COMMAND("SYSTem:UPDate:SYSMcu", scpi_cmd_systemUpdateSysmcu) \
     SCPI_COMMAND("SYSTem:UPDate:SYSMcu?", scpi_cmd_systemUpdateSysmcuQ) \

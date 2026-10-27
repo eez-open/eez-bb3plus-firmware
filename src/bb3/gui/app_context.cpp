@@ -1656,6 +1656,8 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param) {
         if (param >= 0 && param < NUM_SLOTS) {
             g_slots[param]->resync();
         }
+    } else if (type == GUI_QUEUE_MESSAGE_TYPE_ASK_TO_INSTALL_UPDATE) {
+        askToInstallUpdate();
     } else if (type == GUI_QUEUE_MESSAGE_KEY_DOWN) {
         keyboard::onKeyDown((uint16_t)param);
     }

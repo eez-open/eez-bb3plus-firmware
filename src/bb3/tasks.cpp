@@ -48,6 +48,7 @@
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
 #include <bb3/platform/battery.h>
+#include <bb3/system_update/software_update.h>
 
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/page_user_profiles.h>
@@ -300,6 +301,8 @@ static void backgroundThreadTick() {
         }
 
         platform::battery::tick();
+
+        software_update::tick();
     }
 
     dlog_record::tick();

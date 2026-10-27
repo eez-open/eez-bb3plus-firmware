@@ -769,6 +769,11 @@ static void setNonBlocking(SocketHandle s) {
     u_long mode = 1;
     ioctlsocket(s, FIONBIO, &mode);
 }
+
+// not for the programs started by BB3+, they would keep the port in use
+static void disableInheritance(SocketHandle s) {
+    SetHandleInformation((HANDLE)s, HANDLE_FLAG_INHERIT, 0);
+}
 #else
 static int getSocketError() {
     return errno;
@@ -786,6 +791,10 @@ static void setNonBlocking(SocketHandle s) {
     int flags = fcntl(s, F_GETFL, 0);
     fcntl(s, F_SETFL, flags | O_NONBLOCK);
 }
+
+static void disableInheritance(SocketHandle s) {
+    fcntl(s, F_SETFD, FD_CLOEXEC);
+}
 #endif
 
 static SocketHandle openListenSocket() {
@@ -798,6 +807,8 @@ static SocketHandle openListenSocket() {
     if (s == INVALID_SOCKET_HANDLE) {
         return INVALID_SOCKET_HANDLE;
     }
+
+    disableInheritance(s);
 
     int reuse = 1;
     setsockopt(s, SOL_SOCKET, SO_REUSEADDR, (const char *)&reuse, sizeof(reuse));
@@ -874,6 +885,7 @@ static void acceptClient(SocketHandle listenSocket) {
     }
 
     setNonBlocking(s);
+    disableInheritance(s);
     int noDelay = 1;
     setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char *)&noDelay, sizeof(noDelay));
     client->socket = s;
