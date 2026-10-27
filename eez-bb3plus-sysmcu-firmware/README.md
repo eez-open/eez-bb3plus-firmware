@@ -1,6 +1,6 @@
 ### Board revisions
 
-The same firmware (application and bootloader) runs on SYSMCU R1B2 and R1B3. The revision is detected at startup from the I2C address of the EEPROM, see `Core/Inc/board_rev.h`.
+The same firmware (application and bootloader) runs on SYSMCU R1B1, R1B2 and R1B3 (R1B1 has the EEPROM address and the SYSMCU pins of R1B2 and is taken as R1B2). The revision is detected at startup from the I2C address of the EEPROM, see `Core/Inc/board_rev.h`. R1B4 is only detected and reported to the host, its relays are not supported yet.
 
 - The `.ioc` and the generated code are for R1B3. The R1B2 pin positions are in `main.h` (`R1B2_*`, in a USER CODE section) and the R1B2 GPIO initialization is `MX_GPIO_Init_R1B2()` in `main.c`.
 - `MX_GPIO_Init()` has "Do Not Generate Function Call" set in the `.ioc`; `main()` calls it, or `MX_GPIO_Init_R1B2()`, after the revision is detected. Keep this setting when changing the `.ioc`.
@@ -31,6 +31,11 @@ Copy `Core/Inc/sysmcu_protocol.h` to the master project; it is the single source
 - Accept received frames only when `tag == SYSMCU_TAG`. Ignore any other tag, for example `SYSMCU_FW_REPLY_TAG` right after an update.
 - `dib_empty_slots` has a bit per slot (bit 0 is DIB1), set if the slot has no module. SYSMCU detects this once, when it starts.
 - Fan: send `fan_request = SYSMCU_FAN_REQUEST_SET | level` (0 to 100 %) in every frame. SYSMCU drives the EMC2301 fan controller in direct PWM mode and reports `fan_level`, `fan_rpm` and, in `status`, `SYSMCU_STATUS_FAN_CONTROLLER` (the controller answers) and `SYSMCU_STATUS_FAN_STALL` (the fan doesn't turn 4 s after it was started). Without a request the fan runs at 10 % after power up, and at 50 % when no request came for 3 s (the master stopped). The master decides the level (BB3+: temperature curves, `src/bb3/fan.cpp`).
+- Version and revision: `firmware_version` (`Core/Inc/version.h`) and `board_revision` are in every frame. Change the version with each release.
+- Power off: `SYSMCU_STATUS_POWER_OFF` in `status` asks the master to switch the outputs off and to power off the CM5. The master answers with `SYSMCU_HOST_POWER_OFF` in `host_flags`, or sends it by itself to start a power off. SYSMCU cuts the power when the CM5 is off (its power LED output changes, learned while the master runs; not on R1B2), after 30 s in any case.
+- Standby: the hardware holds the power while the power switch is ON (R1B3) or the button is pressed or its test jumper inserted (R1B1, R1B2). If the CM5 is off then, SYSMCU switches the AC power of the modules off (2 beeps) and waits: it cuts the power as soon as it can, an encoder press starts the instrument again.
+- Watchdog: with `SYSMCU_HOST_WATCHDOG` in `host_flags` of every frame, SYSMCU resets the modules when no frame came for 5 s, and counts it in `host_lost_count`. The master must not set it while it starts, and clears it when it shuts down.
+- The decisions are in `supervisor.h`/`supervisor.c`, portable C. Their unit tests are in `tests/unit/supervisor_test.cpp` of `eez-bb3plus-cm5-firmware` (`node tests/run.mjs unit`), with both repositories checked out next to each other.
 - Temperature: `temperature` is the temperature of the SYSMCU chip (the internal sensor of the STM32G071, with its factory calibration) in 0.01 °C, valid with `SYSMCU_STATUS_TEMPERATURE_VALID`. It is the temperature of the mainboard near SYSMCU, not of the air.
 
 **Firmware update**

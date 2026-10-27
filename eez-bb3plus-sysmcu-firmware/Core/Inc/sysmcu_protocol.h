@@ -103,7 +103,28 @@ typedef struct {
 	// output: the temperature of SYSMCU (the mainboard) in 0.01 degrees
 	// Celsius, if SYSMCU_STATUS_TEMPERATURE_VALID
 	int32_t temperature;
+	// output: the version of the SYSMCU firmware, (major << 8) | minor
+	uint32_t firmware_version;
+	// output: SYSMCU_BOARD_REVISION_*
+	uint32_t board_revision;
+	// input: SYSMCU_HOST_*, in every frame
+	uint32_t host_flags;
+	// output: how many times the modules were reset because the host was lost
+	// (SYSMCU_HOST_WATCHDOG), since power up
+	uint32_t host_lost_count;
 } SYSMCU_Data;
+
+// SYSMCU_Data board_revision
+#define SYSMCU_BOARD_REVISION_UNKNOWN 0 // no EEPROM answers
+#define SYSMCU_BOARD_REVISION_R1B2    2
+#define SYSMCU_BOARD_REVISION_R1B3    3
+#define SYSMCU_BOARD_REVISION_R1B4    4
+
+// SYSMCU_Data host_flags, see supervisor.h
+// the modules must be reset when the frames stop
+#define SYSMCU_HOST_WATCHDOG  (1 << 0)
+// the host is powering off the CM5, the power can be cut when it is off
+#define SYSMCU_HOST_POWER_OFF (1 << 1)
 
 // SYSMCU_Data fan_request
 #define SYSMCU_FAN_REQUEST_SET   (1UL << 31)
@@ -113,6 +134,7 @@ typedef struct {
 #define SYSMCU_STATUS_TEMPERATURE_VALID (1 << 0) // temperature is measured
 #define SYSMCU_STATUS_FAN_CONTROLLER    (1 << 1) // the fan controller answers
 #define SYSMCU_STATUS_FAN_STALL         (1 << 2) // the fan doesn't turn while it is driven (level > 0)
+#define SYSMCU_STATUS_POWER_OFF         (1 << 3) // power off requested: the host must power off the CM5
 
 // SYSMCU_Data coupling_status
 #define SYSMCU_COUPLING_STATUS_SUPPORTED   (1 << 0) // the board can switch the coupling relays
@@ -162,6 +184,7 @@ static_assert(sizeof(SYSMCU_Data) <= SYSMCU_FRAME_SIZE, "SYSMCU data frame too l
 static_assert(offsetof(SYSMCU_Data, dib_empty_slots) == 16, "Unexpected SYSMCU packet layout");
 static_assert(offsetof(SYSMCU_Data, coupling_status) == 28, "Unexpected SYSMCU packet layout");
 static_assert(offsetof(SYSMCU_Data, temperature) == 48, "Unexpected SYSMCU packet layout");
+static_assert(offsetof(SYSMCU_Data, host_flags) == 60, "Unexpected SYSMCU packet layout");
 static_assert(sizeof(SYSMCU_FwData) == SYSMCU_FRAME_SIZE, "SYSMCU firmware packet layout changed");
 static_assert(sizeof(SYSMCU_Frame) == SYSMCU_FRAME_SIZE, "SYSMCU frame size changed");
 

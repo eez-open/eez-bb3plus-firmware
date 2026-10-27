@@ -33,6 +33,8 @@
 #include "coupling_relays.h"
 #include "fan.h"
 #include "mcu_temp.h"
+#include "supervisor.h"
+#include "version.h"
 
 /* USER CODE END Includes */
 
@@ -54,9 +56,18 @@
 #define USBC_CONN_DET_PIN (board_revision == BOARD_REV_R1B2 ? R1B2_USBC_CONN_DET_Pin : USBC_CONN_DET_Pin)
 
 // R1B3 power switch: POWER_SW level in OFF position, and how long it must stay
-// there before the power is turned off
+// there
 #define POWER_SW_OFF_LEVEL GPIO_PIN_SET
 #define POWER_SW_OFF_DEBOUNCE_MS 100
+
+// R1B2 power button: how long it must be pressed
+#define POWER_BUTTON_PRESS_MS 1000
+
+// the CM5 power button is pressed twice: without a desktop the first one powers
+// off Linux, on the Raspberry Pi desktop the first one opens the shutdown
+// dialog and the second one powers off
+#define CM5_BUTTON_PRESS_MS 150
+#define CM5_BUTTON_PAUSE_MS 2000
 
 /* USER CODE END PD */
 
@@ -84,6 +95,7 @@ TIM_HandleTypeDef htim3;
 
 // detected at startup, see board_rev.h
 static uint8_t board_revision = BOARD_REV_DEFAULT;
+static bool board_revision_known;
 
 /* USER CODE END PV */
 
@@ -150,50 +162,78 @@ void enter_shutdown(void)
     while (1);
 }
 
-// R1B2: power button (active low), power off when it is pressed for 1 s
-void power_button_tick(void) {
-	static uint32_t power_sw_start;
+// R1B2: power button (active low), true while it is pressed for 1 s or longer.
+// Not for the press that has switched the power on, it must be released first.
+static bool power_button_pressed(void) {
+	static bool released;
+	static uint32_t released_tick;
 
-	if (!HAL_GPIO_ReadPin(R1B2_POWER_SW_GPIO_Port, R1B2_POWER_SW_Pin)) {
-		if (power_sw_start != 0 && (HAL_GetTick() - power_sw_start) >= 1000) {
-			beep(1);
-
-			GPIO_InitTypeDef GPIO_InitStruct = {0};
-
-			GPIO_InitStruct.Pin = R1B2_POWER_SW_Pin;
-			GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-			GPIO_InitStruct.Pull = GPIO_NOPULL;
-			GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-			HAL_GPIO_Init(R1B2_POWER_SW_GPIO_Port, &GPIO_InitStruct);
-
-			HAL_GPIO_WritePin(R1B2_POWER_SW_GPIO_Port, R1B2_POWER_SW_Pin, GPIO_PIN_SET);
-			HAL_GPIO_WritePin(R1B2_SOFT_PWR_GPIO_Port, R1B2_SOFT_PWR_Pin, GPIO_PIN_RESET);
-
-			enter_shutdown();
-		}
-	} else {
-		power_sw_start = HAL_GetTick();
-		if (power_sw_start == 0) {
-			power_sw_start = 1;
-		}
+	if (HAL_GPIO_ReadPin(R1B2_POWER_SW_GPIO_Port, R1B2_POWER_SW_Pin)) {
+		released = true;
+		released_tick = HAL_GetTick();
+		return false;
 	}
+	return released && HAL_GetTick() - released_tick >= POWER_BUTTON_PRESS_MS;
 }
 
-// R1B3: power switch, power off when it is in OFF position. Checks the state,
-// not the change, so it also powers off when the switch is OFF at startup.
-void power_switch_tick(void) {
-	static uint32_t power_sw_on_tick;
+// R1B3: power switch, true while it is in OFF position. Checks the state, not
+// the change, so it is also true when the switch is OFF at startup.
+static bool power_switch_off(void) {
+	static uint32_t on_tick;
 
-	if (HAL_GPIO_ReadPin(POWER_SW_GPIO_Port, POWER_SW_Pin) == POWER_SW_OFF_LEVEL) {
-		if (HAL_GetTick() - power_sw_on_tick >= POWER_SW_OFF_DEBOUNCE_MS) {
-			beep(1);
+	if (HAL_GPIO_ReadPin(POWER_SW_GPIO_Port, POWER_SW_Pin) != POWER_SW_OFF_LEVEL) {
+		on_tick = HAL_GetTick();
+		return false;
+	}
+	return HAL_GetTick() - on_tick >= POWER_SW_OFF_DEBOUNCE_MS;
+}
 
-			HAL_GPIO_WritePin(SOFT_PWR_GPIO_Port, SOFT_PWR_Pin, GPIO_PIN_RESET);
+// The hardware holds the power while the button is pressed (R1B2, also by its
+// test jumper) or the switch is ON (R1B3).
+static bool power_can_be_cut(void) {
+	if (board_revision == BOARD_REV_R1B2) {
+		return HAL_GPIO_ReadPin(R1B2_POWER_SW_GPIO_Port, R1B2_POWER_SW_Pin) == GPIO_PIN_SET;
+	}
+	return power_switch_off();
+}
 
-			enter_shutdown();
-		}
+static void cut_power(void) {
+	if (board_revision == BOARD_REV_R1B2) {
+		GPIO_InitTypeDef GPIO_InitStruct = {0};
+
+		GPIO_InitStruct.Pin = R1B2_POWER_SW_Pin;
+		GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+		GPIO_InitStruct.Pull = GPIO_NOPULL;
+		GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+		HAL_GPIO_Init(R1B2_POWER_SW_GPIO_Port, &GPIO_InitStruct);
+
+		HAL_GPIO_WritePin(R1B2_POWER_SW_GPIO_Port, R1B2_POWER_SW_Pin, GPIO_PIN_SET);
+		HAL_GPIO_WritePin(R1B2_SOFT_PWR_GPIO_Port, R1B2_SOFT_PWR_Pin, GPIO_PIN_RESET);
 	} else {
-		power_sw_on_tick = HAL_GetTick();
+		HAL_GPIO_WritePin(SOFT_PWR_GPIO_Port, SOFT_PWR_Pin, GPIO_PIN_RESET);
+	}
+
+	enter_shutdown();
+}
+
+// The CM5 power button (CM5_PWR_ON, low is pressed).
+static int cm5_button_steps;
+static uint32_t cm5_button_tick;
+
+static void cm5_button_set_step(int steps) {
+	cm5_button_steps = steps;
+	cm5_button_tick = HAL_GetTick();
+	HAL_GPIO_WritePin(CM5_PWR_ON_GPIO_Port, CM5_PWR_ON_Pin, steps % 2 != 0 ? GPIO_PIN_RESET : GPIO_PIN_SET);
+}
+
+static void cm5_button_press(void) {
+	// pressed, released, pressed, released
+	cm5_button_set_step(3);
+}
+
+static void cm5_button_tick_handler(void) {
+	if (cm5_button_steps > 0 && HAL_GetTick() - cm5_button_tick >= (cm5_button_steps % 2 != 0 ? CM5_BUTTON_PRESS_MS : CM5_BUTTON_PAUSE_MS)) {
+		cm5_button_set_step(cm5_button_steps - 1);
 	}
 }
 
@@ -546,11 +586,7 @@ void usbc_conn_det_tick(void) {
 ////////////////////////////////////////////////////////////////////////////////
 
 // DIB RESET
-void dib_reset(void) {
-  HAL_GPIO_WritePin(DIB_SHUTDOWN_PORT, DIB_SHUTDOWN_PIN, GPIO_PIN_SET);
-
-  HAL_Delay(50);
-
+static void dib_reset_pulse(void) {
   HAL_GPIO_WritePin(DIB1_RESET_PORT, DIB1_RESET_PIN, GPIO_PIN_RESET);
 	HAL_GPIO_WritePin(DIB2_RESET_GPIO_Port, DIB2_RESET_Pin, GPIO_PIN_RESET);
 	HAL_GPIO_WritePin(DIB3_RESET_GPIO_Port, DIB3_RESET_Pin, GPIO_PIN_RESET);
@@ -564,6 +600,14 @@ void dib_reset(void) {
 	HAL_GPIO_WritePin(DIB3_RESET_GPIO_Port, DIB3_RESET_Pin, GPIO_PIN_SET);
 	HAL_GPIO_WritePin(DIB4_RESET_GPIO_Port, DIB4_RESET_Pin, GPIO_PIN_SET);
 	HAL_GPIO_WritePin(DIB5_RESET_GPIO_Port, DIB5_RESET_Pin, GPIO_PIN_SET);
+}
+
+void dib_reset(void) {
+  HAL_GPIO_WritePin(DIB_SHUTDOWN_PORT, DIB_SHUTDOWN_PIN, GPIO_PIN_SET);
+
+  HAL_Delay(50);
+
+  dib_reset_pulse();
 }
 
 // DIB BOOT0
@@ -643,6 +687,7 @@ static void detect_board_revision(void) {
 
 	if (i >= 0) {
 		board_revision = board_revs[i].revision;
+		board_revision_known = true;
 	}
 }
 
@@ -689,6 +734,103 @@ static uint32_t coupling_status(void) {
 		(coupling_relays_busy(&coupling_relays) ? SYSMCU_COUPLING_STATUS_BUSY : 0) |
 		(coupling_relays_refused ? SYSMCU_COUPLING_STATUS_REFUSED : 0) |
 		(HAL_GPIO_ReadPin(DIB_FAULT_GPIO_Port, DIB_FAULT_Pin) == GPIO_PIN_RESET ? SYSMCU_COUPLING_STATUS_DIB_FAULT : 0);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Supervision of the host (supervisor.h)
+
+static supervisor_t supervisor;
+
+static supervisor_inputs_t supervisor_inputs(void) {
+	supervisor_inputs_t inputs = {0};
+
+	inputs.power_can_be_cut = power_can_be_cut();
+	inputs.encoder_pressed = encoder_sw;
+
+	if (board_revision == BOARD_REV_R1B2) {
+		// CM5_LED_PWR of R1B2 can't be read, it is an output
+		inputs.power_switch_off = power_button_pressed();
+	} else {
+		inputs.power_switch_off = power_switch_off();
+		inputs.has_cm5_led = true;
+		inputs.cm5_led = HAL_GPIO_ReadPin(CM5_LED_PWR_GPIO_Port, CM5_LED_PWR_Pin) == GPIO_PIN_SET;
+	}
+
+	return inputs;
+}
+
+static void standby(void) {
+	// AC power of the modules off
+	tle75008_write(0);
+	coupling_on_request(0);
+	beep(2);
+}
+
+// From the standby: starts the CM5 and then SYSMCU again.
+static void restart(void) {
+	HAL_GPIO_WritePin(CM5_PWR_ON_GPIO_Port, CM5_PWR_ON_Pin, GPIO_PIN_RESET);
+	HAL_Delay(CM5_BUTTON_PRESS_MS);
+	HAL_GPIO_WritePin(CM5_PWR_ON_GPIO_Port, CM5_PWR_ON_Pin, GPIO_PIN_SET);
+	HAL_Delay(CM5_BUTTON_PRESS_MS);
+	NVIC_SystemReset();
+}
+
+static void supervisor_main_tick(void) {
+	supervisor_inputs_t inputs = supervisor_inputs();
+	uint32_t actions = supervisor_tick(&supervisor, &inputs, HAL_GetTick());
+
+	if (supervisor.standby) {
+		// nothing to cool
+		fan_on_request(0);
+	}
+
+	if ((actions & SUPERVISOR_ACTION_STANDBY) != 0) {
+		standby();
+	}
+
+	if ((actions & SUPERVISOR_ACTION_RESTART) != 0) {
+		restart();
+	}
+
+	if ((actions & SUPERVISOR_ACTION_RESET_MODULES) != 0) {
+		dib_reset_pulse();
+		coupling_on_request(0);
+		beep(3);
+	}
+
+	if ((actions & SUPERVISOR_ACTION_PRESS_CM5_BUTTON) != 0) {
+		if (board_revision == BOARD_REV_R1B2) {
+			// CM5_CTRL (OUT7): while it is high CM5_PWR_BTN is blocked
+			tle75008_write(TLE75008_PWR_DIRECT);
+		}
+		cm5_button_press();
+	}
+
+	if ((actions & SUPERVISOR_ACTION_BEEP) != 0) {
+		beep(1);
+	}
+
+	if ((actions & SUPERVISOR_ACTION_CUT_POWER) != 0) {
+		cut_power();
+	}
+
+	cm5_button_tick_handler();
+}
+
+static uint32_t get_board_revision(void) {
+	if (!board_revision_known) {
+		return SYSMCU_BOARD_REVISION_UNKNOWN;
+	}
+	switch (board_revision) {
+	case BOARD_REV_R1B2:
+		return SYSMCU_BOARD_REVISION_R1B2;
+	case BOARD_REV_R1B3:
+		return SYSMCU_BOARD_REVISION_R1B3;
+	case BOARD_REV_R1B4:
+		return SYSMCU_BOARD_REVISION_R1B4;
+	default:
+		return SYSMCU_BOARD_REVISION_UNKNOWN;
+	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -801,7 +943,13 @@ void spi_tick(void) {
 		SYSMCU_FwReply fw_reply;
 
 		if (g_spiDone == 2) {
-			if (sysmcu_data_rx.data.tag == SYSMCU_TAG) {
+			bool is_data_frame = sysmcu_data_rx.data.tag == SYSMCU_TAG;
+			if (is_data_frame || sysmcu_data_rx.fw.tag == SYSMCU_FW_TAG) {
+				supervisor_inputs_t inputs = supervisor_inputs();
+				supervisor_on_frame(&supervisor, is_data_frame, sysmcu_data_rx.data.host_flags, &inputs, HAL_GetTick());
+			}
+
+			if (is_data_frame) {
 				handle_data_frame(&sysmcu_data_rx.data);
 			} else if (sysmcu_data_rx.fw.tag == SYSMCU_FW_TAG) {
 				fw_update_handle(&sysmcu_data_rx.fw, &fw_reply);
@@ -829,10 +977,15 @@ void spi_tick(void) {
 			sysmcu_data_tx.data.coupling_status = coupling_status();
 			sysmcu_data_tx.data.fan_request = 0;
 			sysmcu_data_tx.data.status = fan_status() |
-				(mcu_temp_valid() ? SYSMCU_STATUS_TEMPERATURE_VALID : 0);
+				(mcu_temp_valid() ? SYSMCU_STATUS_TEMPERATURE_VALID : 0) |
+				(supervisor_is_power_off(&supervisor) ? SYSMCU_STATUS_POWER_OFF : 0);
 			sysmcu_data_tx.data.fan_level = fan_level();
 			sysmcu_data_tx.data.fan_rpm = fan_rpm();
 			sysmcu_data_tx.data.temperature = mcu_temp_get();
+			sysmcu_data_tx.data.firmware_version = SYSMCU_VERSION;
+			sysmcu_data_tx.data.board_revision = get_board_revision();
+			sysmcu_data_tx.data.host_flags = 0;
+			sysmcu_data_tx.data.host_lost_count = supervisor.host_lost_count;
 		}
 
 		g_spiDone = 0;
@@ -979,6 +1132,8 @@ int main(void)
 
   coupling_init();
 
+  supervisor_init(&supervisor, HAL_GetTick());
+
   spi_init();
 
   /* USER CODE END 2 */
@@ -1000,11 +1155,7 @@ int main(void)
       dib_reset_called = true;
     }
 
-    if (board_revision == BOARD_REV_R1B2) {
-      power_button_tick();
-    } else {
-      power_switch_tick();
-    }
+    supervisor_main_tick();
 
     HAL_GPIO_WritePin(TEST_LED_GPIO_Port, TEST_LED_Pin, HAL_GetTick() % 700 < 350 ? GPIO_PIN_SET : GPIO_PIN_RESET);
 
