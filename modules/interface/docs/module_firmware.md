@@ -244,10 +244,11 @@ edit the generated files, because the next build overwrites them.
 ### Step 5: Add the runtime to your firmware
 
 Add the `eez-bb3plus-module-interface` folder to the include directories, and
-add the generated `.c` files to the sources. Do this in both of your builds:
+add the generated `.c` files to the sources. Do this in all of your builds:
 
 - STM32CubeIDE: C/C++ Build → Settings → MCU GCC Compiler → Include paths.
-- The simulator: `CMakeLists.txt`.
+- The firmware with CMake, see [Build without CubeIDE](#build-without-cubeide).
+- The simulator: `simulator/CMakeLists.txt`.
 
 Then include everything in your main header, in this order. The order matters:
 the size of the link state `bb3_link_t` depends on these definitions.
@@ -1365,6 +1366,36 @@ protocol, the SCPI commands and the module logic are the same code that runs on
 the board. `module-demo-psu` is split the same way: `hardware.h` is the boundary, and
 `hardware_sim.c` simulates the hardware and connects the module to the simulator.
 
+## Build without CubeIDE
+
+A build with CMake doesn't need STM32CubeIDE, so it also runs on a build server. It is the
+build of the releases of our modules. CubeIDE stays useful for debugging.
+
+[`cmake/stm32-firmware.cmake`](../cmake/stm32-firmware.cmake) has the function
+`stm32_add_firmware`, which uses the flags of CubeIDE. A `CMakeLists.txt` needs the CPU, the
+linker script and the folders, see the one of
+[dib-dcp405plus-fw](https://github.com/eez-open/dib-dcp405plus-fw), and a
+`CMakePresets.json` with the toolchain file `cmake/arm-none-eabi.cmake`. Then:
+
+```
+cmake --preset firmware
+cmake --build --preset firmware
+```
+
+The result is `.elf`, `.bin` and `.hex` in `build/firmware`. The tools are CMake, Ninja and
+`arm-none-eabi-gcc` 13.3.rel1. The compiler is looked for in the folder `ARM_GCC_BIN`, in
+`PATH`, and on Windows in the CubeIDE in `C:/ST`.
+
+- With the compiler of CubeIDE the image is the same as the one of CubeIDE, byte for byte,
+  if the folders of the sources are in the order of CubeIDE (`Debug/objects.list`).
+- The compiler of [Arm](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads)
+  of the same version makes a slightly different image (the DCP405+ is 240 bytes larger).
+  The releases are built with it.
+
+The build in the [firmware description](#firmware-description) is the commit. If files are
+changed, `-dirty` and the time are added. [`tools/firmware-info.mjs`](../tools/firmware-info.mjs)
+prints the description of a `.bin` or `.elf` file.
+
 ## Upload the firmware
 
 BB3+ uploads the firmware to a module in its slot, with the system bootloader of the
@@ -1418,9 +1449,10 @@ that built the project. BB3+ starts the module only if it is the number BB3+ kno
 Otherwise the slot shows "Update needed". After a new BB3+ with another layout, build the
 project with the Studio of that version, build the firmware and upload it.
 
-The description has the date and the time of the build of the file that includes
-`bb3-module.c`. To have the commit there instead, define `BB3_FIRMWARE_BUILD`, for
-example in the build settings: `-DBB3_FIRMWARE_BUILD='"3f2a91c"'`.
+In a build with CubeIDE the description has the date and the time of the build of the file
+that includes `bb3-module.c`. To have something else there, define `BB3_FIRMWARE_BUILD`, for
+example in the build settings: `-DBB3_FIRMWARE_BUILD='"3f2a91c"'`. The build with
+[CMake](#build-without-cubeide) has the commit.
 
 `bb3-flash.mjs --info <slot> <file>` prints the description without an update.
 
