@@ -1061,7 +1061,7 @@ field with the index 1 and the float value 2.5:
 The runtime puts the fields in a frame in this order:
 
 1. `SYNC_ACK`
-2. The assets. A frame that carries assets contains nothing else.
+2. `FIRMWARE_INFO` and the assets. A frame that carries assets contains nothing else.
 3. The SCPI response
 4. `SYNC_REQUEST`, after `bb3_request_sync`
 5. `DIAG_READING_RATE`, in a module with streams
@@ -1088,6 +1088,7 @@ Tags are `BB3_FIELD_TAG_...`.
 | 19 | `DATETIME` | BB3+ | u32, BB3+ local time in seconds since 1970-01-01 |
 | 20 | `COUPLING` | BB3+ | u8 the coupling role of the module (`bb3_coupling_role_t`), u8 the coupling type (`bb3_coupling_type_t`) |
 | 21 | `COUPLING_ACK` | Module | u8, the role the module took |
+| 22 | `FIRMWARE_INFO` | Module | `bb3_firmware_info_t`, before the assets |
 | 10000 | `DIAG_READING_RATE` | Module | u32, the readings per second the runtime measured, in a module with streams, shown on the BB3+ debug page |
 | 50000 + index | Module field | Both | See [Module fields](#module-fields) |
 
@@ -1101,6 +1102,15 @@ recovers from a link error is not asked again. The module answers from the next
 frame on. The `ASSETS` field header has the total length, and the data continues
 over as many frames as needed. BB3+ waits 1 second for the start of the response.
 After a request, the runtime sends all the module fields again.
+
+##### Firmware info
+
+The module sends `FIRMWARE_INFO` in the same frame, before the `ASSETS` field: the
+[firmware description](module_firmware.md#firmware-description) that is also in its
+image. Its layout never changes, so every BB3+ can read it. BB3+ uses the assets only if
+their layout, `metadata_version`, is the one it knows. Otherwise the slot shows "Update
+needed", and BB3+ uses nothing of the module until its firmware is updated. The same
+happens if the module doesn't send the field.
 
 ##### Sync
 

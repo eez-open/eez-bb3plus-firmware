@@ -53,7 +53,9 @@
 // The description of the firmware. MODULE_INFO_TYPE and the others are in
 // module_fields.h. BB3_FIRMWARE_BUILD can be defined by the build of the module,
 // e.g. as the commit.
-#ifdef MODULE_INFO_TYPE
+#ifndef MODULE_INFO_TYPE
+#error "module_fields.h has no MODULE_INFO_TYPE, build the project with a newer EEZ Studio"
+#endif
 #ifndef BB3_FIRMWARE_BUILD
 #define BB3_FIRMWARE_BUILD __DATE__ " " __TIME__
 #endif
@@ -70,7 +72,6 @@ const bb3_firmware_info_t bb3_firmware_info = {
     MODULE_INFO_BRAND,
     BB3_FIRMWARE_BUILD,
 };
-#endif
 
 static const bb3_callbacks_t *bb3_callbacks;
 static const uint8_t *bb3_assets;
@@ -315,10 +316,6 @@ void bb3_init(const bb3_callbacks_t *callbacks, const uint8_t *assets, uint32_t 
     bb3_callbacks = callbacks;
     bb3_assets = assets;
     bb3_assets_size = assets_size;
-#ifdef MODULE_INFO_TYPE
-    // a reference, so the linker keeps it
-    (void)*(const volatile uint8_t *)&bb3_firmware_info;
-#endif
 #ifndef BB3_NO_SCPI
     bb3_scpi_init();
 #endif
@@ -423,13 +420,14 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
 }
 
 // Puts the next part of the assets field (tag, length, data) in the frame.
-// The field starts at the beginning of the first frame and can span multiple
-// frames, the frames carrying the assets contain nothing else.
+// The first frame starts with the firmware info, the assets field follows and
+// can span multiple frames, the frames carrying the assets contain nothing else.
 static void bb3_put_assets(bb3_writer_t *writer, bb3_link_t *link) {
     if (link->assets_pos == 0) {
+        bb3_put_field(writer, BB3_FIELD_TAG_FIRMWARE_INFO, &bb3_firmware_info, sizeof(bb3_firmware_info));
         // the length of the whole field, the rest goes in the next frames
-        bb3_write_field_header(writer->buffer, BB3_FIELD_TAG_ASSETS, bb3_assets_size);
-        writer->pos = BB3_FIELD_HEADER_SIZE;
+        bb3_write_field_header(writer->buffer + writer->pos, BB3_FIELD_TAG_ASSETS, bb3_assets_size);
+        writer->pos += BB3_FIELD_HEADER_SIZE;
     }
 
     uint32_t n = bb3_assets_size - link->assets_pos;

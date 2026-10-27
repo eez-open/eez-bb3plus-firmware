@@ -1376,7 +1376,8 @@ be ones that the system bootloader of your MCU uses. The flash starts at `0x0800
 There are two ways:
 
 - **System update** page of BB3+ (System info → System update): for a file in the
-  `Updates` folder of its storage.
+  `Updates` folder of its storage, or for one of the firmware files of BB3+, see
+  [Deliver the firmware](#deliver-the-firmware).
 - [`tools/bb3-flash.mjs`](../tools/bb3-flash.mjs), for development: one command on the
   PC, over SCPI. It needs [Node.js](https://nodejs.org) 18 or newer and nothing else:
 
@@ -1411,11 +1412,38 @@ adds it from the identity of the module that Studio writes to `module_fields.h`
 before an update, and refuses the firmware of SYSMCU, of another module type or of
 another version of BB3+. An image without a description is accepted.
 
+The module also sends the description before its assets. One number in it is the layout
+of the assets (`MODULE_INFO_METADATA_VERSION`), which belongs to the version of Studio
+that built the project. BB3+ starts the module only if it is the number BB3+ knows.
+Otherwise the slot shows "Update needed". After a new BB3+ with another layout, build the
+project with the Studio of that version, build the firmware and upload it.
+
 The description has the date and the time of the build of the file that includes
 `bb3-module.c`. To have the commit there instead, define `BB3_FIRMWARE_BUILD`, for
 example in the build settings: `-DBB3_FIRMWARE_BUILD='"3f2a91c"'`.
 
 `bb3-flash.mjs --info <slot> <file>` prints the description without an update.
+
+### Deliver the firmware
+
+BB3+ has no list of modules. It reads the firmware files in two folders, and the
+description in a file tells which module it is for:
+
+| Folder | Who puts the files there |
+|---|---|
+| `/usr/share/bb3-plus/firmware` | Packages (`.deb`), of ours or of a maker of modules |
+| `/usr/local/share/bb3-plus/firmware` | The user, by hand |
+
+A package of yours needs only a folder with the name of the module and the `.bin` or
+`.hex` file in it, e.g. `/usr/share/bb3-plus/firmware/my-module/my-module-1.2.bin`. The
+files are read when BB3+ starts. For a module of the same type and revision
+(`MODULE_INFO_TYPE`, `MODULE_INFO_REVISION`) the System update page offers the files
+whose assets have the layout BB3+ knows, the newest version first. So a package can
+have a file for the old and a file for the new BB3+. For a module that doesn't answer,
+e.g. one without firmware, the page offers the files for all modules.
+
+A new version needs a higher firmware version in the project. BB3+ never updates a
+module on its own.
 
 ## Runtime options
 
@@ -1469,6 +1497,8 @@ To build without the Studio window, for example on a build server, run
 | A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the field is declared `output`. |
 | A change on the module doesn't reach the GUI | Is the new value written to `module_fields`? Does the field have an update period? |
 | A field set from the GUI has no effect | Is the field `input` or `input-output`? Does `on_field_set` handle it? |
+| The slot shows "Update needed" | The assets have another layout than BB3+ knows, or the firmware has no description. Build the project with the Studio for this BB3+. See [Firmware description](#firmware-description). |
+| Compile error `module_fields.h has no MODULE_INFO_TYPE` | Build the project in Studio. |
 | An update fails at once with "The file is the firmware of ..." | The file is for another module type. For development, turn on the [developer mode](#developer-mode). |
 | An update can't reach the bootloader | Does the module have BOOT0 and RESET of the slot connected? Does the system bootloader of your MCU use its USB, or the pins of its SPI? See [Upload the firmware](#upload-the-firmware). |
 | SCPI commands time out | Is `bb3_scpi_poll` in the main loop? |

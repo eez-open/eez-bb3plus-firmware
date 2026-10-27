@@ -25,8 +25,13 @@
 
 // The description of a firmware in its image. BB3+ finds it by the magic, so it
 // knows what a firmware file is before it is uploaded: it refuses the firmware
-// of another module. bb3-module.c has it for a module, from the identity in
-// module_fields.h. The SYSMCU firmware has its own.
+// of another module. A module also sends it before its assets
+// (BB3_FIELD_TAG_FIRMWARE_INFO): BB3+ uses the assets only if their layout is the
+// one it knows (metadata_version). bb3-module.c has it for a module, from the
+// identity in module_fields.h. The SYSMCU firmware has its own.
+//
+// Its layout must never change, only new members at the end: every BB3+ has to
+// be able to read it.
 #define BB3_FIRMWARE_INFO_MAGIC_SIZE 16
 #define BB3_FIRMWARE_INFO_MAGIC \
     { 0x42, 0x42, 0x33, 0x2B, 0x46, 0x57, 0x49, 0x4E, 0x46, 0x4F, 0xE7, 0x2C, 0x91, 0x5A, 0x0D, 0x01 }
@@ -73,6 +78,7 @@ typedef struct {
 #define BB3_FIELD_TAG_DATETIME        19 // u32, BB3+ local time, seconds since 1970-01-01
 #define BB3_FIELD_TAG_COUPLING        20 // u8 bb3_coupling_role_t, u8 bb3_coupling_type_t
 #define BB3_FIELD_TAG_COUPLING_ACK    21 // u8 bb3_coupling_role_t, the role the module took
+#define BB3_FIELD_TAG_FIRMWARE_INFO   22 // bb3_firmware_info_t, before the assets
 
 // Sent by a module with streams: u32, the readings per second the runtime
 // measured, shown on the BB3+ debug page.
