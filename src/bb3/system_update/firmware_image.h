@@ -55,6 +55,26 @@ struct FirmwareImage {
 // error.
 bool loadFirmwareImage(const char *filePath, uint32_t binAddress, FirmwareImage &image, std::string &error);
 
+// The description of a firmware in its image (bb3_firmware_info_t of
+// bb3-module.h).
+struct FirmwareInfo {
+    int target; // BB3_FIRMWARE_TARGET_...
+    uint16_t moduleType;
+    uint16_t moduleRevision;
+    uint16_t firmwareVersion; // (major << 8) | minor
+    uint16_t metadataVersion;
+    std::string name;
+    std::string brand;
+    // the commit, or the date and time of the build
+    std::string build;
+
+    // "DCP405+ 0.1 (Nov 22 2026 18:18:11)"
+    std::string getDescription() const;
+};
+
+// False if the image has no description.
+bool findFirmwareInfo(const FirmwareImage &image, FirmwareInfo &info);
+
 // The file is a firmware file: .hex or .bin.
 bool isFirmwareFile(const char *fileName);
 

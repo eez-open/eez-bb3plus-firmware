@@ -149,6 +149,10 @@ struct DeviceConfiguration {
 
     uint8_t debugLogLevel; // debug_log::LEVEL_...
 
+    // For the development of modules: SYSTem:UPDate:MODule, any firmware in any
+    // slot (system_update.h).
+    bool developerMode;
+
     // bit N: the module in the slot N + 1 is enabled
     uint8_t slotEnabledBits;
 
@@ -253,6 +257,8 @@ void setSortFilesOption(SortFilesOption sortFilesOption);
 void setEventQueueFilter(int eventQueueFilter);
 
 void setDebugLogLevel(uint8_t debugLogLevel);
+
+void setDeveloperMode(bool developerMode);
 
 void setIsInhibitedByUser(int isInhibitedByUser);
 

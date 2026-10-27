@@ -70,6 +70,7 @@ extern "C" {
     X(SCPI_ERROR_OUT_OF_MEMORY_FOR_REQ_OP,                  -225, "Out of memory")                                \
     X(SCPI_ERROR_DATA_CORRUPT,                              -230, "Data corrupt or stale")                        \
     X(SCPI_ERROR_HARDWARE_ERROR,                            -240, "Hardware error")                               \
+    X(SCPI_ERROR_COMMAND_PROTECTED,                         -203, "Command protected")                            \
     X(SCPI_ERROR_HARDWARE_MISSING,                          -241, "Hardware missing")                             \
     X(SCPI_ERROR_MASS_STORAGE_ERROR,                        -250, "Mass storage error")                           \
     X(SCPI_ERROR_MISSING_MASS_MEDIA,                        -252, "Missing media")                                \

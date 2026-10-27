@@ -220,6 +220,7 @@ static void initDefaultDevConf() {
     conf.dlogViewDrawerIsOpen = false;
 
     conf.debugLogLevel = debug_log::LEVEL_OFF;
+    conf.developerMode = false;
 
     conf.slotEnabledBits = 0xFF;
 }
@@ -403,6 +404,7 @@ static const Property PROPERTIES[] = {
     PROPERTY("dlog_view", "drawerIsOpen", dlogViewDrawerIsOpen),
 
     RANGE_PROPERTY("debug_log", "level", debugLogLevel, debug_log::LEVEL_OFF, debug_log::LEVEL_MAX),
+    PROPERTY("developer", "mode", developerMode),
 };
 
 static const int NUM_ON_TIME_COUNTERS = sizeof(DeviceConfiguration::totalOnTime) / sizeof(DeviceConfiguration::totalOnTime[0]);
@@ -911,6 +913,10 @@ void setEventQueueFilter(int eventQueueFilter) {
 
 void setDebugLogLevel(uint8_t debugLogLevel) {
     g_devConf.debugLogLevel = debugLogLevel;
+}
+
+void setDeveloperMode(bool developerMode) {
+    g_devConf.developerMode = developerMode;
 }
 
 void setIsInhibitedByUser(int isInhibitedByUser) {

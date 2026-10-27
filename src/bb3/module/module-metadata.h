@@ -128,8 +128,12 @@ struct ScpiCommandMetadata {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The layout of the metadata and of the assets of a module that this BB3+ knows
+// (BB3_MODULE_METADATA_VERSION in EEZ Studio): changed when the layout changes.
+static const uint16_t MODULE_METADATA_VERSION = 1;
+
 struct Metadata {
-    uint16_t version;
+    uint16_t version; // MODULE_METADATA_VERSION
     uint16_t moduleType;
     uint16_t moduleRevision;
     uint16_t firmwareVersion;

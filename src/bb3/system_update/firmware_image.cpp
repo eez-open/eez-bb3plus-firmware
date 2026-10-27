@@ -22,6 +22,8 @@
 
 #include <eez/core/util.h>
 
+#include <bb3-module.h>
+
 #include <bb3/storage/file.h>
 
 #include <bb3/system_update/firmware_image.h>
@@ -219,6 +221,47 @@ static bool loadHex(const std::vector<uint8_t> &text, FirmwareImage &image, std:
         return false;
     }
     return parseHex(text, image, true, start, end, error);
+}
+
+static std::string getInfoString(const char *text, size_t size) {
+    size_t length = 0;
+    while (length < size && text[length] >= 0x20 && text[length] < 0x7F) {
+        length++;
+    }
+    return std::string(text, length);
+}
+
+bool findFirmwareInfo(const FirmwareImage &image, FirmwareInfo &info) {
+    static const uint8_t MAGIC[BB3_FIRMWARE_INFO_MAGIC_SIZE] = BB3_FIRMWARE_INFO_MAGIC;
+
+    // aligned as the structure
+    for (size_t pos = 0; pos + sizeof(bb3_firmware_info_t) <= image.data.size(); pos += 2) {
+        if (memcmp(image.data.data() + pos, MAGIC, sizeof(MAGIC)) != 0) {
+            continue;
+        }
+
+        bb3_firmware_info_t raw;
+        memcpy(&raw, image.data.data() + pos, sizeof(raw));
+        if (raw.size < sizeof(raw) || (raw.target != BB3_FIRMWARE_TARGET_MODULE && raw.target != BB3_FIRMWARE_TARGET_SYSMCU)) {
+            continue;
+        }
+
+        info.target = raw.target;
+        info.moduleType = raw.module_type;
+        info.moduleRevision = raw.module_revision;
+        info.firmwareVersion = raw.firmware_version;
+        info.metadataVersion = raw.metadata_version;
+        info.name = getInfoString(raw.name, sizeof(raw.name));
+        info.brand = getInfoString(raw.brand, sizeof(raw.brand));
+        info.build = getInfoString(raw.build, sizeof(raw.build));
+        return true;
+    }
+
+    return false;
+}
+
+std::string FirmwareInfo::getDescription() const {
+    return format("%s %u.%u (%s)", name.c_str(), (unsigned)(firmwareVersion >> 8), (unsigned)(firmwareVersion & 0xFF), build.c_str());
 }
 
 bool isFirmwareFile(const char *fileName) {

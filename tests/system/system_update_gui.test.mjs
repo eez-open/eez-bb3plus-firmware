@@ -153,3 +153,48 @@ test("SYSMCU update with a module firmware file: nothing is stopped", options, a
     assertNear(await voltage(bb3), 3.3);
     assert.deepEqual(await bb3.errors(), []);
 });
+
+// The description of a firmware in its image (bb3_firmware_info_t of
+// bb3-module.h): the MIO168+.
+function mio168plusFile() {
+    const data = firmwareFile(4096, 0x20010000, 0x08000201);
+    const info = data.subarray(1000, 1108);
+    info.fill(0);
+    Buffer.from([0x42, 0x42, 0x33, 0x2b, 0x46, 0x57, 0x49, 0x4e, 0x46, 0x4f, 0xe7, 0x2c, 0x91, 0x5a, 0x0d, 0x01]).copy(info);
+    info.writeUInt16LE(108, 16);
+    info[18] = 1;
+    info.writeUInt16LE(0x9999, 20);
+    info.writeUInt16LE(1, 26);
+    info.write("MIO168+", 28);
+    return data;
+}
+
+function writeMio168PlusUpdate(stateDir) {
+    const updates = path.join(stateDir, "storage", "Updates");
+    fs.mkdirSync(updates, { recursive: true });
+    fs.writeFileSync(path.join(updates, "mio.bin"), mio168plusFile());
+}
+
+const otherModuleOptions = { ...options, beforeStart: writeMio168PlusUpdate };
+
+test("module update with the firmware of another module: refused", otherModuleOptions, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 3.3");
+
+    await startUpdate(bb3, UPDATE_SLOT_1, FILE_MODULE);
+    await sleep(2000);
+
+    assert.match(await bb3.query("SYST:UPD:STAT?"), /^IDLE/);
+    assertNear(await voltage(bb3), 3.3);
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("module update with the firmware of another module: allowed in the developer mode", otherModuleOptions, async bb3 => {
+    await bb3.write("SYST:DEV ON");
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 3.3");
+
+    await startUpdate(bb3, UPDATE_SLOT_1, FILE_MODULE);
+
+    await waitForVoltage(bb3, 0);
+});

@@ -63561,6 +63561,61 @@
             }
           },
           {
+            "objID": "3de4ae8a-3a6f-4c5f-81e8-ff191dc8a7ab",
+            "name": "SYSTem:DEVeloper[:STATe]",
+            "tags": "system-update",
+            "description": "Turns the developer mode on or off. Saved in the device settings. Default: `OFF`.\n\nThe developer mode is for the development of modules:\n\n- `SYSTem:UPDate:MODule` and `SYSTem:UPDate:SYSMcu` are allowed. They switch the outputs off without a question on the display.\n- A module can be updated with the firmware of another module type or of another version of BB3+.\n- A slot that is empty for BB3+ can be updated.",
+            "parameters": [
+              {
+                "objID": "e2a26d0b-9560-4622-a7e2-edb01325d131",
+                "name": "bool",
+                "type": [
+                  {
+                    "objID": "ab112333-3015-47df-903c-c0d32f9ac272",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`ON` or `1` turns the developer mode on, `OFF` or `0` turns it off."
+              }
+            ],
+            "response": {
+              "objID": "222d94b2-00fe-4826-9f4f-972f6cf2d613",
+              "type": [
+                {
+                  "objID": "4e00a8aa-a707-45ab-870c-d2bfe336a6c7"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "db445801-3721-4d52-9625-be52c32903e5",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "393d8d82-89d5-4fe5-a64e-bb20d8dd5099",
+            "name": "SYSTem:DEVeloper[:STATe]?",
+            "tags": "system-update",
+            "description": "The state of the developer mode.",
+            "parameters": [],
+            "response": {
+              "objID": "ccb1c7a3-65a0-4cf3-bf74-8922f4579837",
+              "type": [
+                {
+                  "objID": "464637bc-31b9-47d1-b5a1-9ac585462588",
+                  "type": "boolean"
+                }
+              ],
+              "items": [],
+              "description": "`1` on, `0` off."
+            },
+            "addressing": {
+              "objID": "925fd2e5-6b00-4a2c-b4bc-878a37da5010",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "d0a4d9e2-34c7-81e3-6f16-d33e1190fbcc",
             "name": "SYSTem:DIGital:INPut:DATA?",
             "tags": "io-pins",
@@ -65656,6 +65711,267 @@
             },
             "addressing": {
               "objID": "96a17bfd-2d3f-81f7-becf-282852c80611",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "b83fd142-fe16-42c4-9b07-f3d608d9eb32",
+            "name": "SYSTem:UPDate:INFormation?",
+            "tags": "system-update",
+            "description": "The description of the firmware in a file. The firmware of modules and of SYSMCU has a description in its image. Error -224 if it is not a firmware file.",
+            "parameters": [
+              {
+                "objID": "bff3088d-94b2-417f-9b28-c314273df58b",
+                "name": "filename",
+                "type": [
+                  {
+                    "objID": "90e3d5c2-89e5-4e8c-b29c-e36d9a54efb0",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Firmware file (.bin or .hex), absolute path (starts with `/`) or relative to the current directory (`MMEMory:CDIRectory`). Error 310 if it is not found."
+              }
+            ],
+            "response": {
+              "objID": "5de03e21-ebd4-4d66-86ec-cf08b4925b0d",
+              "type": [],
+              "items": [
+                {
+                  "objID": "7bff9af8-6d13-40f8-b7f7-43cd88889374",
+                  "name": "target",
+                  "type": [
+                    {
+                      "objID": "4d7ecf98-a156-4255-bc8e-e3abf069cd7e",
+                      "type": "discrete",
+                      "enumeration": "FirmwareTarget"
+                    }
+                  ],
+                  "description": "`MOD` firmware of a module, `SYSM` firmware of SYSMCU, `NONE` the image has no description, there are no more items then."
+                },
+                {
+                  "objID": "3753e352-f6cf-472e-9fec-eb9d6d80de35",
+                  "name": "name",
+                  "type": [
+                    {
+                      "objID": "bbddda31-43c4-4df7-8e66-9b9302eed192",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "Name of the module, e.g. `\"DCP405+\"`, or `\"SYSMCU\"`."
+                },
+                {
+                  "objID": "063bb78f-ffbb-4efb-ae78-3f752230e401",
+                  "name": "brand",
+                  "type": [
+                    {
+                      "objID": "df8d7f14-609c-40ec-90da-fcf0c88fd845",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "Brand of the module."
+                },
+                {
+                  "objID": "488933a6-e922-4011-8d4f-5d3bd1f239a6",
+                  "name": "type",
+                  "type": [
+                    {
+                      "objID": "003d3f73-a44f-4abd-a3d4-5031e6b1c4ff",
+                      "type": "nr1"
+                    }
+                  ],
+                  "description": "Module type number, 65535 for SYSMCU."
+                },
+                {
+                  "objID": "6b1833ca-f591-4237-a6ba-66b157105581",
+                  "name": "revision",
+                  "type": [
+                    {
+                      "objID": "ef4bf09d-03ba-45ae-b659-29996d578b0b",
+                      "type": "nr1"
+                    }
+                  ],
+                  "description": "Module revision number, 65535 if there is none."
+                },
+                {
+                  "objID": "e024339b-31eb-4dc6-9e49-019fef4ffd6e",
+                  "name": "version",
+                  "type": [
+                    {
+                      "objID": "09f48226-9362-4338-b878-59b83defa3f8",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "Firmware version, e.g. `\"0.1\"`."
+                },
+                {
+                  "objID": "c0f6f749-10fc-40dc-935a-408f3ad84acb",
+                  "name": "interface",
+                  "type": [
+                    {
+                      "objID": "825b9af4-73fe-430f-a017-e943c63738c5",
+                      "type": "nr1"
+                    }
+                  ],
+                  "description": "The layout of the module assets, 0 for SYSMCU."
+                },
+                {
+                  "objID": "6e5f65b2-1ec8-498a-bf5e-a9b3eb70a42c",
+                  "name": "build",
+                  "type": [
+                    {
+                      "objID": "4c292298-525e-42bc-8fca-525b7cb72a7a",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "The commit, or the date and time of the build."
+                }
+              ]
+            },
+            "addressing": {
+              "objID": "67c1741e-a118-47c8-8db8-210da92e3af2",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "a638c075-6eb9-47ee-9668-1876f1570257",
+            "name": "SYSTem:UPDate:MODule",
+            "tags": "system-update",
+            "description": "Updates the firmware of the module in the slot with a firmware file. The outputs are switched off, profile 0 is saved and all modules are reset and stopped, as with an update from the System update page. The command returns when the update is started, `SYSTem:UPDate:STATe?` tells how it goes.\n\nError -203 \"Command protected\" if the developer mode (`SYSTem:DEVeloper`) is off. Error -200 if an update is running.",
+            "parameters": [
+              {
+                "objID": "bf1ce10f-264d-419c-aa00-fda50e943680",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "a9132c41-d0ff-4272-8b8b-41de28a64119",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Slot number, 1 to 5 (error -222)."
+              },
+              {
+                "objID": "6e7250cb-f8c8-4687-af53-a0e630d52ed6",
+                "name": "filename",
+                "type": [
+                  {
+                    "objID": "3e758f68-3fd1-4ed1-95ef-fdf78c439897",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Firmware file (.bin or .hex), absolute path (starts with `/`) or relative to the current directory (`MMEMory:CDIRectory`). Error 310 if it is not found."
+              }
+            ],
+            "response": {
+              "objID": "036947e5-76b9-4a23-b998-c236894d4bf5",
+              "type": [
+                {
+                  "objID": "1e9f88e5-796d-49f6-955f-20bf79973e9e"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "20266819-4833-4f47-b811-8a33cfc56589",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "f6dedf45-9da5-446b-9ff8-30d329e50f75",
+            "name": "SYSTem:UPDate:STATe?",
+            "tags": "system-update",
+            "description": "The state of the firmware update, started over SCPI or on the System update page.",
+            "parameters": [],
+            "response": {
+              "objID": "7e12a7ee-36f1-433d-a067-833105daf49b",
+              "type": [],
+              "items": [
+                {
+                  "objID": "bf70aadc-7adb-4dc3-b87f-d4f92b22df3d",
+                  "name": "state",
+                  "type": [
+                    {
+                      "objID": "285a6713-f04a-4a61-be1c-c68ed72dfc50",
+                      "type": "discrete",
+                      "enumeration": "UpdateState"
+                    }
+                  ],
+                  "description": "`IDLE` no update since the start of BB3+, `RUNN` running, `SUCC` finished, `FAIL` failed."
+                },
+                {
+                  "objID": "f4919269-af42-4e9f-9b29-c3f411c438bb",
+                  "name": "progress",
+                  "type": [
+                    {
+                      "objID": "fa261456-fe7b-46d2-860f-c9a98ca949b0",
+                      "type": "nr1"
+                    }
+                  ],
+                  "description": "Progress of the step in %, -1 if the step has none."
+                },
+                {
+                  "objID": "dca5102a-16d3-494b-8aaf-849bdcb034e4",
+                  "name": "text",
+                  "type": [
+                    {
+                      "objID": "1a10f995-0e51-412c-8cb4-b41a8c46bec2",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "The running step, the result at the end."
+                },
+                {
+                  "objID": "9c90d97f-40aa-4edc-9a05-ad6e4fdec3c7",
+                  "name": "action",
+                  "type": [
+                    {
+                      "objID": "17e31233-1281-40a3-a368-8b85816b9c65",
+                      "type": "discrete",
+                      "enumeration": "UpdateFinishAction"
+                    }
+                  ],
+                  "description": "What has to be done at the end: `NONE` nothing, `SHUT` the unit has to be shut down, `REST` BB3+ has to be restarted (`SYSTem:REStart`), e.g. when the new firmware has other assets."
+                }
+              ],
+              "description": "E.g. `RUNN, 45, \"Writing\", NONE`."
+            },
+            "addressing": {
+              "objID": "8a408693-e70b-46dc-9f8c-0055b364950a",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "089b9756-1e67-4c3d-a3b4-cb41ca61ce97",
+            "name": "SYSTem:UPDate:SYSMcu",
+            "tags": "system-update",
+            "description": "Updates the firmware of SYSMCU with a firmware file. The outputs are switched off, profile 0 is saved and all modules are reset and stopped, as with an update from the System update page. The command returns when the update is started, `SYSTem:UPDate:STATe?` tells how it goes.\n\nError -203 \"Command protected\" if the developer mode (`SYSTem:DEVeloper`) is off. Error -200 if an update is running.",
+            "parameters": [
+              {
+                "objID": "47938f71-504c-4f42-8ce8-fd1175bb9fc2",
+                "name": "filename",
+                "type": [
+                  {
+                    "objID": "9ae26296-6fcf-4a78-9ece-c1dd0fe99344",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Firmware file (.bin or .hex), absolute path (starts with `/`) or relative to the current directory (`MMEMory:CDIRectory`). Error 310 if it is not found."
+              }
+            ],
+            "response": {
+              "objID": "e1b0fee6-0a90-4ff8-ae86-80b4a56cd1b5",
+              "type": [
+                {
+                  "objID": "e25dd3c6-e4fc-474d-bb67-a93e9bc19001"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "305b599f-db1c-4f0f-8afc-af69e189b012",
               "kind": "auto"
             }
           },
@@ -68176,6 +68492,77 @@
             "objID": "82b8b6fa-5bb0-4d91-a682-9483748bb921",
             "name": "SERies",
             "value": "5"
+          }
+        ]
+      },
+      {
+        "objID": "d175691c-159a-4830-8c88-66dea6a9b803",
+        "name": "UpdateState",
+        "tags": "system-update",
+        "members": [
+          {
+            "objID": "2be7bc22-9664-4469-ac07-190effad9566",
+            "name": "IDLE",
+            "value": "0"
+          },
+          {
+            "objID": "c2660119-34eb-4e17-a55e-8e6936cd4eb7",
+            "name": "RUNNing",
+            "value": "1"
+          },
+          {
+            "objID": "d4f56a8c-4283-4b7a-8a6d-d7282df20e53",
+            "name": "SUCCess",
+            "value": "2"
+          },
+          {
+            "objID": "aee672ea-1848-4e6a-be22-d491b9a7caa0",
+            "name": "FAIL",
+            "value": "3"
+          }
+        ]
+      },
+      {
+        "objID": "ce582856-f629-488c-8b6d-46644354a8ac",
+        "name": "UpdateFinishAction",
+        "tags": "system-update",
+        "members": [
+          {
+            "objID": "bb977e91-ab29-48d1-8987-317124596e56",
+            "name": "NONE",
+            "value": "0"
+          },
+          {
+            "objID": "a77f5fb1-e431-41f8-863a-9b5ad53d6116",
+            "name": "SHUTdown",
+            "value": "1"
+          },
+          {
+            "objID": "76d4df24-332c-4379-953f-b740494d473a",
+            "name": "RESTart",
+            "value": "2"
+          }
+        ]
+      },
+      {
+        "objID": "ee8fa8a2-814f-4459-9f40-f02a91918416",
+        "name": "FirmwareTarget",
+        "tags": "system-update",
+        "members": [
+          {
+            "objID": "985596f4-aa55-45e2-a50d-87a8b3153ccb",
+            "name": "NONE",
+            "value": "0"
+          },
+          {
+            "objID": "2399e11c-92ed-4b83-9965-91962a2e16b6",
+            "name": "MODule",
+            "value": "1"
+          },
+          {
+            "objID": "9271826f-58ca-4e41-a72e-49876b96a86f",
+            "name": "SYSMcu",
+            "value": "2"
           }
         ]
       }

@@ -86,6 +86,12 @@ struct Status {
 // "Slot 1: DCP405+" or "SYSMCU"
 std::string getTargetName(int target);
 
+// What the firmware file is, and whether it is for the target. description is
+// the one of the firmware in the file ("no description" if it has none). False
+// with the reason in error: the file can't be read, or it is the firmware of
+// something else (not checked in the developer mode, persist_conf).
+bool checkFile(int target, const char *filePath, std::string &description, std::string &error);
+
 // Starts the update of the target with the firmware file, in its own
 // thread. False if an update is running.
 bool start(int target, const char *filePath);

@@ -257,6 +257,8 @@
     SCPI_COMMAND("SYSTem:CPU:VERSion?", scpi_cmd_systemCpuVersionQ) \
     SCPI_COMMAND("SYSTem:DATE?", scpi_cmd_systemDateQ) \
     SCPI_COMMAND("SYSTem:DELay", scpi_cmd_systemDelay) \
+    SCPI_COMMAND("SYSTem:DEVeloper[:STATe]", scpi_cmd_systemDeveloperState) \
+    SCPI_COMMAND("SYSTem:DEVeloper[:STATe]?", scpi_cmd_systemDeveloperStateQ) \
     SCPI_COMMAND("SYSTem:DIGital:INPut:DATA?", scpi_cmd_systemDigitalInputDataQ) \
     SCPI_COMMAND("SYSTem:DIGital:OUTPut:DATA", scpi_cmd_systemDigitalOutputData) \
     SCPI_COMMAND("SYSTem:DIGital:OUTPut:DATA?", scpi_cmd_systemDigitalOutputDataQ) \
@@ -319,6 +321,10 @@
     SCPI_COMMAND("SYSTem:TIME:DST?", scpi_cmd_systemTimeDstQ) \
     SCPI_COMMAND("SYSTem:TIME:ZONE?", scpi_cmd_systemTimeZoneQ) \
     SCPI_COMMAND("SYSTem:TIME?", scpi_cmd_systemTimeQ) \
+    SCPI_COMMAND("SYSTem:UPDate:INFormation?", scpi_cmd_systemUpdateInformationQ) \
+    SCPI_COMMAND("SYSTem:UPDate:MODule", scpi_cmd_systemUpdateModule) \
+    SCPI_COMMAND("SYSTem:UPDate:STATe?", scpi_cmd_systemUpdateStateQ) \
+    SCPI_COMMAND("SYSTem:UPDate:SYSMcu", scpi_cmd_systemUpdateSysmcu) \
     SCPI_COMMAND("SYSTem:VERSion?", scpi_cmd_systemVersionQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD", scpi_cmd_systemCommunicateUartBaud) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD?", scpi_cmd_systemCommunicateUartBaudQ) \
@@ -601,6 +607,8 @@
     SCPI_COMMAND("SYSTem:CPU:VERSion?", scpi_cmd_systemCpuVersionQ) \
     SCPI_COMMAND("SYSTem:DATE?", scpi_cmd_systemDateQ) \
     SCPI_COMMAND("SYSTem:DELay", scpi_cmd_systemDelay) \
+    SCPI_COMMAND("SYSTem:DEVeloper[:STATe]", scpi_cmd_systemDeveloperState) \
+    SCPI_COMMAND("SYSTem:DEVeloper[:STATe]?", scpi_cmd_systemDeveloperStateQ) \
     SCPI_COMMAND("SYSTem:DIGital:INPut:DATA?", scpi_cmd_systemDigitalInputDataQ) \
     SCPI_COMMAND("SYSTem:DIGital:OUTPut:DATA", scpi_cmd_systemDigitalOutputData) \
     SCPI_COMMAND("SYSTem:DIGital:OUTPut:DATA?", scpi_cmd_systemDigitalOutputDataQ) \
@@ -663,6 +671,10 @@
     SCPI_COMMAND("SYSTem:TIME:DST?", scpi_cmd_systemTimeDstQ) \
     SCPI_COMMAND("SYSTem:TIME:ZONE?", scpi_cmd_systemTimeZoneQ) \
     SCPI_COMMAND("SYSTem:TIME?", scpi_cmd_systemTimeQ) \
+    SCPI_COMMAND("SYSTem:UPDate:INFormation?", scpi_cmd_systemUpdateInformationQ) \
+    SCPI_COMMAND("SYSTem:UPDate:MODule", scpi_cmd_systemUpdateModule) \
+    SCPI_COMMAND("SYSTem:UPDate:STATe?", scpi_cmd_systemUpdateStateQ) \
+    SCPI_COMMAND("SYSTem:UPDate:SYSMcu", scpi_cmd_systemUpdateSysmcu) \
     SCPI_COMMAND("SYSTem:VERSion?", scpi_cmd_systemVersionQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD", scpi_cmd_systemCommunicateUartBaud) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD?", scpi_cmd_systemCommunicateUartBaudQ) \

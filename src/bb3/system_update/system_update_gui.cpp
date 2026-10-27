@@ -25,6 +25,7 @@
 
 #include <bb3/conf_advanced.h>
 #include <bb3/firmware.h>
+#include <bb3/persist_conf.h>
 #include <bb3/module/module.h>
 #include <bb3/storage/file_type.h>
 #include <bb3/gui/app_context.h>
@@ -57,8 +58,17 @@ static void onFirmwareFileSelected(const char *filePath) {
     const char *fileName = strrchr(filePath, '/');
     fileName = fileName ? fileName + 1 : filePath;
 
-    static char message[256];
-    snprintf(message, sizeof(message), "Update %s with %s?", system_update::getTargetName(g_selectedTarget).c_str(), fileName);
+    std::string description;
+    std::string error;
+    if (!system_update::checkFile(g_selectedTarget, filePath, description, error)) {
+        static char errorMessage[256];
+        snprintf(errorMessage, sizeof(errorMessage), "%s", error.c_str());
+        g_deviceAppContext.errorMessage(errorMessage);
+        return;
+    }
+
+    static char message[320];
+    snprintf(message, sizeof(message), "Update %s with %s, %s?", system_update::getTargetName(g_selectedTarget).c_str(), fileName, description.c_str());
     g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, message, startUpdate, nullptr, nullptr);
 }
 
@@ -92,7 +102,7 @@ void action_system_update_select_slot() {
     if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
         return;
     }
-    if (g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
+    if (g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE && !persist_conf::devConf.developerMode) {
         g_deviceAppContext.infoMessage("There is no module in this slot.");
         return;
     }

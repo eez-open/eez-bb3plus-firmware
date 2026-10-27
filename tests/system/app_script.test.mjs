@@ -48,6 +48,8 @@ const options = {
         for (const app of APPS) {
             fs.copyFileSync(app, path.join(scripts, path.basename(app)));
         }
+        // the file manager sorts by name, so the folders have fixed places
+        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[file_manager]\n\tsortFilesOption=0\n");
     }
 };
 
@@ -310,7 +312,7 @@ for (const [name, message] of [
 // the running app shows its page again.
 test("app: the file manager starts the app and shows the running app again", options, async bb3 => {
     const MENU_FILES = [400, 204];
-    const FILES_SCRIPTS = [103, 140];
+    const FILES_SCRIPTS = [495, 310];
     const SCRIPTS_FIRST = [140, 124]; // demo-app, the first of the folder
 
     await bb3.write("INST CH1");

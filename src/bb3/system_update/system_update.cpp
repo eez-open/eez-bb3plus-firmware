@@ -46,6 +46,8 @@
 #include <bb3/platform/firmware_upload.h>
 #include <bb3/platform/platform.h>
 
+#include <bb3-module.h>
+
 #include <bb3/system_update/firmware_image.h>
 #include <bb3/system_update/system_update.h>
 
@@ -180,6 +182,60 @@ static bool checkImage(int target, const FirmwareImage &image, std::string &erro
     return true;
 }
 
+// The description of the firmware, if the image has one, must fit the target.
+static bool checkInfo(int target, const FirmwareImage &image, std::string &description, std::string &error) {
+    FirmwareInfo info;
+    if (!findFirmwareInfo(image, info)) {
+        description = "no description";
+        return true;
+    }
+
+    description = info.getDescription();
+
+    if (target == TARGET_SYSMCU) {
+        if (info.target != BB3_FIRMWARE_TARGET_SYSMCU) {
+            error = "The file is the firmware of " + info.name + ", not of SYSMCU";
+            return false;
+        }
+        return true;
+    }
+
+    if (info.target != BB3_FIRMWARE_TARGET_MODULE) {
+        error = "The file is the firmware of " + info.name + ", not of a module";
+        return false;
+    }
+
+    // a new module has no firmware yet, or one of another type
+    if (persist_conf::devConf.developerMode) {
+        return true;
+    }
+
+    Module *module = g_slots[target];
+    if (module->isStarted() && module->moduleType != info.moduleType) {
+        error = "The file is the firmware of " + info.name + ", the module is " + module->moduleName;
+        return false;
+    }
+
+    if (info.metadataVersion != modules::MODULE_METADATA_VERSION) {
+        error = "The firmware is for another version of BB3+";
+        return false;
+    }
+
+    return true;
+}
+
+static bool loadFile(int target, const char *filePath, FirmwareImage &image, std::string &description, std::string &error) {
+    uint32_t binAddress = target == TARGET_SYSMCU ? platform::firmware_upload::SYSMCU_APP_ADDRESS : FLASH_START_ADDRESS;
+    return loadFirmwareImage(filePath, binAddress, image, error) &&
+        checkInfo(target, image, description, error) &&
+        checkImage(target, image, error);
+}
+
+bool checkFile(int target, const char *filePath, std::string &description, std::string &error) {
+    FirmwareImage image;
+    return loadFile(target, filePath, image, description, error);
+}
+
 static void waitUntil(std::function<bool()> condition, uint32_t timeoutMs) {
     uint32_t startTime = millis();
     while (!condition() && millis() - startTime < timeoutMs) {
@@ -229,6 +285,12 @@ static bool stopModules(std::string &error) {
 // assets. message is set if something went wrong.
 static FinishAction startUpdatedModule(int slotIndex, std::string &message) {
     Module *module = g_slots[slotIndex];
+
+    if (module->moduleType == MODULE_TYPE_NONE) {
+        // a slot that was empty for BB3+ (developer mode): its module is made
+        // at the boot
+        return FINISH_ACTION_RESTART;
+    }
 
     if (!module->isStarted()) {
         // Module::start, as the Resync of the slot settings page, in the GUI
@@ -321,14 +383,14 @@ static void run(int target, std::string filePath) {
     setStep("Reading the file");
     FirmwareImage image;
     std::string error;
-    uint32_t binAddress = target == TARGET_SYSMCU ? platform::firmware_upload::SYSMCU_APP_ADDRESS : FLASH_START_ADDRESS;
-    if (!loadFirmwareImage(filePath.c_str(), binAddress, image, error) || !checkImage(target, image, error)) {
+    std::string description;
+    if (!loadFile(target, filePath.c_str(), image, description, error)) {
         finish(STATE_FAILED, error);
         return;
     }
 
-    DebugLogInfo(debug_log::LEVEL_BASIC, "update", "%s: %s, %u bytes at 0x%08X",
-        getTargetName(target).c_str(), filePath.c_str(), (unsigned)image.size(), (unsigned)image.base);
+    DebugLogInfo(debug_log::LEVEL_BASIC, "update", "%s: %s, %s, %u bytes at 0x%08X",
+        getTargetName(target).c_str(), filePath.c_str(), description.c_str(), (unsigned)image.size(), (unsigned)image.base);
 
     // 1. profile 0, the auto save of the state is frozen until the end, so the
     // reset state doesn't replace it
