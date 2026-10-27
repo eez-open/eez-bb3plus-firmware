@@ -3,6 +3,7 @@
 
 // The interface between BB3+ and its modules:
 //
+//   Firmware info   the description of a firmware in its image
 //   Protocol        the fields of the frames and the values of the SCPI
 //                   commands BB3+ uses, shared by BB3+ and the modules
 //   Module library  a module as a dynamic library, in the BB3+ process
@@ -18,6 +19,37 @@
 #include <inttypes.h>
 #include <stdbool.h>
 #include <stddef.h>
+
+////////////////////////////////////////////////////////////////////////////////
+// Firmware info
+
+// The description of a firmware in its image. BB3+ finds it by the magic, so it
+// knows what a firmware file is before it is uploaded: it refuses the firmware
+// of another module. bb3-module.c has it for a module, from the identity in
+// module_fields.h. The SYSMCU firmware has its own.
+#define BB3_FIRMWARE_INFO_MAGIC_SIZE 16
+#define BB3_FIRMWARE_INFO_MAGIC \
+    { 0x42, 0x42, 0x33, 0x2B, 0x46, 0x57, 0x49, 0x4E, 0x46, 0x4F, 0xE7, 0x2C, 0x91, 0x5A, 0x0D, 0x01 }
+
+#define BB3_FIRMWARE_TARGET_MODULE 1
+#define BB3_FIRMWARE_TARGET_SYSMCU 2
+
+#define BB3_FIRMWARE_INFO_NAME_SIZE  24
+#define BB3_FIRMWARE_INFO_BUILD_SIZE 32
+
+typedef struct {
+    uint8_t magic[BB3_FIRMWARE_INFO_MAGIC_SIZE]; // BB3_FIRMWARE_INFO_MAGIC
+    uint16_t size;                               // of this structure
+    uint8_t target;                              // BB3_FIRMWARE_TARGET_...
+    uint8_t reserved;
+    uint16_t module_type;      // the type and the revision are 0xFFFF for SYSMCU
+    uint16_t module_revision;
+    uint16_t firmware_version; // (major << 8) | minor
+    uint16_t metadata_version; // the layout of the assets, 0 for SYSMCU
+    char name[BB3_FIRMWARE_INFO_NAME_SIZE]; // zero terminated
+    char brand[BB3_FIRMWARE_INFO_NAME_SIZE];
+    char build[BB3_FIRMWARE_INFO_BUILD_SIZE]; // what tells two builds apart: the commit, or the date and time
+} bb3_firmware_info_t;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Protocol: fields

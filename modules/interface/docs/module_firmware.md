@@ -386,8 +386,9 @@ EEPROM.
 ### Step 9: Run it
 
 Run the module in the simulator first, see
-[Running in the simulator](#running-in-the-simulator). Then flash the board and
-plug it in. BB3+ reads the assets at boot, so your pages appear after the restart.
+[Running in the simulator](#running-in-the-simulator). Then plug the board in and
+upload the firmware, see [Upload the firmware](#upload-the-firmware). BB3+ reads the
+assets at boot, so your pages appear after the restart.
 
 **Your board needs a 10 kΩ pull-down on the BOOT0 line of the slot.** BB3+ uses this
 line to find out if a slot is occupied. Without the pull-down, the slot counts as
@@ -1364,6 +1365,58 @@ protocol, the SCPI commands and the module logic are the same code that runs on
 the board. `module-demo-psu` is split the same way: `hardware.h` is the boundary, and
 `hardware_sim.c` simulates the hardware and connects the module to the simulator.
 
+## Upload the firmware
+
+BB3+ uploads the firmware to a module in its slot, with the system bootloader of the
+STM32. No debugger is needed. BB3+ resets the module with BOOT0 high and reaches the
+bootloader over USB DFU, if a DFU device appears after the reset, and otherwise over
+the SPI of the slot. So either the USB of the module, or the pins of its SPI, have to
+be ones that the system bootloader of your MCU uses. The flash starts at `0x08000000`.
+
+There are two ways:
+
+- **System update** page of BB3+ (System info → System update): for a file in the
+  `Updates` folder of its storage.
+- [`tools/bb3-flash.mjs`](../tools/bb3-flash.mjs), for development: one command on the
+  PC, over SCPI. It needs [Node.js](https://nodejs.org) 18 or newer and nothing else:
+
+```
+node bb3-flash.mjs --host bb3plus 2 Debug/my-module.bin
+```
+
+The script sends the `.bin` or `.hex` file to the `Updates` folder, updates the module
+in slot 2 and prints the steps. If the new firmware has other assets (fields, pages or
+commands), it restarts BB3+ and waits for it. The exit code is 0 if everything
+succeeded, so the script can be a build step or a task of your IDE. `--help` lists the
+options.
+
+**All outputs of BB3+ are switched off during an update,** and all modules are reset.
+Profile 0 is saved first. It is recalled at the end if it is the auto recall profile.
+
+BB3+ accepts one SCPI connection at a time, so close other SCPI clients first.
+
+### Developer mode
+
+The script needs the developer mode of BB3+, because an update over SCPI switches the
+outputs off without a question on the display. Turn it on once, with the option
+`--developer-mode` or with the SCPI command `SYSTem:DEVeloper ON`. BB3+ remembers it.
+In the developer mode BB3+ also accepts the firmware of another module type or of
+another version of BB3+, and updates a slot that it counts as empty.
+
+### Firmware description
+
+The image has a description of the firmware, `bb3_firmware_info_t`. `bb3-module.c`
+adds it from the identity of the module that Studio writes to `module_fields.h`
+(`MODULE_INFO_TYPE` and others). There is nothing to write. BB3+ shows the description
+before an update, and refuses the firmware of SYSMCU, of another module type or of
+another version of BB3+. An image without a description is accepted.
+
+The description has the date and the time of the build of the file that includes
+`bb3-module.c`. To have the commit there instead, define `BB3_FIRMWARE_BUILD`, for
+example in the build settings: `-DBB3_FIRMWARE_BUILD='"3f2a91c"'`.
+
+`bb3-flash.mjs --info <slot> <file>` prints the description without an update.
+
 ## Runtime options
 
 Each option has to be defined before the file given in the table. A simple module
@@ -1377,6 +1430,7 @@ can use the defaults.
 | `BB3_STATUS_NUM_CHANNELS` | 0 | Before `bb3-module.c` | The number of module channels. 0 means no status registers and no event queue. |
 | `BB3_STATUS_EVENT_QUEUE_SIZE` | 8 | Before `bb3-module.c` | Events kept until BB3+ reads them. More events are dropped. |
 | `BB3_NO_SCPI` | Not defined | Before `bb3-module.c` | Define it if the module has no SCPI commands and no `module_scpi.h`. |
+| `BB3_FIRMWARE_BUILD` | Date and time | Before `bb3-module.c` | What tells two builds apart in the [firmware description](#firmware-description), at most 31 characters. |
 
 All the options can be defined in the main header, before `module_fields.h`, as in
 [Step 5](#step-5-add-the-runtime-to-your-firmware).
@@ -1415,6 +1469,8 @@ To build without the Studio window, for example on a build server, run
 | A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the field is declared `output`. |
 | A change on the module doesn't reach the GUI | Is the new value written to `module_fields`? Does the field have an update period? |
 | A field set from the GUI has no effect | Is the field `input` or `input-output`? Does `on_field_set` handle it? |
+| An update fails at once with "The file is the firmware of ..." | The file is for another module type. For development, turn on the [developer mode](#developer-mode). |
+| An update can't reach the bootloader | Does the module have BOOT0 and RESET of the slot connected? Does the system bootloader of your MCU use its USB, or the pins of its SPI? See [Upload the firmware](#upload-the-firmware). |
 | SCPI commands time out | Is `bb3_scpi_poll` in the main loop? |
 | The module has no channels | Is `SYSTem:CHANnel:CATalog?` defined, with **Internal** addressing? Does it return only known types? |
 | No status, no trigger, no date and time | Is `*STB?` defined? See [Commands BB3+ expects](#commands-bb3-expects). |

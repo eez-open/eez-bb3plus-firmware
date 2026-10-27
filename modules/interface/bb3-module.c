@@ -50,6 +50,28 @@
 #define BB3_STATUS_EVENT_QUEUE_SIZE 8
 #endif
 
+// The description of the firmware. MODULE_INFO_TYPE and the others are in
+// module_fields.h. BB3_FIRMWARE_BUILD can be defined by the build of the module,
+// e.g. as the commit.
+#ifdef MODULE_INFO_TYPE
+#ifndef BB3_FIRMWARE_BUILD
+#define BB3_FIRMWARE_BUILD __DATE__ " " __TIME__
+#endif
+const bb3_firmware_info_t bb3_firmware_info = {
+    BB3_FIRMWARE_INFO_MAGIC,
+    sizeof(bb3_firmware_info_t),
+    BB3_FIRMWARE_TARGET_MODULE,
+    0,
+    MODULE_INFO_TYPE,
+    MODULE_INFO_REVISION,
+    MODULE_INFO_FIRMWARE_VERSION,
+    MODULE_INFO_METADATA_VERSION,
+    MODULE_INFO_NAME,
+    MODULE_INFO_BRAND,
+    BB3_FIRMWARE_BUILD,
+};
+#endif
+
 static const bb3_callbacks_t *bb3_callbacks;
 static const uint8_t *bb3_assets;
 static uint32_t bb3_assets_size;
@@ -293,6 +315,10 @@ void bb3_init(const bb3_callbacks_t *callbacks, const uint8_t *assets, uint32_t 
     bb3_callbacks = callbacks;
     bb3_assets = assets;
     bb3_assets_size = assets_size;
+#ifdef MODULE_INFO_TYPE
+    // a reference, so the linker keeps it
+    (void)*(const volatile uint8_t *)&bb3_firmware_info;
+#endif
 #ifndef BB3_NO_SCPI
     bb3_scpi_init();
 #endif
