@@ -12,6 +12,8 @@ set (PROJECT_NAME bb3-plus)
 
 project(${PROJECT_NAME})
 
+include(${CMAKE_CURRENT_SOURCE_DIR}/../version.cmake)
+
 if(NOT EMSCRIPTEN)
     message(FATAL_ERROR "This is the Emscripten build, configure it with emcmake (see README.md)")
 endif()
@@ -55,8 +57,8 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
     EEZ_PLATFORM_SIMULATOR
     EEZ_USE_SDL
     HAVE_STRTOLL
-    FIRMWARE_VERSION_MAJOR=0
-    FIRMWARE_VERSION_MINOR=1
+    FIRMWARE_VERSION_MAJOR=${BB3_VERSION_MAJOR}
+    FIRMWARE_VERSION_MINOR=${BB3_VERSION_MINOR}
     SCPI_USER_CONFIG=1
     TVG_STATIC
 )

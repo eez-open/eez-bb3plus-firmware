@@ -14,8 +14,7 @@ Rules-Requires-Root: no
 Package: bb3-plus
 Architecture: arm64
 Depends: ${shlibs:Depends}, ${misc:Depends}, iproute2, polkitd, procps
-Recommends: bb3-plus-system
-Suggests: benchkick, eezstudio
+Recommends: bb3-plus-firmware, bb3-plus-system
 Description: EEZ BB3+ application
  The application of the EEZ BB3+ modular test and measurement instrument, for
  the BB3+ mainboard with a Raspberry Pi Compute Module 5.

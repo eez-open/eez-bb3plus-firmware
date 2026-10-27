@@ -7,6 +7,7 @@ desktop (Debian 13 trixie, arm64).
 |---|---|
 | `bb3-plus` | The program (`/usr/bin/bb3-plus`), its user service, the udev rule of the module bootloader, the group `bb3-plus` and the data folder `/var/lib/bb3-plus` |
 | `bb3-plus-system` | The configuration of the system: `bb3-plus-setup`, the desktop session, resource limits, the journal |
+| `bb3-plus-firmware` | The firmware of SYSMCU and of our modules, see [below](#firmware-of-the-modules-and-sysmcu) |
 | `bb3-plus-dbgsym` | Debug information of the program, not needed to run it |
 
 The control files are in [debian](../debian), everything else that goes into the
@@ -24,9 +25,10 @@ node packaging/build.mjs --version 0.2.0
 ```
 
 The source files are those in git and new files that aren't ignored, also of the
-submodules. Without `--version` the version is the one of `debian/changelog` with
-the time and the commit, e.g. `0.1.0~git20261122133818.3b9e6ad`, and `.changed` if
-there are changes that aren't committed.
+submodules. The version of the program is in [src/version.cmake](../src/version.cmake). The
+packages of a release have this version and one more number, e.g. `0.1.3`. Without
+`--version` it is the time and the commit, e.g. `0.1.0~git20261122133818.3b9e6ad`, and
+`.changed` if there are changes that aren't committed.
 
 ## Install
 
@@ -152,6 +154,46 @@ description in the image tells what it is for, there are no manifests. See
 `src/bb3/system_update/firmware_list.h`. The environment variable
 `EEZ_BB3_FIRMWARE_PATH` replaces the folders, for tests.
 
+[firmware.mjs](firmware.mjs) builds the firmwares in a container
+([firmware.Dockerfile](firmware.Dockerfile): the compiler of Arm, the version of
+STM32CubeIDE) and makes the package `bb3-plus-firmware`:
+
+```sh
+node packaging/firmware.mjs                  # the commits in firmware.json
+node packaging/firmware.mjs --worktree       # the files in the folders next to this one
+node packaging/firmware.mjs --worktree mio168plus     # only this firmware, no package
+node packaging/firmware.mjs --version 0.1.3+fw1       # a release
+```
+
+The repositories and their commits are in [firmware.json](firmware.json), the module
+interface is the submodule of this repository. They are taken from the folders next to this
+one, or cloned. The images (`.bin`, `.hex`, `.elf`) are in `out/firmware`. It checks that each
+image has a description, for the right target, with the layout of the module assets that
+this BB3+ knows. A release needs commits or tags in `firmware.json`, so it can be built again.
+A change of only the firmwares is a release with the same version and `+fw1`, `+fw2`.
+
+## Release
+
+[.github/workflows](../.github/workflows) on GitHub:
+
+| Workflow | When | What |
+|---|---|---|
+| Tests | By hand, pull request, part of Release | Builds the simulator and the modules on Linux, runs all tests |
+| Release | The tag `v<version>`, e.g. `v0.1.3` | Tests, packages (on arm64), firmwares, a draft release with the files |
+
+The firmware repositories have a workflow Firmware (by hand, and for a tag), which builds the
+firmware with the same compiler. While the repositories are private the secret
+`BB3_READ_TOKEN` is needed, a token that can read them.
+
+Steps of a release:
+
+1. Module firmwares: the version in the `.eez-project`, for SYSMCU in `version.h`. Their
+   commits in `firmware.json`.
+2. The tag. The workflow tests and builds.
+3. `repo.mjs add` (the suite `testing`), install on the reference unit, `node tests/run.mjs
+   --target hw`. The released images are the ones to be tested, not those of CubeIDE.
+4. `repo.mjs promote` (`stable`), publish the release on GitHub.
+
 ## Desktop session
 
 The session `bb3-plus` is the Raspberry Pi desktop (`labwc-pi`) with
@@ -179,5 +221,5 @@ journalctl --user -u bb3-plus -b
 ## Tests
 
 ```sh
-node tests/run.mjs packaging      # bb3-plus-setup in a temporary folder, the update in Docker
+node tests/run.mjs packaging      # bb3-plus-setup in a temporary folder, the update and the firmwares in Docker
 ```

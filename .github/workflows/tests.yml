@@ -1,0 +1,63 @@
+# The tests on Linux: the simulator with the modules, and the packages.
+#
+# While the repositories are private the secret BB3_READ_TOKEN is needed: a fine-grained
+# token that can read the contents of the repositories of eez-open.
+name: Tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+  workflow_call:
+    secrets:
+      BB3_READ_TOKEN:
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      # the folders are next to each other, as on a PC of a developer
+      - uses: actions/checkout@v7
+        with:
+          path: eez-bb3plus-cm5-firmware
+          submodules: recursive
+          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+      # the commits of the modules that this BB3+ is released with
+      - id: refs
+        run: |
+          cd eez-bb3plus-cm5-firmware/packaging
+          echo "dcp405plus=$(jq -r .dcp405plus.ref firmware.json)" >> "$GITHUB_OUTPUT"
+          echo "mio168plus=$(jq -r .mio168plus.ref firmware.json)" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+        with:
+          repository: eez-open/dib-dcp405plus-fw
+          path: dib-dcp405plus-fw
+          ref: ${{ steps.refs.outputs.dcp405plus }}
+          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+      - uses: actions/checkout@v7
+        with:
+          repository: eez-open/dib-mio168plus-fw
+          path: dib-mio168plus-fw
+          ref: ${{ steps.refs.outputs.mio168plus }}
+          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential cmake libsdl2-dev
+      - run: node tests/build.mjs
+        working-directory: eez-bb3plus-cm5-firmware
+      - run: node tests/run.mjs -j 2 unit system
+        working-directory: eez-bb3plus-cm5-firmware
+      - run: node tests/run.mjs packaging
+        working-directory: eez-bb3plus-cm5-firmware
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-runs
+          path: /tmp/bb3-tests

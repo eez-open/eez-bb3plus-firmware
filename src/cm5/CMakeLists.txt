@@ -16,8 +16,9 @@ set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} -fpermissive -pedantic -Wno-int-to-poin
 
 add_definitions(-DEEZ_USE_SDL)
 add_definitions(-DHAVE_STRTOLL)
-add_definitions(-DFIRMWARE_VERSION_MAJOR=0)
-add_definitions(-DFIRMWARE_VERSION_MINOR=1)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../version.cmake)
+add_definitions(-DFIRMWARE_VERSION_MAJOR=${BB3_VERSION_MAJOR})
+add_definitions(-DFIRMWARE_VERSION_MINOR=${BB3_VERSION_MINOR})
 # the version of the Debian package (debian/rules)
 if(BB3_PACKAGE_VERSION)
     add_definitions(-DBB3_PACKAGE_VERSION="${BB3_PACKAGE_VERSION}")

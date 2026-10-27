@@ -22,14 +22,14 @@
 //
 //     node packaging/build.mjs [--version VERSION] [--out FOLDER]
 
-import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
+import { REPO, getPackageVersion, listFiles, run } from "./version.mjs";
+
 const HERE = path.dirname(fileURLToPath(import.meta.url));
-const REPO = path.dirname(HERE);
 const IMAGE = "bb3-plus-packaging";
 
 const { values: options } = parseArgs({
@@ -39,52 +39,7 @@ const { values: options } = parseArgs({
     },
 });
 
-function run(command, args, spawnOptions = {}) {
-    const result = spawnSync(command, args, { maxBuffer: 64 * 1024 * 1024, ...spawnOptions });
-    if (result.error) {
-        throw result.error;
-    }
-    if (result.status !== 0) {
-        process.stderr.write(result.stderr ?? "");
-        process.stderr.write(`${command} ${args[0]} failed\n`);
-        process.exit(1);
-    }
-    return result.stdout?.toString() ?? "";
-}
-
-const git = (...args) => run("git", ["-C", REPO, ...args]);
-
-// The version: --version, or the base version of debian/changelog with the
-// commit. A build of changed files gets the time, so the next one is newer.
-function getVersion() {
-    if (options.version) {
-        return options.version;
-    }
-    const base = fs.readFileSync(path.join(REPO, "debian/changelog"), "utf8").match(/\((.*?)\)/)[1];
-    const commit = git("rev-parse", "--short", "HEAD").trim();
-    const changed = git("status", "--porcelain", "--ignore-submodules=none").trim() !== "";
-    const time = changed ? new Date() : new Date(git("log", "-1", "--format=%cI").trim());
-    const stamp = time.toISOString().replace(/[-:T]/g, "").slice(0, 14);
-    return `${base}~git${stamp}.${commit}${changed ? ".changed" : ""}`;
-}
-
-// The source files: in git or new, without the ignored ones, also those of the
-// submodules.
-function listFiles(folder) {
-    const files = run("git", ["-C", path.join(REPO, folder), "ls-files", "-z", "--cached", "--others", "--exclude-standard"])
-        .split("\0")
-        .filter(Boolean);
-    return files.flatMap(file => {
-        const name = folder ? `${folder}/${file}` : file;
-        const stat = fs.lstatSync(path.join(REPO, name), { throwIfNoEntry: false });
-        if (!stat) {
-            return [];
-        }
-        return stat.isDirectory() ? listFiles(name.replace(/\/$/, "")) : [name];
-    });
-}
-
-const version = getVersion();
+const version = getPackageVersion(options.version);
 const out = path.resolve(options.out);
 fs.mkdirSync(out, { recursive: true });
 
@@ -118,7 +73,7 @@ cp *.deb /out/
 `;
 
 run("docker", ["run", "--rm", "-i", "-e", `VERSION=${version}`, "-v", `${REPO}:/repo:ro`, "-v", `${out}:/out`, IMAGE, "bash", "-c", script], {
-    input: listFiles("").join("\0"),
+    input: listFiles(REPO).join("\0"),
     stdio: ["pipe", "inherit", "inherit"],
 });
 

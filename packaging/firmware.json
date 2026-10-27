@@ -1,0 +1,20 @@
+{
+    "sysmcu": {
+        "target": "sysmcu",
+        "repo": "https://github.com/eez-open/eez-bb3plus-sysmcu-firmware.git",
+        "folder": "eez-bb3plus-sysmcu-firmware",
+        "ref": "21c9d22067d533bf835a28e1dc425ed2a27ddc9e"
+    },
+    "dcp405plus": {
+        "target": "module",
+        "repo": "https://github.com/eez-open/dib-dcp405plus-fw.git",
+        "folder": "dib-dcp405plus-fw",
+        "ref": "aeaa5b68d96875c1a90c4f9daed0fe0307b824b0"
+    },
+    "mio168plus": {
+        "target": "module",
+        "repo": "https://github.com/eez-open/dib-mio168plus-fw.git",
+        "folder": "dib-mio168plus-fw",
+        "ref": "b3165008ebb71d611e44ed32049ed819d2d844d1"
+    }
+}

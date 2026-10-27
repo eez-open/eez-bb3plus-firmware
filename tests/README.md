@@ -17,8 +17,8 @@ need CMake and a C/C++ compiler (Visual Studio on Windows).
 
 ## Running
 
-Build the BB3+ simulator and the module simulators first, with the tasks in
-`.vscode/tasks.json`. The build of a module simulator copies its library next
+Build the BB3+ simulator and the module simulators first, with `node tests/build.mjs` or
+with the tasks in `.vscode/tasks.json`. The build of a module simulator copies its library next
 to the BB3+ simulator executable, where the tests take it from.
 
 ```sh

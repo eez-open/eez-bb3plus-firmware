@@ -1,0 +1,80 @@
+# A release: the tag v<version>, e.g. v0.1.3. The tests, the packages of BB3+ and of the
+# firmwares (the commits in packaging/firmware.json), and a draft release with them. The
+# package repository isn't changed here.
+#
+# The secret BB3_READ_TOKEN is as in tests.yml.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+    secrets:
+      BB3_READ_TOKEN: ${{ secrets.BB3_READ_TOKEN }}
+
+  packages:
+    needs: tests
+    # the architecture of the CM5, no cross build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node packaging/build.mjs --version "${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packaging/out/*.deb
+          if-no-files-found: error
+
+  firmware:
+    needs: tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # firmware.mjs clones the repositories of firmware.json
+      - run: git config --global url."https://x-access-token:${TOKEN}@github.com/eez-open/".insteadOf "https://github.com/eez-open/"
+        env:
+          TOKEN: ${{ secrets.BB3_READ_TOKEN || github.token }}
+      - run: node packaging/firmware.mjs --version "${GITHUB_REF_NAME#v}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: |
+            packaging/out/*.deb
+            packaging/out/firmware
+          if-no-files-found: error
+
+  release:
+    needs: [packages, firmware]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+      - run: |
+          find out -type f
+          mapfile -t files < <(find out -type f -name "*.deb" -o -type f -name "*.bin" -o -type f -name "*.hex")
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" "${files[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
