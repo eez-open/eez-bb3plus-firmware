@@ -1,0 +1,62 @@
+# The firmware, with the CMake build and the compiler of the releases. A tag
+# v<major>.<minor> (the version in the firmware) also makes a draft release.
+#
+# While the repositories are private the secret BB3_READ_TOKEN is needed: a fine-grained
+# token that can read the contents of eez-bb3plus-module-interface.
+name: Firmware
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: dib-dcp405plus-fw
+      # where the build looks for it on a PC of a developer
+      - uses: actions/checkout@v7
+        with:
+          repository: eez-open/eez-bb3plus-module-interface
+          path: eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface
+          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+      - name: Arm compiler (the version of STM32CubeIDE)
+        run: |
+          name=arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi
+          curl -fsSL -o gcc.tar.xz "https://developer.arm.com/-/media/Files/downloads/gnu/13.3.rel1/binrel/$name.tar.xz"
+          echo "95c011cee430e64dd6087c75c800f04b9c49832cc1000127a92a97f9c8d83af4  gcc.tar.xz" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/gcc"
+          tar -xJf gcc.tar.xz -C "$RUNNER_TEMP/gcc" --strip-components=1
+          rm gcc.tar.xz
+          echo "ARM_GCC_BIN=$RUNNER_TEMP/gcc/bin" >> "$GITHUB_ENV"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build
+      - run: |
+          cmake --preset firmware
+          cmake --build --preset firmware
+        working-directory: dib-dcp405plus-fw
+      - name: The version in the firmware is the one of the tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: node eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/tools/firmware-info.mjs --version "${GITHUB_REF_NAME#v}" dib-dcp405plus-fw/build/firmware/dib-dcp405plus-fw.bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dib-dcp405plus-fw
+          path: |
+            dib-dcp405plus-fw/build/firmware/dib-dcp405plus-fw.bin
+            dib-dcp405plus-fw/build/firmware/dib-dcp405plus-fw.hex
+            dib-dcp405plus-fw/build/firmware/dib-dcp405plus-fw.elf
+          if-no-files-found: error
+      - if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" \
+            dib-dcp405plus-fw/build/firmware/dib-dcp405plus-fw.bin dib-dcp405plus-fw/build/firmware/dib-dcp405plus-fw.hex
+        env:
+          GH_TOKEN: ${{ github.token }}
