@@ -38,6 +38,8 @@ Copy `Core/Inc/sysmcu_protocol.h` to the master project; it is the single source
 - The decisions are in `supervisor.h`/`supervisor.c`, portable C. Their unit tests are in `tests/unit/supervisor_test.cpp` of `eez-bb3plus-cm5-firmware` (`node tests/run.mjs unit`), with both repositories checked out next to each other.
 - Temperature: `temperature` is the temperature of the SYSMCU chip (the internal sensor of the STM32G071, with its factory calibration) in 0.01 °C, valid with `SYSMCU_STATUS_TEMPERATURE_VALID`. It is the temperature of the mainboard near SYSMCU, not of the air.
 
+The image has a description (`Core/Src/firmware_info.c`), which BB3+ shows and checks before an upload.
+
 **Firmware update**
 
 Stop normal frames for the duration of the update. The image is the application `.bin` (`Debug/eez-bb3plus-sysmcu-firmware.bin`, max 30720 bytes).

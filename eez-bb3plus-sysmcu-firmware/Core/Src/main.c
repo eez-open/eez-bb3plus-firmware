@@ -32,6 +32,7 @@
 #include "sysmcu_protocol.h"
 #include "coupling_relays.h"
 #include "fan.h"
+#include "firmware_info.h"
 #include "mcu_temp.h"
 #include "supervisor.h"
 #include "version.h"
@@ -1133,6 +1134,8 @@ int main(void)
   coupling_init();
 
   supervisor_init(&supervisor, HAL_GetTick());
+
+  firmware_info_init();
 
   spi_init();
 
