@@ -23,6 +23,11 @@
 
 static_assert(sizeof(FirmwareInfo) == 108, "FirmwareInfo is not the same as bb3_firmware_info_t");
 
+// defined by the CMake build (the commit)
+#ifndef BB3_FIRMWARE_BUILD
+#define BB3_FIRMWARE_BUILD __DATE__ " " __TIME__
+#endif
+
 static const FirmwareInfo firmware_info = {
 	{ 0x42, 0x42, 0x33, 0x2B, 0x46, 0x57, 0x49, 0x4E, 0x46, 0x4F, 0xE7, 0x2C, 0x91, 0x5A, 0x0D, 0x01 },
 	sizeof(FirmwareInfo),
@@ -34,7 +39,7 @@ static const FirmwareInfo firmware_info = {
 	0,
 	"SYSMCU",
 	"Envox",
-	__DATE__ " " __TIME__,
+	BB3_FIRMWARE_BUILD,
 };
 
 void firmware_info_init(void) {

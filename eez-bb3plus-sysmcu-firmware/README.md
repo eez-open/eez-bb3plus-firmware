@@ -11,7 +11,7 @@ The same firmware (application and bootloader) runs on SYSMCU R1B1, R1B2 and R1B
 Flash is split into bootloader (2 KB @ 0x08000000), application (30 KB @ 0x08000800) and staging area (32 KB @ 0x08008000), see `Core/Inc/fw_layout.h`.
 
 - Bootloader: `Bootloader/`, build with `make` (needs `arm-none-eabi-gcc` and `make` in PATH, both come with STM32CubeIDE). Flash `Bootloader/build/bootloader.hex` once over SWD; the application can't start without it.
-- Application: built by STM32CubeIDE as before, it is now linked at 0x08000800. Debugging from CubeIDE works as usual as long as the bootloader is in flash (don't use full chip erase).
+- Application: built with CMake (`cmake --preset firmware`, `cmake --build --preset firmware`, the result is in `build/firmware`; needs CMake, Ninja and `arm-none-eabi-gcc`, see `cmake/arm-none-eabi.cmake`) or by STM32CubeIDE, it is linked at 0x08000800. With the compiler of CubeIDE both images are the same; the releases are built with the compiler of Arm. Debugging from CubeIDE works as usual as long as the bootloader is in flash (don't use full chip erase).
 - Update over SPI: send the application `.bin` using the firmware commands described in `Core/Inc/sysmcu_protocol.h`. After `APPLY` SYSMCU resets and the bootloader installs the new image. If power is lost during install, it is repeated on next boot.
 
 ### Writing the master
