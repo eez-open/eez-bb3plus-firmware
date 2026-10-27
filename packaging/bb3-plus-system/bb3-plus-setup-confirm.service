@@ -1,0 +1,13 @@
+[Unit]
+Description=BB3+ boot configuration check
+# The system has started with the boot configuration of bb3-plus-setup
+# (tryboot), it can be used from now on.
+After=graphical.target
+ConditionPathExists=/var/lib/bb3-plus-setup/pending
+
+[Service]
+Type=oneshot
+ExecStart=/usr/sbin/bb3-plus-setup confirm
+
+[Install]
+WantedBy=graphical.target

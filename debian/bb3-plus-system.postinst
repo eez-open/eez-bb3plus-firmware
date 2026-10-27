@@ -1,0 +1,13 @@
+#!/bin/sh
+set -e
+
+if [ "$1" = configure ]; then
+    if [ -d /run/systemd/system ]; then
+        bb3-plus-setup apply || true
+    else
+        # an image is being made: there is nothing to try out
+        bb3-plus-setup apply --direct || true
+    fi
+fi
+
+#DEBHELPER#

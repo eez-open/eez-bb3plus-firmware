@@ -1,0 +1,574 @@
+#!/bin/bash
+# EEZ BB3+ Application
+# Copyright (C) 2026-present, Envox d.o.o.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# Configures Raspberry Pi OS for BB3+: everything that isn't a file of a package.
+# See packaging/README.md.
+
+set -eu
+
+# the tests run it in a folder instead of /
+ROOT=${BB3_PLUS_SETUP_ROOT:-}
+
+BOOT=$ROOT/boot/firmware
+SHARE=$ROOT/usr/share/bb3-plus/boot
+STATE=$ROOT/var/lib/bb3-plus-setup
+LIGHTDM=$ROOT/etc/lightdm/lightdm.conf
+DEVICE_TREE=$ROOT/proc/device-tree
+
+OVERLAY=bb3-touch-i2c.dtbo
+
+SESSION_CLEANUP=/usr/libexec/bb3-plus/session-cleanup
+
+BLOCK_BEGIN="# >>> bb3-plus (managed by bb3-plus-setup, do not edit)"
+BLOCK_END="# <<< bb3-plus"
+
+# the cmdline.txt of the tryboot
+TRYBOOT_CMDLINE=tryboot-cmdline.txt
+
+GROUPS_OF_USER="bb3-plus dialout plugdev video gpio i2c spi render input audio netdev"
+
+usage() {
+    cat <<EOF
+usage: bb3-plus-setup <command>
+
+  status                what is set, what is missing, what conflicts
+                        (exit code 1 if something is missing or conflicts)
+  apply [--direct] [--user NAME]
+                        configures the system, can be repeated. A change of
+                        config.txt or cmdline.txt is tried out at the next
+                        restart, and used from then on if the system starts.
+                        --direct: changes the files at once
+                        --user: the user that runs BB3+ (default: the user of
+                        the automatic login, else the first user)
+  remove                back to the state before apply
+  confirm               after a restart with the tried configuration
+                        (bb3-plus-setup-confirm.service)
+  boot-once nvme|emmc|usb|rpiboot
+                        the next restart starts from this device
+EOF
+}
+
+info() {
+    echo "bb3-plus-setup: $*"
+}
+
+fail() {
+    echo "bb3-plus-setup: $*" >&2
+    exit 1
+}
+
+need_root() {
+    if [ -z "$ROOT" ] && [ "$(id -u)" != 0 ]; then
+        fail "must run as root (sudo bb3-plus-setup ...)"
+    fi
+}
+
+# flush <path>: to the disk (in the tests there is no power cut, and sync of a
+# file doesn't work in Git Bash)
+flush() {
+    if [ -z "$ROOT" ]; then
+        sync "$1"
+    fi
+}
+
+# write_file <path>: standard input into the file. A new file, synced, then
+# renamed: after a power cut the old or the new one is there.
+write_file() {
+    local path=$1 tmp=$1.bb3-plus-new
+    cat > "$tmp"
+    flush "$tmp"
+    if [ -e "$path" ] && [ "${path#"$BOOT"}" = "$path" ]; then
+        chmod --reference="$path" "$tmp"
+        chown --reference="$path" "$tmp" 2>/dev/null || true
+    fi
+    mv -f "$tmp" "$path"
+    flush "$(dirname "$path")"
+}
+
+same_content() {
+    [ -f "$2" ] && cmp -s "$1" "$2"
+}
+
+# the raspberry pi firmware, with the mailbox property
+mailbox() {
+    if [ -n "$ROOT" ]; then
+        echo "$*" >> "$ROOT/mailbox.log"
+    else
+        vcmailbox "$@" > /dev/null
+    fi
+}
+
+################################################################################
+# config.txt: a marked block at the end
+
+# without_block <file>: the file without our block
+without_block() {
+    awk -v begin="$BLOCK_BEGIN" -v end="$BLOCK_END" '
+        $0 == begin { skip = 1 }
+        !skip { print }
+        $0 == end { skip = 0 }
+    ' "$1"
+}
+
+# with_block <file>: the file with our block
+with_block() {
+    without_block "$1"
+    echo "$BLOCK_BEGIN"
+    cat "$SHARE/config.txt"
+    echo "$BLOCK_END"
+}
+
+# lines outside the block that use the same pins
+config_conflicts() {
+    without_block "$BOOT/config.txt" | grep -nE \
+        '^[[:space:]]*(dtoverlay=(rp1-pio-uart|uart0-pio|spi0-|spi3-|spi5-|bb3-touch-i2c|i2c-gpio.*i2c_gpio_sda=38)|dtparam=cam0_reg)' || true
+}
+
+################################################################################
+# cmdline.txt: one line, some parameters
+
+# parameter_name <parameter>: what makes two parameters the same one
+# (video=<output>:<mode>, <name>=<value>)
+parameter_name() {
+    case $1 in
+    video=*) echo "${1%%:*}:" ;;
+    *) echo "${1%%=*}=" ;;
+    esac
+}
+
+# find_parameter <cmdline> <name>: the parameter in the line, or nothing
+find_parameter() {
+    local word
+    for word in $1; do
+        case $word in
+        "$2"*) echo "$word" ; return ;;
+        esac
+    done
+}
+
+# missing_parameters <cmdline>: those of our parameters that aren't there. A
+# parameter with another value is the user's, it isn't changed.
+missing_parameters() {
+    local parameter
+    while read -r parameter; do
+        if [ -n "$parameter" ] && [ -z "$(find_parameter "$1" "$(parameter_name "$parameter")")" ]; then
+            echo "$parameter"
+        fi
+    done < "$SHARE/cmdline.txt"
+}
+
+read_cmdline() {
+    tr -d '\r\n' < "$BOOT/cmdline.txt"
+}
+
+with_parameters() {
+    local line parameter
+    line=$(read_cmdline)
+    while read -r parameter; do
+        line="$line $parameter"
+    done < <(missing_parameters "$line")
+    echo "$line"
+}
+
+# without_parameters: without those that apply has added
+without_parameters() {
+    local line="" word
+    for word in $(read_cmdline); do
+        if ! grep -qxF -- "$word" "$STATE/cmdline-added" 2>/dev/null; then
+            line="$line${line:+ }$word"
+        fi
+    done
+    echo "$line"
+}
+
+################################################################################
+# tryboot: config.txt and cmdline.txt are changed in copies first. The firmware
+# uses tryboot.txt instead of config.txt for one start. If this start doesn't
+# succeed, config.txt is used again after a power cycle.
+
+is_tryboot() {
+    local file=$DEVICE_TREE/chosen/bootloader/tryboot
+    [ -f "$file" ] && [ "$(od -An -tu4 --endian=big "$file" | tr -d ' ')" = 1 ]
+}
+
+is_pending() {
+    [ -f "$STATE/pending" ]
+}
+
+# the files that the pending change was made from
+base_checksum() {
+    cat "$BOOT/config.txt" "$BOOT/cmdline.txt" | sha256sum | cut -d' ' -f1
+}
+
+clear_pending() {
+    if is_pending; then
+        rm -f "$BOOT/tryboot.txt" "$BOOT/$TRYBOOT_CMDLINE" "$STATE/pending" "$STATE/new-config.txt" "$STATE/new-cmdline.txt"
+        mailbox 0x00038064 4 4 0 || true
+    fi
+}
+
+install_boot_files() {
+    local name
+    for name in config cmdline; do
+        if ! same_content "$STATE/new-$name.txt" "$BOOT/$name.txt"; then
+            write_file "$BOOT/$name.txt.bb3-plus-backup" < "$BOOT/$name.txt"
+            write_file "$BOOT/$name.txt" < "$STATE/new-$name.txt"
+        fi
+    done
+}
+
+# change_boot_files <direct>: $STATE/new-config.txt and new-cmdline.txt
+change_boot_files() {
+    local direct=$1
+
+    if same_content "$STATE/new-config.txt" "$BOOT/config.txt" && same_content "$STATE/new-cmdline.txt" "$BOOT/cmdline.txt"; then
+        clear_pending
+        rm -f "$STATE/new-config.txt" "$STATE/new-cmdline.txt"
+        info "boot configuration: up to date"
+        return
+    fi
+
+    if [ "$direct" = no ] && [ -e "$BOOT/tryboot.txt" ] && ! is_pending; then
+        rm -f "$STATE/new-config.txt" "$STATE/new-cmdline.txt"
+        fail "$BOOT/tryboot.txt is used by something else, use --direct"
+    fi
+
+    if [ "$direct" = yes ]; then
+        install_boot_files
+        rm -f "$BOOT/tryboot.txt.bb3-plus-new"
+        clear_pending
+        rm -f "$STATE/new-config.txt" "$STATE/new-cmdline.txt"
+        info "boot configuration: changed, restart to use it"
+    else
+        write_file "$BOOT/$TRYBOOT_CMDLINE" < "$STATE/new-cmdline.txt"
+        { cat "$STATE/new-config.txt"; echo "[all]"; echo "cmdline=$TRYBOOT_CMDLINE"; } | write_file "$BOOT/tryboot.txt"
+        base_checksum | write_file "$STATE/pending"
+        mailbox 0x00038064 4 4 1 || fail "can't set the tryboot flag (vcmailbox), use --direct"
+        info "boot configuration: changed, it is tried out at the next restart"
+    fi
+
+    if [ -z "$ROOT" ] && [ -d /run/systemd/system ]; then
+        touch /run/reboot-required
+    fi
+}
+
+command_confirm() {
+    need_root
+    if ! is_pending; then
+        return
+    fi
+    if ! is_tryboot; then
+        info "the new boot configuration wasn't used at this start (a power cycle before the restart, or the start with it failed), see bb3-plus-setup status"
+        return
+    fi
+    if [ "$(cat "$STATE/pending")" != "$(base_checksum)" ]; then
+        info "config.txt or cmdline.txt was changed in the meantime, run bb3-plus-setup apply again"
+        clear_pending
+        return
+    fi
+    install_boot_files
+    clear_pending
+    info "the new boot configuration works, it is used from now on"
+}
+
+################################################################################
+# LightDM
+
+# seat_value <key>
+seat_value() {
+    awk -F= -v key="$1" '
+        /^\[/ { seat = ($0 == "[Seat:*]") }
+        seat && $1 == key { value = substr($0, length(key) + 2) }
+        END { print value }
+    ' "$LIGHTDM"
+}
+
+# set_seat_value <key> <value>: an empty value removes the key
+set_seat_value() {
+    awk -F= -v key="$1" -v value="$2" '
+        function add() { if (!done && value != "") print key "=" value; done = 1 }
+        /^\[/ { if (seat) add(); seat = ($0 == "[Seat:*]") }
+        seat && $1 == key { add(); next }
+        { print }
+        END { if (seat) add(); else if (!done && value != "") { print "[Seat:*]"; add() } }
+    ' "$LIGHTDM" > "$STATE/lightdm.new"
+    write_file "$LIGHTDM" < "$STATE/lightdm.new"
+    rm -f "$STATE/lightdm.new"
+}
+
+# change_seat_value <key> <value>: remembers the old value
+change_seat_value() {
+    local old
+    old=$(seat_value "$1")
+    if [ "$old" != "$2" ]; then
+        if [ ! -e "$STATE/lightdm-$1" ]; then
+            echo "$old" > "$STATE/lightdm-$1"
+        fi
+        set_seat_value "$1" "$2"
+        info "lightdm: $1=$2"
+    fi
+}
+
+# restore_seat_value <key> <our value>
+restore_seat_value() {
+    if [ -e "$STATE/lightdm-$1" ]; then
+        if [ "$(seat_value "$1")" = "$2" ]; then
+            set_seat_value "$1" "$(cat "$STATE/lightdm-$1")"
+            info "lightdm: $1=$(cat "$STATE/lightdm-$1")"
+        fi
+        rm -f "$STATE/lightdm-$1"
+    fi
+}
+
+################################################################################
+# the user that runs BB3+
+
+first_user() {
+    awk -F: '$3 >= 1000 && $3 < 60000 { print $1; exit }' "$ROOT/etc/passwd"
+}
+
+bb3_user() {
+    local user=""
+    if [ -f "$STATE/user" ]; then
+        user=$(cat "$STATE/user")
+    fi
+    if [ -z "$user" ] && [ -f "$LIGHTDM" ]; then
+        user=$(seat_value autologin-user)
+    fi
+    if [ -z "$user" ]; then
+        user=$(first_user)
+    fi
+    echo "$user"
+}
+
+# missing_groups <user>
+missing_groups() {
+    local group
+    for group in $GROUPS_OF_USER; do
+        if grep -q "^$group:" "$ROOT/etc/group" &&
+            ! awk -F: -v group="$group" -v user="$1" '
+                $1 == group { n = split($4, users, ","); for (i = 1; i <= n; i++) if (users[i] == user) found = 1 }
+                END { exit !found }' "$ROOT/etc/group"; then
+            echo "$group"
+        fi
+    done
+}
+
+################################################################################
+
+command_apply() {
+    local direct=no user=""
+
+    while [ $# -gt 0 ]; do
+        case $1 in
+        --direct) direct=yes ;;
+        --user) shift; user=${1:-} ;;
+        *) usage >&2; exit 2 ;;
+        esac
+        shift
+    done
+
+    need_root
+    if [ ! -f "$BOOT/config.txt" ] || [ ! -f "$BOOT/cmdline.txt" ]; then
+        fail "$BOOT/config.txt not found, is this Raspberry Pi OS?"
+    fi
+    mkdir -p "$STATE"
+
+    if [ -n "$user" ]; then
+        grep -q "^$user:" "$ROOT/etc/passwd" || fail "there is no user $user"
+        echo "$user" > "$STATE/user"
+    fi
+
+    # the device tree overlay
+    if ! same_content "$SHARE/$OVERLAY" "$BOOT/overlays/$OVERLAY"; then
+        write_file "$BOOT/overlays/$OVERLAY" < "$SHARE/$OVERLAY"
+        info "overlay: $OVERLAY copied"
+    fi
+
+    # the user
+    user=$(bb3_user)
+    if [ -n "$user" ]; then
+        local groups
+        groups=$(missing_groups "$user" | paste -sd,)
+        if [ -n "$groups" ]; then
+            if [ -n "$ROOT" ]; then
+                echo "usermod -aG $groups $user" >> "$ROOT/usermod.log"
+            else
+                usermod -aG "$groups" "$user"
+            fi
+            info "user $user: groups $groups"
+        fi
+    else
+        info "no user yet, run bb3-plus-setup apply when there is one"
+    fi
+
+    # the desktop session
+    if [ -f "$LIGHTDM" ]; then
+        change_seat_value user-session bb3-plus
+        change_seat_value autologin-session bb3-plus
+        change_seat_value session-cleanup-script $SESSION_CLEANUP
+        if [ -n "$user" ]; then
+            change_seat_value autologin-user "$user"
+        fi
+    fi
+
+    # config.txt and cmdline.txt, as the last step: it can fail
+    missing_parameters "$(read_cmdline)" >> "$STATE/cmdline-added"
+    with_block "$BOOT/config.txt" > "$STATE/new-config.txt"
+    with_parameters > "$STATE/new-cmdline.txt"
+    change_boot_files $direct
+
+    local conflicts
+    conflicts=$(config_conflicts)
+    if [ -n "$conflicts" ]; then
+        info "lines of config.txt that conflict with BB3+, remove them:"
+        echo "$conflicts" | sed 's/^/    /'
+    fi
+}
+
+command_remove() {
+    need_root
+    mkdir -p "$STATE"
+
+    clear_pending
+    without_block "$BOOT/config.txt" > "$STATE/new-config.txt"
+    without_parameters > "$STATE/new-cmdline.txt"
+    change_boot_files yes
+    rm -f "$STATE/cmdline-added" "$BOOT/config.txt.bb3-plus-backup" "$BOOT/cmdline.txt.bb3-plus-backup"
+
+    if same_content "$SHARE/$OVERLAY" "$BOOT/overlays/$OVERLAY"; then
+        rm -f "$BOOT/overlays/$OVERLAY"
+    fi
+
+    if [ -f "$LIGHTDM" ]; then
+        restore_seat_value autologin-user "$(bb3_user)"
+        restore_seat_value autologin-session bb3-plus
+        restore_seat_value session-cleanup-script $SESSION_CLEANUP
+        restore_seat_value user-session bb3-plus
+    fi
+}
+
+PROBLEMS=0
+
+ok() {
+    printf 'ok        %s\n' "$*"
+}
+
+problem() {
+    local kind=$1
+    shift
+    printf '%-9s %s\n' "$kind" "$*"
+    PROBLEMS=1
+}
+
+command_status() {
+    local user parameter found line groups key
+
+    if [ -f "$BOOT/config.txt" ]; then
+        if with_block "$BOOT/config.txt" | cmp -s - "$BOOT/config.txt"; then
+            ok "config.txt"
+        else
+            problem MISSING "config.txt: the block of BB3+ isn't there or is old"
+        fi
+        config_conflicts | while read -r line; do
+            printf '%-9s %s\n' CONFLICT "config.txt: line $line"
+        done
+        if [ -n "$(config_conflicts)" ]; then
+            PROBLEMS=1
+        fi
+    else
+        problem MISSING "$BOOT/config.txt"
+    fi
+
+    if [ -f "$BOOT/cmdline.txt" ]; then
+        while read -r parameter; do
+            found=$(find_parameter "$(read_cmdline)" "$(parameter_name "$parameter")")
+            if [ "$found" = "$parameter" ]; then
+                ok "cmdline.txt: $parameter"
+            elif [ -n "$found" ]; then
+                problem DIFFERENT "cmdline.txt: $found instead of $parameter"
+            else
+                problem MISSING "cmdline.txt: $parameter"
+            fi
+        done < "$SHARE/cmdline.txt"
+    fi
+
+    if is_pending; then
+        problem PENDING "boot configuration: a change waits for a restart. If the system was already restarted, the start with it failed or the power was switched off before: run bb3-plus-setup apply and restart"
+    fi
+
+    if same_content "$SHARE/$OVERLAY" "$BOOT/overlays/$OVERLAY"; then
+        ok "overlay $OVERLAY"
+    else
+        problem MISSING "overlay $OVERLAY"
+    fi
+
+    user=$(bb3_user)
+    if [ -n "$user" ]; then
+        groups=$(missing_groups "$user" | paste -sd,)
+        if [ -z "$groups" ]; then
+            ok "user $user"
+        else
+            problem MISSING "user $user: groups $groups"
+        fi
+    else
+        problem MISSING "no user"
+    fi
+
+    if [ -f "$LIGHTDM" ]; then
+        for key in user-session=bb3-plus autologin-session=bb3-plus session-cleanup-script=$SESSION_CLEANUP; do
+            if [ "$(seat_value "${key%%=*}")" = "${key#*=}" ]; then
+                ok "lightdm ${key%%=*}"
+            else
+                problem MISSING "lightdm: ${key%%=*} is '$(seat_value "${key%%=*}")'"
+            fi
+        done
+        if [ -n "$user" ] && [ "$(seat_value autologin-user)" = "$user" ]; then
+            ok "lightdm autologin-user $user"
+        else
+            problem MISSING "lightdm: autologin-user is '$(seat_value autologin-user)'"
+        fi
+    fi
+
+    return $PROBLEMS
+}
+
+command_boot_once() {
+    local order
+    case ${1:-} in
+    nvme) order=0xf2416 ;;
+    emmc) order=0xf2461 ;;
+    usb) order=0xf2614 ;;
+    rpiboot) order=0x3 ;;
+    *) usage >&2; exit 2 ;;
+    esac
+    need_root
+    mailbox 0x0003808b 4 4 $order
+    info "the next restart starts from $1"
+}
+
+command=${1:-}
+[ $# -gt 0 ] && shift
+case $command in
+status) command_status "$@" ;;
+apply) command_apply "$@" ;;
+remove) command_remove "$@" ;;
+confirm) command_confirm "$@" ;;
+boot-once) command_boot_once "$@" ;;
+-h | --help | help) usage ;;
+*) usage >&2; exit 2 ;;
+esac

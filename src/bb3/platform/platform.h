@@ -66,7 +66,7 @@ bool uartTransmit(const uint8_t *data, size_t size);
 
 // The folder of the BB3+ files, without a trailing separator: ~/.bb3_plus on
 // CM5, ~/.bb3_plus_sim_64bit in the simulator (~/.bb3_plus_sim for a 32-bit
-// build, or the folder given with --state), /data for Emscripten. The storage
+// build), or the folder given with --state; /data for Emscripten. The storage
 // is its folder "storage" (storage.h).
 std::string getDataFolderPath();
 

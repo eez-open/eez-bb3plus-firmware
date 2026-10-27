@@ -30,10 +30,12 @@
 
 #include <eez/core/util.h>
 
+#include <bb3/conf_advanced.h>
 #include <bb3/platform/platform.h>
 #include <bb3/platform/ethernet.h>
 #include <bb3/push/push_protocol.h>
 
+#include "command_line.h"
 #include "io_port.h"
 #include "ioexp.h"
 #include "sysmcu_spi.h"
@@ -59,7 +61,44 @@ void tick() {
     ioexp_tick();
 }
 
+static std::string g_stateFolder;
+
+static void printUsage(FILE *file) {
+    fprintf(file,
+        "Options:\n"
+        "  --state <folder>  data folder (default ~/.bb3_plus)\n"
+        "  --version         print the version and exit\n"
+        "  --help            print this text and exit\n");
+    fflush(file);
+}
+
+void parseCommandLine(int argc, char **argv) {
+    for (int i = 1; i < argc; i++) {
+        const char *arg = argv[i];
+        if (strcmp(arg, "--state") == 0 && i + 1 < argc && argv[i + 1][0]) {
+            g_stateFolder = argv[++i];
+            while (g_stateFolder.size() > 1 && g_stateFolder.back() == '/') {
+                g_stateFolder.pop_back();
+            }
+        } else if (strcmp(arg, "--version") == 0) {
+            printf("%s\n", FIRMWARE_VERSION_STRING);
+            fflush(stdout);
+            ::exit(0);
+        } else if (strcmp(arg, "--help") == 0) {
+            printUsage(stdout);
+            ::exit(0);
+        } else {
+            fprintf(stderr, "Unknown option or missing value: %s\n", arg);
+            printUsage(stderr);
+            ::exit(2);
+        }
+    }
+}
+
 std::string getDataFolderPath() {
+    if (!g_stateFolder.empty()) {
+        return g_stateFolder;
+    }
     const char *homeDir = getenv("HOME");
     if (!homeDir) {
         struct passwd *pw = getpwuid(getuid());

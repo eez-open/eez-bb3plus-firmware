@@ -1,0 +1,40 @@
+Source: bb3-plus
+Section: electronics
+Priority: optional
+Maintainer: Envox d.o.o. <eez@envox.hr>
+Build-Depends: debhelper-compat (= 13),
+               dh-sequence-installsysusers,
+               cmake,
+               device-tree-compiler,
+               libsdl2-dev
+Standards-Version: 4.7.2
+Homepage: https://www.envox.eu
+Rules-Requires-Root: no
+
+Package: bb3-plus
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, iproute2
+Recommends: bb3-plus-system
+Suggests: benchkick, eezstudio
+Description: EEZ BB3+ application
+ The application of the EEZ BB3+ modular test and measurement instrument, for
+ the BB3+ mainboard with a Raspberry Pi Compute Module 5.
+ .
+ This package has the program and its user service. The package bb3-plus-system
+ configures the Raspberry Pi OS for it.
+
+Package: bb3-plus-system
+Architecture: all
+Depends: ${misc:Depends},
+         bb3-plus (>= ${source:Version}),
+         labwc,
+         lightdm,
+         raspi-utils-core | raspi-utils,
+         rpd-wayland-core,
+         wlr-randr,
+         zenity
+Description: EEZ BB3+ system configuration
+ Configures Raspberry Pi OS with desktop for the EEZ BB3+: the boot
+ configuration (config.txt, cmdline.txt, device tree overlay), the desktop
+ session with the BB3+ application on the TFT display, automatic login and
+ resource limits. See bb3-plus-setup.

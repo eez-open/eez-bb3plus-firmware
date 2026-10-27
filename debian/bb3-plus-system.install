@@ -1,0 +1,14 @@
+packaging/bb3-plus-system/bb3-plus-setup usr/sbin
+packaging/bb3-plus-system/bb3-plus-setup-confirm.service usr/lib/systemd/system
+packaging/bb3-plus-system/boot/config.txt usr/share/bb3-plus/boot
+packaging/bb3-plus-system/boot/cmdline.txt usr/share/bb3-plus/boot
+debian/bb3-touch-i2c.dtbo usr/share/bb3-plus/boot
+packaging/bb3-plus-system/session usr/libexec/bb3-plus
+packaging/bb3-plus-system/session-cleanup usr/libexec/bb3-plus
+packaging/bb3-plus-system/bin usr/libexec/bb3-plus
+packaging/bb3-plus-system/bb3-plus.desktop usr/share/wayland-sessions
+packaging/bb3-plus-system/xdg usr/share/bb3-plus
+packaging/bb3-plus-system/user@.service.d usr/lib/systemd/system
+packaging/bb3-plus-system/user.conf.d usr/lib/systemd
+packaging/bb3-plus-system/journald.conf.d usr/lib/systemd
+packaging/bb3-plus-system/modules-load.d usr/lib

@@ -1,0 +1,39 @@
+#!/bin/sh
+# EEZ BB3+ Application
+# Copyright (C) 2026-present, Envox d.o.o.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# LightDM runs it as root after a desktop session (session-cleanup-script).
+#
+# LightDM logs in automatically only once. After a crash of the desktop its login
+# screen would stay, without BB3+, and on a unit without a keyboard nobody can
+# log in. The same after a logout, if the user has no password. So LightDM is
+# restarted then, it logs in again. A user with a password gets the login screen
+# after a logout.
+
+[ "$(systemctl is-system-running)" = stopping ] && exit 0
+
+exit_file=/run/user/$(id -u "$USER")/bb3-plus-session-exit
+# not our session, or the login screen
+[ -f "$exit_file" ] || exit 0
+code=$(cat "$exit_file")
+rm -f "$exit_file"
+
+if [ "$code" != 0 ] || [ "$(passwd -S "$USER" | cut -d' ' -f2)" != P ]; then
+    sleep 1
+    systemctl --no-block restart lightdm.service
+fi
+
+exit 0

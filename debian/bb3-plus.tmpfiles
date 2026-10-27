@@ -1,0 +1,3 @@
+# The data of BB3+: settings, profiles, recordings. bb3-plus-setup puts the user
+# of BB3+ into the group.
+d /var/lib/bb3-plus 2775 root bb3-plus -

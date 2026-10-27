@@ -1,0 +1,2 @@
+# The STM32 USB bootloader of the modules, for the firmware update
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}=="df11", MODE="0660", GROUP="plugdev", TAG+="uaccess"

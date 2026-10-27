@@ -1,0 +1,4 @@
+[Unit]
+Description=BB3+ session
+# started by the autostart file of the desktop session (bb3-plus-system)
+Wants=bb3-plus.service

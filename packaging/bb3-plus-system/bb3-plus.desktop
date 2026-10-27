@@ -1,0 +1,5 @@
+[Desktop Entry]
+Type=Application
+Name=BB3+
+Comment=Raspberry Pi Desktop with the BB3+ application on the TFT display
+Exec=/usr/libexec/bb3-plus/session

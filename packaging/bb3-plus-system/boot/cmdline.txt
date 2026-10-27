@@ -1,0 +1,2 @@
+video=HDMI-A-2:800x480MR@60D
+usbhid.mousepoll=2

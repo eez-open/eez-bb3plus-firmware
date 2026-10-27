@@ -24,9 +24,14 @@
 #include <stdio.h>
 
 #include <cstdlib>
+#include <thread>
 
 #if !defined(__EMSCRIPTEN__) && !defined(_WIN32)
 #include <signal.h>
+#endif
+
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+#include <dlfcn.h>
 #endif
 
 #include <eez/core/os.h>
@@ -43,15 +48,57 @@
 #include <bb3/platform/simulator/simulator.h>
 #endif
 
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+#include "command_line.h"
+#endif
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static void bootThreadMain();
 
 ////////////////////////////////////////////////////////////////////////////////
 
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+// How long the shutdown can take when the display is lost.
+static const uint32_t DISPLAY_LOST_SHUTDOWN_TIMEOUT_MS = 10000;
+
+// Xlib calls it when the display is lost, and exit() after it: the desktop
+// session ends before BB3+ at a logout or a restart of Linux, and after its
+// crash. Outputs can be on and nothing is saved yet. exit() would run the
+// destructors of the static objects while the other threads use them, so it
+// isn't reached. The shutdown is done in another thread, because this one (GUI)
+// could hold a lock.
+static int onDisplayLost(void *) {
+    if (eez::g_isBooted) {
+        std::thread([] { eez::shutdown(); }).detach();
+        // shutdown() ends the process
+        eez::sleepMs(DISPLAY_LOST_SHUTDOWN_TIMEOUT_MS);
+    }
+    std::_Exit(EXIT_FAILURE);
+}
+
+// SDL loads Xlib at run time, the program isn't linked with it.
+static void setDisplayLostHandler() {
+    void *xlib = dlopen("libX11.so.6", RTLD_LAZY);
+    if (xlib) {
+        typedef int (*IOErrorHandler)(void *display);
+        typedef IOErrorHandler (*SetIOErrorHandler)(IOErrorHandler handler);
+        auto setIOErrorHandler = (SetIOErrorHandler)dlsym(xlib, "XSetIOErrorHandler");
+        if (setIOErrorHandler) {
+            setIOErrorHandler(onDisplayLost);
+        }
+    }
+}
+#endif
+
 int main(int argc, char **argv) {
 #if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
     eez::simulator::parseCommandLine(argc, argv);
+#endif
+
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    eez::platform::parseCommandLine(argc, argv);
+    setDisplayLostHandler();
 #endif
 
 #if !defined(__EMSCRIPTEN__) && !defined(_WIN32)

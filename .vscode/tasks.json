@@ -45,10 +45,17 @@
             "linux": {
                 "command": "cmake --preset linux && cmake --build --preset linux -j$(nproc)",
                 "options": {
-                    "cwd": "${workspaceFolder}/src/cm5-raspii"
+                    "cwd": "${workspaceFolder}/src/cm5"
                 },
                 "problemMatcher": "$gcc"
             }
+        },
+        {
+            "label": "Build bb3-plus packages",
+            "type": "shell",
+            "group": "build",
+            "command": "node packaging/build.mjs",
+            "problemMatcher": "$gcc"
         },
         {
             "label": "Build bb3-plus web simulator",

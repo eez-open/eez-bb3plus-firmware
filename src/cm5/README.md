@@ -1,5 +1,10 @@
 # Raspberry OS configuration
 
+The Debian packages configure all of this and install BB3+, see
+[packaging/README.md](../../packaging/README.md). This document describes the
+configuration by hand, for development. The complete lines for `config.txt` and
+`cmdline.txt` are in [packaging/bb3-plus-system/boot](../../packaging/bb3-plus-system/boot).
+
 ## Touch
 
 The GSL1680 touch controller (address `0x40`) and the TCA9554A I/O expander
@@ -215,7 +220,6 @@ profile {
   ...
   <windowRules>
     <windowRule identifier="bb3-plus" serverDecoration="no">
-      <action name="Fullscreen"/>
       <action name="MoveToOutput" output="HDMI-A-2"/>
     </windowRule>
   </windowRules>
@@ -242,7 +246,6 @@ the `bb3-plus` window rule):
     <action name="MoveToOutput" output="HDMI-A-1"/>
   </windowRule>
   <windowRule identifier="bb3-plus" serverDecoration="no">
-    <action name="Fullscreen"/>
     <action name="MoveToOutput" output="HDMI-A-2"/>
   </windowRule>
 </windowRules>

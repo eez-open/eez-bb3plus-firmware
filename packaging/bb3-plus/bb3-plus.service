@@ -1,0 +1,19 @@
+[Unit]
+Description=BB3+ application
+PartOf=bb3-plus-session.target
+After=bb3-plus-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=4
+
+[Service]
+ExecStart=/usr/bin/bb3-plus --state /var/lib/bb3-plus
+UMask=0002
+Restart=on-failure
+RestartSec=2
+# SYSTem:RESTart, see restart() in src/bb3/firmware.cpp
+RestartForceExitStatus=10
+SuccessExitStatus=10
+TimeoutStopSec=20
+CPUWeight=1000
+# the user manager must be allowed to (user@.service.d of bb3-plus-system)
+OOMScoreAdjust=-500

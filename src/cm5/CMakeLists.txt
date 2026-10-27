@@ -79,3 +79,5 @@ target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES})
 # FreeType and HarfBuzz of the vector fonts (EEZ_OPTION_GUI_VECTOR_FONTS)
 add_subdirectory(../eez-framework/third_party ${CMAKE_BINARY_DIR}/eez-third-party)
 target_link_libraries(${PROJECT_NAME} eez-harfbuzz eez-freetype)
+
+install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)

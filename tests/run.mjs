@@ -19,7 +19,7 @@
 
 // Runs the BB3+ system tests, see tests/README.md.
 //
-//     node tests/run.mjs [options] [unit] [system] [file or folder ...]
+//     node tests/run.mjs [options] [unit] [system] [packaging] [file or folder ...]
 //
 // Without arguments it runs the unit tests (tests/unit) and every *.test.mjs
 // in tests/system. The tests run with
@@ -37,10 +37,11 @@ import { copySimulator } from "./lib/simulator.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-const USAGE = `usage: node tests/run.mjs [options] [unit] [system] [file or folder ...]
+const USAGE = `usage: node tests/run.mjs [options] [unit] [system] [packaging] [file or folder ...]
 
   unit                 the unit tests (tests/unit, built with CMake)
   system               all the system tests (tests/system)
+  packaging            the tests of the packages (tests/packaging)
   file or folder       system test files (*.test.mjs)
   without arguments: the unit and the system tests (only the system tests
   with --target hw)
@@ -110,10 +111,13 @@ function findTests(target) {
 // "unit" and "system" select the unit tests and all the system tests; the
 // default is both (only the system tests with --target hw)
 let runUnit = positionals.length === 0 && options.target === "sim";
+let runPackaging = false;
 const targets = [];
 for (const positional of positionals) {
     if (positional === "unit") {
         runUnit = true;
+    } else if (positional === "packaging") {
+        runPackaging = true;
     } else if (positional === "system") {
         targets.push(path.join(HERE, "system"));
     } else {
@@ -124,7 +128,7 @@ if (positionals.length === 0) {
     targets.push(path.join(HERE, "system"));
 }
 const files = targets.flatMap(findTests);
-if (!runUnit && files.length === 0) {
+if (!runUnit && !runPackaging && files.length === 0) {
     process.stderr.write("no test files\n");
     process.exit(2);
 }
@@ -153,6 +157,23 @@ function runUnitTests() {
 
 if (runUnit && !runUnitTests()) {
     failed = true;
+}
+
+// The tests of the packages don't need the simulator.
+if (runPackaging) {
+    const result = spawnSync(
+        process.execPath,
+        [
+            "--test",
+            "--test-reporter=spec",
+            ...(options.grep ?? []).map(pattern => `--test-name-pattern=${pattern}`),
+            ...findTests(path.join(HERE, "packaging")),
+        ],
+        { stdio: "inherit" }
+    );
+    if (result.status !== 0) {
+        failed = true;
+    }
 }
 
 if (files.length > 0) {

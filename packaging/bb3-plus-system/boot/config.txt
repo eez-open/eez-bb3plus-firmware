@@ -1,0 +1,13 @@
+[cm5]
+camera_auto_detect=0
+force_eeprom_read=0
+dtoverlay=
+dtparam=cam0_reg=off
+# DIB2 (CS 8), DIB5 (CS 18)
+dtoverlay=spi0-2cs,cs0_pin=8,cs1_pin=18
+# SYSMCU (CS 26), DIB4 (CS 4)
+dtoverlay=spi3-2cs,cs0_pin=26,cs1_pin=4
+# DIB1 (CS 12), DIB3 (CS 17)
+dtoverlay=spi5-2cs,cs0_pin=12,cs1_pin=17
+dtoverlay=bb3-touch-i2c
+[all]

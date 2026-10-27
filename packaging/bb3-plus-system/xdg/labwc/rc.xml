@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<!--
+  EEZ BB3+ Application
+  Copyright (C) 2026-present, Envox d.o.o.
+
+  This program is free software: you can redistribute it and/or modify
+  it under the terms of the GNU General Public License as published by
+  the Free Software Foundation, either version 3 of the License, or
+  (at your option) any later version.
+
+  This program is distributed in the hope that it will be useful,
+  but WITHOUT ANY WARRANTY; without even the implied warranty of
+  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+  GNU General Public License for more details.
+
+  You should have received a copy of the GNU General Public License
+  along with this program.  If not, see <http://www.gnu.org/licenses/>.
+-->
+<!-- The TFT display (HDMI-A-2) belongs to the BB3+ application, everything else
+     opens on the external monitor (HDMI-A-1). -->
+<openbox_config xmlns="http://openbox.org/3.4/rc">
+  <windowRules>
+    <windowRule identifier="*">
+      <action name="MoveToOutput" output="HDMI-A-1"/>
+    </windowRule>
+    <windowRule identifier="bb3-plus" serverDecoration="no" skipTaskbar="yes" skipWindowSwitcher="yes">
+      <action name="MoveToOutput" output="HDMI-A-2"/>
+      <action name="ToggleFullscreen"/>
+      <action name="ToggleAlwaysOnTop"/>
+    </windowRule>
+  </windowRules>
+</openbox_config>

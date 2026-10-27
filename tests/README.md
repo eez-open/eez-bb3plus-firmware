@@ -7,6 +7,7 @@ are in `src/eez-framework/tests`.
 |---|---|
 | `unit` | Unit tests of code that runs without the simulator, in C and C++ (e.g. the coupling relay rules shared with SYSMCU), built with CMake. |
 | `system` | System tests: the BB3+ simulator with module simulators in chosen slots, driven over SCPI. The same tests run on a real BB3+ with `--target hw`. |
+| `packaging` | Tests of the Debian packages (`packaging`): `bb3-plus-setup` in a temporary folder. They need bash (Git Bash on Windows), no simulator and no CM5. |
 | `lib` | The test library: SCPI client, simulator, the `test` function, touches for the tests of the GUI (`gui.mjs`). |
 | `apps` | Small Apps (EEZ Studio applet projects and the built `.app` files) for the tests of Apps, written by `apps/make.mjs`. The tests also use `examples/demo-app`. |
 
@@ -24,6 +25,7 @@ to the BB3+ simulator executable, where the tests take it from.
 node tests/run.mjs                          # all tests: unit and system
 node tests/run.mjs unit                     # the unit tests
 node tests/run.mjs system                   # the system tests
+node tests/run.mjs packaging                # the tests of the packages
 node tests/run.mjs -k load                  # tests whose name matches "load"
 node tests/run.mjs tests/system/basics.test.mjs
 node tests/run.mjs --target hw              # on the real BB3+

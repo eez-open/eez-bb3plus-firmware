@@ -1,0 +1,3 @@
+usr/bin/bb3-plus
+packaging/bb3-plus/bb3-plus.service usr/lib/systemd/user
+packaging/bb3-plus/bb3-plus-session.target usr/lib/systemd/user

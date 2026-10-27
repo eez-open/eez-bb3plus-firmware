@@ -1,0 +1,49 @@
+#!/bin/sh
+# EEZ BB3+ Application
+# Copyright (C) 2026-present, Envox d.o.o.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# The desktop session of BB3+: the Raspberry Pi desktop (labwc) with the
+# configuration of /usr/share/bb3-plus/xdg in addition. labwc-pi runs
+# "labwc -m", which merges all the configuration folders: this one, /etc/xdg,
+# then ~/.config of the user, the last one wins. Our folder is the last one in
+# XDG_CONFIG_DIRS, because other programs (pcmanfm) use only the first one.
+
+export XDG_CONFIG_DIRS="${XDG_CONFIG_DIRS:-/etc/xdg}:/usr/share/bb3-plus/xdg"
+
+# the tools of the Raspberry Pi desktop look for the stock session
+export DESKTOP_SESSION=rpd-labwc
+export XDG_SESSION_DESKTOP=rpd-labwc
+
+# The panel on the external monitor. Without this setting it stays on the TFT, under
+# BB3+, when the monitor is connected after the start. It has no system wide
+# setting that isn't a file of another package. A choice of the user isn't changed.
+panel=${XDG_CONFIG_HOME:-$HOME/.config}/wf-panel-pi/wf-panel-pi.ini
+if ! grep -q '^monitor=' "$panel" 2>/dev/null; then
+    mkdir -p "$(dirname "$panel")"
+    if grep -q '^\[panel\]' "$panel" 2>/dev/null; then
+        sed -i 's/^\[panel\].*/&\nmonitor=HDMI-A-1/' "$panel"
+    else
+        printf '[panel]\nmonitor=HDMI-A-1\n' >> "$panel"
+    fi
+fi
+
+# our swaylock
+export PATH="/usr/libexec/bb3-plus/bin:$PATH"
+
+/usr/bin/labwc-pi "$@"
+
+# for session-cleanup
+echo $? > "$XDG_RUNTIME_DIR/bb3-plus-session-exit"
