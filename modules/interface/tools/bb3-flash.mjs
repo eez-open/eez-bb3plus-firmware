@@ -215,7 +215,7 @@ async function followUpdate(scpi) {
 
 async function restart(scpi, host, port) {
     console.log("Restarting BB3+");
-    await scpi.send("SYST:REST").catch(err => {
+    await scpi.send("SYST:RES").catch(err => {
         if (err instanceof ScpiError) {
             throw err;
         }
