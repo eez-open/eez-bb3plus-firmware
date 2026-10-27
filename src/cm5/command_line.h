@@ -33,6 +33,7 @@ namespace platform {
 //   --power-off       Shutdown also powers off Linux, then SYSMCU cuts the
 //                     power. Without it, it only ends BB3+. The power switch
 //                     always does
+//   --safe-mode       platform::isSafeMode
 //   --tell-power-off  tells SYSMCU that Linux is being powered off, and exits
 //                     (the service bb3-plus-power-off.service)
 //   --version         prints the version and exits
@@ -43,6 +44,7 @@ struct CommandLine {
     std::string stateFolder;
     bool watchdog = false;
     bool powerOff = false;
+    bool safeMode = false;
     bool tellPowerOff = false;
 };
 

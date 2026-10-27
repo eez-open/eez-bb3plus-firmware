@@ -34,6 +34,7 @@
 #include <bb3/power_channels.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/module/module.h>
+#include <bb3/platform/platform.h>
 
 #include <bb3/gui/app_context.h>
 
@@ -207,6 +208,10 @@ void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &wi
         if (g_slots[slotIndex]->enabled) {
             if (g_slots[slotIndex]->isStarted()) {
                 value = "Error";
+            } else if (g_slots[slotIndex]->firmwareUpdateNeeded) {
+                value = "Update needed";
+            } else if (platform::isSafeMode()) {
+                value = "Safe mode";
             } else {
                 value = "No firmware";
             }

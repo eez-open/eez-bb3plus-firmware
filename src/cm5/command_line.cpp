@@ -43,6 +43,7 @@ static void printUsage(FILE *file) {
         "  --state <folder>  data folder (default ~/.bb3_plus)\n"
         "  --watchdog        SYSMCU resets the modules when BB3+ stops\n"
         "  --power-off       Shutdown powers off the instrument\n"
+        "  --safe-mode       don't start the modules\n"
         "  --tell-power-off  tell SYSMCU that Linux is being powered off and exit\n"
         "  --version         print the version and exit\n"
         "  --help            print this text and exit\n");
@@ -62,6 +63,8 @@ void parseCommandLine(int argc, char **argv) {
             g_commandLine.watchdog = true;
         } else if (strcmp(arg, "--power-off") == 0) {
             g_commandLine.powerOff = true;
+        } else if (strcmp(arg, "--safe-mode") == 0) {
+            g_commandLine.safeMode = true;
         } else if (strcmp(arg, "--tell-power-off") == 0) {
             g_commandLine.tellPowerOff = true;
         } else if (strcmp(arg, "--version") == 0) {

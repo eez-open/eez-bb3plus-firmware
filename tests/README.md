@@ -134,6 +134,8 @@ test("load", { slots, simOnly: true }, async bb3 => {
 |---|---|
 | `slots` | The modules in the slots. Module names: `dcp405plus`, `mio168plus`, `demo-psu`, `custom1` (`MODULE_TYPES` in `lib/simulator.mjs`). |
 | `simOnly` | The test needs the simulator, e.g. the `SIMulator` commands. It is skipped with `--target hw`. |
+| `args` | More command line options of the simulator, e.g. `["--safe-mode"]`. |
+| `changeSimulator` | Function that changes the files of an own copy of the simulator, e.g. a module library (`lib/firmware.mjs`). |
 | `timeout` | ms, default 120000. |
 | `skip`, `todo`, `only` | As in `node:test`. |
 

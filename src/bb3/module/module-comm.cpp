@@ -29,6 +29,7 @@
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
 #include <bb3/event_queue.h>
+#include <bb3/platform/platform.h>
 #include <bb3/scpi/registry.h>
 
 #include <bb3-module.h>
@@ -596,9 +597,9 @@ void ModuleComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLeng
 // Assets are requested by sending an empty assets field (tag with zero
 // length) in the first frame. The module responds, starting in one of the
 // following frames, with the assets field (tag, length, data) which can span
-// multiple frames. Until the assets field is received, all the other fields
-// are ignored, for up to ASSETS_RESPONSE_TIMEOUT_MS. Assets field data
-// continues from the start of each following frame. Unused rest of the last
+// multiple frames. Until the assets field is received, all the other fields but
+// the firmware info are ignored, for up to ASSETS_RESPONSE_TIMEOUT_MS. Assets
+// field data continues from the start of each following frame. Unused rest of the last
 // frame is zero filled. With variable frame size bridge the request frame
 // contains only the assets field and the frames with the response can be
 // of any size.
@@ -609,6 +610,8 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
 
     uint8_t *assetsData = nullptr;
     bool received = false;
+    bool infoReceived = false;
+    system_update::FirmwareInfo info;
 
     writeFieldHeader(txFrame, BB3_FIELD_TAG_ASSETS, 0);
     if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
@@ -645,7 +648,8 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
             logFrame(false, rxFrame, getFieldsLength(rxFrame, rxFrameLength));
         }
 
-        // look for the assets field, skip all the other fields
+        // look for the firmware info and the assets field, skip all the other
+        // fields
         framePos = 0;
         while (ok && framePos + BB3_FIELD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
             uint16_t tag;
@@ -659,6 +663,9 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
 
             if (tag == BB3_FIELD_TAG_NONE || length > (uint32_t)rxFrameLength - framePos) {
                 break;
+            }
+            if (tag == BB3_FIELD_TAG_FIRMWARE_INFO) {
+                infoReceived = system_update::decodeFirmwareInfo(rxFrame + framePos, length, info) && info.target == BB3_FIRMWARE_TARGET_MODULE;
             }
             framePos += length;
         }
@@ -707,6 +714,13 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
         }
     }
 
+    {
+        std::lock_guard<std::mutex> lock(firmwareInfoMutex);
+        assetsReceived = received;
+        hasFirmwareInfo = infoReceived;
+        firmwareInfo = info;
+    }
+
     if (!received) {
         // use global free, eez::free belongs to the eez allocator
         ::free(assetsData);
@@ -726,6 +740,17 @@ Assets *ModuleComm::readAssets() {
 
     assetsCrc32 = crc32(assetsData, length);
 
+    if (!isLayoutKnown()) {
+        reportError("error", "The layout of the assets is %d, BB3+ knows %d", (int)firmwareInfo.metadataVersion, (int)MODULE_METADATA_VERSION);
+        ::free(assetsData);
+        return nullptr;
+    }
+
+    if (platform::isSafeMode()) {
+        ::free(assetsData);
+        return nullptr;
+    }
+
     Assets *assets = loadExternalAssets(assetsData, length, nullptr);
     if (!assets) {
         reportError("error", "Failed to load assets");
@@ -734,6 +759,17 @@ Assets *ModuleComm::readAssets() {
     ::free(assetsData);
 
     return assets;
+}
+
+bool ModuleComm::getFirmwareInfo(system_update::FirmwareInfo &info) {
+    std::lock_guard<std::mutex> lock(firmwareInfoMutex);
+    info = firmwareInfo;
+    return hasFirmwareInfo;
+}
+
+bool ModuleComm::isLayoutKnown() {
+    system_update::FirmwareInfo info;
+    return getFirmwareInfo(info) && info.metadataVersion == MODULE_METADATA_VERSION;
 }
 
 bool ModuleComm::readAssetsCrc32(uint32_t &crc) {
@@ -777,6 +813,7 @@ static const char *getFieldTagName(uint16_t tag) {
     case BB3_FIELD_TAG_FIELD_STREAM: return "FIELD_STREAM";
     case BB3_FIELD_TAG_FIELD_SAMPLES: return "FIELD_SAMPLES";
     case BB3_FIELD_TAG_FIELD_SYNC: return "FIELD_SYNC";
+    case BB3_FIELD_TAG_FIRMWARE_INFO: return "FIRMWARE_INFO";
     case BB3_FIELD_TAG_DIAG_READING_RATE: return "DIAG_READING_RATE";
     }
     return tag >= BB3_MODULE_FIELD_TAG_START ? "MODULE_FIELD" : "UNKNOWN";

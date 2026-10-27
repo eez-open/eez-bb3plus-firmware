@@ -115,9 +115,15 @@ function testDir(t) {
     return dir;
 }
 
-async function runOnSimulator(t, slots, env, beforeStart, fn) {
+async function runOnSimulator(t, slots, simOptions, changeSimulator, fn) {
     const dir = testDir(t);
-    const sim = new Simulator(getSimulatorExe(), dir, slots, { show: config.show, env, beforeStart });
+    let exe = getSimulatorExe();
+    if (changeSimulator) {
+        // an own copy of the simulator
+        exe = copySimulator(path.dirname(exe), path.join(dir, "bin"));
+        changeSimulator(path.dirname(exe));
+    }
+    const sim = new Simulator(exe, dir, slots, { show: config.show, ...simOptions });
     let scpi = null;
     let failed = true;
     try {
@@ -165,6 +171,9 @@ async function runOnHardware(t, slots, fn) {
 //   the module simulators ({ DCP405PLUS_SLOT2_U_OFFSET: "0.5" })
 // - beforeStart(stateDir): changes the data folder of the simulator before it
 //   starts (simulator only, use with simOnly)
+// - args: more command line options of the simulator
+// - changeSimulator(dir): changes the files of an own copy of the simulator,
+//   e.g. a module library (lib/firmware.mjs)
 // - timeout: ms, default 120000
 // - other options of node:test (skip, todo, only)
 // fn(bb3, t): bb3 is the SCPI client, t the node:test context.
@@ -173,7 +182,7 @@ export function test(name, options, fn) {
         fn = options;
         options = {};
     }
-    const { slots = {}, simOnly = false, env = {}, beforeStart = null, timeout = 120000, ...rest } = options;
+    const { slots = {}, simOnly = false, env = {}, beforeStart = null, args = [], changeSimulator = null, timeout = 120000, ...rest } = options;
     if (simOnly && config.target === "hw") {
         rest.skip = "simulator only";
     }
@@ -181,7 +190,7 @@ export function test(name, options, fn) {
         if (config.target === "hw") {
             await runOnHardware(t, slots, fn);
         } else {
-            await runOnSimulator(t, slots, env, beforeStart, fn);
+            await runOnSimulator(t, slots, { env, beforeStart, args }, changeSimulator, fn);
         }
     });
 }

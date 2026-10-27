@@ -84,12 +84,23 @@ std::string getTargetName(int target) {
     }
 
     Module *module = target >= 0 && target < NUM_SLOTS ? g_slots[target] : nullptr;
-    if (module && module->moduleType != MODULE_TYPE_NONE && module->isStarted()) {
+    FirmwareInfo info;
+    if (module && module->moduleType != MODULE_TYPE_NONE && (module->isStarted() || module->comm.getFirmwareInfo(info))) {
         snprintf(text, sizeof(text), "Slot %d: %s", target + 1, module->moduleName);
     } else {
         snprintf(text, sizeof(text), "Slot %d", target + 1);
     }
     return text;
+}
+
+const char *getFileName(const char *filePath) {
+    const char *fileName = filePath;
+    for (const char *p = filePath; *p; p++) {
+        if (*p == '/' || *p == '\\') {
+            fileName = p + 1;
+        }
+    }
+    return fileName;
 }
 
 Status getStatus() {
@@ -210,9 +221,9 @@ static bool checkInfo(int target, const FirmwareImage &image, std::string &descr
         return true;
     }
 
-    Module *module = g_slots[target];
-    if (module->isStarted() && module->moduleType != info.moduleType) {
-        error = "The file is the firmware of " + info.name + ", the module is " + module->moduleName;
+    FirmwareInfo moduleInfo;
+    if (g_slots[target]->comm.getFirmwareInfo(moduleInfo) && moduleInfo.moduleType != info.moduleType) {
+        error = "The file is the firmware of " + info.name + ", the module is " + moduleInfo.name;
         return false;
     }
 
@@ -224,16 +235,16 @@ static bool checkInfo(int target, const FirmwareImage &image, std::string &descr
     return true;
 }
 
-static bool loadFile(int target, const char *filePath, FirmwareImage &image, std::string &description, std::string &error) {
+static bool loadFile(int target, const char *filePath, bool isHostPath, FirmwareImage &image, std::string &description, std::string &error) {
     uint32_t binAddress = target == TARGET_SYSMCU ? platform::firmware_upload::SYSMCU_APP_ADDRESS : FLASH_START_ADDRESS;
-    return loadFirmwareImage(filePath, binAddress, image, error) &&
+    return loadFirmwareImage(filePath, binAddress, image, error, isHostPath) &&
         checkInfo(target, image, description, error) &&
         checkImage(target, image, error);
 }
 
-bool checkFile(int target, const char *filePath, std::string &description, std::string &error) {
+bool checkFile(int target, const char *filePath, bool isHostPath, std::string &description, std::string &error) {
     FirmwareImage image;
-    return loadFile(target, filePath, image, description, error);
+    return loadFile(target, filePath, isHostPath, image, description, error);
 }
 
 static void waitUntil(std::function<bool()> condition, uint32_t timeoutMs) {
@@ -294,13 +305,27 @@ static FinishAction startUpdatedModule(int slotIndex, std::string &message) {
 
     if (!module->isStarted()) {
         // Module::start, as the Resync of the slot settings page, in the GUI
-        // thread (the module flows start there)
+        // thread (the module flows start there). Until the new firmware answers.
         module->resumeLink();
-        gui::sendMessageToGuiThread(gui::GUI_QUEUE_MESSAGE_TYPE_MODULE_RESYNC, slotIndex);
-        waitUntil([module] { return module->isStarted(); }, MODULE_START_TIMEOUT_MS);
-        if (!module->isStarted()) {
-            message = "the module doesn't respond";
-        }
+        uint32_t startTime = millis();
+        do {
+            uint32_t startCount = module->startCount;
+            gui::sendMessageToGuiThread(gui::GUI_QUEUE_MESSAGE_TYPE_MODULE_RESYNC, slotIndex);
+            waitUntil([module, startCount] { return module->startCount != startCount; }, MODULE_START_TIMEOUT_MS);
+            if (module->isStarted()) {
+                return FINISH_ACTION_NONE;
+            }
+            if (module->firmwareUpdateNeeded) {
+                message = "it is for another version of BB3+";
+                return FINISH_ACTION_NONE;
+            }
+            FirmwareInfo info;
+            if (platform::isSafeMode() && module->comm.getFirmwareInfo(info)) {
+                return FINISH_ACTION_RESTART;
+            }
+            sleepMs(500);
+        } while (millis() - startTime < MODULE_START_TIMEOUT_MS);
+        message = "the module doesn't respond";
         return FINISH_ACTION_NONE;
     }
 
@@ -373,7 +398,7 @@ static void resumeModules(int updatedSlotIndex, bool recallProfile0) {
     }
 }
 
-static void run(int target, std::string filePath) {
+static void run(int target, std::string filePath, bool isHostPath) {
 #if defined(__linux__)
     // shown by profilers, debuggers and top -H
     pthread_setname_np(pthread_self(), "system-update");
@@ -384,7 +409,7 @@ static void run(int target, std::string filePath) {
     FirmwareImage image;
     std::string error;
     std::string description;
-    if (!loadFile(target, filePath.c_str(), image, description, error)) {
+    if (!loadFile(target, filePath.c_str(), isHostPath, image, description, error)) {
         finish(STATE_FAILED, error);
         return;
     }
@@ -395,9 +420,10 @@ static void run(int target, std::string filePath) {
     // 1. profile 0, the auto save of the state is frozen until the end, so the
     // reset state doesn't replace it
     bool savedFreezeState = profile::getFreezeState();
-    bool useProfile0 = persist_conf::isProfileAutoRecallEnabled() && persist_conf::getProfileAutoRecallLocation() == 0;
+    bool useProfile0 = persist_conf::isProfileAutoRecallEnabled() && persist_conf::getProfileAutoRecallLocation() == 0 && !platform::isSafeMode();
     profile::setFreezeState(true);
-    if (useProfile0) {
+    // (not saved while a module needs an update, its settings would be lost)
+    if (useProfile0 && !modules::isFirmwareUpdateNeeded()) {
         setStep("Saving profile 0");
         int err;
         if (!profile::saveProfile0(&err)) {
@@ -454,7 +480,10 @@ static void run(int target, std::string filePath) {
     if (finishAction == FINISH_ACTION_RESTART) {
         // profile 0 stays frozen, so the state without the module isn't saved
         // to it, it is recalled after the restart
-        finish(STATE_SUCCEEDED, "The firmware is uploaded. It has new module settings and pages, restart BB3+ to use them.", FINISH_ACTION_RESTART);
+        finish(STATE_SUCCEEDED,
+            platform::isSafeMode() ? "The firmware is uploaded. Restart BB3+ to leave the safe mode." :
+                "The firmware is uploaded. It has new module settings and pages, restart BB3+ to use them.",
+            FINISH_ACTION_RESTART);
         return;
     }
 
@@ -469,7 +498,7 @@ static void run(int target, std::string filePath) {
     }
 }
 
-bool start(int target, const char *filePath) {
+bool start(int target, const char *filePath, bool isHostPath) {
     bool expected = false;
     if (!g_running.compare_exchange_strong(expected, true)) {
         return false;
@@ -481,11 +510,10 @@ bool start(int target, const char *filePath) {
         g_status.state = STATE_RUNNING;
         g_status.target = target;
         g_status.targetName = getTargetName(target);
-        const char *fileName = strrchr(filePath, '/');
-        g_status.fileName = fileName ? fileName + 1 : filePath;
+        g_status.fileName = getFileName(filePath);
     }
 
-    std::thread(run, target, std::string(filePath)).detach();
+    std::thread(run, target, std::string(filePath), isHostPath).detach();
 
     return true;
 }

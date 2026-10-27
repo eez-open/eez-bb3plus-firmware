@@ -70,6 +70,7 @@
 
 #include <bb3/sysmcu.h>
 #include <bb3/platform/platform.h>
+#include <bb3/system_update/firmware_list.h>
 
 #include <atomic>
 #include <cstdlib>
@@ -143,6 +144,8 @@ void boot() {
 
         g_slots[slotIndex]->boot();
     }
+
+    system_update::scanFirmwareFolders();
 
     gui::showWelcomePage();
 
@@ -602,7 +605,7 @@ bool resetState() {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool autoRecall(int recallOptions) {
-    if (persist_conf::isProfileAutoRecallEnabled()) {
+    if (persist_conf::isProfileAutoRecallEnabled() && !platform::isSafeMode()) {
         int location = persist_conf::getProfileAutoRecallLocation();
         int err;
         auto forceDisableOutput = persist_conf::isForceDisablingAllOutputsOnPowerUpEnabled() || !g_bootTestSuccess;

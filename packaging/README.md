@@ -73,6 +73,27 @@ switch power off the instrument, and SYSMCU resets the modules when BB3+ stops. 
 [src/cm5/README.md](../src/cm5/README.md#power-off-and-watchdog). It needs a SYSMCU
 firmware 0.2 or newer, an older one ignores it.
 
+## Safe mode
+
+When BB3+ ends with an error four times in two minutes, systemd stops
+`bb3-plus.service` and starts `bb3-plus-safe-mode.service`: BB3+ with `--safe-mode`. It
+doesn't start the modules, doesn't recall or save profile 0 and starts no script. It
+shows the System update page, so that the firmware of a module that crashes BB3+ can be
+replaced. Restart (or `SYSTem:REStart`) starts BB3+ normally, and so does a restart of
+Linux.
+
+```sh
+journalctl --user -u bb3-plus -u bb3-plus-safe-mode -b
+```
+
+## Firmware of the modules and SYSMCU
+
+BB3+ reads the firmware files in `/usr/share/bb3-plus/firmware` (packages) and
+`/usr/local/share/bb3-plus/firmware` (by hand), a folder per module in them. The
+description in the image tells what it is for, there are no manifests. See
+`src/bb3/system_update/firmware_list.h`. The environment variable
+`EEZ_BB3_FIRMWARE_PATH` replaces the folders, for tests.
+
 ## Desktop session
 
 The session `bb3-plus` is the Raspberry Pi desktop (`labwc-pi`) with

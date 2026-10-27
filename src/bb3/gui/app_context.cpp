@@ -35,6 +35,7 @@
 #include <eez/flow/date.h>
 
 #include <bb3/platform/encoder.h>
+#include <bb3/platform/platform.h>
 
 #include <bb3/scpi/regs.h>
 
@@ -45,6 +46,7 @@
 #include <bb3/dlog/dlog_view.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/storage/storage.h>
+#include <bb3/system_update/system_update.h>
 
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
@@ -315,6 +317,7 @@ bool DeviceAppContext::tickWelcomePage(int activePageId) {
             g_autoRecallExecuted = true;
         } else if (!scripting::isAutoStartEnabled()) {
             showPage(getMainPageId());
+            showSystemUpdateMessages();
             return true;
         }
     }
@@ -1218,7 +1221,9 @@ void loadCustomLogo() {
 
 void showWelcomePage() {
     g_autoRecallExecuted = false;
-    loadCustomLogo();
+    if (!platform::isSafeMode()) {
+        loadCustomLogo();
+    }
     showPage(PAGE_ID_WELCOME);
 }
 

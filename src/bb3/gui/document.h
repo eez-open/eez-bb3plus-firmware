@@ -367,7 +367,11 @@ enum DataEnum {
     DATA_ID_SYSTEM_UPDATE_TARGET = 331,
     DATA_ID_SYSTEM_UPDATE_FILE = 332,
     DATA_ID_SYSTEM_UPDATE_STEP = 333,
-    DATA_ID_SYSTEM_UPDATE_PROGRESS = 334
+    DATA_ID_SYSTEM_UPDATE_PROGRESS = 334,
+    DATA_ID_SYSTEM_UPDATE_SYSMCU_INFO = 335,
+    DATA_ID_SYSTEM_UPDATE_SLOT_INFO = 336,
+    DATA_ID_SYSTEM_UPDATE_SYSMCU_SUGGESTED = 337,
+    DATA_ID_SYSTEM_UPDATE_SLOT_SUGGESTED = 338
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -705,6 +709,10 @@ void data_system_update_target(DataOperationEnum operation, const WidgetCursor &
 void data_system_update_file(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_step(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_progress(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_sysmcu_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_slot_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_sysmcu_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_slot_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -1461,7 +1469,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[439835];
+extern const uint8_t assets[440200];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1801,8 +1809,12 @@ enum DataEnum {
     DATA_ID_SYSTEM_UPDATE_FILE = 332,
     DATA_ID_SYSTEM_UPDATE_STEP = 333,
     DATA_ID_SYSTEM_UPDATE_PROGRESS = 334,
-    DATA_ID_MAIN_APP_VIEW = 335,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 336
+    DATA_ID_SYSTEM_UPDATE_SYSMCU_INFO = 335,
+    DATA_ID_SYSTEM_UPDATE_SLOT_INFO = 336,
+    DATA_ID_SYSTEM_UPDATE_SYSMCU_SUGGESTED = 337,
+    DATA_ID_SYSTEM_UPDATE_SLOT_SUGGESTED = 338,
+    DATA_ID_MAIN_APP_VIEW = 339,
+    DATA_ID_FRONT_PANEL_SLOT_VIEW = 340
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2140,6 +2152,10 @@ void data_system_update_target(DataOperationEnum operation, const WidgetCursor &
 void data_system_update_file(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_step(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_progress(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_sysmcu_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_slot_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_sysmcu_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_system_update_slot_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
@@ -2918,7 +2934,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[468920];
+extern const uint8_t assets[468955];
 
 #endif
 

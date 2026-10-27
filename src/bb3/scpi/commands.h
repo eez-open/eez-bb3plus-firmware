@@ -299,6 +299,7 @@
     SCPI_COMMAND("SYSTem:REMote", scpi_cmd_systemRemote) \
     SCPI_COMMAND("SYSTem:REStart", scpi_cmd_systemRestart) \
     SCPI_COMMAND("SYSTem:RWLock", scpi_cmd_systemRwlock) \
+    SCPI_COMMAND("SYSTem:SAFemode?", scpi_cmd_systemSafemodeQ) \
     SCPI_COMMAND("SYSTem:SLOT[:COUNt]?", scpi_cmd_systemSlotCountQ) \
     SCPI_COMMAND("SYSTem:SLOT:COLor", scpi_cmd_systemSlotColor) \
     SCPI_COMMAND("SYSTem:SLOT:COLor?", scpi_cmd_systemSlotColorQ) \
@@ -323,8 +324,10 @@
     SCPI_COMMAND("SYSTem:TIME?", scpi_cmd_systemTimeQ) \
     SCPI_COMMAND("SYSTem:UPDate:INFormation?", scpi_cmd_systemUpdateInformationQ) \
     SCPI_COMMAND("SYSTem:UPDate:MODule", scpi_cmd_systemUpdateModule) \
+    SCPI_COMMAND("SYSTem:UPDate:MODule?", scpi_cmd_systemUpdateModuleQ) \
     SCPI_COMMAND("SYSTem:UPDate:STATe?", scpi_cmd_systemUpdateStateQ) \
     SCPI_COMMAND("SYSTem:UPDate:SYSMcu", scpi_cmd_systemUpdateSysmcu) \
+    SCPI_COMMAND("SYSTem:UPDate:SYSMcu?", scpi_cmd_systemUpdateSysmcuQ) \
     SCPI_COMMAND("SYSTem:VERSion?", scpi_cmd_systemVersionQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD", scpi_cmd_systemCommunicateUartBaud) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD?", scpi_cmd_systemCommunicateUartBaudQ) \
@@ -649,6 +652,7 @@
     SCPI_COMMAND("SYSTem:REMote", scpi_cmd_systemRemote) \
     SCPI_COMMAND("SYSTem:REStart", scpi_cmd_systemRestart) \
     SCPI_COMMAND("SYSTem:RWLock", scpi_cmd_systemRwlock) \
+    SCPI_COMMAND("SYSTem:SAFemode?", scpi_cmd_systemSafemodeQ) \
     SCPI_COMMAND("SYSTem:SLOT[:COUNt]?", scpi_cmd_systemSlotCountQ) \
     SCPI_COMMAND("SYSTem:SLOT:COLor", scpi_cmd_systemSlotColor) \
     SCPI_COMMAND("SYSTem:SLOT:COLor?", scpi_cmd_systemSlotColorQ) \
@@ -673,8 +677,10 @@
     SCPI_COMMAND("SYSTem:TIME?", scpi_cmd_systemTimeQ) \
     SCPI_COMMAND("SYSTem:UPDate:INFormation?", scpi_cmd_systemUpdateInformationQ) \
     SCPI_COMMAND("SYSTem:UPDate:MODule", scpi_cmd_systemUpdateModule) \
+    SCPI_COMMAND("SYSTem:UPDate:MODule?", scpi_cmd_systemUpdateModuleQ) \
     SCPI_COMMAND("SYSTem:UPDate:STATe?", scpi_cmd_systemUpdateStateQ) \
     SCPI_COMMAND("SYSTem:UPDate:SYSMcu", scpi_cmd_systemUpdateSysmcu) \
+    SCPI_COMMAND("SYSTem:UPDate:SYSMcu?", scpi_cmd_systemUpdateSysmcuQ) \
     SCPI_COMMAND("SYSTem:VERSion?", scpi_cmd_systemVersionQ) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD", scpi_cmd_systemCommunicateUartBaud) \
     SCPI_COMMAND("SYSTem:COMMunicate:UART:BAUD?", scpi_cmd_systemCommunicateUartBaudQ) \

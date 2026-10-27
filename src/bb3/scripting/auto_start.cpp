@@ -24,6 +24,7 @@
 #include <bb3/debug_log.h>
 
 #include <bb3/platform/encoder.h>
+#include <bb3/platform/platform.h>
 
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
@@ -52,6 +53,10 @@ void autoStartCleanup() {
 }
 
 bool isAutoStartEnabled() {
+    if (platform::isSafeMode()) {
+        return false;
+    }
+
 	if (!g_autoStartConditionIsChecked) {
 	    sendMessageToBackgroundThread(BACKGROUND_MESSAGE_AUTO_START_SCRIPT);
 		return true;

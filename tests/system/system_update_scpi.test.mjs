@@ -28,72 +28,11 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { REPO_ROOT, Scpi, assertNear, test } from "../lib/bb3test.mjs";
+import { DCP405PLUS, MIO168PLUS, SYSMCU, hexFile, moduleFile, sysmcuFile } from "../lib/firmware.mjs";
 
 const BB3_FLASH = path.join(REPO_ROOT, "eez-bb3plus-module-interface", "tools", "bb3-flash.mjs");
 
 const UPDATE_TIMEOUT_MS = 30000;
-
-// BB3_FIRMWARE_INFO_MAGIC and bb3_firmware_info_t of bb3-module.h
-const MAGIC = [0x42, 0x42, 0x33, 0x2b, 0x46, 0x57, 0x49, 0x4e, 0x46, 0x4f, 0xe7, 0x2c, 0x91, 0x5a, 0x0d, 0x01];
-const INFO_SIZE = 108;
-const TARGET_MODULE = 1;
-const TARGET_SYSMCU = 2;
-
-const DCP405PLUS = { target: TARGET_MODULE, type: 0x999a, name: "DCP405+" };
-const MIO168PLUS = { target: TARGET_MODULE, type: 0x9999, name: "MIO168+" };
-const SYSMCU = { target: TARGET_SYSMCU, type: 0xffff, revision: 0xffff, version: 0x0003, metadata: 0, name: "SYSMCU" };
-
-function firmwareInfo({ target, type, revision = 1, version = 0x0102, metadata = 1, name, brand = "Envox", build = "abc1234" }) {
-    const info = Buffer.alloc(INFO_SIZE);
-    Buffer.from(MAGIC).copy(info);
-    info.writeUInt16LE(INFO_SIZE, 16);
-    info[18] = target;
-    info.writeUInt16LE(type, 20);
-    info.writeUInt16LE(revision, 22);
-    info.writeUInt16LE(version, 24);
-    info.writeUInt16LE(metadata, 26);
-    info.write(name, 28);
-    info.write(brand, 52);
-    info.write(build, 76);
-    return info;
-}
-
-// A file with the vector table of an application (checked in system_update.cpp)
-// and the description. The content has all byte values, also new lines, for the
-// transfer over SCPI.
-function moduleFile(info) {
-    const data = Buffer.from(Array.from({ length: 6000 }, (_, i) => i & 0xff));
-    data.writeUInt32LE(0x20010000, 0);
-    data.writeUInt32LE(0x08000201, 4);
-    if (info) {
-        firmwareInfo(info).copy(data, 1002);
-    }
-    return data;
-}
-
-function sysmcuFile(info) {
-    const data = Buffer.alloc(2048, 0x5a);
-    data.writeUInt32LE(0x20009000, 0);
-    data.writeUInt32LE(0x080008c1, 4);
-    if (info) {
-        firmwareInfo(info).copy(data, 512);
-    }
-    return data;
-}
-
-function hexFile(data, address) {
-    const record = (type, offset, bytes) => {
-        const raw = Buffer.concat([Buffer.from([bytes.length, (offset >> 8) & 0xff, offset & 0xff, type]), bytes]);
-        const sum = raw.reduce((a, b) => a + b, 0);
-        return ":" + raw.toString("hex").toUpperCase() + ((-sum) & 0xff).toString(16).toUpperCase().padStart(2, "0");
-    };
-    const lines = [record(4, 0, Buffer.from([(address >>> 24) & 0xff, (address >>> 16) & 0xff]))];
-    for (let pos = 0; pos < data.length; pos += 16) {
-        lines.push(record(0, (address & 0xffff) + pos, data.subarray(pos, pos + 16)));
-    }
-    lines.push(record(1, 0, Buffer.alloc(0)));
-    return lines.join("\n") + "\n";
-}
 
 function writeUpdates(stateDir) {
     const updates = path.join(stateDir, "storage", "Updates");

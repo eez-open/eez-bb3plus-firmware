@@ -77,6 +77,10 @@ const char *getBoardRevision() {
     }
 }
 
+bool isSafeMode() {
+    return getCommandLine().safeMode;
+}
+
 bool getSysmcuVersion(int &major, int &minor) {
     if (g_sysmcuFirmwareVersion == 0) {
         return false;

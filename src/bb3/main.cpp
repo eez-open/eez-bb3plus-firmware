@@ -34,6 +34,11 @@
 #include <dlfcn.h>
 #endif
 
+#if !defined(__EMSCRIPTEN__)
+#define SDL_MAIN_HANDLED
+#include <SDL.h>
+#endif
+
 #include <eez/core/os.h>
 #include <eez/gui/thread.h>
 
@@ -110,6 +115,15 @@ int main(int argc, char **argv) {
     // client that disconnected before its response was sent, fails with EPIPE
     // (the connection is then closed) instead of terminating the process.
     signal(SIGPIPE, SIG_IGN);
+#endif
+
+#if !defined(__EMSCRIPTEN__)
+    // The GUI thread initializes the video and the boot thread the audio, at the
+    // same time, and SDL isn't thread safe there. What they share is initialized
+    // here: the events, and the tick counter. The first SDL_GetTicks starts it,
+    // another thread that calls it at that moment divides by zero (Windows).
+    SDL_Init(SDL_INIT_EVENTS);
+    SDL_GetTicks();
 #endif
 
     // boots in its own thread: on macOS the GUI loop must run on this thread

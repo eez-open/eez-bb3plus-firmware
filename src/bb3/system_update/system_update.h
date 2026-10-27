@@ -86,15 +86,20 @@ struct Status {
 // "Slot 1: DCP405+" or "SYSMCU"
 std::string getTargetName(int target);
 
+// the name of the file without the folder
+const char *getFileName(const char *filePath);
+
 // What the firmware file is, and whether it is for the target. description is
 // the one of the firmware in the file ("no description" if it has none). False
 // with the reason in error: the file can't be read, or it is the firmware of
-// something else (not checked in the developer mode, persist_conf).
-bool checkFile(int target, const char *filePath, std::string &description, std::string &error);
+// something else (not checked in the developer mode, persist_conf). With
+// isHostPath the path is of the operating system (firmware_list.h), not of the
+// storage.
+bool checkFile(int target, const char *filePath, bool isHostPath, std::string &description, std::string &error);
 
 // Starts the update of the target with the firmware file, in its own
 // thread. False if an update is running.
-bool start(int target, const char *filePath);
+bool start(int target, const char *filePath, bool isHostPath = false);
 
 Status getStatus();
 
@@ -105,4 +110,12 @@ bool isRunning();
 void clear();
 
 } // namespace system_update
+
+namespace gui {
+
+// After the welcome page: the page system_update in the safe mode, a message if
+// a module needs a firmware update (system_update_gui.cpp).
+void showSystemUpdateMessages();
+
+} // namespace gui
 } // namespace eez

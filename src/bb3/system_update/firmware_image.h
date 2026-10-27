@@ -52,17 +52,18 @@ struct FirmwareImage {
 
 // Loads an Intel HEX (.hex) or binary (.bin) file from the storage. A .bin
 // file is loaded at binAddress (16 byte aligned). False with the reason in
-// error.
-bool loadFirmwareImage(const char *filePath, uint32_t binAddress, FirmwareImage &image, std::string &error);
+// error. With isHostPath the path is of the operating system, not of the
+// storage.
+bool loadFirmwareImage(const char *filePath, uint32_t binAddress, FirmwareImage &image, std::string &error, bool isHostPath = false);
 
-// The description of a firmware in its image (bb3_firmware_info_t of
-// bb3-module.h).
+// The description of a firmware (bb3_firmware_info_t of bb3-module.h), in its
+// image or received from a module.
 struct FirmwareInfo {
-    int target; // BB3_FIRMWARE_TARGET_...
-    uint16_t moduleType;
-    uint16_t moduleRevision;
-    uint16_t firmwareVersion; // (major << 8) | minor
-    uint16_t metadataVersion;
+    int target = 0; // BB3_FIRMWARE_TARGET_...
+    uint16_t moduleType = 0;
+    uint16_t moduleRevision = 0;
+    uint16_t firmwareVersion = 0; // (major << 8) | minor
+    uint16_t metadataVersion = 0;
     std::string name;
     std::string brand;
     // the commit, or the date and time of the build
@@ -71,6 +72,13 @@ struct FirmwareInfo {
     // "DCP405+ 0.1 (Nov 22 2026 18:18:11)"
     std::string getDescription() const;
 };
+
+// data starts with the description, the size is the rest of the data. False if
+// it isn't one.
+bool decodeFirmwareInfo(const uint8_t *data, size_t size, FirmwareInfo &info);
+
+// "0.1"
+std::string getVersionText(uint16_t firmwareVersion);
 
 // False if the image has no description.
 bool findFirmwareInfo(const FirmwareImage &image, FirmwareInfo &info);

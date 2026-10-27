@@ -181,6 +181,9 @@ void Module::start() {
         moduleAssets = comm.readAssets();
     }
 
+    firmwareUpdateNeeded = comm.bridgeContext && comm.assetsReceived && !comm.isLayoutKnown();
+    setIdentity();
+
     if (moduleAssets) {
         Metadata *metadata = modules::getMetadata(moduleAssets);
 
@@ -302,7 +305,14 @@ void Module::start() {
     } else {
         // not an error slot, so it shows PAGE_ID_SLOT_NO_FIRMWARE
         setTestResult(TEST_SKIPPED);
+        if (firmwareUpdateNeeded) {
+            char text[96];
+            snprintf(text, sizeof(text), "Slot %d: %s needs a firmware update", slotIndex + 1, moduleName);
+            event_queue::pushModuleEvent(event_queue::EVENT_TYPE_ERROR, text);
+        }
     }
+
+    startCount++;
 
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
         logBoot(bridgeName, comm.bridgeContext != nullptr);
@@ -311,6 +321,35 @@ void Module::start() {
             logChannels();
         }
     }
+}
+
+void Module::setIdentity() {
+    system_update::FirmwareInfo info;
+    if (!comm.getFirmwareInfo(info)) {
+        return;
+    }
+
+    // the profiles tell the modules apart by the type
+    if (info.moduleType != MODULE_TYPE_NONE) {
+        moduleType = info.moduleType;
+    }
+    moduleRevision = info.moduleRevision;
+    firmwareMajorVersion = (uint8_t)(info.firmwareVersion >> 8);
+    firmwareMinorVersion = (uint8_t)(info.firmwareVersion & 0xFF);
+    stringCopy(moduleNameBuffer, sizeof(moduleNameBuffer), info.name.c_str());
+    moduleName = moduleNameBuffer;
+    stringCopy(moduleBrandBuffer, sizeof(moduleBrandBuffer), info.brand.c_str());
+    moduleBrand = moduleBrandBuffer;
+}
+
+bool isFirmwareUpdateNeeded() {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        Module *module = g_slots[slotIndex];
+        if (module && module->enabled && module->firmwareUpdateNeeded) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void Module::registerScpiCommands() {

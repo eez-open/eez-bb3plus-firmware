@@ -110,13 +110,15 @@ export class Simulator {
     // slots: { slot number (1-5): module name or module type }
     // beforeStart(stateDir): called after the data folder is written, before
     // the simulator starts
-    constructor(exe, runDir, slots, { show = false, env = {}, beforeStart = null } = {}) {
+    // args: more command line options
+    constructor(exe, runDir, slots, { show = false, env = {}, beforeStart = null, args = [] } = {}) {
         this.exe = exe;
         this.runDir = runDir;
         this.slots = { ...slots };
         this.show = show;
         this.env = env;
         this.beforeStart = beforeStart;
+        this.args = args;
         this.stateDir = path.join(runDir, "state");
         this.logPath = path.join(runDir, "simulator.log");
         this.process = null;
@@ -164,6 +166,7 @@ export class Simulator {
             "--push-port", String(this.pushPort),
             "--debugger-port", String(this.debuggerPort),
             "--localhost",
+            ...this.args,
         ];
         // the output goes to a file: a pipe that nobody reads blocks the simulator
         const log = fs.openSync(this.logPath, "w");

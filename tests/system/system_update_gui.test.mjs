@@ -26,7 +26,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { assertNear, test } from "../lib/bb3test.mjs";
+import { assertNear, newRunDir, test } from "../lib/bb3test.mjs";
+import { DCP405PLUS, MIO168PLUS, moduleFile } from "../lib/firmware.mjs";
 import { MENU_SETTINGS, openMainMenu, touch } from "../lib/gui.mjs";
 
 // display coordinates
@@ -42,6 +43,8 @@ const DIALOG_YES = [556, 284];
 
 // the simulated upload takes about 4 s, the steps around it about 2 s
 const UPDATE_TIMEOUT_MS = 20000;
+
+const FIRMWARE_DIR = path.join(newRunDir({ all: false }), "firmware");
 
 // A file with the vector table of an application: the initial stack pointer
 // and the reset handler (system_update.cpp checks them).
@@ -154,25 +157,10 @@ test("SYSMCU update with a module firmware file: nothing is stopped", options, a
     assert.deepEqual(await bb3.errors(), []);
 });
 
-// The description of a firmware in its image (bb3_firmware_info_t of
-// bb3-module.h): the MIO168+.
-function mio168plusFile() {
-    const data = firmwareFile(4096, 0x20010000, 0x08000201);
-    const info = data.subarray(1000, 1108);
-    info.fill(0);
-    Buffer.from([0x42, 0x42, 0x33, 0x2b, 0x46, 0x57, 0x49, 0x4e, 0x46, 0x4f, 0xe7, 0x2c, 0x91, 0x5a, 0x0d, 0x01]).copy(info);
-    info.writeUInt16LE(108, 16);
-    info[18] = 1;
-    info.writeUInt16LE(0x9999, 20);
-    info.writeUInt16LE(1, 26);
-    info.write("MIO168+", 28);
-    return data;
-}
-
 function writeMio168PlusUpdate(stateDir) {
     const updates = path.join(stateDir, "storage", "Updates");
     fs.mkdirSync(updates, { recursive: true });
-    fs.writeFileSync(path.join(updates, "mio.bin"), mio168plusFile());
+    fs.writeFileSync(path.join(updates, "mio.bin"), moduleFile(MIO168PLUS));
 }
 
 const otherModuleOptions = { ...options, beforeStart: writeMio168PlusUpdate };
@@ -197,4 +185,31 @@ test("module update with the firmware of another module: allowed in the develope
     await startUpdate(bb3, UPDATE_SLOT_1, FILE_MODULE);
 
     await waitForVoltage(bb3, 0);
+});
+
+// the first item of the choice: the firmware files of BB3+ and a storage file
+const CHOICE_FIRST = [675, 250];
+
+test("module update with a firmware file of BB3+", {
+    ...options,
+    env: { EEZ_BB3_FIRMWARE_PATH: FIRMWARE_DIR },
+    beforeStart: () => {
+        fs.mkdirSync(FIRMWARE_DIR, { recursive: true });
+        fs.writeFileSync(path.join(FIRMWARE_DIR, "dcp.bin"), moduleFile({ ...DCP405PLUS, version: 0x0002 }));
+    }
+}, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 3.3");
+
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SETTINGS);
+    await touch(bb3, SETTINGS_SYSTEM_INFO);
+    await touch(bb3, SYSTEM_INFO_SYSTEM_UPDATE);
+    await touch(bb3, UPDATE_SLOT_1);
+    await touch(bb3, CHOICE_FIRST);
+    await touch(bb3, DIALOG_YES);
+
+    await waitForVoltage(bb3, 0);
+    await sleep(8000);
+    assert.match(await bb3.query("SYST:UPD:STAT?"), /^SUCC/);
 });

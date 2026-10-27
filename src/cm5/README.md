@@ -485,6 +485,8 @@ or newer):
 - **Every other power off of Linux** (the desktop menu, `sudo poweroff`): the package
   has `bb3-plus-power-off.service`, which tells SYSMCU (`bb3-plus
   --tell-power-off`), so it doesn't go on without the CM5.
+- **Safe mode**, with the option `--safe-mode`: the modules are not started, see
+  [packaging/README.md](../../packaging/README.md#safe-mode).
 - **Watchdog**, with the option `--watchdog`: when BB3+ stops sending frames for 5 s
   (a crash, a hang, also of Linux), SYSMCU resets the modules, so their outputs go
   off. A new BB3+ within this time ends the watch, it resets the modules itself.

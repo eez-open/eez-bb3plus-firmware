@@ -26,10 +26,12 @@
 #include <bb3-module.h>
 
 #include <bb3/persist_conf.h>
+#include <bb3/platform/platform.h>
 #include <bb3/scpi/params.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/storage/storage.h>
 #include <bb3/system_update/firmware_image.h>
+#include <bb3/system_update/firmware_list.h>
 #include <bb3/system_update/system_update.h>
 
 namespace eez {
@@ -55,7 +57,8 @@ scpi_result_t scpi_cmd_systemDeveloperStateQ(scpi_t *context) {
 
 static scpi_result_t startUpdate(scpi_t *context, int target) {
     char filePath[MAX_PATH_LENGTH + 1];
-    if (!getFilePath(context, filePath, true)) {
+    bool isFileSpecified;
+    if (!getFilePath(context, filePath, false, &isFileSpecified)) {
         return SCPI_RES_ERR;
     }
 
@@ -65,12 +68,24 @@ static scpi_result_t startUpdate(scpi_t *context, int target) {
         return SCPI_RES_ERR;
     }
 
-    if (!storage::exists(filePath, nullptr)) {
-        SCPI_ErrorPush(context, SCPI_ERROR_FILE_NOT_FOUND);
-        return SCPI_RES_ERR;
+    std::string path = filePath;
+    if (isFileSpecified) {
+        if (!storage::exists(filePath, nullptr)) {
+            SCPI_ErrorPush(context, SCPI_ERROR_FILE_NOT_FOUND);
+            return SCPI_RES_ERR;
+        }
+    } else {
+        // the newest firmware for it, if it is known what the module is
+        system_update::scanFirmwareFolders();
+        auto info = system_update::getTargetInfo(target);
+        if (info.files.empty() || (info.name.empty() && target != system_update::TARGET_SYSMCU)) {
+            SCPI_ErrorPush(context, SCPI_ERROR_FILE_NOT_FOUND);
+            return SCPI_RES_ERR;
+        }
+        path = info.files[0].path;
     }
 
-    if (!system_update::start(target, filePath)) {
+    if (!system_update::start(target, path.c_str(), !isFileSpecified)) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }
@@ -78,7 +93,7 @@ static scpi_result_t startUpdate(scpi_t *context, int target) {
     return SCPI_RES_OK;
 }
 
-// SYSTem:UPDate:MODule <slot>, <file>
+// SYSTem:UPDate:MODule <slot>[, <file>]
 scpi_result_t scpi_cmd_systemUpdateModule(scpi_t *context) {
     int slotIndex;
     if (!getSlotParam(context, slotIndex)) {
@@ -87,9 +102,47 @@ scpi_result_t scpi_cmd_systemUpdateModule(scpi_t *context) {
     return startUpdate(context, slotIndex);
 }
 
-// SYSTem:UPDate:SYSMcu <file>
+// SYSTem:UPDate:SYSMcu [<file>]
 scpi_result_t scpi_cmd_systemUpdateSysmcu(scpi_t *context) {
     return startUpdate(context, system_update::TARGET_SYSMCU);
+}
+
+static scpi_result_t resultTargetInfo(scpi_t *context, int target) {
+    static const char *const STATES[] = { "EMPT", "NFIR", "NEED", "AVA", "CURR", "NFIL" };
+
+    system_update::scanFirmwareFolders();
+    auto info = system_update::getTargetInfo(target);
+    SCPI_ResultMnemonic(context, STATES[info.state]);
+    SCPI_ResultText(context, info.name.c_str());
+    SCPI_ResultText(context, info.hasVersion ? system_update::getVersionText(info.version).c_str() : "");
+    SCPI_ResultText(context, info.build.c_str());
+    for (const auto &file : info.files) {
+        SCPI_ResultText(context, file.info.name.c_str());
+        SCPI_ResultText(context, system_update::getVersionText(file.info.firmwareVersion).c_str());
+        SCPI_ResultText(context, file.info.build.c_str());
+    }
+
+    return SCPI_RES_OK;
+}
+
+// SYSTem:UPDate:MODule? <slot>
+scpi_result_t scpi_cmd_systemUpdateModuleQ(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+    return resultTargetInfo(context, slotIndex);
+}
+
+// SYSTem:UPDate:SYSMcu?
+scpi_result_t scpi_cmd_systemUpdateSysmcuQ(scpi_t *context) {
+    return resultTargetInfo(context, system_update::TARGET_SYSMCU);
+}
+
+// SYSTem:SAFemode?
+scpi_result_t scpi_cmd_systemSafemodeQ(scpi_t *context) {
+    SCPI_ResultBool(context, platform::isSafeMode());
+    return SCPI_RES_OK;
 }
 
 // SYSTem:UPDate:STATe?

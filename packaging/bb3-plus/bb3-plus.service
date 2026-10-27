@@ -2,14 +2,18 @@
 Description=BB3+ application
 PartOf=bb3-plus-session.target
 After=bb3-plus-session.target
-StartLimitIntervalSec=60
+# it ended with an error four times in two minutes
+StartLimitIntervalSec=120
 StartLimitBurst=4
+OnFailure=bb3-plus-safe-mode.service
 
 [Service]
 ExecStart=/usr/bin/bb3-plus --state /var/lib/bb3-plus --watchdog --power-off
 UMask=0002
 Restart=on-failure
 RestartSec=2
+# OnFailure only after the last restart
+RestartMode=direct
 # SYSTem:RESTart, see restart() in src/bb3/firmware.cpp
 RestartForceExitStatus=10
 SuccessExitStatus=10

@@ -31,8 +31,10 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/document.h>
+#include <bb3/platform/platform.h>
 
 #include <bb3/system_update/firmware_image.h>
+#include <bb3/system_update/firmware_list.h>
 #include <bb3/system_update/system_update.h>
 
 // The page system_update (Settings, System information): the list of the
@@ -47,20 +49,21 @@ namespace gui {
 
 static int g_selectedTarget;
 static std::string g_selectedFilePath;
+static bool g_selectedFileIsHostPath;
 
 static void startUpdate() {
-    system_update::start(g_selectedTarget, g_selectedFilePath.c_str());
+    system_update::start(g_selectedTarget, g_selectedFilePath.c_str(), g_selectedFileIsHostPath);
 }
 
-static void onFirmwareFileSelected(const char *filePath) {
+static void askToUpdate(const char *filePath, bool isHostPath) {
     g_selectedFilePath = filePath;
+    g_selectedFileIsHostPath = isHostPath;
 
-    const char *fileName = strrchr(filePath, '/');
-    fileName = fileName ? fileName + 1 : filePath;
+    const char *fileName = system_update::getFileName(filePath);
 
     std::string description;
     std::string error;
-    if (!system_update::checkFile(g_selectedTarget, filePath, description, error)) {
+    if (!system_update::checkFile(g_selectedTarget, filePath, isHostPath, description, error)) {
         static char errorMessage[256];
         snprintf(errorMessage, sizeof(errorMessage), "%s", error.c_str());
         g_deviceAppContext.errorMessage(errorMessage);
@@ -72,13 +75,11 @@ static void onFirmwareFileSelected(const char *filePath) {
     g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, message, startUpdate, nullptr, nullptr);
 }
 
-static void selectFirmwareFile(int target) {
-    if (system_update::isRunning()) {
-        return;
-    }
+static void onFirmwareFileSelected(const char *filePath) {
+    askToUpdate(filePath, false);
+}
 
-    g_selectedTarget = target;
-
+static void browseForFirmwareFile() {
     file_manager::browseForFile(
         "Select firmware file",
         UPDATES_DIR,
@@ -91,6 +92,72 @@ static void selectFirmwareFile(int target) {
             return type == FILE_TYPE_HEX || type == FILE_TYPE_OTHER;
         }
     );
+}
+
+// The choice for a target: the firmware files of BB3+ (firmware_list.h) and a
+// file of the storage.
+static const int MAX_FIRMWARE_CHOICES = 8;
+static std::vector<system_update::FirmwareFile> g_firmwareChoices;
+static std::string g_firmwareChoiceLabels[MAX_FIRMWARE_CHOICES];
+// the file of the storage and the end of the list
+static EnumItem g_firmwareChoiceItems[MAX_FIRMWARE_CHOICES + 2];
+
+static void onFirmwareChoiceSelected(uint16_t value) {
+    popPage();
+    if (value < g_firmwareChoices.size()) {
+        std::string path = g_firmwareChoices[value].path;
+        askToUpdate(path.c_str(), true);
+    } else {
+        browseForFirmwareFile();
+    }
+}
+
+static void selectFirmwareFile(int target) {
+    if (system_update::isRunning()) {
+        return;
+    }
+
+    g_selectedTarget = target;
+
+    g_firmwareChoices.clear();
+    for (const system_update::FirmwareFile &file : system_update::getFirmwareFiles(target)) {
+        // of the same version only the first
+        bool found = false;
+        for (const system_update::FirmwareFile &choice : g_firmwareChoices) {
+            found = found || (choice.info.name == file.info.name && choice.info.firmwareVersion == file.info.firmwareVersion);
+        }
+        if (!found && g_firmwareChoices.size() < (size_t)MAX_FIRMWARE_CHOICES) {
+            g_firmwareChoices.push_back(file);
+        }
+    }
+
+    if (g_firmwareChoices.empty()) {
+        browseForFirmwareFile();
+        return;
+    }
+
+    size_t i = 0;
+    for (; i < g_firmwareChoices.size(); i++) {
+        const system_update::FirmwareInfo &info = g_firmwareChoices[i].info;
+        g_firmwareChoiceLabels[i] = info.name + " " + system_update::getVersionText(info.firmwareVersion);
+        g_firmwareChoiceItems[i] = { (uint16_t)i, g_firmwareChoiceLabels[i].c_str(), nullptr };
+    }
+    g_firmwareChoiceItems[i] = { (uint16_t)i, "From a file", nullptr };
+    g_firmwareChoiceItems[i + 1] = { 0, nullptr, nullptr };
+    pushSelectFromEnumPage(g_firmwareChoiceItems, 0xFFFF, nullptr, onFirmwareChoiceSelected, false, false);
+}
+
+static void showSystemUpdatePage() {
+    showPage(PAGE_ID_SYSTEM_UPDATE);
+}
+
+void showSystemUpdateMessages() {
+    if (platform::isSafeMode()) {
+        pushPage(PAGE_ID_SYSTEM_UPDATE);
+        g_deviceAppContext.errorMessage("Safe mode: the modules are not started.\nBB3+ ended with an error several times.");
+    } else if (modules::isFirmwareUpdateNeeded()) {
+        g_deviceAppContext.errorMessageWithAction("A module needs a firmware update", showSystemUpdatePage, "System update");
+    }
 }
 
 void action_system_update_select_sysmcu() {
@@ -130,6 +197,42 @@ void action_system_update_restart() {
     g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, "Do you want to restart?", eez::restart, nullptr, nullptr);
 }
 
+static void getTargetInfoValue(int target, Value &value) {
+    value = Value::makeStringRef(system_update::getTargetInfoText(system_update::getTargetInfo(target)).c_str(), -1, 0x6c1f2a04);
+}
+
+// the target needs an update or a newer firmware is available
+static bool isUpdateSuggested(int target) {
+    auto state = system_update::getTargetInfo(target).state;
+    return state == system_update::TARGET_STATE_UPDATE_NEEDED || state == system_update::TARGET_STATE_UPDATE_AVAILABLE;
+}
+
+// the firmware of the targets, e.g. "DCP405+ 0.1, 0.2 available"
+void data_system_update_sysmcu_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        getTargetInfoValue(system_update::TARGET_SYSMCU, value);
+    }
+}
+
+void data_system_update_slot_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        getTargetInfoValue(widgetCursor.cursor, value);
+    }
+}
+
+// 1: the row is highlighted
+void data_system_update_sysmcu_suggested(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = isUpdateSuggested(system_update::TARGET_SYSMCU) ? 1 : 0;
+    }
+}
+
+void data_system_update_slot_suggested(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = isUpdateSuggested(widgetCursor.cursor) ? 1 : 0;
+    }
+}
+
 // 0: the list of the targets, 1: the update
 void data_system_update_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
@@ -151,11 +254,16 @@ void data_system_update_result(DataOperationEnum operation, const WidgetCursor &
     }
 }
 
-// system_update::FinishAction: 0 none, 1 shutdown, 2 restart
+// system_update::FinishAction: 0 none, 1 shutdown, 2 restart. In the safe mode
+// BB3+ can always be restarted, to leave it.
 void data_system_update_finish_action(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto status = system_update::getStatus();
-        value = status.state == system_update::STATE_SUCCEEDED ? (int)status.finishAction : 0;
+        auto finishAction = status.state == system_update::STATE_SUCCEEDED ? status.finishAction : system_update::FINISH_ACTION_NONE;
+        if (platform::isSafeMode() && finishAction == system_update::FINISH_ACTION_NONE && status.state != system_update::STATE_RUNNING) {
+            finishAction = system_update::FINISH_ACTION_RESTART;
+        }
+        value = (int)finishAction;
     }
 }
 

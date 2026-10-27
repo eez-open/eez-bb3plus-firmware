@@ -20,6 +20,6 @@
 wlr-randr --output HDMI-A-2 --mode 800x480
 
 systemctl --user import-environment WAYLAND_DISPLAY DISPLAY XAUTHORITY
-systemctl --user reset-failed bb3-plus.service 2>/dev/null
+systemctl --user reset-failed bb3-plus.service bb3-plus-safe-mode.service 2>/dev/null
 # restart: after a crash of the desktop the target is still active
 systemctl --user restart bb3-plus-session.target

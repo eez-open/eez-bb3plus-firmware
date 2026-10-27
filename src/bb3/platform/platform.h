@@ -33,6 +33,12 @@ namespace platform {
 // Simulator: the module libraries.
 void init();
 
+// The safe mode (the command line option --safe-mode): the modules are not
+// started, profile 0 isn't recalled or saved and no script starts, only the
+// system can be updated. The package starts BB3+ like this when it ended with an
+// error several times (packaging/bb3-plus/bb3-plus-safe-mode.service).
+bool isSafeMode();
+
 // In tick() of the control thread. CM5: SYSMCU frames, the power switch and the
 // user switches.
 void tick();

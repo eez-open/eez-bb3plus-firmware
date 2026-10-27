@@ -1,5 +1,6 @@
 usr/bin/bb3-plus
 packaging/bb3-plus/bb3-plus.service usr/lib/systemd/user
+packaging/bb3-plus/bb3-plus-safe-mode.service usr/lib/systemd/user
 packaging/bb3-plus/bb3-plus-session.target usr/lib/systemd/user
 packaging/bb3-plus/60-bb3-plus.rules usr/share/polkit-1/rules.d
 packaging/bb3-plus/bb3-plus-power-off.service usr/lib/systemd/system

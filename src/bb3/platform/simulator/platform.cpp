@@ -73,6 +73,7 @@ void exit() {
 }
 
 static std::string g_stateFolder;
+static bool g_safeMode;
 static uint16_t g_pushPort = push::PUSH_PORT;
 static uint16_t g_debuggerPort = DEBUGGER_TCP_PORT;
 static bool g_localhostOnly;
@@ -112,6 +113,8 @@ void parseCommandLine(int argc, char **argv) {
             g_pushPort = parsePort(arg, argv[++i]);
         } else if (strcmp(arg, "--debugger-port") == 0 && hasValue) {
             g_debuggerPort = parsePort(arg, argv[++i]);
+        } else if (strcmp(arg, "--safe-mode") == 0) {
+            g_safeMode = true;
         } else if (strcmp(arg, "--localhost") == 0) {
             g_localhostOnly = true;
         } else {
@@ -141,6 +144,10 @@ void powerOff() {
 
 const char *getBoardRevision() {
     return "";
+}
+
+bool isSafeMode() {
+    return simulator::g_safeMode;
 }
 
 bool getSysmcuVersion(int &, int &) {

@@ -2802,6 +2802,42 @@
         "type": "integer",
         "defaultValue": "50",
         "native": true
+      },
+      {
+        "objID": "ada6c04a-80b2-4fe6-9c8a-23428cb5b6e1",
+        "name": "system_update_sysmcu_info",
+        "tags": "system-update",
+        "description": "The firmware of SYSMCU, e.g. \"0.2, 0.3 available\" (firmware_list.h)",
+        "type": "string",
+        "defaultValue": "\"0.2, 0.3 available\"",
+        "native": true
+      },
+      {
+        "objID": "b42e3bd6-8c31-4b53-95fa-3ecfbb0d5e2e",
+        "name": "system_update_slot_info",
+        "tags": "system-update",
+        "description": "The firmware of the module in the slot of the list item, e.g. \"DCP405+ 0.1, 0.2 available\" (firmware_list.h)",
+        "type": "string",
+        "defaultValue": "\"DCP405+ 0.1, up to date\"",
+        "native": true
+      },
+      {
+        "objID": "54cca881-6e32-4097-83b2-6365f82ce729",
+        "name": "system_update_sysmcu_suggested",
+        "tags": "system-update",
+        "description": "1: SYSMCU has an older firmware than one of the files",
+        "type": "integer",
+        "defaultValue": "1",
+        "native": true
+      },
+      {
+        "objID": "80caff60-e4a3-4c33-890b-76554c3803c0",
+        "name": "system_update_slot_suggested",
+        "tags": "system-update",
+        "description": "1: the module in the slot of the list item needs an update or has an older firmware than one of the files",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
       }
     ],
     "structures": [
@@ -50687,42 +50723,139 @@
                           "name": "System",
                           "widgets": [
                             {
-                              "objID": "d1069727-60a7-47bb-bf1e-28fc9cec37b1",
-                              "type": "Button",
+                              "objID": "199b1262-c2af-485f-b904-364516240baf",
+                              "type": "Select",
                               "left": 0,
                               "top": 0,
                               "width": 766,
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "\"SYSMCU\"",
-                              "preset": "Navigation row",
+                              "data": "system_update_sysmcu_suggested",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "ec41c1ad-4776-402d-868f-88d72b8792e1",
-                                "useStyle": "ui_nav_row",
+                                "objID": "1bff3300-e668-4a07-be59-7c376682f8a0",
+                                "useStyle": "ui_text",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
                               "timeline": [],
-                              "eventHandlers": [
+                              "eventHandlers": [],
+                              "widgets": [
                                 {
-                                  "objID": "3e484afb-9aaf-40c7-b191-e78cf2b32545",
-                                  "eventName": "CLICKED",
-                                  "handlerType": "action",
-                                  "action": "system_update_select_sysmcu",
-                                  "userData": 0
+                                  "objID": "b91aab55-7f09-42e7-873d-6a516e23da09",
+                                  "type": "DisplayData",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 766,
+                                  "height": 64,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "system_update_sysmcu_info",
+                                  "preset": "Choice row",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "61a5d3c5-baa3-4cc5-985f-f03390c6fa0e",
+                                    "useStyle": "ui_row",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "2e794626-ffc6-47aa-96ee-b0696cb919ce",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "system_update_select_sysmcu",
+                                      "userData": 0
+                                    }
+                                  ],
+                                  "displayOption": 0,
+                                  "refreshRate": "",
+                                  "label": "\"SYSMCU\"",
+                                  "labelPosition": "left",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "e1239652-5dcf-46d1-b26e-1908529ea5e2",
+                                    "useStyle": "ui_row_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 14 0 0"
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "696a8cfc-f7fc-4605-b140-ab816421f3d3",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "trailingIcon": "\">\"",
+                                  "trailingIconStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "2426788b-5c16-43fd-89f2-0446774b64f9",
+                                    "useStyle": "ui_chevron",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 0 0 12"
+                                  }
+                                },
+                                {
+                                  "objID": "b97ef0fa-ee66-42f3-aecb-b15fc1d0962e",
+                                  "type": "DisplayData",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 766,
+                                  "height": 64,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "system_update_sysmcu_info",
+                                  "preset": "Choice row",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "8c7d8678-a615-4f00-9fd1-26db0e708b5a",
+                                    "useStyle": "ui_row",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "color": "warning"
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "2de4fd43-e95b-4920-ad67-394a8b00636e",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "system_update_select_sysmcu",
+                                      "userData": 0
+                                    }
+                                  ],
+                                  "displayOption": 0,
+                                  "refreshRate": "",
+                                  "label": "\"SYSMCU\"",
+                                  "labelPosition": "left",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "287ab208-ad0a-4271-8553-c6984a5f5808",
+                                    "useStyle": "ui_row_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 14 0 0"
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "865404bf-1530-4757-8c1a-0b7f79b882a8",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "trailingIcon": "\">\"",
+                                  "trailingIconStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "7cf1b84b-f1bc-4130-b0b6-4989f83b6314",
+                                    "useStyle": "ui_chevron",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 0 0 12"
+                                  }
                                 }
-                              ],
-                              "trailingIcon": "\">\"",
-                              "trailingIconStyle": {
-                                "isStateStyle": false,
-                                "objID": "3ade0f37-78e9-43b0-85ce-b272175e7bce",
-                                "useStyle": "ui_chevron",
-                                "conditionalStyles": [],
-                                "childStyles": [],
-                                "padding": "0 0 0 12"
-                              }
+                              ]
                             }
                           ],
                           "layout": "vertical",
@@ -50837,60 +50970,139 @@
                                 "eventHandlers": [],
                                 "widgets": [
                                   {
-                                    "objID": "043db0de-7617-4142-b78f-915e770cafe1",
-                                    "type": "DisplayData",
+                                    "objID": "054df7c1-0936-42fa-9b09-62ceb60af631",
+                                    "type": "Select",
                                     "left": 0,
                                     "top": 0,
                                     "width": 766,
                                     "height": 64,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "data": "slot_info_with_fw_ver",
-                                    "preset": "Choice row",
+                                    "data": "system_update_slot_suggested",
                                     "style": {
                                       "isStateStyle": false,
-                                      "objID": "1227a635-e9bc-45ff-a94f-a3e7f3d80f46",
-                                      "useStyle": "ui_row",
+                                      "objID": "4ccb4e9a-3723-4d57-ab8c-8faccf979b65",
+                                      "useStyle": "ui_text",
                                       "conditionalStyles": [],
                                       "childStyles": []
                                     },
                                     "timeline": [],
-                                    "eventHandlers": [
+                                    "eventHandlers": [],
+                                    "widgets": [
                                       {
-                                        "objID": "0fcc3242-6410-45a0-9307-019be6430f56",
-                                        "eventName": "CLICKED",
-                                        "handlerType": "action",
-                                        "action": "system_update_select_slot",
-                                        "userData": 0
+                                        "objID": "043db0de-7617-4142-b78f-915e770cafe1",
+                                        "type": "DisplayData",
+                                        "left": 0,
+                                        "top": 0,
+                                        "width": 766,
+                                        "height": 64,
+                                        "customInputs": [],
+                                        "customOutputs": [],
+                                        "data": "system_update_slot_info",
+                                        "preset": "Choice row",
+                                        "style": {
+                                          "isStateStyle": false,
+                                          "objID": "1227a635-e9bc-45ff-a94f-a3e7f3d80f46",
+                                          "useStyle": "ui_row",
+                                          "conditionalStyles": [],
+                                          "childStyles": []
+                                        },
+                                        "timeline": [],
+                                        "eventHandlers": [
+                                          {
+                                            "objID": "0fcc3242-6410-45a0-9307-019be6430f56",
+                                            "eventName": "CLICKED",
+                                            "handlerType": "action",
+                                            "action": "system_update_select_slot",
+                                            "userData": 0
+                                          }
+                                        ],
+                                        "displayOption": 0,
+                                        "refreshRate": "",
+                                        "label": "\"Slot \" + (slot_index + 1)",
+                                        "labelPosition": "left",
+                                        "labelStyle": {
+                                          "isStateStyle": false,
+                                          "objID": "d7047979-e388-43c3-baa6-4871eb87edd7",
+                                          "useStyle": "ui_row_label",
+                                          "conditionalStyles": [],
+                                          "childStyles": [],
+                                          "padding": "0 14 0 0"
+                                        },
+                                        "unitStyle": {
+                                          "isStateStyle": false,
+                                          "objID": "508329b3-6f33-448b-888d-7b80e81ee86e",
+                                          "conditionalStyles": [],
+                                          "childStyles": []
+                                        },
+                                        "trailingIcon": "\">\"",
+                                        "trailingIconStyle": {
+                                          "isStateStyle": false,
+                                          "objID": "6e1434a9-c655-4ddd-89fa-484013557ad4",
+                                          "useStyle": "ui_chevron",
+                                          "conditionalStyles": [],
+                                          "childStyles": [],
+                                          "padding": "0 0 0 12"
+                                        }
+                                      },
+                                      {
+                                        "objID": "1deb656c-d226-4c2d-be16-1c3bb57d277d",
+                                        "type": "DisplayData",
+                                        "left": 0,
+                                        "top": 0,
+                                        "width": 766,
+                                        "height": 64,
+                                        "customInputs": [],
+                                        "customOutputs": [],
+                                        "data": "system_update_slot_info",
+                                        "preset": "Choice row",
+                                        "style": {
+                                          "isStateStyle": false,
+                                          "objID": "50155181-70d6-48ca-a367-1b051ca6bbb8",
+                                          "useStyle": "ui_row",
+                                          "conditionalStyles": [],
+                                          "childStyles": [],
+                                          "color": "warning"
+                                        },
+                                        "timeline": [],
+                                        "eventHandlers": [
+                                          {
+                                            "objID": "22cd9ef6-ada0-47f7-a116-24159572e45f",
+                                            "eventName": "CLICKED",
+                                            "handlerType": "action",
+                                            "action": "system_update_select_slot",
+                                            "userData": 0
+                                          }
+                                        ],
+                                        "displayOption": 0,
+                                        "refreshRate": "",
+                                        "label": "\"Slot \" + (slot_index + 1)",
+                                        "labelPosition": "left",
+                                        "labelStyle": {
+                                          "isStateStyle": false,
+                                          "objID": "7668eff9-bdef-40e0-b253-d9f695a55ff1",
+                                          "useStyle": "ui_row_label",
+                                          "conditionalStyles": [],
+                                          "childStyles": [],
+                                          "padding": "0 14 0 0"
+                                        },
+                                        "unitStyle": {
+                                          "isStateStyle": false,
+                                          "objID": "90af3451-6a46-4e6c-9bea-ac2480b7a016",
+                                          "conditionalStyles": [],
+                                          "childStyles": []
+                                        },
+                                        "trailingIcon": "\">\"",
+                                        "trailingIconStyle": {
+                                          "isStateStyle": false,
+                                          "objID": "7b1ce5e8-09bb-4f98-a48b-bc1a03fee5df",
+                                          "useStyle": "ui_chevron",
+                                          "conditionalStyles": [],
+                                          "childStyles": [],
+                                          "padding": "0 0 0 12"
+                                        }
                                       }
-                                    ],
-                                    "displayOption": 0,
-                                    "refreshRate": "",
-                                    "label": "\"Slot \" + (slot_index + 1)",
-                                    "labelPosition": "left",
-                                    "labelStyle": {
-                                      "isStateStyle": false,
-                                      "objID": "d7047979-e388-43c3-baa6-4871eb87edd7",
-                                      "useStyle": "ui_row_label",
-                                      "conditionalStyles": [],
-                                      "childStyles": [],
-                                      "padding": "0 14 0 0"
-                                    },
-                                    "unitStyle": {
-                                      "isStateStyle": false,
-                                      "objID": "508329b3-6f33-448b-888d-7b80e81ee86e",
-                                      "conditionalStyles": [],
-                                      "childStyles": []
-                                    },
-                                    "trailingIcon": "\">\"",
-                                    "trailingIconStyle": {
-                                      "isStateStyle": false,
-                                      "objID": "6e1434a9-c655-4ddd-89fa-484013557ad4",
-                                      "useStyle": "ui_chevron",
-                                      "conditionalStyles": [],
-                                      "childStyles": [],
-                                      "padding": "0 0 0 12"
-                                    }
+                                    ]
                                   },
                                   {
                                     "objID": "cc2d6387-f6f2-4847-8dd5-4a1c26d50258",
@@ -50944,7 +51156,7 @@
                       "height": 58,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"Copy the firmware files (.hex or .bin) to the Updates folder. During the update the modules are reset (outputs off) and the communication with them is stopped.\"",
+                      "data": "\"Firmware from a file: copy it (.hex or .bin) to the Updates folder. During the update the modules are reset (outputs off) and the communication with them is stopped.\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "731938f6-a665-4c75-b9de-e197c6e618a1",
@@ -52434,7 +52646,7 @@
           "height": 384,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"No firmware\"",
+          "data": "slot_error_message",
           "resizing": {
             "pinToEdge": 15,
             "fixSize": 0
@@ -64838,6 +65050,28 @@
             }
           },
           {
+            "objID": "f6de1c2b-cec6-490d-9c8c-022a1d9820e5",
+            "name": "SYSTem:SAFemode?",
+            "tags": "system-update",
+            "description": "BB3+ is in the safe mode. It is started in this mode when it ended with an error several times. The modules are not started, profile 0 isn't recalled or saved and no script starts. The firmware of the modules and of SYSMCU can be updated. `SYSTem:REStart` starts BB3+ normally.",
+            "parameters": [],
+            "response": {
+              "objID": "46d35a93-1fd2-4e04-91b0-6d0ecb296ca4",
+              "type": [
+                {
+                  "objID": "107b71b5-cc48-4630-b327-67bcd3e78bb6",
+                  "type": "boolean"
+                }
+              ],
+              "items": [],
+              "description": "`1` safe mode, `0` normal."
+            },
+            "addressing": {
+              "objID": "0f78a829-8aa5-4c13-80fc-b09115b35426",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "d3879e45-01bd-5765-c328-5a0e69d69571",
             "name": "SYSTem:SLOT[:COUNt]?",
             "tags": "slots",
@@ -65860,8 +66094,8 @@
                     "type": "quoted-string"
                   }
                 ],
-                "isOptional": false,
-                "description": "Firmware file (.bin or .hex), absolute path (starts with `/`) or relative to the current directory (`MMEMory:CDIRectory`). Error 310 if it is not found."
+                "isOptional": true,
+                "description": "Firmware file (.bin or .hex), absolute path (starts with `/`) or relative to the current directory (`MMEMory:CDIRectory`). Error 310 if it is not found. Without it the newest firmware file of BB3+ for it (`SYSTem:UPDate:MODule?`), error 310 if there is none."
               }
             ],
             "response": {
@@ -65875,6 +66109,93 @@
             },
             "addressing": {
               "objID": "20266819-4833-4f47-b811-8a33cfc56589",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "712b211e-a637-401a-83f4-fe2c528131d3",
+            "name": "SYSTem:UPDate:MODule?",
+            "tags": "system-update",
+            "description": "The firmware of the module in the slot, and the firmware files for it. The firmware files for it are in the folders of BB3+, e.g. `/usr/share/bb3-plus/firmware`. For a module that doesn't answer, the files for all modules.",
+            "parameters": [
+              {
+                "objID": "917b5200-5348-4bbb-9464-84751d49acde",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "f867d0c8-8dce-400a-9897-b0ce0c1f4979",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Slot number, 1 to 5 (error -222)."
+              }
+            ],
+            "response": {
+              "objID": "f23950fc-9388-4920-815c-e5b071721c7c",
+              "type": [],
+              "items": [
+                {
+                  "objID": "b28e4a30-1607-4a2e-b36f-24aca4ad88b2",
+                  "name": "state",
+                  "type": [
+                    {
+                      "objID": "cc2907a9-609f-432f-aa21-45882250dd83",
+                      "type": "discrete",
+                      "enumeration": "FirmwareState"
+                    }
+                  ],
+                  "description": "- `EMPT` no module in the slot\n- `NFIR` the module doesn't answer, it probably has no firmware\n- `NEED` the firmware is for another version of BB3+, the module is not used until it is updated\n- `AVA` there is a newer firmware file\n- `CURR` there is no newer firmware file\n- `NFIL` there is no firmware file for it"
+                },
+                {
+                  "objID": "c7a35c09-e033-495d-8aa5-9dc79c091fb5",
+                  "name": "name",
+                  "type": [
+                    {
+                      "objID": "d03454c3-86ac-494c-aea5-23b6c3d027af",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "Name in the firmware, `\"\"` if not known."
+                },
+                {
+                  "objID": "8a787bb8-c5d3-4309-b12c-fba9fa02210f",
+                  "name": "version",
+                  "type": [
+                    {
+                      "objID": "44b59da9-e118-446b-a323-ed3fd1613e61",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "Version of the firmware, e.g. `\"0.1\"`, `\"\"` if not known."
+                },
+                {
+                  "objID": "02352f2d-c236-44c2-8d97-856a009f2a29",
+                  "name": "build",
+                  "type": [
+                    {
+                      "objID": "26317701-d663-48a4-aaa3-e81597b2421c",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "The commit, or the date and time of the build, `\"\"` if not known."
+                },
+                {
+                  "objID": "466c445a-ee84-4c2d-9002-86b5287c24f4",
+                  "name": "files",
+                  "type": [
+                    {
+                      "objID": "8f621d6d-c98b-4e97-8b07-53fe6e00078b",
+                      "type": "any"
+                    }
+                  ],
+                  "description": "For each firmware file, the newest first: name, version and build."
+                }
+              ],
+              "description": "E.g. `AVA, \"DCP405+\", \"0.1\", \"3f2a91c\", \"DCP405+\", \"0.2\", \"81be02d\"`."
+            },
+            "addressing": {
+              "objID": "9964d32c-8b3f-4a2d-b64a-be1b4bb26418",
               "kind": "auto"
             }
           },
@@ -65957,8 +66278,8 @@
                     "type": "quoted-string"
                   }
                 ],
-                "isOptional": false,
-                "description": "Firmware file (.bin or .hex), absolute path (starts with `/`) or relative to the current directory (`MMEMory:CDIRectory`). Error 310 if it is not found."
+                "isOptional": true,
+                "description": "Firmware file (.bin or .hex), absolute path (starts with `/`) or relative to the current directory (`MMEMory:CDIRectory`). Error 310 if it is not found. Without it the newest firmware file of BB3+ for it (`SYSTem:UPDate:SYSMcu?`), error 310 if there is none."
               }
             ],
             "response": {
@@ -65972,6 +66293,80 @@
             },
             "addressing": {
               "objID": "305b599f-db1c-4f0f-8afc-af69e189b012",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "0b4c5dc7-8bd0-40f8-a438-754a433c3190",
+            "name": "SYSTem:UPDate:SYSMcu?",
+            "tags": "system-update",
+            "description": "The firmware of SYSMCU, and the firmware files for it. The firmware files for it are in the folders of BB3+, e.g. `/usr/share/bb3-plus/firmware`.",
+            "parameters": [],
+            "response": {
+              "objID": "ae02c2b2-79a8-49f4-8f9e-4e70a818a52c",
+              "type": [],
+              "items": [
+                {
+                  "objID": "b7fb635f-192a-47e2-a5a2-eaa20e9793fa",
+                  "name": "state",
+                  "type": [
+                    {
+                      "objID": "91d03759-18f4-43b2-8ca9-7b186b5c52fe",
+                      "type": "discrete",
+                      "enumeration": "FirmwareState"
+                    }
+                  ],
+                  "description": "- `EMPT` no module in the slot\n- `NFIR` the module doesn't answer, it probably has no firmware\n- `NEED` the firmware is for another version of BB3+, the module is not used until it is updated\n- `AVA` there is a newer firmware file\n- `CURR` there is no newer firmware file\n- `NFIL` there is no firmware file for it"
+                },
+                {
+                  "objID": "9bb43e64-a875-4653-9fed-806dbf4630f5",
+                  "name": "name",
+                  "type": [
+                    {
+                      "objID": "4364826d-be30-4e1a-91aa-df1f1a5b9732",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "Name in the firmware, `\"\"` if not known."
+                },
+                {
+                  "objID": "c6452963-f933-466b-b5b9-f52856e3f961",
+                  "name": "version",
+                  "type": [
+                    {
+                      "objID": "55f280a6-4a72-42b3-b628-4d6ddc3d28bf",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "Version of the firmware, e.g. `\"0.1\"`, `\"\"` if not known."
+                },
+                {
+                  "objID": "1647c1fa-89bb-4291-b493-8aee72da0f85",
+                  "name": "build",
+                  "type": [
+                    {
+                      "objID": "6bcd7abe-f7f3-4072-a7a2-019228367133",
+                      "type": "quoted-string"
+                    }
+                  ],
+                  "description": "The commit, or the date and time of the build, `\"\"` if not known."
+                },
+                {
+                  "objID": "80bbec23-7afe-486f-b666-69a71a777c4b",
+                  "name": "files",
+                  "type": [
+                    {
+                      "objID": "795de7e7-a824-412c-9a8e-8fc46baeab89",
+                      "type": "any"
+                    }
+                  ],
+                  "description": "For each firmware file, the newest first: name, version and build."
+                }
+              ],
+              "description": "E.g. `AVA, \"DCP405+\", \"0.1\", \"3f2a91c\", \"DCP405+\", \"0.2\", \"81be02d\"`."
+            },
+            "addressing": {
+              "objID": "47d5da57-ba65-4a23-942b-29ccb5e0d56c",
               "kind": "auto"
             }
           },
@@ -68563,6 +68958,43 @@
             "objID": "9271826f-58ca-4e41-a72e-49876b96a86f",
             "name": "SYSMcu",
             "value": "2"
+          }
+        ]
+      },
+      {
+        "objID": "49e97d7c-b521-48da-8d5f-3f2f3e84f551",
+        "name": "FirmwareState",
+        "tags": "system-update",
+        "members": [
+          {
+            "objID": "903df732-7964-41d4-8447-becbb9ad9e06",
+            "name": "EMPTy",
+            "value": "0"
+          },
+          {
+            "objID": "5c21bdb3-b3ab-4920-bf4a-4f39b6a78cff",
+            "name": "NFIRmware",
+            "value": "1"
+          },
+          {
+            "objID": "72c9a5b9-4a6b-43dd-bc26-1b2524d93b76",
+            "name": "NEEDed",
+            "value": "2"
+          },
+          {
+            "objID": "97df0d35-91fb-42a0-888a-7b49b120c751",
+            "name": "AVAilable",
+            "value": "3"
+          },
+          {
+            "objID": "91f12935-bf06-4897-88fa-c1c8599386d8",
+            "name": "CURRent",
+            "value": "4"
+          },
+          {
+            "objID": "dae95a97-4c77-4e00-bf8b-573c731a8e94",
+            "name": "NFILe",
+            "value": "5"
           }
         ]
       }

@@ -44,6 +44,7 @@ std::string uartTakeTransmitted();
 //                        instead of ~/.bb3_plus_sim_64bit
 //   --push-port <port>   the push port instead of PUSH_PORT
 //   --debugger-port <port>  the flow debugger port instead of DEBUGGER_TCP_PORT
+//   --safe-mode          platform::isSafeMode
 //   --localhost          the TCP servers listen only on 127.0.0.1
 //
 // The SCPI port is in config.txt of the data folder. Prints the usage and

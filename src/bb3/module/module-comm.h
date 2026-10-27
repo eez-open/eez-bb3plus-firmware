@@ -21,9 +21,12 @@
 
 #include <atomic>
 #include <map>
+#include <mutex>
 #include <vector>
 
 #include <eez/core/assets.h>
+
+#include <bb3/system_update/firmware_image.h>
 
 #include "module-bridge.h"
 
@@ -124,12 +127,24 @@ struct ModuleComm {
     // readAssetsCrc32 after a firmware update, while the control thread
     // doesn't exchange the frames with the module (not started, slot in
     // error). readAssets keeps the CRC32 of the received assets data in
-    // assetsCrc32.
+    // assetsCrc32. It returns nullptr also for assets with a layout BB3+
+    // doesn't know (isLayoutKnown) and in the safe mode: then nothing in them
+    // is used.
     Assets *readAssets();
     bool readAssetsCrc32(uint32_t &crc32);
     uint32_t assetsCrc32 = 0;
     // the assets data, malloc'ed, nullptr on an error (reported)
     uint8_t *readAssetsData(uint32_t &length);
+    // The last readAssetsData: the assets came, and the description of the
+    // firmware (BB3_FIELD_TAG_FIRMWARE_INFO). Other threads (GUI, SCPI) read
+    // the description with getFirmwareInfo, false if there is none.
+    bool assetsReceived = false;
+    bool hasFirmwareInfo = false;
+    system_update::FirmwareInfo firmwareInfo;
+    std::mutex firmwareInfoMutex;
+    bool getFirmwareInfo(system_update::FirmwareInfo &info);
+    // the layout of the assets is the one BB3+ knows (MODULE_METADATA_VERSION)
+    bool isLayoutKnown();
     // Sends the SCPI request (one chunk, it has to fit in the frame) and
     // waits for the response, blocking like readAssets: for the queries at
     // boot, before the control thread exchanges the frames with the

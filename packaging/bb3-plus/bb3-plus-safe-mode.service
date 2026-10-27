@@ -1,0 +1,21 @@
+[Unit]
+Description=BB3+ application, safe mode
+# started by bb3-plus.service when it ended with an error several times
+PartOf=bb3-plus-session.target
+After=bb3-plus-session.target bb3-plus.service
+Conflicts=bb3-plus.service
+StartLimitIntervalSec=120
+StartLimitBurst=4
+
+[Service]
+ExecStart=/usr/bin/bb3-plus --state /var/lib/bb3-plus --watchdog --power-off --safe-mode
+UMask=0002
+Restart=on-failure
+RestartSec=2
+# SYSTem:RESTart and the Restart button leave the safe mode
+SuccessExitStatus=10
+RestartPreventExitStatus=10
+ExecStopPost=/bin/sh -c 'if [ "$EXIT_STATUS" = 10 ]; then systemctl --user reset-failed bb3-plus.service; systemctl --user --no-block start bb3-plus.service; fi'
+TimeoutStopSec=20
+CPUWeight=1000
+OOMScoreAdjust=-500

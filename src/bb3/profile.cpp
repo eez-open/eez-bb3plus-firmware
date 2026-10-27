@@ -1592,7 +1592,8 @@ static bool doRecallFromLastLocation(int *err) {
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool isAutoSaveAllowed() {
-    return !g_freeze && persist_conf::devConf.profileAutoRecallEnabled;
+    // without a module that needs a firmware update its settings would be lost
+    return !g_freeze && persist_conf::devConf.profileAutoRecallEnabled && !platform::isSafeMode() && !modules::isFirmwareUpdateNeeded();
 }
 
 static bool isProfile0Dirty() {

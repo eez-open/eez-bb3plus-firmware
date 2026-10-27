@@ -208,6 +208,17 @@ struct Module {
     // firmware: a module without it is never started.
     std::atomic<bool> started{false};
 
+    // The module answered, but it isn't started: the layout of its assets isn't
+    // the one BB3+ knows (MODULE_METADATA_VERSION). The slot shows that a
+    // firmware update is needed, the rest of BB3+ takes it as a module that is
+    // not started.
+    std::atomic<bool> firmwareUpdateNeeded{false};
+    // one more at the end of each start()
+    std::atomic<uint32_t> startCount{0};
+    // moduleName and moduleBrand until the module is started
+    char moduleNameBuffer[BB3_FIRMWARE_INFO_NAME_SIZE] = "";
+    char moduleBrandBuffer[BB3_FIRMWARE_INFO_NAME_SIZE] = "";
+
     // An error in the module flow that the flow didn't catch (onFlowError):
     // the flow stops, the module gets *RST and the slot is put in error.
     // Set in the GUI thread, cleared by the resync in tick(), then the module
@@ -253,6 +264,8 @@ struct Module {
 
     void boot();
     void start();
+    // the identity of the module, from the description of its firmware
+    void setIdentity();
     void resync();
     void initChannels();
     void tick();
@@ -333,6 +346,11 @@ struct Module {
 
 // the module in the slot, nullptr if the slot is empty
 Module *getModule(int slotIndex);
+
+// A module that is not disabled needs a firmware update (firmwareUpdateNeeded).
+// Until it is done profile 0 is not saved: the settings of the module would be
+// lost.
+bool isFirmwareUpdateNeeded();
 
 Value getModuleField(uint32_t moduleFieldId);
 void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);

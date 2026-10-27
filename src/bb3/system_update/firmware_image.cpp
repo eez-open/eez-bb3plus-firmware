@@ -20,6 +20,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <filesystem>
+#include <fstream>
+
 #include <eez/core/util.h>
 
 #include <bb3-module.h>
@@ -231,44 +234,76 @@ static std::string getInfoString(const char *text, size_t size) {
     return std::string(text, length);
 }
 
-bool findFirmwareInfo(const FirmwareImage &image, FirmwareInfo &info) {
+bool decodeFirmwareInfo(const uint8_t *data, size_t size, FirmwareInfo &info) {
     static const uint8_t MAGIC[BB3_FIRMWARE_INFO_MAGIC_SIZE] = BB3_FIRMWARE_INFO_MAGIC;
 
-    // aligned as the structure
-    for (size_t pos = 0; pos + sizeof(bb3_firmware_info_t) <= image.data.size(); pos += 2) {
-        if (memcmp(image.data.data() + pos, MAGIC, sizeof(MAGIC)) != 0) {
-            continue;
-        }
-
-        bb3_firmware_info_t raw;
-        memcpy(&raw, image.data.data() + pos, sizeof(raw));
-        if (raw.size < sizeof(raw) || (raw.target != BB3_FIRMWARE_TARGET_MODULE && raw.target != BB3_FIRMWARE_TARGET_SYSMCU)) {
-            continue;
-        }
-
-        info.target = raw.target;
-        info.moduleType = raw.module_type;
-        info.moduleRevision = raw.module_revision;
-        info.firmwareVersion = raw.firmware_version;
-        info.metadataVersion = raw.metadata_version;
-        info.name = getInfoString(raw.name, sizeof(raw.name));
-        info.brand = getInfoString(raw.brand, sizeof(raw.brand));
-        info.build = getInfoString(raw.build, sizeof(raw.build));
-        return true;
+    bb3_firmware_info_t raw;
+    if (size < sizeof(raw) || memcmp(data, MAGIC, sizeof(MAGIC)) != 0) {
+        return false;
+    }
+    memcpy(&raw, data, sizeof(raw));
+    if (raw.size < sizeof(raw) || (raw.target != BB3_FIRMWARE_TARGET_MODULE && raw.target != BB3_FIRMWARE_TARGET_SYSMCU)) {
+        return false;
     }
 
+    info.target = raw.target;
+    info.moduleType = raw.module_type;
+    info.moduleRevision = raw.module_revision;
+    info.firmwareVersion = raw.firmware_version;
+    info.metadataVersion = raw.metadata_version;
+    info.name = getInfoString(raw.name, sizeof(raw.name));
+    info.brand = getInfoString(raw.brand, sizeof(raw.brand));
+    info.build = getInfoString(raw.build, sizeof(raw.build));
+    return true;
+}
+
+std::string getVersionText(uint16_t firmwareVersion) {
+    return format("%u.%u", (unsigned)(firmwareVersion >> 8), (unsigned)(firmwareVersion & 0xFF));
+}
+
+bool findFirmwareInfo(const FirmwareImage &image, FirmwareInfo &info) {
+    // aligned as the structure
+    for (size_t pos = 0; pos + sizeof(bb3_firmware_info_t) <= image.data.size(); pos += 2) {
+        if (decodeFirmwareInfo(image.data.data() + pos, image.data.size() - pos, info)) {
+            return true;
+        }
+    }
     return false;
 }
 
 std::string FirmwareInfo::getDescription() const {
-    return format("%s %u.%u (%s)", name.c_str(), (unsigned)(firmwareVersion >> 8), (unsigned)(firmwareVersion & 0xFF), build.c_str());
+    return name + " " + getVersionText(firmwareVersion) + " (" + build + ")";
 }
 
 bool isFirmwareFile(const char *fileName) {
     return endsWithNoCase(fileName, ".hex") || endsWithNoCase(fileName, ".bin");
 }
 
-bool loadFirmwareImage(const char *filePath, uint32_t binAddress, FirmwareImage &image, std::string &error) {
+// a file of the operating system
+static bool readHostFile(const char *filePath, std::vector<uint8_t> &content, std::string &error) {
+    std::ifstream file(std::filesystem::u8path(filePath), std::ios::binary | std::ios::ate);
+    if (!file) {
+        error = "Cannot open the file";
+        return false;
+    }
+
+    std::streamoff size = file.tellg();
+    if (size <= 0 || size > (std::streamoff)(3 * MAX_IMAGE_SIZE)) {
+        error = "Invalid file size";
+        return false;
+    }
+
+    content.resize((size_t)size);
+    file.seekg(0);
+    if (!file.read((char *)content.data(), size)) {
+        error = "Cannot read the file";
+        return false;
+    }
+
+    return true;
+}
+
+bool loadFirmwareImage(const char *filePath, uint32_t binAddress, FirmwareImage &image, std::string &error, bool isHostPath) {
     image = FirmwareImage();
 
     bool isHex = endsWithNoCase(filePath, ".hex");
@@ -278,7 +313,7 @@ bool loadFirmwareImage(const char *filePath, uint32_t binAddress, FirmwareImage 
     }
 
     std::vector<uint8_t> content;
-    if (!readFile(filePath, content, error)) {
+    if (!(isHostPath ? readHostFile(filePath, content, error) : readFile(filePath, content, error))) {
         return false;
     }
 
