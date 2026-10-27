@@ -49,6 +49,9 @@ export const MODULE_MODELS = {
 
 export const NUM_SLOTS = 5;
 
+// firmware.cpp
+const RESTART_EXIT_CODE = 10;
+
 const EXE_NAME = process.platform === "win32" ? "bb3-plus.exe" : "bb3-plus";
 const LIBRARY_EXT = { win32: ".dll", darwin: ".dylib" }[process.platform] ?? ".so";
 
@@ -155,6 +158,46 @@ export class Simulator {
         if (this.beforeStart) {
             this.beforeStart(this.stateDir);
         }
+        this._spawn();
+        const deadline = Date.now() + timeout;
+        const scpi = await this._connect(deadline);
+        try {
+            // the errors of the power up test come at the first input of the
+            // first client (their "**ERROR" lines), they stay in the error
+            // queue for the test
+            this.powerOnErrors = [];
+            try {
+                // a command without an answer (the client takes the line
+                // after an error for the answer of *OPC?), *WAI does nothing
+                await scpi.write("*WAI");
+            } catch (err) {
+                if (!(err instanceof ScpiError)) {
+                    throw err;
+                }
+                this.powerOnErrors = err.errors;
+            }
+            await this._waitForModules(scpi, deadline);
+        } catch (err) {
+            scpi.close();
+            throw err;
+        }
+        return scpi;
+    }
+
+    // Waits until the simulator ends with SYSTem:REStart (it doesn't start again
+    // on its own) and starts it again with the same data folder and ports, as
+    // systemd does with BB3+.
+    async restart({ args = this.args, timeout = 30000 } = {}) {
+        const timedOut = await Promise.race([this._exited.then(() => false), sleep(timeout, true, { ref: false })]);
+        if (timedOut || this.exitCode !== RESTART_EXIT_CODE) {
+            throw new Error(`SYSTem:REStart: ${timedOut ? "the simulator didn't end" : `exit code ${this.exitCode}`}`);
+        }
+        this.args = args;
+        this.exitCode = null;
+        this._spawn();
+    }
+
+    _spawn() {
         const env = { ...process.env, ...this.env, SDL_AUDIODRIVER: "dummy" };
         if (!this.show) {
             // no window, the display is drawn with the software renderer
@@ -191,29 +234,6 @@ export class Simulator {
                 resolve();
             });
         });
-        const deadline = Date.now() + timeout;
-        const scpi = await this._connect(deadline);
-        try {
-            // the errors of the power up test come at the first input of the
-            // first client (their "**ERROR" lines), they stay in the error
-            // queue for the test
-            this.powerOnErrors = [];
-            try {
-                // a command without an answer (the client takes the line
-                // after an error for the answer of *OPC?), *WAI does nothing
-                await scpi.write("*WAI");
-            } catch (err) {
-                if (!(err instanceof ScpiError)) {
-                    throw err;
-                }
-                this.powerOnErrors = err.errors;
-            }
-            await this._waitForModules(scpi, deadline);
-        } catch (err) {
-            scpi.close();
-            throw err;
-        }
-        return scpi;
     }
 
     _running() {

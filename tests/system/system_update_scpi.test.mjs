@@ -225,3 +225,26 @@ test("bb3-flash.mjs", options, async bb3 => {
         own.close();
     }
 });
+
+test("bb3-flash.mjs restarts BB3+, SCPI works after it", { ...options, args: ["--safe-mode"] }, async bb3 => {
+    const file = path.join(bb3.sim.runDir, "dcp.bin");
+    fs.writeFileSync(file, moduleFile(DCP405PLUS));
+    bb3.close();
+    await sleep(500);
+
+    // the update in the safe mode needs the restart, the script stays connected
+    // until BB3+ ends
+    const flashing = flash(bb3, ["--developer-mode", "1", file]);
+    await bb3.sim.restart({ args: [] });
+    const r = await flashing;
+    assert.equal(r.code, 0, r.out);
+    assert.match(r.out, /leave the safe mode\.\r?\nRestarting BB3\+/);
+    assert.match(r.out, /Slot 1: DCP405\+, firmware 0\.1/);
+
+    const own = await Scpi.connect(bb3.host, bb3.port);
+    try {
+        assert.equal(await own.query("SYST:SAF?"), "0");
+    } finally {
+        own.close();
+    }
+});

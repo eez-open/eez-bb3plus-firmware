@@ -320,13 +320,15 @@ void standBy() {
     changePowerState(false);
 }
 
-static bool g_restart;
+static std::atomic<bool> g_restart;
 
-#if defined(EEZ_PLATFORM_CM5_RASPI)
 // The exit code of restart(). The systemd service starts BB3+ again on it
 // (RestartForceExitStatus in src/cm5/README.md); shutdown() exits with 0.
 static const int RESTART_EXIT_CODE = 10;
-#endif
+
+int getExitCode() {
+    return g_restart ? RESTART_EXIT_CODE : EXIT_SUCCESS;
+}
 
 void restart() {
     g_restart = true;
@@ -408,7 +410,7 @@ void shutdown() {
     g_shutdown = true;
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
-    std::_Exit(g_restart ? RESTART_EXIT_CODE : EXIT_SUCCESS);
+    std::_Exit(getExitCode());
 #endif
 }
 

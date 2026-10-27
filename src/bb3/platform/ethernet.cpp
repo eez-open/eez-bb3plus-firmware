@@ -207,7 +207,7 @@ bool bind(int port, SocketType &listenSocket) {
     // Setup the TCP listening socket
     iResult = ::bind(listenSocket, result->ai_addr, (int)result->ai_addrlen);
     if (iResult == SOCKET_ERROR) {
-        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "bind failed with error %d", WSAGetLastError());
+        debug_log::report("error", "ethernet", -1, "TCP port %d: bind failed with error %d", port, WSAGetLastError());
         freeaddrinfo(result);
         closesocket(listenSocket);
         listenSocket = INVALID_SOCKET;
@@ -218,7 +218,7 @@ bool bind(int port, SocketType &listenSocket) {
 
     iResult = listen(listenSocket, SOMAXCONN);
     if (iResult == SOCKET_ERROR) {
-        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "listen failed with error %d", WSAGetLastError());
+        debug_log::report("error", "ethernet", -1, "TCP port %d: listen failed with error %d", port, WSAGetLastError());
         closesocket(listenSocket);
         listenSocket = INVALID_SOCKET;
         return false;
@@ -240,19 +240,25 @@ bool bind(int port, SocketType &listenSocket) {
         return false;
     }
 
+    // Without it the port can't be used for a minute after BB3+ ended (e.g.
+    // SYSTem:REStart) while a client was connected. (On Windows the port is free,
+    // and the option means something else.)
+    int reuse = 1;
+    setsockopt(listenSocket, SOL_SOCKET, SO_REUSEADDR, &reuse, sizeof(reuse));
+
     bzero((char *)&serv_addr, sizeof(serv_addr));
     serv_addr.sin_family = AF_INET;
     serv_addr.sin_addr.s_addr = htonl(platform::isLocalhostOnly() ? INADDR_LOOPBACK : INADDR_ANY);
     serv_addr.sin_port = htons(port);
     if (::bind(listenSocket, (sockaddr *)&serv_addr, sizeof(serv_addr)) < 0) {
-        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "bind failed with error %d", errno);
+        debug_log::report("error", "ethernet", -1, "TCP port %d: bind failed with error %d", port, errno);
         close(listenSocket);
         listenSocket = -1;
         return false;
     }
 
     if (listen(listenSocket, 5) < 0) {
-        DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "listen failed with error %d", errno);
+        debug_log::report("error", "ethernet", -1, "TCP port %d: listen failed with error %d", port, errno);
         close(listenSocket);
         listenSocket = -1;
         return false;

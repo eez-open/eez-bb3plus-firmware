@@ -17,6 +17,8 @@ RestartMode=direct
 # SYSTem:RESTart, see restart() in src/bb3/firmware.cpp
 RestartForceExitStatus=10
 SuccessExitStatus=10
+# a normal end (also SYSTem:RESTart) doesn't count for the limit above
+ExecStopPost=/bin/sh -c '[ "$SERVICE_RESULT" != success ] || systemctl --user reset-failed bb3-plus.service'
 TimeoutStopSec=20
 CPUWeight=1000
 # the user manager must be allowed to (user@.service.d of bb3-plus-system)

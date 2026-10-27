@@ -143,7 +143,7 @@ int main(int argc, char **argv) {
     // objects, which those threads use (e.g. the caches of the vector fonts).
     // Everything is saved by shutdown().
     fflush(nullptr);
-    std::_Exit(EXIT_SUCCESS);
+    std::_Exit(eez::getExitCode());
 
     return 0;
 }
