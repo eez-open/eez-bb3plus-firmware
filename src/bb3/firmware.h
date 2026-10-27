@@ -46,6 +46,8 @@ bool testMaster();
 bool reset();
 void standBy();
 void restart();
+// Shutdown, and the instrument is powered off (platform::powerOff).
+void powerOff();
 
 extern bool g_autoRecallExecuted;
 extern bool g_autoRecallFinished;

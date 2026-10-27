@@ -33,3 +33,7 @@ void sysmcu_tick();
 // next frame and waits until SYSMCU has processed it. Not from the control
 // thread (it exchanges the frames). False on timeout.
 bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs);
+
+// Tells SYSMCU that the CM5 is being powered off (SYSMCU_HOST_POWER_OFF) and
+// waits until it has confirmed it. In the control thread. False on timeout.
+bool sysmcu_sendPowerOff(uint32_t timeoutMs);

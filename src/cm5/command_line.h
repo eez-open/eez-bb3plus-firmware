@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <string>
+
 namespace eez {
 namespace platform {
 
@@ -25,9 +27,27 @@ namespace platform {
 //
 //   --state <folder>  the data folder (platform::getDataFolderPath) instead
 //                     of ~/.bb3_plus
+//   --watchdog        SYSMCU resets the modules, so that their outputs go off,
+//                     when BB3+ stops (it crashes or hangs, or Linux does).
+//                     Not for debugging: a breakpoint stops BB3+ too
+//   --power-off       Shutdown also powers off Linux, then SYSMCU cuts the
+//                     power. Without it, it only ends BB3+. The power switch
+//                     always does
+//   --tell-power-off  tells SYSMCU that Linux is being powered off, and exits
+//                     (the service bb3-plus-power-off.service)
 //   --version         prints the version and exits
 //   --help            prints the options and exits
 //
+// The service of the package uses --watchdog and --power-off.
+struct CommandLine {
+    std::string stateFolder;
+    bool watchdog = false;
+    bool powerOff = false;
+    bool tellPowerOff = false;
+};
+
+const CommandLine &getCommandLine();
+
 // Prints the usage and exits on an unknown option.
 void parseCommandLine(int argc, char **argv);
 

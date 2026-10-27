@@ -1693,7 +1693,39 @@ bool startSyncNow(const bool *slots) {
     return true;
 }
 
+// how long a module has to start after a reset
+static const uint32_t MODULE_RESET_START_TIME_MS = 3000;
+static bool g_resyncAfterReset;
+static uint32_t g_modulesResetTime;
+
+void onModulesReset() {
+    for (int i = 0; i < NUM_SLOTS; i++) {
+        Module *module = getModule(i);
+        if (module && module->isStarted() && !module->linkStopped && !module->comm.slotInError) {
+            module->comm.setSlotInError();
+        }
+    }
+    g_resyncAfterReset = true;
+    g_modulesResetTime = millis();
+}
+
+static void resyncAfterReset() {
+    if (!g_resyncAfterReset || millis() - g_modulesResetTime < MODULE_RESET_START_TIME_MS) {
+        return;
+    }
+    g_resyncAfterReset = false;
+    for (int i = 0; i < NUM_SLOTS; i++) {
+        Module *module = getModule(i);
+        // not after a flow error, the user resyncs then
+        if (module && module->isStarted() && !module->flowError) {
+            module->resync();
+        }
+    }
+}
+
 void tick() {
+    resyncAfterReset();
+
     if (g_syncState == SYNC_IDLE) {
         sendRequestedSync();
     }

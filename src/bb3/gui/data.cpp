@@ -23,6 +23,7 @@
 #include <eez/core/util.h>
 
 #include <bb3/firmware.h>
+#include <bb3/platform/platform.h>
 #include <bb3/serial_scpi.h>
 
 #include <bb3/gui/app_context.h>
@@ -122,7 +123,8 @@ void data_alert_message_is_set(DataOperationEnum operation, const WidgetCursor &
 void data_master_info_with_fw_ver(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         static char text[64];
-        snprintf(text, sizeof(text), "%s R1B1 v%s", CPU_NAME, FIRMWARE_VERSION_STRING);
+        const char *revision = platform::getBoardRevision();
+        snprintf(text, sizeof(text), "%s%s%s v%s", CPU_NAME, *revision ? " " : "", revision, FIRMWARE_VERSION_STRING);
         value = text;
     }
 }

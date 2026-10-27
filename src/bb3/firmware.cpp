@@ -330,6 +330,13 @@ void restart() {
     shutdown();
 }
 
+static std::atomic<bool> g_powerOff;
+
+void powerOff() {
+    g_powerOff = true;
+    shutdown();
+}
+
 void shutdown() {
 
     if (!isControlThread()) {
@@ -389,6 +396,10 @@ void shutdown() {
     } else {
         gui::showShutdownPage();
         sleepMs(100);
+    }
+
+    if (g_powerOff) {
+        platform::powerOff();
     }
 
     g_shutdown = true;

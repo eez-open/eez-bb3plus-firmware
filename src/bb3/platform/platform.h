@@ -33,8 +33,22 @@ namespace platform {
 // Simulator: the module libraries.
 void init();
 
-// In tick() of the control thread. CM5: SYSMCU frames and the user switches.
+// In tick() of the control thread. CM5: SYSMCU frames, the power switch and the
+// user switches.
 void tick();
+
+// At the end of shutdown() when the instrument must be powered off (powerOff()
+// in firmware.h), just before the process ends. CM5 (src/cm5/power.cpp): starts
+// the power off of Linux, SYSMCU cuts the power when the CM5 is off. Nothing in
+// the simulator.
+void powerOff();
+
+// The revision of the mainboard, e.g. "r1B3", "" if not known (and in the
+// simulator). CM5: from SYSMCU, known after init().
+const char *getBoardRevision();
+
+// The version of the SYSMCU firmware, false if not known.
+bool getSysmcuVersion(int &major, int &minor);
 
 // The pins of the IO port (io_pins.h: DIN1 .. DIN3, DOUT1 .. DOUT3), 1 is
 // high. CM5: the RP1 GPIOs (src/cm5/io_port.cpp). Simulator: the inputs are

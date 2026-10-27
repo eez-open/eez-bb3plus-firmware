@@ -18,6 +18,18 @@ add_executable(unit-tests
     ${SRC}/cm5/uart_bitbang.cpp
 )
 
+# the SYSMCU firmware, if it is checked out next to this repository
+set(SYSMCU "${CMAKE_CURRENT_SOURCE_DIR}/../../../eez-bb3plus-sysmcu-firmware/Core")
+if(EXISTS "${SYSMCU}/Src/supervisor.c")
+    target_sources(unit-tests PRIVATE
+        supervisor_test.cpp
+        ${SYSMCU}/Src/supervisor.c
+    )
+    target_include_directories(unit-tests PRIVATE "${SYSMCU}/Inc")
+else()
+    message(STATUS "eez-bb3plus-sysmcu-firmware not found, without the supervisor tests")
+endif()
+
 if(MSVC)
     target_compile_options(unit-tests PRIVATE /W4)
     target_compile_definitions(unit-tests PRIVATE _CRT_SECURE_NO_WARNINGS)

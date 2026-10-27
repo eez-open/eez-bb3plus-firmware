@@ -34,6 +34,9 @@ int32_t g_sysmcuTemperature;
 uint64_t g_sysmcuLastFrameMs;
 uint64_t g_sysmcuLastTickMs;
 
+uint32_t g_sysmcuFirmwareVersion;
+uint32_t g_sysmcuBoardRevision;
+
 // encoder
 int32_t g_encoder_value;
 bool g_encoder_sw;

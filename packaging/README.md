@@ -66,6 +66,13 @@ system has started with them, `bb3-plus-setup-confirm.service` puts them into
 `config.txt` and `cmdline.txt` (the old ones are kept as `*.bb3-plus-backup`). If it
 doesn't start, a power cycle brings the old ones back, and `status` shows `PENDING`.
 
+## Power
+
+The service runs BB3+ with `--watchdog` and `--power-off`: Shutdown and the power
+switch power off the instrument, and SYSMCU resets the modules when BB3+ stops. See
+[src/cm5/README.md](../src/cm5/README.md#power-off-and-watchdog). It needs a SYSMCU
+firmware 0.2 or newer, an older one ignores it.
+
 ## Desktop session
 
 The session `bb3-plus` is the Raspberry Pi desktop (`labwc-pi`) with

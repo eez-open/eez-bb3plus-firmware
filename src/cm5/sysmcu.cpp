@@ -41,11 +41,13 @@
 #include <bb3/platform/encoder.h>
 #include <bb3/platform/firmware_upload.h>
 #include <bb3/firmware.h>
+#include <bb3/module/module.h>
 #include <bb3/sysmcu.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/debug_log.h>
 
+#include "command_line.h"
 #include "sysmcu_protocol.h"
 #include "sysmcu_spi.h"
 
@@ -57,6 +59,8 @@
 // ceil(1000 / 60): limits SPI transfers to at most 60 per second
 #define MIN_TRANSFER_INTERVAL_MS 17U
 #define FIRST_FRAME_TIMEOUT_MS 1000U
+// a longer time without a frame is logged (SYSMCU resets the modules after 5 s)
+#define FRAME_GAP_WARNING_MS 1000U
 
 // the frame and its CRC8, SYSMCU_Data is at the start of the frame
 enum {
@@ -70,6 +74,7 @@ static SYSMCU_Data g_rxData;
 static uint64_t g_nextOpenAttemptMs;
 static uint64_t g_lastTransferMs;
 static unsigned g_consecutiveErrors;
+static bool g_powerOff; // SYSMCU_HOST_POWER_OFF is sent
 
 // Held by sysmcu_tick while it exchanges a frame and by
 // uploadSysmcuFirmware for the whole upload, sysmcu_tick does nothing then.
@@ -236,6 +241,41 @@ static void reportError(const char *operation) {
 	}
 }
 
+// SYSMCU_HOST_*
+static uint32_t getHostFlags() {
+	uint32_t flags = 0;
+	// not while BB3+ boots the modules: after a crash the new BB3+ ends the
+	// watch of the old one with its first frame
+	if (eez::platform::getCommandLine().watchdog && eez::g_isBooted && !eez::g_shutdownInProgress) {
+		flags |= SYSMCU_HOST_WATCHDOG;
+	}
+	if (g_powerOff) {
+		flags |= SYSMCU_HOST_POWER_OFF;
+	}
+	return flags;
+}
+
+// The frame says what SYSMCU and the mainboard are, and what happened.
+static void handleSystemInfo() {
+	static bool g_firstFrame = true;
+	static uint32_t g_hostLostCount;
+
+	g_sysmcuFirmwareVersion = g_rxData.firmware_version;
+	g_sysmcuBoardRevision = g_rxData.board_revision;
+
+	if (g_firstFrame) {
+		g_firstFrame = false;
+		g_hostLostCount = g_rxData.host_lost_count;
+		DebugLogInfo(eez::debug_log::LEVEL_BASIC, "platform", "SYSMCU: firmware %u.%u, mainboard revision %u, modules reset %u times",
+				(unsigned)(g_rxData.firmware_version >> 8), (unsigned)(g_rxData.firmware_version & 0xFF),
+				(unsigned)g_rxData.board_revision, (unsigned)g_hostLostCount);
+	} else if (g_rxData.host_lost_count != g_hostLostCount) {
+		g_hostLostCount = g_rxData.host_lost_count;
+		eez::debug_log::report("error", "platform", -1, "SYSMCU has reset the modules, no frames came from BB3+");
+		eez::modules::onModulesReset();
+	}
+}
+
 void sysmcu_tick() {
 	std::unique_lock<std::mutex> linkLock(g_linkMutex, std::try_to_lock);
 	if (!linkLock.owns_lock()) {
@@ -280,6 +320,7 @@ void sysmcu_tick() {
 	g_txData.tag = SYSMCU_TAG;
 	g_txData.coupling_relays_request = g_sysmcuCouplingRequest;
 	g_txData.fan_request = g_sysmcuFanRequest >= 0 ? SYSMCU_FAN_REQUEST_SET | (uint32_t)g_sysmcuFanRequest : 0;
+	g_txData.host_flags = getHostFlags();
 	// an action is set only in the frame which requests the pin change
 	g_txData.action = sendAction ? g_action : 0;
 	if (!transferPacket()) {
@@ -309,6 +350,13 @@ void sysmcu_tick() {
 	g_sysmcuFanLevel = g_rxData.fan_level;
 	g_sysmcuFanRpm = g_rxData.fan_rpm;
 	g_sysmcuTemperature = g_rxData.temperature;
+	handleSystemInfo();
+	static bool g_wasWatched;
+	bool isWatched = (g_txData.host_flags & SYSMCU_HOST_WATCHDOG) != 0;
+	if (isWatched && g_wasWatched && now - g_sysmcuLastFrameMs > FRAME_GAP_WARNING_MS) {
+		eez::debug_log::report("warning", "platform", -1, "SYSMCU: no frame for %u ms", (unsigned)(now - g_sysmcuLastFrameMs));
+	}
+	g_wasWatched = isWatched;
 	g_sysmcuLastFrameMs = now;
 
 	g_encoder_value += g_rxData.encoder_value_delta;
@@ -363,6 +411,22 @@ bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs) {
 	}
 
 	g_actionState.store(ACTION_NONE, std::memory_order_release);
+	return true;
+}
+
+bool sysmcu_sendPowerOff(uint32_t timeoutMs) {
+	g_powerOff = true;
+	uint32_t frames = g_debugSysmcuSpiSuccess;
+	uint64_t deadline = eez::monotonicMilliseconds() + timeoutMs;
+	// the reply to a frame comes in the next one
+	while (g_debugSysmcuSpiSuccess - frames < 2 || (g_sysmcuStatus & SYSMCU_STATUS_POWER_OFF) == 0) {
+		if (eez::monotonicMilliseconds() >= deadline) {
+			eez::debug_log::report("error", "platform", -1, "Power off: no answer from SYSMCU");
+			return false;
+		}
+		sysmcu_tick();
+		usleep(1000);
+	}
 	return true;
 }
 

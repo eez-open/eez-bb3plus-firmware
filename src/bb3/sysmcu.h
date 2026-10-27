@@ -49,5 +49,10 @@ extern int32_t g_sysmcuTemperature;
 extern uint64_t g_sysmcuLastFrameMs;
 extern uint64_t g_sysmcuLastTickMs;
 
+// SYSMCU and the mainboard, from the last frame: the version of the firmware
+// ((major << 8) | minor, 0 if not known) and SYSMCU_BOARD_REVISION_*
+extern uint32_t g_sysmcuFirmwareVersion;
+extern uint32_t g_sysmcuBoardRevision;
+
 extern uint32_t g_debugSysmcuSpiSuccess;
 extern uint32_t g_debugSysmcuSpiError;

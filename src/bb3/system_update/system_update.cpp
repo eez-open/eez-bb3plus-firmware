@@ -44,6 +44,7 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/module/module.h>
 #include <bb3/platform/firmware_upload.h>
+#include <bb3/platform/platform.h>
 
 #include <bb3/system_update/firmware_image.h>
 #include <bb3/system_update/system_update.h>
@@ -68,11 +69,18 @@ static Status g_status;
 static std::atomic<bool> g_running{false};
 
 std::string getTargetName(int target) {
+    char text[64];
+
     if (target == TARGET_SYSMCU) {
-        return "SYSMCU";
+        int major;
+        int minor;
+        if (!platform::getSysmcuVersion(major, minor)) {
+            return "SYSMCU";
+        }
+        snprintf(text, sizeof(text), "SYSMCU %d.%d", major, minor);
+        return text;
     }
 
-    char text[64];
     Module *module = target >= 0 && target < NUM_SLOTS ? g_slots[target] : nullptr;
     if (module && module->moduleType != MODULE_TYPE_NONE && module->isStarted()) {
         snprintf(text, sizeof(text), "Slot %d: %s", target + 1, module->moduleName);

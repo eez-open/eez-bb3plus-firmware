@@ -100,14 +100,19 @@ outputs, isolated by an ISO6763F (non-inverting; an output of the isolator is
 low while its input side is unpowered). BB3+ drives them through the RP1 GPIOs
 (`src/cm5/io_port.cpp`), each pin is its own line request of `/dev/gpiochip0`.
 
-| Pin (SCPI) | Signal | Terminal | CM5 pin | RP1 GPIO | Also |
+| Pin (SCPI) | Signal | Terminal | r1B1, r1B2 | r1B3, r1B4 | Also |
 |---|---|---|---|---|---|
-| 1 | DIN1 | 8 | 58 | GPIO2 | UART RX |
-| 2 | DIN2 | 9 | 36 | GPIO0 (ID_SD) | r1B2 boards: GPIO1 (ID_SC), CM5 pin 35 |
-| 3 | DIN3 | 10 | 100 | GPIO35 (CAM_GPIO1) | RS485 RX |
-| 4 | DOUT1 | 5 | 56 | GPIO3 | UART TX, SYSMCU programming sequence |
-| 5 | DOUT2 | 6 | 29 | GPIO16 | RS485 transmit enable |
-| 6 | DOUT3 | 7 | 97 | GPIO34 (CAM_GPIO0) | RS485 TX |
+| 1 | DIN1 | 8 | GPIO2 | GPIO2 | UART RX |
+| 2 | DIN2 | 9 | GPIO1 (ID_SC) | GPIO34 (CAM_GPIO0) | |
+| 3 | DIN3 | 10 | GPIO35 (CAM_GPIO1) | GPIO1 (ID_SC) | RS485 RX |
+| 4 | DOUT1 | 5 | GPIO3 | GPIO3 | UART TX, SYSMCU programming sequence |
+| 5 | DOUT2 | 6 | GPIO16 | GPIO16 | RS485 transmit enable |
+| 6 | DOUT3 | 7 | GPIO34 (CAM_GPIO0) | GPIO0 (ID_SD) | RS485 TX |
+
+The revision of the mainboard comes from SYSMCU. An output of one revision is an
+input of another one, so without it (a SYSMCU firmware older than 0.2, or no
+EEPROM on the mainboard) DIN2, DIN3 and DOUT3 aren't used: BB3+ logs it and refuses
+a function on these pins with error -241.
 
 `GND_ISO` is terminal 4. The pin numbers are the numbers of
 `SYSTem:DIGital:PIN<n>`, `SYSTem:DIGital:INPut:DATA?`/`OUTPut:DATA` and the
@@ -122,10 +127,10 @@ camera_auto_detect=0
 dtparam=cam0_reg=off
 ```
 
-- `force_eeprom_read=0`: GPIO0 (DIN2) is ID_SD, the firmware would read a HAT
-  EEPROM on it.
+- `force_eeprom_read=0`: GPIO0 is ID_SD and GPIO1 ID_SC, the firmware would read a
+  HAT EEPROM on them.
 - `dtparam=cam0_reg=off`: the base device tree has a camera regulator that
-  drives GPIO34 (DOUT3).
+  drives GPIO34.
 - No `dtoverlay=rp1-pio-uart` line: the overlay takes GPIO2/GPIO3, then DIN1,
   DOUT1 and the UART can't be used. BB3+ logs `IO port: cannot request GPIO2
   for DIN1: Device or resource busy (remove dtoverlay=rp1-pio-uart from
@@ -460,6 +465,34 @@ Check with `plymouth-set-default-theme`. Other installed themes are in
 `/usr/share/plymouth/themes/`. Status: theme switched on the reference unit; how
 it looks on the TFT LCD (800x480), with an external monitor attached, and on
 shutdown has not been checked yet.
+
+## Power off and watchdog
+
+SYSMCU supervises BB3+ (`supervisor.h` in `eez-bb3plus-sysmcu-firmware`, firmware 0.2
+or newer):
+
+- **Power switch** (or button): SYSMCU tells BB3+, which saves, switches the outputs
+  off and powers off Linux (`systemctl poweroff`, `src/cm5/power.cpp`). SYSMCU cuts
+  the power when the CM5 is off, after 30 s in any case, and at once if the switch
+  is switched ON and OFF again. If BB3+ doesn't run, SYSMCU presses the power button
+  of the CM5.
+- **Standby**: the hardware holds the power while the power switch is ON (r1B3), or
+  the test jumper of the power button is inserted (JP8 on r1B1). After Shutdown in
+  BB3+ SYSMCU then switches the AC power of the modules off (2 beeps) and waits. An
+  encoder press starts the instrument again, switch OFF cuts the power.
+- **Shutdown** in BB3+ does the same with the option `--power-off`. Without it, it
+  only ends BB3+.
+- **Every other power off of Linux** (the desktop menu, `sudo poweroff`): the package
+  has `bb3-plus-power-off.service`, which tells SYSMCU (`bb3-plus
+  --tell-power-off`), so it doesn't go on without the CM5.
+- **Watchdog**, with the option `--watchdog`: when BB3+ stops sending frames for 5 s
+  (a crash, a hang, also of Linux), SYSMCU resets the modules, so their outputs go
+  off. A new BB3+ within this time ends the watch, it resets the modules itself.
+  Don't use it for debugging, a breakpoint stops the frames too. BB3+ logs a gap
+  longer than 1 s.
+
+The service of the package uses both options. The user of BB3+ must be allowed to
+power off: `packaging/bb3-plus/60-bb3-plus.rules` (polkit), for the group `bb3-plus`.
 
 ## Firmware update of the modules and SYSMCU
 

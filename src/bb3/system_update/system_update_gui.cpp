@@ -113,7 +113,7 @@ void action_system_update_back() {
 }
 
 void action_system_update_shutdown() {
-    g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, "Do you want to shutdown?", eez::shutdown, nullptr, nullptr);
+    g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, "Do you want to shutdown?", eez::powerOff, nullptr, nullptr);
 }
 
 void action_system_update_restart() {

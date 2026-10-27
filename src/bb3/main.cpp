@@ -50,6 +50,7 @@
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 #include "command_line.h"
+#include "power.h"
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -98,6 +99,9 @@ int main(int argc, char **argv) {
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     eez::platform::parseCommandLine(argc, argv);
+    if (eez::platform::getCommandLine().tellPowerOff) {
+        std::_Exit(eez::platform::tellPowerOff());
+    }
     setDisplayLostHandler();
 #endif
 

@@ -6,7 +6,7 @@ StartLimitIntervalSec=60
 StartLimitBurst=4
 
 [Service]
-ExecStart=/usr/bin/bb3-plus --state /var/lib/bb3-plus
+ExecStart=/usr/bin/bb3-plus --state /var/lib/bb3-plus --watchdog --power-off
 UMask=0002
 Restart=on-failure
 RestartSec=2

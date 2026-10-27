@@ -2095,7 +2095,10 @@ void data_sys_info_serial_no(DataOperationEnum operation, const WidgetCursor &wi
 
 void data_sys_info_cpu(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = CPU_NAME " R1B1";
+        static char text[32];
+        const char *revision = platform::getBoardRevision();
+        snprintf(text, sizeof(text), "%s%s%s", CPU_NAME, *revision ? " " : "", revision);
+        value = text;
     }
 }
 

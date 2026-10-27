@@ -1,0 +1,9 @@
+// BB3+ powers off the instrument (Shutdown, the power switch). It is a user
+// service and so not in the active session, which may do it by default.
+polkit.addRule(function(action, subject) {
+    if ((action.id == "org.freedesktop.login1.power-off" ||
+         action.id == "org.freedesktop.login1.power-off-multiple-sessions") &&
+        subject.isInGroup("bb3-plus")) {
+        return polkit.Result.YES;
+    }
+});

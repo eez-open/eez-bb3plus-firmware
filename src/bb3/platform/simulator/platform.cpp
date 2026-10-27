@@ -136,6 +136,17 @@ void init() {
 void tick() {
 }
 
+void powerOff() {
+}
+
+const char *getBoardRevision() {
+    return "";
+}
+
+bool getSysmcuVersion(int &, int &) {
+    return false;
+}
+
 static int g_pins[NUM_IO_PINS];
 
 int readPin(int pin) {

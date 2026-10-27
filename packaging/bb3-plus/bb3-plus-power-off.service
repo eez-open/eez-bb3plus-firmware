@@ -1,0 +1,16 @@
+[Unit]
+Description=BB3+ power off (tells SYSMCU)
+# Every power off of Linux (the desktop menu, sudo poweroff, the power button),
+# not a restart: SYSMCU then cuts the power when the CM5 is off. After BB3+ has
+# ended: it has the link to SYSMCU.
+DefaultDependencies=no
+After=systemd-user-sessions.service
+Before=umount.target systemd-poweroff.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bb3-plus --tell-power-off
+TimeoutStartSec=5
+
+[Install]
+WantedBy=poweroff.target

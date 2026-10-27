@@ -54,9 +54,11 @@
 #include <bb3/debug_log.h>
 #include <bb3/io_pins.h>
 #include <bb3/platform/platform.h>
+#include <bb3/sysmcu.h>
 #include <bb3/uart.h>
 
 #include "io_port.h"
+#include "sysmcu_protocol.h"
 #include "uart_bitbang.h"
 
 namespace eez {
@@ -64,11 +66,23 @@ namespace platform {
 
 static const char *GPIO_CHIP = "/dev/gpiochip0";
 
-// The RP1 GPIO of each pin, in the order of io_pins.h, BB3+ mainboard r1B3
-// (r1B2 has DIN2 on GPIO1). DIN2 is ID_SD: config.txt needs
-// force_eeprom_read=0, DOUT3 is CAM_GPIO0: config.txt needs
+// The RP1 GPIO of each pin, in the order of io_pins.h, by the revision of the
+// mainboard. GPIO0 is ID_SD and GPIO1 ID_SC: config.txt needs
+// force_eeprom_read=0, GPIO34 is CAM_GPIO0: config.txt needs
 // dtparam=cam0_reg=off.
-static const unsigned PIN_OFFSETS[NUM_IO_PINS] = { 2, 0, 35, 3, 16, 34 };
+//
+// An output of one revision is an input of another one: on r1B3 GPIO34 is DIN2,
+// driven by the isolator, on r1B2 it is DOUT3. So when the revision isn't known,
+// only the pins are used that are the same in all revisions. (r1B1 is as r1B2,
+// SYSMCU can't tell them apart. r1B3 is the manufactured one, tag mb_r1b3 of
+// eez-bb3plus.)
+static const unsigned NO_GPIO = 0xFFFFFFFF;
+static const unsigned PIN_OFFSETS_R1B2[NUM_IO_PINS] = { 2, 1, 35, 3, 16, 34 };
+static const unsigned PIN_OFFSETS_R1B3[NUM_IO_PINS] = { 2, 34, 1, 3, 16, 0 };
+static const unsigned PIN_OFFSETS_R1B4[NUM_IO_PINS] = { 2, 34, 1, 3, 16, 0 };
+static const unsigned PIN_OFFSETS_UNKNOWN[NUM_IO_PINS] = { 2, NO_GPIO, NO_GPIO, 3, 16, NO_GPIO };
+// set by io_port_init
+static const unsigned *PIN_OFFSETS = PIN_OFFSETS_UNKNOWN;
 static const char *PIN_NAMES[NUM_IO_PINS] = { "DIN1", "DIN2", "DIN3", "DOUT1", "DOUT2", "DOUT3" };
 
 // the kernel event buffer of the RX line, the maximum (16 per line, 64 lines)
@@ -431,9 +445,25 @@ bool uartTransmit(const uint8_t *data, size_t size) {
 void io_port_init() {
     std::lock_guard<std::mutex> lock(g_mutex);
 
+    switch (g_sysmcuBoardRevision) {
+    case SYSMCU_BOARD_REVISION_R1B2:
+        PIN_OFFSETS = PIN_OFFSETS_R1B2;
+        break;
+    case SYSMCU_BOARD_REVISION_R1B3:
+        PIN_OFFSETS = PIN_OFFSETS_R1B3;
+        break;
+    case SYSMCU_BOARD_REVISION_R1B4:
+        PIN_OFFSETS = PIN_OFFSETS_R1B4;
+        break;
+    }
+
     mapRio();
 
     for (int pin = 0; pin < NUM_IO_PINS; pin++) {
+        if (PIN_OFFSETS[pin] == NO_GPIO) {
+            debug_log::report("warning", "platform", -1, "IO port: %s is not used, the revision of the mainboard is not known (update the SYSMCU firmware)", PIN_NAMES[pin]);
+            continue;
+        }
         bool output = pin >= DOUT1;
         g_pinFds[pin] = requestLine(PIN_OFFSETS[pin], output, 0, false);
         if (g_pinFds[pin] < 0) {

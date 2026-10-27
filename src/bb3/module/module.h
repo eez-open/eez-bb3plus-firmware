@@ -99,6 +99,11 @@ Module *createModule(uint16_t moduleType);
 bool startSyncNow(const bool *slots);
 // Called every tick of the control thread, after all the modules ticks.
 void tick();
+// All the modules were reset by the mainboard (SYSMCU, see the watchdog in
+// cm5/command_line.h), not by BB3+: they are in their default state, with the
+// outputs off. The slots are in error until the modules have started, then they
+// are resynced. Only from the control thread.
+void onModulesReset();
 
 /// Module: the general mechanism for extending BB3+, like a plugin. A module
 /// brings its GUI pages, flows, module fields, sample streams and SCPI commands,
