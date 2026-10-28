@@ -30,10 +30,13 @@ _Static_assert((RING_SIZE & (RING_SIZE - 1)) == 0, "RING_SIZE must be a power of
 #define INVALID_READING INT32_MIN
 
 // The real reading rate (the ADC clock is its internal oscillator) is
-// measured against the system tick (crystal) since the ADC started, the longer
-// the more accurate (the tick is 1 ms): the streams get it every
-// RATE_INTERVAL_MS. After RATE_MAX_MS the measurement continues from a point
-// RATE_MAX_MS / 2 later (the reading numbers wrap after 74 hours).
+// measured against the system tick (crystal) since the first reading after the
+// ADC start (it comes about 70 ms after the START command) or after a rate
+// change, the longer the more accurate (the tick is 1 ms): the streams get it
+// every RATE_INTERVAL_MS, until the first result of this length every
+// RATE_FIRST_INTERVAL_MS. After RATE_MAX_MS the measurement continues from a
+// point RATE_MAX_MS / 2 later (the reading numbers wrap after 74 hours).
+#define RATE_FIRST_INTERVAL_MS 2000
 #define RATE_INTERVAL_MS 10000
 #define RATE_MAX_MS (2U * 3600U * 1000U)
 
@@ -63,6 +66,9 @@ static uint8_t din_state;
 static uint32_t processed_seq;
 
 static volatile bool rate_restart;
+// waits for the first reading after rate_wait_seq
+static bool rate_wait;
+static uint32_t rate_wait_seq;
 static rate_point_t rate_start;
 static rate_point_t rate_next;
 static bool rate_next_set;
@@ -88,8 +94,9 @@ static windows_t old_windows;
 static uint32_t old_end;
 
 // measured / nominal rate, the error of the ADC clock (the same at all the
-// rates)
+// rates), and how long it was measured, at most RATE_INTERVAL_MS counts
 static double rate_ratio = 1.0;
+static uint32_t rate_ratio_ms;
 
 void readings_init(void) {
     for (uint32_t i = 0; i < RING_SIZE; i++) {
@@ -111,6 +118,7 @@ void readings_init(void) {
     windows.base = 0;
     old_pending = false;
     rate_ratio = 1.0;
+    rate_ratio_ms = 0;
 }
 
 void readings_on_adc_start(void) {
@@ -288,6 +296,15 @@ static void measure_rate(uint32_t seq) {
     uint32_t now = HAL_GetTick();
     if (rate_restart) {
         rate_restart = false;
+        rate_wait = true;
+        rate_wait_seq = seq;
+    }
+
+    if (rate_wait) {
+        if (seq == rate_wait_seq) {
+            return;
+        }
+        rate_wait = false;
         rate_start.tick = now;
         rate_start.seq = seq;
         rate_next_set = false;
@@ -295,14 +312,17 @@ static void measure_rate(uint32_t seq) {
         return;
     }
 
-    if (now - rate_update_tick < RATE_INTERVAL_MS) {
+    if (now - rate_update_tick < (rate_ratio_ms < RATE_INTERVAL_MS ? RATE_FIRST_INTERVAL_MS : RATE_INTERVAL_MS)) {
         return;
     }
     rate_update_tick = now;
 
-    double measured = (double)(seq - rate_start.seq) * 1000.0 / (now - rate_start.tick);
-    if (measured > 0.9 * rate && measured < 1.1 * rate) {
+    uint32_t elapsed = now - rate_start.tick;
+    double measured = (double)(seq - rate_start.seq) * 1000.0 / elapsed;
+    // not a less accurate one than before the rate change
+    if (elapsed >= rate_ratio_ms && measured > 0.9 * rate && measured < 1.1 * rate) {
         rate_ratio = measured / rate;
+        rate_ratio_ms = elapsed < RATE_INTERVAL_MS ? elapsed : RATE_INTERVAL_MS;
         bb3_streams_set_measured_rate(measured);
     }
 
