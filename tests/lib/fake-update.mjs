@@ -22,7 +22,8 @@
 //     node fake-update.mjs <status file> <settings file> <action>
 //
 // The settings (JSON): available (the version in the repository), installed,
-// fail (the action that fails), refuse (the service can't be started).
+// fail (the action that fails), refuse (the service can't be started), noSource (there
+// is no package source).
 
 import { spawn } from "node:child_process";
 import fs from "node:fs";
@@ -33,7 +34,7 @@ const settings = JSON.parse(fs.readFileSync(settingsFile, "utf8"));
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function read() {
-    const status = { state: "idle", installed: settings.installed, available: "", previous: "", downloaded: 0, size: 0, progress: -1, message: "", finished: "", time: 0 };
+    const status = { state: "idle", installed: settings.installed, available: "", previous: "", downloaded: 0, size: 0, progress: -1, message: "", finished: "", time: 0, source: 1 };
     if (fs.existsSync(statusFile)) {
         for (const line of fs.readFileSync(statusFile, "utf8").split("\n")) {
             const pos = line.indexOf("=");
@@ -85,8 +86,10 @@ async function main() {
         write({ state: "failed", message: `The ${action} failed`, finished: action === "install" ? "failed" : "", time: now() });
         return;
     }
-    if (action === "check") {
-        write({ state: "idle", available: settings.available, downloaded: 0, size: 1000, time: now() });
+    if (action === "check" && settings.noSource) {
+        write({ state: "idle", available: "", downloaded: 0, size: 0, time: now(), source: 0 });
+    } else if (action === "check") {
+        write({ state: "idle", available: settings.available, downloaded: 0, size: 1000, time: now(), source: 1 });
     } else if (action === "download") {
         for (let progress = 0; progress <= 100; progress += 25) {
             write({ progress });

@@ -153,8 +153,9 @@ test("check: up to date in the suite stable", { skip }, () => {
 });
 
 test("check: no source, no repository, a wrong signature", { skip }, () => {
+    // not an error: updated by hand
     let [s] = statuses(run("rm /etc/apt/sources.list.d/bb3-plus.sources; update check"));
-    assert.deepEqual([s.exit, s.state, s.message], [1, "failed", "There is no package source of BB3+"]);
+    assert.deepEqual([s.exit, s.state, s.message, s.source, s.available], [0, "idle", "", "0", ""]);
 
     [s] = statuses(run("sed -i 's#copy:/repo#copy:/nothing#' /etc/apt/sources.list.d/bb3-plus.sources; update check"));
     assert.equal(s.state, "failed");

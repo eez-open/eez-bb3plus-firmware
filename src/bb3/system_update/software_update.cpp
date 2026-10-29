@@ -120,6 +120,7 @@ struct StatusFile {
     // "installed" or "failed" after an installation
     std::string finished;
     uint32_t time = 0;
+    bool hasSource = true;
 };
 
 static StatusFile readStatusFile() {
@@ -154,6 +155,8 @@ static StatusFile readStatusFile() {
             status.finished = value;
         } else if (key == "time") {
             status.time = (uint32_t)strtoul(value.c_str(), nullptr, 10);
+        } else if (key == "source") {
+            status.hasSource = value != "0";
         }
     }
     return status;
@@ -187,6 +190,7 @@ Status getStatus() {
     status.message = file.message;
     status.needsRestart = g_isProgramReplaced;
     status.checkTime = file.time;
+    status.hasSource = file.hasSource;
 
     if (file.state == "checking") {
         status.state = STATE_CHECKING;
@@ -208,6 +212,11 @@ Status getStatus() {
     } else if (!g_startError.empty()) {
         status.state = STATE_FAILED;
         status.message = g_startError;
+    }
+
+    // the text of SYSTem:UPDate:SOFTware?
+    if (status.state == STATE_IDLE && !status.hasSource && status.message.empty()) {
+        status.message = "There is no package source of BB3+";
     }
 
     // the file isn't written when the packages are updated in another way

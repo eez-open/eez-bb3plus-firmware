@@ -55,7 +55,8 @@ mkdir -p "$RUN" "$CACHE"
 # ------------------------------------------------------------------------------
 # The status file: KEY=VALUE lines, always written as a whole.
 
-declare -A status=([state]=idle [installed]= [available]= [previous]= [downloaded]=0 [size]=0 [progress]=-1 [message]= [finished]= [time]=0)
+# source: 0 if the last check found no package source of BB3+
+declare -A status=([state]=idle [installed]= [available]= [previous]= [downloaded]=0 [size]=0 [progress]=-1 [message]= [finished]= [time]=0 [source]=1)
 
 read_status() {
     local key value
@@ -190,10 +191,17 @@ apt_with_progress() {
 do_check() {
     status[finished]=
     set_state checking
+    # not an error: BB3+ is then updated by hand (packages of a release)
     if [ ! -f "$SOURCE" ]; then
-        : > "$log"
-        fail "There is no package source of BB3+"
+        status[source]=0
+        status[available]=
+        status[downloaded]=0
+        status[size]=0
+        status[time]=$(date +%s)
+        set_state idle
+        return
     fi
+    status[source]=1
     update_lists own || fail "The check for updates failed"
     refresh
     status[time]=$(date +%s)

@@ -256,6 +256,9 @@ static std::string getSoftwareInfo() {
     if (!status.available.empty()) {
         return status.running + ", " + status.available + " available";
     }
+    if (!status.hasSource) {
+        return status.running + ", updated by hand";
+    }
     return status.running + (status.checkTime ? ", up to date" : "");
 }
 

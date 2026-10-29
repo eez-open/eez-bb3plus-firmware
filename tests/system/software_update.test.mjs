@@ -112,6 +112,12 @@ test("check and download", options({}), async bb3 => {
     assert.deepEqual(await bb3.errors(), []);
 });
 
+test("no package source: not an error", options({ noSource: true }), async bb3 => {
+    const now = await act(bb3, "CHEC", "CHEC");
+    assert.deepEqual([now.state, now.available, now.text], ["IDLE", "", "There is no package source of BB3+"]);
+    assert.deepEqual(await bb3.errors(), []);
+});
+
 test("errors of the service", options({ fail: "check" }), async bb3 => {
     await bb3.write("SYST:UPD:SOFT:CHEC");
     await waitFor(bb3, "CHEC");

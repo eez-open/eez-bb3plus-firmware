@@ -70,6 +70,9 @@ struct Status {
     bool needsRestart = false;
     // seconds (UTC, from 1970) of the last check or installation, 0 if none
     uint32_t checkTime = 0;
+    // false if the last check found no package source of BB3+: it is updated by hand, with
+    // the packages of a release (not an error)
+    bool hasSource = true;
 };
 
 Status getStatus();
