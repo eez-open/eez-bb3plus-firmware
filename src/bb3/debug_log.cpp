@@ -69,9 +69,6 @@ struct State {
     std::string pending;
     uint32_t numDropped = 0;
 
-    // the first line of the session is added before the first record
-    bool sessionStarted = false;
-
     // file is used by the debug log thread and flush
     std::mutex fileMutex;
     storage::File file;
@@ -262,14 +259,8 @@ static void appendEscaped(std::string &line, const char *text, size_t length) {
     }
 }
 
-static Record makeHeader(int level, int part);
-
 static void commit(const std::string &line) {
     std::lock_guard<std::mutex> lock(g_state->mutex);
-    if (!g_state->sessionStarted) {
-        g_state->sessionStarted = true;
-        g_state->pending += makeHeader(g_fileLevel.load(), 1).finish();
-    }
     if (g_state->pending.size() + line.size() > MAX_PENDING_SIZE) {
         g_state->numDropped++;
         return;
@@ -455,9 +446,9 @@ void report(const char *severity, const char *category, int slotIndex, const cha
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// The first line of each file: of the first part it is added before the
-// first record (see commit), of the next parts it is written when the file
-// is created.
+// The first line of each file, written when the file is opened. The debug log
+// thread opens the first file after init, so the level is the saved one, also
+// for the records logged before init.
 static Record makeHeader(int level, int part) {
     Record header(LEVEL_BASIC, "log");
     header.str("msg", part == 1 ? "Debug log started" : "Debug log continued");
@@ -508,10 +499,8 @@ static bool openFile() {
     g_state->fileErrorReported = false;
     g_state->fileSize = g_state->file.size();
 
-    if (g_state->part > 1) {
-        std::string line = makeHeader(g_fileLevel.load(), g_state->part).finish();
-        g_state->fileSize += g_state->file.write(line.data(), line.size());
-    }
+    std::string line = makeHeader(g_fileLevel.load(), g_state->part).finish();
+    g_state->fileSize += g_state->file.write(line.data(), line.size());
 
     return true;
 }

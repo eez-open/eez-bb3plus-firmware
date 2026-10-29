@@ -89,6 +89,8 @@ commands, for the tests:
 | `SIMUlator:DIBFault <bool>` | Pulls `~DIB_FAULT` low, as a module would. `SIMUlator:DIBFault?` is 1 while the line is low. |
 | `SIMUlator:LOAD <ohm>` | A command of the DCP405+: the load on the terminals of its slot. In series and parallel the output is on the CH1 terminals. |
 | `SIMUlator:TEMPerature <celsius>,<channel>` | A command of the DCP405+: the temperature of its power stage, for the over-temperature protection, e.g. `SIMU:TEMP 70,(@101)`. |
+| `SIMUlator:PWRGood <bool>` | A command of the DCP405+: `OFF` is a power fault of the selected channel (-260 "Fault detected", the output can't be turned on). |
+| `SIMUlator:EXTernal:VOLTage <volt>` | A command of the DCP405+: an external source on the terminals of the selected channel, measured while the output is off; above 40 V the output can't be turned on (510). |
 
 The IO port of the simulator (`src/bb3/platform/simulator/platform.cpp`):
 

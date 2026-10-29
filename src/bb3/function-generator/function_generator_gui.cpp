@@ -183,6 +183,14 @@ static void showError(int err) {
 	}
 }
 
+// with the channel of the resource if it is a power channel ("Ch2: Fault
+// detected"), when the error can be of any of several resources
+static void showError(int err, const Resource &resource) {
+	if (err) {
+		scpiErrorMessage(err, power_channels::getPowerChannelIndex(resource.getChannelAddress()));
+	}
+}
+
 // The color of the channel of the resource. COLOR_ID_CHANNEL1 is the color of
 // the selected slot and channel (transformColorHook in app_context.cpp), so the
 // channel of the resource is selected while the color is read.
@@ -545,9 +553,11 @@ public:
 		g_functionGeneratorPage.refresh();
 	}
 
+    // The page is closed first: an error of apply is a toast, a page on the
+	// stack, which popPage after it would close.
     void set() {
-		apply();
 		popPage();
+		apply();
 	}
 
 	int getNumCheckedResources() {
@@ -611,7 +621,7 @@ private:
 				trigger::abort();
 			}
 
-			showError(setInFunctionGenerator(resource, inFunctionGenerator));
+			showError(setInFunctionGenerator(resource, inFunctionGenerator), resource);
 		}
 	}
 };

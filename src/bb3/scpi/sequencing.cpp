@@ -133,6 +133,29 @@ void pushQueuedErrors(scpi_t *context) {
     }
 }
 
+void pushQueuedErrorsIfIdle(scpi_t *context) {
+    if (!isMultiThreaded()) {
+        return;
+    }
+
+    ContextLock &lock = getContextLock(context);
+    {
+        std::lock_guard<std::mutex> guard(lock.mutex);
+        // in use or someone waits for it
+        if (lock.depth > 0 || lock.nextTicket != lock.servingTicket) {
+            return;
+        }
+        // the free turn, as lockContext would take it
+        lock.nextTicket++;
+        lock.owner = std::this_thread::get_id();
+        lock.depth = 1;
+    }
+
+    pushQueuedErrors(context);
+
+    unlockContext(context);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 scpi_result_t runBuiltin(scpi_t *context, scpi_command_callback_t callback) {

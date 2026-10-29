@@ -277,6 +277,12 @@ void ModuleClient::pollStatus() {
                 status.operCondition = (uint16_t)operCondition;
                 // the events the control thread didn't take yet are kept
                 status.quesEvent |= (uint16_t)quesEvent;
+                // a fault the module had before the connect (e.g. it kept
+                // running while BB3+ restarted) is reported as a new one,
+                // its event was read before
+                if (firstPoll) {
+                    status.quesEvent |= (uint16_t)(quesCondition & BB3_QUES_FAULT);
+                }
                 status.operEvent |= (uint16_t)operEvent;
             }
             statusReceived = true;

@@ -38,7 +38,8 @@
 //   thread and the caller waits for it. Commands forwarded to the modules run
 //   in the caller's thread.
 // - Errors generated outside of the command execution (generateError) are
-//   queued and pushed to the context when it is next used.
+//   queued and pushed to the context at once if it is idle, otherwise when
+//   it is next used.
 // - The control thread must never execute SCPI: it exchanges the frames with the
 //   modules, so it can't wait for their response.
 
@@ -91,6 +92,11 @@ void queueError(scpi_t *context, int16_t error, int16_t errorChannel = 0);
 
 // Pushes the queued errors, called with the context locked.
 void pushQueuedErrors(scpi_t *context);
+
+// Pushes the queued errors at once (the "**ERROR" line goes to the client
+// when the error happens) if the context is not in use and nobody waits for
+// it, otherwise they stay queued for its next input.
+void pushQueuedErrorsIfIdle(scpi_t *context);
 
 // Calls the built-in command handler in the background thread.
 scpi_result_t runBuiltin(scpi_t *context, scpi_command_callback_t callback);

@@ -723,9 +723,10 @@ static const int GENERATE_ERROR_CHANNEL_SHIFT = 17;
 static void doGenerateError(int16_t error, int16_t errorChannel, bool collected) {
     if (!collected) {
         // the contexts can be executing a command in another thread, the
-        // error is pushed at their next input
+        // error is pushed at once to an idle one, else at its next input
         forEachRemoteContext([error, errorChannel](scpi_t *context) {
             eez::scpi::queueError(context, error, errorChannel);
+            eez::scpi::pushQueuedErrorsIfIdle(context);
         }, true);
     }
 
