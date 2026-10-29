@@ -43,6 +43,9 @@ const DIALOG_NO = [306, 284];
 // the Ethernet settings page
 const IP_SETTINGS = row(1);
 const IP_ADDRESS = row(2);
+const SUBNET_MASK = row(3);
+const GATEWAY = row(4);
+const DNS_SERVER = row(5);
 const CHOICE_FIXED = [700, 261];
 // scrolled to the end
 const HOST_NAME = [400, 74];
@@ -131,8 +134,9 @@ async function press(bb3, [x, y]) {
     await sleep(400);
 }
 
-async function enterAddress(bb3, text, oldLength) {
-    for (let i = 0; i < oldLength; i++) {
+// the keypad begins with the address of now: up to 15 characters
+async function enterAddress(bb3, text) {
+    for (let i = 0; i < "255.255.255.255".length; i++) {
         await press(bb3, NUMERIC_KEYPAD_BACKSPACE);
     }
     await enterOnKeypad(bb3, text);
@@ -149,8 +153,11 @@ settingsTest("a fixed address", {}, async (bb3, { taken, request, setState }) =>
     await touch(bb3, SETTINGS_ETHERNET);
     await touch(bb3, IP_SETTINGS);
     await touch(bb3, CHOICE_FIXED);
-    await touch(bb3, IP_ADDRESS);
-    await enterAddress(bb3, "10.1.2.3", "0.0.0.0".length);
+    // it begins with the addresses of the computer, if it has them
+    for (const [field, address] of [[IP_ADDRESS, "10.1.2.3"], [SUBNET_MASK, "255.255.255.0"], [GATEWAY, "0.0.0.0"], [DNS_SERVER, "0.0.0.0"]]) {
+        await touch(bb3, field);
+        await enterAddress(bb3, address);
+    }
     assert.deepEqual(taken(), []);
 
     // an error: the page stays as it is
