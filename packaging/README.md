@@ -72,7 +72,7 @@ start after it uses the new boot configuration on trial ([bb3-plus-setup](#bb3-p
 then BB3+ is on the TFT. Check:
 
 ```sh
-bb3-plus-setup status
+sudo bb3-plus-setup status
 systemctl --user status bb3-plus
 ```
 
@@ -179,8 +179,8 @@ journalctl -u 'bb3-plus-settings@*'
 
 ## bb3-plus-setup
 
-Changes what isn't a file of a package. `apply` runs at each installation and
-update, and can be repeated at any time.
+Changes what isn't a file of a package (`/usr/sbin`, run it with `sudo`). `apply` runs at each
+installation and update, and can be repeated at any time.
 
 | Command | |
 |---|---|
