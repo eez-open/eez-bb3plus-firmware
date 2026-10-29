@@ -23,6 +23,7 @@
 #include <eez/flow/flow.h>
 #include <eez/flow/private.h>
 #include <eez/flow/debugger.h>
+#include <eez/flow/components/show_page.h>
 
 #include <bb3/module/module.h>
 #include <bb3/assets.h>
@@ -69,15 +70,15 @@ void stopScript() {
 
 // ShowPage in the flow of a module (external assets): the page id is the
 // index of the page in the module assets, it is converted to the external page
-// id and pushed (the module pages go back with show_previous_page). If the
-// page is already on the stack, the pages above it are popped.
+// id and pushed (the module pages go back with show_previous_page), the mode
+// of the component is not used. If the page is already on the stack, the
+// pages above it are popped.
 // For a module, its slot is selected (e.g. for the native variables of the
 // selected slot), the page can be shown from the slot view of the main page.
 // The pages of an app are shown the same way.
+// ShowPage in the BB3+ flows uses the mode of the component (Replace, Push or
+// Set).
 static void executeShowPageComponent(FlowState *flowState, unsigned componentIndex) {
-    struct ShowPageActionComponent : public Component {
-        int16_t page;
-    };
     auto component = (ShowPageActionComponent *)flowState->flow->components[componentIndex];
 
     if (flowState->assets->external) {
@@ -97,6 +98,10 @@ static void executeShowPageComponent(FlowState *flowState, unsigned componentInd
                 appContext.pushPage(externalPageId);
             }
         }
+    } else if (component->mode == SHOW_PAGE_MODE_PUSH) {
+        pushPageHook(component->page);
+    } else if (component->mode == SHOW_PAGE_MODE_SET) {
+        setPageHook(component->page);
     } else {
         replacePageHook(component->page, 0, 0, 0);
     }

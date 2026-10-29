@@ -30537,7 +30537,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "test_drawing"
+          "page": "test_drawing",
+          "mode": "push"
         }
       ],
       "connectionLines": [
@@ -35934,7 +35935,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "debug_info"
+          "page": "debug_info",
+          "mode": "push"
         },
         {
           "objID": "f6eea07e-8257-4ce5-b2ad-41adf1bbb14d",
@@ -35945,7 +35947,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "system_update"
+          "page": "system_update",
+          "mode": "push"
         }
       ],
       "connectionLines": [
