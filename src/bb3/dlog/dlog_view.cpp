@@ -1139,9 +1139,10 @@ void uploadFile() {
         return;
     }
 
-    if (ethernet::isConnected()) {
+    scpi_t *context = ethernet::getUploadContext();
+    if (context) {
         int err;
-        file_transfer::upload(g_filePath, &ethernet::g_scpiContext, &err);
+        file_transfer::upload(g_filePath, context, &err);
     }
 }
 

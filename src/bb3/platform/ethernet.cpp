@@ -51,6 +51,7 @@
 #endif
 #endif // !__EMSCRIPTEN__
 
+#include <atomic>
 #include <filesystem>
 #include <mutex>
 #include <string>
@@ -110,8 +111,6 @@ enum {
 #define INPUT_BUFFER_SIZE 1024
 
 static uint16_t g_scpiPort;
-static char g_scpiInputBuffer[INPUT_BUFFER_SIZE];
-static uint32_t g_scpiInputBufferLength;
 
 static char g_debuggerInputBuffer[INPUT_BUFFER_SIZE];
 static uint32_t g_debuggerInputBufferLength;
@@ -119,21 +118,32 @@ static uint32_t g_debuggerInputBufferLength;
 ////////////////////////////////////////////////////////////////////////////////
 
 #ifdef EEZ_PLATFORM_SIMULATOR_WIN32
-static SOCKET g_scpiListenSocket = INVALID_SOCKET;
-static SOCKET g_scpiClientSocket = INVALID_SOCKET;
-
-static SOCKET g_debuggerListenSocket = INVALID_SOCKET;
-static SOCKET g_debuggerClientSocket = INVALID_SOCKET;
-
 typedef SOCKET SocketType;
+static const SocketType NO_SOCKET = INVALID_SOCKET;
 #else
-static int g_scpiListenSocket = -1;
-static int g_scpiClientSocket = -1;
-
-static int g_debuggerListenSocket = -1;
-static int g_debuggerClientSocket = -1;
-
 typedef int SocketType;
+static const SocketType NO_SOCKET = -1;
+#endif
+
+static SocketType g_scpiListenSocket = NO_SOCKET;
+
+static SocketType g_debuggerListenSocket = NO_SOCKET;
+static SocketType g_debuggerClientSocket = NO_SOCKET;
+
+// A connection of the SCPI port. The ethernet thread reads the input when the SCPI
+// thread has executed the one before (inputLength 0), the SCPI thread writes the
+// output.
+struct ScpiClient {
+    SocketType socket = NO_SOCKET;
+    // taken, until the SCPI thread is told that it has disconnected
+    bool wasConnected = false;
+    char input[INPUT_BUFFER_SIZE];
+    std::atomic<uint32_t> inputLength{0};
+};
+
+static ScpiClient g_scpiClients[MAX_SCPI_CLIENTS];
+
+#ifndef EEZ_PLATFORM_SIMULATOR_WIN32
 
 bool enable_non_blocking(int fd) {
     int flags = fcntl(fd, F_GETFL, 0);
@@ -504,8 +514,10 @@ void onEvent(uint8_t eventType) {
         break;
 
     case QUEUE_MESSAGE_RESTART_SCPI_SERVER:
-        if (connected(g_scpiClientSocket)) {
-            stop(g_scpiClientSocket);
+        for (auto &client : g_scpiClients) {
+            if (connected(client.socket)) {
+                stop(client.socket);
+            }
         }
 #ifdef EEZ_PLATFORM_SIMULATOR_WIN32
         if (g_scpiListenSocket != INVALID_SOCKET) {
@@ -524,22 +536,37 @@ void onEvent(uint8_t eventType) {
 }
 
 void onIdle() {
-    static bool wasScpiConnected = false;
-
-    if (wasScpiConnected) {
-        if (connected(g_scpiClientSocket)) {
-            if (!g_scpiInputBufferLength && available(g_scpiClientSocket, g_scpiInputBuffer)) {
-                g_scpiInputBufferLength = read(g_scpiClientSocket, g_scpiInputBuffer, INPUT_BUFFER_SIZE);
-                sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_INPUT_AVAILABLE);
+    ScpiClient *freeClient = nullptr;
+    for (int i = 0; i < MAX_SCPI_CLIENTS; i++) {
+        ScpiClient &client = g_scpiClients[i];
+        if (client.wasConnected) {
+            if (connected(client.socket)) {
+                if (!client.inputLength && available(client.socket, client.input)) {
+                    client.inputLength = read(client.socket, client.input, INPUT_BUFFER_SIZE);
+                    sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_INPUT_AVAILABLE, i);
+                }
+            } else {
+                sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_CLIENT_DISCONNECTED, i);
+                client.wasConnected = false;
             }
-        } else {
-            sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_CLIENT_DISCONNECTED);
-            wasScpiConnected = false;
+        } else if (!freeClient) {
+            freeClient = &client;
+        }
+    }
+
+    // one connection at a time, the next one in the next call
+    if (freeClient) {
+        if (client_available(g_scpiListenSocket, freeClient->socket)) {
+            freeClient->wasConnected = true;
+            freeClient->inputLength = 0;
+            sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_CLIENT_CONNECTED, (uint32_t)(freeClient - g_scpiClients));
         }
     } else {
-        if (client_available(g_scpiListenSocket, g_scpiClientSocket)) {
-            wasScpiConnected = true;
-            sendMessageToScpiThread(SCPI_MESSAGE_ETHERNET_CLIENT_CONNECTED);
+        // all are taken: closed at once, the client doesn't wait
+        SocketType socket = NO_SOCKET;
+        if (client_available(g_scpiListenSocket, socket)) {
+            DebugLogInfo(debug_log::LEVEL_BASIC, "ethernet", "SCPI port: more than %d connections, closed", MAX_SCPI_CLIENTS);
+            stop(socket);
         }
     }
 
@@ -571,8 +598,13 @@ void onIdle() {
 // page (the serial SCPI interface).
 
 static uint16_t g_scpiPort;
-static char *g_scpiInputBuffer;
-static uint32_t g_scpiInputBufferLength;
+
+struct ScpiClient {
+    char *input;
+    uint32_t inputLength;
+};
+
+static ScpiClient g_scpiClients[MAX_SCPI_CLIENTS];
 
 static char *g_debuggerInputBuffer;
 static uint32_t g_debuggerInputBufferLength;
@@ -876,26 +908,23 @@ void releaseInputBuffer(
     inputBufferLength = 0;
 }
 
-void getScpiInputBuffer(char **buffer, uint32_t *length) {
-	getInputBuffer(
-		g_scpiInputBuffer, g_scpiInputBufferLength,
-        buffer, length);
+void getScpiInputBuffer(int client, char **buffer, uint32_t *length) {
+    *buffer = g_scpiClients[client].input;
+    *length = g_scpiClients[client].inputLength;
 }
 
 // a pause after every write of the SCPI and the debugger output (kept from
 // the earlier firmware)
 static const uint32_t AFTER_WRITE_PAUSE_MS = 1;
 
-void releaseScpiInputBuffer() {
-    releaseInputBuffer(
-		g_scpiInputBuffer, g_scpiInputBufferLength
-    );
+void releaseScpiInputBuffer(int client) {
+    g_scpiClients[client].inputLength = 0;
 }
 
-int writeScpiBuffer(const char *buffer, uint32_t length) {
+int writeScpiBuffer(int client, const char *buffer, uint32_t length) {
 
 #if !defined(__EMSCRIPTEN__)
-    int numWritten = write(g_scpiClientSocket, buffer, length);
+    int numWritten = write(g_scpiClients[client].socket, buffer, length);
     sleepMs(AFTER_WRITE_PAUSE_MS);
     return numWritten;
 #endif
@@ -933,9 +962,15 @@ int writeDebuggerBuffer(const char *buffer, uint32_t length) {
 void disconnectClients() {
 
 #if !defined(__EMSCRIPTEN__)
-    stop(g_scpiClientSocket);
-    stop(g_debuggerClientSocket);
-#endif    
+    for (auto &client : g_scpiClients) {
+        if (connected(client.socket)) {
+            stop(client.socket);
+        }
+    }
+    if (connected(g_debuggerClientSocket)) {
+        stop(g_debuggerClientSocket);
+    }
+#endif
 }
 
 void pushEvent(int16_t eventId, const char *text) {

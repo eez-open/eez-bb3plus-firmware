@@ -470,8 +470,8 @@ void forEachRemoteContext(const std::function<void(scpi_t *context)> &fn, bool c
         fn(&serial::g_scpiContext);
     }
 
-    if (ethernet::g_testResult == TEST_OK && (!connectedOnly || ethernet::isConnected())) {
-        fn(&ethernet::g_scpiContext);
+    if (ethernet::g_testResult == TEST_OK) {
+        ethernet::forEachContext(fn, connectedOnly);
     }
 }
 
@@ -567,10 +567,10 @@ void ScpiChannel::sendPowerOn() {
     std::vector<QueuedError> errors;
     {
         std::lock_guard<std::mutex> guard(g_powerOnMutex);
-        if (m_powerOnCount == g_powerOnCount) {
+        if (*m_powerOnCountOf == g_powerOnCount) {
             return;
         }
-        m_powerOnCount = g_powerOnCount;
+        *m_powerOnCountOf = g_powerOnCount;
         errors = g_powerOnErrors;
     }
 

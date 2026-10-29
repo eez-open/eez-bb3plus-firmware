@@ -17,7 +17,7 @@ execute_after_dh_install-arch:
 	chmod 755 debian/bb3-plus/usr/libexec/bb3-plus/*
 
 execute_after_dh_install-indep:
-	chmod 755 debian/bb3-plus-system/usr/sbin/bb3-plus-setup debian/bb3-plus-system/usr/libexec/bb3-plus/session* debian/bb3-plus-system/usr/libexec/bb3-plus/bin/*
+	chmod 755 debian/bb3-plus-system/usr/sbin/bb3-plus-setup debian/bb3-plus-system/usr/libexec/bb3-plus/session* debian/bb3-plus-system/usr/libexec/bb3-plus/display debian/bb3-plus-system/usr/libexec/bb3-plus/bin/*
 
 execute_after_dh_auto_clean:
 	rm -f debian/bb3-touch-i2c.dtbo

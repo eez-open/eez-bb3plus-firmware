@@ -1,0 +1,52 @@
+#!/bin/sh
+# EEZ BB3+ Application
+# Copyright (C) 2026-present, Envox d.o.o.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# In the PATH of the BB3+ session before the real one. The screen blanking of
+# raspi-config (swayidle) runs "wlopm --off *", for all the displays. The TFT belongs to
+# BB3+, and a touch wouldn't switch it on again: the touch panel isn't an input device
+# of Linux.
+
+WLOPM=/usr/bin/wlopm
+TFT=HDMI-A-2
+
+[ $# = 0 ] && exec "$WLOPM"
+
+option=
+n=$#
+while [ "$n" -gt 0 ]; do
+    arg=$1
+    shift
+    n=$((n - 1))
+    case $arg in
+        --off | --toggle | --on)
+            option=$arg
+            continue
+            ;;
+    esac
+    if [ "$arg" = '*' ] && [ "$option" != --on ]; then
+        for output in $("$WLOPM" | cut -d ' ' -f 1); do
+            [ "$output" = "$TFT" ] || set -- "$@" "$option" "$output"
+        done
+    elif [ -n "$option" ]; then
+        set -- "$@" "$option" "$arg"
+    else
+        set -- "$@" "$arg"
+    fi
+    option=
+done
+
+[ $# = 0 ] || exec "$WLOPM" "$@"

@@ -442,6 +442,16 @@ static void workerThread(DibBridgeSpiContext *context) {
     snprintf(name, sizeof(name), "dib%d-spi", context->slotIndex + 1);
     pthread_setname_np(pthread_self(), name);
 
+    // The module keeps its readings until the next exchange. Under a load of other
+    // programs a late exchange lost readings at full rate (MIO168+ at 64 kSPS). The
+    // thread mostly waits (IRQ, SPI). Works only if the user may (ulimit -r).
+    struct sched_param param = {};
+    param.sched_priority = 40;
+    int err = pthread_setschedparam(pthread_self(), SCHED_FIFO, &param);
+    if (err != 0) {
+        DebugLogInfo(eez::debug_log::LEVEL_BASIC, "module", "DIB%d: without a real-time priority: %s", context->slotIndex + 1, strerror(err));
+    }
+
     for (;;) {
         {
             std::unique_lock<std::mutex> lock(context->workerMutex);

@@ -236,12 +236,24 @@ in `~/.config` are used as on any Raspberry Pi. Our files only:
 - keep the panel on the monitor (`monitor=HDMI-A-1` in the settings of the panel, only
   if the user has chosen none)
 - don't lock the screen for a user without a password (`bin/swaylock`)
+- leave the TFT out of the screen blanking (`bin/wlopm`, raspi-config runs `wlopm --off *`)
+- keep the TFT on and in its mode (`bb3-plus-display.service`, [display](bb3-plus-system/display)):
+  the Screen Configuration of the desktop or a command can change it, and a touch
+  can't switch it on again (the touch panel isn't an input device of Linux)
+- don't force libliftoff of wlroots (`WLR_DRM_FORCE_LIBLIFTOFF`, set by `labwc-pi`): with it
+  a monitor stays black after its standby
 - start `bb3-plus-session.target`, and with it `bb3-plus.service`
 
-When the desktop ends (logout, restart of Linux, crash), BB3+ loses its display and
-does its normal shutdown: outputs off, profile and settings saved
-(`onDisplayLost` in `src/bb3/main.cpp`). After a crash, or after a logout of a user
+BB3+ uses the Wayland driver of SDL, without vsync (`bb3-plus.service`). When the desktop
+ends (logout, restart of Linux, crash), systemd stops BB3+ or it loses its display, and it
+does its normal shutdown: outputs off, profile and settings saved (SIGTERM and `SDL_QUIT`,
+`onDisplayLost` for X11, in `src/bb3/main.cpp`). After a crash, or after a logout of a user
 without a password, `session-cleanup` restarts LightDM, which logs in again.
+
+When the memory runs out, BB3+ isn't the program the kernel kills (`OOMScoreAdjust`), it
+isn't swapped out (`mlockall`), and the threads of the module exchanges have a higher
+priority than the programs of the desktop (`LimitRTPRIO`, `LimitNICE` in
+[user@.service.d](bb3-plus-system/user@.service.d)).
 
 ```sh
 systemctl --user status bb3-plus
@@ -251,5 +263,5 @@ journalctl --user -u bb3-plus -b
 ## Tests
 
 ```sh
-node tests/run.mjs packaging      # bb3-plus-setup in a temporary folder, the update, the settings and the firmwares in Docker
+node tests/run.mjs packaging      # bb3-plus-setup and the session in a temporary folder; the update, the settings, labwc and the firmwares in Docker
 ```

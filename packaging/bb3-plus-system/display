@@ -1,0 +1,71 @@
+#!/bin/sh
+# EEZ BB3+ Application
+# Copyright (C) 2026-present, Envox d.o.o.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# bb3-plus-display.service: keeps the TFT on and in its mode. A setting of the desktop
+# (Screen Configuration, kanshi, wlopm) can switch it off or change it, and without a
+# monitor nobody could change it back.
+
+TFT=HDMI-A-2
+MODE=800x480
+DRM=/sys/class/drm
+
+# the mode is read less often, it starts a program
+PERIOD=2
+MODE_PERIOD=5
+
+is_on() {
+    for output in "$DRM"/card*-"$TFT"; do
+        read -r enabled < "$output/enabled" || return 0
+        read -r power < "$output/dpms" || return 0
+        [ "$enabled" = enabled ] && [ "$power" = On ]
+        return
+    done
+}
+
+is_mode_right() {
+    wlr-randr | awk -v tft="$TFT" -v mode="$MODE" '
+        /^[^ ]/ { here = $1 == tft; found = found || here }
+        here && /current/ { right_mode = $1 == mode }
+        here && $1 == "Scale:" { right_scale = $2 == 1 }
+        here && $1 == "Transform:" { right_transform = $2 == "normal" }
+        END { exit !(!found || right_mode && right_scale && right_transform) }'
+}
+
+# the state of the last attempt, for the log
+failed=
+
+restore() {
+    if wlr-randr --output "$TFT" --on --mode "$MODE" --scale 1 --transform normal && /usr/bin/wlopm --on "$TFT"; then
+        echo "the TFT was off or changed, it is restored"
+        failed=
+    else
+        [ -n "$failed" ] || echo "the TFT can't be restored" >&2
+        failed=1
+        sleep 10
+    fi
+}
+
+n=0
+while :; do
+    if ! is_on; then
+        restore
+    elif [ $((n % MODE_PERIOD)) = 0 ] && ! is_mode_right; then
+        restore
+    fi
+    n=$((n + 1))
+    sleep "$PERIOD"
+done

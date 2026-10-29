@@ -715,11 +715,11 @@ void openImageFile() {
     g_imageLoadResult = imageDecode(g_imageFilePath, &g_openedImage);
 }
 
-// The SCPI connection a file is uploaded to (MMEMory:UPLoad? to the connected
-// client), nullptr if there is none. Only Ethernet: the serial SCPI interface
+// The SCPI connection a file is uploaded to (MMEMory:UPLoad? to the client that
+// connected last), nullptr if there is none. Only Ethernet: the serial SCPI interface
 // of BB3+ is the console (stdin/stdout), not a client that takes a file.
 static scpi_t *getUploadContext() {
-    return ethernet::isConnected() ? &ethernet::g_scpiContext : nullptr;
+    return ethernet::getUploadContext();
 }
 
 bool isUploadFileEnabled() {

@@ -38,8 +38,6 @@ namespace ethernet {
 
 TestResult g_testResult = TEST_FAILED;
 
-static bool g_isConnected = false;
-
 // the port the SCPI server listens on, 0 if it doesn't
 static uint16_t g_serverPort;
 
@@ -50,15 +48,38 @@ static void beginServer() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The connections of the SCPI port (MAX_SCPI_CLIENTS), each with its own SCPI context:
+// error queue, status registers, selected channel, output. Their commands are executed
+// one after another in the SCPI thread.
+
 static const size_t OUTPUT_BUFFER_MAX_SIZE = 1024;
-static char g_outputBuffer[OUTPUT_BUFFER_MAX_SIZE];
+static char g_outputBuffers[MAX_SCPI_CLIENTS][OUTPUT_BUFFER_MAX_SIZE];
 
 static size_t ethernetClientWrite(void *writeContext, const char *data, size_t len) {
-    return eez::platform::ethernet::writeScpiBuffer(data, (uint32_t)len);
+    return eez::platform::ethernet::writeScpiBuffer((int)(intptr_t)writeContext, data, (uint32_t)len);
 }
 
-scpi_t g_scpiContext;
-static ScpiChannel g_scpiChannel(g_scpiContext, "ethernet", g_outputBuffer, OUTPUT_BUFFER_MAX_SIZE, ethernetClientWrite);
+static scpi_t g_scpiContexts[MAX_SCPI_CLIENTS];
+
+static_assert(MAX_SCPI_CLIENTS == 4, "a channel for each client");
+static ScpiChannel g_scpiChannels[MAX_SCPI_CLIENTS] = {
+    ScpiChannel(g_scpiContexts[0], "ethernet1", g_outputBuffers[0], OUTPUT_BUFFER_MAX_SIZE, ethernetClientWrite, (void *)0),
+    ScpiChannel(g_scpiContexts[1], "ethernet2", g_outputBuffers[1], OUTPUT_BUFFER_MAX_SIZE, ethernetClientWrite, (void *)1),
+    ScpiChannel(g_scpiContexts[2], "ethernet3", g_outputBuffers[2], OUTPUT_BUFFER_MAX_SIZE, ethernetClientWrite, (void *)2),
+    ScpiChannel(g_scpiContexts[3], "ethernet4", g_outputBuffers[3], OUTPUT_BUFFER_MAX_SIZE, ethernetClientWrite, (void *)3),
+};
+
+// the status of a power up goes to the first client after it
+static unsigned g_powerOnCount;
+
+static bool g_isClientConnected[MAX_SCPI_CLIENTS];
+// the order of the connections, for getUploadContext
+static uint32_t g_connectionNumbers[MAX_SCPI_CLIENTS];
+static uint32_t g_lastConnectionNumber;
+
+static bool isClient(int client) {
+    return client >= 0 && client < MAX_SCPI_CLIENTS;
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -76,7 +97,10 @@ void init() {
 }
 
 void initScpi() {
-    g_scpiChannel.init();
+    for (auto &channel : g_scpiChannels) {
+        channel.sharePowerOn(g_powerOnCount);
+        channel.init();
+    }
 }
 
 // The link state of the OS network interface: no link is a warning, not a
@@ -114,24 +138,55 @@ void onConnected(bool connected) {
     push::setEnabled(true);
 }
 
-void onClientConnected() {
-    g_isConnected = true;
-    g_scpiChannel.connect();
+void onClientConnected(int client) {
+    if (!isClient(client)) {
+        return;
+    }
+    g_isClientConnected[client] = true;
+    g_connectionNumbers[client] = ++g_lastConnectionNumber;
+    g_scpiChannels[client].connect();
 }
 
-void onClientDisconnected() {
-    g_isConnected = false;
-    onRemoteClientDisconnected();
+void onClientDisconnected(int client) {
+    if (!isClient(client)) {
+        return;
+    }
+    g_isClientConnected[client] = false;
+    // SYSTem:REMote of a client ends with the last one
+    if (!isConnected()) {
+        onRemoteClientDisconnected();
+    }
 }
 
-void onInputAvailable() {
+void onInputAvailable(int client) {
+    if (!isClient(client)) {
+        return;
+    }
     char *buffer;
     uint32_t length;
-    eez::platform::ethernet::getScpiInputBuffer(&buffer, &length);
+    eez::platform::ethernet::getScpiInputBuffer(client, &buffer, &length);
     if (buffer && length) {
-        input(g_scpiContext, (const char *)buffer, length);
-        eez::platform::ethernet::releaseScpiInputBuffer();
+        input(g_scpiContexts[client], (const char *)buffer, length);
     }
+    eez::platform::ethernet::releaseScpiInputBuffer(client);
+}
+
+void forEachContext(const std::function<void(scpi_t *context)> &fn, bool connectedOnly) {
+    for (int client = 0; client < MAX_SCPI_CLIENTS; client++) {
+        if (!connectedOnly || g_isClientConnected[client]) {
+            fn(&g_scpiContexts[client]);
+        }
+    }
+}
+
+scpi_t *getUploadContext() {
+    int found = -1;
+    for (int client = 0; client < MAX_SCPI_CLIENTS; client++) {
+        if (g_isClientConnected[client] && (found == -1 || g_connectionNumbers[client] > g_connectionNumbers[found])) {
+            found = client;
+        }
+    }
+    return found == -1 ? nullptr : &g_scpiContexts[found];
 }
 
 uint32_t getIpAddress() {
@@ -139,7 +194,12 @@ uint32_t getIpAddress() {
 }
 
 bool isConnected() {
-    return g_isConnected;
+    for (bool connected : g_isClientConnected) {
+        if (connected) {
+            return true;
+        }
+    }
+    return false;
 }
 
 void update() {
@@ -160,9 +220,8 @@ void update() {
             eez::platform::ethernet::restartScpiServer(g_serverPort);
         }
     } else {
-        if (g_isConnected) {
+        if (isConnected()) {
             eez::platform::ethernet::disconnectClients();
-            g_isConnected = false;
         }
 
         eez::platform::ethernet::endServer();

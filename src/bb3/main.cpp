@@ -32,6 +32,9 @@
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 #include <dlfcn.h>
+#include <pthread.h>
+#include <sys/mman.h>
+#include <sys/resource.h>
 #endif
 
 #if !defined(__EMSCRIPTEN__)
@@ -68,7 +71,8 @@ static void bootThreadMain();
 // How long the shutdown can take when the display is lost.
 static const uint32_t DISPLAY_LOST_SHUTDOWN_TIMEOUT_MS = 10000;
 
-// Xlib calls it when the display is lost, and exit() after it: the desktop
+// Xlib (not with the Wayland driver of SDL, which ends with SDL_QUIT) calls it when the
+// display is lost, and exit() after it: the desktop
 // session ends before BB3+ at a logout or a restart of Linux, and after its
 // crash. Outputs can be on and nothing is saved yet. exit() would run the
 // destructors of the static objects while the other threads use them, so it
@@ -81,6 +85,44 @@ static int onDisplayLost(void *) {
         eez::sleepMs(DISPLAY_LOST_SHUTDOWN_TIMEOUT_MS);
     }
     std::_Exit(EXIT_FAILURE);
+}
+
+// BB3+ isn't swapped out when the memory runs out: the memory it has used stays there.
+// Only without a limit (bb3-plus-system), a limit would make later allocations fail.
+static void lockMemory() {
+    rlimit limit;
+    if (getrlimit(RLIMIT_MEMLOCK, &limit) == 0 && limit.rlim_cur == RLIM_INFINITY) {
+        mlockall(MCL_CURRENT | MCL_FUTURE | MCL_ONFAULT);
+    }
+}
+
+// SIGTERM (systemd stops BB3+, also at the end of the desktop session) and SIGINT: the
+// shutdown, in a thread of its own. SDL would make an SDL_QUIT event of it, which the
+// GUI thread handles, and that thread can wait for the display. The signals are
+// blocked in all the other threads.
+static sigset_t g_stopSignals;
+
+static void stopSignalThreadMain() {
+    int signal;
+    sigwait(&g_stopSignals, &signal);
+    for (int i = 0; i < 100 && !eez::g_isBooted; i++) {
+        eez::sleepMs(100);
+    }
+    if (eez::g_isBooted) {
+        // shutdown() ends the process
+        eez::shutdown();
+        eez::sleepMs(DISPLAY_LOST_SHUTDOWN_TIMEOUT_MS);
+    }
+    std::_Exit(EXIT_FAILURE);
+}
+
+static void handleStopSignals() {
+    sigemptyset(&g_stopSignals);
+    sigaddset(&g_stopSignals, SIGTERM);
+    sigaddset(&g_stopSignals, SIGINT);
+    pthread_sigmask(SIG_BLOCK, &g_stopSignals, nullptr);
+    SDL_SetHint(SDL_HINT_NO_SIGNAL_HANDLERS, "1");
+    std::thread(stopSignalThreadMain).detach();
 }
 
 // SDL loads Xlib at run time, the program isn't linked with it.
@@ -107,6 +149,8 @@ int main(int argc, char **argv) {
     if (eez::platform::getCommandLine().tellPowerOff) {
         std::_Exit(eez::platform::tellPowerOff());
     }
+    lockMemory();
+    handleStopSignals();
     setDisplayLostHandler();
 #endif
 

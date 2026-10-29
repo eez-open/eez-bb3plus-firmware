@@ -16,6 +16,17 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+#include <errno.h>
+#include <string.h>
+#include <sys/resource.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+
+// the nice value of the control thread
+static const int CONTROL_THREAD_NICE = -10;
+#endif
+
 #include <eez/conf-internal.h>
 
 #include <atomic>
@@ -29,6 +40,7 @@
 #include <eez/flow/flow.h>
 
 #include <bb3/tasks.h>
+#include <bb3/debug_log.h>
 #include <bb3/firmware.h>
 #include <bb3/module/module.h>
 #include <bb3/hmi.h>
@@ -110,6 +122,15 @@ void wakeUpControlThread() {
 }
 
 static void controlThreadMain() {
+#if defined(EEZ_PLATFORM_CM5_RASPI)
+    // It starts the exchanges with the modules and SYSMCU, before the programs of the
+    // desktop. Not a real-time priority: it doesn't only wait, and it yields below.
+    // Works only if the user may (ulimit -e).
+    if (setpriority(PRIO_PROCESS, (id_t)syscall(SYS_gettid), CONTROL_THREAD_NICE) != 0) {
+        DebugLogInfo(debug_log::LEVEL_BASIC, "platform", "control thread: without a higher priority: %s", strerror(errno));
+    }
+#endif
+
     while (true) {
         while (g_controlThreadMutexWaiters.load() > 0) {
             std::this_thread::yield();
@@ -378,13 +399,13 @@ static void onScpiThreadMessage(ScpiThreadMessage type, uint32_t param) {
         serial::onInput((char)param);
         break;
     case SCPI_MESSAGE_ETHERNET_CLIENT_CONNECTED:
-        ethernet::onClientConnected();
+        ethernet::onClientConnected((int)param);
         break;
     case SCPI_MESSAGE_ETHERNET_CLIENT_DISCONNECTED:
-        ethernet::onClientDisconnected();
+        ethernet::onClientDisconnected((int)param);
         break;
     case SCPI_MESSAGE_ETHERNET_INPUT_AVAILABLE:
-        ethernet::onInputAvailable();
+        ethernet::onInputAvailable((int)param);
         break;
     case SCPI_MESSAGE_UART_INPUT_AVAILABLE:
         uart::onScpiInputAvailable();

@@ -1,0 +1,10 @@
+[Unit]
+Description=BB3+ display
+# keeps the TFT on and in its mode
+PartOf=bb3-plus-session.target
+After=bb3-plus-session.target
+
+[Service]
+ExecStart=/usr/libexec/bb3-plus/display
+Restart=always
+RestartSec=5

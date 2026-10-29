@@ -18,13 +18,14 @@
 
 #pragma once
 
+#include <functional>
+
 #include <bb3/scpi/scpi.h>
 
 namespace eez {
 namespace ethernet {
 
 extern TestResult g_testResult;
-extern scpi_t g_scpiContext;
 
 void init();
 void initScpi();
@@ -33,13 +34,20 @@ bool test();
 
 // background thread message
 void onConnected(bool connected);
-// SCPI thread messages
-void onClientConnected();
-void onClientDisconnected();
-void onInputAvailable();
+// SCPI thread messages, client: 0 .. MAX_SCPI_CLIENTS - 1, the parameter of the message
+void onClientConnected(int client);
+void onClientDisconnected(int client);
+void onInputAvailable(int client);
+
+// the contexts of the clients (connectedOnly: of those that are connected)
+void forEachContext(const std::function<void(scpi_t *context)> &fn, bool connectedOnly);
+// The client a file is sent to (MMEMory:UPLoad from the display): the one that connected
+// last, nullptr if none.
+scpi_t *getUploadContext();
 
 uint32_t getIpAddress();
 
+// one client or more
 bool isConnected();
 
 // this function is called when ethernet settings are changed,

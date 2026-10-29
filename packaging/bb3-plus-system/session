@@ -43,7 +43,18 @@ fi
 # our swaylock
 export PATH="/usr/libexec/bb3-plus/bin:$PATH"
 
-/usr/bin/labwc-pi "$@"
+# labwc-pi forces libliftoff of wlroots. With it, on this desktop with two displays, an
+# output that was off can't be switched on again: the monitor after its standby (screen
+# blanking, or a monitor that goes to sleep when it has no signal), the TFT after a
+# change of the Screen Configuration (labwc 0.20.2, wlroots 0.20.2). Without it the
+# same CPU load was measured. Changes of labwc-pi are kept, only this line is changed.
+LABWC_PI=/usr/bin/labwc-pi
+labwc_pi=$XDG_RUNTIME_DIR/bb3-plus-labwc-pi
+if sed 's/^\([[:space:]]*export WLR_DRM_FORCE_LIBLIFTOFF=\)1/\10/' "$LABWC_PI" > "$labwc_pi"; then
+    sh "$labwc_pi" "$@"
+else
+    "$LABWC_PI" "$@"
+fi
 
 # for session-cleanup
 echo $? > "$XDG_RUNTIME_DIR/bb3-plus-session-exit"

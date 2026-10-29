@@ -76,7 +76,7 @@
 //     script  messages of the scripting (apps)
 //     event   event queue event: "id"
 //     scpi    command line executed in a SCPI context: "src" ("serial",
-//             "ethernet", "uart", "push1" .. "push4" (push port
+//             "ethernet1" .. "ethernet4" (SCPI port connections), "uart", "push1" .. "push4" (push port
 //             connections) or "flow", "slot" if it is the flow of a
 //             module), "cmd", "out" (output
 //             of the queries), "errors" (array of the SCPI error numbers),

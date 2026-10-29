@@ -150,8 +150,9 @@ test("front panel lock: KLOCk OFF clears it, a client that is gone ends RWLock",
 
     await bb3.write("SYST:RWL");
     assert.equal(await bb3.query("SYST:COMM:RLST?"), "RWL");
+    // RWLock ends when the last client is gone
     bb3.close();
-    // one client at a time: the next one is accepted when this one is gone
+    await sleep(500);
     const second = await Scpi.connect("127.0.0.1", bb3.sim.scpiPort);
     try {
         assert.equal(await second.query("SYST:COMM:RLST?"), "LOC");

@@ -3,6 +3,8 @@ packaging/bb3-plus-system/bb3-plus-setup-confirm.service usr/lib/systemd/system
 packaging/bb3-plus-system/boot/config.txt usr/share/bb3-plus/boot
 packaging/bb3-plus-system/boot/cmdline.txt usr/share/bb3-plus/boot
 debian/bb3-touch-i2c.dtbo usr/share/bb3-plus/boot
+packaging/bb3-plus-system/bb3-plus-display.service usr/lib/systemd/user
+packaging/bb3-plus-system/display usr/libexec/bb3-plus
 packaging/bb3-plus-system/session usr/libexec/bb3-plus
 packaging/bb3-plus-system/session-cleanup usr/libexec/bb3-plus
 packaging/bb3-plus-system/bin usr/libexec/bb3-plus

@@ -43,8 +43,9 @@ test("the first client after the power up gets PON", { slots, simOnly: true }, a
 
 test("PON only once after a power up", { slots, simOnly: true }, async bb3 => {
     assert.equal((await bb3.queryInt("*ESR?")) & ESR_PON, ESR_PON);
-    // one client at a time: the next one is accepted when this one is gone
+    // also another client after this one is gone
     bb3.close();
+    await sleep(500);
     const second = await Scpi.connect("127.0.0.1", bb3.sim.scpiPort);
     try {
         assert.equal((await second.queryInt("*ESR?")) & ESR_PON, 0);

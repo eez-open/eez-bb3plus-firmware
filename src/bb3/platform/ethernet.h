@@ -20,6 +20,9 @@
 
 #define DEBUGGER_TCP_PORT 3333
 
+// connections of the SCPI port at the same time, one more is closed at once
+#define MAX_SCPI_CLIENTS 4
+
 namespace eez {
 namespace platform {
 namespace ethernet {
@@ -69,10 +72,11 @@ void endServer();
 // debugger server stays).
 void restartScpiServer(uint16_t port);
 
-void getScpiInputBuffer(char **buffer, uint32_t *length);
-void releaseScpiInputBuffer();
+// client: 0 .. MAX_SCPI_CLIENTS - 1, the parameter of the SCPI thread messages
+void getScpiInputBuffer(int client, char **buffer, uint32_t *length);
+void releaseScpiInputBuffer(int client);
 
-int writeScpiBuffer(const char *buffer, uint32_t length);
+int writeScpiBuffer(int client, const char *buffer, uint32_t length);
 
 void getDebuggerInputBuffer(char **buffer, uint32_t *length);
 void releaseDebuggerInputBuffer();

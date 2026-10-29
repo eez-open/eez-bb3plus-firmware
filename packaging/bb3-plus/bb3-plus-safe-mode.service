@@ -12,6 +12,9 @@ StartLimitBurst=4
 ExecStartPre=-/usr/libexec/bb3-plus/wait-update
 TimeoutStartSec=1000
 ExecStart=/usr/bin/bb3-plus --state /var/lib/bb3-plus --watchdog --power-off --safe-mode
+# without Xwayland, which needs memory. Without vsync: BB3+ times the frames itself, and
+# SDL can wait for a frame of the compositor forever when the compositor has ended.
+Environment=SDL_VIDEODRIVER=wayland,x11 SDL_RENDER_VSYNC=0
 UMask=0002
 Restart=on-failure
 RestartSec=2

@@ -137,6 +137,12 @@ struct ScpiChannel {
     // the PON bit and the errors of the last power up, once after each power up
     void sendPowerOn();
 
+    // the channels of one interface (the connections of the SCPI port): the status of a
+    // power up goes to the first of them only
+    void sharePowerOn(unsigned &powerOnCount) {
+        m_powerOnCountOf = &powerOnCount;
+    }
+
     // writes to the output of the context
     void write(const char *data, size_t len);
     void flush();
@@ -154,6 +160,7 @@ private:
     bool m_responsePending = false;
     // the power up whose status the context got (see sendPowerOn)
     unsigned m_powerOnCount = 0;
+    unsigned *m_powerOnCountOf = &m_powerOnCount;
     scpi_reg_val_t m_userRegisters[SCPI_USER_REG_COUNT];
     scpi_user_context_t m_userContext;
     char m_inputBuffer[SCPI_PARSER_INPUT_BUFFER_LENGTH];
