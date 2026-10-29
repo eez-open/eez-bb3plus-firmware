@@ -26,8 +26,15 @@ resistive load, so CV/CC is decided by the load and the current limit,
 I_MON is on the scale of the current range in use. The load is 10 ohm at
 the start, `SIMUlator:LOAD <ohm>` changes it (0 to 10 Mohm, `INF` for an open
 circuit, also `MIN`, `MAX` and `DEF`) and `SIMUlator:LOAD?` returns it. Both
-are for the selected channel (`INST:SEL`). The module firmware returns
-"Undefined header" for them. In the BB3+ simulator the mainboard computes the
+are for the selected channel (`INST:SEL`). Two more commands simulate the
+errors of the power stage: `SIMUlator:PWRGood OFF` drops the PWRGOOD signal
+of the pre-regulator (a power fault, -260 "Fault detected", the output can't
+be turned on) and `SIMUlator:EXTernal:VOLTage <V>` puts an external source
+on the terminals (0 to 60 V, `DEF` 0 = none), which the module measures
+while the output is off; above 40 V it refuses to turn the output on (510).
+While the output is on the source is not simulated; the measurement is
+limited to the ADC full scale (41.333 V). The module firmware returns
+"Undefined header" for all of them. In the BB3+ simulator the mainboard computes the
 output (`bb3_sim_board`, "Running in the simulator" in
 `docs/module_firmware.md` of the module interface): the power stage is a
 CV/CC source with a 1 mOhm output resistance and a down programmer that sinks

@@ -996,10 +996,8 @@ void ch_tick(void) {
     bool power_ok = hw_is_power_good();
     if (power_ok != ch.power_ok) {
         ch.power_ok = power_ok;
+        // BB3+ reports the fault from the QUES bit (-260 Fault detected)
         bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_FAULT, !power_ok);
-        if (!power_ok) {
-            ch_push_event(BB3_EVENT_TYPE_ERROR, "Fault detected");
-        }
     }
     if (!ch_is_ok()) {
         if (ch.output_enabled) {

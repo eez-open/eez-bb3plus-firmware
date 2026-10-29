@@ -154,7 +154,11 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 144, // SIMUlator:LOAD?
     MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE = 145, // SIMUlator:TEMPerature
     MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_Q = 146, // SIMUlator:TEMPerature?
-    MODULE_SCPI_NUM_COMMANDS = 147
+    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD = 147, // SIMUlator:PWRGood
+    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD_Q = 148, // SIMUlator:PWRGood?
+    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE = 149, // SIMUlator:EXTernal:VOLTage
+    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE_Q = 150, // SIMUlator:EXTernal:VOLTage?
+    MODULE_SCPI_NUM_COMMANDS = 151
 };
 
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
@@ -2530,6 +2534,58 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         }
 
         return scpi_cmd_simulatorTemperatureQ(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
+    }
+
+    case MODULE_SCPI_CMD_SIMULATOR_PWRGOOD: {
+        // SIMUlator:PWRGood
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (v0.type != BB3_SCPI_WIRE_TYPE_BOOL) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_simulatorPwrgood(req, command->channel, v0.value.boolean);
+    }
+
+    case MODULE_SCPI_CMD_SIMULATOR_PWRGOOD_Q: {
+        // SIMUlator:PWRGood?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_simulatorPwrgoodQ(req, command->channel);
+    }
+
+    case MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE: {
+        // SIMUlator:EXTernal:VOLTage
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
+        if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+        if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_simulatorExternalVoltage(req, command->channel, v0.value.number);
+    }
+
+    case MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE_Q: {
+        // SIMUlator:EXTernal:VOLTage?
+        if (command->num_suffixes != 0) {
+            return BB3_SCPI_DECODE_ERROR;
+        }
+
+        return scpi_cmd_simulatorExternalVoltageQ(req, command->channel);
     }
     }
     (void)req;

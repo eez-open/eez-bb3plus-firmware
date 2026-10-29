@@ -2913,8 +2913,8 @@
           "type": "SwitchActionComponent",
           "left": -577,
           "top": 30,
-          "width": 747,
-          "height": 168,
+          "width": 919,
+          "height": 187,
           "customInputs": [],
           "customOutputs": [],
           "tests": [
@@ -2928,6 +2928,12 @@
               "objID": "7d9f5e81-bee6-48e7-80b5-560352234a7a",
               "condition": "ch_output_enable",
               "outputName": "off",
+              "outputValue": ""
+            },
+            {
+              "objID": "59d081a0-3112-47a6-afd1-ee01737908ae",
+              "condition": "(ch_status & (Channel_status.PowerOk | Channel_status.TestOk)) != (Channel_status.PowerOk | Channel_status.TestOk)",
+              "outputName": "fault",
               "outputValue": ""
             },
             {
@@ -2965,7 +2971,7 @@
         {
           "objID": "80bed4fa-293b-460f-9276-7321b7adf6a2",
           "type": "SCPIActionComponent",
-          "left": 300,
+          "left": 551,
           "top": -74,
           "width": 87,
           "height": 54,
@@ -2979,7 +2985,7 @@
         {
           "objID": "0cdc5d17-2596-4412-8bb4-e6a5d3fc1bb0",
           "type": "SetVariableActionComponent",
-          "left": 520,
+          "left": 771,
           "top": -60,
           "width": 196,
           "height": 57,
@@ -2996,7 +3002,7 @@
         {
           "objID": "7800c81f-0f4b-4554-9fa6-80a05309cff8",
           "type": "ShowMessageBoxActionComponent",
-          "left": 300,
+          "left": 551,
           "top": 59,
           "width": 200,
           "height": 54,
@@ -3006,26 +3012,35 @@
           "message": "\"Channel is tripped!\""
         },
         {
-          "objID": "479d7c39-0fc8-4e1e-b74f-73fc49311787",
-          "type": "SetVariableActionComponent",
-          "left": 300,
-          "top": 129,
-          "width": 189,
-          "height": 57,
+          "objID": "3ad8d174-f09b-45a5-92f6-48c08f624fe5",
+          "type": "ShowMessageBoxActionComponent",
+          "left": 771,
+          "top": 59,
+          "width": 176,
+          "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "entries": [
-            {
-              "objID": "ea5e2049-4c6d-4497-903d-5a934a671bd2",
-              "variable": "ch_output_enable",
-              "value": "true"
-            }
-          ]
+          "messageType": 2,
+          "message": "\"Fault detected!\""
+        },
+        {
+          "objID": "d0798e1d-08d1-4669-9451-5545b238b9d3",
+          "type": "SCPIActionComponent",
+          "left": 551,
+          "top": 129,
+          "width": 464,
+          "height": 54,
+          "customInputs": [],
+          "customOutputs": [],
+          "catchError": true,
+          "scpi": "OUTP ON,{\"(@\" + String.format(\"%d\", slot_number * 100 + 1) + \")\"}",
+          "timeout": "5000",
+          "delay": "0"
         },
         {
           "objID": "1aaa32c0-9655-447d-90e9-91924e3a4e3d",
           "type": "SCPIActionComponent",
-          "left": 300,
+          "left": 551,
           "top": 211,
           "width": 90,
           "height": 54,
@@ -3039,7 +3054,7 @@
         {
           "objID": "e1bf2914-6106-4313-b0a4-c2ec403f6212",
           "type": "SCPIActionComponent",
-          "left": 300,
+          "left": 551,
           "top": 294,
           "width": 87,
           "height": 54,
@@ -3053,7 +3068,7 @@
         {
           "objID": "40c5c520-eab2-42f4-82c3-887f762af9aa",
           "type": "ShowMessageBoxActionComponent",
-          "left": 300,
+          "left": 551,
           "top": 379,
           "width": 373,
           "height": 54,
@@ -3072,7 +3087,7 @@
         {
           "objID": "eda7d491-dcd1-4811-82f5-aaae09b4f751",
           "type": "SCPIActionComponent",
-          "left": 700,
+          "left": 951,
           "top": 379,
           "width": 90,
           "height": 67,
@@ -3086,7 +3101,7 @@
         {
           "objID": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
           "type": "ShowMessageBoxActionComponent",
-          "left": 857,
+          "left": 1108,
           "top": 265,
           "width": 175,
           "height": 54,
@@ -3149,7 +3164,7 @@
           "objID": "1e2b7990-2aec-4ed7-970d-3c03ad334b8a",
           "source": "39fd5c58-04d5-4469-a0da-70e6eb741036",
           "output": "on",
-          "target": "479d7c39-0fc8-4e1e-b74f-73fc49311787",
+          "target": "d0798e1d-08d1-4669-9451-5545b238b9d3",
           "input": "@seqin"
         },
         {
@@ -3204,6 +3219,27 @@
         {
           "objID": "5bdc5d0c-f387-4bbf-8232-60bbf7d34ec2",
           "source": "eda7d491-dcd1-4811-82f5-aaae09b4f751",
+          "output": "@error",
+          "target": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
+          "input": "message"
+        },
+        {
+          "objID": "8658989f-ef6a-4eb4-926a-cef20b70dff5",
+          "source": "39fd5c58-04d5-4469-a0da-70e6eb741036",
+          "output": "fault",
+          "target": "3ad8d174-f09b-45a5-92f6-48c08f624fe5",
+          "input": "@seqin"
+        },
+        {
+          "objID": "684256f6-d847-4b3c-9da0-8ec536c54c3d",
+          "source": "d0798e1d-08d1-4669-9451-5545b238b9d3",
+          "output": "@error",
+          "target": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
+          "input": "@seqin"
+        },
+        {
+          "objID": "78bd49b9-8edf-4359-905f-cee3bcd2a832",
+          "source": "d0798e1d-08d1-4669-9451-5545b238b9d3",
           "output": "@error",
           "target": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
           "input": "message"
@@ -27275,7 +27311,7 @@
             "objID": "cfcfc390-5215-4070-a7db-abdb36b2205b",
             "name": "[SOURce#]:VOLTage:MODE",
             "tags": "trigger",
-            "description": "Sets the trigger mode of the voltage of the channel.\n\n`INITiate` needs the same mode for the voltage and the current (`CURRent:MODE`), error 304 otherwise. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
+            "description": "Sets the trigger mode of the voltage of the channel.\n\n`INITiate` needs the same mode for the voltage and the current (`CURRent:MODE`), error 304 otherwise. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.\n\n`FIXed` is taken also while the channel has a fault (-260 for the other modes).",
             "parameters": [
               {
                 "objID": "a557974a-aa21-4437-a346-74e4876daa0a",
@@ -27880,7 +27916,7 @@
             "objID": "76405e56-103a-4427-a977-203a0b9ab88b",
             "name": "[SOURce#]:CURRent:MODE",
             "tags": "trigger",
-            "description": "Sets the trigger mode of the current of the channel.\n\n`INITiate` needs the same mode for the voltage (`VOLTage:MODE`) and the current, error 304 otherwise. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
+            "description": "Sets the trigger mode of the current of the channel.\n\n`INITiate` needs the same mode for the voltage (`VOLTage:MODE`) and the current, error 304 otherwise. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.\n\n`FIXed` is taken also while the channel has a fault (-260 for the other modes).",
             "parameters": [
               {
                 "objID": "7534ef16-5717-49f1-bc79-79ea43dd292a",
@@ -30312,6 +30348,115 @@
             },
             "addressing": {
               "objID": "09cc3c73-a060-45fb-a9a1-5c4d12866269",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "a6515b78-56bc-4145-ba2d-6beb5258c90a",
+            "name": "SIMUlator:PWRGood",
+            "tags": "simulator",
+            "description": "Sets the simulated power good signal of the pre-regulator of the selected channel. Only in the simulator.\n\n`OFF` simulates a power fault: the module reports -260 \"Fault detected\", turns the output off and refuses the settings of the channel with -260 (the output can't be turned on, the trigger can't be initiated in a transient mode); the queries and the fixed mode (`VOLTage:MODE FIXed`) still work. In the module firmware error -113.",
+            "parameters": [
+              {
+                "objID": "467c40f1-d910-4d78-a50d-a5d5937bdd30",
+                "name": "state",
+                "type": [
+                  {
+                    "objID": "d21f1118-8503-4671-a954-7c41b3514721",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`1` (`ON`): the power is good (the default), `0` (`OFF`): power fault."
+              }
+            ],
+            "response": {
+              "objID": "950bac15-8e64-4a13-bb8a-77c45afc9dc5",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "97b8c3f2-e72d-4e63-a142-763e875d1a42",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "4c0e8575-66c5-4112-be22-582dc7ae8b5d",
+            "name": "SIMUlator:PWRGood?",
+            "tags": "simulator",
+            "description": "The simulated power good signal of the pre-regulator of the selected channel. Only in the simulator.\n\nIn the module firmware error -113.",
+            "parameters": [],
+            "response": {
+              "objID": "3f8013f8-e45b-4ffd-bd0e-fbf37b539df4",
+              "type": [
+                {
+                  "objID": "860133eb-647d-464b-b074-7083160cc83c",
+                  "type": "boolean"
+                }
+              ],
+              "items": [],
+              "description": "`1` if the power is good, `0` for a power fault."
+            },
+            "addressing": {
+              "objID": "00cfe849-53c5-4e10-afac-5960263d227a",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "8f1062c5-94b6-4e2b-8a42-231df07a9f4a",
+            "name": "SIMUlator:EXTernal:VOLTage",
+            "tags": "simulator",
+            "description": "Sets the voltage of a simulated external source on the output terminals of the selected channel, e.g. a battery. Only in the simulator.\n\nThe module measures it while the output is off; above 40 V it refuses to turn the output on (error 510). The measurement is limited to the ADC full scale (41.333 V). While the output is on the source is not simulated. In the module firmware error -113.",
+            "parameters": [
+              {
+                "objID": "358836cf-53aa-46eb-a96c-35dbff24e42a",
+                "name": "voltage",
+                "type": [
+                  {
+                    "objID": "35ace478-9743-4d73-a7f3-902feb9c9d0e",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Voltage in V.\n\n0 to 60 (error -222). `MIN` (0), `MAX` (60) and `DEF` (0, no external source).",
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "0e61db92-64ce-4d0e-a596-5bf89ea6f31c",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "ab63b6f5-1536-40e5-8044-43e7f9a80c89",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "b7f8569f-bb1c-4c50-9a20-34e0cfddeb5d",
+            "name": "SIMUlator:EXTernal:VOLTage?",
+            "tags": "simulator",
+            "description": "The voltage of the simulated external source on the output terminals of the selected channel. Only in the simulator.\n\nIn the module firmware error -113.",
+            "parameters": [],
+            "response": {
+              "objID": "753c3ce5-122b-45da-95ec-99ae183a1c73",
+              "type": [
+                {
+                  "objID": "085d1c74-09d6-4368-b1f2-fd839c6ba78d",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "items": [],
+              "description": "Voltage in V."
+            },
+            "addressing": {
+              "objID": "47de1b4a-df82-4c18-8a34-5eb391f909ca",
               "kind": "auto"
             },
             "applyOnSync": false

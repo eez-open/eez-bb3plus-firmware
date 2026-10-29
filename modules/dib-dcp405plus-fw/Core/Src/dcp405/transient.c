@@ -540,6 +540,15 @@ static int get_init_error(void) {
         return 0;
     }
 
+    // the commands of the channel are refused the same way (scpi.c
+    // check_power_channel), the output couldn't be turned on
+    if (!ch.test_ok) {
+        return BB3_SCPI_ERROR_HARDWARE_ERROR;
+    }
+    if (!ch.power_ok) {
+        return CH_ERROR_CH1_FAULT_DETECTED;
+    }
+
     if (ch.trigger_mode[CH_RESOURCE_U] != ch.trigger_mode[CH_RESOURCE_I]) {
         return BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
     }

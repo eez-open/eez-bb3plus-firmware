@@ -43,6 +43,17 @@ response to the assets request frame.
 #define TEMPERATURE_DEF 25.0f
 static float sim_temperature = TEMPERATURE_DEF;
 
+// SIMUlator:PWRGood, the PWRGOOD signal of the pre-regulator, false is a
+// power fault
+static bool sim_power_good = true;
+
+// SIMUlator:EXTernal:VOLTage, an external source on the output terminals,
+// measured while the output is off
+#define EXTERNAL_VOLTAGE_MIN 0.0f
+#define EXTERNAL_VOLTAGE_MAX 60.0f
+#define EXTERNAL_VOLTAGE_DEF 0.0f
+static float sim_external_voltage = EXTERNAL_VOLTAGE_DEF;
+
 // The current the down programmer sinks at most (for the simulated mainboard,
 // a value chosen for the simulator).
 #define DOWN_PROGRAMMER_I_MAX 1.0f
@@ -193,7 +204,7 @@ bool hw_is_cv_active(void) {
 }
 
 bool hw_is_power_good(void) {
-    return true;
+    return sim_power_good;
 }
 
 bool hw_is_rsense_error(void) {
@@ -227,7 +238,9 @@ static void take_adc_readings(uint64_t time_us) {
     }
 
     int32_t i_raw = (int32_t)(hw.i_out / ch_i_mon_full_scale(hw.current_range) * CH_MON_RAW_MAX);
-    int32_t u_raw = (int32_t)(hw.u_out / CH_U_MON_FULL_SCALE * CH_MON_RAW_MAX);
+    // the ADC saturates at the full scale (e.g. an external voltage above it)
+    float u_out = fmaxf(-CH_U_MON_FULL_SCALE, fminf(hw.u_out, CH_U_MON_FULL_SCALE));
+    int32_t u_raw = (int32_t)(u_out / CH_U_MON_FULL_SCALE * CH_MON_RAW_MAX);
     for (; raw_write_seq != seq; raw_write_seq++) {
         if (test_sine_hz > 0) {
             double t = ((double)rate_start_us + (double)(int32_t)(raw_write_seq - rate_start_seq) * 1e6 / adc_rate) / 1e6;
@@ -342,7 +355,7 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
 // (bb3_sim_board, BB3+ simulator) the board computes it, from the power stages
 // of all the slots, the loads and the coupling relays; else from the load of
 // this module.
-static void update_output(void) {
+static void update_power_stage(void) {
     float u_set = global_vars.u_dac * CH_U_DAC_FULL_SCALE / CH_DAC_MAX;
     float i_set = global_vars.i_dac * ch_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
 
@@ -376,6 +389,19 @@ static void update_output(void) {
             hw.i_out = hw.load_ohm > 0 ? u_set / hw.load_ohm : 0;
             hw.cv = true;
         }
+    }
+}
+
+// The power stage output and, while the output is off, the voltage of the
+// external source on the terminals (SIMUlator:EXTernal:VOLTage). While the
+// output is on the source is not simulated.
+static void update_output(void) {
+    update_power_stage();
+    if (!hw.output_enabled && sim_external_voltage > 0) {
+        hw.u_out = sim_external_voltage;
+        hw.i_out = 0;
+        hw.cc = false;
+        hw.cv = false;
     }
 }
 
@@ -455,6 +481,35 @@ int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, const bb3_scpi_channel_l
         return BB3_SCPI_ERR;
     }
     bb3_scpi_result_number(req, sim_temperature);
+    return BB3_SCPI_OK;
+}
+
+// ch_tick reads it, as on the module
+int scpi_cmd_simulatorPwrgood(bb3_scpi_req_t *req, uint8_t channel, bool state) {
+    (void)req;
+    (void)channel;
+    sim_power_good = state;
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_simulatorPwrgoodQ(bb3_scpi_req_t *req, uint8_t channel) {
+    (void)channel;
+    bb3_scpi_result_bool(req, sim_power_good);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_simulatorExternalVoltage(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage) {
+    (void)channel;
+    if (!bb3_scpi_get_number(req, &voltage, EXTERNAL_VOLTAGE_MIN, EXTERNAL_VOLTAGE_MAX, EXTERNAL_VOLTAGE_DEF, 0, &sim_external_voltage)) {
+        return BB3_SCPI_ERR;
+    }
+    update_output();
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_simulatorExternalVoltageQ(bb3_scpi_req_t *req, uint8_t channel) {
+    (void)channel;
+    bb3_scpi_result_number(req, sim_external_voltage);
     return BB3_SCPI_OK;
 }
 

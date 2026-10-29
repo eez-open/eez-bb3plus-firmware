@@ -704,4 +704,22 @@ int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t tempera
 //   sensor: CHANNEL_LIST, optional (NULL if not given)
 int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
 
+// SIMUlator:PWRGood
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   state: BOOL
+int scpi_cmd_simulatorPwrgood(bb3_scpi_req_t *req, uint8_t channel, bool state);
+
+// SIMUlator:PWRGood?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_simulatorPwrgoodQ(bb3_scpi_req_t *req, uint8_t channel);
+
+// SIMUlator:EXTernal:VOLTage
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   voltage: NUMBER
+int scpi_cmd_simulatorExternalVoltage(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage);
+
+// SIMUlator:EXTernal:VOLTage?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_simulatorExternalVoltageQ(bb3_scpi_req_t *req, uint8_t channel);
+
 #endif // MODULE_SCPI_H
