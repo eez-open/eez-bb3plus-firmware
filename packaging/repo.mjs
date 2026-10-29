@@ -100,10 +100,13 @@ for suite in ${SUITES.join(" ")}; do
     gpg -q --batch --armor --detach-sign -o dists/$suite/Release.gpg dists/$suite/Release
 done
 chmod -R a+rX /repo
+# on Linux the files belong to the user, not to root of the container
+[ -z "$OWNER" ] || chown -R "$OWNER" /repo /key
 `;
     fs.mkdirSync(key, { recursive: true });
     run("docker", ["build", "-q", "-t", IMAGE, "-f", path.join(HERE, "Dockerfile"), HERE]);
-    run("docker", ["run", "--rm", "-v", `${path.resolve(repo)}:/repo`, "-v", `${path.resolve(key)}:/key`, IMAGE, "bash", "-c", script]);
+    const owner = typeof process.getuid === "function" ? `${process.getuid()}:${process.getgid()}` : "";
+    run("docker", ["run", "--rm", "-e", `OWNER=${owner}`, "-v", `${path.resolve(repo)}:/repo`, "-v", `${path.resolve(key)}:/key`, IMAGE, "bash", "-c", script]);
 }
 
 export function add(repo, key, suite, files) {
