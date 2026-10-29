@@ -27,6 +27,12 @@ jobs:
           repository: eez-open/eez-bb3plus-module-interface
           path: eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface
           token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+      # the latest interface is used, the commit is written to the summary and the release
+      - name: Interface commit
+        run: |
+          sha=$(git -C eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface rev-parse HEAD)
+          echo "BB3_INTERFACE_SHA=$sha" >> "$GITHUB_ENV"
+          echo "Built with eez-bb3plus-module-interface $sha" >> "$GITHUB_STEP_SUMMARY"
       - name: Arm compiler (the version of STM32CubeIDE)
         run: |
           name=arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi
@@ -57,6 +63,7 @@ jobs:
       - if: startsWith(github.ref, 'refs/tags/v')
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --title "$GITHUB_REF_NAME" \
+            --notes "Built with eez-bb3plus-module-interface $BB3_INTERFACE_SHA" \
             dib-dcp405plus-fw/build/firmware/dib-dcp405plus-fw.bin dib-dcp405plus-fw/build/firmware/dib-dcp405plus-fw.hex
         env:
           GH_TOKEN: ${{ github.token }}
