@@ -21,25 +21,73 @@ a PC it is a cross build.
 
 ```sh
 node packaging/build.mjs                     # into packaging/out
-node packaging/build.mjs --version 0.2.0
+node packaging/build.mjs --version 0.1.3
 ```
 
 The source files are those in git and new files that aren't ignored, also of the
 submodules. The version of the program is in [src/version.cmake](../src/version.cmake). The
 packages of a release have this version and one more number, e.g. `0.1.3`. Without
-`--version` it is the time and the commit, e.g. `0.1.0~git20261122133818.3b9e6ad`, and
-`.changed` if there are changes that aren't committed.
+`--version` it is a build: the last release (the tag `v0.1.*` before the commit), the time
+and the commit, e.g. `0.1.3+git20261123133000.a9874e5`, and `.changed` if there are changes
+that aren't committed. For apt it is newer than `0.1.3` and older than `0.1.4`, so a build
+can be installed over the release it is based on. Before the first release of a program
+version it is `0.1.0~git...`, older than `0.1.0`. The tags must be fetched (a clone with
+its history).
 
-## Install
+## Install on a new unit
+
+A BB3+ mainboard with a CM5 (with eMMC, or CM5 Lite with an SSD).
+
+**1. Raspberry Pi OS.** Write **Raspberry Pi OS (64-bit) with desktop** with Raspberry Pi
+Imager, to the SSD or the eMMC. The user, host name, SSH and time zone are the answers
+to the questions of Imager. A CM5 starts from the SSD only if its bootloader is set so
+(`BOOT_ORDER=0xf246` with `sudo rpi-eeprom-config --edit`, on a CM5 with eMMC from the system
+on the eMMC). Start the unit, with a monitor, keyboard and mouse or over SSH.
+
+**2. The packages.** From a release of this repository (while it is private, a GitHub
+login with access to it is needed, `gh auth login`), on the unit or on a PC and then
+copied to the unit. `dev` is the last development build ([Release](#release)), a release
+has the name of its tag, e.g. `v0.1.3`:
 
 ```sh
-sudo apt install ./bb3-plus_*.deb ./bb3-plus-system_*.deb
+gh release download dev -R eez-open/eez-bb3plus-cm5-firmware --clobber \
+    -p 'bb3-plus_*.deb' -p 'bb3-plus-system_*.deb' -p 'bb3-plus-firmware_*.deb'
+```
+
+`gh release list -R eez-open/eez-bb3plus-cm5-firmware` shows the releases. Or packages built
+with `build.mjs` and `firmware.mjs` (above). `bb3-plus-dbgsym` is only needed for a debugger.
+Remove the files of an earlier download first, or `apt` gets two versions of a package.
+
+**3. Install.**
+
+```sh
+sudo apt install ./bb3-plus_*.deb ./bb3-plus-system_*.deb ./bb3-plus-firmware_*.deb
 sudo reboot
 ```
 
-An installation with `apt` doesn't restart a running BB3+ (it would switch the outputs
-off). BB3+ shows that it has to be restarted for the new version. `sudo apt purge bb3-plus-system bb3-plus`
-restores the system files and keeps `/var/lib/bb3-plus`.
+`apt` installs what the packages need from the repositories of Raspberry Pi OS (the
+unit needs the internet). The three files are given together: `bb3-plus` only
+recommends the other two, and there is no BB3+ repository to find them in. The first
+start after it uses the new boot configuration on trial ([bb3-plus-setup](#bb3-plus-setup)),
+then BB3+ is on the TFT. Check:
+
+```sh
+bb3-plus-setup status
+systemctl --user status bb3-plus
+```
+
+**4. Firmware.** A module or SYSMCU whose firmware doesn't fit this BB3+ is shown with
+"Update needed". The firmware of `bb3-plus-firmware` is installed on the System update
+page (Settings, System info), or with `SYSTem:UPDate:MODule`.
+
+**A newer version** is installed the same way, with the files of the newer release or of
+`dev`.
+`apt` doesn't restart a running BB3+ (it would switch the outputs off): BB3+ shows that
+it has to be restarted, `SYSTem:REStart` or Restart on the System update page. With a
+package repository the System update page does it ([Update](#update)).
+
+`sudo apt purge bb3-plus-system bb3-plus` restores the system files and keeps
+`/var/lib/bb3-plus`.
 
 ## Update
 
@@ -210,6 +258,7 @@ A change of only the firmwares is a release with the same version and `+fw1`, `+
 |---|---|---|
 | Tests | By hand, pull request, part of Release | Builds the simulator and the modules on Linux, runs all tests |
 | Release | The tag `v<version>`, e.g. `v0.1.3` | Tests, packages (on arm64), firmwares, a draft release with the files |
+| Development build | By hand, from a branch | Packages (on arm64) and firmwares with the version of a build, without the tests. They replace the files of the pre-release `dev` |
 
 The firmware repositories have a workflow Firmware (by hand, and for a tag), which builds the
 firmware with the same compiler. While the repositories are private the secret

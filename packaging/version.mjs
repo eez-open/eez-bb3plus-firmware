@@ -43,15 +43,24 @@ export function git(folder, ...args) {
 }
 
 // "0.1", of the program (src/version.cmake)
-export function getProgramVersion() {
-    return fs.readFileSync(path.join(REPO, "src/version.cmake"), "utf8").match(/BB3_VERSION (\S+)\)/)[1];
+export function getProgramVersion(repo = REPO) {
+    return fs.readFileSync(path.join(repo, "src/version.cmake"), "utf8").match(/BB3_VERSION (\S+)\)/)[1];
+}
+
+// The last release of the version of the program before HEAD, "0.1.2" of the tag v0.1.2,
+// "" if there is none (or the tags aren't fetched).
+function getLastRelease(repo, program) {
+    const result = spawnSync("git", ["-C", repo, "describe", "--tags", "--abbrev=0", "--match", `v${program}.*`, "HEAD"], { encoding: "utf8" });
+    return result.status === 0 ? result.stdout.trim().slice(1) : "";
 }
 
 // version: of a release, e.g. 0.1.2 or 0.1.2+fw1, it must begin with the version of
 // the program. Without it the version of a build: the commit, and the time if there are
-// changes, so the next one is newer.
-export function getPackageVersion(version) {
-    const program = getProgramVersion();
+// changes, so the next one is newer. After the release 0.1.2 it is 0.1.2+git..., newer
+// than the release and older than 0.1.3, before the first release of the program
+// version 0.1.0~git..., older than 0.1.0 (Debian sorts "~" before, "+" after).
+export function getPackageVersion(version, repo = REPO) {
+    const program = getProgramVersion(repo);
     if (version) {
         if (!new RegExp(`^${program.replace(".", "\\.")}\\.\\d+([+~].*)?$`).test(version)) {
             process.stderr.write(`the version ${version} doesn't begin with the version of the program, ${program} (src/version.cmake)\n`);
@@ -59,11 +68,13 @@ export function getPackageVersion(version) {
         }
         return version;
     }
-    const commit = git(REPO, "rev-parse", "--short", "HEAD").trim();
-    const changed = git(REPO, "status", "--porcelain", "--ignore-submodules=none").trim() !== "";
-    const time = changed ? new Date() : new Date(git(REPO, "log", "-1", "--format=%cI").trim());
+    const commit = git(repo, "rev-parse", "--short", "HEAD").trim();
+    const changed = git(repo, "status", "--porcelain", "--ignore-submodules=none").trim() !== "";
+    const time = changed ? new Date() : new Date(git(repo, "log", "-1", "--format=%cI").trim());
     const stamp = time.toISOString().replace(/[-:T]/g, "").slice(0, 14);
-    return `${program}.0~git${stamp}.${commit}${changed ? ".changed" : ""}`;
+    const release = getLastRelease(repo, program);
+    const base = release ? `${release}+git` : `${program}.0~git`;
+    return `${base}${stamp}.${commit}${changed ? ".changed" : ""}`;
 }
 
 // The source files of a repository: in git or new, without the ignored ones, also those

@@ -1,0 +1,87 @@
+# A development build, started by hand from a branch: the packages of BB3+ and of the
+# firmwares (the commits in packaging/firmware.json) with the version of the build, e.g.
+# 0.1.0+git20261123133000.a9874e5 after the release 0.1.0. Without the tests (the workflow
+# Tests). The files replace those of the pre-release "dev", so the newest build is always:
+#
+#     gh release download dev -R eez-open/eez-bb3plus-cm5-firmware --clobber -p '*.deb'
+#
+# The secret BB3_READ_TOKEN is as in tests.yml.
+name: Development build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# one at a time: each replaces the release
+concurrency:
+  group: development-build
+  cancel-in-progress: false
+
+jobs:
+  packages:
+    # the architecture of the CM5, no cross build
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+          # the tags: the version is based on the last release
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: node packaging/build.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: packaging/out/*.deb
+          if-no-files-found: error
+
+  firmware:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # firmware.mjs clones the repositories of firmware.json
+      - run: git config --global url."https://x-access-token:${TOKEN}@github.com/eez-open/".insteadOf "https://github.com/eez-open/"
+        env:
+          TOKEN: ${{ secrets.BB3_READ_TOKEN || github.token }}
+      - run: node packaging/firmware.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: |
+            packaging/out/*.deb
+            packaging/out/firmware
+          if-no-files-found: error
+
+  release:
+    needs: [packages, firmware]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: out
+      - run: |
+          mapfile -t files < <(find out -type f -name "*.deb" -o -type f -name "*.bin" -o -type f -name "*.hex")
+          version=$(basename "$(find out -name 'bb3-plus_*_arm64.deb')" | sed 's/^bb3-plus_\(.*\)_arm64\.deb$/\1/')
+          notes="Development build $version of $GITHUB_REF_NAME ($GITHUB_SHA), not tested: see the workflow Tests. Replaced by the next one."
+          # the release and its tag are replaced: the tag then has the commit of this build
+          gh release delete dev --repo "$GITHUB_REPOSITORY" --cleanup-tag --yes || true
+          gh release create dev --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" \
+              --title "Development build $version" --notes "$notes" "${files[@]}"
+        env:
+          GH_TOKEN: ${{ github.token }}
