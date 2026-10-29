@@ -2865,6 +2865,141 @@
         "defaultValue": "true",
         "native": true,
         "description": "The daily check for a new version of BB3+"
+      },
+      {
+        "objID": "9b995990-8dc5-428c-bea0-52d790f3addb",
+        "name": "os_settings_supported",
+        "tags": "sys-settings",
+        "description": "The settings of Linux can be changed (os_settings.h)",
+        "type": "boolean",
+        "defaultValue": "true",
+        "native": true
+      },
+      {
+        "objID": "c3eccd72-3f10-4889-b29d-2afdb8e2feba",
+        "name": "ethernet_is_fixed",
+        "tags": "network",
+        "description": "A fixed IP address, not DHCP",
+        "type": "boolean",
+        "defaultValue": "false",
+        "native": true
+      },
+      {
+        "objID": "1e5364d2-8e66-4cdc-907e-d8a67e43eed7",
+        "name": "ethernet_method",
+        "tags": "network",
+        "description": "DHCP or Fixed",
+        "type": "string",
+        "defaultValue": "\"DHCP\"",
+        "native": true
+      },
+      {
+        "objID": "7516cd0d-44f2-4dc6-9a6c-e7ebdb360834",
+        "name": "ethernet_subnet_mask",
+        "tags": "network",
+        "description": "",
+        "type": "string",
+        "defaultValue": "\"255.255.255.0\"",
+        "native": true
+      },
+      {
+        "objID": "d3f95d01-2431-4a9b-8a67-3b4cf9b03c46",
+        "name": "ethernet_gateway",
+        "tags": "network",
+        "description": "",
+        "type": "string",
+        "defaultValue": "\"255.255.255.255\"",
+        "native": true
+      },
+      {
+        "objID": "e1f52ba9-815f-4313-abda-71f1213a53e7",
+        "name": "ethernet_dns",
+        "tags": "network",
+        "description": "",
+        "type": "string",
+        "defaultValue": "\"255.255.255.255\"",
+        "native": true
+      },
+      {
+        "objID": "220c2955-cbde-46ac-bd98-02568ac21e29",
+        "name": "os_user",
+        "tags": "network",
+        "description": "The Linux user that runs BB3+",
+        "type": "string",
+        "defaultValue": "\"bb3\"",
+        "native": true
+      },
+      {
+        "objID": "e6a31dac-2406-4264-94f7-0959c69a826b",
+        "name": "os_password",
+        "tags": "network",
+        "description": "Set or Not set",
+        "type": "string",
+        "defaultValue": "\"Not set\"",
+        "native": true
+      },
+      {
+        "objID": "d97fabfa-e5d6-4099-ab48-7869f7a0999f",
+        "name": "os_ssh_on",
+        "tags": "network",
+        "description": "Set asks on the Ethernet settings page first",
+        "type": "boolean",
+        "defaultValue": "false",
+        "native": true
+      },
+      {
+        "objID": "af4ad6f9-7f4d-48b5-9539-f38d18d4495c",
+        "name": "date_time_ntp_on",
+        "tags": "sys-settings",
+        "description": "The time comes from the network. Can be set on the page Set date and time",
+        "type": "boolean",
+        "defaultValue": "true",
+        "native": true
+      },
+      {
+        "objID": "5d92dee6-66c8-43c6-8a8a-bf75281bcc6b",
+        "name": "date_time_can_set",
+        "tags": "sys-settings",
+        "description": "The date and the time can be set",
+        "type": "boolean",
+        "defaultValue": "false",
+        "native": true
+      },
+      {
+        "objID": "8cc8228d-2a17-4872-abbd-e2beb846e3de",
+        "name": "time_zone_items",
+        "tags": "sys-settings",
+        "description": "The regions, or the time zones of a region",
+        "type": "array:any",
+        "defaultValue": "null",
+        "native": true
+      },
+      {
+        "objID": "a4526865-018b-45d7-aedb-34f98c208327",
+        "name": "time_zone_item_label",
+        "tags": "sys-settings",
+        "description": "",
+        "type": "string",
+        "defaultValue": "\"Europe\"",
+        "native": true
+      },
+      {
+        "objID": "18475c27-a34f-4c53-9d71-9cca136180a0",
+        "name": "time_zone_item_selected",
+        "tags": "sys-settings",
+        "description": "1: the time zone of the unit, or its region",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "cadf9bf8-e00d-4c55-b2d5-dd41031500f9",
+        "name": "time_zone_title",
+        "tags": "sys-settings",
+        "description": "",
+        "type": "string",
+        "defaultValue": "\"Time zone\"",
+        "native": true
       }
     ],
     "structures": [
@@ -7765,6 +7900,143 @@
       "tags": "system-update",
       "implementationType": "native",
       "description": "The choice for BB3+: install, check, restart, go back"
+    },
+    {
+      "objID": "29172381-8dab-412f-a2ec-6997578ec1fa",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "ethernet_select_method",
+      "tags": "network",
+      "implementationType": "native",
+      "description": "DHCP or a fixed address"
+    },
+    {
+      "objID": "dfa95603-1638-4a55-9d19-d47c1f3a4bc2",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "ethernet_edit_ip_address",
+      "tags": "network",
+      "implementationType": "native"
+    },
+    {
+      "objID": "2bf3401c-29b0-4815-b12f-78f92e13fed6",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "ethernet_edit_subnet_mask",
+      "tags": "network",
+      "implementationType": "native"
+    },
+    {
+      "objID": "550c5a0a-bf80-489d-8f0b-2ea9f2aff5c0",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "ethernet_edit_gateway",
+      "tags": "network",
+      "implementationType": "native"
+    },
+    {
+      "objID": "9ad22db9-3b7e-4144-ac26-0e1227506bf8",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "ethernet_edit_dns",
+      "tags": "network",
+      "implementationType": "native"
+    },
+    {
+      "objID": "731f7f0e-7e7f-411c-9ce3-a414beed6314",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "ethernet_edit_host_name",
+      "tags": "network",
+      "implementationType": "native"
+    },
+    {
+      "objID": "1a54b208-73bd-443e-83f2-9808547487f9",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "os_edit_password",
+      "tags": "network",
+      "implementationType": "native",
+      "description": "The password of the Linux user"
+    },
+    {
+      "objID": "5ad554ae-0f20-4e66-beed-5e669c69f67e",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "date_time_edit_date",
+      "tags": "sys-settings",
+      "implementationType": "native"
+    },
+    {
+      "objID": "6e8ad7d3-02f9-4c2b-84a7-128cd73c1805",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "date_time_edit_time",
+      "tags": "sys-settings",
+      "implementationType": "native"
+    },
+    {
+      "objID": "026361ac-6dc0-4af4-aa43-85ae507419d8",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "date_time_select_time_zone",
+      "tags": "sys-settings",
+      "implementationType": "native",
+      "description": "Opens the page with the time zones"
+    },
+    {
+      "objID": "142754ff-d570-475f-a8f2-2ae2e2cd8b97",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "time_zone_select",
+      "tags": "sys-settings",
+      "implementationType": "native",
+      "description": "The region or the time zone of the touched item"
+    },
+    {
+      "objID": "69df2754-5330-482d-9d1d-4afde4f9c5c0",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "time_zone_back",
+      "tags": "sys-settings",
+      "implementationType": "native",
+      "description": "Back to the regions, or closes the page"
     }
   ],
   "userPages": [
@@ -25580,6 +25852,43 @@
                       "name": "Date and time",
                       "widgets": [
                         {
+                          "objID": "fc9d09bf-7eae-4473-89dc-c7b0a7c46876",
+                          "type": "SwitchWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "os_settings_supported",
+                          "data": "date_time_ntp_on",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "2269ec76-bdce-4c08-bca8-7e3d112ecea0",
+                            "useStyle": "ui_switch_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "label": "\"Network time\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "0a37da78-0e73-416e-8372-6968d04201fb",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "showStateText": true,
+                          "stateTextStyle": {
+                            "isStateStyle": false,
+                            "objID": "039f400e-a94b-45ab-b02f-0426f10aba58",
+                            "useStyle": "ui_switch_state",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        },
+                        {
                           "objID": "7da49dba-b29b-480f-a0bf-6183b67a8882",
                           "type": "Container",
                           "left": 0,
@@ -25588,6 +25897,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "visible": "!date_time_can_set",
                           "style": {
                             "isStateStyle": false,
                             "objID": "0bf4a2e2-8e4f-40df-b6bb-571b0097f865",
@@ -25659,6 +25969,63 @@
                           "layout": "static"
                         },
                         {
+                          "objID": "5081a887-1e74-4430-83f5-d5ddc648af72",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "date_time_can_set",
+                          "data": "date_time_date",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "ca32c673-7099-4686-93c6-541be1e6d304",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "0a52b6ec-b96e-48bd-ac47-79f132462a66",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "date_time_edit_date",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Date\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "50036759-8e14-4d53-b519-129f895694de",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "c4c78e52-577a-4166-ac9f-88cc39e6dcd2",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "e3e59aa6-ab89-44a6-b8c1-a1ad7a2d45d4",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
                           "objID": "f05f1868-3c1d-4f45-b3ed-0cd4df2a3e10",
                           "type": "Container",
                           "left": 0,
@@ -25667,6 +26034,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "visible": "!date_time_can_set",
                           "style": {
                             "isStateStyle": false,
                             "objID": "19e44e47-f797-4252-ac82-7046c9142f48",
@@ -25738,6 +26106,63 @@
                           "layout": "static"
                         },
                         {
+                          "objID": "05fc8147-0862-4c44-a65f-7da142a071d3",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "date_time_can_set",
+                          "data": "date_time_time",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "815bde00-2ab6-427d-9d45-91f65b65d274",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "6d8d6843-0d34-48d9-bfe7-942081957c44",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "date_time_edit_time",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Time\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "5ebf44fa-2a0a-4304-9d72-5cc68c1b3b88",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "8c133f80-43fc-460d-91d3-88a7f5aeb489",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "175da917-8feb-4757-8612-766a1e87e8d8",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
                           "objID": "c10acb1b-abdf-48f0-e8d6-145d07db0bb7",
                           "type": "DisplayData",
                           "left": 0,
@@ -25746,6 +26171,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "visible": "!os_settings_supported",
                           "data": "date_time_time_zone",
                           "preset": "Info row",
                           "style": {
@@ -25774,6 +26200,63 @@
                             "objID": "6744ef01-c5d2-e4bc-cf8e-fef5e935c02a",
                             "conditionalStyles": [],
                             "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "329af04d-b640-4a06-aeea-ed74d4126e53",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "os_settings_supported",
+                          "data": "date_time_time_zone",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "9b29b3ce-6381-408f-bf51-ea8288024032",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "873762de-898a-468d-a558-88ab7f5c7cf0",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "date_time_select_time_zone",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Time zone\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "31cbed79-8189-4fdd-84ef-b7bd9ea70c1e",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "87f1e5bb-2ef6-4875-8b7c-914ade00a5e8",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "19c06799-dc6b-4bf6-8539-20bd7ba6b50e",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
                           }
                         },
                         {
@@ -27098,7 +27581,7 @@
                           }
                         },
                         {
-                          "objID": "38bff0d6-12af-4bcf-bbab-7396f7b9a04c",
+                          "objID": "a34456fb-e968-47c4-a0de-288d6f740d12",
                           "type": "DisplayData",
                           "left": 0,
                           "top": 0,
@@ -27106,11 +27589,69 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "visible": "os_settings_supported",
+                          "data": "ethernet_method",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "6f1851e1-90d0-43af-9ee9-f97a9ac5c257",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "969f5bf6-dded-4a4c-8900-148952a8ed0d",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "ethernet_select_method",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"IP settings\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "31710033-0630-404e-8391-3c0323c0d41e",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "12522e3e-6540-4dd7-8dd3-a1a845f11294",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "09a50298-0d5d-410e-9404-3cdbec927c4f",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "ac47e8fa-d158-471e-ae6f-a21599936cee",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "!ethernet_is_fixed",
                           "data": "ethernet_ip_address",
                           "preset": "Info row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "b7004237-ddc2-4edb-b6a5-9de5aa6edc76",
+                            "objID": "dcadf337-a502-4d20-9eb7-7cfe78d4c401",
                             "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -27123,7 +27664,7 @@
                           "labelPosition": "left",
                           "labelStyle": {
                             "isStateStyle": false,
-                            "objID": "02d20c3e-a300-7a27-8199-32e6a32f4b6f",
+                            "objID": "fcc7be00-540e-4411-9c9f-bcca29a1ede7",
                             "useStyle": "ui_row_label",
                             "conditionalStyles": [],
                             "childStyles": [],
@@ -27131,13 +27672,13 @@
                           },
                           "unitStyle": {
                             "isStateStyle": false,
-                            "objID": "1265b792-f71d-499b-ad2c-375443931970",
+                            "objID": "8a9f4acf-5350-4742-92bf-f89eccc9479b",
                             "conditionalStyles": [],
                             "childStyles": []
                           }
                         },
                         {
-                          "objID": "601e6b5d-77d4-42ca-b1fe-f7a1fc75e0fa",
+                          "objID": "1fab4aaa-3026-441f-8fd2-297a49afcea3",
                           "type": "DisplayData",
                           "left": 0,
                           "top": 0,
@@ -27145,11 +27686,360 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
+                          "visible": "ethernet_is_fixed",
+                          "data": "ethernet_ip_address",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "6166407a-a966-4452-8d37-51946a622754",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "3c27fd41-e3b4-4542-9ff8-bbbdb2d3ac97",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "ethernet_edit_ip_address",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"IP address\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "5b645bfd-c7b7-4746-8324-4276734fff1e",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "cc0fe5d2-9f19-4688-b8e5-0370b9552fbe",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "3b5b303f-ae59-4591-9efa-5c6e97bc392f",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "3198ac62-1434-4bb9-9b4d-6129ba44ace9",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "!ethernet_is_fixed",
+                          "data": "ethernet_subnet_mask",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "26da5bb0-5888-4be5-b0cd-f41001469f3f",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Subnet mask\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "6bc34daa-67e3-49c4-8944-21ee1044fa78",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "608d8421-c927-4e8e-9b96-a03de0c759af",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "7c583e65-84c5-464e-a617-a232cc4be23e",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "ethernet_is_fixed",
+                          "data": "ethernet_subnet_mask",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "9ecc7eae-e4c7-4b8f-b0e7-3576cb8621fd",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "4c91058e-1b5b-4e20-a6d5-313bd0bb2be6",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "ethernet_edit_subnet_mask",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Subnet mask\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "58bd36a3-1f94-4dc3-97e9-cc0b27eb8220",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "de80145b-f401-422e-9c21-fa3abaf08641",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "4ae024b7-5ed9-43e0-9a3f-1223e368d7bc",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "b2e98c53-ffe2-48ea-bbad-762f830d93cc",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "!ethernet_is_fixed",
+                          "data": "ethernet_gateway",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "670b8385-947f-4697-8d1a-1bcca6d800c5",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Gateway\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "0a51d481-c20a-48e4-8698-c014e587ff4f",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "d3be7a51-4f15-4adb-b953-c663fe83d8f7",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "29ab095b-3270-4943-9d40-c599646bec0c",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "ethernet_is_fixed",
+                          "data": "ethernet_gateway",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "4b39845d-9072-40c5-9b98-04d517e9cf61",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "c5dace97-46bc-492a-8d69-79543ec29016",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "ethernet_edit_gateway",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Gateway\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "8b2455dc-3b68-4ebe-a07b-6e6f5d7a35f1",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "4a42aa82-d8dc-43f0-a541-1cac9ca58d9e",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "90ad2755-b3b2-49e4-9fbf-d4d1b32beebb",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "d6d85e3a-8e81-4c2b-bfe9-074ae7915d46",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "!ethernet_is_fixed",
+                          "data": "ethernet_dns",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "0fcd2dbb-6cb2-46c5-9e94-4ea47d7b7e89",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"DNS server\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "a7d0e8e7-bfa6-4175-bf8b-317e152c6680",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "f42b8079-8685-4a98-a58e-9f5f1d24d63c",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "e870dfbc-82f3-4960-afef-4ab59a41b97c",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "ethernet_is_fixed",
+                          "data": "ethernet_dns",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "dbe8a81a-d60b-4c1f-99f1-2f4868945f4c",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "27bb6fe7-b0c2-4f7e-b86e-9e754d65ef82",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "ethernet_edit_dns",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"DNS server\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "53329b08-69e4-483c-bff0-8a061953d295",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "6aee745b-fdb2-4e8a-b694-4ebd10645422",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "1233e75e-b247-4d06-8479-483d8cca2e03",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "e7980028-5783-44d2-a5fb-d8595e27af3e",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "!os_settings_supported",
                           "data": "ethernet_host_name",
                           "preset": "Info row",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "f5f91b1f-bea8-4b00-b07b-c3188c76e007",
+                            "objID": "d133c32d-019d-4c19-9963-b953202d43fd",
                             "useStyle": "ui_row",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -27162,7 +28052,7 @@
                           "labelPosition": "left",
                           "labelStyle": {
                             "isStateStyle": false,
-                            "objID": "a05d0a3a-acc3-eae3-58fb-c777478d9c82",
+                            "objID": "4195e948-7ccd-4d28-8c1a-8015a7d77bc2",
                             "useStyle": "ui_row_label",
                             "conditionalStyles": [],
                             "childStyles": [],
@@ -27170,9 +28060,66 @@
                           },
                           "unitStyle": {
                             "isStateStyle": false,
-                            "objID": "70280628-9a4a-c84a-a707-8e7286972f78",
+                            "objID": "aa8058b7-3c9d-49ac-a3e0-d261084defd8",
                             "conditionalStyles": [],
                             "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "af92cd9c-346a-4b00-9155-87f9654a8c83",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "visible": "os_settings_supported",
+                          "data": "ethernet_host_name",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "3ad54a52-a7d4-464a-bbcc-0b999b6e52b7",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "72d45026-bc91-48e8-9d05-9115ca87fe75",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "ethernet_edit_host_name",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Host name\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "fa494582-26b0-4a79-b0e7-5893af66c21a",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "9d738fb7-b1ce-4427-b009-f57d640af9cb",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "a4e62e06-8180-40fa-ac15-86d624a6483c",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
                           }
                         },
                         {
@@ -27430,6 +28377,212 @@
                             }
                           ],
                           "layout": "static"
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 0,
+                      "alignItems": "stretch",
+                      "fitToContent": "height",
+                      "dividers": true
+                    }
+                  ],
+                  "layout": "vertical",
+                  "gap": 2,
+                  "alignItems": "stretch",
+                  "fitToContent": "height"
+                },
+                {
+                  "objID": "2178ebc6-80d4-4513-bc07-7d6a9e8833a8",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 768,
+                  "height": 228,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "visible": "os_settings_supported",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "84329c63-4dca-4755-976e-b1f8220733a3",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Remote access",
+                  "widgets": [
+                    {
+                      "objID": "22cc036f-a661-4dcd-aecc-28456bfffa6e",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 30,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"REMOTE ACCESS\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "b6229a63-1c93-46a6-b8ff-c79014d7a3a9",
+                        "useStyle": "ui_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "dcd70649-0b5b-40eb-ac19-99112112013a",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 196,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "ac23f06e-8637-4c20-ae89-4dfd86703476",
+                        "useStyle": "ui_group",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Remote access",
+                      "widgets": [
+                        {
+                          "objID": "6f076726-ce85-458d-a501-d80a64a2b8b9",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "os_user",
+                          "preset": "Info row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "8e99021b-5654-445c-a39f-25bf49238064",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"User\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "714eb30f-c4cd-4e31-95fd-be14e374f74c",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "73b6f393-cc39-4cfe-8912-60e4ec3b83aa",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "4a3c4a08-248a-4dbe-873e-16a52d190d35",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "os_password",
+                          "preset": "Choice row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "67e4a66d-53b6-4e18-8fc9-7f67c2b140b8",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "598d1d1e-3744-4f22-a6ed-9e8b90e29440",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "os_edit_password",
+                              "userData": 0
+                            }
+                          ],
+                          "displayOption": 0,
+                          "refreshRate": "",
+                          "label": "\"Password\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "19529744-5f95-41d4-97b0-496b205ca389",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "e1235e70-a441-4efe-ab0c-4f99fc6df7f6",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "f37f48a3-719c-4a50-92ff-97c817b42a00",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "037204e0-c2cf-4c89-afed-5236d58a2527",
+                          "type": "SwitchWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "os_ssh_on",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "086a3ddf-ea99-42b1-b7ac-905537c16166",
+                            "useStyle": "ui_switch_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "label": "\"SSH\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "21724ce0-777e-4d0e-8214-4998cb8c68d3",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "showStateText": true,
+                          "stateTextStyle": {
+                            "isStateStyle": false,
+                            "objID": "5d403ec4-4a6c-4bac-872b-bf24a38af58b",
+                            "useStyle": "ui_switch_state",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
                         }
                       ],
                       "layout": "vertical",
@@ -51924,6 +53077,240 @@
       "name": "system_update",
       "tags": "system-update",
       "description": "System update: firmware upload to SYSMCU and to the modules (system_update_gui.cpp)",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    },
+    {
+      "objID": "33826ed7-e0fb-4a0e-994c-fe438b9b1bd5",
+      "components": [
+        {
+          "objID": "e79f3a30-3cbd-4779-bb08-1d43bb436162",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 800,
+          "height": 480,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "a008940b-7be0-4dfa-a25f-667ef9caa1e5",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "widgets": [
+            {
+              "objID": "24cfaca9-7c40-486e-aeb4-f871b13b008a",
+              "type": "Container",
+              "left": 0,
+              "top": 56,
+              "width": 800,
+              "height": 424,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "e7ac6905-521b-4fb8-b210-2c9e84cca193",
+                "useStyle": "ui_screen",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Content",
+              "widgets": [
+                {
+                  "objID": "c2552627-b341-416f-8977-9b11ef2a9f7d",
+                  "type": "Grid",
+                  "left": 16,
+                  "top": 8,
+                  "width": 768,
+                  "height": 416,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "time_zone_items",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "84f6b8b8-b1be-43c4-a186-9e957d87c86b",
+                    "useStyle": "ui_screen",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "itemWidget": {
+                    "objID": "d4bb74d1-688e-4f80-a2ff-77aa2ff7ff2f",
+                    "type": "Select",
+                    "left": 0,
+                    "top": 0,
+                    "width": 384,
+                    "height": 64,
+                    "customInputs": [],
+                    "customOutputs": [],
+                    "data": "time_zone_item_selected",
+                    "style": {
+                      "isStateStyle": false,
+                      "objID": "20cb306f-f57d-45d1-931f-8003e8562e5d",
+                      "useStyle": "ui_pressable",
+                      "conditionalStyles": [],
+                      "childStyles": []
+                    },
+                    "timeline": [],
+                    "eventHandlers": [
+                      {
+                        "objID": "cbafa760-84a7-4f45-b128-ecf80774996c",
+                        "eventName": "CLICKED",
+                        "handlerType": "action",
+                        "action": "time_zone_select",
+                        "userData": 0
+                      }
+                    ],
+                    "widgets": [
+                      {
+                        "objID": "7d0047ea-3d9c-4417-bb29-be488572b559",
+                        "type": "Text",
+                        "left": 0,
+                        "top": 0,
+                        "width": 384,
+                        "height": 64,
+                        "customInputs": [],
+                        "customOutputs": [],
+                        "data": "time_zone_item_label",
+                        "style": {
+                          "isStateStyle": false,
+                          "objID": "06c050ad-c633-415f-8682-038a808be2d0",
+                          "useStyle": "ui_text",
+                          "conditionalStyles": [],
+                          "childStyles": [],
+                          "padding": "0 16 0 16"
+                        },
+                        "timeline": [],
+                        "eventHandlers": [],
+                        "text": "",
+                        "fitToContent": "none"
+                      },
+                      {
+                        "objID": "dca66973-e225-48ee-a4ba-9731f6060c4f",
+                        "type": "Text",
+                        "left": 0,
+                        "top": 0,
+                        "width": 384,
+                        "height": 64,
+                        "customInputs": [],
+                        "customOutputs": [],
+                        "data": "time_zone_item_label",
+                        "style": {
+                          "isStateStyle": false,
+                          "objID": "1cd9a439-b970-4f64-b733-60e2f309d154",
+                          "useStyle": "ui_line",
+                          "conditionalStyles": [],
+                          "childStyles": [],
+                          "padding": "0 16 0 16"
+                        },
+                        "timeline": [],
+                        "eventHandlers": [],
+                        "text": "",
+                        "fitToContent": "none"
+                      }
+                    ]
+                  },
+                  "gridFlow": "row"
+                }
+              ],
+              "layout": "static"
+            },
+            {
+              "objID": "3804f901-a963-4649-aa11-1c5527dd83f0",
+              "type": "Container",
+              "left": 0,
+              "top": 0,
+              "width": 800,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "0c1e5e67-cd39-46c4-b54c-5037cccb130f",
+                "useStyle": "ui_status_bar",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Status line",
+              "widgets": [
+                {
+                  "objID": "74fdf47b-8ad3-4537-81e2-fe0c5b726349",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 68,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"E\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "2d56c879-5d32-4813-8c95-ef54229ad2dd",
+                    "useStyle": "ui_status_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "bc36b5aa-afbe-495e-81a8-f31328f773d4",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "time_zone_back",
+                      "userData": 0
+                    }
+                  ],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "3a531617-9049-4472-bcd2-62dc25ea7949",
+                  "type": "Text",
+                  "left": 68,
+                  "top": 1,
+                  "width": 732,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "time_zone_title",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "317033a8-d567-41af-be19-c97b2bd1a0f5",
+                    "useStyle": "ui_status_title",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                }
+              ],
+              "layout": "static"
+            }
+          ],
+          "layout": "vertical"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "select_time_zone",
+      "tags": "date-time, sys-settings",
+      "description": "The choice of the time zone",
       "style": "ui_screen",
       "left": 0,
       "top": 0,

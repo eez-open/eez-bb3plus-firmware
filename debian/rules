@@ -22,6 +22,10 @@ execute_after_dh_install-indep:
 execute_after_dh_auto_clean:
 	rm -f debian/bb3-touch-i2c.dtbo
 
-# started only at boot
-override_dh_installsystemd:
-	dh_installsystemd --no-start
+# the services are started only at boot
+override_dh_installsystemd-arch:
+	dh_installsystemd -pbb3-plus --no-start bb3-plus-power-off.service
+	dh_installsystemd -pbb3-plus bb3-plus-settings.socket
+
+override_dh_installsystemd-indep:
+	dh_installsystemd -pbb3-plus-system --no-start

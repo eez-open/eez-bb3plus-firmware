@@ -1,0 +1,14 @@
+[Unit]
+Description=BB3+ system settings
+# the settings of Linux that BB3+ can change, see packaging/README.md
+
+[Socket]
+ListenStream=/run/bb3-plus/settings.sock
+SocketUser=root
+SocketGroup=bb3-plus
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

@@ -1,0 +1,14 @@
+[Unit]
+Description=BB3+ system settings (%i)
+CollectMode=inactive-or-failed
+
+[Service]
+# the instance ends with the user ID of the program that asks
+ExecStart=/usr/libexec/bb3-plus/settings %i
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+# without the start and the end of each request, the pages ask every few seconds
+SyslogLevel=notice
+LogLevelMax=notice
+RuntimeMaxSec=90

@@ -38,6 +38,7 @@
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/dlog/dlog_view.h>
 #include <bb3/ethernet_scpi.h>
+#include <bb3/datetime.h>
 #include <bb3/push/push.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/event_queue.h>
@@ -303,6 +304,9 @@ static void backgroundThreadTick() {
         platform::battery::tick();
 
         software_update::tick();
+
+        // it can be set on the desktop
+        datetime::updateTimeZone();
     }
 
     dlog_record::tick();

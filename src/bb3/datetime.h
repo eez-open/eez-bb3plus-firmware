@@ -23,7 +23,7 @@
 
 namespace eez {
 /// System date and time: the clock, the time zone and the daylight saving
-/// time are those of the OS, BB3+ doesn't set them.
+/// time are those of the OS (os_settings.h sets them).
 namespace datetime {
 
 bool getDate(uint8_t &year, uint8_t &month, uint8_t &day);
@@ -56,6 +56,9 @@ void breakTime(uint32_t time, int &resultYear, int &resultMonth, int &resultDay,
 void formatDate(uint32_t time, bool dmy, char *text, int count);
 
 enum Format { FORMAT_DMY_24, FORMAT_MDY_24, FORMAT_DMY_12, FORMAT_MDY_12 };
+
+/// the time zone of the OS can be another one now
+void updateTimeZone();
 
 /// the local time of the OS of the time (seconds since 1970)
 uint32_t utcToLocal(uint32_t utc);

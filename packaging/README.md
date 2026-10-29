@@ -99,6 +99,36 @@ Signed-By: /usr/share/keyrings/bb3-plus-archive-keyring.asc
 EOF
 ```
 
+## Settings of Linux
+
+BB3+ can change these settings of Linux on its display (the pages Ethernet settings and Set
+date and time). There are no SCPI commands for it.
+
+| Setting | With |
+|---|---|
+| Wired network: DHCP or a fixed address, gateway, DNS server | NetworkManager (`nmcli`) |
+| Host name | `hostnamectl`, `/etc/hosts` |
+| Time zone, network time, date and time | `timedatectl` |
+| Password of the user that runs BB3+ | `chpasswd`. If there is one, the current one is needed, as with `passwd` |
+| SSH on and off | `systemctl`, host keys are made if there are none |
+
+BB3+ has no rights for it. It sends a request to `/run/bb3-plus/settings.sock`, which only the
+group `bb3-plus` can open. `bb3-plus-settings.socket` starts
+[settings](bb3-plus/settings) as root for each request, which knows only these actions and checks
+every value. The user ID comes from systemd, not from the request. The password is never in
+a command line, in a file or in the journal.
+
+- A fixed address is refused if another device in the network has it (`arping`).
+- After a change of the network the SCPI server closes its connection and starts again.
+- SSH with the password needs `PasswordAuthentication` of sshd, the page says if it is off.
+  In a `user-data` file it is `ssh_pwauth: true`.
+- If cloud-init manages `/etc/hosts` (`manage_etc_hosts: true`, Imager sets it), the old host
+  name is there again after a restart. Only `sudo` notices it, with a warning.
+
+```sh
+journalctl -u 'bb3-plus-settings@*'
+```
+
 ## bb3-plus-setup
 
 Changes what isn't a file of a package. `apply` runs at each installation and
@@ -221,5 +251,5 @@ journalctl --user -u bb3-plus -b
 ## Tests
 
 ```sh
-node tests/run.mjs packaging      # bb3-plus-setup in a temporary folder, the update and the firmwares in Docker
+node tests/run.mjs packaging      # bb3-plus-setup in a temporary folder, the update, the settings and the firmwares in Docker
 ```

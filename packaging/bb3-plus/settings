@@ -1,0 +1,399 @@
+#!/bin/bash
+# EEZ BB3+ Application
+# Copyright (C) 2026-present, Envox d.o.o.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# Settings of Linux for BB3+: network, host name, time, password, SSH. One request for
+# each run: bb3-plus-settings.socket starts it as root for a connection of a user in the
+# group bb3-plus, see packaging/README.md and src/bb3/os_settings/os_settings.h.
+#
+#     settings <instance of the service>      ("<number>-<pid>-<uid>")
+#
+# The request on the standard input is lines KEY=VALUE, one of them action=..., until an
+# empty line or the end. The answer on the standard output is the values and
+# result=ok, or result=error and message=.... Only these actions, and every value is
+# checked: who asks needs no other rights. A password is never in a command line or in
+# the journal.
+
+set -u
+
+export LC_ALL=C.UTF-8 PATH=/usr/sbin:/usr/bin:/sbin:/bin
+
+MAX_LINES=20
+MAX_LINE=300
+PASSWORD_MIN=8
+PASSWORD_MAX=64
+
+reply() {
+    printf '%s=%s\n' "$1" "${2//$'\n'/ }"
+}
+
+ok() {
+    reply result ok
+    exit 0
+}
+
+fail() {
+    echo "${request[action]:-}: $1" >&2
+    reply result error
+    reply message "$1"
+    exit 0
+}
+
+# must <message> <command...>: the command, or the error with the last line of it
+must() {
+    local message=$1 output
+    shift
+    if ! output=$("$@" 2>&1 < /dev/null); then
+        output=$(printf '%s' "$output" | tail -n 1)
+        fail "$message${output:+: $output}"
+    fi
+}
+
+declare -A request=([action]=)
+
+if [ "$(id -u)" != 0 ]; then
+    fail "must run as root"
+fi
+
+lines=0
+while IFS= read -r -t 10 line && [ -n "$line" ]; do
+    lines=$((lines + 1))
+    if [ $lines -gt $MAX_LINES ] || [ ${#line} -gt $MAX_LINE ] || ! [[ $line =~ ^([a-z_]+)=(.*)$ ]]; then
+        fail "bad request"
+    fi
+    request[${BASH_REMATCH[1]}]=${BASH_REMATCH[2]}
+done
+
+# the user that asks, for the password
+uid=${1:-}
+uid=${uid##*-}
+user=
+if [[ $uid =~ ^[0-9]+$ ]] && [ "$uid" != 0 ]; then
+    user=$(getent passwd "$uid" | cut -d : -f 1)
+fi
+
+check_switch() {
+    case ${request[enabled]:-} in
+        0 | 1) ;;
+        *) fail "bad request" ;;
+    esac
+}
+
+# ------------------------------------------------------------------------------
+# network
+
+# the wired network interface: that of the mainboard before an USB adapter
+network_device() {
+    local device type state path found=
+    while IFS=: read -r device type state; do
+        if [ "$type" = ethernet ] && [ "$state" != unmanaged ]; then
+            path=$(readlink -f "/sys/class/net/$device/device")
+            if [[ $path != */usb* ]]; then
+                found=$device
+                break
+            fi
+            found=${found:-$device}
+        fi
+    done < <(nmcli -t -f DEVICE,TYPE,STATE device 2> /dev/null)
+    printf '%s' "$found"
+}
+
+# a property of a connection profile
+property() {
+    nmcli -g "$2" connection show "$1" 2> /dev/null
+}
+
+# the connection profile of the interface: the active one, or (no cable) the first that
+# can be used for it
+network_profile() {
+    local device=$1 uuid type name
+    uuid=$(nmcli -g GENERAL.CON-UUID device show "$device" 2> /dev/null)
+    if [ -z "$uuid" ]; then
+        while IFS=: read -r uuid type; do
+            if [ "$type" = 802-3-ethernet ]; then
+                name=$(property "$uuid" connection.interface-name)
+                if [ -z "$name" ] || [ "$name" = "$device" ]; then
+                    break
+                fi
+            fi
+            uuid=
+        done < <(nmcli -t -f UUID,TYPE connection show 2> /dev/null)
+    fi
+    printf '%s' "$uuid"
+}
+
+network_status() {
+    local device uuid address
+    device=$(network_device)
+    reply network_device "$device"
+    if [ -n "$device" ]; then
+        uuid=$(network_profile "$device")
+        if [ -n "$uuid" ]; then
+            address=$(property "$uuid" ipv4.addresses)
+            address=${address%%,*}
+            reply network_method "$(property "$uuid" ipv4.method)"
+            reply network_address "${address%/*}"
+            reply network_prefix "${address##*/}"
+            reply network_gateway "$(property "$uuid" ipv4.gateway)"
+            address=$(property "$uuid" ipv4.dns)
+            reply network_dns "${address%%[, ]*}"
+        else
+            reply network_method auto
+        fi
+    fi
+}
+
+# the address as a number in $number
+parse_address() {
+    local part
+    [[ $1 =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
+    number=0
+    for part in "${BASH_REMATCH[@]:1}"; do
+        part=$((10#$part))
+        [ "$part" -le 255 ] || return 1
+        number=$((number * 256 + part))
+    done
+}
+
+# an address that a device can have
+is_host_address() {
+    parse_address "$1" && [ $((number >> 24)) -ge 1 ] && [ $((number >> 24)) -le 223 ] && [ $((number >> 24)) -ne 127 ]
+}
+
+# address_in_use <interface> <address>: another device in the network has it. An ordinary
+# ARP request if the interface has an address: not all devices answer the probes of -D.
+# The arping of iputils, the other one has other options.
+address_in_use() {
+    [[ $(arping -V 2> /dev/null) == *iputils* ]] || return 1
+    local addresses
+    addresses=" $(ip -4 -o address show dev "$1" scope global 2> /dev/null | awk '{print $4}' | tr '\n' ' ')"
+    if [[ $addresses == *" $2/"* ]]; then
+        return 1
+    elif [ "$addresses" != " " ]; then
+        arping -q -f -c 2 -w 3 -I "$1" "$2" > /dev/null 2>&1 < /dev/null
+    else
+        ! arping -D -q -c 2 -w 3 -I "$1" "$2" > /dev/null 2>&1 < /dev/null
+    fi
+}
+
+do_set_network() {
+    local method=${request[method]:-} address=${request[address]:-} prefix=${request[prefix]:-}
+    local gateway=${request[gateway]:-} dns=${request[dns]:-} number host mask device uuid old connected=
+
+    if [ "$method" = manual ]; then
+        is_host_address "$address" || fail "The IP address is not valid"
+        host=$number
+        [[ $prefix =~ ^[0-9]{1,2}$ ]] && [ "$((10#$prefix))" -ge 1 ] && [ "$((10#$prefix))" -le 30 ] || fail "The subnet mask is not valid"
+        prefix=$((10#$prefix))
+        mask=$(((0xffffffff << (32 - prefix)) & 0xffffffff))
+        if [ $((host & ~mask & 0xffffffff)) -eq 0 ] || [ $(((host | mask) & 0xffffffff)) -eq $((0xffffffff)) ]; then
+            fail "The IP address is not valid with this subnet mask"
+        fi
+        if [ -n "$gateway" ]; then
+            is_host_address "$gateway" || fail "The gateway is not valid"
+            [ $((number & mask)) -eq $((host & mask)) ] || fail "The gateway is not in the subnet of the IP address"
+        fi
+        if [ -n "$dns" ]; then
+            is_host_address "$dns" || fail "The DNS server is not valid"
+        fi
+    elif [ "$method" != auto ]; then
+        fail "bad request"
+    fi
+
+    device=$(network_device)
+    [ -n "$device" ] || fail "There is no wired network interface"
+    if [[ $(nmcli -g GENERAL.STATE device show "$device" 2> /dev/null) == 100* ]]; then
+        connected=1
+    fi
+    if [ "$method" = manual ] && [ -n "$connected" ] && address_in_use "$device" "$address"; then
+        fail "Another device has this IP address"
+    fi
+
+    uuid=$(network_profile "$device")
+    if [ -z "$uuid" ]; then
+        must "The network can't be set" nmcli connection add type ethernet ifname "$device" con-name "BB3+ $device"
+        uuid=$(network_profile "$device")
+        [ -n "$uuid" ] || fail "The network can't be set"
+    fi
+
+    if [ "$method" = manual ]; then
+        # more DNS servers stay if the first isn't changed
+        old=$(property "$uuid" ipv4.dns)
+        old=${old//[, ]/ }
+        if [ -n "$dns" ] && [ "${old%% *}" = "$dns" ]; then
+            dns=$old
+        fi
+        must "The network can't be set" nmcli connection modify "$uuid" ipv4.method manual \
+            ipv4.addresses "$address/$prefix" ipv4.gateway "$gateway" ipv4.dns "$dns"
+    else
+        must "The network can't be set" nmcli connection modify "$uuid" ipv4.method auto \
+            ipv4.gateway "" ipv4.addresses "" ipv4.dns ""
+    fi
+
+    # without a cable it is used when there is one
+    if [ -n "$connected" ]; then
+        nmcli --wait 10 device reapply "$device" > /dev/null 2>&1 < /dev/null ||
+            must "The network can't be set" nmcli --wait 20 connection up "$uuid"
+    fi
+    ok
+}
+
+do_set_host_name() {
+    local name=${request[host_name]:-} old
+    [[ $name =~ ^[A-Za-z0-9]([A-Za-z0-9-]{0,61}[A-Za-z0-9])?$ ]] || fail "The host name is not valid"
+    [[ $name =~ [A-Za-z] ]] || fail "The host name is not valid"
+    old=$(uname -n)
+    must "The host name can't be set" hostnamectl set-hostname "$name"
+    # the name must be known on the unit itself (sudo)
+    if grep -q '^127\.0\.1\.1[[:space:]]' /etc/hosts; then
+        sed "s/^127\.0\.1\.1[[:space:]].*/127.0.1.1 $name/" /etc/hosts > /etc/hosts.bb3-plus &&
+            cat /etc/hosts.bb3-plus > /etc/hosts
+        rm -f /etc/hosts.bb3-plus
+    else
+        printf '127.0.1.1 %s\n' "$name" >> /etc/hosts
+    fi
+    if [ "$old" != "$name" ]; then
+        # the name in the local network (mDNS)
+        systemctl try-restart avahi-daemon.service > /dev/null 2>&1 < /dev/null
+    fi
+    ok
+}
+
+# ------------------------------------------------------------------------------
+# time
+
+time_status() {
+    local key value
+    while IFS='=' read -r key value; do
+        case $key in
+            Timezone) reply time_zone "$value" ;;
+            NTP) [ "$value" = yes ] && reply ntp 1 || reply ntp 0 ;;
+            NTPSynchronized) [ "$value" = yes ] && reply ntp_synchronized 1 || reply ntp_synchronized 0 ;;
+        esac
+    done < <(timedatectl show 2> /dev/null)
+}
+
+do_time_zones() {
+    local zone
+    while IFS= read -r zone; do
+        reply time_zone "$zone"
+    done < <(timedatectl list-timezones 2> /dev/null)
+    ok
+}
+
+do_set_time_zone() {
+    local zone=${request[time_zone]:-} zones
+    zones=$(timedatectl list-timezones 2> /dev/null)
+    [[ $zone =~ ^[A-Za-z0-9_+/-]+$ ]] && [[ $'\n'$zones$'\n' == *$'\n'"$zone"$'\n'* ]] || fail "Unknown time zone"
+    must "The time zone can't be set" timedatectl set-timezone "$zone"
+    ok
+}
+
+do_set_ntp() {
+    check_switch
+    must "The network time can't be switched" timedatectl set-ntp "${request[enabled]}"
+    ok
+}
+
+do_set_time() {
+    local time=${request[time]:-}
+    [[ $time =~ ^20[0-9]{2}-[0-9]{2}-[0-9]{2}\ [0-9]{2}:[0-9]{2}:[0-9]{2}$ ]] && date -d "$time" > /dev/null 2>&1 || fail "The time is not valid"
+    must "The time can't be set" timedatectl set-time "$time"
+    ok
+}
+
+# ------------------------------------------------------------------------------
+# the password of the user, SSH
+
+password_hash() {
+    getent shadow "$user" | cut -d : -f 2
+}
+
+# with which a login is possible
+is_password_set() {
+    local hash
+    hash=$(password_hash)
+    [ -n "$hash" ] && [[ $hash != '!'* && $hash != '*'* ]]
+}
+
+is_unit_on() {
+    systemctl -q is-active "$1" 2> /dev/null || systemctl -q is-enabled "$1" 2> /dev/null
+}
+
+access_status() {
+    reply user "$user"
+    if [ -n "$user" ]; then
+        is_password_set && reply password 1 || reply password 0
+    fi
+    if [ -x /usr/sbin/sshd ]; then
+        is_unit_on ssh.service || is_unit_on ssh.socket && reply ssh 1 || reply ssh 0
+        # without it only a login with a key is possible
+        mkdir -p -m 755 /run/sshd
+        sshd -T 2> /dev/null < /dev/null | grep -qix 'passwordauthentication yes' && reply ssh_password 1 || reply ssh_password 0
+    fi
+}
+
+do_set_password() {
+    local password=${request[password]:-}
+    [ -n "$user" ] || fail "The user is not known"
+    if is_password_set; then
+        # as passwd does it: not without the current one
+        if ! printf '%s\n%s\n' "$(password_hash)" "${request[current]:-}" |
+            perl -e 'chomp(my $h = <STDIN>); chomp(my $p = <STDIN>); my $c = crypt($p, $h); exit(defined($c) && $c eq $h ? 0 : 1)'; then
+            sleep 1
+            fail "The current password is wrong"
+        fi
+    fi
+    [ ${#password} -ge $PASSWORD_MIN ] || fail "The password is too short"
+    [ ${#password} -le $PASSWORD_MAX ] || fail "The password is too long"
+    [[ $password =~ ^[[:print:]]+$ ]] || fail "The password is not valid"
+    printf '%s:%s\n' "$user" "$password" | chpasswd > /dev/null 2>&1 || fail "The password can't be set"
+    ok
+}
+
+do_set_ssh() {
+    check_switch
+    [ -x /usr/sbin/sshd ] || fail "SSH is not installed"
+    if [ "${request[enabled]}" = 1 ]; then
+        must "SSH can't be switched on" ssh-keygen -A
+        must "SSH can't be switched on" systemctl enable --now ssh.service
+    else
+        must "SSH can't be switched off" systemctl disable --now ssh.service
+        if is_unit_on ssh.socket; then
+            must "SSH can't be switched off" systemctl disable --now ssh.socket
+        fi
+    fi
+    ok
+}
+
+# ------------------------------------------------------------------------------
+
+do_status() {
+    reply host_name "$(uname -n)"
+    network_status
+    time_status
+    access_status
+    ok
+}
+
+case ${request[action]} in
+    status | time_zones) ;;
+    set_network | set_host_name | set_time_zone | set_ntp | set_time | set_password | set_ssh)
+        echo "${request[action]} (user ${user:-$uid})" >&2
+        ;;
+    *) fail "bad request" ;;
+esac
+"do_${request[action]}"

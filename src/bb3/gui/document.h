@@ -374,7 +374,22 @@ enum DataEnum {
     DATA_ID_SYSTEM_UPDATE_SLOT_SUGGESTED = 338,
     DATA_ID_SYSTEM_UPDATE_SOFTWARE_INFO = 339,
     DATA_ID_SYSTEM_UPDATE_SOFTWARE_SUGGESTED = 340,
-    DATA_ID_SYSTEM_UPDATE_CHECK_ENABLED = 341
+    DATA_ID_SYSTEM_UPDATE_CHECK_ENABLED = 341,
+    DATA_ID_OS_SETTINGS_SUPPORTED = 342,
+    DATA_ID_ETHERNET_IS_FIXED = 343,
+    DATA_ID_ETHERNET_METHOD = 344,
+    DATA_ID_ETHERNET_SUBNET_MASK = 345,
+    DATA_ID_ETHERNET_GATEWAY = 346,
+    DATA_ID_ETHERNET_DNS = 347,
+    DATA_ID_OS_USER = 348,
+    DATA_ID_OS_PASSWORD = 349,
+    DATA_ID_OS_SSH_ON = 350,
+    DATA_ID_DATE_TIME_NTP_ON = 351,
+    DATA_ID_DATE_TIME_CAN_SET = 352,
+    DATA_ID_TIME_ZONE_ITEMS = 353,
+    DATA_ID_TIME_ZONE_ITEM_LABEL = 354,
+    DATA_ID_TIME_ZONE_ITEM_SELECTED = 355,
+    DATA_ID_TIME_ZONE_TITLE = 356
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -719,6 +734,21 @@ void data_system_update_slot_suggested(DataOperationEnum operation, const Widget
 void data_system_update_software_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_software_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_check_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_os_settings_supported(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_is_fixed(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_method(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_subnet_mask(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_gateway(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_dns(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_os_user(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_os_password(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_os_ssh_on(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_date_time_ntp_on(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_date_time_can_set(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_time_zone_items(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_time_zone_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_time_zone_item_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_time_zone_title(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -904,7 +934,19 @@ enum ActionsEnum {
     ACTION_ID_SYSTEM_UPDATE_BACK = 176,
     ACTION_ID_SYSTEM_UPDATE_SHUTDOWN = 177,
     ACTION_ID_SYSTEM_UPDATE_RESTART = 178,
-    ACTION_ID_SYSTEM_UPDATE_SELECT_SOFTWARE = 179
+    ACTION_ID_SYSTEM_UPDATE_SELECT_SOFTWARE = 179,
+    ACTION_ID_ETHERNET_SELECT_METHOD = 180,
+    ACTION_ID_ETHERNET_EDIT_IP_ADDRESS = 181,
+    ACTION_ID_ETHERNET_EDIT_SUBNET_MASK = 182,
+    ACTION_ID_ETHERNET_EDIT_GATEWAY = 183,
+    ACTION_ID_ETHERNET_EDIT_DNS = 184,
+    ACTION_ID_ETHERNET_EDIT_HOST_NAME = 185,
+    ACTION_ID_OS_EDIT_PASSWORD = 186,
+    ACTION_ID_DATE_TIME_EDIT_DATE = 187,
+    ACTION_ID_DATE_TIME_EDIT_TIME = 188,
+    ACTION_ID_DATE_TIME_SELECT_TIME_ZONE = 189,
+    ACTION_ID_TIME_ZONE_SELECT = 190,
+    ACTION_ID_TIME_ZONE_BACK = 191
 };
 
 void action_show_main_page();
@@ -1086,6 +1128,18 @@ void action_system_update_back();
 void action_system_update_shutdown();
 void action_system_update_restart();
 void action_system_update_select_software();
+void action_ethernet_select_method();
+void action_ethernet_edit_ip_address();
+void action_ethernet_edit_subnet_mask();
+void action_ethernet_edit_gateway();
+void action_ethernet_edit_dns();
+void action_ethernet_edit_host_name();
+void action_os_edit_password();
+void action_date_time_edit_date();
+void action_date_time_edit_time();
+void action_date_time_select_time_zone();
+void action_time_zone_select();
+void action_time_zone_back();
 
 extern ActionExecFunc g_actionExecFunctions[];
 
@@ -1359,19 +1413,20 @@ enum PagesEnum {
     PAGE_ID_DEBUG_INFO = 60,
     PAGE_ID_SYS_SETTINGS_TRACKING = 61,
     PAGE_ID_SYSTEM_UPDATE = 62,
-    PAGE_ID_SLOT_COLUMN_VIEW = 63,
-    PAGE_ID_SLOT_ROW_VIEW = 64,
-    PAGE_ID_SLOT_MAX_VIEW = 65,
-    PAGE_ID_SLOT_ERROR = 66,
-    PAGE_ID_SLOT_NOT_INSTALLED = 67,
-    PAGE_ID_SLOT_NO_FIRMWARE = 68,
-    PAGE_ID_SLOT_LABELS_AND_COLORS = 69,
-    PAGE_ID_DLOG_VIEW_DRAWER = 70,
-    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 71,
-    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 72,
-    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 73,
-    PAGE_ID_MAIN_MENU_SLOT = 74,
-    PAGE_ID_SLOT_COUPLED = 75
+    PAGE_ID_SELECT_TIME_ZONE = 63,
+    PAGE_ID_SLOT_COLUMN_VIEW = 64,
+    PAGE_ID_SLOT_ROW_VIEW = 65,
+    PAGE_ID_SLOT_MAX_VIEW = 66,
+    PAGE_ID_SLOT_ERROR = 67,
+    PAGE_ID_SLOT_NOT_INSTALLED = 68,
+    PAGE_ID_SLOT_NO_FIRMWARE = 69,
+    PAGE_ID_SLOT_LABELS_AND_COLORS = 70,
+    PAGE_ID_DLOG_VIEW_DRAWER = 71,
+    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 72,
+    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 73,
+    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 74,
+    PAGE_ID_MAIN_MENU_SLOT = 75,
+    PAGE_ID_SLOT_COUPLED = 76
 };
 
 enum FlowStructures {
@@ -1477,7 +1532,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[440236];
+extern const uint8_t assets[441365];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1824,8 +1879,23 @@ enum DataEnum {
     DATA_ID_SYSTEM_UPDATE_SOFTWARE_INFO = 339,
     DATA_ID_SYSTEM_UPDATE_SOFTWARE_SUGGESTED = 340,
     DATA_ID_SYSTEM_UPDATE_CHECK_ENABLED = 341,
-    DATA_ID_MAIN_APP_VIEW = 342,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 343
+    DATA_ID_OS_SETTINGS_SUPPORTED = 342,
+    DATA_ID_ETHERNET_IS_FIXED = 343,
+    DATA_ID_ETHERNET_METHOD = 344,
+    DATA_ID_ETHERNET_SUBNET_MASK = 345,
+    DATA_ID_ETHERNET_GATEWAY = 346,
+    DATA_ID_ETHERNET_DNS = 347,
+    DATA_ID_OS_USER = 348,
+    DATA_ID_OS_PASSWORD = 349,
+    DATA_ID_OS_SSH_ON = 350,
+    DATA_ID_DATE_TIME_NTP_ON = 351,
+    DATA_ID_DATE_TIME_CAN_SET = 352,
+    DATA_ID_TIME_ZONE_ITEMS = 353,
+    DATA_ID_TIME_ZONE_ITEM_LABEL = 354,
+    DATA_ID_TIME_ZONE_ITEM_SELECTED = 355,
+    DATA_ID_TIME_ZONE_TITLE = 356,
+    DATA_ID_MAIN_APP_VIEW = 357,
+    DATA_ID_FRONT_PANEL_SLOT_VIEW = 358
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2170,6 +2240,21 @@ void data_system_update_slot_suggested(DataOperationEnum operation, const Widget
 void data_system_update_software_info(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_software_suggested(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_system_update_check_enabled(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_os_settings_supported(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_is_fixed(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_method(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_subnet_mask(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_gateway(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_ethernet_dns(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_os_user(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_os_password(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_os_ssh_on(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_date_time_ntp_on(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_date_time_can_set(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_time_zone_items(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_time_zone_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_time_zone_item_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_time_zone_title(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
@@ -2358,11 +2443,23 @@ enum ActionsEnum {
     ACTION_ID_SYSTEM_UPDATE_SHUTDOWN = 177,
     ACTION_ID_SYSTEM_UPDATE_RESTART = 178,
     ACTION_ID_SYSTEM_UPDATE_SELECT_SOFTWARE = 179,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT1 = 180,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT2 = 181,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT3 = 182,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT4 = 183,
-    ACTION_ID_FRONT_PANEL_SELECT_SLOT5 = 184
+    ACTION_ID_ETHERNET_SELECT_METHOD = 180,
+    ACTION_ID_ETHERNET_EDIT_IP_ADDRESS = 181,
+    ACTION_ID_ETHERNET_EDIT_SUBNET_MASK = 182,
+    ACTION_ID_ETHERNET_EDIT_GATEWAY = 183,
+    ACTION_ID_ETHERNET_EDIT_DNS = 184,
+    ACTION_ID_ETHERNET_EDIT_HOST_NAME = 185,
+    ACTION_ID_OS_EDIT_PASSWORD = 186,
+    ACTION_ID_DATE_TIME_EDIT_DATE = 187,
+    ACTION_ID_DATE_TIME_EDIT_TIME = 188,
+    ACTION_ID_DATE_TIME_SELECT_TIME_ZONE = 189,
+    ACTION_ID_TIME_ZONE_SELECT = 190,
+    ACTION_ID_TIME_ZONE_BACK = 191,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT1 = 192,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT2 = 193,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT3 = 194,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT4 = 195,
+    ACTION_ID_FRONT_PANEL_SELECT_SLOT5 = 196
 };
 
 void action_show_main_page();
@@ -2544,6 +2641,18 @@ void action_system_update_back();
 void action_system_update_shutdown();
 void action_system_update_restart();
 void action_system_update_select_software();
+void action_ethernet_select_method();
+void action_ethernet_edit_ip_address();
+void action_ethernet_edit_subnet_mask();
+void action_ethernet_edit_gateway();
+void action_ethernet_edit_dns();
+void action_ethernet_edit_host_name();
+void action_os_edit_password();
+void action_date_time_edit_date();
+void action_date_time_edit_time();
+void action_date_time_select_time_zone();
+void action_time_zone_select();
+void action_time_zone_back();
 void action_front_panel_select_slot1();
 void action_front_panel_select_slot2();
 void action_front_panel_select_slot3();
@@ -2829,22 +2938,23 @@ enum PagesEnum {
     PAGE_ID_DEBUG_INFO = 60,
     PAGE_ID_SYS_SETTINGS_TRACKING = 61,
     PAGE_ID_SYSTEM_UPDATE = 62,
-    PAGE_ID_SLOT_COLUMN_VIEW = 63,
-    PAGE_ID_SLOT_ROW_VIEW = 64,
-    PAGE_ID_SLOT_MAX_VIEW = 65,
-    PAGE_ID_SLOT_ERROR = 66,
-    PAGE_ID_SLOT_NOT_INSTALLED = 67,
-    PAGE_ID_SLOT_NO_FIRMWARE = 68,
-    PAGE_ID_SLOT_LABELS_AND_COLORS = 69,
-    PAGE_ID_DLOG_VIEW_DRAWER = 70,
-    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 71,
-    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 72,
-    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 73,
-    PAGE_ID_MAIN_MENU_SLOT = 74,
-    PAGE_ID_SLOT_COUPLED = 75,
-    PAGE_ID_FRONT_PANEL = 76,
-    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 77,
-    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 78
+    PAGE_ID_SELECT_TIME_ZONE = 63,
+    PAGE_ID_SLOT_COLUMN_VIEW = 64,
+    PAGE_ID_SLOT_ROW_VIEW = 65,
+    PAGE_ID_SLOT_MAX_VIEW = 66,
+    PAGE_ID_SLOT_ERROR = 67,
+    PAGE_ID_SLOT_NOT_INSTALLED = 68,
+    PAGE_ID_SLOT_NO_FIRMWARE = 69,
+    PAGE_ID_SLOT_LABELS_AND_COLORS = 70,
+    PAGE_ID_DLOG_VIEW_DRAWER = 71,
+    PAGE_ID_FILE_MANAGER_DETAILS_VIEW = 72,
+    PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW = 73,
+    PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 74,
+    PAGE_ID_MAIN_MENU_SLOT = 75,
+    PAGE_ID_SLOT_COUPLED = 76,
+    PAGE_ID_FRONT_PANEL = 77,
+    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 78,
+    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 79
 };
 
 enum FlowStructures {
@@ -2950,7 +3060,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[469017];
+extern const uint8_t assets[470094];
 
 #endif
 

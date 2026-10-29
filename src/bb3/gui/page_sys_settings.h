@@ -50,18 +50,54 @@ class SysSettingsEthernetPage : public SetPage {
   public:
     void pageAlloc();
 
+    // the settings of the OS, once they are known
+    void load();
+
+    void selectMethod();
+    void editIpAddress();
+    void editSubnetMask();
+    void editGateway();
+    void editDns();
+    void editHostName();
     void editScpiPort();
 
     int getDirty();
     void set();
 
+    struct Network {
+        bool isDhcp;
+        uint32_t ipAddress;
+        uint32_t subnetMask;
+        uint32_t gateway;
+        uint32_t dns;
+    };
+
+    // false while the settings of the OS are not known, or can't be changed
+    bool m_isLoaded;
+    Network m_network;
+    char m_hostName[ETHERNET_HOST_NAME_SIZE + 1];
     uint16_t m_scpiPort;
 
   private:
+    Network m_networkOrig;
+    char m_hostNameOrig[ETHERNET_HOST_NAME_SIZE + 1];
     uint16_t m_scpiPortOrig;
 
+    bool isNetworkDirty();
+    bool isHostNameDirty();
+
+    void editAddress(const char *label, uint32_t value, void (*ok)(uint32_t));
+
+    static void onSetMethod(uint16_t value);
+    static void onSetIpAddress(uint32_t value);
+    static void onSetSubnetMask(uint32_t value);
+    static void onSetGateway(uint32_t value);
+    static void onSetDns(uint32_t value);
+    static void onSetHostName(char *value);
     static void onSetScpiPort(float value);
 
+    static void onNetworkApplied();
+    static void onHostNameApplied();
     static void applyAndRestart();
 };
 

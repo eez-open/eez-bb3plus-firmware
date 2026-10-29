@@ -63,6 +63,13 @@ static bool getLocalTm(uint32_t utc, struct tm &tm) {
 #endif
 }
 
+// localtime_r reads the time zone only once
+void updateTimeZone() {
+#if !defined(_WIN32)
+    tzset();
+#endif
+}
+
 uint32_t utcToLocal(uint32_t utc) {
     struct tm tm;
     if (!getLocalTm(utc, tm)) {

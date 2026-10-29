@@ -51,6 +51,10 @@
 #endif
 #endif // !__EMSCRIPTEN__
 
+#include <filesystem>
+#include <mutex>
+#include <string>
+
 #include <eez/core/os.h>
 
 #include <bb3/firmware.h>
@@ -620,7 +624,75 @@ void begin() {
 // The network is configured by the OS, so the interface is queried directly.
 // These are cheap syscalls, called by the GUI on every refresh of the page.
 #if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
-#define NETWORK_INTERFACE "eth0"
+
+static std::string getLink(const std::string &path) {
+    std::error_code error;
+    return std::filesystem::canonical(path, error).string();
+}
+
+static bool isHardware(const std::string &name) {
+    return !getLink("/sys/class/net/" + name + "/device").empty();
+}
+
+// The network interface with the default route (the cable or Wi-Fi, not a VPN),
+// otherwise the wired one, that of the mainboard before an USB adapter.
+static std::string findNetworkInterface() {
+    std::string result;
+
+    FILE *file = fopen("/proc/net/route", "r");
+    if (file) {
+        unsigned bestMetric = 0;
+        char line[256];
+        // the first line is the header:
+        // Iface Destination Gateway Flags RefCnt Use Metric Mask ...
+        while (fgets(line, sizeof(line), file)) {
+            char name[32];
+            unsigned destination, gateway, flags, metric, mask;
+            int refCnt, use;
+            if (
+                sscanf(line, "%31s %x %x %x %d %d %u %x", name, &destination, &gateway, &flags, &refCnt, &use, &metric, &mask) == 8 &&
+                destination == 0 && mask == 0 && isHardware(name) && (result.empty() || metric < bestMetric)
+            ) {
+                result = name;
+                bestMetric = metric;
+            }
+        }
+        fclose(file);
+    }
+
+    if (result.empty()) {
+        bool isUsb = true;
+        std::error_code error;
+        for (auto &entry : std::filesystem::directory_iterator("/sys/class/net", error)) {
+            std::string name = entry.path().filename().string();
+            std::string device = getLink(entry.path().string() + "/device");
+            if (device.empty() || std::filesystem::exists(entry.path() / "wireless", error)) {
+                continue;
+            }
+            bool isUsbDevice = device.find("/usb") != std::string::npos;
+            if (result.empty() || isUsb > isUsbDevice || (isUsb == isUsbDevice && name < result)) {
+                result = name;
+                isUsb = isUsbDevice;
+            }
+        }
+    }
+
+    return result.empty() ? "eth0" : result;
+}
+
+static std::string getNetworkInterface() {
+    static std::mutex mutex;
+    static std::string name;
+    static uint32_t time;
+
+    std::lock_guard<std::mutex> lock(mutex);
+    uint32_t now = millis();
+    if (name.empty() || now - time >= 2000) {
+        name = findNetworkInterface();
+        time = now;
+    }
+    return name;
+}
 
 static bool queryInterface(unsigned long request, ifreq &ifr) {
     int fd = socket(AF_INET, SOCK_DGRAM, 0);
@@ -629,7 +701,7 @@ static bool queryInterface(unsigned long request, ifreq &ifr) {
     }
 
     memset(&ifr, 0, sizeof(ifr));
-    stringCopy(ifr.ifr_name, sizeof(ifr.ifr_name), NETWORK_INTERFACE);
+    stringCopy(ifr.ifr_name, sizeof(ifr.ifr_name), getNetworkInterface().c_str());
     bool result = ioctl(fd, request, &ifr) == 0;
 
     close(fd);
@@ -665,15 +737,15 @@ IPAddress gatewayIP() {
 #if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
     FILE *file = fopen("/proc/net/route", "r");
     if (file) {
+        std::string name = getNetworkInterface();
         char line[256];
-        // the first line is the header:
-        // Iface Destination Gateway Flags RefCnt Use Metric Mask ...
+        // see findNetworkInterface
         while (fgets(line, sizeof(line), file)) {
             char iface[32];
             unsigned destination;
             unsigned gateway;
             if (sscanf(line, "%31s %x %x", iface, &destination, &gateway) == 3 &&
-                strcmp(iface, NETWORK_INTERFACE) == 0 && destination == 0 && gateway != 0
+                name == iface && destination == 0 && gateway != 0
             ) {
                 fclose(file);
                 // the address in the network byte order, as in /proc
@@ -712,7 +784,8 @@ IPAddress dnsServerIP() {
 // address without the IFA_F_PERMANENT flag).
 int isDhcpEnabled() {
 #if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
-    FILE *pipe = popen("ip -4 -o addr show dev " NETWORK_INTERFACE " 2>/dev/null", "r");
+    std::string command = "ip -4 -o addr show dev " + getNetworkInterface() + " 2>/dev/null";
+    FILE *pipe = popen(command.c_str(), "r");
     if (pipe) {
         int result = -1;
         char line[512];

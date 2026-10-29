@@ -22,6 +22,9 @@
 #include <string.h>
 #include <stdio.h>
 
+#include <algorithm>
+#include <string>
+
 #include <bb3/firmware.h>
 #include <eez/core/util.h>
 
@@ -41,6 +44,8 @@
 #include <bb3/gui/keypad.h>
 #include <bb3/gui/page_sys_settings.h>
 #include <bb3/gui/password.h>
+
+#include <bb3/os_settings/os_settings_gui.h>
 
 #include <bb3/fan.h>
 #include <bb3/power_channels.h>
@@ -95,6 +100,8 @@ static SysSettingsRampAndDelayPage *getRampAndDelayPage() {
 // pages
 
 void action_show_sys_settings() {
+    // for the pages that show them
+    os_settings::refresh();
     showPage(PAGE_ID_SYS_SETTINGS);
 }
 
@@ -166,7 +173,7 @@ EnumItem g_enumDefinition_DATE_TIME_FORMAT[] = {
 };
 
 // The date, the time, the time zone and the daylight saving time are those of
-// the OS, the page shows them; only the format is set here.
+// the OS (os_settings_gui.cpp sets them), only the format is a setting of BB3+.
 
 void SysSettingsDateTimePage::pageAlloc() {
     dateTimeFormat = origDateTimeFormat = (datetime::Format)persist_conf::devConf.dateTimeFormat;
@@ -226,12 +233,21 @@ void data_date_time_time(DataOperationEnum operation, const WidgetCursor &widget
     }
 }
 
-// the offset of the local time of the OS from UTC, the daylight saving time
-// included
+// The offset of the local time of the OS from UTC, the daylight saving time
+// included. If the OS tells the name of the time zone: "Europe/Zagreb, +01:00 GMT".
 void data_date_time_time_zone(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         int utcOffsetMinutes = datetime::getUtcOffsetMinutes();
         value = Value((int16_t)((utcOffsetMinutes / 60) * 100 + utcOffsetMinutes % 60), VALUE_TYPE_TIME_ZONE);
+
+        os_settings::Status status;
+        if (os_settings::getStatus(status) && !status.timeZone.empty()) {
+            char offset[32];
+            value.toText(offset, sizeof(offset));
+            std::string text = status.timeZone + ", " + offset;
+            std::replace(text.begin(), text.end(), '_', ' ');
+            value = Value::makeStringRef(text.c_str(), -1, 0x2d51c7a3);
+        }
     }
 }
 
@@ -258,8 +274,139 @@ void action_date_time_select_format() {
 // Ethernet (PAGE_ID_SYS_SETTINGS_ETHERNET) and the Ethernet status of the main
 // page and the system settings page
 
+// The network and the host name are settings of the OS (os_settings.h), they are only
+// shown if it can't be asked.
+
 void SysSettingsEthernetPage::pageAlloc() {
+    m_isLoaded = false;
+    m_network = m_networkOrig = {};
+    m_hostName[0] = m_hostNameOrig[0] = 0;
     m_scpiPortOrig = m_scpiPort = persist_conf::devConf.ethernetScpiPort;
+    load();
+}
+
+void SysSettingsEthernetPage::load() {
+    os_settings::Status status;
+    if (m_isLoaded || !os_settings::getStatus(status)) {
+        return;
+    }
+    m_network.isDhcp = status.isDhcp;
+    m_network.ipAddress = status.address;
+    m_network.subnetMask = status.subnetMask;
+    m_network.gateway = status.gateway;
+    m_network.dns = status.dns;
+    m_networkOrig = m_network;
+    stringCopy(m_hostName, sizeof(m_hostName), status.hostName.c_str());
+    stringCopy(m_hostNameOrig, sizeof(m_hostNameOrig), status.hostName.c_str());
+    m_isLoaded = true;
+}
+
+bool SysSettingsEthernetPage::isNetworkDirty() {
+    return m_isLoaded && (
+        m_network.isDhcp != m_networkOrig.isDhcp ||
+        (!m_network.isDhcp && (
+            m_network.ipAddress != m_networkOrig.ipAddress ||
+            m_network.subnetMask != m_networkOrig.subnetMask ||
+            m_network.gateway != m_networkOrig.gateway ||
+            m_network.dns != m_networkOrig.dns
+        ))
+    );
+}
+
+bool SysSettingsEthernetPage::isHostNameDirty() {
+    return m_isLoaded && strcmp(m_hostName, m_hostNameOrig) != 0;
+}
+
+static EnumItem g_ethernetMethods[] = {
+    { 0, "DHCP", nullptr },
+    { 1, "Fixed", nullptr },
+    { 0, nullptr, nullptr }
+};
+
+void SysSettingsEthernetPage::onSetMethod(uint16_t value) {
+    popPage();
+    auto page = getEthernetPage();
+    auto &network = page->m_network;
+    network.isDhcp = value == 0;
+    if (!network.isDhcp && network.ipAddress == 0) {
+        // begin with those of now
+        network.ipAddress = platform::ethernet::localIP();
+        network.subnetMask = platform::ethernet::subnetMask();
+        network.gateway = platform::ethernet::gatewayIP();
+        network.dns = platform::ethernet::dnsServerIP();
+        if (network.subnetMask == 0) {
+            network.subnetMask = getIpAddress(255, 255, 255, 0);
+        }
+    }
+}
+
+void SysSettingsEthernetPage::selectMethod() {
+    if (!m_isLoaded) {
+        return;
+    }
+    os_settings::Status status;
+    if (os_settings::getStatus(status) && status.networkDevice.empty()) {
+        g_deviceAppContext.errorMessage("There is no wired network interface.");
+        return;
+    }
+    pushSelectFromEnumPage(g_ethernetMethods, m_network.isDhcp ? 0 : 1, nullptr, onSetMethod, false, true);
+}
+
+void SysSettingsEthernetPage::editAddress(const char *label, uint32_t value, void (*ok)(uint32_t)) {
+    NumericKeypadOptions options;
+    startNumericKeypad(label, Value(value, VALUE_TYPE_IP_ADDRESS), options, nullptr, ok, nullptr);
+}
+
+void SysSettingsEthernetPage::onSetIpAddress(uint32_t value) {
+    popPage();
+    getEthernetPage()->m_network.ipAddress = value;
+}
+
+void SysSettingsEthernetPage::editIpAddress() {
+    editAddress("IP address", m_network.ipAddress, onSetIpAddress);
+}
+
+void SysSettingsEthernetPage::onSetSubnetMask(uint32_t value) {
+    if (os_settings::subnetMaskToPrefix(value) < 0) {
+        g_deviceAppContext.errorMessage("The subnet mask is not valid");
+        return;
+    }
+    popPage();
+    getEthernetPage()->m_network.subnetMask = value;
+}
+
+void SysSettingsEthernetPage::editSubnetMask() {
+    editAddress("Subnet mask", m_network.subnetMask, onSetSubnetMask);
+}
+
+void SysSettingsEthernetPage::onSetGateway(uint32_t value) {
+    popPage();
+    getEthernetPage()->m_network.gateway = value;
+}
+
+void SysSettingsEthernetPage::editGateway() {
+    editAddress("Gateway", m_network.gateway, onSetGateway);
+}
+
+void SysSettingsEthernetPage::onSetDns(uint32_t value) {
+    popPage();
+    getEthernetPage()->m_network.dns = value;
+}
+
+void SysSettingsEthernetPage::editDns() {
+    editAddress("DNS server", m_network.dns, onSetDns);
+}
+
+void SysSettingsEthernetPage::onSetHostName(char *value) {
+    popPage();
+    auto page = getEthernetPage();
+    stringCopy(page->m_hostName, sizeof(page->m_hostName), value);
+}
+
+void SysSettingsEthernetPage::editHostName() {
+    if (m_isLoaded) {
+        startTextKeypad("Host name: ", m_hostName, 1, ETHERNET_HOST_NAME_SIZE, false, onSetHostName, popPage);
+    }
 }
 
 void SysSettingsEthernetPage::onSetScpiPort(float value) {
@@ -289,7 +436,36 @@ void SysSettingsEthernetPage::editScpiPort() {
 }
 
 int SysSettingsEthernetPage::getDirty() {
-    return m_scpiPortOrig != m_scpiPort;
+    load();
+    return m_scpiPortOrig != m_scpiPort || isNetworkDirty() || isHostNameDirty();
+}
+
+void SysSettingsEthernetPage::onNetworkApplied() {
+    // the address of the connections can be a different one
+    platform::ethernet::restartScpiServer(persist_conf::devConf.ethernetScpiPort);
+
+    auto page = getEthernetPage();
+    if (page) {
+        page->m_networkOrig = page->m_network;
+        page->set();
+    }
+}
+
+void SysSettingsEthernetPage::onHostNameApplied() {
+    auto page = getEthernetPage();
+    if (page) {
+        stringCopy(page->m_hostNameOrig, sizeof(page->m_hostNameOrig), page->m_hostName);
+        page->set();
+    }
+}
+
+// 0: none
+static std::string getAddressText(uint32_t address) {
+    char text[16] = "";
+    if (address != 0) {
+        ipAddressToString(address, text, sizeof(text));
+    }
+    return text;
 }
 
 void SysSettingsEthernetPage::applyAndRestart() {
@@ -300,9 +476,23 @@ void SysSettingsEthernetPage::applyAndRestart() {
     eez::restart();
 }
 
+// One after another: the network, the host name and the SCPI port.
 void SysSettingsEthernetPage::set() {
-    if (getDirty()) {
+    if (isNetworkDirty()) {
+        os_settings::Request request = { { "action", "set_network" }, { "method", m_network.isDhcp ? "auto" : "manual" } };
+        if (!m_network.isDhcp) {
+            request.push_back({ "address", getAddressText(m_network.ipAddress) });
+            request.push_back({ "prefix", std::to_string(os_settings::subnetMaskToPrefix(m_network.subnetMask)) });
+            request.push_back({ "gateway", getAddressText(m_network.gateway) });
+            request.push_back({ "dns", getAddressText(m_network.dns) });
+        }
+        setOsSettings(request, onNetworkApplied);
+    } else if (isHostNameDirty()) {
+        setOsSettings({ { "action", "set_host_name" }, { "host_name", m_hostName } }, onHostNameApplied);
+    } else if (m_scpiPortOrig != m_scpiPort) {
         g_deviceAppContext.yesNoDialog(PAGE_ID_INFO_RESTART, "", applyAndRestart, popPage, popPage);
+    } else {
+        popPage();
     }
 }
 
@@ -353,15 +543,60 @@ void data_ethernet_and_mqtt_status(DataOperationEnum operation, const WidgetCurs
     }
 }
 
+// the page with a fixed address, otherwise nullptr: then the address is the one of now
+static SysSettingsEthernetPage *getFixedEthernetPage() {
+    auto page = getEthernetPage();
+    return page && page->m_isLoaded && !page->m_network.isDhcp ? page : nullptr;
+}
+
+void data_ethernet_is_fixed(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = getFixedEthernetPage() != nullptr;
+    }
+}
+
+void data_ethernet_method(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = g_ethernetMethods[getFixedEthernetPage() ? 1 : 0].menuLabel;
+    }
+}
+
 void data_ethernet_ip_address(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = Value(ethernet::getIpAddress(), VALUE_TYPE_IP_ADDRESS);
+        auto page = getFixedEthernetPage();
+        value = Value(page ? page->m_network.ipAddress : ethernet::getIpAddress(), VALUE_TYPE_IP_ADDRESS);
+    }
+}
+
+void data_ethernet_subnet_mask(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto page = getFixedEthernetPage();
+        value = Value(page ? page->m_network.subnetMask : (uint32_t)platform::ethernet::subnetMask(), VALUE_TYPE_IP_ADDRESS);
+    }
+}
+
+void data_ethernet_gateway(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto page = getFixedEthernetPage();
+        value = Value(page ? page->m_network.gateway : (uint32_t)platform::ethernet::gatewayIP(), VALUE_TYPE_IP_ADDRESS);
+    }
+}
+
+void data_ethernet_dns(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto page = getFixedEthernetPage();
+        value = Value(page ? page->m_network.dns : (uint32_t)platform::ethernet::dnsServerIP(), VALUE_TYPE_IP_ADDRESS);
     }
 }
 
 void data_ethernet_host_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = platform::ethernet::getHostName();
+        auto page = getEthernetPage();
+        if (page && page->m_isLoaded) {
+            value = Value::makeStringRef(page->m_hostName, -1, 0x2d51c7a4);
+        } else {
+            value = platform::ethernet::getHostName();
+        }
     }
 }
 
@@ -388,6 +623,30 @@ void data_ethernet_mac(DataOperationEnum operation, const WidgetCursor &widgetCu
         macAddressToString(macAddress, text);
         value = text;
     }
+}
+
+void action_ethernet_select_method() {
+    ((SysSettingsEthernetPage *)getActivePage())->selectMethod();
+}
+
+void action_ethernet_edit_ip_address() {
+    ((SysSettingsEthernetPage *)getActivePage())->editIpAddress();
+}
+
+void action_ethernet_edit_subnet_mask() {
+    ((SysSettingsEthernetPage *)getActivePage())->editSubnetMask();
+}
+
+void action_ethernet_edit_gateway() {
+    ((SysSettingsEthernetPage *)getActivePage())->editGateway();
+}
+
+void action_ethernet_edit_dns() {
+    ((SysSettingsEthernetPage *)getActivePage())->editDns();
+}
+
+void action_ethernet_edit_host_name() {
+    ((SysSettingsEthernetPage *)getActivePage())->editHostName();
 }
 
 void action_ethernet_edit_scpi_port() {

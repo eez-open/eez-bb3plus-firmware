@@ -46,6 +46,7 @@
 #include <bb3/dlog/dlog_view.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/storage/storage.h>
+#include <bb3/os_settings/os_settings.h>
 #include <bb3/system_update/system_update.h>
 
 #include <bb3/gui/app_context.h>
@@ -1658,6 +1659,8 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param) {
         }
     } else if (type == GUI_QUEUE_MESSAGE_TYPE_ASK_TO_INSTALL_UPDATE) {
         askToInstallUpdate();
+    } else if (type == GUI_QUEUE_MESSAGE_TYPE_OS_SETTINGS_FINISHED) {
+        os_settings::onFinished();
     } else if (type == GUI_QUEUE_MESSAGE_KEY_DOWN) {
         keyboard::onKeyDown((uint16_t)param);
     }
