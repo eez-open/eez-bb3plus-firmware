@@ -9,7 +9,7 @@
         "target": "module",
         "repo": "https://github.com/eez-open/dib-dcp405plus-fw.git",
         "folder": "dib-dcp405plus-fw",
-        "ref": "83e2c21c5b3329295e92eddb3148ed8f08edb7f9"
+        "ref": "1d23f6ac34b370fc86ab213ab95671ddd4c51b9c"
     },
     "mio168plus": {
         "target": "module",
