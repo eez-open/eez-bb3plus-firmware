@@ -32,8 +32,8 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_SENSE_DIGITAL_SPEED_Q = 22, // SENSe:DIGital:SPEed?
     MODULE_SCPI_CMD_SOURCE_BIAS_STATE = 23, // SOURce:BIAS[:STATe]
     MODULE_SCPI_CMD_SOURCE_BIAS_STATE_Q = 24, // SOURce:BIAS[:STATe]?
-    MODULE_SCPI_CMD_DIAGNOSTIC_AFE_Q = 25, // DIAGnostic:AFE?
-    MODULE_SCPI_CMD_DIAGNOSTIC_AOUT_ALARM_Q = 26, // DIAGnostic:AOUT:ALARm?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_AFE_Q = 25, // DIAGnostic[:INFOrmation]:AFE?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_AOUT_ALARM_Q = 26, // DIAGnostic[:INFOrmation]:AOUT:ALARm?
     MODULE_SCPI_CMD_SENSE_LFREQUENCY = 27, // SENSe:LFRequency
     MODULE_SCPI_CMD_SENSE_LFREQUENCY_Q = 28, // SENSe:LFRequency?
     MODULE_SCPI_CMD_SOURCE_FUNCTION_ON = 29, // SOURce:FUNCtion[:ON]
@@ -582,22 +582,22 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         return scpi_cmd_sourceBiasStateQ(req);
     }
 
-    case MODULE_SCPI_CMD_DIAGNOSTIC_AFE_Q: {
-        // DIAGnostic:AFE?
+    case MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_AFE_Q: {
+        // DIAGnostic[:INFOrmation]:AFE?
         if (command->num_suffixes != 0) {
             return BB3_SCPI_DECODE_ERROR;
         }
 
-        return scpi_cmd_diagnosticAfeQ(req);
+        return scpi_cmd_diagnosticInformationAfeQ(req);
     }
 
-    case MODULE_SCPI_CMD_DIAGNOSTIC_AOUT_ALARM_Q: {
-        // DIAGnostic:AOUT:ALARm?
+    case MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_AOUT_ALARM_Q: {
+        // DIAGnostic[:INFOrmation]:AOUT:ALARm?
         if (command->num_suffixes != 0) {
             return BB3_SCPI_DECODE_ERROR;
         }
 
-        return scpi_cmd_diagnosticAoutAlarmQ(req);
+        return scpi_cmd_diagnosticInformationAoutAlarmQ(req);
     }
 
     case MODULE_SCPI_CMD_SENSE_LFREQUENCY: {

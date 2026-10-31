@@ -122,11 +122,11 @@ int scpi_cmd_sourceBiasState(bb3_scpi_req_t *req, bool state);
 // SOURce:BIAS[:STATe]?
 int scpi_cmd_sourceBiasStateQ(bb3_scpi_req_t *req);
 
-// DIAGnostic:AFE?
-int scpi_cmd_diagnosticAfeQ(bb3_scpi_req_t *req);
+// DIAGnostic[:INFOrmation]:AFE?
+int scpi_cmd_diagnosticInformationAfeQ(bb3_scpi_req_t *req);
 
-// DIAGnostic:AOUT:ALARm?
-int scpi_cmd_diagnosticAoutAlarmQ(bb3_scpi_req_t *req);
+// DIAGnostic[:INFOrmation]:AOUT:ALARm?
+int scpi_cmd_diagnosticInformationAoutAlarmQ(bb3_scpi_req_t *req);
 
 // SENSe:LFRequency
 //   frequency: INT32

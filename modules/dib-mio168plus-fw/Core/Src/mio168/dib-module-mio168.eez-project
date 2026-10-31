@@ -27576,7 +27576,7 @@
     "moduleBrand": "Envox",
     "moduleType": "9999",
     "moduleRevision": "0001",
-    "firmwareVersion": "0001",
+    "firmwareVersion": "0002",
     "scpiMaxMessageSize": 1024,
     "ytRateField": "yt_view_rate"
   },
@@ -28457,7 +28457,7 @@
           },
           {
             "objID": "ab93d80c-acd0-496c-b2ec-839fdbf767bf",
-            "name": "DIAGnostic:AFE?",
+            "name": "DIAGnostic[:INFOrmation]:AFE?",
             "tags": "ain",
             "description": "AFE diagnostics: AFE ID (`1` - AFE3+, `-1` - not detected), AIN1 isolated amplifier fault, AIN2 isolated amplifier fault.",
             "parameters": [],
@@ -28507,7 +28507,7 @@
           },
           {
             "objID": "d01f7452-3457-47a6-86a3-a9e30f72a80c",
-            "name": "DIAGnostic:AOUT:ALARm?",
+            "name": "DIAGnostic[:INFOrmation]:AOUT:ALARm?",
             "tags": "aout",
             "description": "DAC7760 (AOUT1, AOUT2) alarm: `1` if active (e.g. open current loop, over temperature).",
             "parameters": [],

@@ -102,7 +102,7 @@ int scpi_cmd_sourceBiasStateQ(bb3_scpi_req_t *req) {
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_diagnosticAfeQ(bb3_scpi_req_t *req) {
+int scpi_cmd_diagnosticInformationAfeQ(bb3_scpi_req_t *req) {
     uint8_t afe_id = ain_get_afe_id();
 
     // DIAG outputs are low active
@@ -123,7 +123,7 @@ int scpi_cmd_diagnosticAfeQ(bb3_scpi_req_t *req) {
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_diagnosticAoutAlarmQ(bb3_scpi_req_t *req) {
+int scpi_cmd_diagnosticInformationAoutAlarmQ(bb3_scpi_req_t *req) {
     uint8_t inputs;
     if (!ioexp1_read_inputs(&inputs)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
