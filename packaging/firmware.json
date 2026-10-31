@@ -3,7 +3,7 @@
         "target": "sysmcu",
         "repo": "https://github.com/eez-open/eez-bb3plus-sysmcu-firmware.git",
         "folder": "eez-bb3plus-sysmcu-firmware",
-        "ref": "21c9d22067d533bf835a28e1dc425ed2a27ddc9e"
+        "ref": "6fb30f609b29fa048b4ad0df5d32de3cc720bd3f"
     },
     "dcp405plus": {
         "target": "module",
