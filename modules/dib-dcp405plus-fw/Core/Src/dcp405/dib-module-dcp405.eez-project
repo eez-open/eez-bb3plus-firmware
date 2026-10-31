@@ -1904,6 +1904,23 @@
           }
         ]
       }
+    ],
+    "namedExpressions": [
+      {
+        "objID": "e110bde2-2330-4647-e3db-508f463cbf3f",
+        "name": "CHANNEL_STATUS_ALL_PROTECTIONS",
+        "expression": "Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped | Channel_status.OtpTripped"
+      },
+      {
+        "objID": "56e1c65b-98db-4a3c-9d53-914792682846",
+        "name": "CHANNEL_IS_TRIPPED",
+        "expression": "(ch_status & CHANNEL_STATUS_ALL_PROTECTIONS) != 0"
+      },
+      {
+        "objID": "d6c8b556-d236-489f-add0-f27b3b1501ed",
+        "name": "CHANNEL_STATUS_FAULT_DETECTED",
+        "expression": "(ch_status & (Channel_status.PowerOk | Channel_status.TestOk)) != (Channel_status.PowerOk | Channel_status.TestOk)"
+      }
     ]
   },
   "actions": [
@@ -2884,8 +2901,8 @@
         {
           "objID": "c4730478-0df1-4491-ae78-8a342a553678",
           "type": "StartActionComponent",
-          "left": -445,
-          "top": -98,
+          "left": -705,
+          "top": -67,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -2894,8 +2911,8 @@
         {
           "objID": "3b803e99-dce6-49d4-8c44-fd03da7387cb",
           "type": "SetVariableActionComponent",
-          "left": -327,
-          "top": -98,
+          "left": -587,
+          "top": -67,
           "width": 497,
           "height": 67,
           "customInputs": [],
@@ -2911,9 +2928,9 @@
         {
           "objID": "39fd5c58-04d5-4469-a0da-70e6eb741036",
           "type": "SwitchActionComponent",
-          "left": -577,
-          "top": 30,
-          "width": 919,
+          "left": -456,
+          "top": 36,
+          "width": 366,
           "height": 187,
           "customInputs": [],
           "customOutputs": [],
@@ -2932,13 +2949,13 @@
             },
             {
               "objID": "59d081a0-3112-47a6-afd1-ee01737908ae",
-              "condition": "(ch_status & (Channel_status.PowerOk | Channel_status.TestOk)) != (Channel_status.PowerOk | Channel_status.TestOk)",
+              "condition": "CHANNEL_STATUS_FAULT_DETECTED",
               "outputName": "fault",
               "outputValue": ""
             },
             {
               "objID": "619ca96e-667c-4f76-bb16-f877611b4644",
-              "condition": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped | Channel_status.OtpTripped)) != 0",
+              "condition": "CHANNEL_IS_TRIPPED",
               "outputName": "tripped",
               "outputValue": ""
             },
@@ -2971,8 +2988,8 @@
         {
           "objID": "80bed4fa-293b-460f-9276-7321b7adf6a2",
           "type": "SCPIActionComponent",
-          "left": 551,
-          "top": -74,
+          "left": 21,
+          "top": -91,
           "width": 87,
           "height": 54,
           "customInputs": [],
@@ -2985,8 +3002,8 @@
         {
           "objID": "0cdc5d17-2596-4412-8bb4-e6a5d3fc1bb0",
           "type": "SetVariableActionComponent",
-          "left": 771,
-          "top": -60,
+          "left": 176,
+          "top": -66,
           "width": 196,
           "height": 57,
           "customInputs": [],
@@ -3002,8 +3019,8 @@
         {
           "objID": "7800c81f-0f4b-4554-9fa6-80a05309cff8",
           "type": "ShowMessageBoxActionComponent",
-          "left": 551,
-          "top": 59,
+          "left": 176,
+          "top": 94,
           "width": 200,
           "height": 54,
           "customInputs": [],
@@ -3014,8 +3031,8 @@
         {
           "objID": "3ad8d174-f09b-45a5-92f6-48c08f624fe5",
           "type": "ShowMessageBoxActionComponent",
-          "left": 771,
-          "top": 59,
+          "left": 175,
+          "top": 27,
           "width": 176,
           "height": 54,
           "customInputs": [],
@@ -3026,8 +3043,8 @@
         {
           "objID": "d0798e1d-08d1-4669-9451-5545b238b9d3",
           "type": "SCPIActionComponent",
-          "left": 551,
-          "top": 129,
+          "left": 176,
+          "top": 166,
           "width": 464,
           "height": 54,
           "customInputs": [],
@@ -3040,8 +3057,8 @@
         {
           "objID": "1aaa32c0-9655-447d-90e9-91924e3a4e3d",
           "type": "SCPIActionComponent",
-          "left": 551,
-          "top": 211,
+          "left": 176,
+          "top": 248,
           "width": 90,
           "height": 54,
           "customInputs": [],
@@ -3054,8 +3071,8 @@
         {
           "objID": "e1bf2914-6106-4313-b0a4-c2ec403f6212",
           "type": "SCPIActionComponent",
-          "left": 551,
-          "top": 294,
+          "left": 176,
+          "top": 331,
           "width": 87,
           "height": 54,
           "customInputs": [],
@@ -3068,8 +3085,8 @@
         {
           "objID": "40c5c520-eab2-42f4-82c3-887f762af9aa",
           "type": "ShowMessageBoxActionComponent",
-          "left": 551,
-          "top": 379,
+          "left": 176,
+          "top": 416,
           "width": 373,
           "height": 54,
           "customInputs": [],
@@ -3087,8 +3104,8 @@
         {
           "objID": "eda7d491-dcd1-4811-82f5-aaae09b4f751",
           "type": "SCPIActionComponent",
-          "left": 951,
-          "top": 379,
+          "left": 576,
+          "top": 416,
           "width": 90,
           "height": 67,
           "customInputs": [],
@@ -3101,8 +3118,8 @@
         {
           "objID": "8b209af3-f10e-4260-bf10-4838fa51c8dd",
           "type": "ShowMessageBoxActionComponent",
-          "left": 1108,
-          "top": 265,
+          "left": 729,
+          "top": 277,
           "width": 175,
           "height": 54,
           "customInputs": [
@@ -3456,7 +3473,7 @@
                   "height": 28,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped | Channel_status.OtpTripped)) != 0 ? 3 : (ch_status & Channel_status.OutputEnabled) == 0 ? 0 :\n(ch_status & Channel_status.CC) != 0 ? 2 : (ch_status & Channel_status.CV) != 0 ? 1 : 4",
+                  "data": "CHANNEL_IS_TRIPPED ? 3 : (ch_status & Channel_status.OutputEnabled) == 0 ? 0 :\n(ch_status & Channel_status.CC) != 0 ? 2 : (ch_status & Channel_status.CV) != 0 ? 1 : 4",
                   "style": {
                     "isStateStyle": false,
                     "objID": "049dc842-2c6a-4028-a02c-39bdfdf5bf95",
@@ -3634,7 +3651,7 @@
                   "height": 252,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped | Channel_status.OtpTripped)) != 0 ? 2 : (ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
+                  "data": "CHANNEL_IS_TRIPPED ? 2 : (ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
                   "style": {
                     "isStateStyle": false,
                     "objID": "6c5b7d39-93be-4771-89f2-321388efacf7",
@@ -3655,6 +3672,13 @@
                       "height": 252,
                       "customInputs": [],
                       "customOutputs": [],
+                      "variantRules": [
+                        {
+                          "objID": "237590b7-ab7e-42a4-8080-e4b5bbe457dc",
+                          "variant": "error",
+                          "condition": "CHANNEL_STATUS_FAULT_DETECTED"
+                        }
+                      ],
                       "style": {
                         "isStateStyle": false,
                         "objID": "669e7255-d328-48ec-9d31-f6bf5cdfa3ce",
@@ -7615,7 +7639,7 @@
                   "height": 28,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped | Channel_status.OtpTripped)) != 0 ? 3 : (ch_status & Channel_status.OutputEnabled) == 0 ? 0 :\n(ch_status & Channel_status.CC) != 0 ? 2 : (ch_status & Channel_status.CV) != 0 ? 1 : 4",
+                  "data": "CHANNEL_IS_TRIPPED ? 3 : (ch_status & Channel_status.OutputEnabled) == 0 ? 0 :\n(ch_status & Channel_status.CC) != 0 ? 2 : (ch_status & Channel_status.CV) != 0 ? 1 : 4",
                   "style": {
                     "isStateStyle": false,
                     "objID": "2dfa3824-de1b-4967-9e8a-ed44e5e58800",
@@ -7867,7 +7891,7 @@
                   "height": 130,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped | Channel_status.OtpTripped)) != 0 ? 2 : (ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
+                  "data": "CHANNEL_IS_TRIPPED ? 2 : (ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
                   "style": {
                     "isStateStyle": false,
                     "objID": "65e67cc8-c67e-4ec3-a12d-17c1a8f91d1b",
@@ -7888,6 +7912,13 @@
                       "height": 130,
                       "customInputs": [],
                       "customOutputs": [],
+                      "variantRules": [
+                        {
+                          "objID": "869f91d6-ddff-4089-f029-105a8696838b",
+                          "variant": "error",
+                          "condition": "CHANNEL_STATUS_FAULT_DETECTED"
+                        }
+                      ],
                       "style": {
                         "isStateStyle": false,
                         "objID": "5d2ccd5e-4a33-4731-992e-ea99b568e6b3",
@@ -11615,7 +11646,7 @@
                   "height": 229,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped | Channel_status.OtpTripped)) != 0 ? 2 : (ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
+                  "data": "CHANNEL_IS_TRIPPED ? 2 : (ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0",
                   "resizing": {
                     "pinToEdge": 15,
                     "fixSize": 0
@@ -11639,6 +11670,13 @@
                       "height": 229,
                       "customInputs": [],
                       "customOutputs": [],
+                      "variantRules": [
+                        {
+                          "objID": "4cc4c3dd-73fe-43e9-f081-99e385456b0f",
+                          "variant": "error",
+                          "condition": "CHANNEL_STATUS_FAULT_DETECTED"
+                        }
+                      ],
                       "style": {
                         "isStateStyle": false,
                         "objID": "b30b6e1c-1fd6-42fb-9e56-a7af14fde435",
@@ -15407,7 +15445,7 @@
                       "height": 28,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped | Channel_status.OtpTripped)) != 0 ? 3 : (ch_status & Channel_status.OutputEnabled) == 0 ? 0 :\n(ch_status & Channel_status.CC) != 0 ? 2 : (ch_status & Channel_status.CV) != 0 ? 1 : 4",
+                      "data": "CHANNEL_IS_TRIPPED ? 3 : (ch_status & Channel_status.OutputEnabled) == 0 ? 0 :\n(ch_status & Channel_status.CC) != 0 ? 2 : (ch_status & Channel_status.CV) != 0 ? 1 : 4",
                       "style": {
                         "isStateStyle": false,
                         "objID": "009309fb-e45a-45da-bb08-7a0c1a042d20",
@@ -17450,7 +17488,7 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(ch_status & (Channel_status.OvpTripped | Channel_status.OcpTripped | Channel_status.OppTripped | Channel_status.OtpTripped)) != 0",
+                              "data": "CHANNEL_IS_TRIPPED",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "1beeea5b-8f9b-4392-9b3d-8475397dddbe",
