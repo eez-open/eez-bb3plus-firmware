@@ -368,6 +368,11 @@ int cal_set_mode(bool enable) {
         if (!ch.output_enabled) {
             return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
         }
+        // the programmed value would come from the input, not from the
+        // calibration levels
+        if (ch.rprog != CH_RPROG_OFF) {
+            return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
+        }
         editor_start();
     } else {
         cal_stop();

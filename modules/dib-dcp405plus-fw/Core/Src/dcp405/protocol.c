@@ -117,13 +117,16 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 
     switch (index) {
     case MODULE_FIELD_CH_U_SET:
-        if (ch.rprog_enabled) {
+        if (ch_is_rprog(CH_RESOURCE_U)) {
             return false;
         }
         ch_set_voltage(clamp(value->f, ch_rating()->U_MIN, ch.u_limit));
         value->f = ch.u_set;
         return true;
     case MODULE_FIELD_CH_I_SET:
+        if (ch_is_rprog(CH_RESOURCE_I)) {
+            return false;
+        }
         ch_set_current(clamp(value->f, ch_rating()->I_MIN, ch.i_limit));
         value->f = ch.i_set;
         return true;
@@ -144,7 +147,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         value->f = ch.i_limit;
         return true;
     case MODULE_FIELD_CH_P_LIMIT:
-        if (ch.rprog_enabled) {
+        if (ch.rprog != CH_RPROG_OFF) {
             return false;
         }
         ch_set_power_limit(clamp(value->f, 0, ch_rating()->PTOT));
@@ -208,11 +211,22 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         ch_set_remote_sense(value->b);
         value->b = ch.rsense_enabled;
         return true;
+    // not changed on error (the other one is on), BB3+ gets the state back
     case MODULE_FIELD_CH_RPROG:
-        ch_set_remote_programming(value->b);
-        value->b = ch.rprog_enabled;
+        ch_set_remote_programming(CH_RESOURCE_U, value->b);
+        value->b = ch_is_rprog(CH_RESOURCE_U);
+        return true;
+    case MODULE_FIELD_CH_IPROG:
+        ch_set_remote_programming(CH_RESOURCE_I, value->b);
+        value->b = ch_is_rprog(CH_RESOURCE_I);
         return true;
     case MODULE_FIELD_CH_CURRENT_RANGE_SELECTION:
+        // remote programming of the current: one of the fixed ranges, the
+        // input is scaled to it. Only a profile recall changes it (after
+        // ch_iprog), the page shows it read-only and SCPI refuses it.
+        if (ch_is_rprog(CH_RESOURCE_I) && value->i32 == CH_CURRENT_RANGE_SELECTION_USE_BOTH) {
+            return false;
+        }
         ch_set_current_range_selection_mode((uint8_t)value->i32);
         value->i32 = ch.current_range_selection_mode;
         return true;
@@ -313,7 +327,8 @@ static void update_fields(void) {
     module_fields.ch_otp_delay = ch.otp.delay;
     module_fields.ch_output_enable = ch.output_enabled;
     module_fields.ch_rsense = ch.rsense_enabled;
-    module_fields.ch_rprog = ch.rprog_enabled;
+    module_fields.ch_rprog = ch_is_rprog(CH_RESOURCE_U);
+    module_fields.ch_iprog = ch_is_rprog(CH_RESOURCE_I);
     module_fields.ch_current_range_selection = ch.current_range_selection_mode;
     module_fields.ch_cal_enabled = ch.cal_enabled;
 

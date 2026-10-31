@@ -167,6 +167,15 @@ const ch_rating_t *ch_rating(void);
 #define CH_RESOURCE_U 0
 #define CH_RESOURCE_I 1
 
+// Remote programming (ch.rprog): the set voltage (AUX_USET_SW) or the set
+// current (AUX_ISET_SW) comes from the RProg input on the front panel, 0 to
+// 2.5 V for 0 to the full scale. The two share the input, so only one of them
+// can be on. The hardware gives the control loop the lower of the DAC value
+// and the input, so the DAC of the programmed value is set to its full scale.
+#define CH_RPROG_OFF 0
+#define CH_RPROG_VOLTAGE 1
+#define CH_RPROG_CURRENT 2
+
 // BB3 psu/channel.h in modular-psu-firmware. The current ramp and the output
 // delay can be 0 (no ramp, no delay), as BB3 allowed on its ramp page.
 #define CH_RAMP_DURATION_DEF_VALUE_U 0.01f
@@ -283,7 +292,7 @@ typedef struct {
 
     bool output_enabled;
     bool rsense_enabled;
-    bool rprog_enabled;
+    uint8_t rprog; // CH_RPROG_...
 
     uint8_t current_range_selection_mode; // CH_CURRENT_RANGE_SELECTION_...
     uint8_t current_range; // CH_CURRENT_RANGE_..., in use
@@ -424,9 +433,23 @@ void ch_clear_otp(void);
 float ch_get_u_max_ovp_level(void);
 
 void ch_set_remote_sense(bool enable);
-// Remote programming sets the voltage limit, voltage and OVP to max.
-void ch_set_remote_programming(bool enable);
+// Remote programming of the voltage or the current (CH_RESOURCE_...) on or off
+// (nothing if the other one is on), returns 0 or the SCPI error: settings
+// conflict if the other one is on or while calibrating, the fault while the
+// channel is not ok (turning it on). A trigger run of the channel is aborted. Voltage: the
+// voltage limit, the voltage and the OVP level to max, OVP on, the power limit
+// to max. Current: the current range fixed (the low range if it is selected,
+// else the high range), the current limit and the current to the max of the
+// range, OCP off, the power limit to max, the voltage lowered to the power
+// limit. While it is on, the programmed value follows its limit: the limit is
+// the max of the input. Off: the programmed value to its min. *RST, a power
+// fault and (of the voltage) a tripped OVP turn it off.
+int ch_set_remote_programming(uint8_t resource, bool on);
+// the value of the resource (CH_RESOURCE_...) is programmed remotely
+bool ch_is_rprog(uint8_t resource);
 
+// With remote programming of the current (only a fixed range) the current
+// limit and the current go to the max of the range.
 void ch_set_current_range_selection_mode(uint8_t mode);
 // Used by the calibration procedure to select the range directly.
 void ch_set_current_range(uint8_t range);
@@ -675,7 +698,8 @@ bool hw_take_dib_fault_edge(void);
 void hw_set_current_range(uint8_t range);
 void hw_set_ovp_enable(bool enable);
 void hw_set_remote_sense(bool enable);
-void hw_set_remote_programming(bool enable);
+// the switch of the programmed value on (CH_RPROG_...), the other one off
+void hw_set_remote_programming(uint8_t rprog);
 
 // IOEXP inputs
 bool hw_is_cc_active(void);

@@ -1,6 +1,7 @@
 #include "channel.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -343,7 +344,7 @@ void ch_apply_dacs(void) {
 }
 
 static bool is_hw_ovp_enabled(void) {
-    return ch.ovp.state && ch.ovp_type == CH_OVP_TYPE_HW && !ch.rprog_enabled;
+    return ch.ovp.state && ch.ovp_type == CH_OVP_TYPE_HW && ch.rprog != CH_RPROG_VOLTAGE;
 }
 
 static bool is_over_hw_ovp_threshold(void) {
@@ -599,9 +600,11 @@ void ch_set_current_step(float step) {
     ch.i_step = step;
 }
 
+// Remote programming: the set value is the max of the input, it follows the
+// limit (the DAC of the value at the full scale of the limit)
 void ch_set_voltage_limit(float limit) {
     ch.u_limit = ch_round_voltage(limit);
-    if (ch.u_set > ch.u_limit) {
+    if (ch.u_set > ch.u_limit || ch.rprog == CH_RPROG_VOLTAGE) {
         ch_set_voltage(ch.u_limit);
     }
 }
@@ -617,8 +620,13 @@ void ch_set_current_limit(float limit) {
         limit = ch_get_max_current_limit();
     }
     ch.i_limit = limit;
-    if (ch.i_set > ch.i_limit) {
+    if (ch.i_set > ch.i_limit || ch.rprog == CH_RPROG_CURRENT) {
         ch_set_current(ch.i_limit);
+    }
+    // the voltage lowered to the power limit: the input can set any current
+    // up to the set one
+    if (ch.rprog == CH_RPROG_CURRENT && ch.u_set * ch.i_set > ch.p_limit) {
+        ch_set_voltage(ch.p_limit / ch.i_set);
     }
 }
 
@@ -722,6 +730,9 @@ void ch_clear_otp(void) {
     }
 }
 
+// remote programming (CH_RPROG_...), see ch_set_remote_programming
+static int set_rprog(uint8_t rprog);
+
 // BB3 getITrip: 0.1% lower trip level than I_SET, at least 0.5 mA (high range)
 // or 5 uA (low range) lower, so OCP trips despite the rounding.
 static float get_i_trip(void) {
@@ -744,10 +755,8 @@ static void protection_enter(ch_protection_t *protection, uint16_t ques_bit) {
     protection->tripped = true;
     bb3_status_set_ques(CHANNEL_POWER, ques_bit, true);
 
-    if (protection == &ch.ovp && ch.rprog_enabled) {
-        ch.rprog_enabled = false;
-        hw_set_remote_programming(false);
-        bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_RPROG_ON, false);
+    if (protection == &ch.ovp && ch.rprog == CH_RPROG_VOLTAGE) {
+        set_rprog(CH_RPROG_OFF);
     }
 
     // ~DIB_FAULT for the other module of a coupled pair
@@ -791,8 +800,9 @@ static void protection_check(ch_protection_t *protection, uint16_t ques_bit, boo
 
 static void protections_check(void) {
     // SW OVP: with HW OVP type, the hardware does it (except in the remote
-    // programming)
-    bool ovp_state = (ch.rprog_enabled || ch.ovp.state) && !(ch.ovp_type == CH_OVP_TYPE_HW && !ch.rprog_enabled);
+    // programming of the voltage)
+    bool u_rprog = ch.rprog == CH_RPROG_VOLTAGE;
+    bool ovp_state = (u_rprog || ch.ovp.state) && !(ch.ovp_type == CH_OVP_TYPE_HW && !u_rprog);
     // the leader of a coupling checks its own measurement against its share of
     // the levels of the coupled channel
     float u_factor = cpl_u_factor();
@@ -840,31 +850,92 @@ void ch_set_remote_sense(bool enable) {
     bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_RSENS_ON, enable);
 }
 
-void ch_set_remote_programming(bool enable) {
-    if (enable == ch.rprog_enabled) {
-        return;
+// What the switches select. Turning it on, the switch goes first, then the
+// DAC goes to the full scale (the loop gets the lower of the two, so the set
+// value is never exceeded). Turning it off, the DAC goes to the min first and
+// the switch follows in ch_tick (rprog_switch), when the DAC tick has written
+// the min (the switch is written at once, the DAC at the next DAC tick).
+static uint8_t rprog_hw;
+static uint32_t rprog_off_ms;
+
+static void rprog_switch(void) {
+    if (rprog_hw != ch.rprog && hw_tick_ms() - rprog_off_ms >= 2) {
+        rprog_hw = ch.rprog;
+        hw_set_remote_programming(rprog_hw);
+    }
+}
+
+static uint8_t resource_rprog(uint8_t resource) {
+    return resource == CH_RESOURCE_U ? CH_RPROG_VOLTAGE : CH_RPROG_CURRENT;
+}
+
+bool ch_is_rprog(uint8_t resource) {
+    return ch.rprog == resource_rprog(resource);
+}
+
+static int set_rprog(uint8_t rprog) {
+    uint8_t previous = ch.rprog;
+    if (rprog == previous) {
+        return 0;
     }
 
-    if (enable && !ch_is_ok()) {
-        return;
+    if (rprog != CH_RPROG_OFF) {
+        // the calibration sets the levels itself
+        if (previous != CH_RPROG_OFF || cal_is_active()) {
+            return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
+        }
+        if (!ch_is_ok()) {
+            return CH_ERROR_CH1_FAULT_DETECTED;
+        }
     }
 
-    ch.rprog_enabled = enable;
+    // as BB3, the run can't go on with the other source of the set value
+    if (tr_is_armed_mode() && bb3_trigger_is_locked()) {
+        bb3_trigger_abort();
+    }
 
-    if (enable) {
+    ch.rprog = rprog;
+
+    if (rprog == CH_RPROG_VOLTAGE) {
+        rprog_hw = rprog;
+        hw_set_remote_programming(rprog);
+        // the voltage follows it
         ch_set_voltage_limit(ch_params.U_MAX);
-        ch_set_voltage(ch_params.U_MAX);
         ch_set_ovp_level(ch_get_u_max_ovp_level());
         ch_set_ovp_state(true);
         ch_set_power_limit(ch_params.PTOT);
+    } else if (rprog == CH_RPROG_CURRENT) {
+        rprog_hw = rprog;
+        hw_set_remote_programming(rprog);
+        // the full scale of the fixed range, see ch_set_current_range_selection_mode
+        ch_set_current_range_selection_mode(ch.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW ?
+            CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW : CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH);
+        ch_set_ocp_state(false);
+    } else {
+        if (previous == CH_RPROG_VOLTAGE) {
+            ch_set_voltage(ch_params.U_MIN);
+        } else {
+            ch_set_current(ch_params.I_MIN);
+        }
+        rprog_off_ms = hw_tick_ms();
     }
 
-    hw_set_remote_programming(enable);
-    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_RPROG_ON, enable);
+    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_RPROG_ON, rprog != CH_RPROG_OFF);
 
-    if (!enable) {
-        ch_set_voltage(ch_params.U_MIN);
+    char text[BB3_STATUS_EVENT_TEXT_MAX_LENGTH + 1];
+    snprintf(text, sizeof(text), "Remote %s prog. %sabled",
+        (rprog | previous) == CH_RPROG_VOLTAGE ? "voltage" : "current", rprog != CH_RPROG_OFF ? "en" : "dis");
+    ch_push_event(BB3_EVENT_TYPE_INFO, text);
+
+    return 0;
+}
+
+int ch_set_remote_programming(uint8_t resource, bool on) {
+    if (!on && !ch_is_rprog(resource)) {
+        // the other value stays programmed
+        return 0;
     }
+    return set_rprog(on ? resource_rprog(resource) : CH_RPROG_OFF);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -883,6 +954,13 @@ void ch_set_current_range_selection_mode(uint8_t mode) {
     }
 
     ch_set_current(ch.i_set);
+
+    // remote programming of the current (a fixed range): the current limit
+    // and the current to the max of the range, the power limit to max
+    if (ch.rprog == CH_RPROG_CURRENT) {
+        ch_set_power_limit(ch_params.PTOT);
+        ch_set_current_limit(ch_get_max_current_limit());
+    }
 }
 
 void ch_set_current_range(uint8_t range) {
@@ -999,10 +1077,13 @@ void ch_tick(void) {
         // BB3+ reports the fault from the QUES bit (-260 Fault detected)
         bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_FAULT, !power_ok);
     }
+    rprog_switch();
     if (!ch_is_ok()) {
         if (ch.output_enabled) {
             do_output_enable(false);
         }
+        // turned on again by the user after the fault, as the output
+        set_rprog(CH_RPROG_OFF);
         return;
     }
 
@@ -1077,7 +1158,7 @@ void ch_reset(void) {
     ch_clear_protection();
 
     ch_set_remote_sense(false);
-    ch_set_remote_programming(false);
+    set_rprog(CH_RPROG_OFF);
 
     ch.ovp.state = ch_params.OVP_DEFAULT_STATE;
     ch.ovp_type = CH_OVP_TYPE_HW;

@@ -553,7 +553,7 @@ static int get_init_error(void) {
         return BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
     }
 
-    if (ch.rprog_enabled) {
+    if (ch.rprog != CH_RPROG_OFF) {
         return CH_ERROR_CANNOT_INIT_TRIGGER_WHILE_RPROG_IS_ENABLED;
     }
 

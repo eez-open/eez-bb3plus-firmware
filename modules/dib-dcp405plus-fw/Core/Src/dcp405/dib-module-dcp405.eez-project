@@ -84,6 +84,78 @@
     "objID": "c6c71e16-53e1-217f-d03b-cef56c6b037a",
     "globalVariables": [
       {
+        "objID": "20dcf0f8-694f-408c-bbd2-7c852a1da714",
+        "name": "ch_rprog",
+        "tags": "remote-prog",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "remote_programming"
+      },
+      {
+        "objID": "cde00806-a358-46bb-8480-7e4b8eaaf2cd",
+        "name": "ch_iprog",
+        "tags": "remote-prog",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "remote_programming"
+      },
+      {
+        "objID": "01791d64-9acb-4afe-8718-3593a8881c9c",
+        "name": "ch_current_range_selection",
+        "tags": "ranges",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldTrackingRole": "refused",
+        "bb3ModuleFieldMin": 0,
+        "bb3ModuleFieldMax": 2
+      },
+      {
+        "objID": "3b84c640-a14f-40c0-b847-41e9ca0a5b04",
+        "name": "ch_u_limit",
+        "tags": "source",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "volt",
+        "bb3ModuleFieldResolution": 0.005,
+        "bb3ModuleFieldTrackingRole": "u_limit"
+      },
+      {
+        "objID": "400d0f06-70fc-498b-8b6c-6290389e027c",
+        "name": "ch_i_limit",
+        "tags": "source",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "amper",
+        "bb3ModuleFieldTrackingRole": "i_limit"
+      },
+      {
+        "objID": "cdb1adbf-d1fa-4bf7-b73c-0d104b837cb8",
+        "name": "ch_p_limit",
+        "tags": "source",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": true,
+        "native": false,
+        "bb3ModuleField": "input-output",
+        "bb3ModuleFieldUnit": "watt",
+        "bb3ModuleFieldTrackingRole": "p_limit"
+      },
+      {
         "objID": "2c42692c-c610-4892-bc6f-7dbca7a2fef6",
         "name": "ch_u_set",
         "tags": "source",
@@ -129,43 +201,6 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldUnit": "amper"
-      },
-      {
-        "objID": "3b84c640-a14f-40c0-b847-41e9ca0a5b04",
-        "name": "ch_u_limit",
-        "tags": "source",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "volt",
-        "bb3ModuleFieldResolution": 0.005,
-        "bb3ModuleFieldTrackingRole": "u_limit"
-      },
-      {
-        "objID": "400d0f06-70fc-498b-8b6c-6290389e027c",
-        "name": "ch_i_limit",
-        "tags": "source",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "amper",
-        "bb3ModuleFieldTrackingRole": "i_limit"
-      },
-      {
-        "objID": "cdb1adbf-d1fa-4bf7-b73c-0d104b837cb8",
-        "name": "ch_p_limit",
-        "tags": "source",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": "input-output",
-        "bb3ModuleFieldUnit": "watt",
-        "bb3ModuleFieldTrackingRole": "p_limit"
       },
       {
         "objID": "7958dbb6-8929-41eb-8be8-df2843820088",
@@ -326,30 +361,6 @@
         "native": false,
         "bb3ModuleField": "input-output",
         "bb3ModuleFieldTrackingRole": "remote_sense"
-      },
-      {
-        "objID": "20dcf0f8-694f-408c-bbd2-7c852a1da714",
-        "name": "ch_rprog",
-        "tags": "remote-prog",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": "input-output",
-        "bb3ModuleFieldTrackingRole": "remote_programming"
-      },
-      {
-        "objID": "01791d64-9acb-4afe-8718-3593a8881c9c",
-        "name": "ch_current_range_selection",
-        "tags": "ranges",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": "input-output",
-        "bb3ModuleFieldTrackingRole": "refused",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 2
       },
       {
         "objID": "9e02a8f6-444a-4375-b6d2-53251c5a8d01",
@@ -1652,44 +1663,6 @@
         ]
       },
       {
-        "objID": "c3f129e4-7d64-4d23-c6e8-be7f5ad46336",
-        "name": "Channel_rprog_installed",
-        "tags": "remote-prog",
-        "members": [
-          {
-            "objID": "ab1923f5-8b15-4da6-f409-75d32e956998",
-            "name": "Not installed",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "995e2d25-9826-4bee-d813-80d950288223",
-            "name": "Installed",
-            "automaticValue": false,
-            "specificValue": 1
-          }
-        ]
-      },
-      {
-        "objID": "9a42e20b-3d24-438c-9bdb-fd2600aca757",
-        "name": "Channel_rprog_status",
-        "tags": "remote-prog",
-        "members": [
-          {
-            "objID": "9c567964-e036-44b4-a7bf-8286394d92db",
-            "name": "Off",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "eeb28690-c8c0-46f6-92c6-bf642083495c",
-            "name": "On",
-            "automaticValue": false,
-            "specificValue": 1
-          }
-        ]
-      },
-      {
         "objID": "26ab435e-f678-4cb6-9efc-24bf8d19ddba",
         "name": "Channel_rsense_status",
         "tags": "remote-sense",
@@ -2921,7 +2894,7 @@
             {
               "objID": "6e135e24-9acb-4cca-a55f-4b5d8145e4de",
               "variable": "trigger_mode_enabled",
-              "value": "ch_u_trigger_mode != Channel_trigger_mode.Fixed ||\nch_i_trigger_mode != Channel_trigger_mode.Fixed"
+              "value": "(ch_u_trigger_mode != Channel_trigger_mode.Fixed ||\nch_i_trigger_mode != Channel_trigger_mode.Fixed) &&\n!ch_rprog && !ch_iprog"
             }
           ]
         },
@@ -6575,7 +6548,7 @@
                   "height": 52,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(trigger_state != 0 && ch_u_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                  "data": "ch_rprog ? 4 : (trigger_state != 0 && ch_u_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
                   "style": {
                     "isStateStyle": false,
                     "objID": "ceed6ab7-a6dc-481b-a43c-cf1defb7950b",
@@ -7049,6 +7022,84 @@
                         "conditionalStyles": [],
                         "childStyles": []
                       }
+                    },
+                    {
+                      "objID": "7db10cf8-c323-49d8-805e-b5400f5d68ac",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 242,
+                      "height": 52,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "variant": "voltage",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "0d415c2f-ca41-47f8-b718-2913f17ef404",
+                        "useStyle": "ui_field_wide",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "30dfd3a8-f0aa-4593-a341-1d532aa9641a",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "show_ch_settings_trigger",
+                          "userData": 0
+                        }
+                      ],
+                      "name": "U SET RProg",
+                      "widgets": [
+                        {
+                          "objID": "3d2dcdd4-1512-4d3f-b30b-cfcf053ce926",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 60,
+                          "height": 52,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"U SET\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "73e70446-a8da-4993-8864-46743efa0ec5",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "flexGrow": true,
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "e0466c08-e16b-4c96-b8fc-afbf0c811d22",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 40,
+                          "height": 52,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"RProg\"",
+                          "variant": "none",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "21268aca-77bf-4dab-81ca-112c4d981c03",
+                            "useStyle": "ui_readonly",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "width"
+                        }
+                      ],
+                      "layout": "horizontal",
+                      "gap": 6,
+                      "alignItems": "center"
                     }
                   ]
                 },
@@ -7061,7 +7112,7 @@
                   "height": 52,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "(trigger_state != 0 && ch_i_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                  "data": "ch_iprog ? 4 : (trigger_state != 0 && ch_i_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
                   "style": {
                     "isStateStyle": false,
                     "objID": "14e3adaa-a18b-4ac4-b9c2-668cbfd183ef",
@@ -7535,6 +7586,84 @@
                         "conditionalStyles": [],
                         "childStyles": []
                       }
+                    },
+                    {
+                      "objID": "0258be4e-c186-42d2-8127-255866e20415",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 242,
+                      "height": 52,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "variant": "current",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "62028bd6-ce6a-45b0-af3d-a8c6325e36d8",
+                        "useStyle": "ui_field_wide",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "cb3de286-dca2-49a8-82e5-bed042072cf7",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "show_ch_settings_trigger",
+                          "userData": 0
+                        }
+                      ],
+                      "name": "I SET RProg",
+                      "widgets": [
+                        {
+                          "objID": "02d4b53e-e2c4-460a-979a-eeea008fabd2",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 60,
+                          "height": 52,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"I SET\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "e56684e6-d19d-4633-a5f5-838e055fe120",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "flexGrow": true,
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "d7b8be0a-2ae1-477c-ba97-fd2901c24b45",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 40,
+                          "height": 52,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"RProg\"",
+                          "variant": "none",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "4ed43204-b47a-4930-a839-786c784df6aa",
+                            "useStyle": "ui_readonly",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "width"
+                        }
+                      ],
+                      "layout": "horizontal",
+                      "gap": 6,
+                      "alignItems": "center"
                     }
                   ]
                 }
@@ -10598,7 +10727,7 @@
                       "height": 52,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(trigger_state != 0 && ch_u_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                      "data": "ch_rprog ? 4 : (trigger_state != 0 && ch_u_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
                       "style": {
                         "isStateStyle": false,
                         "objID": "f265843d-aad5-46ec-97a9-a9d18884fe6b",
@@ -11072,6 +11201,84 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           }
+                        },
+                        {
+                          "objID": "21f9f240-e590-4394-81db-d141e2842f5c",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 222,
+                          "height": 52,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "variant": "voltage",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "02c3ee48-45e5-41eb-85cf-7870502807a8",
+                            "useStyle": "ui_field_wide",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "d4a799d5-fea6-4d9c-995a-eec241173b65",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "show_ch_settings_trigger",
+                              "userData": 0
+                            }
+                          ],
+                          "name": "U SET RProg",
+                          "widgets": [
+                            {
+                              "objID": "f8cb4ffd-fd23-4448-b160-566a21de4d5f",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 60,
+                              "height": 52,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"U SET\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "4d033001-c8e3-42d0-bab7-4ee0ddce3e12",
+                                "useStyle": "ui_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "flexGrow": true,
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "dc1bff23-52d3-4c18-834d-4b48616dd8d7",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 40,
+                              "height": 52,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"RProg\"",
+                              "variant": "none",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "b44241e3-0d41-470d-96c1-942089de4cbd",
+                                "useStyle": "ui_readonly",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "width"
+                            }
+                          ],
+                          "layout": "horizontal",
+                          "gap": 6,
+                          "alignItems": "center"
                         }
                       ]
                     },
@@ -11084,7 +11291,7 @@
                       "height": 52,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(trigger_state != 0 && ch_i_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                      "data": "ch_iprog ? 4 : (trigger_state != 0 && ch_i_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
                       "style": {
                         "isStateStyle": false,
                         "objID": "81ea6343-3800-4f08-ad63-86482c735ca6",
@@ -11558,6 +11765,84 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           }
+                        },
+                        {
+                          "objID": "d568be26-9a6c-4f20-b816-86bc546b7bd4",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 222,
+                          "height": 52,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "variant": "current",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "5f93a080-ff1e-4be0-8b0f-5419ef1f1afb",
+                            "useStyle": "ui_field_wide",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "bd32fa54-66f1-4abd-affb-f4b579700964",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "show_ch_settings_trigger",
+                              "userData": 0
+                            }
+                          ],
+                          "name": "I SET RProg",
+                          "widgets": [
+                            {
+                              "objID": "0619d50e-8d97-4084-b4c6-791be98b9a35",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 60,
+                              "height": 52,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"I SET\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "12d1b022-8c92-4848-bf9b-3f1927aa69d4",
+                                "useStyle": "ui_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "flexGrow": true,
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "70a3a018-e5b7-4fef-9fd1-a2680fc0b303",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 40,
+                              "height": 52,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"RProg\"",
+                              "variant": "none",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "fd0ca884-5e28-4743-9f33-f065201f4215",
+                                "useStyle": "ui_readonly",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "width"
+                            }
+                          ],
+                          "layout": "horizontal",
+                          "gap": 6,
+                          "alignItems": "center"
                         }
                       ]
                     }
@@ -15736,7 +16021,7 @@
                           "height": 52,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "(trigger_state != 0 && ch_u_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                          "data": "ch_rprog ? 4 : (trigger_state != 0 && ch_u_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
                           "style": {
                             "isStateStyle": false,
                             "objID": "29fd6e59-bcf5-48fe-8bee-6c5d0a78641e",
@@ -16210,6 +16495,84 @@
                                 "conditionalStyles": [],
                                 "childStyles": []
                               }
+                            },
+                            {
+                              "objID": "4c4bcda2-06d3-4e05-bdd5-46c56cf2d194",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 253,
+                              "height": 52,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "variant": "voltage",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "bcc4b77d-6073-4066-bea4-3c4aed19d426",
+                                "useStyle": "ui_field_wide",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "e564c638-a634-4a7c-a2e9-63505a9be546",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "show_ch_settings_trigger",
+                                  "userData": 0
+                                }
+                              ],
+                              "name": "U SET RProg",
+                              "widgets": [
+                                {
+                                  "objID": "3fe085c3-ac63-431c-ba78-bdb927936c5c",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 60,
+                                  "height": 52,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"U SET\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "8968432a-ea2f-4708-9730-94604f9ecdc4",
+                                    "useStyle": "ui_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "flexGrow": true,
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "3296d65d-e7bf-42ac-a157-15eddd221844",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 40,
+                                  "height": 52,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"RProg\"",
+                                  "variant": "none",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "1ffdbd00-4afa-4126-b044-3016ae01891b",
+                                    "useStyle": "ui_readonly",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "width"
+                                }
+                              ],
+                              "layout": "horizontal",
+                              "gap": 6,
+                              "alignItems": "center"
                             }
                           ]
                         },
@@ -16286,7 +16649,7 @@
                           "height": 52,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "(trigger_state != 0 && ch_i_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                          "data": "ch_iprog ? 4 : (trigger_state != 0 && ch_i_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
                           "style": {
                             "isStateStyle": false,
                             "objID": "a1298961-7bb6-4fae-a660-0acb4a73b1f7",
@@ -16760,6 +17123,84 @@
                                 "conditionalStyles": [],
                                 "childStyles": []
                               }
+                            },
+                            {
+                              "objID": "ebbe4065-67ab-4d19-a29d-04fd731287a6",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 253,
+                              "height": 52,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "variant": "current",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "10be70f0-de9b-446d-9095-4a42fa96d02f",
+                                "useStyle": "ui_field_wide",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "12245c2e-78f1-47fc-a1d3-c7bcbb93e2b7",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "show_ch_settings_trigger",
+                                  "userData": 0
+                                }
+                              ],
+                              "name": "I SET RProg",
+                              "widgets": [
+                                {
+                                  "objID": "ae180a86-87d9-4eaf-9ee1-368d5badbb8c",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 60,
+                                  "height": 52,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"I SET\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "fd02b216-6b93-418d-93c8-e73543e4e47d",
+                                    "useStyle": "ui_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "flexGrow": true,
+                                  "fitToContent": "none"
+                                },
+                                {
+                                  "objID": "f5a2d268-efa7-4bed-8e9d-00dc6d6504b9",
+                                  "type": "Text",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 40,
+                                  "height": 52,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"RProg\"",
+                                  "variant": "none",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "19190e14-4d90-4287-afed-69e5e4b741b0",
+                                    "useStyle": "ui_readonly",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "fitToContent": "width"
+                                }
+                              ],
+                              "layout": "horizontal",
+                              "gap": 6,
+                              "alignItems": "center"
                             }
                           ]
                         },
@@ -19647,36 +20088,97 @@
                       "name": "Output",
                       "widgets": [
                         {
-                          "objID": "98ae92f5-667a-466f-8928-1e353f6cbe46",
-                          "type": "DropDownListWidget",
+                          "objID": "cc9a556f-b3f0-4e22-9a13-a9980ee58996",
+                          "type": "Select",
                           "left": 0,
                           "top": 0,
                           "width": 766,
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ch_current_range_selection",
-                          "preset": "Dropdown row",
+                          "data": "ch_iprog",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "d45a59fe-e573-4641-85b5-f54e5742cc26",
-                            "useStyle": "ui_value",
+                            "objID": "cafb9e07-54e4-4dd3-9f0c-1016086e930e",
+                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "options": "CURRENT_RANGES",
-                          "label": "\"Current range\"",
-                          "labelStyle": {
-                            "isStateStyle": false,
-                            "objID": "4f81624e-8f15-bbb2-fe02-c16c73d013b7",
-                            "useStyle": "ui_row_label",
-                            "conditionalStyles": [],
-                            "childStyles": [],
-                            "padding": "10 16"
-                          },
-                          "boxWidth": 200
+                          "widgets": [
+                            {
+                              "objID": "98ae92f5-667a-466f-8928-1e353f6cbe46",
+                              "type": "DropDownListWidget",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "ch_current_range_selection",
+                              "preset": "Dropdown row",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "d45a59fe-e573-4641-85b5-f54e5742cc26",
+                                "useStyle": "ui_value",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "options": "CURRENT_RANGES",
+                              "label": "\"Current range\"",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "4f81624e-8f15-bbb2-fe02-c16c73d013b7",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "10 16"
+                              },
+                              "boxWidth": 200
+                            },
+                            {
+                              "objID": "864994bc-58ee-4ac8-82c2-4b34b14ded51",
+                              "type": "DisplayData",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "CURRENT_RANGES[ch_current_range_selection]",
+                              "preset": "Info row",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "d5eb72e5-d196-45af-926a-90127cd136a5",
+                                "useStyle": "ui_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "displayOption": 0,
+                              "refreshRate": "",
+                              "label": "\"Current range\"",
+                              "labelPosition": "left",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "cd57cb07-5d49-480a-8abc-e1345ec9cdc6",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 14 0 0"
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "689329f7-5f68-4eb8-955d-bc65d4bd78b1",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              }
+                            }
+                          ]
                         },
                         {
                           "objID": "480e745c-9811-4314-9cd0-62b828afa8c6",
@@ -19748,7 +20250,45 @@
                             "useStyle": "ui_switch_state",
                             "conditionalStyles": [],
                             "childStyles": []
-                          }
+                          },
+                          "enabled": "!ch_iprog"
+                        },
+                        {
+                          "objID": "c5ff44be-8b8f-47b8-834c-558df8495314",
+                          "type": "SwitchWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "ch_iprog",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "f95d18c2-46ac-41df-9832-62e02b8968c3",
+                            "useStyle": "ui_switch_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "label": "\"Remote current programming\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "ee2b3c0f-f4b7-4444-931c-506e3cc0a446",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "showStateText": true,
+                          "stateTextStyle": {
+                            "isStateStyle": false,
+                            "objID": "1d856738-aa81-4ed9-8169-c3278d920ac3",
+                            "useStyle": "ui_switch_state",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "enabled": "!ch_rprog"
                         }
                       ],
                       "layout": "vertical",
@@ -19766,7 +20306,7 @@
                       "height": 34,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"Remote voltage programming uses an external signal source (+2.5 V for full scale).\"",
+                      "data": "\"Remote programming uses the RProg input, +2.5 V for full scale, one value at a time.\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "f9a9f50b-0629-4d33-8948-2cb6e2100199",
@@ -22098,7 +22638,7 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "ch_rprog",
+                              "data": "ch_rprog || ch_iprog",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "287fb16f-f7e9-4404-a564-5aa88e62c224",
@@ -25259,7 +25799,7 @@
     "moduleBrand": "Envox",
     "moduleType": "999A",
     "moduleRevision": "0001",
-    "firmwareVersion": "0004",
+    "firmwareVersion": "0005",
     "scpiMaxMessageSize": 1024,
     "ytRateField": "ch_yt_view_rate",
     "couplingCommonGround": true,
@@ -25280,7 +25820,7 @@
             "objID": "e8f58bab-9c37-499c-b612-f42be64459d7",
             "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]",
             "tags": "source",
-            "description": "Sets the output voltage of the channel.\n\nFrom 0 V to the voltage limit (`VOLTage:LIMit`). Refused with error 151 above the voltage limit, error 150 when the voltage times the set current is above the power limit, error 308 while the voltage is in a transient mode (`VOLTage:MODE`) and the trigger is initiated, and error -200 while remote programming is on. A lower OVP level is raised to the voltage. `*RST`: 0 V.",
+            "description": "Sets the output voltage of the channel.\n\nFrom 0 V to the voltage limit (`VOLTage:LIMit`). Refused with error 151 above the voltage limit, error 150 when the voltage times the set current is above the power limit, error 308 while the voltage is in a transient mode (`VOLTage:MODE`) and the trigger is initiated, and error -200 while remote programming of the voltage is on (`VOLTage:PROGram`). A lower OVP level is raised to the voltage. `*RST`: 0 V.",
             "parameters": [
               {
                 "objID": "1f5e1d43-32a4-463a-a3a8-e1c74c3ea209",
@@ -25351,7 +25891,7 @@
             "objID": "d8a01cff-8fc8-4324-b391-72dd05fe99f1",
             "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]",
             "tags": "source",
-            "description": "Sets the output current of the channel.\n\nFrom 0 A to the current limit (`CURRent:LIMit`). Refused with error 152 above the current limit, error 150 when the set voltage times the current is above the power limit, and error 308 while the current is in a transient mode (`CURRent:MODE`) and the trigger is initiated. `*RST`: 0 A.",
+            "description": "Sets the output current of the channel.\n\nFrom 0 A to the current limit (`CURRent:LIMit`). Refused with error 152 above the current limit, error 150 when the set voltage times the current is above the power limit, error 308 while the current is in a transient mode (`CURRent:MODE`) and the trigger is initiated, and error -200 while remote programming of the current is on (`CURRent:PROGram`). `*RST`: 0 A.",
             "parameters": [
               {
                 "objID": "4451e9b1-ed3a-4325-ab5c-c428df40f077",
@@ -25704,7 +26244,7 @@
             "objID": "d65ab05d-62a6-437a-beee-71bb23787220",
             "name": "[SOURce#]:POWer:LIMit",
             "tags": "source",
-            "description": "Sets the power limit of the channel. If the set voltage times the set current is above it, the set current is lowered. Refused with error -200 while remote programming is on. `*RST`: 155 W.",
+            "description": "Sets the power limit of the channel. If the set voltage times the set current is above it, the set current is lowered. Refused with error -200 while remote programming is on (`VOLTage:PROGram`, `CURRent:PROGram`). `*RST`: 155 W.",
             "parameters": [
               {
                 "objID": "2e2c1961-c46f-47e9-952c-ac4e4f33c3a2",
@@ -25830,7 +26370,7 @@
             "objID": "a3231159-7d2d-4840-b7d8-3b2f9023d6a1",
             "name": "[SOURce#]:VOLTage:PROGram[:SOURce]",
             "tags": "remote-prog",
-            "description": "Turns remote programming of the output voltage on (`EXTernal`) or off (`INTernal`). Turning it on sets the voltage limit and the voltage to 40 V, the OVP level to 40 V with the OVP on, and the power limit to 155 W. Turning it off sets the voltage to 0 V. A tripped OVP turns it off.\n\nRefused with error 313 in tracking and error 312 in a parallel or series coupling. Turning it on has no effect while the channel has a fault. `*RST`: `INTernal`.",
+            "description": "Turns remote programming of the output voltage on (`EXTernal`) or off (`INTernal`). The RProg input on the front panel then sets the voltage, 0 to 2.5 V for 0 V to the full scale, at most the voltage limit (`VOLTage:LIMit`). Turning it on sets the voltage limit and the voltage to 40 V, the OVP level to 40 V with the OVP on, and the power limit to 155 W. While it is on, `VOLTage`, `APPLy` and `POWer:LIMit` are refused with error -200, `CALibration ON` with error -221 and `INITiate` with error 202. Turning it off sets the voltage to 0 V. A tripped OVP and a fault of the channel turn it off.\n\nRefused with error -221 while remote programming of the current is on (`CURRent:PROGram`) or while calibrating, error 313 in tracking, error 312 in a parallel or series coupling and error -260 while the channel has a fault. `*RST`: `INTernal`.",
             "parameters": [
               {
                 "objID": "af53d3cd-48df-4956-bfe6-9788c3b52330",
@@ -25862,7 +26402,7 @@
             "objID": "9c026142-daee-492f-b3e8-9c6a8df263bc",
             "name": "[SOURce#]:VOLTage:PROGram[:SOURce]?",
             "tags": "remote-prog",
-            "description": "The remote programming state of the channel.",
+            "description": "The remote programming state of the output voltage of the channel.",
             "parameters": [],
             "response": {
               "objID": "23c7c306-e5f7-4a77-8906-485406a0e095",
@@ -25877,6 +26417,61 @@
             },
             "addressing": {
               "objID": "915702eb-a34a-4a99-bce3-88ec31b3ecf7",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "66712ade-6637-4dfb-b31a-a83a6234c7d8",
+            "name": "[SOURce#]:CURRent:PROGram[:SOURce]",
+            "tags": "remote-prog",
+            "description": "Turns remote programming of the output current on (`EXTernal`) or off (`INTernal`). The RProg input on the front panel then sets the current, 0 to 2.5 V for 0 A to the full scale of the current range, at most the current limit (`CURRent:LIMit`). Turning it on fixes the current range (50 mA if it is selected with `SENSe:CURRent:RANGe`, else 5 A), sets the current limit and the current to the max of the range, turns the OCP off, sets the power limit to 155 W and lowers the voltage to the power limit divided by the current. While it is on, `CURRent`, `APPLy` with a current and `POWer:LIMit` are refused with error -200, `SENSe:CURRent:RANGe` and `CALibration ON` with error -221 and `INITiate` with error 202. Turning it off sets the current to 0 A. A fault of the channel turns it off.\n\nRefused with error -221 while remote programming of the voltage is on (`VOLTage:PROGram`) or while calibrating, error 313 in tracking, error 312 in a parallel or series coupling and error -260 while the channel has a fault. `*RST`: `INTernal`.",
+            "parameters": [
+              {
+                "objID": "6b53a9d5-c94d-431b-9d7b-a3b522000421",
+                "name": "source",
+                "type": [
+                  {
+                    "objID": "b490c4a8-930a-49d1-b81e-ba0ab94c7f80",
+                    "type": "discrete",
+                    "enumeration": "InternalExternal"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`INTernal`: remote programming off. `EXTernal`: remote programming on."
+              }
+            ],
+            "response": {
+              "objID": "a8378f85-9140-467b-ba36-3ff014cce8ce",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "c089dd0d-2a5d-404c-8556-690d4b2da887",
+              "kind": "auto"
+            },
+            "applyOnSync": false,
+            "tracking": "refused"
+          },
+          {
+            "objID": "1fb16039-029f-41d7-a212-da261d07487b",
+            "name": "[SOURce#]:CURRent:PROGram[:SOURce]?",
+            "tags": "remote-prog",
+            "description": "The remote programming state of the output current of the channel.",
+            "parameters": [],
+            "response": {
+              "objID": "fa03cbdd-723d-448d-ac18-e266a0be9977",
+              "type": [
+                {
+                  "objID": "b11ea920-fe36-4305-aa83-5ed839dc57df",
+                  "type": "boolean"
+                }
+              ],
+              "items": [],
+              "description": "`1` if remote programming is on (`EXTernal`), `0` if it is off (`INTernal`)."
+            },
+            "addressing": {
+              "objID": "d237ddd6-ef19-4286-a86f-61a506269d1b",
               "kind": "auto"
             },
             "applyOnSync": false
@@ -26953,7 +27548,7 @@
             "objID": "1ce4b6d6-cfa8-4cac-b2e4-8c5ca989edee",
             "name": "APPLy",
             "tags": "source, output",
-            "description": "Sets the output voltage and, if it is given, the output current of the channel. Refused with error 151 above the voltage limit, error 152 above the current limit, and error 150 when the voltage times the current is above the power limit.",
+            "description": "Sets the output voltage and, if it is given, the output current of the channel. Refused with error 151 above the voltage limit, error 152 above the current limit, error 150 when the voltage times the current is above the power limit, and error -200 while remote programming of the voltage is on, or of the current with a current given.",
             "parameters": [
               {
                 "objID": "b29d75e7-d4db-4b9a-9b7e-191d8529b506",
@@ -27179,7 +27774,7 @@
             "objID": "34a75591-49d6-42b6-8296-34e8b701b0de",
             "name": "SENSe:CURRent[:DC]:RANGe",
             "tags": "ranges",
-            "description": "Sets the current range selection of the output:\n\n- `BEST` (the range follows the current)\n- `HIGH` (the 5 A range)\n- `LOW` (the 50 mA range).\n\n`LOW` limits the current and the current limit to 50 mA. Refused while the channel is tracked (error 313) or coupled in parallel or series (error 312). Saved in the user profile. `*RST`: `BEST`.",
+            "description": "Sets the current range selection of the output:\n\n- `BEST` (the range follows the current)\n- `HIGH` (the 5 A range)\n- `LOW` (the 50 mA range).\n\n`LOW` limits the current and the current limit to 50 mA. Refused while the channel is tracked (error 313) or coupled in parallel or series (error 312), and with error -221 while remote programming of the current is on (`CURRent:PROGram`). Saved in the user profile. `*RST`: `BEST`.",
             "parameters": [
               {
                 "objID": "6e040c41-1bab-4142-8edf-520b3a9a4b61",
@@ -29122,7 +29717,7 @@
             "objID": "4a345925-ae97-4450-b961-88eee5a3b567",
             "name": "CALibration[:MODE]",
             "tags": "calibration",
-            "description": "Starts (`ON`) or stops (`OFF`) the calibration of the selected channel (`INSTrument:SELect`). Error 104 if the calibration is already in that state, 308 to start it while the trigger is initiated or executing.\n\nThe output must be on (error 104). While calibrating, the over-voltage, over-current and over-power protections and the saved calibration are off and the current range is `HIGH`. When the calibration stops, the output is switched off and the settings from before are restored. Refused while the channel is coupled (error 312) or tracked (error 313).",
+            "description": "Starts (`ON`) or stops (`OFF`) the calibration of the selected channel (`INSTrument:SELect`). Error 104 if the calibration is already in that state, 308 to start it while the trigger is initiated or executing.\n\nThe output must be on (error 104). While calibrating, the over-voltage, over-current and over-power protections and the saved calibration are off and the current range is `HIGH`. When the calibration stops, the output is switched off and the settings from before are restored. Refused while the channel is coupled (error 312) or tracked (error 313), and with error -221 while remote programming is on (`VOLTage:PROGram`, `CURRent:PROGram`).",
             "parameters": [
               {
                 "objID": "780fce6c-e5c3-44d4-9b26-6f40a48994b5",
@@ -30569,6 +31164,62 @@
             },
             "addressing": {
               "objID": "47de1b4a-df82-4c18-8a34-5eb391f909ca",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "04c7e3dd-f8d1-4a4c-adf2-14355c916516",
+            "name": "SIMUlator:VOLTage:PROGram:EXTernal",
+            "tags": "simulator",
+            "description": "Sets the voltage on the remote programming input (RProg) of the selected channel. Only in the simulator.\n\nWith remote programming on (`VOLTage:PROGram`, `CURRent:PROGram`), 0 to 2.5 V sets the programmed value from 0 to the full scale, at most the set value. In the module firmware error -113.",
+            "parameters": [
+              {
+                "objID": "4ca4a50a-97f6-4db7-9ac5-ae7491911ae2",
+                "name": "voltage",
+                "type": [
+                  {
+                    "objID": "c4cb1256-dce5-4d0e-9901-9fbe4fb8048f",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Voltage in V.\n\n0 to 5 (error -222). `MIN` (0), `MAX` (5) and `DEF` (0).",
+                "unit": "volt",
+                "specialValues": "MIN,MAX,DEF"
+              }
+            ],
+            "response": {
+              "objID": "70950c96-6ca2-4b2b-befb-22e483ac0e2c",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "6f9ed883-9c92-41ea-94de-2bab9bad6220",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "76a0449c-0fd7-4fc2-af97-93bffed3614c",
+            "name": "SIMUlator:VOLTage:PROGram:EXTernal?",
+            "tags": "simulator",
+            "description": "The voltage on the remote programming input (RProg) of the selected channel. Only in the simulator.\n\nIn the module firmware error -113.",
+            "parameters": [],
+            "response": {
+              "objID": "ce62f834-1fce-46b6-8211-c976ba3901f0",
+              "type": [
+                {
+                  "objID": "473fabb3-fd86-4bb4-a56c-efb36950540d",
+                  "type": "nr3"
+                }
+              ],
+              "unit": "volt",
+              "items": [],
+              "description": "Voltage in V."
+            },
+            "addressing": {
+              "objID": "14b1a2b8-5367-4a0b-9bd5-6bb7e3418000",
               "kind": "auto"
             },
             "applyOnSync": false

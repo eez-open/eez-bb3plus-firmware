@@ -107,9 +107,10 @@ void hw_set_remote_sense(bool enable) {
     ioexp_set_outputs(0, OUTPUT_RSENSE, enable ? OUTPUT_RSENSE : 0);
 }
 
-void hw_set_remote_programming(bool enable) {
-    uint8_t switches = OUTPUT_AUX_ISET_SW | OUTPUT_AUX_USET_SW;
-    ioexp_set_outputs(0, switches, enable ? switches : 0);
+// one write: the two switches are never on together
+void hw_set_remote_programming(uint8_t rprog) {
+    ioexp_set_outputs(0, OUTPUT_AUX_USET_SW | OUTPUT_AUX_ISET_SW,
+        rprog == CH_RPROG_VOLTAGE ? OUTPUT_AUX_USET_SW : rprog == CH_RPROG_CURRENT ? OUTPUT_AUX_ISET_SW : 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

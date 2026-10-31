@@ -100,7 +100,7 @@ int scpi_cmd_sourceVoltageLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t c
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
 
-    if (ch.rprog_enabled) {
+    if (ch_is_rprog(CH_RESOURCE_U)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
     }
 
@@ -135,6 +135,10 @@ int scpi_cmd_sourceCurrentLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t c
 
     if (is_transient_trigger(CH_RESOURCE_I)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    }
+
+    if (ch_is_rprog(CH_RESOURCE_I)) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
     }
 
     if (ch_is_current_limit_exceeded(current)) {
@@ -271,7 +275,7 @@ int scpi_cmd_sourcePowerLimit(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_num
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    if (ch.rprog_enabled) {
+    if (ch.rprog != CH_RPROG_OFF) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
     }
     float limit;
@@ -311,20 +315,35 @@ int scpi_cmd_sourceVoltageSenseSourceQ(bb3_scpi_req_t *req, uint8_t channel) {
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_sourceVoltageProgramSource(bb3_scpi_req_t *req, uint8_t channel, int32_t source) {
+static int set_program_source(bb3_scpi_req_t *req, uint8_t channel, uint8_t resource, int32_t source) {
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    ch_set_remote_programming(source == INTERNAL_EXTERNAL_EXTERNAL);
-    return BB3_SCPI_OK;
+    return bb3_scpi_check_error(req, ch_set_remote_programming(resource, source == INTERNAL_EXTERNAL_EXTERNAL));
 }
 
-int scpi_cmd_sourceVoltageProgramSourceQ(bb3_scpi_req_t *req, uint8_t channel) {
+static int get_program_source(bb3_scpi_req_t *req, uint8_t channel, uint8_t resource) {
     if (!check_channel_without_power(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    bb3_scpi_result_bool(req, ch.rprog_enabled);
+    bb3_scpi_result_bool(req, ch_is_rprog(resource));
     return BB3_SCPI_OK;
+}
+
+int scpi_cmd_sourceVoltageProgramSource(bb3_scpi_req_t *req, uint8_t channel, int32_t source) {
+    return set_program_source(req, channel, CH_RESOURCE_U, source);
+}
+
+int scpi_cmd_sourceVoltageProgramSourceQ(bb3_scpi_req_t *req, uint8_t channel) {
+    return get_program_source(req, channel, CH_RESOURCE_U);
+}
+
+int scpi_cmd_sourceCurrentProgramSource(bb3_scpi_req_t *req, uint8_t channel, int32_t source) {
+    return set_program_source(req, channel, CH_RESOURCE_I, source);
+}
+
+int scpi_cmd_sourceCurrentProgramSourceQ(bb3_scpi_req_t *req, uint8_t channel) {
+    return get_program_source(req, channel, CH_RESOURCE_I);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -567,6 +586,11 @@ int scpi_cmd_apply(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, bb3_sc
         return BB3_SCPI_ERR;
     }
 
+    // as VOLTage and CURRent
+    if (ch_is_rprog(CH_RESOURCE_U) || (current && ch_is_rprog(CH_RESOURCE_I))) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
+    }
+
     if (ch_is_voltage_limit_exceeded(u)) {
         return bb3_scpi_error(req, CH_ERROR_VOLTAGE_LIMIT_EXCEEDED);
     }
@@ -655,6 +679,11 @@ int scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(bb3_scpi_req_t *req, bb
 int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *range, const bb3_scpi_channel_list_t *chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
+    }
+
+    // the range sets the scale of the remote programming input
+    if (ch_is_rprog(CH_RESOURCE_I)) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_SETTINGS_CONFLICT);
     }
 
     uint8_t mode;
@@ -1603,6 +1632,17 @@ int scpi_cmd_simulatorExternalVoltage(bb3_scpi_req_t *req, uint8_t channel, bb3_
 }
 
 int scpi_cmd_simulatorExternalVoltageQ(bb3_scpi_req_t *req, uint8_t channel) {
+    (void)channel;
+    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
+}
+
+int scpi_cmd_simulatorVoltageProgramExternal(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage) {
+    (void)channel;
+    (void)voltage;
+    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
+}
+
+int scpi_cmd_simulatorVoltageProgramExternalQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
 }

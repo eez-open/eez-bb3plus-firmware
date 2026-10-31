@@ -54,6 +54,14 @@ static bool sim_power_good = true;
 #define EXTERNAL_VOLTAGE_DEF 0.0f
 static float sim_external_voltage = EXTERNAL_VOLTAGE_DEF;
 
+// SIMUlator:VOLTage:PROGram:EXTernal, the voltage on the remote programming
+// input (RProg), 2.5 V is the full scale of the DACs
+#define RPROG_VOLTAGE_MIN 0.0f
+#define RPROG_VOLTAGE_MAX 5.0f
+#define RPROG_VOLTAGE_DEF 0.0f
+#define RPROG_FULL_SCALE 2.5f
+static float sim_rprog_voltage = RPROG_VOLTAGE_DEF;
+
 // The current the down programmer sinks at most (for the simulated mainboard,
 // a value chosen for the simulator).
 #define DOWN_PROGRAMMER_I_MAX 1.0f
@@ -122,7 +130,7 @@ static struct {
     uint8_t current_range;
     bool ovp_enabled;
     bool remote_sense;
-    bool remote_programming;
+    uint8_t rprog; // CH_RPROG_..., the switch that is on
 
     float load_ohm;
 
@@ -191,8 +199,8 @@ void hw_set_remote_sense(bool enable) {
     hw.remote_sense = enable;
 }
 
-void hw_set_remote_programming(bool enable) {
-    hw.remote_programming = enable;
+void hw_set_remote_programming(uint8_t rprog) {
+    hw.rprog = rprog;
 }
 
 bool hw_is_cc_active(void) {
@@ -368,6 +376,15 @@ static void update_power_stage(void) {
     float u_set = global_vars.u_dac * CH_U_DAC_FULL_SCALE / CH_DAC_MAX;
     float i_set = global_vars.i_dac * ch_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
 
+    // remote programming: the switch of the value gives the loop the lower of
+    // the DAC value and the input
+    float rprog = sim_rprog_voltage / RPROG_FULL_SCALE;
+    if (hw.rprog == CH_RPROG_VOLTAGE) {
+        u_set = fminf(u_set, rprog * CH_U_DAC_FULL_SCALE);
+    } else if (hw.rprog == CH_RPROG_CURRENT) {
+        i_set = fminf(i_set, rprog * ch_i_dac_full_scale(hw.current_range));
+    }
+
     if (bb3_sim_board) {
         bb3_sim_power_stage_t stage = { hw.output_enabled, u_set + u_offset, i_set, hw.dp_disabled ? 0.0f : DOWN_PROGRAMMER_I_MAX };
         bb3_sim_board->set_power_stage(bb3_sim_slot_index, &stage);
@@ -519,6 +536,21 @@ int scpi_cmd_simulatorExternalVoltage(bb3_scpi_req_t *req, uint8_t channel, bb3_
 int scpi_cmd_simulatorExternalVoltageQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
     bb3_scpi_result_number(req, sim_external_voltage);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_simulatorVoltageProgramExternal(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage) {
+    (void)channel;
+    if (!bb3_scpi_get_number(req, &voltage, RPROG_VOLTAGE_MIN, RPROG_VOLTAGE_MAX, RPROG_VOLTAGE_DEF, 0, &sim_rprog_voltage)) {
+        return BB3_SCPI_ERR;
+    }
+    update_output();
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_simulatorVoltageProgramExternalQ(bb3_scpi_req_t *req, uint8_t channel) {
+    (void)channel;
+    bb3_scpi_result_number(req, sim_rprog_voltage);
     return BB3_SCPI_OK;
 }
 

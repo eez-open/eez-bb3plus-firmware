@@ -106,6 +106,15 @@ int scpi_cmd_sourceVoltageProgramSource(bb3_scpi_req_t *req, uint8_t channel, in
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 int scpi_cmd_sourceVoltageProgramSourceQ(bb3_scpi_req_t *req, uint8_t channel);
 
+// [SOURce#]:CURRent:PROGram[:SOURce]
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   source: CHOICE
+int scpi_cmd_sourceCurrentProgramSource(bb3_scpi_req_t *req, uint8_t channel, int32_t source);
+
+// [SOURce#]:CURRent:PROGram[:SOURce]?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_sourceCurrentProgramSourceQ(bb3_scpi_req_t *req, uint8_t channel);
+
 // [SOURce#]:VOLTage:PROTection[:LEVel]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER
@@ -729,5 +738,14 @@ int scpi_cmd_simulatorExternalVoltage(bb3_scpi_req_t *req, uint8_t channel, bb3_
 // SIMUlator:EXTernal:VOLTage?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 int scpi_cmd_simulatorExternalVoltageQ(bb3_scpi_req_t *req, uint8_t channel);
+
+// SIMUlator:VOLTage:PROGram:EXTernal
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   voltage: NUMBER
+int scpi_cmd_simulatorVoltageProgramExternal(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage);
+
+// SIMUlator:VOLTage:PROGram:EXTernal?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+int scpi_cmd_simulatorVoltageProgramExternalQ(bb3_scpi_req_t *req, uint8_t channel);
 
 #endif // MODULE_SCPI_H
