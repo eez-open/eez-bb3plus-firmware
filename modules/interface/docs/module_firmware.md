@@ -389,7 +389,8 @@ EEPROM.
 Run the module in the simulator first, see
 [Running in the simulator](#running-in-the-simulator). Then plug the board in and
 upload the firmware, see [Upload the firmware](#upload-the-firmware). BB3+ reads the
-assets at boot, so your pages appear after the restart.
+assets of the new firmware after the upload, so your pages appear without a restart of
+BB3+, see [New assets without a restart](#new-assets-without-a-restart).
 
 **Your board needs a 10 kΩ pull-down on the BOOT0 line of the slot.** BB3+ uses this
 line to find out if a slot is occupied. Without the pull-down, the slot counts as
@@ -1417,13 +1418,27 @@ node bb3-flash.mjs --host bb3plus 2 Debug/my-module.bin
 ```
 
 The script sends the `.bin` or `.hex` file to the `Updates` folder, updates the module
-in slot 2 and prints the steps. If the new firmware has other assets (fields, pages or
-commands), it restarts BB3+ and waits for it. The exit code is 0 if everything
-succeeded, so the script can be a build step or a task of your IDE. `--help` lists the
-options.
+in slot 2 and prints the steps. If BB3+ can't use the new firmware without a restart, the
+script restarts BB3+ and waits for it. The exit code is 0 if everything succeeded, so the
+script can be a build step or a task of your IDE. `--help` lists the options.
 
 **All outputs of BB3+ are switched off during an update,** and all modules are reset.
 Profile 0 is saved first. It is recalled at the end if it is the auto recall profile.
+
+### New assets without a restart
+
+After an update BB3+ asks the module for its assets. If they are not the ones it had,
+BB3+ loads them: the pages, the flows, the fields and the SCPI commands of the new
+firmware are used at once, the other modules go on. A page of the module that was open
+is closed. The same happens with **Resync** of a slot in error, e.g. after you flashed
+the firmware with a debugger: the module resets, the slot goes in error, and Resync
+loads the new assets. `DEBUg:MODule:RELoad <slot>` loads them again even if they are
+the same.
+
+BB3+ has to be restarted only if the module now has another type or other channels
+(`SYSTem:CHANnel:CATalog?`), because the channel numbers, the labels and the profiles
+depend on them, or if the layout of its assets is not the one BB3+ knows. The System
+update page and `bb3-flash.mjs` say so, after a Resync it is an event.
 
 BB3+ accepts one SCPI connection at a time, so close other SCPI clients first.
 
@@ -1544,7 +1559,7 @@ To build without the Studio window, for example on a build server, run
 | No samples in YT graphs | Is `bb3_streams_init` called with the `bb3_streams_callbacks_t`? Is `BB3_MAX_STREAMS` large enough? Does `get_raw` return the readings? |
 | Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? Does the field have the right **measurement** and **channel**? |
 | Samples are lost | The link is too slow for the requested period, or the reading buffer is too short. Keep more readings. |
-| New fields or pages don't appear | Build in Studio, build the firmware, then restart BB3+. |
+| New fields or pages don't appear | Build in Studio and build the firmware, then upload it, or flash it with a debugger and press **Resync** in the slot settings. A module with other channels needs a restart of BB3+. |
 
 To see what BB3+ exchanges with your module, turn on the BB3+ debug log with the
 SCPI command `DEBUg:LOG:LEVel <level>`:

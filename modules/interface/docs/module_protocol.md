@@ -150,7 +150,10 @@ The position in the response is the module channel index. These are the types
 
 BB3+ reads this when the module starts, right after the assets, with a blocking
 exchange. The module starts at boot, or at a resync of a slot whose module didn't
-respond before. The channels are not in the metadata.
+respond before. The channels are not in the metadata. When a running module sends other
+assets (after a firmware update, or at a resync of a slot in error), BB3+ reads the
+channels again: it loads the new assets only if the channels are the same, otherwise
+BB3+ has to be restarted.
 
 - A module without this command has no channels, e.g. a module with only GUI pages.
 - An unknown type counts as a failed query. BB3+ reports an error and the module

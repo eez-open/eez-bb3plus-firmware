@@ -124,8 +124,8 @@ int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, const bb3_scpi_channel_lis
 
 // SIMUlator:LOAD
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   resistance: NUMBER
+int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t resistance);
 
 // SIMUlator:LOAD?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -181,8 +181,8 @@ int scpi_cmd_sourceCurrentTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const
 
 // [SOURce#]:VOLTage:RAMP:DURation
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_sourceVoltageRampDuration(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   duration: NUMBER
+int scpi_cmd_sourceVoltageRampDuration(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duration);
 
 // [SOURce#]:VOLTage:RAMP:DURation?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -191,8 +191,8 @@ int scpi_cmd_sourceVoltageRampDurationQ(bb3_scpi_req_t *req, uint8_t channel, co
 
 // [SOURce#]:CURRent:RAMP:DURation
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_sourceCurrentRampDuration(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   duration: NUMBER
+int scpi_cmd_sourceCurrentRampDuration(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duration);
 
 // [SOURce#]:CURRent:RAMP:DURation?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -267,8 +267,8 @@ int scpi_cmd_sourceVoltageFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // [SOURce#]:VOLTage:FUNCtion:FREQuency
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_sourceVoltageFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   frequency: NUMBER
+int scpi_cmd_sourceVoltageFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t frequency);
 
 // [SOURce#]:VOLTage:FUNCtion:FREQuency?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -277,8 +277,8 @@ int scpi_cmd_sourceVoltageFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channe
 
 // [SOURce#]:VOLTage:FUNCtion:PHASeshift
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_sourceVoltageFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   phaseShift: NUMBER
+int scpi_cmd_sourceVoltageFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t phaseShift);
 
 // [SOURce#]:VOLTage:FUNCtion:PHASeshift?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -287,8 +287,8 @@ int scpi_cmd_sourceVoltageFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t chann
 
 // [SOURce#]:VOLTage:FUNCtion:AMPLitude
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_sourceVoltageFunctionAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   amplitude: NUMBER
+int scpi_cmd_sourceVoltageFunctionAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t amplitude);
 
 // [SOURce#]:VOLTage:FUNCtion:AMPLitude?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -297,8 +297,8 @@ int scpi_cmd_sourceVoltageFunctionAmplitudeQ(bb3_scpi_req_t *req, uint8_t channe
 
 // [SOURce#]:VOLTage:FUNCtion:OFFSet
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_sourceVoltageFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   offset: NUMBER
+int scpi_cmd_sourceVoltageFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t offset);
 
 // [SOURce#]:VOLTage:FUNCtion:OFFSet?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -307,8 +307,8 @@ int scpi_cmd_sourceVoltageFunctionOffsetQ(bb3_scpi_req_t *req, uint8_t channel, 
 
 // [SOURce#]:VOLTage:FUNCtion:DUTY
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_sourceVoltageFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   duty: NUMBER
+int scpi_cmd_sourceVoltageFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t duty);
 
 // [SOURce#]:VOLTage:FUNCtion:DUTY?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none

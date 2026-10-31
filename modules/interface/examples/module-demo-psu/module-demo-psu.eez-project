@@ -4002,7 +4002,7 @@
             "parameters": [
               {
                 "objID": "0266a787-718d-5155-9d43-192ceaee9a15",
-                "name": "value",
+                "name": "resistance",
                 "type": [
                   {
                     "objID": "4892abb9-9844-53e3-a20b-318eaca1df10",
@@ -4397,7 +4397,7 @@
             "parameters": [
               {
                 "objID": "b5dffab0-4f8c-513a-aaf7-f6d7faa3bb6c",
-                "name": "value",
+                "name": "duration",
                 "type": [
                   {
                     "objID": "1f095fdb-7e1d-52ec-b694-bb973f9ce53d",
@@ -4468,7 +4468,7 @@
             "parameters": [
               {
                 "objID": "37d78227-9461-5dc3-ad89-646bd435d0fa",
-                "name": "value",
+                "name": "duration",
                 "type": [
                   {
                     "objID": "415875e9-c82b-5df5-b233-da07ba7d49e0",
@@ -5149,7 +5149,7 @@
             "parameters": [
               {
                 "objID": "41d7d653-ab2b-58e2-a9fd-2131f27484b0",
-                "name": "value",
+                "name": "frequency",
                 "type": [
                   {
                     "objID": "960d354a-a97f-5dbc-bb6b-193556f3603b",
@@ -5220,7 +5220,7 @@
             "parameters": [
               {
                 "objID": "22dc4701-6f4a-52c2-8161-3744a177fdcf",
-                "name": "value",
+                "name": "phaseShift",
                 "type": [
                   {
                     "objID": "6ee2c34e-2456-5c5b-a0b1-1bff060a585b",
@@ -5291,7 +5291,7 @@
             "parameters": [
               {
                 "objID": "4d92b3b8-48d6-5a9b-a4ac-5e7c2639116b",
-                "name": "value",
+                "name": "amplitude",
                 "type": [
                   {
                     "objID": "6be4b590-2db8-56d1-a479-0ec5db415377",
@@ -5362,7 +5362,7 @@
             "parameters": [
               {
                 "objID": "3a8debfb-bd69-501d-9207-b88903a23243",
-                "name": "value",
+                "name": "offset",
                 "type": [
                   {
                     "objID": "b072cd78-4d03-5651-a9ce-7e7d4e8a35d3",
@@ -5433,7 +5433,7 @@
             "parameters": [
               {
                 "objID": "be3a5de5-f880-5fe2-8db2-a5d85a8da94e",
-                "name": "value",
+                "name": "duty",
                 "type": [
                   {
                     "objID": "aafac963-f8ec-56de-b853-03b720f65c76",
