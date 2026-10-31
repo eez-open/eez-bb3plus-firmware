@@ -25259,7 +25259,7 @@
     "moduleBrand": "Envox",
     "moduleType": "999A",
     "moduleRevision": "0001",
-    "firmwareVersion": "0002",
+    "firmwareVersion": "0003",
     "scpiMaxMessageSize": 1024,
     "ytRateField": "ch_yt_view_rate",
     "couplingCommonGround": true,
@@ -29942,7 +29942,7 @@
             "objID": "04ae9a53-b09e-4699-8f49-20cc6a6e0714",
             "name": "DIAGnostic[:INFOrmation]:ADC?",
             "tags": "diagnostic",
-            "description": "Set (DAC) and measured (ADC) values.",
+            "description": "Set (DAC) and measured (ADC) values, then the hardware diagnostics. The line `IOEXP=OK|NOT_FOUND CONF=<hex> IN=<hex> OUT=<hex>` is the IO expander: `NOT_FOUND` when its configuration didn't read back as written at startup (`CONF`, expected `00003F`; the channel then refuses its commands with -240), `IN` the input port read now (bit 0 ~RSENSE_ERR, bit 1 PWRGOOD, bit 2 CC, bit 3 CV, bit 4 ~OVP_FAULT), `OUT` the output ports 0 and 1 as last written.",
             "parameters": [
               {
                 "objID": "6dc19847-34b9-4aab-8db3-57ca565e44bf",

@@ -355,6 +355,10 @@ void hw_diag_lines(diag_line_t line, void *ctx) {
     // the temperature sensor: found by its device ID (the last ID read)
     snprintf(buffer, sizeof(buffer), "TMP126=%s ID=%04X", tmp126.found ? "OK" : "NOT_FOUND", tmp126.device_id);
     line(ctx, buffer);
+
+    // the IOEXP: its configuration read back at init, the inputs (PWRGOOD)
+    ioexp_diag_line(buffer, sizeof(buffer));
+    line(ctx, buffer);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

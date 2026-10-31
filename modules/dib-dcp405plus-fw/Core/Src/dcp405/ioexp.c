@@ -1,4 +1,6 @@
 #include "dcp405.h"
+#include <stdio.h>
+#include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 // IOEXP PCAL9722 on SPI3 (spi3.c): output ports 0 and 1, input port 2 (the
@@ -22,6 +24,15 @@
 
 // the IOEXP answered at init, the module test (hw_is_test_ok)
 static bool ioexp_ok;
+
+// the configuration registers 0..2 as written at init and as read back: SPI
+// has no acknowledge, the IOEXP answered when they are the same
+static const uint8_t conf_written[3] = {
+    0x00, // all outputs
+    0x00, // all outputs
+    0x3F  // all inputs
+};
+static uint8_t conf_read[3];
 
 // output ports 0 and 1 as set, and as last written to the IOEXP (0xFF before
 // the first write)
@@ -94,15 +105,22 @@ static HAL_StatusTypeDef transfer(uint8_t *tx, uint8_t *rx, uint16_t size) {
     return status;
 }
 
+static HAL_StatusTypeDef read_register(uint8_t reg, uint8_t *value) {
+    uint8_t data[] = { 0, reg, 0x00 };
+    uint8_t result[sizeof(data)] = {};
+    HAL_StatusTypeDef status = transfer(data, result, sizeof(data));
+    *value = result[2];
+    return status;
+}
+
 static void read_inputs(void) {
     if (!ioexp_ok) {
         return;
     }
 
-    uint8_t data[] = { 0, REG_INPUT_PORT_2, 0x00 };
-    uint8_t result[sizeof(data)] = {};
-    if (transfer(data, result, sizeof(data)) == HAL_OK) {
-        inputs = result[2];
+    uint8_t value;
+    if (read_register(REG_INPUT_PORT_2, &value) == HAL_OK) {
+        inputs = value;
     }
 }
 
@@ -171,13 +189,8 @@ void ioexp_init(void) {
     outputs[0] = OUTPUT_SET_DP | OUTPUT_CURR_HI;
     outputs[1] = 0;
 
-    uint8_t conf[] = {
-        0,
-        REG_CONF_PORT_0,
-        0x00, // all outputs
-        0x00, // all outputs
-        0x3F  // all inputs
-    };
+    uint8_t conf[2 + sizeof(conf_written)] = { 0, REG_CONF_PORT_0 };
+    memcpy(conf + 2, conf_written, sizeof(conf_written));
     if (transfer(conf, NULL, sizeof(conf)) != HAL_OK) {
         return;
     }
@@ -193,6 +206,16 @@ void ioexp_init(void) {
         return;
     }
 
+    // one register per read, like the input port
+    for (uint8_t i = 0; i < sizeof(conf_read); i++) {
+        if (read_register((uint8_t)(REG_CONF_PORT_0 + i), &conf_read[i]) != HAL_OK) {
+            return;
+        }
+    }
+    if (memcmp(conf_read, conf_written, sizeof(conf_written)) != 0) {
+        return;
+    }
+
     ioexp_ok = true;
 
     read_inputs();
@@ -204,6 +227,17 @@ void ioexp_init(void) {
 
 bool ioexp_is_ok(void) {
     return ioexp_ok;
+}
+
+// The configuration read back at init, the input port (read now, also when
+// the IOEXP didn't answer at init) and the output ports as last written.
+void ioexp_diag_line(char *buffer, size_t size) {
+    uint8_t input;
+    if (read_register(REG_INPUT_PORT_2, &input) != HAL_OK) {
+        input = 0;
+    }
+    snprintf(buffer, size, "IOEXP=%s CONF=%02X%02X%02X IN=%02X OUT=%02X%02X", ioexp_ok ? "OK" : "NOT_FOUND",
+        conf_read[0], conf_read[1], conf_read[2], input, written_outputs[0], written_outputs[1]);
 }
 
 void ioexp_set_outputs(uint8_t port, uint8_t mask, uint8_t bits) {

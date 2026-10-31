@@ -233,8 +233,11 @@ void ioexp_init(void);
 // From the main loop: reads the inputs, writes the outputs again after a
 // failed write.
 void ioexp_tick(void);
-// the IOEXP answered at init
+// the IOEXP answered at init: its configuration read back as written
 bool ioexp_is_ok(void);
+// IOEXP=OK|NOT_FOUND CONF=<read back> IN=<input port> OUT=<output ports>
+// (DIAGnostic:INFOrmation:ADC?)
+void ioexp_diag_line(char *buffer, size_t size);
 // Output port 0 or 1: the bits in mask get the values in bits, the port is
 // written if it changed.
 void ioexp_set_outputs(uint8_t port, uint8_t mask, uint8_t bits);
