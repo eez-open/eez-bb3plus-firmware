@@ -179,10 +179,11 @@ test(
     {
         slots: { 1: "dcp405plus", 2: "demo-psu", 3: 4321 }, simOnly: true, env,
         beforeStart: withFiles({
-            "dcp405plus/a.bin": moduleFile({ ...DCP405PLUS, version: 0x0002, build: "two" }),
-            "dcp405plus/b.bin": moduleFile({ ...DCP405PLUS, version: 0x0005, build: "five" }),
-            "dcp405plus/other-revision.bin": moduleFile({ ...DCP405PLUS, revision: 2, version: 0x0009 }),
-            "dcp405plus/other-layout.bin": moduleFile({ ...DCP405PLUS, metadata: 7, version: 0x0009 }),
+            // newer than the simulated module (its real version, 0.x)
+            "dcp405plus/a.bin": moduleFile({ ...DCP405PLUS, version: 0x0102, build: "two" }),
+            "dcp405plus/b.bin": moduleFile({ ...DCP405PLUS, version: 0x0105, build: "five" }),
+            "dcp405plus/other-revision.bin": moduleFile({ ...DCP405PLUS, revision: 2, version: 0x0109 }),
+            "dcp405plus/other-layout.bin": moduleFile({ ...DCP405PLUS, metadata: 7, version: 0x0109 }),
             "demo.bin": moduleFile({ ...DEMO_PSU, version: 0x0001 }),
             "mio168plus/mio.bin": moduleFile(MIO168PLUS),
             "mio168plus/unknown.bin": moduleFile(null),
@@ -193,8 +194,10 @@ test(
     },
     async bb3 => {
         const dcp = await info(bb3, "SYST:UPD:MOD? 1");
-        assert.deepEqual([dcp.state, dcp.name, dcp.version], ["AVA", "DCP405+", "0.1"]);
-        assert.deepEqual(dcp.files, [["DCP405+", "0.5", "five"], ["DCP405+", "0.2", "two"]]);
+        const version = JSON.parse(await bb3.query("SYST:SLOT:FIRM? 1"));
+        assert.match(version, /^0\.\d+$/);
+        assert.deepEqual([dcp.state, dcp.name, dcp.version], ["AVA", "DCP405+", version]);
+        assert.deepEqual(dcp.files, [["DCP405+", "1.5", "five"], ["DCP405+", "1.2", "two"]]);
 
         // a module BB3+ knows nothing about
         const demo = await info(bb3, "SYST:UPD:MOD? 2");
@@ -203,7 +206,7 @@ test(
         // no firmware: the files of all modules
         const none = await info(bb3, "SYST:UPD:MOD? 3");
         assert.deepEqual([none.state, none.name, none.version], ["NFIR", "", ""]);
-        assert.deepEqual(none.files.map(file => file[0] + " " + file[1]), ["DCP405+ 0.9", "DCP405+ 0.5", "DCP405+ 0.2", "Demo PSU 0.1", "MIO168+ 1.2"]);
+        assert.deepEqual(none.files.map(file => file[0] + " " + file[1]), ["DCP405+ 1.9", "DCP405+ 1.5", "DCP405+ 1.2", "Demo PSU 0.1", "MIO168+ 1.2"]);
 
         // the simulator has no SYSMCU version
         const sysmcu = await info(bb3, "SYST:UPD:SYSM?");
@@ -221,7 +224,7 @@ test(
 const safeModeOptions = {
     slots: { 1: "dcp405plus" }, simOnly: true, env, args: ["--safe-mode"],
     beforeStart: stateDir => {
-        writeFirmware({ "dcp.bin": moduleFile({ ...DCP405PLUS, version: 0x0002 }) });
+        writeFirmware({ "dcp.bin": moduleFile({ ...DCP405PLUS, version: 0x0102 }) });
         const storage = path.join(stateDir, "storage");
         const file = path.join(storage, "config.txt");
         fs.writeFileSync(file, fs.readFileSync(file, "utf8").replace("autoRecallEnabled=0", "autoRecallEnabled=1"));

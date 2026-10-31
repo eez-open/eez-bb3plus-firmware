@@ -191,3 +191,27 @@ test("dcp405+ calibration while the trigger is initiated: 308", { slots }, async
     await bb3.expectError('CAL OFF,"eezbb3"', 308);
     await bb3.write("ABOR");
 });
+
+// the lines of a DIAGnostic query: the quoted strings of the answer
+async function diagLines(bb3, command) {
+    return [...(await bb3.query(command)).matchAll(/"([^"]*)"/g)].map(match => match[1]);
+}
+
+test("dcp405+ DIAG:INFO:ADC?, CPU? and REGS? each give their own lines", { slots }, async bb3 => {
+    const adc = await diagLines(bb3, "DIAG:INFO:ADC? (@101)");
+    assert.deepEqual(adc.slice(0, 4).map(line => line.split("=")[0]), ["U_SET", "U_MON", "I_SET", "I_MON"]);
+    assert.match(adc[4], /^ADC_RATE=\d+ SPS$/);
+    assert.ok(adc.every(line => !/^(CPU|LOOPS|TMP126|IOEXP)/.test(line)), adc.join("|"));
+
+    // not measured in the simulator
+    const cpu = await diagLines(bb3, "DIAG:INFO:CPU? (@101)");
+    assert.ok(cpu.join("|") === "CPU=NOT_MEASURED" || /^CPU_ADC_ISR=/.test(cpu[0]), cpu.join("|"));
+
+    const regs = await diagLines(bb3, "DIAG:INFO:REGS? (@201)");
+    assert.equal(regs.length, 2);
+    assert.match(regs[0], /^TMP126=(SIMULATED|OK|NOT_FOUND)/);
+    assert.match(regs[1], /^IOEXP=(SIMULATED|OK CONF=00003F|NOT_FOUND)/);
+
+    // the INFOrmation node is optional
+    assert.deepEqual(await diagLines(bb3, "DIAG:REGS? (@201)"), regs);
+});

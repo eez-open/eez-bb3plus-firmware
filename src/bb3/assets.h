@@ -33,6 +33,14 @@ void unloadScriptExternalAssets();
 // the flow tick).
 void freeRetiredScriptAssets();
 
+// GUI thread: a flow state of the assets exists (also deleted at the next
+// flow tick)
+bool isAssetsUsedByFlowState(Assets *assets);
+// GUI thread: the external assets are no longer used for the pages (their
+// page ids resolve to none), e.g. the old assets of a reloaded module. The
+// pages of the assets have to be off the page stack first.
+void forgetExternalAssets(Assets *assets);
+
 int getExternalAssetsPageId(Assets *assets, int pageId);
 int resolveExternalPageHook(int pageId, Assets **assets);
 

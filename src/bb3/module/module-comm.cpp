@@ -772,20 +772,6 @@ bool ModuleComm::isLayoutKnown() {
     return getFirmwareInfo(info) && info.metadataVersion == MODULE_METADATA_VERSION;
 }
 
-bool ModuleComm::readAssetsCrc32(uint32_t &crc) {
-    uint32_t length;
-    uint8_t *assetsData = readAssetsData(length);
-    if (!assetsData) {
-        return false;
-    }
-
-    crc = crc32(assetsData, length);
-
-    ::free(assetsData);
-
-    return true;
-}
-
 bool ModuleComm::finishExchange() {
     if (!transmitInProgress) {
         return true;

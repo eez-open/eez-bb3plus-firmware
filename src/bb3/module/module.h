@@ -165,9 +165,23 @@ struct Module {
     // setModuleField can be called from the GUI thread, so it only stores the
     // value and marks the field dirty. Dirty fields are queued for sending
     // in queueFields(), from the control thread. moduleFieldsMutex protects
-    // moduleFields and moduleFieldsDirty.
+    // moduleFields, moduleFieldsDirty and their sizes: a reload (reload())
+    // replaces them, so the field of the metadata taken before the lock is
+    // checked against them under the lock (fieldValueLocked).
     bool *moduleFieldsDirty;
+    unsigned moduleFieldsCount;
     std::mutex moduleFieldsMutex;
+
+    // The value of the field in moduleFields, nullptr if the field isn't in
+    // the buffer (the metadata was taken before a reload). Under
+    // moduleFieldsMutex.
+    uint8_t *fieldValueLocked(int fieldIndex, const ModuleFieldMetadata *moduleField) {
+        if (!moduleFields || fieldIndex < 0 || (unsigned)fieldIndex >= moduleFieldsCount ||
+            moduleField->offset + moduleField->size > moduleFieldsSize) {
+            return nullptr;
+        }
+        return moduleFields + moduleField->offset;
+    }
 
     // Sync requests (BB3_FIELD_TAG_SYNC_REQUEST received, BB3+
     // requests), counted. tick() sends sync when syncRequestSeq
@@ -266,9 +280,49 @@ struct Module {
     void start();
     // the identity of the module, from the description of its firmware
     void setIdentity();
-    void resync();
+    // The Resync button (GUI thread). A started module in error with
+    // checkAssets (the button, DEBUg:MODule:RESYnc) is checked for other
+    // assets in the background first (startReloadCheck), e.g. after its
+    // firmware was flashed over SWD.
+    void resync(bool checkAssets = false);
     void initChannels();
     void tick();
+
+    // Reload: a started module whose firmware now has other assets (pages,
+    // flows, fields, SCPI commands) gets them without a restart of BB3+, as
+    // long as it has the same type and channels (SYSTem:CHANnel:CATalog?).
+    enum ReloadResult {
+        // the assets are the same, nothing was done
+        RELOAD_SAME,
+        // the new assets are in use
+        RELOAD_DONE,
+        // other assets that can't be used without a restart of BB3+ (another
+        // module type or other channels, a layout BB3+ doesn't know, the safe
+        // mode): the link stays stopped
+        RELOAD_RESTART_NEEDED,
+        // the module didn't send its assets
+        RELOAD_NO_RESPONSE,
+        // the data logging runs, nothing was done
+        RELOAD_DLOG_RUNNING
+    };
+    // With the link stopped (stopLink), not from the GUI or the control
+    // thread: reads the assets of the module, and if they differ from the
+    // ones in use (or force) the GUI thread replaces them (reload()), this
+    // waits for it. The assets are asked for until retryTimeoutMs (0: once),
+    // the module can still be starting after a firmware update.
+    ReloadResult reloadIfAssetsChanged(bool force, uint32_t retryTimeoutMs);
+    // stopLink, reloadIfAssetsChanged and resumeLink (not after
+    // RELOAD_RESTART_NEEDED) in a thread of its own, with an event for the
+    // result; false if a check is already running
+    bool startReloadCheck(bool force);
+    // GUI thread, before the flow tick: replaces the assets with the ones
+    // reloadIfAssetsChanged received
+    void reload();
+    std::atomic<bool> reloadCheckRunning{false};
+    std::atomic<bool> reloadPending{false};
+    std::mutex reloadMutex;
+    Assets *reloadAssets = nullptr;
+    uint32_t reloadAssetsCrc32 = 0;
 
     // Firmware update (system_update.h), not from the control thread:
     // stopLink waits until the link is stopped (false on timeout),
@@ -365,6 +419,14 @@ bool onFlowError(Assets *assets, const char *errorMessage);
 // GUI thread, before the flow tick and not while rendering: the rest of
 // Module::onFlowError
 void stopFlowsAfterError();
+// GUI thread, before the flow tick and not while rendering: Module::reload of
+// the modules whose new assets are received
+void reloadPendingModules();
+// GUI thread, after the flow tick: frees what the reloads replaced once
+// nothing uses it any more (no flow state, no SCPI table, and a while after
+// the reload for the threads that read the metadata or the buffers just
+// before it)
+void freeRetiredModuleData();
 
 // Sync can be sent now: no sync in progress and no "apply on sync" command
 // executing

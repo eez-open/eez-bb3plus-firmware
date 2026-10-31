@@ -299,6 +299,14 @@ void registerModuleCommands(int slotIndex, const Metadata *metadata) {
     }
 }
 
+std::weak_ptr<const ModuleScpi> getModuleScpi(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
+        return {};
+    }
+    std::lock_guard<std::mutex> lock(g_mutex);
+    return g_modules[slotIndex];
+}
+
 void unregisterModuleCommands(int slotIndex) {
     if (slotIndex < 0 || slotIndex >= NUM_SLOTS) {
         return;

@@ -136,3 +136,13 @@ test("mio168+ CALibration:REMark? of another channel while calibrating", { slots
     await bb3.write("INST:SEL (@307)");
     await bb3.write('CAL OFF,"eezbb3"');
 });
+
+test("mio168+ DIAG:INFO:AFE? and DIAG:INFO:AOUT:ALARm?, the INFOrmation node is optional", { slots }, async bb3 => {
+    await bb3.write("INST:SEL (@309)");
+    const afe = await bb3.query("DIAG:INFO:AFE?");
+    assert.match(afe, /^-?\d+,[01],[01]$/);
+    assert.equal(await bb3.query("DIAG:AFE?"), afe);
+    const alarm = await bb3.query("DIAG:INFO:AOUT:ALAR?");
+    assert.match(alarm, /^[01]$/);
+    assert.equal(await bb3.query("DIAG:AOUT:ALAR?"), alarm);
+});

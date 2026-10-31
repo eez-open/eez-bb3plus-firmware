@@ -47,6 +47,9 @@
 
 #include <bb3/flow/flow.h>
 
+#include <bb3/dlog/dlog_record.h>
+#include <bb3/push/push.h>
+
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/document.h>
 
@@ -72,7 +75,15 @@
 #endif
 
 #include <chrono>
+#include <memory>
 #include <thread>
+#include <vector>
+
+#include <eez/gui/gui.h>
+
+#if defined(__linux__)
+#include <pthread.h>
+#endif
 
 namespace eez {
 namespace modules {
@@ -113,6 +124,7 @@ Module::Module() {
     numChannels = 0;
 
     moduleFieldsSize = 0;
+    moduleFieldsCount = 0;
     moduleFields = nullptr;
     moduleFieldsDirty = nullptr;
 }
@@ -145,6 +157,32 @@ static ModuleBridge *getBridge(int slotIndex, const char *&bridgeName) {
     bridgeName = "SPI";
     return &g_dibBridgeSPI;
 #endif
+}
+
+// The module fields buffer and the dirty flags of the metadata, the values
+// zero. The counts are 0 if an allocation failed.
+static void allocModuleFields(Metadata *metadata, uint8_t *&fields, bool *&dirty, unsigned &size, unsigned &count) {
+    size = 0;
+    for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
+        ModuleFieldMetadata *moduleField = metadata->moduleFields[i];
+        if (moduleField->offset + moduleField->size > size) {
+            size = moduleField->offset + moduleField->size;
+        }
+    }
+    count = metadata->moduleFields.count;
+
+    fields = (uint8_t *)alloc(size > 0 ? size : 1, 0x2ab157c8);
+    dirty = (bool *)alloc(count > 0 ? count * sizeof(bool) : 1, 0x5d3e81a4);
+    if (!fields || !dirty) {
+        size = 0;
+        count = 0;
+    }
+    if (fields) {
+        memset(fields, 0, size);
+    }
+    if (dirty) {
+        memset(dirty, 0, count * sizeof(bool));
+    }
 }
 
 void Module::boot() {
@@ -196,16 +234,7 @@ void Module::start() {
         firmwareMajorVersion = (uint8_t)(metadata->firmwareVersion >> 8);
         firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
 
-        moduleFieldsSize = 0;
-        for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
-            moduleFieldsSize += metadata->moduleFields[i]->size;
-        }
-
-        moduleFields = (uint8_t *)alloc(moduleFieldsSize, 0x2ab157c8);
-        moduleFieldsDirty = (bool *)alloc(metadata->moduleFields.count * sizeof(bool), 0x5d3e81a4);
-        if (moduleFieldsDirty) {
-            memset(moduleFieldsDirty, 0, metadata->moduleFields.count * sizeof(bool));
-        }
+        allocModuleFields(metadata, moduleFields, moduleFieldsDirty, moduleFieldsSize, moduleFieldsCount);
 
         moduleName = (const char *)metadata->moduleName;
         moduleBrand = (const char *)metadata->moduleBrand;
@@ -357,6 +386,9 @@ void Module::registerScpiCommands() {
     if (metadata->scpiCommands.count > 0) {
         scpiTransport.maxMessageSize = metadata->scpiMaxMessageSize;
         eez::scpi::registerModuleCommands(slotIndex, metadata);
+    } else {
+        // the module had commands before a reload
+        eez::scpi::unregisterModuleCommands(slotIndex);
     }
 }
 
@@ -370,13 +402,13 @@ ModuleScpiTransport *getScpiTransport(int slotIndex) {
     return &module->scpiTransport;
 }
 
-void Module::resync() {
+void Module::resync(bool checkAssets) {
     if (moduleType == MODULE_TYPE_NONE) {
         return;
     }
 
-    // the firmware is updated, resumeLink resyncs
-    if (linkStopRequested || linkStopped) {
+    // the firmware is updated (or a reload check runs), resumeLink resyncs
+    if (linkStopRequested || linkStopped || reloadCheckRunning) {
         return;
     }
 
@@ -387,6 +419,13 @@ void Module::resync() {
         readSlotModuleType(slotIndex, moduleType);
 #endif
         start();
+        return;
+    }
+
+    // a module in error can have another firmware now (e.g. flashed over SWD):
+    // its assets are checked first, then it is resynced
+    if (checkAssets && comm.slotInError && comm.bridgeContext) {
+        startReloadCheck(false);
         return;
     }
 
@@ -496,6 +535,303 @@ void Module::resumeLink() {
     if (started) {
         comm.resyncRequested = true;
         wakeUpControlThread();
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Reload
+
+// how long the control thread has to stop the link of the module
+static const uint32_t RELOAD_STOP_LINK_TIMEOUT_MS = 2000;
+// how long the GUI thread has to replace the assets
+static const uint32_t RELOAD_GUI_TIMEOUT_MS = 10000;
+// What a reload replaced is freed no sooner than this: a thread can have taken
+// the metadata (or a buffer) of the module just before the reload.
+static const uint32_t RETIRED_FREE_DELAY_MS = 10000;
+
+struct RetiredModuleData {
+    Assets *assets;
+    uint8_t *moduleFields;
+    bool *moduleFieldsDirty;
+    FieldStream *streams;
+    Module::ProfileVariable *profileVariables;
+    // the SCPI tables of the contexts that haven't switched to the new one yet
+    std::weak_ptr<const scpi::ModuleScpi> scpi;
+    uint32_t time;
+};
+
+// GUI thread
+static std::vector<RetiredModuleData> g_retiredModuleData;
+
+Module::ReloadResult Module::reloadIfAssetsChanged(bool force, uint32_t retryTimeoutMs) {
+    // the field streams the data logging reads are replaced
+    if (!dlog_record::isIdle()) {
+        return RELOAD_DLOG_RUNNING;
+    }
+
+    uint32_t oldCrc32 = comm.assetsCrc32;
+    Assets *newAssets = nullptr;
+    uint32_t startTime = millis();
+    for (;;) {
+        newAssets = comm.readAssets();
+        if (comm.assetsReceived || millis() - startTime >= retryTimeoutMs) {
+            break;
+        }
+        sleepMs(500);
+    }
+
+    if (!comm.assetsReceived) {
+        return RELOAD_NO_RESPONSE;
+    }
+
+    // readAssets keeps the CRC32 of the received assets, it stays the one of
+    // the assets in use until reload()
+    uint32_t newCrc32 = comm.assetsCrc32;
+    comm.assetsCrc32 = oldCrc32;
+
+    if (newCrc32 == oldCrc32 && !force) {
+        if (newAssets) {
+            free(newAssets);
+        }
+        return RELOAD_SAME;
+    }
+
+    // a layout BB3+ doesn't know, the safe mode
+    if (!newAssets) {
+        return RELOAD_RESTART_NEEDED;
+    }
+
+    // the same type and the same channels: the power channel indexes, the
+    // labels and colors and the profiles stay
+    Metadata *metadata = modules::getMetadata(newAssets);
+    bool sameModule = metadata->moduleType == MODULE_TYPE_NONE || metadata->moduleType == moduleType;
+    if (sameModule) {
+        ScpiResult catalog;
+        int err = queryAtBoot(comm, metadata, "SYST:CHAN:CAT?", catalog);
+        if (err && err != SCPI_ERROR_HARDWARE_MISSING) {
+            free(newAssets);
+            return RELOAD_NO_RESPONSE;
+        }
+        sameModule = catalog.count() == numChannels;
+        for (size_t i = 0; sameModule && i < catalog.count(); i++) {
+            int type;
+            sameModule = catalog.getInt(i, type) && type == (int)channels[i]->channelType;
+        }
+    }
+    if (!sameModule) {
+        free(newAssets);
+        return RELOAD_RESTART_NEEDED;
+    }
+
+    uint32_t startCountBefore = startCount;
+    {
+        std::lock_guard<std::mutex> lock(reloadMutex);
+        reloadAssets = newAssets;
+        reloadAssetsCrc32 = newCrc32;
+        reloadPending = true;
+    }
+
+    startTime = millis();
+    while (startCount == startCountBefore) {
+        if (millis() - startTime >= RELOAD_GUI_TIMEOUT_MS) {
+            // taken back if the GUI thread hasn't started the reload
+            std::lock_guard<std::mutex> lock(reloadMutex);
+            if (reloadPending) {
+                reloadPending = false;
+                reloadAssets = nullptr;
+                free(newAssets);
+                comm.reportError("error", "Reload: the GUI thread didn't replace the assets");
+                return RELOAD_RESTART_NEEDED;
+            }
+        }
+        sleepMs(5);
+    }
+
+    return RELOAD_DONE;
+}
+
+bool Module::startReloadCheck(bool force) {
+    if (reloadCheckRunning.exchange(true)) {
+        return false;
+    }
+
+    std::thread([this, force] {
+#if defined(__linux__)
+        // shown by profilers, debuggers and top -H
+        pthread_setname_np(pthread_self(), "module-reload");
+#endif
+        ReloadResult result = RELOAD_DLOG_RUNNING;
+        if (dlog_record::isIdle() && stopLink(RELOAD_STOP_LINK_TIMEOUT_MS)) {
+            result = reloadIfAssetsChanged(force, 0);
+        }
+
+        if (result == RELOAD_RESTART_NEEDED) {
+            // the link stays stopped: the module fields of the new firmware
+            // don't match the ones BB3+ knows
+            char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
+            snprintf(text, sizeof(text), "Slot %d: restart BB3+ to use the new firmware", slotIndex + 1);
+            event_queue::pushModuleEvent(event_queue::EVENT_TYPE_WARNING, text);
+        } else {
+            if (result == RELOAD_DONE) {
+                char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
+                snprintf(text, sizeof(text), "Slot %d: pages and settings of the new firmware loaded", slotIndex + 1);
+                event_queue::pushModuleEvent(event_queue::EVENT_TYPE_INFO, text);
+            }
+            if (linkStopped) {
+                resumeLink();
+            } else {
+                // the data logging runs or the link didn't stop: only the resync
+                comm.resyncRequested = true;
+                wakeUpControlThread();
+            }
+        }
+
+        reloadCheckRunning = false;
+    }).detach();
+
+    return true;
+}
+
+void Module::reload() {
+    Assets *newAssets;
+    uint32_t newCrc32;
+    {
+        std::lock_guard<std::mutex> lock(reloadMutex);
+        newAssets = reloadAssets;
+        newCrc32 = reloadAssetsCrc32;
+        reloadAssets = nullptr;
+        reloadPending = false;
+    }
+    if (!newAssets) {
+        return;
+    }
+
+    Metadata *metadata = modules::getMetadata(newAssets);
+    Assets *oldAssets = assets;
+    Metadata *oldMetadata = getMetadata();
+
+    RetiredModuleData retired = {};
+    retired.assets = oldAssets;
+    retired.scpi = scpi::getModuleScpi(slotIndex);
+    retired.time = millis();
+
+    // the other threads see a module that is not started until the end
+    started = false;
+
+    // the pages of the old assets and their flow states (deleted at the next
+    // flow tick)
+    gui::g_deviceAppContext.removeExternalPagesFromTheStack(oldAssets);
+    flow::stopExternalFlow(oldAssets);
+    forgetExternalAssets(oldAssets);
+
+    // The new module fields, with the values of the old fields of the same
+    // name, type and size until the module sends them (it sends all the
+    // fields after the assets).
+    uint8_t *newFields;
+    bool *newDirty;
+    unsigned newSize;
+    unsigned newCount;
+    allocModuleFields(metadata, newFields, newDirty, newSize, newCount);
+    {
+        std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+        if (oldMetadata && newFields) {
+            for (unsigned i = 0; i < newCount; i++) {
+                ModuleFieldMetadata *newField = metadata->moduleFields[i];
+                for (uint32_t j = 0; j < oldMetadata->moduleFields.count; j++) {
+                    ModuleFieldMetadata *oldField = oldMetadata->moduleFields[j];
+                    if (oldField->valueType == newField->valueType && oldField->size == newField->size &&
+                        strcmp((const char *)oldField->name, (const char *)newField->name) == 0) {
+                        const uint8_t *oldValue = fieldValueLocked((int)j, oldField);
+                        if (oldValue) {
+                            memcpy(newFields + newField->offset, oldValue, newField->size);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        retired.moduleFields = moduleFields;
+        retired.moduleFieldsDirty = moduleFieldsDirty;
+        moduleFields = newFields;
+        moduleFieldsDirty = newDirty;
+        moduleFieldsSize = newSize;
+        moduleFieldsCount = newCount;
+        assets = newAssets;
+    }
+
+    retired.streams = fieldStreams.init(this, metadata);
+
+    retired.profileVariables = profileVariables;
+    profileVariables = nullptr;
+    numProfileVariables = 0;
+
+    moduleRevision = metadata->moduleRevision;
+    firmwareMajorVersion = (uint8_t)(metadata->firmwareVersion >> 8);
+    firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
+    moduleName = (const char *)metadata->moduleName;
+    moduleBrand = (const char *)metadata->moduleBrand;
+
+    newAssets->reserved = slotIndex;
+    comm.assetsCrc32 = newCrc32;
+
+    registerScpiCommands();
+    initProfileVariables();
+    eez::flow::start(assets);
+
+    // the widget states of the slot views are of the old pages
+    gui::refreshScreen();
+
+    push::onModuleReloaded(slotIndex);
+
+    g_retiredModuleData.push_back(retired);
+
+    started = true;
+    startCount++;
+
+    DebugLogInfo(debug_log::LEVEL_BASIC, "module", "slot %d: assets reloaded, firmware %d.%d", slotIndex + 1,
+        (int)firmwareMajorVersion, (int)firmwareMinorVersion);
+    if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
+        logAssetsMetadata();
+    }
+}
+
+void reloadPendingModules() {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        Module *module = getModule(slotIndex);
+        if (module && module->reloadPending) {
+            module->reload();
+        }
+    }
+}
+
+void freeRetiredModuleData() {
+    for (size_t i = 0; i < g_retiredModuleData.size();) {
+        RetiredModuleData &retired = g_retiredModuleData[i];
+        if (millis() - retired.time < RETIRED_FREE_DELAY_MS || !retired.scpi.expired() ||
+            (retired.assets && isAssetsUsedByFlowState(retired.assets))) {
+            i++;
+            continue;
+        }
+
+        if (retired.assets) {
+            free(retired.assets);
+        }
+        if (retired.moduleFields) {
+            free(retired.moduleFields);
+        }
+        if (retired.moduleFieldsDirty) {
+            free(retired.moduleFieldsDirty);
+        }
+        if (retired.streams) {
+            free(retired.streams);
+        }
+        if (retired.profileVariables) {
+            free(retired.profileVariables);
+        }
+        g_retiredModuleData.erase(g_retiredModuleData.begin() + i);
+
+        DebugLogInfo(debug_log::LEVEL_BASIC, "module", "the assets replaced by a reload are freed");
     }
 }
 
@@ -1005,7 +1341,10 @@ void Module::getProfileParameters(uint8_t *buffer) {
             if (isProfileField(moduleField) && parameters->numFieldSlots + profileFieldSlots(moduleField) <= MAX_PROFILE_FIELDS) {
                 uint32_t *slots = &parameters->fieldValues[parameters->numFieldSlots];
                 memset(slots, 0, profileFieldSlots(moduleField) * sizeof(uint32_t));
-                memcpy(slots, moduleFields + moduleField->offset, moduleField->size);
+                const uint8_t *value = fieldValueLocked((int)fieldIndex, moduleField);
+                if (value) {
+                    memcpy(slots, value, moduleField->size);
+                }
                 parameters->numFieldSlots += profileFieldSlots(moduleField);
                 parameters->numFields++;
             }
@@ -1035,8 +1374,11 @@ void Module::setProfileParameters(uint8_t *buffer, bool mismatch, int recallOpti
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count && profileFieldIndex < parameters->numFields; fieldIndex++) {
         ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
         if (isProfileField(moduleField)) {
-            memcpy(moduleFields + moduleField->offset, &parameters->fieldValues[slot], moduleField->size);
-            moduleFieldsDirty[fieldIndex] = true;
+            uint8_t *value = fieldValueLocked((int)fieldIndex, moduleField);
+            if (value) {
+                memcpy(value, &parameters->fieldValues[slot], moduleField->size);
+                moduleFieldsDirty[fieldIndex] = true;
+            }
             slot += profileFieldSlots(moduleField);
             profileFieldIndex++;
         }
@@ -1107,7 +1449,10 @@ bool Module::readProfileProperties(profile::ReadContext &ctx, uint8_t *buffer) {
             if (profileFieldIndex >= parameters->numFields) {
                 uint32_t *slots = &parameters->fieldValues[slot];
                 memset(slots, 0, profileFieldSlots(moduleField) * sizeof(uint32_t));
-                memcpy(slots, moduleFields + moduleField->offset, moduleField->size);
+                const uint8_t *value = fieldValueLocked((int)fieldIndex, moduleField);
+                if (value) {
+                    memcpy(slots, value, moduleField->size);
+                }
                 parameters->numFields = profileFieldIndex + 1;
                 parameters->numFieldSlots = slot + profileFieldSlots(moduleField);
             }
@@ -1234,11 +1579,12 @@ void Module::queueModuleFields() {
         uint8_t value[sizeof(uint64_t)];
         {
             std::lock_guard<std::mutex> lock(moduleFieldsMutex);
-            if (!moduleFieldsDirty[fieldIndex] || moduleField->size > sizeof(value) || moduleField->direction == BB3_FIELD_DIRECTION_OUTPUT) {
+            const uint8_t *fieldValue = fieldValueLocked((int)fieldIndex, moduleField);
+            if (!fieldValue || !moduleFieldsDirty[fieldIndex] || moduleField->size > sizeof(value) || moduleField->direction == BB3_FIELD_DIRECTION_OUTPUT) {
                 continue;
             }
             moduleFieldsDirty[fieldIndex] = false;
-            memcpy(value, moduleFields + moduleField->offset, moduleField->size);
+            memcpy(value, fieldValue, moduleField->size);
         }
 
         comm.queueField(BB3_MODULE_FIELD_TAG(fieldIndex), value, moduleField->size);
@@ -1277,10 +1623,13 @@ Value Module::getModuleField(int fieldIndex) {
     ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
     if (isSupportedFieldType(moduleField->valueType) && moduleField->size <= sizeof(uint64_t)) {
-        uint8_t raw[sizeof(uint64_t)];
+        uint8_t raw[sizeof(uint64_t)] = {};
         {
             std::lock_guard<std::mutex> lock(moduleFieldsMutex);
-            memcpy(raw, moduleFields + moduleField->offset, moduleField->size);
+            const uint8_t *value = fieldValueLocked(fieldIndex, moduleField);
+            if (value) {
+                memcpy(raw, value, moduleField->size);
+            }
         }
         return rawToValue(moduleField->valueType, moduleField->unit, moduleField->resolution, raw);
     }
@@ -1319,7 +1668,11 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
     if (moduleField->size <= sizeof(raw) && valueToRaw(moduleField->valueType, sourceValue, raw)) {
         {
             std::lock_guard<std::mutex> lock(moduleFieldsMutex);
-            memcpy(moduleFields + moduleField->offset, raw, moduleField->size);
+            uint8_t *value = fieldValueLocked(fieldIndex, moduleField);
+            if (!value) {
+                return;
+            }
+            memcpy(value, raw, moduleField->size);
             moduleFieldsDirty[fieldIndex] = true;
         }
         // the module sends back only a value it changes: a link field set
@@ -1367,9 +1720,10 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueL
         }
         {
             std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+            uint8_t *fieldValue = fieldValueLocked(fieldIndex, moduleField);
             // value set by setModuleField and not yet sent wins over the received one
-            if (!moduleFieldsDirty[fieldIndex]) {
-                memcpy(moduleFields + moduleField->offset, value, valueLength);
+            if (fieldValue && !moduleFieldsDirty[fieldIndex]) {
+                memcpy(fieldValue, value, valueLength);
             }
         }
         if (link == LINK_WRITE) {
@@ -1416,8 +1770,8 @@ void Module::copyLinkField(ModuleFieldMetadata *moduleField, const uint8_t *valu
     }
 
     std::lock_guard<std::mutex> lock(partner->moduleFieldsMutex);
-    uint8_t *partnerValue = partner->moduleFields + partnerField->offset;
-    if (memcmp(partnerValue, value, valueLength) != 0) {
+    uint8_t *partnerValue = partner->fieldValueLocked(partnerFieldIndex, partnerField);
+    if (partnerValue && memcmp(partnerValue, value, valueLength) != 0) {
         memcpy(partnerValue, value, valueLength);
         partner->moduleFieldsDirty[partnerFieldIndex] = true;
     }

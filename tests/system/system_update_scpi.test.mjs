@@ -239,7 +239,8 @@ test("bb3-flash.mjs restarts BB3+, SCPI works after it", { ...options, args: ["-
     const r = await flashing;
     assert.equal(r.code, 0, r.out);
     assert.match(r.out, /leave the safe mode\.\r?\nRestarting BB3\+/);
-    assert.match(r.out, /Slot 1: DCP405\+, firmware 0\.1/);
+    // the firmware of the simulated module, not the uploaded file
+    assert.match(r.out, /Slot 1: DCP405\+, firmware 0\.\d+\r?\n/);
 
     const own = await Scpi.connect(bb3.host, bb3.port);
     try {

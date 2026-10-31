@@ -93,8 +93,10 @@
 //                            FRAME_FIELD_CATALOG of each slot with all its
 //                            values (FRAME_FIELD_VALUES), then, at most every
 //                            interval milliseconds (10 - 10000), the values
-//                            that changed; a slot whose state changes gets
-//                            its catalog and all its values again; 0: none
+//                            that changed; a slot whose state changes, or
+//                            whose module is reloaded (its new firmware has
+//                            other fields), gets its catalog and all its
+//                            values again; 0: none
 //     SUBScribe:FIELds?      the interval of this connection
 //     SUBScribe:SAMPles <slot>, <field>, <period>  the samples of the sampled
 //                            module field (its name) of the module in the
@@ -104,7 +106,9 @@
 //                            subscriptions, the YT history and the data
 //                            logging; while the data logging records, its
 //                            period stays); 0: the subscription ends; up to
-//                            MAX_SAMPLE_SUBSCRIPTIONS fields per connection
+//                            MAX_SAMPLE_SUBSCRIPTIONS fields per connection;
+//                            the subscriptions of a slot end when its module
+//                            is reloaded (a new catalog comes)
 //     SUBScribe:SAMPles? <slot>, <field>  the period of the subscription, 0 if
 //                            none
 //     SUBScribe:CLEar        all the subscriptions of this connection end

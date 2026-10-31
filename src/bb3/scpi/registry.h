@@ -95,6 +95,10 @@ const ScpiModuleProvider *findModuleProviderByHeader(scpi_t *context, int slotIn
 // Adds/removes module commands. Can be called from any thread.
 void registerModuleCommands(int slotIndex, const modules::Metadata *metadata);
 void unregisterModuleCommands(int slotIndex);
+// The module SCPI data of the slot registered now, for a reload of the module
+// (Module::reload): expired once no table (no context) uses it any more, then
+// its metadata can be freed.
+std::weak_ptr<const ModuleScpi> getModuleScpi(int slotIndex);
 
 // Callback of the entries with a module provider (dispatch.cpp)
 scpi_result_t scpi_cmd_dispatch(scpi_t *context);

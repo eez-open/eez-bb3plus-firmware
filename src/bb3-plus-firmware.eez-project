@@ -69813,10 +69813,42 @@
             }
           },
           {
+            "objID": "aed5910a-a20e-4278-91ee-a54d984c51f1",
+            "name": "DEBUg:MODule:RELoad",
+            "tags": "slots, debug",
+            "description": "Loads the assets of the module in the slot again (pages, flows, fields, SCPI commands), as after a firmware update with other assets, also if they are the same, without a restart of BB3+. The command returns when they are loaded, then the slot is resynced. For the tests and the module development. Error -241 if no module is started in the slot, -200 while the data logging runs or a reload is already running.",
+            "parameters": [
+              {
+                "objID": "df2cece8-6e2b-42d3-8b34-ae6f242fe78b",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "bfc4177e-c3c8-4270-82e1-6d8efb9979da",
+                    "type": "nr1"
+                  }
+                ],
+                "description": "Slot number, 1 to 5 (error -222)."
+              }
+            ],
+            "response": {
+              "objID": "06e5d0c6-643c-467a-8868-92adc7d4ae4d",
+              "type": [
+                {
+                  "objID": "fb3759ad-90a3-4140-81f9-0a3025a122f3"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "a2344b5e-e564-43c6-a628-dc4f08da0ef5",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "14cea062-a3c2-4fe6-81df-9fa45cf2feb7",
             "name": "DEBUg:MODule:RESYnc",
             "tags": "slots, debug",
-            "description": "Starts the communication with the module in the slot again, as the Resync button of a slot in error does, e.g. after its firmware was flashed over SWD. Error -241 if no module is started in the slot.",
+            "description": "Starts the communication with the module in the slot again, as the Resync button of a slot in error does, e.g. after its firmware was flashed over SWD. If the firmware has other assets (pages, flows, fields, SCPI commands) and the same channels, BB3+ loads them first, otherwise it asks for a restart (an event). Error -241 if no module is started in the slot.",
             "parameters": [
               {
                 "objID": "21076bbc-cd5c-4200-b122-3da42faef389",

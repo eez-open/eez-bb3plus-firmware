@@ -100,34 +100,32 @@ void FieldStream::addSample(float value, float ytPeriod, uint32_t count) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void FieldStreams::init(Module *module_, const Metadata *metadata) {
+FieldStream *FieldStreams::init(Module *module_, const Metadata *metadata) {
     module = module_;
 
-    numStreams = 0;
+    unsigned count = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
         if (metadata->moduleFields[fieldIndex]->flags & BB3_FIELD_FLAG_SAMPLED) {
-            numStreams++;
+            count++;
         }
-    }
-
-    if (numStreams == 0) {
-        return;
     }
 
     // 4 KB of YT history per field, from the eez allocator as the other
     // module buffers
-    streams = (FieldStream *)alloc(numStreams * sizeof(FieldStream), 0x6f1d42b9);
-    if (!streams) {
-        modules::reportModuleError(module->slotIndex, "memory allocation failed for the field streams");
-        numStreams = 0;
-        return;
+    FieldStream *newStreams = nullptr;
+    if (count > 0) {
+        newStreams = (FieldStream *)alloc(count * sizeof(FieldStream), 0x6f1d42b9);
+        if (!newStreams) {
+            modules::reportModuleError(module->slotIndex, "memory allocation failed for the field streams");
+            count = 0;
+        }
     }
 
     unsigned i = 0;
-    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count && i < count; fieldIndex++) {
         const ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
         if (moduleField->flags & BB3_FIELD_FLAG_SAMPLED) {
-            FieldStream &stream = streams[i++];
+            FieldStream &stream = newStreams[i++];
             stream.fieldIndex = (uint16_t)fieldIndex;
             stream.measurement = (bb3_measurement_t)moduleField->measurement;
             stream.channelIndex = moduleField->channel;
@@ -152,19 +150,30 @@ void FieldStreams::init(Module *module_, const Metadata *metadata) {
     // from the metadata, Module::findModuleField needs the module assets, they
     // are set after this
     const char *ytRateField = (const char *)metadata->ytRateField;
-    ytRateFieldIndex = -1;
+    int newYtRateFieldIndex = -1;
     if (ytRateField && *ytRateField) {
         for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
             const char *fieldName = (const char *)metadata->moduleFields[fieldIndex]->name;
             if (fieldName && strcmp(fieldName, ytRateField) == 0) {
-                ytRateFieldIndex = (int)fieldIndex;
+                newYtRateFieldIndex = (int)fieldIndex;
                 break;
             }
         }
     }
-    if (ytRateField && *ytRateField && ytRateFieldIndex == -1) {
+    if (ytRateField && *ytRateField && newYtRateFieldIndex == -1) {
         modules::reportModuleError(module->slotIndex, "YT rate field %s not found", ytRateField);
     }
+
+    // the count is 0 while the array is replaced, for a thread that reads
+    // them without the mutex
+    std::lock_guard<std::mutex> lock(mutex);
+    FieldStream *oldStreams = streams;
+    numStreams = 0;
+    streams = newStreams;
+    numStreams = count;
+    ytRateFieldIndex = newYtRateFieldIndex;
+    ytPeriod = 0;
+    return oldStreams;
 }
 
 void FieldStreams::resetSentState() {

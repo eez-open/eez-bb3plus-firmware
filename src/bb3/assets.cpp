@@ -237,6 +237,21 @@ void freeRetiredScriptAssets() {
 	}
 }
 
+bool isAssetsUsedByFlowState(Assets *assets) {
+	return isUsedByFlowState(flow::g_firstFlowState, assets);
+}
+
+void forgetExternalAssets(Assets *assets) {
+	for (int i = 0; i < EXTERNAL_ASSETS_ARRAY_SIZE; i++) {
+		if (g_externalAssetsArray[i] == assets) {
+			g_externalAssetsArray[i] = nullptr;
+			break;
+		}
+	}
+	eez::gui::g_focusCursor = eez::gui::WidgetCursor();
+	eez::gui::g_deviceAppContext.forgetScrollPositions(assets);
+}
+
 int getExternalAssetsPageId(Assets *assets, int pageId) {
 	int i;
 

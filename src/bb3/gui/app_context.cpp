@@ -1461,6 +1461,7 @@ void stateManagmentHook() {
 	// before the flow tick of the frame (guiTick ticks the flow after this
 	// hook), which deletes the stopped flow states
 	modules::stopFlowsAfterError();
+	modules::reloadPendingModules();
 
 	// the Date functions of the flows use the time zone of the OS (its offset
 	// now, the daylight saving time included) and the BB3+ format setting
@@ -1471,6 +1472,8 @@ void stateManagmentHook() {
 
 	// the script assets that no flow state uses after the previous flow tick
 	freeRetiredScriptAssets();
+	// and what the module reloads replaced
+	modules::freeRetiredModuleData();
 
 }
 

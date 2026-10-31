@@ -26,6 +26,7 @@
 #include <bb3/event_queue.h>
 #include <bb3/scpi/scpi.h>
 
+#include <bb3/dlog/dlog_record.h>
 #include <bb3/module/module.h>
 
 namespace eez {
@@ -153,7 +154,8 @@ scpi_result_t scpi_cmd_debugModuleSamplesQ(scpi_t *context) {
 
 // DEBUg:MODule:RESYnc <slot>
 // The same as the Resync button of the slot in error: the communication with
-// the module starts again, e.g. after its firmware was flashed over SWD.
+// the module starts again, e.g. after its firmware was flashed over SWD; if
+// the firmware has other assets they are loaded first (Module::resync).
 // Not for a slot without the module firmware (its resync starts the module in
 // the GUI thread).
 scpi_result_t scpi_cmd_debugModuleResync(scpi_t *context) {
@@ -168,7 +170,36 @@ scpi_result_t scpi_cmd_debugModuleResync(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    module->resync();
+    module->resync(true);
+
+    return SCPI_RES_OK;
+}
+
+// DEBUg:MODule:RELoad <slot>
+// The assets of the module (pages, flows, fields, SCPI commands) are loaded
+// again as after a firmware update with other assets, without a restart of
+// BB3+ (Module::reloadIfAssetsChanged), also if they are the same. Done when
+// the command returns, then the slot is resynced. Not while the data logging
+// runs. For the tests and the module development.
+scpi_result_t scpi_cmd_debugModuleReload(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    Module *module = modules::getModule(slotIndex);
+    if (!module || !module->isStarted()) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
+        return SCPI_RES_ERR;
+    }
+
+    if (!dlog_record::isIdle() || !module->startReloadCheck(true)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
+        return SCPI_RES_ERR;
+    }
+    while (module->reloadCheckRunning) {
+        sleepMs(10);
+    }
 
     return SCPI_RES_OK;
 }

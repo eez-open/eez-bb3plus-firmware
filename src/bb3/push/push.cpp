@@ -110,6 +110,9 @@ struct SlotFields {
     bool catalogSent = false;
     // state in the catalog sent ("empty", "ok", ...)
     const char *state = nullptr;
+    // Module::startCount when the catalog was sent: a reload of the module
+    // (Module::reload) can change the fields
+    uint32_t startCount = 0;
     // the module fields buffer as last sent, empty: all the values are to
     // be sent
     std::vector<uint8_t> values;
@@ -568,6 +571,20 @@ static void clearSampleSubscriptions(Client &client) {
     }
 }
 
+void onModuleReloaded(int slotIndex) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        auto &samples = g_clients[i]->samples;
+        for (size_t j = 0; j < samples.size();) {
+            if (samples[j].slotIndex == slotIndex) {
+                samples.erase(samples.begin() + j);
+            } else {
+                j++;
+            }
+        }
+    }
+}
+
 bool clearSubscriptions(scpi_t *context) {
     Client *client = findClient(context);
     if (!client) {
@@ -580,9 +597,10 @@ bool clearSubscriptions(scpi_t *context) {
 ////////////////////////////////////////////////////////////////////////////////
 // Module fields (push thread)
 //
-// The module of a slot is never freed and its metadata (the assets) doesn't
-// change once it is started, so the push thread reads them directly; the
-// module fields buffer is copied under moduleFieldsMutex.
+// The module of a slot is never freed. A reload (Module::reload) replaces its
+// metadata (the assets), but what it replaces stays valid for a while
+// (freeRetiredModuleData), so the push thread reads the metadata directly;
+// the module fields buffer is copied under moduleFieldsMutex, its size too.
 
 static const char *getSlotState(Module *module) {
     if (!module || module->moduleType == MODULE_TYPE_NONE) {
@@ -667,10 +685,10 @@ static void appendChangedValues(std::string &frames, int slotIndex, Module *modu
         return;
     }
 
-    std::vector<uint8_t> current(module->moduleFieldsSize);
+    std::vector<uint8_t> current;
     {
         std::lock_guard<std::mutex> lock(module->moduleFieldsMutex);
-        memcpy(current.data(), module->moduleFields, module->moduleFieldsSize);
+        current.assign(module->moduleFields, module->moduleFields + module->moduleFieldsSize);
     }
 
     std::string payload;
@@ -729,11 +747,13 @@ static void sendFields(Client &client) {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         Module *module = g_slots[slotIndex];
         const char *state = getSlotState(module);
+        uint32_t startCount = module ? (uint32_t)module->startCount : 0;
         SlotFields &slotFields = client.slotFields[slotIndex];
-        if (!slotFields.catalogSent || strcmp(slotFields.state, state) != 0) {
+        if (!slotFields.catalogSent || strcmp(slotFields.state, state) != 0 || slotFields.startCount != startCount) {
             appendCatalogFrame(frames, slotIndex, module, state);
             slotFields.catalogSent = true;
             slotFields.state = state;
+            slotFields.startCount = startCount;
             slotFields.values.clear();
         }
         if (module && module->isStarted()) {
@@ -1100,6 +1120,9 @@ int getSamplesSubscription(scpi_t *context, int slotIndex, const char *fieldName
 
 bool clearSubscriptions(scpi_t *context) {
     return false;
+}
+
+void onModuleReloaded(int slotIndex) {
 }
 
 #endif

@@ -293,7 +293,8 @@ static bool stopModules(std::string &error) {
 
 // Step 5 for the updated module, after the upload: started (it had firmware
 // before) or not. Returns FINISH_ACTION_RESTART if the module now has other
-// assets. message is set if something went wrong.
+// channels or another type (other assets are reloaded). message is set if
+// something went wrong.
 static FinishAction startUpdatedModule(int slotIndex, std::string &message) {
     Module *module = g_slots[slotIndex];
 
@@ -329,33 +330,26 @@ static FinishAction startUpdatedModule(int slotIndex, std::string &message) {
         return FINISH_ACTION_NONE;
     }
 
-    // the module is in error and the control thread doesn't talk to it, so
-    // the assets can be read here
-    uint32_t crc32 = 0;
-    bool received = false;
-    uint32_t startTime = millis();
-    while (!received && millis() - startTime < MODULE_START_TIMEOUT_MS) {
-        received = module->comm.readAssetsCrc32(crc32);
-        if (!received) {
-            sleepMs(500);
-        }
-    }
+    // The module is in error and the control thread doesn't talk to it, so
+    // the assets can be read here. Other assets are loaded by the GUI thread
+    // (the new pages, fields and SCPI commands without a restart), as long as
+    // the module has the same channels.
+    switch (module->reloadIfAssetsChanged(false, MODULE_START_TIMEOUT_MS)) {
+    case Module::RELOAD_RESTART_NEEDED:
+        // the link stays stopped: the module fields of the new firmware
+        // don't match the ones BB3+ knows
+        return FINISH_ACTION_RESTART;
 
-    if (!received) {
+    case Module::RELOAD_NO_RESPONSE:
         // the resync puts it in error again, Resync can be tried later
         module->resumeLink();
         message = "the module doesn't respond";
         return FINISH_ACTION_NONE;
-    }
 
-    if (crc32 != module->comm.assetsCrc32) {
-        // the link stays stopped: the module fields of the new firmware
-        // don't match the ones BB3+ knows
-        return FINISH_ACTION_RESTART;
+    default:
+        module->resumeLink();
+        return FINISH_ACTION_NONE;
     }
-
-    module->resumeLink();
-    return FINISH_ACTION_NONE;
 }
 
 // Steps 5 (the modules that were not updated) and 6
@@ -482,7 +476,7 @@ static void run(int target, std::string filePath, bool isHostPath) {
         // to it, it is recalled after the restart
         finish(STATE_SUCCEEDED,
             platform::isSafeMode() ? "The firmware is uploaded. Restart BB3+ to leave the safe mode." :
-                "The firmware is uploaded. It has new module settings and pages, restart BB3+ to use them.",
+                "The firmware is uploaded. Restart BB3+ to use it.",
             FINISH_ACTION_RESTART);
         return;
     }

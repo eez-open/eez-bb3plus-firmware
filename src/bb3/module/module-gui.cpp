@@ -325,7 +325,7 @@ void action_channel_update_firmware() {
 
 void action_module_resync() {
     if (hmi::g_selectedSlotIndex != -1) {
-        g_slots[hmi::g_selectedSlotIndex]->resync();
+        g_slots[hmi::g_selectedSlotIndex]->resync(true);
     }
 }
 

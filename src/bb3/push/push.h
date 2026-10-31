@@ -44,6 +44,10 @@ bool getLogSubscription(scpi_t *context, int &level);
 bool subscribeFields(scpi_t *context, int interval);
 bool getFieldsSubscription(scpi_t *context, int &interval);
 bool clearSubscriptions(scpi_t *context);
+// The module in the slot was reloaded (Module::reload): its field indexes can
+// be others, the sample subscriptions of the slot end (the field streams
+// start without them). The fields subscription gets the new catalog.
+void onModuleReloaded(int slotIndex);
 
 // SUBScribe:SAMPles, 0 or the SCPI error (SCPI_ERROR_PUSH_PORT_ONLY if the
 // context is not of a push port connection)

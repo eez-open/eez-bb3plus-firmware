@@ -141,7 +141,11 @@ struct FieldStreams {
     // GUI and SCPI threads
     std::mutex mutex;
 
-    void init(Module *module_, const Metadata *metadata);
+    // The streams of the sampled fields of the metadata, with empty YT
+    // histories and no data logging or push subscriptions. Returns the streams
+    // it replaced (a reload, Module::reload), nullptr the first time: the
+    // caller frees them once no thread can use them any more.
+    FieldStream *init(Module *module_, const Metadata *metadata);
 
     // Sends the FIELD_STREAMs again (with a new generation), after resync.
     void resetSentState();

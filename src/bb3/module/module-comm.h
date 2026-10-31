@@ -123,15 +123,13 @@ struct ModuleComm {
     // frame. True when there is no exchange in progress.
     bool finishExchange();
 
-    // The assets from the module, blocking: readAssets at boot,
-    // readAssetsCrc32 after a firmware update, while the control thread
-    // doesn't exchange the frames with the module (not started, slot in
-    // error). readAssets keeps the CRC32 of the received assets data in
-    // assetsCrc32. It returns nullptr also for assets with a layout BB3+
-    // doesn't know (isLayoutKnown) and in the safe mode: then nothing in them
-    // is used.
+    // The assets from the module, blocking: at boot and for a reload
+    // (Module::reloadIfAssetsChanged), while the control thread doesn't
+    // exchange the frames with the module (not started, link stopped).
+    // readAssets keeps the CRC32 of the received assets data in assetsCrc32.
+    // It returns nullptr also for assets with a layout BB3+ doesn't know
+    // (isLayoutKnown) and in the safe mode: then nothing in them is used.
     Assets *readAssets();
-    bool readAssetsCrc32(uint32_t &crc32);
     uint32_t assetsCrc32 = 0;
     // the assets data, malloc'ed, nullptr on an error (reported)
     uint8_t *readAssetsData(uint32_t &length);
