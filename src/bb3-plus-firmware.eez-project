@@ -3836,44 +3836,6 @@
         ]
       },
       {
-        "objID": "6a988040-6588-c28d-d8eb-9b9c8856906d",
-        "name": "Channel_rprog_installed",
-        "tags": "power-channel",
-        "members": [
-          {
-            "objID": "f593f8c2-16a3-531f-831b-6fafb9fcd245",
-            "name": "Not installed",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "9e6f561b-653b-55e4-4170-3d55e9da2b20",
-            "name": "Installed",
-            "automaticValue": false,
-            "specificValue": 1
-          }
-        ]
-      },
-      {
-        "objID": "e9273db1-5fa9-0ba9-28aa-8f8f4ca29a6c",
-        "name": "Channel_rprog_status",
-        "tags": "power-channel",
-        "members": [
-          {
-            "objID": "86353fad-1cb2-3f39-b780-1f1c51a814d3",
-            "name": "Off",
-            "automaticValue": false,
-            "specificValue": 0
-          },
-          {
-            "objID": "45b0170a-1fb6-24f8-d3a7-7709f7d95920",
-            "name": "On",
-            "automaticValue": false,
-            "specificValue": 1
-          }
-        ]
-      },
-      {
         "objID": "7249fedd-2b2a-471d-acce-ccf2ab375c88",
         "name": "Coupling_type",
         "tags": "power-channel",
@@ -64076,7 +64038,7 @@
                 }
               ],
               "items": [],
-              "description": "Quoted strings, only the ones the module has:\n\n- `\"Volt\"` (`VOLTage`)\n- `\"Current\"` (`CURRent`)\n- `\"Power\"` (`POWer:LIMit`)\n- `\"OE\"` (`OUTPut`)\n- `\"Rprog\"` (`VOLTage:PROGram`)\n- `\"RSense\"` (`VOLTage:SENSe`)\n- `\"Ramp\"` (`VOLTage:RAMP:DURation`)\n- `\"List\"` (lists)\n- `\"Func\"` (function generator).\n\nOne empty string `\"\"` if it has none of them."
+              "description": "Quoted strings, only the ones the module has:\n\n- `\"Volt\"` (`VOLTage`)\n- `\"Current\"` (`CURRent`)\n- `\"Power\"` (`POWer:LIMit`)\n- `\"OE\"` (`OUTPut`)\n- `\"Rprog\"` (`VOLTage:PROGram`)\n- `\"Iprog\"` (`CURRent:PROGram`)\n- `\"RSense\"` (`VOLTage:SENSe`)\n- `\"Ramp\"` (`VOLTage:RAMP:DURation`)\n- `\"List\"` (lists)\n- `\"Func\"` (function generator).\n\nOne empty string `\"\"` if it has none of them."
             },
             "addressing": {
               "objID": "2b32f15d-eae4-8080-d8f4-df4beece2784",

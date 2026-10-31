@@ -440,8 +440,8 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
     // implements. VOLTage:RAMP:DURation, LIST:BUFFer:DEFine and
     // VOLTage:FUNCtion:FREQuency are in "SCPI used by BB3+" ("Power
     // channels", "Lists", "Function generator") in docs/module_protocol.md.
-    // VOLTage:PROGram (Rprog) and VOLTage:SENSe (remote sense) are not, BB3+
-    // only reports them here.
+    // VOLTage:PROGram (Rprog), CURRent:PROGram (Iprog) and VOLTage:SENSe
+    // (remote sense) are not, BB3+ only reports them here.
     static const struct {
         const char *header;
         const char *option;
@@ -451,6 +451,7 @@ scpi_result_t scpi_cmd_systemChannelOptionQ(scpi_t *context) {
         { "POW:LIM", "Power" },
         { "OUTP", "OE" },
         { "VOLT:PROG", "Rprog" },
+        { "CURR:PROG", "Iprog" },
         { "VOLT:SENS", "RSense" },
         { "VOLT:RAMP:DUR", "Ramp" },
         { "LIST:BUFF:DEF", "List" },
