@@ -448,7 +448,7 @@ Your function decides what happens to the value:
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     switch (index) {
     case MODULE_FIELD_CH_U_SET:
-        if (ch.rprog_enabled) {
+        if (ch_is_rprog(CH_RESOURCE_U)) {
             return false;       // refused: the field keeps its old value
         }
         // this limit depends on the module state, so Studio can't declare it
