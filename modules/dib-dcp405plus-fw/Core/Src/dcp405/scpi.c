@@ -970,8 +970,24 @@ int scpi_cmd_diagnosticInformationAdcQ(bb3_scpi_req_t *req, const bb3_scpi_chann
     append_g(buffer, sizeof(buffer), ch.i_mon_adc, " A");
     bb3_scpi_result_string(req, buffer);
 
-    hw_diag_lines(diag_line, req);
+    hw_diag_adc_lines(diag_line, req);
 
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_diagnosticInformationCpuQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+    if (!bb3_scpi_check_channel(req, chanlist, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    hw_diag_cpu_lines(diag_line, req);
+    return BB3_SCPI_OK;
+}
+
+int scpi_cmd_diagnosticInformationRegsQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+    if (!bb3_scpi_check_channel(req, chanlist, 0)) {
+        return BB3_SCPI_ERR;
+    }
+    hw_diag_regs_lines(diag_line, req);
     return BB3_SCPI_OK;
 }
 

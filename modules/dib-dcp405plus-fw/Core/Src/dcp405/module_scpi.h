@@ -20,8 +20,8 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command);
 // with bb3_scpi_result_..., in the order of the response items.
 // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_sourceVoltageLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   voltage: NUMBER
+int scpi_cmd_sourceVoltageLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage);
 
 // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -30,8 +30,8 @@ int scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t 
 
 // [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   value: NUMBER
-int scpi_cmd_sourceCurrentLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+//   current: NUMBER
+int scpi_cmd_sourceCurrentLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t current);
 
 // [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -644,6 +644,14 @@ int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, const bb3_sc
 // DIAGnostic[:INFOrmation]:ADC?
 //   chanlist: CHANNEL_LIST, optional (NULL if not given)
 int scpi_cmd_diagnosticInformationAdcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+
+// DIAGnostic[:INFOrmation]:CPU?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_diagnosticInformationCpuQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+
+// DIAGnostic[:INFOrmation]:REGS?
+//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+int scpi_cmd_diagnosticInformationRegsQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
 
 // SYSTem:CHANnel:CATalog?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none

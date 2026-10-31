@@ -5,16 +5,16 @@
 dcp405_global_vars_t global_vars;
 
 ////////////////////////////////////////////////////////////////////////////////
-// Measurements for DIAG:INFO:ADC?
+// Measurements for DIAG:INFO:ADC? and DIAG:INFO:CPU?
 
 // main loop iterations (dcp405_tick), for the CPU load
 static uint32_t main_loop_count;
 
 // Updates the measured rates (the power channel measurement is in channel.c).
 static void update_measurements(void) {
-    // The ADC readings and the USB frames per second for DIAG:INFO:ADC?,
-    // over 1 s windows so the reported values don't jitter. Between updates
-    // they hold the rate of the previous window.
+    // The ADC readings (DIAG:INFO:ADC?) and the USB frames (DIAG:INFO:CPU?)
+    // per second, over 1 s windows so the reported values don't jitter.
+    // Between updates they hold the rate of the previous window.
     static uint32_t rate_last_tick;
     static uint32_t rate_last_readings;
     static uint32_t rate_last_usb_count;

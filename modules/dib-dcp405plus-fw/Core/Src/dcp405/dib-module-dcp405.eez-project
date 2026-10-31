@@ -25259,7 +25259,7 @@
     "moduleBrand": "Envox",
     "moduleType": "999A",
     "moduleRevision": "0001",
-    "firmwareVersion": "0003",
+    "firmwareVersion": "0004",
     "scpiMaxMessageSize": 1024,
     "ytRateField": "ch_yt_view_rate",
     "couplingCommonGround": true,
@@ -25284,7 +25284,7 @@
             "parameters": [
               {
                 "objID": "1f5e1d43-32a4-463a-a3a8-e1c74c3ea209",
-                "name": "value",
+                "name": "voltage",
                 "type": [
                   {
                     "objID": "bdafce0e-acd9-45e3-86d8-1b32a14d197d",
@@ -25355,7 +25355,7 @@
             "parameters": [
               {
                 "objID": "4451e9b1-ed3a-4325-ab5c-c428df40f077",
-                "name": "value",
+                "name": "current",
                 "type": [
                   {
                     "objID": "1ae407c1-6001-4a37-9ac3-841c78808c28",
@@ -29942,7 +29942,7 @@
             "objID": "04ae9a53-b09e-4699-8f49-20cc6a6e0714",
             "name": "DIAGnostic[:INFOrmation]:ADC?",
             "tags": "diagnostic",
-            "description": "Set (DAC) and measured (ADC) values, then the hardware diagnostics. The line `IOEXP=OK|NOT_FOUND CONF=<hex> IN=<hex> OUT=<hex>` is the IO expander: `NOT_FOUND` when its configuration didn't read back as written at startup (`CONF`, expected `00003F`; the channel then refuses its commands with -240), `IN` the input port read now (bit 0 ~RSENSE_ERR, bit 1 PWRGOOD, bit 2 CC, bit 3 CV, bit 4 ~OVP_FAULT), `OUT` the output ports 0 and 1 as last written.",
+            "description": "Set (DAC) and measured (ADC) values of the channel and the state of the ADC capture.",
             "parameters": [
               {
                 "objID": "6dc19847-34b9-4aab-8db3-57ca565e44bf",
@@ -29967,10 +29967,84 @@
               ],
               "repeat": "list",
               "items": [],
-              "description": "A quoted string for each line: `U_SET`, `U_MON` (the ADC value), `I_SET` and `I_MON` with the unit, then the ADC rate, the ADC errors, the CPU load and the loop counters."
+              "description": "A quoted string for each line: `U_SET`, `U_MON` (the ADC value), `I_SET` and `I_MON` with the unit, then\n\n- `ADC_RATE=<n> SPS`: the readings per second measured in the last second\n- `ADC_SET_RATE=<n> SWITCH=<n> ERR=<n>`: the data rate set (it follows the data logging), its changes and the changes the ADC didn't confirm\n- `ADC_BUSY=<n> ERR=<n> STALL=<n>`: data ready while the previous reading was still being read, SPI errors, restarts of the capture.\n\nIn the simulator only `ADC_RATE`."
             },
             "addressing": {
               "objID": "6dcbaaa5-e03b-4a91-bc2e-168c4a2bc69f",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "50009209-d413-4c26-911d-16dbc2d7d978",
+            "name": "DIAGnostic[:INFOrmation]:CPU?",
+            "tags": "diagnostic",
+            "description": "CPU load and loop counters of the module in the last second.",
+            "parameters": [
+              {
+                "objID": "4dfeb174-1f71-4506-8e5b-414c87e34fb7",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "776288fb-50c1-4150-9a17-365286613c70",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "1c16e16f-4cba-4722-85ea-952c058f7364",
+              "type": [
+                {
+                  "objID": "c4dd1630-d90e-4b93-b6e2-e174f79916d0",
+                  "type": "quoted-string"
+                }
+              ],
+              "repeat": "list",
+              "items": [],
+              "description": "A quoted string for each line:\n\n- `CPU_ADC_ISR=<n> %`: the ADC capture interrupts\n- `CPU_USB_ISR=<n> %`: the USB interrupt\n- `CPU_USB_BUILD=<n> %`: building the USB frames\n- `LOOPS=<n>/s USB_FRAMES=<n>/s`: the main loop passes and the USB frames sent.\n\nIn the simulator `CPU=NOT_MEASURED`."
+            },
+            "addressing": {
+              "objID": "9da7f96d-6448-46c2-be57-c833ba63d79e",
+              "kind": "auto"
+            },
+            "applyOnSync": false
+          },
+          {
+            "objID": "81e21fdf-ebbc-4b5d-a161-f8583a2e9dd4",
+            "name": "DIAGnostic[:INFOrmation]:REGS?",
+            "tags": "diagnostic",
+            "description": "The chips of the power stage on SPI3: the temperature sensor and the IO expander. If the IO expander didn't answer at startup, the channel refuses its commands with -240 \"Hardware error\".",
+            "parameters": [
+              {
+                "objID": "387f4990-d9cb-4410-809d-731a550c2dab",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "e434f236-47f2-4911-a1c4-c70ace09fd74",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel, the selected channel (INSTrument) if not given"
+              }
+            ],
+            "response": {
+              "objID": "96e39a08-84a4-4b30-9f4b-9bac54c1342f",
+              "type": [
+                {
+                  "objID": "269f9034-5a92-4426-9417-1c3d04debd7c",
+                  "type": "quoted-string"
+                }
+              ],
+              "repeat": "list",
+              "items": [],
+              "description": "A quoted string for each line:\n\n- `TMP126=OK|NOT_FOUND ID=<hex>`: the temperature sensor, found by its device ID (`x126`), the last ID read\n- `IOEXP=OK|NOT_FOUND CONF=<hex> IN=<hex> OUT=<hex>`: the IO expander. `NOT_FOUND` when its configuration didn't read back as written at startup (`CONF`, expected `00003F`). `IN` is the input port read now: bit 0 `~RSENSE_ERR`, bit 1 `PWRGOOD`, bit 2 `CC`, bit 3 `CV`, bit 4 `~OVP_FAULT` (`1F` with the output off and no fault). `OUT` are the output ports 0 and 1 as last written.\n\nIn the simulator `TMP126=SIMULATED` and `IOEXP=SIMULATED`."
+            },
+            "addressing": {
+              "objID": "6116de9c-bec1-4b7b-b583-a40aa0d3b9c7",
               "kind": "auto"
             },
             "applyOnSync": false

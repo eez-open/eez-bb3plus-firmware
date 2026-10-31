@@ -319,7 +319,7 @@ void hw_get_unique_id(uint32_t id[3]) {
 ////////////////////////////////////////////////////////////////////////////////
 // Diagnostics (global_vars.diag, see update_measurements in dcp405.c)
 
-void hw_diag_lines(diag_line_t line, void *ctx) {
+void hw_diag_adc_lines(diag_line_t line, void *ctx) {
     char buffer[64];
 
     snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.measured_reading_rate);
@@ -338,6 +338,10 @@ void hw_diag_lines(diag_line_t line, void *ctx) {
     snprintf(buffer, sizeof(buffer), "ADC_BUSY=%lu ERR=%lu STALL=%lu", (unsigned long)global_vars.diag.adc_busy,
         (unsigned long)global_vars.diag.adc_errors, (unsigned long)global_vars.diag.adc_stalls);
     line(ctx, buffer);
+}
+
+void hw_diag_cpu_lines(diag_line_t line, void *ctx) {
+    char buffer[64];
 
     // CPU load in the last second: ADC capture interrupts, USB interrupt,
     // building the USB frames (main loop, with the interrupts meanwhile)
@@ -351,6 +355,10 @@ void hw_diag_lines(diag_line_t line, void *ctx) {
     snprintf(buffer, sizeof(buffer), "LOOPS=%lu/s USB_FRAMES=%lu/s", (unsigned long)global_vars.diag.loops_per_second,
         (unsigned long)global_vars.diag.usb_frames_per_second);
     line(ctx, buffer);
+}
+
+void hw_diag_regs_lines(diag_line_t line, void *ctx) {
+    char buffer[64];
 
     // the temperature sensor: found by its device ID (the last ID read)
     snprintf(buffer, sizeof(buffer), "TMP126=%s ID=%04X", tmp126.found ? "OK" : "NOT_FOUND", tmp126.device_id);

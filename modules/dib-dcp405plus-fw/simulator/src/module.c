@@ -324,11 +324,20 @@ void hw_get_unique_id(uint32_t id[3]) {
     bb3_sim_get_unique_id(library_name, id);
 }
 
-// the CPU load is not measured in the simulator
-void hw_diag_lines(diag_line_t line, void *ctx) {
+void hw_diag_adc_lines(diag_line_t line, void *ctx) {
     char buffer[48];
     snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.measured_reading_rate);
     line(ctx, buffer);
+}
+
+// the CPU load is not measured and there are no chips in the simulator
+void hw_diag_cpu_lines(diag_line_t line, void *ctx) {
+    line(ctx, "CPU=NOT_MEASURED");
+}
+
+void hw_diag_regs_lines(diag_line_t line, void *ctx) {
+    line(ctx, "TMP126=SIMULATED");
+    line(ctx, "IOEXP=SIMULATED");
 }
 
 ////////////////////////////////////////////////////////////////////////////////

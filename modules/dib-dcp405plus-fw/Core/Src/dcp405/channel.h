@@ -16,7 +16,7 @@
 // the module runtime (bb3-module.h) and its options
 #include "dcp405.h"
 
-// Takes one line of a DIAGnostic query (cal_diag_lines, hw_diag_lines).
+// Takes one line of a DIAGnostic query (cal_diag_lines, hw_diag_..._lines).
 typedef void (*diag_line_t)(void *ctx, const char *text);
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -309,7 +309,7 @@ typedef struct {
 
     ch_mon_t u_mon;
     ch_mon_t i_mon;
-    // last measured values before the calibration (DIAG:ADC?)
+    // last measured values before the calibration (DIAG:INFO:ADC?)
     float u_mon_adc;
     float i_mon_adc;
     float temperature; // C, NAN if not measured
@@ -721,8 +721,12 @@ bool hw_read_temperature(float *temperature);
 // The unique device ID of the MCU (96 bits), for the serial number
 void hw_get_unique_id(uint32_t id[3]);
 
-// DIAGnostic:INFOrmation:ADC? lines of the hardware: ADC capture and CPU load
-void hw_diag_lines(diag_line_t line, void *ctx);
+// The lines of the hardware for DIAGnostic:INFOrmation:ADC? (the ADC capture,
+// after the set and measured values), CPU? (the CPU load and the loop
+// counters) and REGS? (the chips on SPI3: the temperature sensor, the IOEXP)
+void hw_diag_adc_lines(diag_line_t line, void *ctx);
+void hw_diag_cpu_lines(diag_line_t line, void *ctx);
+void hw_diag_regs_lines(diag_line_t line, void *ctx);
 
 // EEPROM (M24C32, 4 KB), return false on error
 #define HW_EEPROM_SIZE 4096

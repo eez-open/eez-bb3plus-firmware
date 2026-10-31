@@ -119,7 +119,7 @@ typedef struct {
     uint32_t measured_reading_rate;
 
     // CPU load in the last second (permille of the CPU cycles) and the ADC
-    // capture counters, see update_measurements() and DIAG:INFO:ADC? (not
+    // capture counters, see update_measurements(), DIAG:INFO:CPU? and ADC? (not
     // measured in the simulator)
     struct {
         uint16_t adc_isr;
@@ -167,7 +167,7 @@ void spi_tick(void);
 
 void usb_init(void);
 void usb_tick(void);
-// the frames sent over USB so far, for DIAG:INFO:ADC?
+// the frames sent over USB so far, for DIAG:INFO:CPU?
 uint32_t usb_get_frame_count(void);
 #ifndef DCP405_SIMULATOR
 // CPU cycles spent in the USB interrupt and in building the frames so far
@@ -236,7 +236,7 @@ void ioexp_tick(void);
 // the IOEXP answered at init: its configuration read back as written
 bool ioexp_is_ok(void);
 // IOEXP=OK|NOT_FOUND CONF=<read back> IN=<input port> OUT=<output ports>
-// (DIAGnostic:INFOrmation:ADC?)
+// (DIAGnostic:INFOrmation:REGS?)
 void ioexp_diag_line(char *buffer, size_t size);
 // Output port 0 or 1: the bits in mask get the values in bits, the port is
 // written if it changed.
