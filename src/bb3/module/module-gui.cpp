@@ -208,6 +208,8 @@ void data_slot_error_message(DataOperationEnum operation, const WidgetCursor &wi
         if (g_slots[slotIndex]->enabled) {
             if (g_slots[slotIndex]->isStarted()) {
                 value = "Error";
+            } else if (g_slots[slotIndex]->startFailed) {
+                value = "Start failed";
             } else if (g_slots[slotIndex]->firmwareUpdateNeeded) {
                 value = "Update needed";
             } else if (platform::isSafeMode()) {

@@ -299,6 +299,7 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
 struct ModuleBridgeLocalContext {
     bb3_module_library_t *moduleLibrary;
     void *moduleContext;
+    uint8_t slotIndex;
 
     bool transmitStarted;
     int transmitResult;
@@ -391,8 +392,54 @@ static void *module_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
     ModuleBridgeLocalContext *context = new ModuleBridgeLocalContext();
     context->moduleLibrary = moduleLibrary;
     context->moduleContext = moduleContext;
+    context->slotIndex = slotIndex;
     return context;
 }
+
+#if defined(EEZ_PLATFORM_SIMULATOR)
+// For the tests, EEZ_BB3_SIM_SCPI_DEAF=<slot>:<ms>: the module in the slot
+// doesn't get the frames with a SCPI request (it gets empty frames instead) for
+// <ms> from the first frame sent to a module, the other frames go through: a
+// module that talks but doesn't answer SCPI.
+struct ScpiDeaf {
+    int slotIndex = -1;
+    uint32_t ms = 0;
+    uint32_t startTime = eez::millis();
+};
+
+static bool isScpiDeaf(uint8_t slotIndex, const uint8_t *frame, int length) {
+    static const ScpiDeaf deaf = [] {
+        ScpiDeaf result;
+        const char *value = getenv("EEZ_BB3_SIM_SCPI_DEAF");
+        int slot;
+        unsigned ms;
+        if (value && sscanf(value, "%d:%u", &slot, &ms) == 2) {
+            result.slotIndex = slot - 1;
+            result.ms = ms;
+        }
+        return result;
+    }();
+    if (deaf.slotIndex != slotIndex || eez::millis() - deaf.startTime >= deaf.ms) {
+        return false;
+    }
+
+    int pos = 0;
+    while (pos + (int)BB3_FIELD_HEADER_SIZE <= length) {
+        uint16_t tag;
+        uint32_t fieldLength;
+        memcpy(&tag, frame + pos, sizeof(tag));
+        memcpy(&fieldLength, frame + pos + sizeof(tag), sizeof(fieldLength));
+        if (tag == BB3_FIELD_TAG_NONE) {
+            break;
+        }
+        if (tag == BB3_FIELD_TAG_SCPI_REQUEST) {
+            return true;
+        }
+        pos += (int)BB3_FIELD_HEADER_SIZE + (int)fieldLength;
+    }
+    return false;
+}
+#endif
 
 static int module_bridge_local_transmit_start(void *context_, const uint8_t *in_data, int data_length) {
     ModuleBridgeLocalContext *context = (ModuleBridgeLocalContext *)context_;
@@ -401,6 +448,11 @@ static int module_bridge_local_transmit_start(void *context_, const uint8_t *in_
     }
     // module library takes non const in_data
     memcpy(context->txBuffer, in_data, data_length);
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    if (isScpiDeaf(context->slotIndex, context->txBuffer, data_length)) {
+        memset(context->txBuffer, 0, data_length);
+    }
+#endif
     context->transmitResult = context->moduleLibrary->transmit(context->moduleContext, context->txBuffer, context->rxBuffer, data_length);
     context->transmitStarted = true;
     return 0;

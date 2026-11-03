@@ -21,7 +21,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <eez/gui/thread.h>
+
 #include <bb3/firmware.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/debug_log.h>
 #include <bb3/event_queue.h>
 #include <bb3/scpi/scpi.h>
@@ -156,8 +159,8 @@ scpi_result_t scpi_cmd_debugModuleSamplesQ(scpi_t *context) {
 // The same as the Resync button of the slot in error: the communication with
 // the module starts again, e.g. after its firmware was flashed over SWD; if
 // the firmware has other assets they are loaded first (Module::resync).
-// Not for a slot without the module firmware (its resync starts the module in
-// the GUI thread).
+// Not for a slot without the module firmware. A module that failed to start
+// (Module::startFailed) is started again in the GUI thread, as by the button.
 scpi_result_t scpi_cmd_debugModuleResync(scpi_t *context) {
     int slotIndex;
     if (!getSlotParam(context, slotIndex)) {
@@ -165,6 +168,10 @@ scpi_result_t scpi_cmd_debugModuleResync(scpi_t *context) {
     }
 
     Module *module = modules::getModule(slotIndex);
+    if (module && !module->isStarted() && module->startFailed) {
+        gui::sendMessageToGuiThread(gui::GUI_QUEUE_MESSAGE_TYPE_MODULE_RESYNC, slotIndex);
+        return SCPI_RES_OK;
+    }
     if (!module || !module->isStarted()) {
         SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;

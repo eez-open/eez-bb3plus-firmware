@@ -113,6 +113,8 @@ void onModulesReset();
 /// and ALL_OUTPUTS_OFF, everything else is the module SCPI (module-scpi-client.h,
 /// module-client.h). An empty slot has a module of the type MODULE_TYPE_NONE: it
 /// is never started and has no channels.
+struct ScpiResult;
+
 struct Module {
     // MODULE_TYPE_NONE, MODULE_TYPE_UNKNOWN or the type from the module metadata
     uint16_t moduleType = MODULE_TYPE_NONE;
@@ -227,6 +229,10 @@ struct Module {
     // firmware update is needed, the rest of BB3+ takes it as a module that is
     // not started.
     std::atomic<bool> firmwareUpdateNeeded{false};
+    // The module sent its assets, but it didn't answer SYSTem:CHANnel:CATalog?
+    // or SYSTem:SNO? (or sent channels BB3+ doesn't know), see queryAtStart.
+    // It isn't started, the slot is in error, Resync starts it again.
+    std::atomic<bool> startFailed{false};
     // one more at the end of each start()
     std::atomic<uint32_t> startCount{0};
     // moduleName and moduleBrand until the module is started
@@ -278,6 +284,7 @@ struct Module {
 
     void boot();
     void start();
+    const char *queryAtStart(const Metadata *metadata, ScpiResult &catalog, ScpiResult &serialNumberResult, int &serialNumberErr);
     // the identity of the module, from the description of its firmware
     void setIdentity();
     // The Resync button (GUI thread). A started module in error with

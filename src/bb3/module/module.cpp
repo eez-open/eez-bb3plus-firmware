@@ -222,6 +222,26 @@ void Module::start() {
     firmwareUpdateNeeded = comm.bridgeContext && comm.assetsReceived && !comm.isLayoutKnown();
     setIdentity();
 
+    // the channels and the serial number, from the module
+    ScpiResult catalog;
+    ScpiResult serialNumberResult;
+    int serialNumberErr = SCPI_ERROR_HARDWARE_MISSING;
+    startFailed = false;
+    if (moduleAssets) {
+        const char *failure = queryAtStart(modules::getMetadata(moduleAssets), catalog, serialNumberResult, serialNumberErr);
+        if (failure) {
+            // Not started with no channels: its outputs would be shown but
+            // every command for them would fail (-224). The slot is in error,
+            // Resync starts it again.
+            free(moduleAssets);
+            moduleAssets = nullptr;
+            startFailed = true;
+            char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
+            snprintf(text, sizeof(text), "Slot %d: %s %s", slotIndex + 1, moduleName, failure);
+            event_queue::pushModuleEvent(event_queue::EVENT_TYPE_ERROR, text);
+        }
+    }
+
     if (moduleAssets) {
         Metadata *metadata = modules::getMetadata(moduleAssets);
 
@@ -239,36 +259,10 @@ void Module::start() {
         moduleName = (const char *)metadata->moduleName;
         moduleBrand = (const char *)metadata->moduleBrand;
 
-        // the module channels, from the module: a module without the
-        // command has no channels
-        ScpiResult catalog;
-        int err = queryAtBoot(comm, metadata, "SYST:CHAN:CAT?", catalog);
-        if (err && err != SCPI_ERROR_HARDWARE_MISSING) {
-            comm.reportError("error", "SYSTem:CHANnel:CATalog? failed, error %d", err);
-            catalog.items.clear();
-        }
-
-        // a type BB3+ doesn't know: the same as a failed query, the module
-        // channel indexes don't allow to leave a channel out
-        for (size_t i = 0; i < catalog.count(); i++) {
-            int type;
-            if (!catalog.getInt(i, type) || type < BB3_CHANNEL_TYPE_POWER || type > BB3_CHANNEL_TYPE_TEMPERATURE) {
-                comm.reportError("error", "SYSTem:CHANnel:CATalog? invalid type of the channel %d", (int)i + 1);
-                catalog.items.clear();
-            }
-        }
-
         uint32_t numModuleChannels = (uint32_t)catalog.count();
 
-        // the serial number, from the module: a module without the command
-        // has none
-        ScpiResult serialNumberResult;
         std::string serialNumberText;
-        err = queryAtBoot(comm, metadata, "SYST:SNO?", serialNumberResult);
-        if (err && err != SCPI_ERROR_HARDWARE_MISSING) {
-            comm.reportError("error", "SYSTem:SNO? failed, error %d", err);
-        }
-        if (!err && serialNumberResult.getText(0, serialNumberText)) {
+        if (!serialNumberErr && serialNumberResult.getText(0, serialNumberText)) {
             stringCopy(serialNumber, sizeof(serialNumber), serialNumberText.c_str());
         } else {
             serialNumber[0] = 0;
@@ -331,6 +325,9 @@ void Module::start() {
                 resetModule();
             });
         }
+    } else if (startFailed) {
+        // PAGE_ID_SLOT_ERROR with Resync
+        setTestResult(TEST_FAILED);
     } else {
         // not an error slot, so it shows PAGE_ID_SLOT_NO_FIRMWARE
         setTestResult(TEST_SKIPPED);
@@ -350,6 +347,41 @@ void Module::start() {
             logChannels();
         }
     }
+}
+
+// SYSTem:CHANnel:CATalog? and SYSTem:SNO?, before the module is started.
+// Returns nullptr, or why the module can't be started (the end of the event
+// text "Slot <n>: <module name> ..."). A module without one of the commands
+// has no channels or no serial number (serialNumberErr is not 0).
+const char *Module::queryAtStart(const Metadata *metadata, ScpiResult &catalog, ScpiResult &serialNumberResult, int &serialNumberErr) {
+    int err = queryAtBoot(comm, metadata, "SYST:CHAN:CAT?", catalog);
+    if (err == SCPI_ERROR_HARDWARE_MISSING) {
+        catalog.items.clear();
+    } else if (err) {
+        comm.reportError("error", "SYSTem:CHANnel:CATalog? failed, error %d", err);
+        return err == SCPI_ERROR_HARDWARE_ERROR ? "doesn't respond" : "sent no channels";
+    }
+
+    // a type BB3+ doesn't know: the module channel indexes don't allow to
+    // leave a channel out
+    for (size_t i = 0; i < catalog.count(); i++) {
+        int type;
+        if (!catalog.getInt(i, type) || type < BB3_CHANNEL_TYPE_POWER || type > BB3_CHANNEL_TYPE_TEMPERATURE) {
+            comm.reportError("error", "SYSTem:CHANnel:CATalog? invalid type of the channel %d", (int)i + 1);
+            return "has an unknown channel";
+        }
+    }
+
+    // an error answer only leaves the serial number out
+    serialNumberErr = queryAtBoot(comm, metadata, "SYST:SNO?", serialNumberResult);
+    if (serialNumberErr && serialNumberErr != SCPI_ERROR_HARDWARE_MISSING) {
+        comm.reportError("error", "SYSTem:SNO? failed, error %d", serialNumberErr);
+        if (serialNumberErr == SCPI_ERROR_HARDWARE_ERROR) {
+            return "doesn't respond";
+        }
+    }
+
+    return nullptr;
 }
 
 void Module::setIdentity() {
