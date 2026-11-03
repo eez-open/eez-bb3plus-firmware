@@ -218,14 +218,15 @@ Then open **BB3 Module Metadata** from the Studio toolbar and fill it in:
 
 ### Step 2: Add the fields
 
-Add a global variable for each value your GUI shows or sets. Set its
-**BB3 module field** property to say who changes the value:
+Add a global variable for each value your GUI shows or sets. In the **BB3 Module
+Field** section of its properties, turn on **Module field** and set **Direction**
+to say who changes the value:
 
-| Value | Who changes the field | Example |
+| Direction | Who changes the field | Example |
 |---|---|---|
-| `input` | BB3+ | A GUI setting that only BB3+ changes |
-| `output` | The module | A measured value |
-| `input-output` | Both | A setting that the module can also change on its own, or that a SCPI command can change |
+| Input | BB3+ | A GUI setting that only BB3+ changes |
+| Output | The module | A measured value |
+| Input-output | Both | A setting that the module can also change on its own, or that a SCPI command can change |
 
 The other properties are described in [Module fields](#module-fields).
 
@@ -401,7 +402,7 @@ If something doesn't work, see [Troubleshooting](#troubleshooting).
 
 ## Module fields
 
-A module field is a global variable of the project with **BB3 module field** set.
+A module field is a global variable of the project with **Module field** turned on.
 BB3+ keeps a copy of every field. Your pages and flows work with that copy. When
 they change an input field, BB3+ sends it to the module. When the module changes
 a field, the runtime sends it to BB3+.
@@ -417,19 +418,30 @@ extern module_fields_t module_fields;                      // the values
 
 ### Field properties
 
+The general properties of the variable:
+
 | Property | Meaning |
 |---|---|
 | Type | `boolean`, `int8` to `uint64`, `integer` (32 bits), `float` or `double`. |
-| BB3 module field | `input`, `output` or `input-output`, see [Step 2](#step-2-add-the-fields). |
 | Persistent | BB3+ saves the field in profiles, and sends it to the module when the profile is recalled. |
-| BB3 module field unit | The unit of a `float` or `double` field, such as V, A or W. The GUI uses it. |
-| BB3 module field min, max | The allowed range of a field BB3+ can set. The runtime clamps received values to this range and rejects NaN. |
-| BB3 module field update period (ms) | For a value that changes continuously, such as a measurement. The runtime then checks the field at most this often, so it doesn't fill every frame. |
-| BB3 module field max sample rate (S/s) | Setting this makes the field a sampled field, see [Sample streams](#sample-streams). |
-| BB3 module field measurement | What a sampled field measures. See [Sample streams](#sample-streams). |
-| BB3 module field tracking role | What the field is for a power channel in a tracking group, such as the voltage set value. See [Tracking](#tracking). |
-| BB3 module field link | Written by the leader or by the follower: BB3+ copies the field between the two modules of a series or parallel coupling. See [Coupling](#coupling). |
-| BB3 module field channel | The module channel index of a field with a measurement or a tracking role. |
+
+The **BB3 Module Field** section. While **Module field** is off, it shows only
+that switch:
+
+| Property | Meaning |
+|---|---|
+| Module field | The variable is a module field. |
+| Direction | Input, Output or Input-output, see [Step 2](#step-2-add-the-fields). Required: Studio reports an error while it is not set. |
+| Unit | The unit of a `float` or `double` field, such as V, A or W. The GUI uses it. |
+| Resolution | The smallest step of a `float` or `double` field in its unit. BB3+ shows the values with its decimals, e.g. 3 for 0.005. |
+| Min, Max | The allowed range of a field BB3+ can set. The runtime clamps received values to this range and rejects NaN. |
+| Update period (ms) | For a value that changes continuously, such as a measurement. The runtime then checks the field at most this often, so it doesn't fill every frame. |
+| Sampled | The module streams the samples of the field, see [Sample streams](#sample-streams). |
+| Max sample rate (S/s) | The highest rate of a sampled field. Required when Sampled is on. |
+| Measurement | What a sampled field measures. See [Sample streams](#sample-streams). |
+| Channel (module channel index) | The module channel index of a field with a measurement or a tracking role. |
+| Tracking role | What the field is for a power channel in a tracking group, such as the voltage set value. See [Tracking](#tracking). |
+| Link | Written by the leader or by the follower: BB3+ copies the field between the two modules of a series or parallel coupling. See [Coupling](#coupling). |
 
 ### Receiving a field from BB3+
 
@@ -766,8 +778,8 @@ BB3+ tracking (`OUTPut:TRACk`) gives two or more power channels the same
 settings, also of different modules. BB3+ does it, the module only marks the
 fields and the commands that take part.
 
-**Fields.** Set the **BB3 module field tracking role** of the fields of a power
-channel, and the **BB3 module field channel** if the module has more than one
+**Fields.** Set the **Tracking role** of the fields of a power
+channel, and the **Channel** if the module has more than one
 channel. The roles are `bb3_tracking_role_t` in `bb3-module.h`: the set values,
 the limits, the protections, the ramps, the output delay, the trigger modes and
 levels, the output enable, remote sense and remote programming, the output state
@@ -824,7 +836,7 @@ commands that change its channel with error 312
 answer.
 
 The two modules talk through **link fields**: input-output fields with the
-**BB3 module field link** property set to "Written by the leader" or "Written by
+**Link** property set to "Written by the leader" or "Written by
 the follower". While the pair is coupled, BB3+ copies the value the writer sends to
 the field with the same name in the other module, and ignores what the other one
 sends back. A value BB3+ sets in the writer (a page, a profile) is copied too. So a
@@ -1071,13 +1083,13 @@ and the runtime sends them.
 
 ### Set up the fields in Studio
 
-Set **max sample rate** on each field you want to stream. The direction has to be
-`output` or `input-output`. The type has to be `float` or, for digital input pins,
-`integer`. An `integer` sampled field is a bit field: bit 0 is the first pin, and
-only the low 8 bits are sent.
+Turn on **Sampled** and set **Max sample rate** on each field you want to stream.
+The direction has to be Output or Input-output. The type has to be `float` or,
+for digital input pins, `integer`. An `integer` sampled field is a bit field: bit 0
+is the first pin, and only the low 8 bits are sent.
 
-If the field is a measurement of a channel, also set **measurement** and
-**channel**. BB3+ finds the stream of a channel by these two
+If the field is a measurement of a channel, also set **Measurement** and
+**Channel**. BB3+ finds the stream of a channel by these two
 properties. Data logging reads only these streams:
 
 | To log | The module needs a sampled field with measurement |
@@ -1541,9 +1553,9 @@ To build without the Studio window, for example on a build server, run
 | Compile error `include module_scpi.h ... or define BB3_NO_SCPI` | Include `module_scpi.h` before `bb3-module.c`, or define `BB3_NO_SCPI`. |
 | Compiler warning that `BB3_MAX_STREAMS` is redefined | Define it before the first include of `module_fields.h`. |
 | Linker error about `scpi_cmd_...` | A command in your project has no handler. Copy its prototype from `module_scpi.h`. |
-| A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the field is declared `output`. |
+| A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the Direction of the field is Output. |
 | A change on the module doesn't reach the GUI | Is the new value written to `module_fields`? Does the field have an update period? |
-| A field set from the GUI has no effect | Is the field `input` or `input-output`? Does `on_field_set` handle it? |
+| A field set from the GUI has no effect | Is the Direction of the field Input or Input-output? Does `on_field_set` handle it? |
 | The slot shows "Update needed" | The assets have another layout than BB3+ knows, or the firmware has no description. Build the project with the Studio for this BB3+. See [Firmware description](#firmware-description). |
 | Compile error `module_fields.h has no MODULE_INFO_TYPE` | Build the project in Studio. |
 | An update fails at once with "The file is the firmware of ..." | The file is for another module type. For development, turn on the [developer mode](#developer-mode). |
@@ -1557,7 +1569,7 @@ To build without the Studio window, for example on a build server, run
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
 | No samples in YT graphs | Is `bb3_streams_init` called with the `bb3_streams_callbacks_t`? Is `BB3_MAX_STREAMS` large enough? Does `get_raw` return the readings? |
-| Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? Does the field have the right **measurement** and **channel**? |
+| Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? Does the field have the right **Measurement** and **Channel**? |
 | Samples are lost | The link is too slow for the requested period, or the reading buffer is too short. Keep more readings. |
 | New fields or pages don't appear | Build in Studio and build the firmware, then upload it, or flash it with a debugger and press **Resync** in the slot settings. A module with other channels needs a restart of BB3+. |
 

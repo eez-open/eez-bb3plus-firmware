@@ -81,7 +81,8 @@
         "defaultValue": "0",
         "persistent": true,
         "native": false,
-        "bb3ModuleField": "input",
+        "bb3ModuleField": true,
+        "bb3ModuleFieldDirection": "input",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 100
       },
@@ -93,11 +94,13 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "bb3ModuleField": "output"
+        "bb3ModuleField": true,
+        "bb3ModuleFieldDirection": "output"
       }
     ],
     "structures": [],
-    "enums": []
+    "enums": [],
+    "namedExpressions": []
   },
   "actions": [],
   "userPages": [

@@ -1196,7 +1196,7 @@ they have these roles:
 ### Module fields
 
 The module fields of a module are the global variables of its EEZ Studio project
-with **BB3 module field** set, in their order. The module metadata describes them:
+with **Module field** turned on, in their order. The module metadata describes them:
 type, direction, flags, size, name, unit and max sample rate.
 
 The tag is `BB3_MODULE_FIELD_TAG_START` + index. The value has the type of the field
