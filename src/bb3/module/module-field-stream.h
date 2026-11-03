@@ -52,8 +52,11 @@ struct FieldStreamSink {
 // (bb3/push/push.h): every chunk as received, in the control thread with the
 // FieldStreams mutex locked. seq is the number of the first sample (from 0 at
 // the start of the generation), period the stream period as produced.
+// rangeMin and rangeMax are the full range of the values the chunk can have:
+// the limits of its raw sample format through its transform (the range and
+// the calibration the module took the samples with), 0 - 255 for a bit field.
 typedef void (*PushSamplesHandler)(int slotIndex, uint16_t fieldIndex, uint8_t generation, uint32_t seq, float period,
-                                   const float *values, uint32_t count);
+                                   const float *values, uint32_t count, float rangeMin, float rangeMax);
 void setPushSamplesHandler(PushSamplesHandler handler);
 
 // Sample stream of one sampled module field (BB3_FIELD_FLAG_SAMPLED, see

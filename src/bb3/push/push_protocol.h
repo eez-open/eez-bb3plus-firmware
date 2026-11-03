@@ -78,6 +78,13 @@
 //                        BB3+ dropped them, see FRAME_DROPPED), a new
 //                        generation is a new start of the stream (its period
 //                        changed)
+//     FRAME_SAMPLES_RANGE  the full range of the values of a sampled module
+//                        field, what its stream can carry with the range and
+//                        the calibration of the module in use: u8 slot
+//                        (1 - 5), u16 field index, f32 min, f32 max; it comes
+//                        before the first FRAME_SAMPLES of a subscription and
+//                        before the samples whose range is not the one sent
+//                        last (e.g. the module switched the range of an input)
 //
 // The subscription commands (SUBScribe) are accepted only on a push port
 // connection (SCPI_ERROR_PUSH_PORT_ONLY on the other contexts):
@@ -136,7 +143,8 @@ enum FrameType {
     FRAME_DROPPED = 4,
     FRAME_FIELD_CATALOG = 5,
     FRAME_FIELD_VALUES = 6,
-    FRAME_SAMPLES = 7
+    FRAME_SAMPLES = 7,
+    FRAME_SAMPLES_RANGE = 8
 };
 
 // SUBScribe:FIELds interval limits, milliseconds
@@ -150,6 +158,9 @@ static const int MAX_SAMPLE_SUBSCRIPTIONS = 32;
 
 // FRAME_SAMPLES: the header before the values
 static const int SAMPLES_HEADER_SIZE = 16;
+
+// FRAME_SAMPLES_RANGE: the payload
+static const int SAMPLES_RANGE_SIZE = 11;
 
 } // namespace push
 } // namespace eez

@@ -123,6 +123,10 @@ struct SampleSubscription {
     int slotIndex;
     int fieldIndex;
     float period;
+    // the FRAME_SAMPLES_RANGE sent last, none yet if !rangeSent
+    bool rangeSent = false;
+    float rangeMin = 0;
+    float rangeMax = 0;
 };
 
 struct Client {
@@ -234,13 +238,13 @@ static void onLogRecord(int level, const char *line, size_t length) {
     }
 }
 
-static bool hasSampleSubscription(const Client &client, int slotIndex, int fieldIndex) {
+static SampleSubscription *findSampleSubscription(Client &client, int slotIndex, int fieldIndex) {
     for (size_t i = 0; i < client.samples.size(); i++) {
         if (client.samples[i].slotIndex == slotIndex && client.samples[i].fieldIndex == fieldIndex) {
-            return true;
+            return &client.samples[i];
         }
     }
-    return false;
+    return nullptr;
 }
 
 // modules::PushSamplesHandler: the samples of a stream with a subscription,
@@ -248,11 +252,15 @@ static bool hasSampleSubscription(const Client &client, int slotIndex, int field
 // lock order is the FieldStreams mutex, then g_mutex: nothing in this file
 // calls the field streams while g_mutex is locked.
 static void onFieldSamples(int slotIndex, uint16_t fieldIndex, uint8_t generation, uint32_t seq, float period,
-                           const float *values, uint32_t count) {
+                           const float *values, uint32_t count, float rangeMin, float rangeMax) {
     std::lock_guard<std::mutex> lock(g_mutex);
     for (int i = 0; i < MAX_CLIENTS; i++) {
         Client &client = *g_clients[i];
-        if (client.state != CLIENT_OPEN || !hasSampleSubscription(client, slotIndex, fieldIndex)) {
+        if (client.state != CLIENT_OPEN) {
+            continue;
+        }
+        SampleSubscription *subscription = findSampleSubscription(client, slotIndex, fieldIndex);
+        if (!subscription) {
             continue;
         }
         if (client.queue.size() >= MAX_QUEUE_SIZE) {
@@ -261,8 +269,25 @@ static void onFieldSamples(int slotIndex, uint16_t fieldIndex, uint8_t generatio
         }
         appendDropped(client);
 
-        // the frame without a temporary copy of the values
         std::string &queue = client.queue;
+
+        // the full range, when it is not the one sent last
+        if (!subscription->rangeSent || subscription->rangeMin != rangeMin || subscription->rangeMax != rangeMax) {
+            subscription->rangeSent = true;
+            subscription->rangeMin = rangeMin;
+            subscription->rangeMax = rangeMax;
+            putU32(queue, (uint32_t)(1 + SAMPLES_RANGE_SIZE));
+            queue += (char)FRAME_SAMPLES_RANGE;
+            queue += (char)(slotIndex + 1);
+            putU16(queue, fieldIndex);
+            uint32_t bits;
+            memcpy(&bits, &rangeMin, sizeof(bits));
+            putU32(queue, bits);
+            memcpy(&bits, &rangeMax, sizeof(bits));
+            putU32(queue, bits);
+        }
+
+        // the frame without a temporary copy of the values
         putU32(queue, (uint32_t)(1 + SAMPLES_HEADER_SIZE + count * sizeof(float)));
         queue += (char)FRAME_SAMPLES;
         queue += (char)(slotIndex + 1);

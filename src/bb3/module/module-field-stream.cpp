@@ -437,7 +437,19 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         stream->dlogSink->onFieldSamples(seq, g_values, count, period);
     }
     if (push) {
-        g_pushSamplesHandler(module->slotIndex, fieldIndex, generation, seq, period, g_values, count);
+        // the full range: the limits of the raw format through the transform
+        float rangeMin = 0;
+        float rangeMax = 255;
+        if (format != BB3_SAMPLE_FORMAT_UINT8) {
+            float rawMin = format == BB3_SAMPLE_FORMAT_INT16 ? -32768.0f : -8388608.0f;
+            float rawMax = format == BB3_SAMPLE_FORMAT_INT16 ? 32767.0f : 8388607.0f;
+            float a = offset + scale * rawMin;
+            float b = offset + scale * rawMax;
+            rangeMin = a < b ? a : b;
+            rangeMax = a < b ? b : a;
+        }
+        g_pushSamplesHandler(module->slotIndex, fieldIndex, generation, seq, period, g_values, count, rangeMin,
+                             rangeMax);
     }
 
     return count;
