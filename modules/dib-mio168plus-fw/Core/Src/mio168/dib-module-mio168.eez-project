@@ -11852,7 +11852,6 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 0,
-                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11862,7 +11861,6 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 1,
-                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11872,7 +11870,6 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 2,
-                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11882,7 +11879,6 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 3,
-                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11892,7 +11888,6 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 4,
-                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11902,7 +11897,6 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 5,
-                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11912,7 +11906,6 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 6,
-                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11922,7 +11915,6 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 7,
-                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -12852,7 +12844,6 @@
                                     "objID": "fe5f0156-cbbd-4430-f5b0-52a9d8a97923",
                                     "type": "field",
                                     "field": "ain1",
-                                    "color": "ain1",
                                     "min": "-[50, 450][Math.min(1, ain1_active_range)]",
                                     "max": "[50, 450][Math.min(1, ain1_active_range)]",
                                     "visible": "afe_id == 1"
@@ -12861,7 +12852,6 @@
                                     "objID": "1d12d7e7-d2e2-4d2f-c9ca-e342bda4e0f8",
                                     "type": "field",
                                     "field": "ain2",
-                                    "color": "ain2",
                                     "min": "-[1, 5][Math.min(1, ain2_active_range)]",
                                     "max": "[1, 5][Math.min(1, ain2_active_range)]",
                                     "visible": "afe_id == 1"
@@ -12870,7 +12860,6 @@
                                     "objID": "fd055c6c-09b2-430b-beb8-644d65057fb6",
                                     "type": "field",
                                     "field": "ain3",
-                                    "color": "ain3",
                                     "min": "-[2.4, 48, 240][Math.min(2, ain3_active_range)]",
                                     "max": "[2.4, 48, 240][Math.min(2, ain3_active_range)]",
                                     "visible": "afe_id == 1"
@@ -12879,7 +12868,6 @@
                                     "objID": "e1544f8d-08e6-463a-b8e3-835d520c852b",
                                     "type": "field",
                                     "field": "ain4",
-                                    "color": "ain4",
                                     "min": "-[0.024, 1, 5][Math.min(2, ain4_active_range)]",
                                     "max": "[0.024, 1, 5][Math.min(2, ain4_active_range)]",
                                     "visible": "afe_id == 1"
@@ -16500,7 +16488,6 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 0,
-                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16510,7 +16497,6 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 1,
-                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16520,7 +16506,6 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 2,
-                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16530,7 +16515,6 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 3,
-                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16540,7 +16524,6 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 4,
-                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16550,7 +16533,6 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 5,
-                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16560,7 +16542,6 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 6,
-                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16570,7 +16551,6 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 7,
-                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -17956,7 +17936,6 @@
                                 "objID": "d6fb7187-9a82-4955-b025-f1ae98c847f4",
                                 "type": "field",
                                 "field": "ain1",
-                                "color": "ain1",
                                 "min": "-[50, 450][Math.min(1, ain1_active_range)]",
                                 "max": "[50, 450][Math.min(1, ain1_active_range)]",
                                 "visible": "afe_id == 1"
@@ -17965,7 +17944,6 @@
                                 "objID": "b69384a1-5e0f-405d-9f72-fd308604da0c",
                                 "type": "field",
                                 "field": "ain2",
-                                "color": "ain2",
                                 "min": "-[1, 5][Math.min(1, ain2_active_range)]",
                                 "max": "[1, 5][Math.min(1, ain2_active_range)]",
                                 "visible": "afe_id == 1"
@@ -17974,7 +17952,6 @@
                                 "objID": "6aad8a23-b129-441b-b3f3-29c45b726cd4",
                                 "type": "field",
                                 "field": "ain3",
-                                "color": "ain3",
                                 "min": "-[2.4, 48, 240][Math.min(2, ain3_active_range)]",
                                 "max": "[2.4, 48, 240][Math.min(2, ain3_active_range)]",
                                 "visible": "afe_id == 1"
@@ -17983,7 +17960,6 @@
                                 "objID": "ac282a3c-3c91-4a1f-bddb-dffdb20a9238",
                                 "type": "field",
                                 "field": "ain4",
-                                "color": "ain4",
                                 "min": "-[0.024, 1, 5][Math.min(2, ain4_active_range)]",
                                 "max": "[0.024, 1, 5][Math.min(2, ain4_active_range)]",
                                 "visible": "afe_id == 1"
