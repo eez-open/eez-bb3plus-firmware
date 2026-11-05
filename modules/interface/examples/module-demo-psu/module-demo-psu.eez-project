@@ -336,7 +336,7 @@
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 1000,
         "bb3ModuleFieldLabel": "DIN",
-        "bb3ModuleFieldColor": "yt_graph_y5",
+        "bb3ModuleFieldColor": "din",
         "bb3ModuleFieldBits": 4,
         "bb3ModuleFieldMeasurement": "digital",
         "bb3ModuleFieldChannel": 1
@@ -5898,6 +5898,37 @@
       }
     ]
   },
-  "colors": [],
+  "colors": [
+    {
+      "objID": "915c0050-4b0a-42be-a416-1018a8bae4cb",
+      "name": "voltage",
+      "tags": "yt-view",
+      "themeValues": {
+        "Dark": "#F8B440",
+        "Light": "#A05C00",
+        "Legacy": "#F8C858"
+      }
+    },
+    {
+      "objID": "2c17608e-dca4-4bbe-8f2a-42ddfe36dba2",
+      "name": "current",
+      "tags": "yt-view",
+      "themeValues": {
+        "Dark": "#F858A8",
+        "Light": "#B81470",
+        "Legacy": "#F898CC"
+      }
+    },
+    {
+      "objID": "2fec8267-cbbd-4d49-a97c-4249ba61c0d7",
+      "name": "din",
+      "tags": "din, yt-view",
+      "themeValues": {
+        "Dark": "#e0e0e0",
+        "Light": "#000000",
+        "Legacy": "#e0e0e0"
+      }
+    }
+  ],
   "themes": []
 }

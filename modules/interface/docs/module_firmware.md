@@ -195,7 +195,9 @@ depend on its location, so update these:
 - In Studio, in the general settings of the project: **Master project**. It has
   to point to `src/bb3-plus-shared.eez-project` in `eez-bb3plus-cm5-firmware`
   (the styles, fonts, colors, themes, variables and actions of BB3+ that a
-  module can use; BB3+ imports it).
+  module can use; BB3+ imports it). A module uses the master items with an id
+  (exported); the other ones are only for BB3+. The module project can have its
+  own colors, with a value for each theme of the master project.
 - In `CMakeLists.txt`: `PROJECT_NAME`, the include directory of `bb3-module.h` and
   `SIMULATOR_DIR`. Keep the `module-` prefix in the name, because the simulator
   looks for it. Without a new name you overwrite `module-demo-psu.dll`.
@@ -439,7 +441,7 @@ that switch:
 | Sampled | The module streams the samples of the field, see [Sample streams](#sample-streams). |
 | Max sample rate (S/s) | The highest rate of a sampled field. Required when Sampled is on. |
 | Label | The name of a sampled field for the user, such as `U`, `AIN1` or `DIN`. Letters, digits and `_`, up to 10 characters. A bit field (an `integer` sampled field) gives the names `DIN1` to `DIN8`, with the bit number. The names must differ among the sampled fields of a module channel. Required for a sampled field. |
-| Color | The color of a sampled field, a theme color. Required for a sampled field. |
+| Color | The color of a sampled field in the views and the recordings, usually a color of the module project (**Colors**, with a value for each BB3+ theme). An exported color of the master project also works. Required for a sampled field. |
 | Bits (1 - 8) | The number of bits (pins) of a bit field. 8 if not set. |
 | Channel (module channel index) | The module channel index of a sampled field or a field with a tracking role. Required for a sampled field. |
 | Measurement | What a sampled field measures. See [Sample streams](#sample-streams). |
