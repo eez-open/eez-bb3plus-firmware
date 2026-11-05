@@ -5895,8 +5895,8 @@
       "name": "voltage",
       "tags": "yt-view",
       "themeValues": {
-        "Dark": "#F8B440",
-        "Light": "#A05C00",
+        "Dark": "#F5CE30",
+        "Light": "#A27900",
         "Legacy": "#F8C858"
       }
     },
