@@ -31454,6 +31454,37 @@
       }
     ]
   },
-  "colors": [],
+  "colors": [
+    {
+      "objID": "5098d30a-0935-4306-8deb-bdf14e21b415",
+      "name": "voltage",
+      "tags": "yt-view",
+      "themeValues": {
+        "Dark": "#F8B440",
+        "Light": "#A05C00",
+        "Legacy": "#F8C858"
+      }
+    },
+    {
+      "objID": "9b625fb1-3330-42e2-a041-b9b1b455c38e",
+      "name": "current",
+      "tags": "yt-view",
+      "themeValues": {
+        "Dark": "#F858A8",
+        "Light": "#B81470",
+        "Legacy": "#F898CC"
+      }
+    },
+    {
+      "objID": "ba97ab08-ca06-4405-94da-0a8259a7b70f",
+      "name": "power",
+      "tags": "yt-view",
+      "themeValues": {
+        "Dark": "#B0E048",
+        "Light": "#587000",
+        "Legacy": "#A8EC50"
+      }
+    }
+  ],
   "themes": []
 }
