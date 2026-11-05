@@ -62,8 +62,8 @@ const SAMPLED_FIELDS = {
         ain4: { label: "AIN4", bits: 0, color: "yt_graph_y4", channel: 5 }
     },
     3: {
-        u_mon: { label: "U", bits: 0, color: "bar_graph_voltage", channel: 0 },
-        i_mon: { label: "I", bits: 0, color: "bar_graph_current", channel: 0 },
+        u_mon: { label: "U", bits: 0, color: "voltage", channel: 0 },
+        i_mon: { label: "I", bits: 0, color: "current", channel: 0 },
         din: { label: "DIN", bits: 4, color: "yt_graph_y5", channel: 1 }
     }
 };

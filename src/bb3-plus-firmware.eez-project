@@ -46651,8 +46651,7 @@
                               "useStyle": "ui_readonly",
                               "conditionalStyles": [],
                               "childStyles": [],
-                              "alignHorizontal": "center",
-                              "color": "bar_graph_voltage"
+                              "alignHorizontal": "center"
                             },
                             "hiddenInEditor": true,
                             "timeline": [],
@@ -57801,7 +57800,6 @@
       "childStyles": [],
       "alwaysBuild": true,
       "font": "RobotoCondensedMedium18",
-      "color": "bar_graph_voltage",
       "backgroundColor": "yt_graph_background",
       "borderColor": "yt_graph_grid",
       "padding": 0
@@ -57816,7 +57814,7 @@
       "childStyles": [],
       "alwaysBuild": true,
       "font": "RobotoCondensedMedium18",
-      "color": "bar_graph_current",
+      "color": "current",
       "backgroundColor": "yt_graph_background",
       "borderColor": "yt_graph_grid",
       "padding": 0

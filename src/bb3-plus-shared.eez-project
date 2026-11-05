@@ -1157,7 +1157,8 @@
           }
         ]
       }
-    ]
+    ],
+    "namedExpressions": []
   },
   "actions": [
     {
@@ -9433,512 +9434,500 @@
       "tags": "common"
     },
     {
-      "objID": "caede8fb-505e-8fc4-446c-caf9762888f7",
-      "id": 6,
-      "name": "bar_graph_voltage",
-      "tags": "bar-graph"
-    },
-    {
-      "objID": "1a05af43-03a1-ad54-1eaf-2de93c89e425",
-      "id": 7,
-      "name": "bar_graph_current",
-      "tags": "bar-graph"
-    },
-    {
       "objID": "e764b66b-a7b9-d494-2db3-91332f57b526",
-      "id": 8,
+      "id": 6,
       "name": "bar_graph_background",
       "tags": "bar-graph"
     },
     {
       "objID": "c2e7d574-9b9b-b838-7f5a-d9a0452b0cb4",
-      "id": 9,
+      "id": 7,
       "name": "bar_graph_text_inside",
       "tags": "bar-graph"
     },
     {
       "objID": "cc782a66-56ab-ab35-9549-61386ce2aa81",
-      "id": 10,
+      "id": 8,
       "name": "bar_graph_set_line",
       "tags": "bar-graph"
     },
     {
       "objID": "8c55436c-f5b7-ba15-c28a-fc8696f1c368",
-      "id": 11,
+      "id": 9,
       "name": "channel1",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "564c7723-94dd-1c6d-76eb-ffe4ae86fa2c",
-      "id": 12,
+      "id": 10,
       "name": "channel2",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "edcbe410-9135-cf35-5f35-775a8e87db41",
-      "id": 13,
+      "id": 11,
       "name": "channel3",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "343bc785-a7ed-bbab-b674-271a24a28db7",
-      "id": 14,
+      "id": 12,
       "name": "channel4",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "c877ea1a-c371-a151-4dbd-1806689a0db8",
-      "id": 15,
+      "id": 13,
       "name": "channel5",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "39840ed3-0ff3-d20b-b085-2891e0dc5c59",
-      "id": 16,
+      "id": 14,
       "name": "channel6",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "ecfeb595-b25b-5bf4-d09e-74ab2fae7117",
-      "id": 17,
+      "id": 15,
       "name": "channel7",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "fb9b49b5-3bcd-b8b3-6531-6cb036b92ffe",
-      "id": 18,
+      "id": 16,
       "name": "channel8",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "53db9c8b-9c00-3540-0c76-fd6eef9b46c0",
-      "id": 19,
+      "id": 17,
       "name": "channel9",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "8865b613-1a4d-6852-5066-d0e520714322",
-      "id": 20,
+      "id": 18,
       "name": "channel10",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "923341fa-7211-a734-2453-6a0a4ed9f5a4",
-      "id": 21,
+      "id": 19,
       "name": "channel11",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "daf00f4c-8bea-1137-f116-ddc2cffdb596",
-      "id": 22,
+      "id": 20,
       "name": "channel12",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "a930bba1-5dad-ee48-5cde-de00eb23e223",
-      "id": 23,
+      "id": 21,
       "name": "channel13",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "499c5f96-ee79-2216-05b2-25026d50dbbe",
-      "id": 24,
+      "id": 22,
       "name": "channel14",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "562ab2de-955d-c31f-5d07-ad3badcf0014",
-      "id": 25,
+      "id": 23,
       "name": "channel15",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "fa9facb6-c7d9-de38-004b-0ae95fecfaf3",
-      "id": 26,
+      "id": 24,
       "name": "channel16",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "76d83ccc-ad0d-d63d-d1cf-fb2ed6d6d05b",
-      "id": 27,
+      "id": 25,
       "name": "channel17",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "3a7b24cc-85eb-69f9-5134-6fd81a2417dc",
-      "id": 28,
+      "id": 26,
       "name": "channel18",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "a5b98b2a-977f-3a22-074f-39a29bad08e7",
-      "id": 29,
+      "id": 27,
       "name": "channel19",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "29c496dd-3ee7-0e2b-4026-bd6bd52eb655",
-      "id": 30,
+      "id": 28,
       "name": "channel20",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "f317ed4b-ca44-7c97-fff4-894db796da16",
-      "id": 31,
+      "id": 29,
       "name": "channel21",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "58d5d4b4-52a3-593b-67cd-f964ad91e7cd",
-      "id": 32,
+      "id": 30,
       "name": "channel22",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "aee14f7e-3353-3467-1ae2-0e8c7e647dfc",
-      "id": 33,
+      "id": 31,
       "name": "channel23",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "6c140d92-10fd-97f9-8486-3c64d7722172",
-      "id": 34,
+      "id": 32,
       "name": "channel24",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "e1543fcf-804e-c480-6b16-f156b427ac8d",
-      "id": 35,
+      "id": 33,
       "name": "channel1_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "ecca8d49-36d5-1e4b-a488-50f48e1c535d",
-      "id": 36,
+      "id": 34,
       "name": "channel2_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "a78b8d1e-8fa6-5262-5d1c-75dbac8d08f1",
-      "id": 37,
+      "id": 35,
       "name": "channel3_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "67011f58-7ce6-902b-65a8-521b0f8d79e3",
-      "id": 38,
+      "id": 36,
       "name": "channel4_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "661a8c94-8474-80c7-f5fb-9d41c68aab92",
-      "id": 39,
+      "id": 37,
       "name": "channel5_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "b9478fa0-14d7-1c6c-0bfe-93571e173cfc",
-      "id": 40,
+      "id": 38,
       "name": "channel6_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "85e37a16-b401-ee58-3171-4e4ed784c5eb",
-      "id": 41,
+      "id": 39,
       "name": "channel7_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "2235acc7-f1a6-2f00-1a95-f711602ff96d",
-      "id": 42,
+      "id": 40,
       "name": "channel8_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "26d99468-abd0-5d88-4cc9-5d6952c88e1f",
-      "id": 43,
+      "id": 41,
       "name": "channel9_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "c4a4ea23-0857-dcc1-c9d7-5d2062521656",
-      "id": 44,
+      "id": 42,
       "name": "channel10_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "44b0a261-2adc-59e7-9093-ef1d59e5f263",
-      "id": 45,
+      "id": 43,
       "name": "channel11_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "43f63db7-627f-e783-99f4-7c630b842437",
-      "id": 46,
+      "id": 44,
       "name": "channel12_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "f7b75136-8443-9cca-7df2-ea6777449e4f",
-      "id": 47,
+      "id": 45,
       "name": "channel13_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "53672d50-4ab6-1c7d-c25d-d58f02dfbb05",
-      "id": 48,
+      "id": 46,
       "name": "channel14_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "33a2d860-24c5-2b98-bb29-469aefecb2a2",
-      "id": 49,
+      "id": 47,
       "name": "channel15_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "43c35a5c-7d11-967c-8159-9f91ee42150b",
-      "id": 50,
+      "id": 48,
       "name": "channel16_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "428fc78a-1965-6f6b-660b-4db3e73c48df",
-      "id": 51,
+      "id": 49,
       "name": "channel17_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "6600731c-48e7-4cf4-d968-fe6394f9046f",
-      "id": 52,
+      "id": 50,
       "name": "channel18_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "28ba56a3-cd6f-a10e-2ae9-c14341d74c9a",
-      "id": 53,
+      "id": 51,
       "name": "channel19_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "c7b3ec28-0dab-b77f-3996-848d5d42d1f1",
-      "id": 54,
+      "id": 52,
       "name": "channel20_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "c9a875e9-4661-9121-3160-1f07e3f1c882",
-      "id": 55,
+      "id": 53,
       "name": "channel21_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "8ca93f61-86bc-215c-4468-2cbee63c8a51",
-      "id": 56,
+      "id": 54,
       "name": "channel22_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "43ff8c44-80f0-724f-0fa7-4e482d8f7ad7",
-      "id": 57,
+      "id": 55,
       "name": "channel23_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "f4d6dc35-9367-af10-76ac-c2e020ae4f20",
-      "id": 58,
+      "id": 56,
       "name": "channel24_text",
       "tags": "labels-colors, channel"
     },
     {
       "objID": "22c1f1c2-8e2e-c410-fd31-f2c7947010f2",
-      "id": 59,
+      "id": 57,
       "name": "yt_graph_grid",
       "tags": "dlog"
     },
     {
       "objID": "4390599e-b3ab-c889-36fb-a05f169948ce",
-      "id": 60,
+      "id": 58,
       "name": "yt_graph_background",
       "tags": "dlog"
     },
     {
       "objID": "d759bbf5-d3df-89dc-b003-2fda597fbb3b",
-      "id": 61,
+      "id": 59,
       "name": "yt_graph_cursor",
       "tags": "dlog"
     },
     {
       "objID": "4dca478a-7e61-b99f-34e5-0ef373f95c71",
-      "id": 62,
+      "id": 60,
       "name": "yt_graph_y1",
       "tags": "dlog"
     },
     {
       "objID": "5804d08f-fde5-a9aa-f8dc-4498ee60fccd",
-      "id": 63,
+      "id": 61,
       "name": "yt_graph_y2",
       "tags": "dlog"
     },
     {
       "objID": "1b17d0d6-ab59-7fb9-d0f0-82c3a843ef42",
-      "id": 64,
+      "id": 62,
       "name": "yt_graph_y3",
       "tags": "dlog"
     },
     {
       "objID": "060314c0-3352-b83d-dbfc-eaec08b94d4e",
-      "id": 65,
+      "id": 63,
       "name": "yt_graph_y4",
       "tags": "dlog"
     },
     {
       "objID": "960d6980-f1f6-8e62-aae6-dfd6b633fd06",
-      "id": 66,
+      "id": 64,
       "name": "yt_graph_y5",
       "tags": "dlog"
     },
     {
       "objID": "41461c14-e2aa-9b30-74bd-4de2527ed6cd",
-      "id": 67,
+      "id": 65,
       "name": "backdrop",
       "tags": "dialog"
     },
     {
       "objID": "e88f406d-dcdc-60bc-cc0a-f033dc34d4bd",
-      "id": 68,
+      "id": 66,
       "name": "pick_color",
       "tags": "labels-colors"
     },
     {
       "objID": "76ce567f-53f0-f21b-d16c-81ac527e9675",
-      "id": 69,
+      "id": 67,
       "name": "labels_and_colors_page_slot_color",
       "tags": "labels-colors"
     },
     {
       "objID": "a019948b-bdf1-7ecd-4241-34db79ddf9b5",
-      "id": 70,
+      "id": 68,
       "name": "labels_and_colors_page_slot_color_text",
       "tags": "labels-colors"
     },
     {
       "objID": "a28f11f1-a36d-af7b-3f55-60c7a84882ab",
-      "id": 71,
+      "id": 69,
       "name": "bookmark",
       "tags": "dlog"
     },
     {
       "objID": "25adda92-6e9a-47db-8a7c-d79134a14ae9",
-      "id": 72,
+      "id": 70,
       "name": "bg",
       "tags": "design"
     },
     {
       "objID": "b9a0797d-bc83-49ff-b155-f989a5a05cba",
-      "id": 73,
+      "id": 71,
       "name": "surface",
       "tags": "design"
     },
     {
       "objID": "4198f7d5-153b-4be0-8e53-0245e3686bbd",
-      "id": 74,
+      "id": 72,
       "name": "surface_raised",
       "tags": "design"
     },
     {
       "objID": "f258b89d-6ae1-4791-849a-d577e0a60cba",
-      "id": 75,
+      "id": 73,
       "name": "surface_high",
       "tags": "design"
     },
     {
       "objID": "2338152b-030c-43c9-afbf-4d0179f5cde1",
-      "id": 76,
+      "id": 74,
       "name": "line",
       "tags": "design"
     },
     {
       "objID": "802e7b82-a51e-41e2-a766-7f47f8c3dad3",
-      "id": 77,
+      "id": 75,
       "name": "line_strong",
       "tags": "design"
     },
     {
       "objID": "6a7b10ee-d918-491f-96aa-91976bfed371",
-      "id": 78,
+      "id": 76,
       "name": "fg",
       "tags": "design"
     },
     {
       "objID": "783bd87b-baf6-4aa5-84c6-9aae5631d4e8",
-      "id": 79,
+      "id": 77,
       "name": "fg_muted",
       "tags": "design"
     },
     {
       "objID": "c2f6eb0c-f50b-4bfa-b55a-5374a98476b5",
-      "id": 80,
+      "id": 78,
       "name": "fg_disabled",
       "tags": "design"
     },
     {
       "objID": "b616219c-823c-4acb-953b-e3fd610c1de0",
-      "id": 81,
+      "id": 79,
       "name": "primary",
       "tags": "design"
     },
     {
       "objID": "0505801b-3fc8-4fda-92c4-57e38facd2b2",
-      "id": 82,
+      "id": 80,
       "name": "on_primary",
       "tags": "design"
     },
     {
       "objID": "142b1807-0958-4d85-8dc2-e0b118dec53e",
-      "id": 83,
+      "id": 81,
       "name": "focus",
       "tags": "design"
     },
     {
       "objID": "f6027350-abc6-47f2-bde0-2668e6aafa0c",
-      "id": 84,
+      "id": 82,
       "name": "voltage",
       "tags": "design"
     },
     {
       "objID": "5e70775b-5afd-47dc-9737-4ec3018816ee",
-      "id": 85,
+      "id": 83,
       "name": "current",
       "tags": "design"
     },
     {
       "objID": "95bfc784-042c-4af8-aa36-a663a0fced5a",
-      "id": 86,
+      "id": 84,
       "name": "power",
       "tags": "design"
     },
     {
       "objID": "e60db57c-1a4c-44ad-a6bb-1e28909777e8",
-      "id": 87,
+      "id": 85,
       "name": "on",
       "tags": "design"
     },
     {
       "objID": "3ce0dad1-f09f-4bea-a500-12b32a28a586",
-      "id": 88,
+      "id": 86,
       "name": "warning",
       "tags": "design"
     },
     {
       "objID": "8ce6a86f-6ea5-4842-b205-2a9423dc6bcc",
-      "id": 89,
+      "id": 87,
       "name": "error",
       "tags": "design"
     },
     {
       "objID": "5017633f-b387-45f3-8bd8-e3bcc08e4e7f",
-      "id": 90,
+      "id": 88,
       "name": "on_color",
       "tags": "design"
     }
@@ -9955,8 +9944,6 @@
         "#303030",
         "#202020",
         "#ff0000",
-        "#fcef2e",
-        "#ee3157",
         "#202020",
         "#202020",
         "#808080",
@@ -10053,8 +10040,6 @@
         "#d0d0d0",
         "#303030",
         "#ff0000",
-        "#717100",
-        "#c41036",
         "#d3d3d3",
         "#202020",
         "#808080",
@@ -10151,8 +10136,6 @@
         "#4c72da",
         "#000000",
         "#ff0000",
-        "#fcef2e",
-        "#ee3157",
         "#d3d3d3",
         "#202020",
         "#7a7a7a",
