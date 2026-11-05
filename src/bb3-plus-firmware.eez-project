@@ -55802,7 +55802,7 @@
                   "height": 56,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "dlog_view_legend_view_option",
+                  "data": "\"Legend:\"",
                   "style": {
                     "isStateStyle": false,
                     "objID": "ec1cae86-1098-4efc-17b2-148780eb5d49",
@@ -55852,7 +55852,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "dlog_view_legend_view_option",
+                      "data": "\"Hidden\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "1a279737-e77e-9244-71bf-9c3ce0ce2f36",
@@ -55874,7 +55874,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "dlog_view_legend_view_option",
+                      "data": "\"Float\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "ce98d355-0670-1912-1df1-48658fc87c20",
@@ -55896,7 +55896,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "dlog_view_legend_view_option",
+                      "data": "\"Dock\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "a9656a70-e42d-d975-537f-28e7479d0ea1",
