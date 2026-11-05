@@ -19,8 +19,9 @@
 // The push port catalog (FRAME_FIELD_CATALOG) of the sampled fields: their
 // labels, bits and colors from the module metadata, the user's labels and
 // colors of their slots, channels and pins, and the catalog sent again when
-// one of those changes. The expected colors come from the theme colors of the
-// master project (the colors of the fields are master colors).
+// one of those changes. The expected colors come from the projects: the field
+// colors are module colors (a value for each master theme), the slot and
+// channel colors are master colors.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -35,7 +36,13 @@ const BB3_FIELD_FLAG_SAMPLED = 1 << 1;
 
 const options = { slots: { 1: "dcp405plus", 2: "mio168plus", 3: "demo-psu" }, simOnly: true };
 
-const master = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "src", "bb3-plus-shared.eez-project"), "utf8"));
+const readProject = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), "utf8"));
+const master = readProject(REPO_ROOT, "src", "bb3-plus-shared.eez-project");
+const MODULE_PROJECTS = {
+    1: readProject(REPO_ROOT, "..", "dib-dcp405plus-fw", "Core", "Src", "dcp405", "dib-module-dcp405.eez-project"),
+    2: readProject(REPO_ROOT, "..", "dib-mio168plus-fw", "Core", "Src", "mio168", "dib-module-mio168.eez-project"),
+    3: readProject(REPO_ROOT, "eez-bb3plus-module-interface", "examples", "module-demo-psu", "module-demo-psu.eez-project")
+};
 
 // the value of the master color in each theme, as BB3+ sends it
 function colorPerTheme(name) {
@@ -44,27 +51,35 @@ function colorPerTheme(name) {
     return master.themes.map(theme => `${theme.name}=${theme.colors[index].toUpperCase()}`).join(";");
 }
 
+// the same for a module color of the module in the slot
+function moduleColorPerTheme(slot, name) {
+    const color = MODULE_PROJECTS[slot].colors.find(color => color.name === name);
+    assert.ok(color, `slot ${slot}: no module color ${name}`);
+    return master.themes.map(theme => `${theme.name}=${color.themeValues[theme.name].toUpperCase()}`).join(";");
+}
+
 // the user color c (SYST:SLOT:COL, SYST:CHAN:COL) is the master color
 // channel<c>
 const userColor = color => colorPerTheme(`channel${color}`);
 
 // the sampled fields of the workspace modules, as their projects have them
+// (color: a module color)
 const SAMPLED_FIELDS = {
     1: {
         ch_u_mon: { label: "U", bits: 0, color: "voltage", channel: 0 },
         ch_i_mon: { label: "I", bits: 0, color: "current", channel: 0 }
     },
     2: {
-        din: { label: "DIN", bits: 8, color: "yt_graph_y5", channel: 0 },
-        ain1: { label: "AIN1", bits: 0, color: "yt_graph_y1", channel: 2 },
-        ain2: { label: "AIN2", bits: 0, color: "yt_graph_y2", channel: 3 },
-        ain3: { label: "AIN3", bits: 0, color: "yt_graph_y3", channel: 4 },
-        ain4: { label: "AIN4", bits: 0, color: "yt_graph_y4", channel: 5 }
+        din: { label: "DIN", bits: 8, color: "din", channel: 0 },
+        ain1: { label: "AIN1", bits: 0, color: "ain1", channel: 2 },
+        ain2: { label: "AIN2", bits: 0, color: "ain2", channel: 3 },
+        ain3: { label: "AIN3", bits: 0, color: "ain3", channel: 4 },
+        ain4: { label: "AIN4", bits: 0, color: "ain4", channel: 5 }
     },
     3: {
         u_mon: { label: "U", bits: 0, color: "voltage", channel: 0 },
         i_mon: { label: "I", bits: 0, color: "current", channel: 0 },
-        din: { label: "DIN", bits: 4, color: "yt_graph_y5", channel: 1 }
+        din: { label: "DIN", bits: 4, color: "din", channel: 1 }
     }
 };
 
@@ -109,7 +124,7 @@ test("push catalog: the label, bits and color of each sampled field", options, a
                 const actual = field(catalog, name);
                 assert.equal(actual.label, expected.label, name);
                 assert.equal(actual.bits, expected.bits, name);
-                assert.equal(actual.color, colorPerTheme(expected.color), name);
+                assert.equal(actual.color, moduleColorPerTheme(Number(slot), expected.color), name);
                 assert.equal(actual.channel, expected.channel, name);
                 assert.equal("pinLabels" in actual, expected.bits > 0, name);
             }
@@ -181,7 +196,7 @@ test("push catalog: sent again with the values when a label or a color changes",
 
         // the label and the color of the fields come from the module
         assert.equal(field(catalog, "ch_u_mon").label, "U");
-        assert.equal(field(catalog, "ch_u_mon").color, colorPerTheme("voltage"));
+        assert.equal(field(catalog, "ch_u_mon").color, moduleColorPerTheme(1, "voltage"));
     } finally {
         push.close();
     }

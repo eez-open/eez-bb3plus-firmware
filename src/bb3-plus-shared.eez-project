@@ -9759,31 +9759,26 @@
     },
     {
       "objID": "4dca478a-7e61-b99f-34e5-0ef373f95c71",
-      "id": 60,
       "name": "yt_graph_y1",
       "tags": "dlog"
     },
     {
       "objID": "5804d08f-fde5-a9aa-f8dc-4498ee60fccd",
-      "id": 61,
       "name": "yt_graph_y2",
       "tags": "dlog"
     },
     {
       "objID": "1b17d0d6-ab59-7fb9-d0f0-82c3a843ef42",
-      "id": 62,
       "name": "yt_graph_y3",
       "tags": "dlog"
     },
     {
       "objID": "060314c0-3352-b83d-dbfc-eaec08b94d4e",
-      "id": 63,
       "name": "yt_graph_y4",
       "tags": "dlog"
     },
     {
       "objID": "960d6980-f1f6-8e62-aae6-dfd6b633fd06",
-      "id": 64,
       "name": "yt_graph_y5",
       "tags": "dlog"
     },
@@ -9891,19 +9886,16 @@
     },
     {
       "objID": "f6027350-abc6-47f2-bde0-2668e6aafa0c",
-      "id": 82,
       "name": "voltage",
       "tags": "design"
     },
     {
       "objID": "5e70775b-5afd-47dc-9737-4ec3018816ee",
-      "id": 83,
       "name": "current",
       "tags": "design"
     },
     {
       "objID": "95bfc784-042c-4af8-aa36-a663a0fced5a",
-      "id": 84,
       "name": "power",
       "tags": "design"
     },
