@@ -438,8 +438,11 @@ that switch:
 | Update period (ms) | For a value that changes continuously, such as a measurement. The runtime then checks the field at most this often, so it doesn't fill every frame. |
 | Sampled | The module streams the samples of the field, see [Sample streams](#sample-streams). |
 | Max sample rate (S/s) | The highest rate of a sampled field. Required when Sampled is on. |
+| Label | The name of a sampled field for the user, such as `U`, `AIN1` or `DIN`. Letters, digits and `_`, up to 10 characters. A bit field (an `integer` sampled field) gives the names `DIN1` to `DIN8`, with the bit number. The names must differ among the sampled fields of a module channel. Required for a sampled field. |
+| Color | The color of a sampled field, a theme color. Required for a sampled field. |
+| Bits (1 - 8) | The number of bits (pins) of a bit field. 8 if not set. |
+| Channel (module channel index) | The module channel index of a sampled field or a field with a tracking role. Required for a sampled field. |
 | Measurement | What a sampled field measures. See [Sample streams](#sample-streams). |
-| Channel (module channel index) | The module channel index of a field with a measurement or a tracking role. |
 | Tracking role | What the field is for a power channel in a tracking group, such as the voltage set value. See [Tracking](#tracking). |
 | Link | Written by the leader or by the follower: BB3+ copies the field between the two modules of a series or parallel coupling. See [Coupling](#coupling). |
 
