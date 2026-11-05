@@ -1029,7 +1029,6 @@
                       "objID": "a405eef1-5f50-54ad-8cd9-5a763077e7a6",
                       "type": "field",
                       "field": "u_mon",
-                      "color": "voltage",
                       "min": "0",
                       "max": "40",
                       "visible": "true"
@@ -1038,7 +1037,6 @@
                       "objID": "b30bc049-6a36-5701-be56-fd5c38482e91",
                       "type": "field",
                       "field": "i_mon",
-                      "color": "current",
                       "min": "0",
                       "max": "5",
                       "visible": "true"
@@ -1567,7 +1565,6 @@
                       "objID": "94ea638f-ac79-4ead-b542-bd2684d47a25",
                       "type": "field",
                       "field": "u_mon",
-                      "color": "voltage",
                       "min": "0",
                       "max": "40",
                       "visible": "true"
@@ -1576,7 +1573,6 @@
                       "objID": "9be1a725-f7dc-4646-bdb7-0fa9da1e8123",
                       "type": "field",
                       "field": "i_mon",
-                      "color": "current",
                       "min": "0",
                       "max": "5",
                       "visible": "true"
@@ -2165,7 +2161,6 @@
                       "objID": "44b0905d-7106-4bbe-91df-ea606dba52d0",
                       "type": "field",
                       "field": "u_mon",
-                      "color": "voltage",
                       "min": "0",
                       "max": "40",
                       "visible": "true"
@@ -2174,7 +2169,6 @@
                       "objID": "e7d48300-8280-4694-a576-7d7003e25573",
                       "type": "field",
                       "field": "i_mon",
-                      "color": "current",
                       "min": "0",
                       "max": "5",
                       "visible": "true"

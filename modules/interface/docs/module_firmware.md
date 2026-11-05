@@ -441,7 +441,7 @@ that switch:
 | Sampled | The module streams the samples of the field, see [Sample streams](#sample-streams). |
 | Max sample rate (S/s) | The highest rate of a sampled field. Required when Sampled is on. |
 | Label | The name of a sampled field for the user, such as `U`, `AIN1` or `DIN`. Letters, digits and `_`, up to 10 characters. A bit field (an `integer` sampled field) gives the names `DIN1` to `DIN8`, with the bit number. The names must differ among the sampled fields of a module channel. Required for a sampled field. |
-| Color | The color of a sampled field in the views and the recordings, usually a color of the module project (**Colors**, with a value for each BB3+ theme). An exported color of the master project also works. Required for a sampled field. |
+| Color | The color of a sampled field in the views and the recordings, usually a color of the module project (**Colors**, with a value for each BB3+ theme). An exported color of the master project also works. A `YTChart` trace of the field without its own color has it too. Required for a sampled field. |
 | Bits (1 - 8) | The number of bits (pins) of a bit field. 8 if not set. |
 | Channel (module channel index) | The module channel index of a sampled field or a field with a tracking role. Required for a sampled field. |
 | Tracking role | What the field is for a power channel in a tracking group, such as the voltage set value. See [Tracking](#tracking). |
@@ -1119,6 +1119,10 @@ type:
 Each YT value covers one YT period. The product of two fields multiplies their YT
 values, which are averages over that period. It differs from the average of the
 product only when both fields change within one YT period.
+
+Leave **Color** of a sampled field trace empty: the trace then has the **Color** of
+its field, the same color as in the other views and in the recordings. Set it only
+to draw the field in another color. A product trace needs its own color.
 
 ### Readings and samples
 
