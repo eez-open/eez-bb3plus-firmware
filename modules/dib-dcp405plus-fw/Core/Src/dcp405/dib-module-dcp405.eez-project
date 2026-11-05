@@ -6656,7 +6656,7 @@
                   "height": 52,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "ch_rprog ? 4 : (trigger_state != 0 && ch_u_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                  "data": "ch_rprog ? 3 : trigger_state == 0 || ch_u_trigger_mode == Channel_trigger_mode.Fixed ? 0 : (ch_status & Channel_status.OutputEnabled) != 0 ? 2 : 1",
                   "style": {
                     "isStateStyle": false,
                     "objID": "ceed6ab7-a6dc-481b-a43c-cf1defb7950b",
@@ -6676,7 +6676,7 @@
                       "height": 52,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "ch_u_trigger_mode",
+                      "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? Channel_trigger_mode.Fixed : ch_u_trigger_mode",
                       "style": {
                         "isStateStyle": false,
                         "objID": "1c0e1aed-482a-459e-99e4-ae70cf981cdf",
@@ -7024,43 +7024,6 @@
                       ]
                     },
                     {
-                      "objID": "8fd03bf8-8d73-4265-8372-9f595e893b9e",
-                      "type": "InputEmbeddedWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 242,
-                      "height": 52,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "ch_u_set",
-                      "variant": "voltage",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "c7a1a9e7-1cbe-4dd0-8526-99e3c5e157db",
-                        "useStyle": "ui_field_wide",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "hiddenInEditor": false,
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "inputType": "number",
-                      "min": "0",
-                      "max": "Math.min(ch_u_limit, ch_p_limit / ch_i_set)",
-                      "precision": "0.005",
-                      "unit": "\"V\"",
-                      "info": "\"Voltage\"",
-                      "label": "\"U SET\"",
-                      "labelPosition": "left",
-                      "labelStyle": {
-                        "isStateStyle": false,
-                        "objID": "25c7fef0-83f1-aae5-e231-0a8650cbc03e",
-                        "useStyle": "ui_label",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
-                    },
-                    {
                       "objID": "e193a8aa-0e38-4948-8efc-c36040792d8d",
                       "type": "Button",
                       "left": 0,
@@ -7220,7 +7183,7 @@
                   "height": 52,
                   "customInputs": [],
                   "customOutputs": [],
-                  "data": "ch_iprog ? 4 : (trigger_state != 0 && ch_i_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                  "data": "ch_iprog ? 3 : trigger_state == 0 || ch_i_trigger_mode == Channel_trigger_mode.Fixed ? 0 : (ch_status & Channel_status.OutputEnabled) != 0 ? 2 : 1",
                   "style": {
                     "isStateStyle": false,
                     "objID": "14e3adaa-a18b-4ac4-b9c2-668cbfd183ef",
@@ -7240,7 +7203,7 @@
                       "height": 52,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "ch_i_trigger_mode",
+                      "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? Channel_trigger_mode.Fixed : ch_i_trigger_mode",
                       "style": {
                         "isStateStyle": false,
                         "objID": "18d7fb2a-1696-4b90-a317-071ab666ba28",
@@ -7586,43 +7549,6 @@
                           "alignItems": "center"
                         }
                       ]
-                    },
-                    {
-                      "objID": "9feab8d0-832d-4544-8804-b9c0f7b9615a",
-                      "type": "InputEmbeddedWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 242,
-                      "height": 52,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "ch_i_set",
-                      "variant": "current",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "02a85a05-e62d-4450-a990-f9b3c1dd932d",
-                        "useStyle": "ui_field_wide",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "hiddenInEditor": false,
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "inputType": "number",
-                      "min": "0",
-                      "max": "Math.min(ch_i_limit, ch_p_limit / ch_u_set)",
-                      "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.000005 : 0.0005",
-                      "unit": "\"A\"",
-                      "info": "\"Current\"",
-                      "label": "\"I SET\"",
-                      "labelPosition": "left",
-                      "labelStyle": {
-                        "isStateStyle": false,
-                        "objID": "bf20b19f-3173-bb67-b3af-2c775f3f00cf",
-                        "useStyle": "ui_label",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
                     },
                     {
                       "objID": "d8f1ef1e-5639-409f-b1ad-56aeb6320bd8",
@@ -10833,7 +10759,7 @@
                       "height": 52,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "ch_rprog ? 4 : (trigger_state != 0 && ch_u_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                      "data": "ch_rprog ? 3 : trigger_state == 0 || ch_u_trigger_mode == Channel_trigger_mode.Fixed ? 0 : (ch_status & Channel_status.OutputEnabled) != 0 ? 2 : 1",
                       "style": {
                         "isStateStyle": false,
                         "objID": "f265843d-aad5-46ec-97a9-a9d18884fe6b",
@@ -10853,7 +10779,7 @@
                           "height": 52,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ch_u_trigger_mode",
+                          "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? Channel_trigger_mode.Fixed : ch_u_trigger_mode",
                           "style": {
                             "isStateStyle": false,
                             "objID": "7fb3a07a-2ed5-4941-b80e-3faa0e21c87a",
@@ -11201,43 +11127,6 @@
                           ]
                         },
                         {
-                          "objID": "4e8c9e5b-659e-4865-afb8-2224af28f6e2",
-                          "type": "InputEmbeddedWidget",
-                          "left": 0,
-                          "top": 0,
-                          "width": 222,
-                          "height": 52,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "ch_u_set",
-                          "variant": "voltage",
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "df1dea02-165b-477d-926e-6d3e68813dd4",
-                            "useStyle": "ui_field_wide",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "hiddenInEditor": false,
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "inputType": "number",
-                          "min": "0",
-                          "max": "Math.min(ch_u_limit, ch_p_limit / ch_i_set)",
-                          "precision": "0.005",
-                          "unit": "\"V\"",
-                          "info": "\"Voltage\"",
-                          "label": "\"U SET\"",
-                          "labelPosition": "left",
-                          "labelStyle": {
-                            "isStateStyle": false,
-                            "objID": "b42511d2-7d53-4e08-9a09-e1a17d320f24",
-                            "useStyle": "ui_label",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
-                        },
-                        {
                           "objID": "f1f3d1c9-5ec4-4560-a957-08db67ca2756",
                           "type": "Button",
                           "left": 0,
@@ -11397,7 +11286,7 @@
                       "height": 52,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "ch_iprog ? 4 : (trigger_state != 0 && ch_i_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                      "data": "ch_iprog ? 3 : trigger_state == 0 || ch_i_trigger_mode == Channel_trigger_mode.Fixed ? 0 : (ch_status & Channel_status.OutputEnabled) != 0 ? 2 : 1",
                       "style": {
                         "isStateStyle": false,
                         "objID": "81ea6343-3800-4f08-ad63-86482c735ca6",
@@ -11417,7 +11306,7 @@
                           "height": 52,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ch_i_trigger_mode",
+                          "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? Channel_trigger_mode.Fixed : ch_i_trigger_mode",
                           "style": {
                             "isStateStyle": false,
                             "objID": "f2dc157c-e0dc-4e49-8865-5128ca76ff7f",
@@ -11763,43 +11652,6 @@
                               "alignItems": "center"
                             }
                           ]
-                        },
-                        {
-                          "objID": "3802faf0-316c-4653-b1fe-4cf1ef4127ce",
-                          "type": "InputEmbeddedWidget",
-                          "left": 0,
-                          "top": 0,
-                          "width": 222,
-                          "height": 52,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "ch_i_set",
-                          "variant": "current",
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "bd04bd14-93fa-4395-8a04-e7f17f0c3a55",
-                            "useStyle": "ui_field_wide",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "hiddenInEditor": false,
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "inputType": "number",
-                          "min": "0",
-                          "max": "Math.min(ch_i_limit, ch_p_limit / ch_u_set)",
-                          "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.000005 : 0.0005",
-                          "unit": "\"A\"",
-                          "info": "\"Current\"",
-                          "label": "\"I SET\"",
-                          "labelPosition": "left",
-                          "labelStyle": {
-                            "isStateStyle": false,
-                            "objID": "65cb1f6b-a7e9-43bb-ac9e-b2c7e76ffee4",
-                            "useStyle": "ui_label",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
                         },
                         {
                           "objID": "10f8ceef-4219-4ebb-9b1e-6c7873ed5558",
@@ -16125,7 +15977,7 @@
                           "height": 52,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ch_rprog ? 4 : (trigger_state != 0 && ch_u_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                          "data": "ch_rprog ? 3 : trigger_state == 0 || ch_u_trigger_mode == Channel_trigger_mode.Fixed ? 0 : (ch_status & Channel_status.OutputEnabled) != 0 ? 2 : 1",
                           "style": {
                             "isStateStyle": false,
                             "objID": "29fd6e59-bcf5-48fe-8bee-6c5d0a78641e",
@@ -16145,7 +15997,7 @@
                               "height": 52,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "ch_u_trigger_mode",
+                              "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? Channel_trigger_mode.Fixed : ch_u_trigger_mode",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "7cc9f794-c5ef-4395-9099-1e209dc88ae8",
@@ -16493,43 +16345,6 @@
                               ]
                             },
                             {
-                              "objID": "a301574c-77c5-4d71-881e-3b10e04af212",
-                              "type": "InputEmbeddedWidget",
-                              "left": 0,
-                              "top": 0,
-                              "width": 253,
-                              "height": 52,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "ch_u_set",
-                              "variant": "voltage",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "6a80b8f7-6bf8-4414-8c69-c9df354512e4",
-                                "useStyle": "ui_field_wide",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "hiddenInEditor": false,
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "inputType": "number",
-                              "min": "0",
-                              "max": "Math.min(ch_u_limit, ch_p_limit / ch_i_set)",
-                              "precision": "0.005",
-                              "unit": "\"V\"",
-                              "info": "\"Voltage\"",
-                              "label": "\"U SET\"",
-                              "labelPosition": "left",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "f138391e-a74c-4f47-bfd9-beb362808755",
-                                "useStyle": "ui_label",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
-                            },
-                            {
                               "objID": "8ac1c81a-5e3b-4ca5-aa01-652c5d75dce5",
                               "type": "Button",
                               "left": 0,
@@ -16753,7 +16568,7 @@
                           "height": 52,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ch_iprog ? 4 : (trigger_state != 0 && ch_i_trigger_mode != Channel_trigger_mode.Fixed ? 2 : 0) + ((ch_status & Channel_status.OutputEnabled) != 0 ? 1 : 0)",
+                          "data": "ch_iprog ? 3 : trigger_state == 0 || ch_i_trigger_mode == Channel_trigger_mode.Fixed ? 0 : (ch_status & Channel_status.OutputEnabled) != 0 ? 2 : 1",
                           "style": {
                             "isStateStyle": false,
                             "objID": "a1298961-7bb6-4fae-a660-0acb4a73b1f7",
@@ -16773,7 +16588,7 @@
                               "height": 52,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "ch_i_trigger_mode",
+                              "data": "(ch_status & Channel_status.OutputEnabled) != 0 ? Channel_trigger_mode.Fixed : ch_i_trigger_mode",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "efbb223e-7351-4236-9243-bba82a554cef",
@@ -17119,43 +16934,6 @@
                                   "alignItems": "center"
                                 }
                               ]
-                            },
-                            {
-                              "objID": "b93e2bd3-aa1b-420b-8231-aaca61576a25",
-                              "type": "InputEmbeddedWidget",
-                              "left": 0,
-                              "top": 0,
-                              "width": 253,
-                              "height": 52,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "data": "ch_i_set",
-                              "variant": "current",
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "3c93cea5-d763-4dfb-ab46-0bff8ce7f5e2",
-                                "useStyle": "ui_field_wide",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "hiddenInEditor": false,
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "inputType": "number",
-                              "min": "0",
-                              "max": "Math.min(ch_i_limit, ch_p_limit / ch_u_set)",
-                              "precision": "ch_current_range_selection != 1 && ch_i_set < 0.0499975 ? 0.000005 : 0.0005",
-                              "unit": "\"A\"",
-                              "info": "\"Current\"",
-                              "label": "\"I SET\"",
-                              "labelPosition": "left",
-                              "labelStyle": {
-                                "isStateStyle": false,
-                                "objID": "7c840504-3a34-4c0d-ad7a-ba96468f32ea",
-                                "useStyle": "ui_label",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
                             },
                             {
                               "objID": "d157c745-1cae-492d-bb72-38d9b08e73b1",
