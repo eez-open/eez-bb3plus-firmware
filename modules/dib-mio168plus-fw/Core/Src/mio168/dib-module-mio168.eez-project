@@ -32570,7 +32570,7 @@
       "tags": "ain, yt-view",
       "themeValues": {
         "Dark": "#d6a82f",
-        "Light": "#d6a82f",
+        "Light": "#816315",
         "Legacy": "#d6a82f"
       }
     },
@@ -32580,7 +32580,7 @@
       "tags": "ain, yt-view",
       "themeValues": {
         "Dark": "#3cc02a",
-        "Light": "#3cc02a",
+        "Light": "#1E7412",
         "Legacy": "#3cc02a"
       }
     },
@@ -32589,8 +32589,8 @@
       "name": "ain3",
       "tags": "ain, yt-view",
       "themeValues": {
-        "Dark": "#1d68ab",
-        "Light": "#1d68ab",
+        "Dark": "#2A8BE2",
+        "Light": "#135690",
         "Legacy": "#1d68ab"
       }
     },
@@ -32599,8 +32599,8 @@
       "name": "ain4",
       "tags": "ain, yt-view",
       "themeValues": {
-        "Dark": "#ab1d81",
-        "Light": "#ab1d81",
+        "Dark": "#F02DB6",
+        "Light": "#9A1573",
         "Legacy": "#ab1d81"
       }
     },
@@ -32609,8 +32609,8 @@
       "name": "voltage",
       "tags": "slot-view",
       "themeValues": {
-        "Dark": "#F8B440",
-        "Light": "#A05C00",
+        "Dark": "#F5CE30",
+        "Light": "#A27900",
         "Legacy": "#F8C858"
       }
     },
