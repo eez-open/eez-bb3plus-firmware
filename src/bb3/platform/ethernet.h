@@ -76,6 +76,9 @@ void restartScpiServer(uint16_t port);
 void getScpiInputBuffer(int client, char **buffer, uint32_t *length);
 void releaseScpiInputBuffer(int client);
 
+// The write functions write all of the buffer, they wait while the client
+// doesn't read. They return the number of bytes written, less than length if the
+// client is gone (then it is disconnected).
 int writeScpiBuffer(int client, const char *buffer, uint32_t length);
 
 void getDebuggerInputBuffer(char **buffer, uint32_t *length);

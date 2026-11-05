@@ -31,7 +31,8 @@ namespace eez {
 namespace file_transfer {
 
 // Sends the file as an arbitrary block result of the context. The progress
-// page can abort it (SCPI_ERROR_FILE_TRANSFER_ABORTED).
+// page can abort it (SCPI_ERROR_FILE_TRANSFER_ABORTED), and it ends with the
+// same error when the client is gone (EVENT_ERROR_FILE_UPLOAD_FAILED).
 bool upload(const char *filePath, scpi_t *context, int *err);
 
 // A download is MMEMory:DOWNload:FNAMe, SIZE, one DATA for each block and

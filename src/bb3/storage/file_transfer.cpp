@@ -24,6 +24,8 @@
 #include <bb3/firmware.h>
 #include <bb3/tasks.h>
 
+#include <bb3/scpi/scpi.h>
+
 #include <bb3/storage/file.h>
 #include <bb3/storage/file_transfer.h>
 #include <bb3/storage/storage.h>
@@ -66,6 +68,16 @@ bool upload(const char *filePath, scpi_t *context, int *err) {
         SCPI_ResultArbitraryBlockData(context, buffer, size);
 
         uploaded += size;
+
+        // the client is gone, the rest would go nowhere
+        if (scpi::hasOutputFailed(context)) {
+            event_queue::pushEvent(event_queue::EVENT_ERROR_FILE_UPLOAD_FAILED);
+            if (err) {
+                *err = SCPI_ERROR_FILE_TRANSFER_ABORTED;
+            }
+            result = false;
+            break;
+        }
 
         if (!gui::updateProgressPage(uploaded, totalSize)) {
             gui::hideProgressPage();

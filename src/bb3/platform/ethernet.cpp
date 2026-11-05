@@ -44,6 +44,7 @@
 #include <net/if.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
+#include <poll.h>
 #include <sys/ioctl.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -431,35 +432,89 @@ int read(SocketType &clientSocket, char *buffer, int buffer_size) {
 #endif    
 }
 
-int write(SocketType &clientSocket, const char *buffer, int buffer_size) {
+// How long a write waits while the client takes nothing: it doesn't read, so its
+// receive window and the send buffer here are full. A client busy for a while
+// (Studio during a file upload) keeps the connection, one that is gone is
+// disconnected.
+static const uint32_t WRITE_STALL_TIMEOUT_MS = 10000;
+
+// one wait for the socket to take more, the socket is checked between the waits
+static const int WRITE_WAIT_MS = 100;
+
+static void waitUntilWritable(SocketType s) {
 #ifdef EEZ_PLATFORM_SIMULATOR_WIN32
-    int iSendResult;
-
-    if (clientSocket != INVALID_SOCKET) {
-        iSendResult = ::send(clientSocket, buffer, buffer_size, 0);
-        if (iSendResult == SOCKET_ERROR) {
-            DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "send failed with error %d", WSAGetLastError());
-            closesocket(clientSocket);
-            clientSocket = INVALID_SOCKET;
-            return 0;
-        }
-        return iSendResult;
-    }
-
-    return 0;
+    fd_set writeSet;
+    FD_ZERO(&writeSet);
+    FD_SET(s, &writeSet);
+    timeval timeout = { 0, WRITE_WAIT_MS * 1000 };
+    select(0, nullptr, &writeSet, nullptr, &timeout);
 #else
-    if (clientSocket != -1) {
-        int n = ::write(clientSocket, buffer, buffer_size);
-        if (n < 0) {
-            close(clientSocket);
-            clientSocket = -1;
-            return 0;
-        }
-        return n;
+    pollfd pfd = { s, POLLOUT, 0 };
+    poll(&pfd, 1, WRITE_WAIT_MS);
+#endif
+}
+
+// The socket is shut down, not closed: the ethernet thread owns it, it sees the
+// end of the input and closes it (stop).
+static void shutdownSocket(SocketType s) {
+#ifdef EEZ_PLATFORM_SIMULATOR_WIN32
+    ::shutdown(s, SD_BOTH);
+#else
+    ::shutdown(s, SHUT_RDWR);
+#endif
+}
+
+// Writes the whole buffer, from the thread that writes the output (SCPI,
+// background, GUI). Returns the number of bytes written, less than buffer_size
+// if the client is gone. The sockets are non-blocking: while the client doesn't
+// read, this waits until the socket takes more. A send error, or nothing taken
+// for WRITE_STALL_TIMEOUT_MS, disconnects the client.
+int write(SocketType &clientSocket, const char *buffer, int buffer_size) {
+    SocketType s = clientSocket;
+    if (s == NO_SOCKET) {
+        return 0;
     }
 
-    return 0;
-#endif    
+    int written = 0;
+    uint32_t lastProgressTime = millis();
+
+    while (written < buffer_size) {
+        // closed by the ethernet thread meanwhile
+        if (clientSocket != s) {
+            break;
+        }
+
+#ifdef EEZ_PLATFORM_SIMULATOR_WIN32
+        int n = ::send(s, buffer + written, buffer_size - written, 0);
+        int error = n == SOCKET_ERROR ? WSAGetLastError() : 0;
+        bool wouldBlock = error == WSAEWOULDBLOCK;
+        bool interrupted = error == WSAEINTR;
+#else
+        int n = (int)::send(s, buffer + written, buffer_size - written, MSG_NOSIGNAL);
+        int error = n < 0 ? errno : 0;
+        bool wouldBlock = error == EAGAIN || error == EWOULDBLOCK;
+        bool interrupted = error == EINTR;
+#endif
+
+        if (n > 0) {
+            written += n;
+            lastProgressTime = millis();
+        } else if (interrupted) {
+            continue;
+        } else if (!wouldBlock) {
+            DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "send failed with error %d, the client is disconnected", error);
+            shutdownSocket(s);
+            break;
+        } else if (millis() - lastProgressTime >= WRITE_STALL_TIMEOUT_MS) {
+            DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "the client took no data for %d ms, it is disconnected", (int)WRITE_STALL_TIMEOUT_MS);
+            shutdownSocket(s);
+            break;
+        } else {
+            waitUntilWritable(s);
+        }
+    }
+
+    return written;
 }
 
 void stop(SocketType &clientSocket) {
@@ -913,10 +968,6 @@ void getScpiInputBuffer(int client, char **buffer, uint32_t *length) {
     *length = g_scpiClients[client].inputLength;
 }
 
-// a pause after every write of the SCPI and the debugger output (kept from
-// the earlier firmware)
-static const uint32_t AFTER_WRITE_PAUSE_MS = 1;
-
 void releaseScpiInputBuffer(int client) {
     g_scpiClients[client].inputLength = 0;
 }
@@ -924,9 +975,7 @@ void releaseScpiInputBuffer(int client) {
 int writeScpiBuffer(int client, const char *buffer, uint32_t length) {
 
 #if !defined(__EMSCRIPTEN__)
-    int numWritten = write(g_scpiClients[client].socket, buffer, length);
-    sleepMs(AFTER_WRITE_PAUSE_MS);
-    return numWritten;
+    return write(g_scpiClients[client].socket, buffer, length);
 #endif
 
 #if defined(__EMSCRIPTEN__)
@@ -949,9 +998,7 @@ void releaseDebuggerInputBuffer() {
 int writeDebuggerBuffer(const char *buffer, uint32_t length) {
 
 #if !defined(__EMSCRIPTEN__)
-    int numWritten = write(g_debuggerClientSocket, buffer, length);
-    sleepMs(AFTER_WRITE_PAUSE_MS);
-    return numWritten;
+    return write(g_debuggerClientSocket, buffer, length);
 #endif
 
 #if defined(__EMSCRIPTEN__)

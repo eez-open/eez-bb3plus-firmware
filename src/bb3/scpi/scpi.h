@@ -109,12 +109,21 @@ public:
     size_t write(const char *data, size_t len);
     void flush();
 
+    // the write function wrote less than it was given (the client is gone):
+    // the output is dropped until reset
+    bool hasFailed() const {
+        return m_failed;
+    }
+    // a new client: the output that was not sent and the failure are cleared
+    void reset();
+
 private:
     char *m_buffer;
     size_t m_maxBufferSize;
     ScpiWriteFunc m_writeFunc;
     void *m_writeContext;
     size_t m_bufferSize = 0;
+    bool m_failed = false;
 };
 
 /// SCPI context of a remote interface: serial, ethernet, UART and the push
@@ -147,6 +156,11 @@ struct ScpiChannel {
     void write(const char *data, size_t len);
     void flush();
 
+    // the output can't be sent any more, see OutputBufferWriter::hasFailed
+    bool hasOutputFailed() const {
+        return m_outputBufferWriter.hasFailed();
+    }
+
     // the response of the current program message is not complete yet (it
     // ends with "\r\n"), for MAV (Message AVailable) in *STB?
     bool isResponsePending() const {
@@ -173,6 +187,10 @@ private:
 /// the commands (generateError). The UART and flow contexts don't, their
 /// status registers and error queues have only what their own commands did.
 void forEachRemoteContext(const std::function<void(scpi_t *context)> &fn, bool connectedOnly = false);
+
+// The output of the context can't be sent any more, its client is gone (see
+// ScpiChannel::hasOutputFailed); false for a context without a channel.
+bool hasOutputFailed(scpi_t *context);
 
 // *RST: the selected channel, the current directory and the wait of *OPC of
 // the remote interface contexts

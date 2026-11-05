@@ -358,9 +358,16 @@ size_t OutputBufferWriter::write(const char *data, size_t len) {
 
 void OutputBufferWriter::flush() {
     if (m_bufferSize > 0) {
-        m_writeFunc(m_writeContext, m_buffer, m_bufferSize);
+        if (!m_failed && m_writeFunc(m_writeContext, m_buffer, m_bufferSize) < m_bufferSize) {
+            m_failed = true;
+        }
         m_bufferSize = 0;
     }
+}
+
+void OutputBufferWriter::reset() {
+    m_bufferSize = 0;
+    m_failed = false;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -451,6 +458,7 @@ void ScpiChannel::init() {
 
 void ScpiChannel::connect() {
     init();
+    m_outputBufferWriter.reset();
     sendPowerOn();
 }
 
@@ -477,6 +485,11 @@ void forEachRemoteContext(const std::function<void(scpi_t *context)> &fn, bool c
     if (ethernet::g_testResult == TEST_OK) {
         ethernet::forEachContext(fn, connectedOnly);
     }
+}
+
+bool hasOutputFailed(scpi_t *context) {
+    ScpiChannel *channel = getChannel(context);
+    return channel && channel->hasOutputFailed();
 }
 
 void resetContext() {
