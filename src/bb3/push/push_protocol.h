@@ -50,9 +50,12 @@
 //
 //         {"slot":1,"state":"ok","moduleType":10405,"moduleName":"DCP405+",
 //          "moduleBrand":"Envox","firmwareVersion":"1.0","serialNumber":"..",
+//          "slotLabel":"DCP405+ #1","slotColor":"Dark=#..;Light=#..;..",
 //          "fields":[{"index":0,"name":"ch_u_set","type":11,"direction":2,
 //          "flags":1,"size":4,"unit":1,"maxSampleRate":0,"measurement":0,
-//          "channel":0},...]}
+//          "channel":0},...,{"index":7,"name":"ch_u_mon",...,"flags":2,...,
+//          "label":"U","bits":0,"color":"Dark=#..;..","channelLabel":"Ch1",
+//          "channelColor":"Dark=#..;.."},...]}
 //
 //                        slot 1 - 5; state "empty" (no module), "not started"
 //                        (the module didn't answer, e.g. it has no
@@ -62,7 +65,19 @@
 //                        bb3_field_type_t, bb3_field_direction_t,
 //                        BB3_FIELD_FLAG_... and bb3_measurement_t of
 //                        bb3-module.h, unit is the eez Unit (255: none),
-//                        channel the module channel index of the measurement
+//                        channel the module channel index of a sampled field
+//                        or a field with a tracking role; slotLabel is the
+//                        user's label of the slot or its default; a color is
+//                        its value in each BB3+ theme, in their order
+//                        ("<theme>=#RRGGBB" or #RRGGBBAA, separated by ";"),
+//                        slotColor the color BB3+ draws the slot with;
+//                        a sampled field (BB3_FIELD_FLAG_SAMPLED) also has
+//                        its label and color from the module, bits (the
+//                        number of bits of a bit field, 0 for the other
+//                        fields), the user's label of its channel (or its
+//                        default) and the color BB3+ draws the channel with,
+//                        and a bit field has pinLabels, the user's label (or
+//                        its default) of each pin, the first is bit 0
 //     FRAME_FIELD_VALUES the values of the module fields of a slot: u8 slot
 //                        (1 - 5), u16 count, count x { u16 field index, u8
 //                        size, size bytes of the value (the field type,
@@ -100,10 +115,10 @@
 //                            FRAME_FIELD_CATALOG of each slot with all its
 //                            values (FRAME_FIELD_VALUES), then, at most every
 //                            interval milliseconds (10 - 10000), the values
-//                            that changed; a slot whose state changes, or
-//                            whose module is reloaded (its new firmware has
-//                            other fields), gets its catalog and all its
-//                            values again; 0: none
+//                            that changed; a slot whose state changes, whose
+//                            module is reloaded (its new firmware has other
+//                            fields) or whose labels or colors change gets
+//                            its catalog and all its values again; 0: none
 //     SUBScribe:FIELds?      the interval of this connection
 //     SUBScribe:SAMPles <slot>, <field>, <period>  the samples of the sampled
 //                            module field (its name) of the module in the

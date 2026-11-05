@@ -21,6 +21,15 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+// the layout of the module assets this BB3+ knows (MODULE_METADATA_VERSION)
+export const METADATA_VERSION = (() => {
+    const header = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "src", "bb3", "module", "module-metadata.h");
+    const match = fs.readFileSync(header, "utf8").match(/MODULE_METADATA_VERSION = (\d+);/);
+    assert.ok(match, `${header}: no MODULE_METADATA_VERSION`);
+    return Number(match[1]);
+})();
 
 // BB3_FIRMWARE_INFO_MAGIC and bb3_firmware_info_t of bb3-module.h
 const MAGIC = Buffer.from([0x42, 0x42, 0x33, 0x2b, 0x46, 0x57, 0x49, 0x4e, 0x46, 0x4f, 0xe7, 0x2c, 0x91, 0x5a, 0x0d, 0x01]);
@@ -34,7 +43,7 @@ export const MIO168PLUS = { target: TARGET_MODULE, type: 0x9999, name: "MIO168+"
 export const DEMO_PSU = { target: TARGET_MODULE, type: 0x999c, name: "Demo PSU" };
 export const SYSMCU = { target: TARGET_SYSMCU, type: 0xffff, revision: 0xffff, version: 0x0003, metadata: 0, name: "SYSMCU" };
 
-function firmwareInfo({ target, type, revision = 1, version = 0x0102, metadata = 1, name, brand = "Envox", build = "abc1234" }) {
+function firmwareInfo({ target, type, revision = 1, version = 0x0102, metadata = METADATA_VERSION, name, brand = "Envox", build = "abc1234" }) {
     const info = Buffer.alloc(INFO_SIZE);
     MAGIC.copy(info);
     info.writeUInt16LE(INFO_SIZE, 16);
@@ -91,7 +100,7 @@ export function hexFile(data, address) {
 // Changes the module library in the folder of the simulator as if it was built
 // for another BB3+: the layout of its assets is another one. The assets stay as
 // they are, or with garbage they can't be read at all.
-export function makeLibraryIncompatible(simulatorDir, name, { garbage = false, metadataVersion = 2 } = {}) {
+export function makeLibraryIncompatible(simulatorDir, name, { garbage = false, metadataVersion = METADATA_VERSION + 1 } = {}) {
     const fileName = fs.readdirSync(simulatorDir).find(file => file.startsWith(`module-${name}.`));
     const filePath = path.join(simulatorDir, fileName);
     const library = fs.readFileSync(filePath);

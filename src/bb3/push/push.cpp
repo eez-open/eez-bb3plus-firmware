@@ -60,6 +60,7 @@
 #include <bb3/firmware.h>
 #include <bb3/debug_log.h>
 #include <bb3/tasks.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/module/module.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/push/push.h>
@@ -113,6 +114,9 @@ struct SlotFields {
     // Module::startCount when the catalog was sent: a reload of the module
     // (Module::reload) can change the fields
     uint32_t startCount = 0;
+    // labels_and_colors::getChangeCount when the catalog was sent: the
+    // catalog has the labels and colors of the slot
+    uint32_t labelsChangeCount = 0;
     // the module fields buffer as last sent, empty: all the values are to
     // be sent
     std::vector<uint8_t> values;
@@ -656,6 +660,41 @@ static void appendJsonString(std::string &json, const char *text) {
     json += '"';
 }
 
+// the names and colors of a sampled field in the catalog: its own (from the
+// module) and the user's labels and color of its channel
+static void appendSampledFieldCatalog(std::string &json, int slotIndex, Assets *assets, const ModuleFieldMetadata *field) {
+    char text[32];
+    ChannelAddress channelAddress{slotIndex, field->channel};
+
+    json += ",\"label\":";
+    appendJsonString(json, (const char *)field->label);
+    snprintf(text, sizeof(text), ",\"bits\":%u", (unsigned)field->bits);
+    json += text;
+    json += ",\"color\":";
+    appendJsonString(json, labels_and_colors::getColorPerTheme(assets, field->color).c_str());
+    json += ",\"channelLabel\":";
+    appendJsonString(json, labels_and_colors::getChannelLabelOrDefault(channelAddress));
+    json += ",\"channelColor\":";
+    appendJsonString(json, labels_and_colors::getChannelColorPerTheme(channelAddress).c_str());
+
+    if (field->bits > 0) {
+        // the user's label of each pin (the bit 0 is the pin 1), or its
+        // default, empty if the channel has no such pin
+        json += ",\"pinLabels\":[";
+        for (int pin = 1; pin <= field->bits; pin++) {
+            if (pin > 1) {
+                json += ',';
+            }
+            const char *label = "";
+            if (labels_and_colors::getChannelPinLabel(channelAddress, pin, label) != 0 || !*label) {
+                label = labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin);
+            }
+            appendJsonString(json, label);
+        }
+        json += ']';
+    }
+}
+
 static void appendCatalogFrame(std::string &frames, int slotIndex, Module *module, const char *state) {
     char text[64];
     std::string json = "{\"slot\":";
@@ -664,7 +703,9 @@ static void appendCatalogFrame(std::string &frames, int slotIndex, Module *modul
     json += ",\"state\":";
     appendJsonString(json, state);
 
-    Metadata *metadata = module && module->isStarted() ? module->getMetadata() : nullptr;
+    // the metadata of these assets (a reload replaces them)
+    Assets *assets = module && module->isStarted() ? module->assets : nullptr;
+    Metadata *metadata = assets ? modules::getMetadata(assets) : nullptr;
     if (metadata) {
         snprintf(text, sizeof(text), ",\"moduleType\":%u", (unsigned)module->moduleType);
         json += text;
@@ -677,6 +718,10 @@ static void appendCatalogFrame(std::string &frames, int slotIndex, Module *modul
         appendJsonString(json, text);
         json += ",\"serialNumber\":";
         appendJsonString(json, module->serialNumber);
+        json += ",\"slotLabel\":";
+        appendJsonString(json, labels_and_colors::getSlotLabelOrDefault(slotIndex));
+        json += ",\"slotColor\":";
+        appendJsonString(json, labels_and_colors::getSlotColorPerTheme(slotIndex).c_str());
 
         json += ",\"fields\":[";
         for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
@@ -692,8 +737,12 @@ static void appendCatalogFrame(std::string &frames, int slotIndex, Module *modul
             json += text;
             snprintf(text, sizeof(text), ",\"unit\":%u,\"maxSampleRate\":%g", (unsigned)field->unit, (double)field->maxSampleRate);
             json += text;
-            snprintf(text, sizeof(text), ",\"measurement\":%u,\"channel\":%u}", (unsigned)field->measurement, (unsigned)field->channel);
+            snprintf(text, sizeof(text), ",\"measurement\":%u,\"channel\":%u", (unsigned)field->measurement, (unsigned)field->channel);
             json += text;
+            if (field->flags & BB3_FIELD_FLAG_SAMPLED) {
+                appendSampledFieldCatalog(json, slotIndex, assets, field);
+            }
+            json += '}';
         }
         json += ']';
     }
@@ -773,12 +822,15 @@ static void sendFields(Client &client) {
         Module *module = g_slots[slotIndex];
         const char *state = getSlotState(module);
         uint32_t startCount = module ? (uint32_t)module->startCount : 0;
+        uint32_t labelsChangeCount = labels_and_colors::getChangeCount(slotIndex);
         SlotFields &slotFields = client.slotFields[slotIndex];
-        if (!slotFields.catalogSent || strcmp(slotFields.state, state) != 0 || slotFields.startCount != startCount) {
+        if (!slotFields.catalogSent || strcmp(slotFields.state, state) != 0 || slotFields.startCount != startCount ||
+            slotFields.labelsChangeCount != labelsChangeCount) {
             appendCatalogFrame(frames, slotIndex, module, state);
             slotFields.catalogSent = true;
             slotFields.state = state;
             slotFields.startCount = startCount;
+            slotFields.labelsChangeCount = labelsChangeCount;
             slotFields.values.clear();
         }
         if (module && module->isStarted()) {

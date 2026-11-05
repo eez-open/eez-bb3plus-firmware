@@ -26,7 +26,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { Simulator, assertNear, config, newRunDir, test } from "../lib/bb3test.mjs";
-import { DCP405PLUS, DEMO_PSU, MIO168PLUS, SYSMCU, makeLibraryIncompatible, moduleFile, sysmcuFile } from "../lib/firmware.mjs";
+import { DCP405PLUS, DEMO_PSU, METADATA_VERSION, MIO168PLUS, SYSMCU, makeLibraryIncompatible, moduleFile, sysmcuFile } from "../lib/firmware.mjs";
 import { copySimulator } from "../lib/simulator.mjs";
 
 const UPDATE_TIMEOUT_MS = 30000;
@@ -100,7 +100,7 @@ test(
         slots: { 1: "demo-psu" }, simOnly: true, env, changeSimulator: incompatibleDemoPsu,
         beforeStart: withFiles({
             "demo/new.bin": moduleFile({ ...DEMO_PSU, version: 0x0003 }),
-            "demo/old-layout.bin": moduleFile({ ...DEMO_PSU, version: 0x0009, metadata: 2 }),
+            "demo/old-layout.bin": moduleFile({ ...DEMO_PSU, version: 0x0009, metadata: METADATA_VERSION + 1 }),
         })
     },
     async bb3 => {

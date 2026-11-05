@@ -21,9 +21,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include <string>
+
 #include <bb3/module/module.h>
 
 namespace eez {
+
+struct Assets;
 
 namespace profile {
 class WriteContext;
@@ -118,6 +122,28 @@ size_t getChannelPinLabelMaxLength(ChannelAddress channelAddress, int pin);
 const char *getChannelPinDefaultLabel(ChannelAddress channelAddress, int pin);
 int getChannelPinLabel(ChannelAddress channelAddress, int pin, const char *&label);
 int setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label, int length = -1);
+
+////////////////////////////////////////////////////////////////////////////////
+// Changes, for the views outside BB3+ that show the labels and colors (the push
+// port catalog)
+
+/// Counts the changes of the labels and colors of the slot, of its channels
+/// and of its pins (also of their defaults, when a module starts). Any thread.
+uint32_t getChangeCount(int slotIndex);
+
+////////////////////////////////////////////////////////////////////////////////
+// Colors for the views outside BB3+ (the push port catalog, the dlog file):
+// the value of the color in each theme of BB3+, in their order, e.g.
+// "Dark=#F8B440;Light=#A05C00;Legacy=#F8C858" (#RRGGBBAA for a color with
+// alpha); empty if there is no such color.
+
+/// A color index as the widgets of the assets have it (a module color is one
+/// of the module assets).
+std::string getColorPerTheme(Assets *assets, uint16_t colorIndex);
+/// The color the GUI draws the slot with.
+std::string getSlotColorPerTheme(int slotIndex);
+/// The color the GUI draws the channel with (getChannelColorOffset).
+std::string getChannelColorPerTheme(ChannelAddress channelAddress);
 
 ////////////////////////////////////////////////////////////////////////////////
 

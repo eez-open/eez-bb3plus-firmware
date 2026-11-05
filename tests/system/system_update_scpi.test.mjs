@@ -28,7 +28,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { REPO_ROOT, Scpi, assertNear, test } from "../lib/bb3test.mjs";
-import { DCP405PLUS, MIO168PLUS, SYSMCU, hexFile, moduleFile, sysmcuFile } from "../lib/firmware.mjs";
+import { DCP405PLUS, METADATA_VERSION, MIO168PLUS, SYSMCU, hexFile, moduleFile, sysmcuFile } from "../lib/firmware.mjs";
 
 const BB3_FLASH = path.join(REPO_ROOT, "eez-bb3plus-module-interface", "tools", "bb3-flash.mjs");
 
@@ -81,7 +81,7 @@ async function refused(bb3, command) {
 }
 
 test("SYST:UPD:INF? describes firmware files", options, async bb3 => {
-    const dcp = 'MOD,"DCP405+","Envox",39322,1,"1.2",1,"abc1234"';
+    const dcp = `MOD,"DCP405+","Envox",39322,1,"1.2",${METADATA_VERSION},"abc1234"`;
     const info = async file => (await bb3.query(`SYST:UPD:INF? "/Updates/${file}"`)).replace(/, /g, ",");
     assert.equal(await info("dcp.bin"), dcp);
     assert.equal(await info("dcp.hex"), dcp);

@@ -1885,6 +1885,13 @@ void Module::logAssetsMetadata() {
             (unsigned)moduleField->size,
             (int)moduleField->unit,
             (double)moduleField->maxSampleRate);
+        if (moduleField->flags & BB3_FIELD_FLAG_SAMPLED) {
+            logMetadataLine("    label=%s, channel=%u, bits=%u, color=%u",
+                getString(moduleField->label),
+                (unsigned)moduleField->channel,
+                (unsigned)moduleField->bits,
+                (unsigned)moduleField->color);
+        }
     }
 
     logMetadataLine("SCPI max message size: %u", (unsigned)metadata->scpiMaxMessageSize);

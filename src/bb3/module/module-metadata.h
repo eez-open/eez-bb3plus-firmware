@@ -38,10 +38,14 @@ struct ModuleFieldMetadata {
     uint32_t offset;
     uint32_t size;
     AssetsPtr<const char> name;
+    // the name of a sampled field in BB3+ and in its views ("U", "AIN1",
+    // "DIN"), empty for the other fields; unique among the sampled fields of
+    // the module channel (with the bit numbers of a bit field: "DIN1")
+    AssetsPtr<const char> label;
     uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
     // the channel measurement of a sampled field (bb3_measurement_t)
     uint8_t measurement;
-    // the module channel index of a field with a measurement or a tracking
+    // the module channel index of a sampled field or a field with a tracking
     // role
     uint8_t channel;
     // samples per second, the module can stream the sampled field up to this
@@ -54,8 +58,13 @@ struct ModuleFieldMetadata {
     // what the field is for a power channel in a tracking group
     // (bb3_tracking_role_t, tracking.h)
     uint8_t trackingRole;
-    uint8_t reserved1;
-    uint16_t reserved2;
+    // the number of bits of a sampled bit field (1 - 8, bit 0 is the first),
+    // 0 for the other fields
+    uint8_t bits;
+    // the color of a sampled field: a color index of the module assets (as
+    // their widgets have it, see getThemeColorRGBA), TRANSPARENT_COLOR_INDEX
+    // for the other fields
+    uint16_t color;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -130,7 +139,7 @@ struct ScpiCommandMetadata {
 
 // The layout of the metadata and of the assets of a module that this BB3+ knows
 // (BB3_MODULE_METADATA_VERSION in EEZ Studio): changed when the layout changes.
-static const uint16_t MODULE_METADATA_VERSION = 1;
+static const uint16_t MODULE_METADATA_VERSION = 2;
 
 struct Metadata {
     uint16_t version; // MODULE_METADATA_VERSION

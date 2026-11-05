@@ -19,8 +19,12 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <atomic>
+
 #include <eez/conf-internal.h>
+#include <eez/core/assets.h>
 #include <eez/core/util.h>
+#include <eez/gui/display.h>
 
 #include <scpi/scpi.h>
 
@@ -33,6 +37,8 @@
 #include <bb3/module/module.h>
 #include <bb3/module/module-channel.h>
 
+#include <bb3/gui/document.h>
+
 namespace eez {
 namespace labels_and_colors {
 
@@ -41,6 +47,23 @@ using modules::ModuleChannel;
 // the labels and colors, in the layout of the profile
 static SlotParameters g_slotParameters[NUM_SLOTS];
 static PowerChannelParameters g_powerChannelParameters[CH_MAX];
+
+// see getChangeCount
+static std::atomic<uint32_t> g_changeCounts[NUM_SLOTS];
+
+static void onChanged(int slotIndex) {
+    if (slotIndex >= 0 && slotIndex < NUM_SLOTS) {
+        g_changeCounts[slotIndex]++;
+    }
+}
+
+// a change that can be seen in every slot: the default labels and colors of
+// the power channels and of the slots come from the power channel indexes
+static void onChangedAll() {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        g_changeCounts[slotIndex]++;
+    }
+}
 
 // the default labels of the module channels (by the module channel index) and
 // of the pins, made in onModuleChannelsCreated
@@ -95,6 +118,7 @@ const char *getSlotLabelOrDefault(int slotIndex) {
 void setSlotLabel(int slotIndex, const char *label, int length) {
     if (isValidSlotIndex(slotIndex)) {
         copyLabel(g_slotParameters[slotIndex].label, SLOT_LABEL_MAX_LENGTH, label, length);
+        onChanged(slotIndex);
     }
 }
 
@@ -105,6 +129,7 @@ uint8_t getSlotColor(int slotIndex) {
 void setSlotColor(int slotIndex, uint8_t color) {
     if (isValidSlotIndex(slotIndex)) {
         g_slotParameters[slotIndex].color = color;
+        onChanged(slotIndex);
     }
 }
 
@@ -163,6 +188,7 @@ static const char *getTypeLabel(bb3_channel_type_t channelType) {
 void onModuleCreated(int slotIndex) {
     if (isValidSlotIndex(slotIndex)) {
         snprintf(g_defaultSlotLabels[slotIndex], sizeof(g_defaultSlotLabels[slotIndex]), "%s #%d", g_slots[slotIndex]->moduleName, slotIndex + 1);
+        onChanged(slotIndex);
     }
 }
 
@@ -208,6 +234,8 @@ void onModuleChannelsCreated(int slotIndex) {
             pinChannelIndex++;
         }
     }
+
+    onChangedAll();
 }
 
 size_t getChannelLabelMaxLength(ChannelAddress channelAddress) {
@@ -254,6 +282,7 @@ int setChannelLabel(ChannelAddress channelAddress, const char *label, int length
     int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
     if (powerChannelIndex != -1) {
         copyLabel(g_powerChannelParameters[powerChannelIndex].label, POWER_CHANNEL_LABEL_MAX_LENGTH, label, length);
+        onChanged(channelAddress.slotIndex);
         return SCPI_ERROR_NO_ERROR;
     }
     char *storage = getChannelLabelStorage(channelAddress);
@@ -261,6 +290,7 @@ int setChannelLabel(ChannelAddress channelAddress, const char *label, int length
         return SCPI_ERROR_HARDWARE_MISSING;
     }
     copyLabel(storage, CHANNEL_LABEL_MAX_LENGTH, label, length);
+    onChanged(channelAddress.slotIndex);
     return SCPI_ERROR_NO_ERROR;
 }
 
@@ -287,6 +317,7 @@ int setChannelColor(ChannelAddress channelAddress, uint8_t color) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
     g_powerChannelParameters[powerChannelIndex].color = color;
+    onChanged(channelAddress.slotIndex);
     return SCPI_ERROR_NO_ERROR;
 }
 
@@ -334,13 +365,57 @@ int setChannelPinLabel(ChannelAddress channelAddress, int pin, const char *label
         return SCPI_ERROR_HARDWARE_MISSING;
     }
     copyLabel(storage, CHANNEL_LABEL_MAX_LENGTH, label, length);
+    onChanged(channelAddress.slotIndex);
     return SCPI_ERROR_NO_ERROR;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Changes
+
+uint32_t getChangeCount(int slotIndex) {
+    return isValidSlotIndex(slotIndex) ? g_changeCounts[slotIndex].load() : 0;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Colors for the views outside BB3+
+
+std::string getColorPerTheme(Assets *assets, uint16_t colorIndex) {
+    std::string text;
+    int numThemes = getThemesCount();
+    for (int themeIndex = 0; themeIndex < numThemes; themeIndex++) {
+        gui::display::ColorRGBA rgba;
+        if (!gui::display::getThemeColorRGBA(assets, colorIndex, themeIndex, &rgba)) {
+            return "";
+        }
+        char value[16];
+        if (rgba.a == 255) {
+            snprintf(value, sizeof(value), "#%02X%02X%02X", rgba.r, rgba.g, rgba.b);
+        } else {
+            snprintf(value, sizeof(value), "#%02X%02X%02X%02X", rgba.r, rgba.g, rgba.b, rgba.a);
+        }
+        if (!text.empty()) {
+            text += ';';
+        }
+        text += getThemeName(themeIndex);
+        text += '=';
+        text += value;
+    }
+    return text;
+}
+
+std::string getSlotColorPerTheme(int slotIndex) {
+    return getColorPerTheme(nullptr, (uint16_t)(gui::COLOR_ID_CHANNEL1 + getSlotColorOffset(slotIndex)));
+}
+
+std::string getChannelColorPerTheme(ChannelAddress channelAddress) {
+    return getColorPerTheme(nullptr, (uint16_t)(gui::COLOR_ID_CHANNEL1 + getChannelColorOffset(channelAddress)));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void resetConfiguration() {
     memset(g_slotParameters, 0, sizeof(g_slotParameters));
+    onChangedAll();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -360,6 +435,7 @@ void setSlotProfileParameters(int slotIndex, const SlotParameters &parameters) {
     for (int i = 0; i < MAX_PIN_LABELS; i++) {
         g_slotParameters[slotIndex].pinLabels[i][CHANNEL_LABEL_MAX_LENGTH] = 0;
     }
+    onChanged(slotIndex);
 }
 
 bool writeSlotProfileProperties(profile::WriteContext &ctx, const SlotParameters &parameters) {
@@ -407,6 +483,7 @@ void getPowerChannelProfileParameters(int powerChannelIndex, PowerChannelParamet
 void setPowerChannelProfileParameters(int powerChannelIndex, const PowerChannelParameters &parameters) {
     memcpy(&g_powerChannelParameters[powerChannelIndex], &parameters, sizeof(PowerChannelParameters));
     g_powerChannelParameters[powerChannelIndex].label[POWER_CHANNEL_LABEL_MAX_LENGTH] = 0;
+    onChanged(power_channels::getChannelAddress(powerChannelIndex).slotIndex);
 }
 
 bool writePowerChannelProfileProperties(profile::WriteContext &ctx, const PowerChannelParameters &parameters) {
