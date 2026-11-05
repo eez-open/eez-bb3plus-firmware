@@ -31749,9 +31749,9 @@
       "name": "voltage",
       "tags": "yt-view",
       "themeValues": {
-        "Dark": "#F8B440",
-        "Light": "#A05C00",
-        "Legacy": "#F8C858"
+        "Dark": "#fcef2e",
+        "Light": "#717100",
+        "Legacy": "#fcef2e"
       }
     },
     {
@@ -31759,9 +31759,9 @@
       "name": "current",
       "tags": "yt-view",
       "themeValues": {
-        "Dark": "#F858A8",
-        "Light": "#B81470",
-        "Legacy": "#F898CC"
+        "Dark": "#ee3157",
+        "Light": "#c41036",
+        "Legacy": "#ee3157"
       }
     },
     {
@@ -31769,9 +31769,9 @@
       "name": "power",
       "tags": "yt-view",
       "themeValues": {
-        "Dark": "#B0E048",
-        "Light": "#587000",
-        "Legacy": "#A8EC50"
+        "Dark": "#80ff80",
+        "Light": "#008000",
+        "Legacy": "#80ff80"
       }
     }
   ],
