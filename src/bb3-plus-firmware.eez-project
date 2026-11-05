@@ -62223,7 +62223,7 @@
             "objID": "035be13b-9bb0-1afd-ec80-5ea2f17b9064",
             "name": "SENSe:DLOG:TRACe:Y<n>:LABel",
             "tags": "dlog, labels-colors",
-            "description": "Sets the label of a Y axis of a trace recording. `<n>` is the column, 1 to 18; a set command adds the columns up to n, each a copy of the default Y axis. Without `<n>` the default Y axis. Error 752 while the data logging is initiated or running.",
+            "description": "Sets the label of a Y axis of a trace recording. `<n>` is the column, 1 to 32; a set command adds the columns up to n, each a copy of the default Y axis. Without `<n>` the default Y axis. Error 752 while the data logging is initiated or running.",
             "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_trac_y_lab",
             "parameters": [
               {
@@ -62280,7 +62280,7 @@
             "objID": "b11658c5-d285-acbd-7417-9642b1501941",
             "name": "SENSe:DLOG:TRACe:Y<n>:UNIT",
             "tags": "dlog",
-            "description": "Sets the unit of a Y axis of a trace recording: the unit of the values of the column in `SENSe:DLOG:TRACe[:DATA]`. `<n>` is the column, 1 to 18; a set command adds the columns up to n, each a copy of the default Y axis. Without `<n>` the default Y axis and all the columns. Error 752 while the data logging is initiated or running.",
+            "description": "Sets the unit of a Y axis of a trace recording: the unit of the values of the column in `SENSe:DLOG:TRACe[:DATA]`. `<n>` is the column, 1 to 32; a set command adds the columns up to n, each a copy of the default Y axis. Without `<n>` the default Y axis and all the columns. Error 752 while the data logging is initiated or running.",
             "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_trac_y_unit",
             "parameters": [
               {
@@ -62339,7 +62339,7 @@
             "objID": "02050246-1116-4b60-44be-5902150ebea7",
             "name": "SENSe:DLOG:TRACe:Y<n>[:RANGe]:MAX",
             "tags": "dlog",
-            "description": "Sets the max of a Y axis range of a trace recording. `<n>` is the column, 1 to 18; a set command adds the columns up to n, each a copy of the default Y axis. Without `<n>` the default Y axis and all the columns. Error 752 while the data logging is initiated or running.",
+            "description": "Sets the max of a Y axis range of a trace recording. `<n>` is the column, 1 to 32; a set command adds the columns up to n, each a copy of the default Y axis. Without `<n>` the default Y axis and all the columns. Error 752 while the data logging is initiated or running.",
             "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_trac_y_max",
             "parameters": [
               {
@@ -62396,7 +62396,7 @@
             "objID": "c41952c0-eb5f-8f84-b25f-8759c5337222",
             "name": "SENSe:DLOG:TRACe:Y<n>[:RANGe]:MIN",
             "tags": "dlog",
-            "description": "Sets the min of a Y axis range of a trace recording. `<n>` is the column, 1 to 18; a set command adds the columns up to n, each a copy of the default Y axis. Without `<n>` the default Y axis and all the columns. Error 752 while the data logging is initiated or running.",
+            "description": "Sets the min of a Y axis range of a trace recording. `<n>` is the column, 1 to 32; a set command adds the columns up to n, each a copy of the default Y axis. Without `<n>` the default Y axis and all the columns. Error 752 while the data logging is initiated or running.",
             "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_trac_y_min",
             "parameters": [
               {

@@ -40,7 +40,7 @@ static const uint32_t DISPLAY_HEIGHT = 480;
 static const char *TITLE = "BB3+";
 #endif
 
-#define MAX_NUM_OF_Y_AXES 18
+#define MAX_NUM_OF_Y_AXES 32
 #define MAX_NUM_OF_Y_VALUES MAX_NUM_OF_Y_AXES
 
 #define OPTION_KEYBOARD 1
