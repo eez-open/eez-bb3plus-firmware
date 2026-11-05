@@ -96,7 +96,7 @@
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 1000,
         "bb3ModuleFieldLabel": "DIN",
-        "bb3ModuleFieldColor": "yt_graph_y5",
+        "bb3ModuleFieldColor": "din",
         "bb3ModuleFieldBits": 8,
         "bb3ModuleFieldMeasurement": "digital",
         "bb3ModuleFieldChannel": 0
@@ -1369,7 +1369,7 @@
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 64000,
         "bb3ModuleFieldLabel": "AIN1",
-        "bb3ModuleFieldColor": "yt_graph_y1",
+        "bb3ModuleFieldColor": "ain1",
         "bb3ModuleFieldMeasurement": "analog",
         "bb3ModuleFieldChannel": 2,
         "bb3ModuleFieldUpdatePeriod": 100
@@ -1423,7 +1423,7 @@
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 64000,
         "bb3ModuleFieldLabel": "AIN2",
-        "bb3ModuleFieldColor": "yt_graph_y2",
+        "bb3ModuleFieldColor": "ain2",
         "bb3ModuleFieldMeasurement": "analog",
         "bb3ModuleFieldChannel": 3,
         "bb3ModuleFieldUpdatePeriod": 100
@@ -1477,7 +1477,7 @@
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 64000,
         "bb3ModuleFieldLabel": "AIN3",
-        "bb3ModuleFieldColor": "yt_graph_y3",
+        "bb3ModuleFieldColor": "ain3",
         "bb3ModuleFieldMeasurement": "analog",
         "bb3ModuleFieldChannel": 4,
         "bb3ModuleFieldUpdatePeriod": 100
@@ -1531,7 +1531,7 @@
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 64000,
         "bb3ModuleFieldLabel": "AIN4",
-        "bb3ModuleFieldColor": "yt_graph_y4",
+        "bb3ModuleFieldColor": "ain4",
         "bb3ModuleFieldMeasurement": "analog",
         "bb3ModuleFieldChannel": 5,
         "bb3ModuleFieldUpdatePeriod": 100
@@ -11831,7 +11831,7 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 0,
-                                    "color": "yt_graph_y5",
+                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11841,7 +11841,7 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 1,
-                                    "color": "yt_graph_y5",
+                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11851,7 +11851,7 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 2,
-                                    "color": "yt_graph_y5",
+                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11861,7 +11861,7 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 3,
-                                    "color": "yt_graph_y5",
+                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11871,7 +11871,7 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 4,
-                                    "color": "yt_graph_y5",
+                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11881,7 +11881,7 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 5,
-                                    "color": "yt_graph_y5",
+                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11891,7 +11891,7 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 6,
-                                    "color": "yt_graph_y5",
+                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -11901,7 +11901,7 @@
                                     "type": "field",
                                     "field": "din",
                                     "bit": 7,
-                                    "color": "yt_graph_y5",
+                                    "color": "din",
                                     "min": "0",
                                     "max": "1",
                                     "visible": "true"
@@ -12831,7 +12831,7 @@
                                     "objID": "fe5f0156-cbbd-4430-f5b0-52a9d8a97923",
                                     "type": "field",
                                     "field": "ain1",
-                                    "color": "yt_graph_y1",
+                                    "color": "ain1",
                                     "min": "-[50, 450][Math.min(1, ain1_active_range)]",
                                     "max": "[50, 450][Math.min(1, ain1_active_range)]",
                                     "visible": "afe_id == 1"
@@ -12840,7 +12840,7 @@
                                     "objID": "1d12d7e7-d2e2-4d2f-c9ca-e342bda4e0f8",
                                     "type": "field",
                                     "field": "ain2",
-                                    "color": "yt_graph_y2",
+                                    "color": "ain2",
                                     "min": "-[1, 5][Math.min(1, ain2_active_range)]",
                                     "max": "[1, 5][Math.min(1, ain2_active_range)]",
                                     "visible": "afe_id == 1"
@@ -12849,7 +12849,7 @@
                                     "objID": "fd055c6c-09b2-430b-beb8-644d65057fb6",
                                     "type": "field",
                                     "field": "ain3",
-                                    "color": "yt_graph_y3",
+                                    "color": "ain3",
                                     "min": "-[2.4, 48, 240][Math.min(2, ain3_active_range)]",
                                     "max": "[2.4, 48, 240][Math.min(2, ain3_active_range)]",
                                     "visible": "afe_id == 1"
@@ -12858,7 +12858,7 @@
                                     "objID": "e1544f8d-08e6-463a-b8e3-835d520c852b",
                                     "type": "field",
                                     "field": "ain4",
-                                    "color": "yt_graph_y4",
+                                    "color": "ain4",
                                     "min": "-[0.024, 1, 5][Math.min(2, ain4_active_range)]",
                                     "max": "[0.024, 1, 5][Math.min(2, ain4_active_range)]",
                                     "visible": "afe_id == 1"
@@ -16479,7 +16479,7 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 0,
-                                "color": "yt_graph_y5",
+                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16489,7 +16489,7 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 1,
-                                "color": "yt_graph_y5",
+                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16499,7 +16499,7 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 2,
-                                "color": "yt_graph_y5",
+                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16509,7 +16509,7 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 3,
-                                "color": "yt_graph_y5",
+                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16519,7 +16519,7 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 4,
-                                "color": "yt_graph_y5",
+                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16529,7 +16529,7 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 5,
-                                "color": "yt_graph_y5",
+                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16539,7 +16539,7 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 6,
-                                "color": "yt_graph_y5",
+                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -16549,7 +16549,7 @@
                                 "type": "field",
                                 "field": "din",
                                 "bit": 7,
-                                "color": "yt_graph_y5",
+                                "color": "din",
                                 "min": "0",
                                 "max": "1",
                                 "visible": "true"
@@ -17935,7 +17935,7 @@
                                 "objID": "d6fb7187-9a82-4955-b025-f1ae98c847f4",
                                 "type": "field",
                                 "field": "ain1",
-                                "color": "yt_graph_y1",
+                                "color": "ain1",
                                 "min": "-[50, 450][Math.min(1, ain1_active_range)]",
                                 "max": "[50, 450][Math.min(1, ain1_active_range)]",
                                 "visible": "afe_id == 1"
@@ -17944,7 +17944,7 @@
                                 "objID": "b69384a1-5e0f-405d-9f72-fd308604da0c",
                                 "type": "field",
                                 "field": "ain2",
-                                "color": "yt_graph_y2",
+                                "color": "ain2",
                                 "min": "-[1, 5][Math.min(1, ain2_active_range)]",
                                 "max": "[1, 5][Math.min(1, ain2_active_range)]",
                                 "visible": "afe_id == 1"
@@ -17953,7 +17953,7 @@
                                 "objID": "6aad8a23-b129-441b-b3f3-29c45b726cd4",
                                 "type": "field",
                                 "field": "ain3",
-                                "color": "yt_graph_y3",
+                                "color": "ain3",
                                 "min": "-[2.4, 48, 240][Math.min(2, ain3_active_range)]",
                                 "max": "[2.4, 48, 240][Math.min(2, ain3_active_range)]",
                                 "visible": "afe_id == 1"
@@ -17962,7 +17962,7 @@
                                 "objID": "ac282a3c-3c91-4a1f-bddb-dffdb20a9238",
                                 "type": "field",
                                 "field": "ain4",
-                                "color": "yt_graph_y4",
+                                "color": "ain4",
                                 "min": "-[0.024, 1, 5][Math.min(2, ain4_active_range)]",
                                 "max": "[0.024, 1, 5][Math.min(2, ain4_active_range)]",
                                 "visible": "afe_id == 1"
@@ -32380,6 +32380,57 @@
       }
     ]
   },
-  "colors": [],
+  "colors": [
+    {
+      "objID": "c584e88e-e1e0-4203-9d06-210c767554fb",
+      "name": "din",
+      "tags": "din, yt-view",
+      "themeValues": {
+        "Dark": "#e0e0e0",
+        "Light": "#000000",
+        "Legacy": "#e0e0e0"
+      }
+    },
+    {
+      "objID": "fba69cb7-d4c1-4a8f-8432-f8a44590f816",
+      "name": "ain1",
+      "tags": "ain, yt-view",
+      "themeValues": {
+        "Dark": "#d6a82f",
+        "Light": "#d6a82f",
+        "Legacy": "#d6a82f"
+      }
+    },
+    {
+      "objID": "e3889dda-2263-42d7-8be7-0b4e32ac1c2e",
+      "name": "ain2",
+      "tags": "ain, yt-view",
+      "themeValues": {
+        "Dark": "#3cc02a",
+        "Light": "#3cc02a",
+        "Legacy": "#3cc02a"
+      }
+    },
+    {
+      "objID": "a512fab1-bd0c-4c7f-92c0-c905acc1bb62",
+      "name": "ain3",
+      "tags": "ain, yt-view",
+      "themeValues": {
+        "Dark": "#1d68ab",
+        "Light": "#1d68ab",
+        "Legacy": "#1d68ab"
+      }
+    },
+    {
+      "objID": "bcca697d-6972-42f2-a1c5-a75a4ccb149f",
+      "name": "ain4",
+      "tags": "ain, yt-view",
+      "themeValues": {
+        "Dark": "#ab1d81",
+        "Light": "#ab1d81",
+        "Legacy": "#ab1d81"
+      }
+    }
+  ],
   "themes": []
 }
