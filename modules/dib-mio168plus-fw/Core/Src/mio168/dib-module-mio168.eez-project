@@ -124,7 +124,6 @@
         "bb3ModuleFieldLabel": "DIN",
         "bb3ModuleFieldColor": "din",
         "bb3ModuleFieldBits": 8,
-        "bb3ModuleFieldMeasurement": "digital",
         "bb3ModuleFieldChannel": 0
       },
       {
@@ -1396,7 +1395,6 @@
         "bb3ModuleFieldMaxSampleRate": 64000,
         "bb3ModuleFieldLabel": "AIN1",
         "bb3ModuleFieldColor": "ain1",
-        "bb3ModuleFieldMeasurement": "analog",
         "bb3ModuleFieldChannel": 2,
         "bb3ModuleFieldUpdatePeriod": 100
       },
@@ -1450,7 +1448,6 @@
         "bb3ModuleFieldMaxSampleRate": 64000,
         "bb3ModuleFieldLabel": "AIN2",
         "bb3ModuleFieldColor": "ain2",
-        "bb3ModuleFieldMeasurement": "analog",
         "bb3ModuleFieldChannel": 3,
         "bb3ModuleFieldUpdatePeriod": 100
       },
@@ -1504,7 +1501,6 @@
         "bb3ModuleFieldMaxSampleRate": 64000,
         "bb3ModuleFieldLabel": "AIN3",
         "bb3ModuleFieldColor": "ain3",
-        "bb3ModuleFieldMeasurement": "analog",
         "bb3ModuleFieldChannel": 4,
         "bb3ModuleFieldUpdatePeriod": 100
       },
@@ -1558,7 +1554,6 @@
         "bb3ModuleFieldMaxSampleRate": 64000,
         "bb3ModuleFieldLabel": "AIN4",
         "bb3ModuleFieldColor": "ain4",
-        "bb3ModuleFieldMeasurement": "analog",
         "bb3ModuleFieldChannel": 5,
         "bb3ModuleFieldUpdatePeriod": 100
       },
