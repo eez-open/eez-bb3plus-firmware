@@ -41091,7 +41091,6 @@
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "\"Voltage\"",
-                      "variant": "voltage",
                       "style": {
                         "isStateStyle": false,
                         "objID": "6885204f-7a40-4647-f734-0b84f3b6714f",
@@ -41113,7 +41112,6 @@
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "\"Current\"",
-                      "variant": "current",
                       "style": {
                         "isStateStyle": false,
                         "objID": "f6541c3c-6bed-468c-9790-fa49df1e9186",
@@ -57800,6 +57798,7 @@
       "childStyles": [],
       "alwaysBuild": true,
       "font": "RobotoCondensedMedium18",
+      "color": "yt_graph_y1",
       "backgroundColor": "yt_graph_background",
       "borderColor": "yt_graph_grid",
       "padding": 0
@@ -57814,7 +57813,7 @@
       "childStyles": [],
       "alwaysBuild": true,
       "font": "RobotoCondensedMedium18",
-      "color": "current",
+      "color": "yt_graph_y2",
       "backgroundColor": "yt_graph_background",
       "borderColor": "yt_graph_grid",
       "padding": 0
