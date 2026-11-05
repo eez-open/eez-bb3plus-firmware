@@ -1197,7 +1197,8 @@ they have these roles:
 
 The module fields of a module are the global variables of its EEZ Studio project
 with **Module field** turned on, in their order. The module metadata describes them:
-type, direction, flags, size, name, unit and max sample rate.
+type, direction, flags, size, name, unit and max sample rate, and for a sampled field
+its label, color, channel and number of bits.
 
 The tag is `BB3_MODULE_FIELD_TAG_START` + index. The value has the type of the field
 (bool, int8 to uint64, float or double), and the length is the size of that type.
@@ -1324,7 +1325,8 @@ allowed).
 
 ### Field sample streams
 
-A sampled module field has a flag and a max sample rate in the module metadata. The
+A sampled module field has a flag, a max sample rate, a label, a color, a channel and,
+for a bit field, the number of bits in the module metadata. The
 module streams it at the period BB3+ asks for. The YT graphs and data logging read
 the same stream. BB3+ requests every sampled field after it connects, so the streams
 run continuously.
