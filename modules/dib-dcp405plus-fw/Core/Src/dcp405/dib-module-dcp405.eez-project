@@ -31527,7 +31527,7 @@
       "name": "voltage",
       "tags": "yt-view",
       "themeValues": {
-        "Dark": "#fcef2e",
+        "Dark": "#f5ce30",
         "Light": "#717100",
         "Legacy": "#fcef2e"
       }
@@ -31537,7 +31537,7 @@
       "name": "current",
       "tags": "yt-view",
       "themeValues": {
-        "Dark": "#ee3157",
+        "Dark": "#f858a8",
         "Light": "#c41036",
         "Legacy": "#ee3157"
       }
