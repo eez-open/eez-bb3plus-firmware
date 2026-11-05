@@ -269,6 +269,10 @@ void input(scpi_t &context, const char *str, size_t size) {
     // wait for the previous input of this context to finish
     eez::scpi::ContextGuard contextGuard(&context);
 
+    // a *RST of the modules the control thread posted (e.g. at power up)
+    // runs first, it would undo the commands of this input
+    modules::waitForPostedResets();
+
     scpi_user_context_t *userContext = (scpi_user_context_t *)context.user_context;
     if (userContext->isBufferOverrun) {
         uint32_t tickCountMs = millis();

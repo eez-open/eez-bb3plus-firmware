@@ -18,7 +18,8 @@
 
 // The start of a module (Module::start): a module that sends its assets but
 // doesn't answer the SCPI queries at the start (SYSTem:CHANnel:CATalog?,
-// SYSTem:SNO?) is not started, its slot is in error and Resync starts it.
+// SYSTem:SNO?) is not started, its slot is in error and Resync starts it. The
+// *RST of the modules at power up runs before the first remote command.
 
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -68,6 +69,21 @@ test(
         await bb3.write("INST:SEL (@101)");
         await bb3.write("VOLT 2.5");
         assertNear(await bb3.queryFloat("VOLT?"), 2.5);
+        assert.deepEqual(await bb3.errors(), []);
+    }
+);
+
+// The power up posts a *RST to every module (resetState), the module clients
+// send it after they read the module settings (about 300 ms for the
+// MIO168+). A remote command waits for it (modules::waitForPostedResets),
+// otherwise the *RST turned the output off again.
+test(
+    "a command right after the start is not undone by the *RST of the modules at power up",
+    { slots: { 1: "mio168plus" }, simOnly: true },
+    async bb3 => {
+        await bb3.write("OUTP ON,(@107)");
+        await sleep(1000);
+        assert.equal(await bb3.query("OUTP? (@107)"), "1");
         assert.deepEqual(await bb3.errors(), []);
     }
 );

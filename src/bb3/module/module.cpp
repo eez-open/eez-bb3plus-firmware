@@ -321,9 +321,7 @@ void Module::start() {
         if (g_isBooted) {
             // at boot it is done by resetState(); not with resetConfiguration(),
             // in the GUI thread it would wait for the module
-            client.post([this] {
-                resetModule();
-            });
+            postReset(this);
         }
     } else if (startFailed) {
         // PAGE_ID_SLOT_ERROR with Resync
@@ -946,9 +944,11 @@ void Module::resetConfiguration() {
         return;
     }
 
-    client.run([this] {
+    if (isControlThread()) {
+        postReset(this);
+    } else {
         resetModule();
-    });
+    }
 }
 
 void Module::resetModule() {

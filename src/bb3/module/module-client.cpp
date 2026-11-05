@@ -473,6 +473,27 @@ void waitForModuleJobs() {
     }
 }
 
+// the resets posted (postReset) and the count waitForPostedResets waited for
+static std::atomic<uint32_t> g_postedResets{0};
+static std::atomic<uint32_t> g_waitedResets{0};
+
+void postReset(Module *module) {
+    module->client.post([module] {
+        module->resetModule();
+    });
+    // after the post, so the waiter that sees the count waits for the job
+    g_postedResets++;
+}
+
+void waitForPostedResets() {
+    uint32_t posted = g_postedResets;
+    if (posted == g_waitedResets || isControlThread()) {
+        return;
+    }
+    waitForModuleJobs();
+    g_waitedResets = posted;
+}
+
 void syncStatus() {
     if (isControlThread()) {
         return;

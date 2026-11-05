@@ -189,6 +189,17 @@ void runJob(std::function<void()> job);
 /// control thread, nothing is done there.
 void waitForModuleJobs();
 
+/// Posts the *RST of the module to its client (from the control thread: the
+/// resets of resetState at boot, at power up and at a reset from the GUI, the
+/// start of a module after boot). The remote SCPI input waits for it
+/// (waitForPostedResets): a command sent before the *RST runs would be undone
+/// by it.
+void postReset(Module *module);
+/// Waits until the resets posted so far are done (waitForModuleJobs), only
+/// the first time after they were posted. Not from the control thread,
+/// nothing is done there.
+void waitForPostedResets();
+
 /// The status of the modules in the BB3+ status registers is the status they
 /// have now, e.g. after a command forwarded to the module (the status queries
 /// of BB3+ call it). Not from the control thread, nothing is done there.
