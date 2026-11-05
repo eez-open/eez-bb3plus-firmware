@@ -27,6 +27,7 @@
 #include <bb3/module/module.h>
 #include <bb3/system.h>
 #include <bb3/hmi.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 
 #include <bb3/firmware.h>
 #include <bb3/datetime.h>
@@ -54,8 +55,6 @@ public:
     static int g_scrollPosition;
 
     void pageAlloc() {
-        g_numDlogResources = countDlogResources();
-
         memcpy(&g_parameters, &dlog_record::g_recordingParameters, sizeof(Parameters));
         memcpy(&g_parametersOrig, &dlog_record::g_recordingParameters, sizeof(Parameters));
     }
@@ -118,14 +117,15 @@ public:
     }
 
     static void setScrollPosition(int scrollPosition) {
-        if (g_numDlogResources <= ITEMS_PER_PAGE) {
+        int numItems = getNumLoggableItems();
+        if (numItems <= ITEMS_PER_PAGE) {
             return;
         }
 
         if (scrollPosition < 0) {
             scrollPosition = 0;
-        } else if (scrollPosition > g_numDlogResources - ITEMS_PER_PAGE) {
-            scrollPosition = g_numDlogResources - ITEMS_PER_PAGE;
+        } else if (scrollPosition > numItems - ITEMS_PER_PAGE) {
+            scrollPosition = numItems - ITEMS_PER_PAGE;
         }
         
         if (scrollPosition != DlogParamsPage::g_scrollPosition) {
@@ -141,25 +141,29 @@ public:
         setScrollPosition(g_scrollPosition + counter);
     }
 
-    static int getNumDlogResources() {
-        if (g_numDlogResources == -1) {
-            g_numDlogResources = countDlogResources();
+    // what can be logged on all the channels (the list of the page)
+    static int getNumLoggableItems() {
+        int count = 0;
+        for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+            int numChannels = (int)g_slots[slotIndex]->numChannels;
+            for (int channelIndex = 0; channelIndex < numChannels; channelIndex++) {
+                count += dlog_record::getNumLoggableItems(ChannelAddress{slotIndex, channelIndex});
+            }
         }
-        return g_numDlogResources;
+        return count;
     }
 
-    static bool findResource(int absoluteResourceIndex, int &slotIndex, int &channelIndex, int &resourceIndex) {
-        int index = 0;
-        for (slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+    // the item of the list row, by slot and channel
+    static bool findItem(int rowIndex, ChannelAddress &channelAddress, DlogItem &item) {
+        for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
             int numChannels = (int)g_slots[slotIndex]->numChannels;
-            for (channelIndex = 0; channelIndex < numChannels; channelIndex++) {
-                int numResources = getNumResources(ChannelAddress{slotIndex, channelIndex});
-                for (resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
-                    if (index == absoluteResourceIndex) {
-                        return true;
-                    }
-                    index++;
+            for (int channelIndex = 0; channelIndex < numChannels; channelIndex++) {
+                channelAddress = ChannelAddress{slotIndex, channelIndex};
+                int numItems = dlog_record::getNumLoggableItems(channelAddress);
+                if (rowIndex < numItems) {
+                    return getLoggableItem(channelAddress, rowIndex, item);
                 }
+                rowIndex -= numItems;
             }
         }
 
@@ -176,18 +180,6 @@ public:
 
 private:
     static Parameters g_parametersOrig;
-    static int g_numDlogResources;
-
-    static int countDlogResources() {
-        int count = 0;
-        for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-            int numChannels = (int)g_slots[slotIndex]->numChannels;
-            for (int channelIndex = 0; channelIndex < numChannels; channelIndex++) {
-                count += getNumResources(ChannelAddress{slotIndex, channelIndex});
-            }
-        }
-        return count;
-    }
 
     static void onSetFileName(char *value) {
         gui::popPage();
@@ -203,7 +195,6 @@ private:
 
 Parameters DlogParamsPage::g_parameters;
 Parameters DlogParamsPage::g_parametersOrig;
-int DlogParamsPage::g_numDlogResources = -1;
 int DlogParamsPage::g_scrollPosition;
 
 static DlogParamsPage g_dlogParamsPage;
@@ -237,7 +228,7 @@ void data_dlog_state(DataOperationEnum operation, const WidgetCursor &widgetCurs
 
 void data_dlog_toggle_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-    	if (DlogParamsPage::getNumDlogResources() == 0) {
+    	if (DlogParamsPage::getNumLoggableItems() == 0) {
             value = DLOG_TOGGLE_STATE_DISABLED;
         } else if (dlog_record::isInStateTransition()) {
     		value = DLOG_TOGGLE_STATE_STATE_TRANSITION;
@@ -316,19 +307,18 @@ void data_dlog_start_enabled(DataOperationEnum operation, const WidgetCursor &wi
 void data_dlog_items(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_COUNT) {
-        value = DlogParamsPage::getNumDlogResources();
+        value = DlogParamsPage::getNumLoggableItems();
     } else if (operation == DATA_OPERATION_SELECT) {
-        int slotIndex;
-        int channelIndex;
-        int resourceIndex;
-        if (DlogParamsPage::findResource(cursor, slotIndex, channelIndex, resourceIndex)) {
+        ChannelAddress channelAddress;
+        DlogItem item;
+        if (DlogParamsPage::findItem(cursor, channelAddress, item)) {
             // the slot and the channel for DATA_OPERATION_DESELECT
             value.type = VALUE_TYPE_UINT32;
-            value.pairOfUint16Value.first = slotIndex;
-            value.pairOfUint16Value.second = channelIndex;
+            value.pairOfUint16Value.first = channelAddress.slotIndex;
+            value.pairOfUint16Value.second = channelAddress.channelIndex;
 
-            hmi::g_selectedSlotIndex = slotIndex;
-            hmi::g_selectedChannelIndex = channelIndex;
+            hmi::g_selectedSlotIndex = channelAddress.slotIndex;
+            hmi::g_selectedChannelIndex = channelAddress.channelIndex;
         }
     } else if (operation == DATA_OPERATION_DESELECT) {
         if (value.getType() == VALUE_TYPE_UINT32) {
@@ -336,7 +326,7 @@ void data_dlog_items(DataOperationEnum operation, const WidgetCursor &widgetCurs
             hmi::g_selectedChannelIndex = value.pairOfUint16Value.second;
         }
     } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
-        value = Value(DlogParamsPage::getNumDlogResources(), VALUE_TYPE_UINT32);
+        value = Value(DlogParamsPage::getNumLoggableItems(), VALUE_TYPE_UINT32);
     } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
         value = Value(DlogParamsPage::g_scrollPosition, VALUE_TYPE_UINT32);
     } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
@@ -348,14 +338,15 @@ void data_dlog_items(DataOperationEnum operation, const WidgetCursor &widgetCurs
     }
 }
 
+// the item can be checked: it is checked already or there is room for one more
+// column
 void data_dlog_item_is_available(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int slotIndex;
-        int channelIndex;
-        int resourceIndex;
-        if (DlogParamsPage::findResource(cursor, slotIndex, channelIndex, resourceIndex)) {
-            value = DlogParamsPage::g_parameters.isDlogItemAvailable(ChannelAddress{(uint8_t)slotIndex, (uint8_t)channelIndex}, resourceIndex);
+        ChannelAddress channelAddress;
+        DlogItem item;
+        if (DlogParamsPage::findItem(widgetCursor.cursor, channelAddress, item)) {
+            auto &parameters = DlogParamsPage::g_parameters;
+            value = parameters.findDlogItem(item) != -1 || parameters.numDlogItems < MAX_NUM_OF_Y_AXES;
         } else {
             value = 0;
         }
@@ -363,18 +354,11 @@ void data_dlog_item_is_available(DataOperationEnum operation, const WidgetCursor
 }
 
 void data_dlog_item_is_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int slotIndex;
-        int channelIndex;
-        int resourceIndex;
-        if (DlogParamsPage::findResource(cursor, slotIndex, channelIndex, resourceIndex)) {
-            bool enabled = DlogParamsPage::g_parameters.isDlogItemEnabled(ChannelAddress{(uint8_t)slotIndex, (uint8_t)channelIndex}, resourceIndex);
-            if (!enabled && DlogParamsPage::g_parameters.numDlogItems >= MAX_NUM_OF_Y_AXES) {
-                value = 0;
-            } else {
-                value = enabled;
-            }
+        ChannelAddress channelAddress;
+        DlogItem item;
+        if (DlogParamsPage::findItem(widgetCursor.cursor, channelAddress, item)) {
+            value = DlogParamsPage::g_parameters.findDlogItem(item) != -1;
         } else {
             value = 0;
         }
@@ -382,39 +366,54 @@ void data_dlog_item_is_checked(DataOperationEnum operation, const WidgetCursor &
 }
 
 void data_dlog_item_channel(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int slotIndex;
-        int channelIndex;
-        int resourceIndex;
-        if (DlogParamsPage::findResource(cursor, slotIndex, channelIndex, resourceIndex)) {
+        ChannelAddress channelAddress;
+        DlogItem item;
+        if (DlogParamsPage::findItem(widgetCursor.cursor, channelAddress, item)) {
             // "<slot number><channel number, 2 digits>", e.g. 101
             static char text[16];
-            snprintf(text, sizeof(text), "%d%02d", slotIndex + 1, channelIndex + 1);
+            snprintf(text, sizeof(text), "%d%02d", channelAddress.slotIndex + 1, channelAddress.channelIndex + 1);
             value = text;
         }
     }
 }
 
+// The label of the item with the user's label of its channel before it,
+// "CH1 U", unless the item label starts with it ("AIN1", "DIN3").
 void data_dlog_item_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        int slotIndex;
-        int channelIndex;
-        int resourceIndex;
-        if (DlogParamsPage::findResource(cursor, slotIndex, channelIndex, resourceIndex)) {
-            value = getResourceLabel(ChannelAddress{slotIndex, channelIndex}, resourceIndex);
+        ChannelAddress channelAddress;
+        DlogItem item;
+        if (DlogParamsPage::findItem(widgetCursor.cursor, channelAddress, item)) {
+            char itemLabel[ITEM_LABEL_SIZE];
+            getItemLabel(item, itemLabel, sizeof(itemLabel));
+            const char *channelLabel = labels_and_colors::getChannelLabelOrDefault(channelAddress);
+            size_t channelLabelLength = strlen(channelLabel);
+            static char text[64];
+            if (channelLabelLength == 0 || strncicmp(itemLabel, channelLabel, (int)channelLabelLength) == 0) {
+                stringCopy(text, sizeof(text), itemLabel);
+            } else {
+                snprintf(text, sizeof(text), "%s %s", channelLabel, itemLabel);
+            }
+            value = text;
         }
     }
 }
 
+// "<number of columns> / 32"
+void data_dlog_items_count(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        static char text[16];
+        snprintf(text, sizeof(text), "%d / %d", DlogParamsPage::g_parameters.numDlogItems, MAX_NUM_OF_Y_AXES);
+        value = text;
+    }
+}
+
 void action_dlog_item_toggle() {
-    int slotIndex;
-    int channelIndex;
-    int resourceIndex;
-    if (DlogParamsPage::findResource(getFoundWidgetAtDown().cursor, slotIndex, channelIndex, resourceIndex)) {
-        DlogParamsPage::g_parameters.enableDlogItem(ChannelAddress{(uint8_t)slotIndex, (uint8_t)channelIndex}, resourceIndex,
-            !DlogParamsPage::g_parameters.isDlogItemEnabled(ChannelAddress{(uint8_t)slotIndex, (uint8_t)channelIndex}, resourceIndex));
+    ChannelAddress channelAddress;
+    DlogItem item;
+    if (DlogParamsPage::findItem(getFoundWidgetAtDown().cursor, channelAddress, item)) {
+        DlogParamsPage::g_parameters.toggleDlogItem(item);
     }
 }
 

@@ -147,11 +147,24 @@ void calcColumnIndexes(Recording &recording);
 int getDlogValueIndex(Recording &recording, int visibleDlogValueIndex);
 bool isMultipleValuesOverlayHeuristic(Recording &recording);
 
-/// The style of a legend label (DATA_ID_DLOG_VISIBLE_VALUE_LABEL, the cursor
-/// is the visible value index) of the opened recording: the style of its trace.
-const gui::Style *getLegendLabelStyle(const gui::WidgetCursor &widgetCursor);
-
 void getLabel(Recording& recording, int valueIndex, char *text, int count);
+
+// The color of the column in the selected theme (r, g, b), from the file: the
+// field color, or the channel color with channelColor. False if the column
+// has no color (SENSe:DLOG:TRACe), then the trace has the color of its
+// style.
+bool getColor(Recording &recording, int valueIndex, bool channelColor, uint8_t &r, uint8_t &g, uint8_t &b);
+
+// The color index of the trace of the column: its color (the field color, or
+// the channel color with the "Channel colors" option of the view) as the
+// runtime color of the column index (display::setRuntimeColor), or
+// TRANSPARENT_COLOR_INDEX if the column has no color.
+uint16_t getTraceColor(Recording &recording, int valueIndex);
+
+/// The color of a legend label (DATA_ID_DLOG_VISIBLE_VALUE_LABEL, the cursor
+/// is the visible value index) of the opened recording: the color of its
+/// trace.
+uint16_t getLegendLabelColor(const gui::WidgetCursor &widgetCursor);
 
 void uploadFile();
 

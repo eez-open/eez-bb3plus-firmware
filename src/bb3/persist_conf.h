@@ -145,6 +145,8 @@ struct DeviceConfiguration {
     // the DLOG view
     DlogViewLegendViewOption dlogViewLegendViewOption;
     bool dlogViewShowLabels;
+    // the traces have the channel colors instead of the field colors
+    bool dlogViewChannelColors;
     bool dlogViewDrawerIsOpen;
 
     uint8_t debugLogLevel; // debug_log::LEVEL_...
@@ -272,6 +274,7 @@ void setIsInhibitedByUser(int isInhibitedByUser);
 
 void setDlogViewLegendViewOption(DlogViewLegendViewOption dlogViewLegendViewOption);
 void setDlogViewShowLabels(bool showLabels);
+void setDlogViewChannelColors(bool channelColors);
 void setDlogViewDrawerIsOpen(bool drawerIsOpen);
 
 bool isSlotEnabled(int slotIndex);

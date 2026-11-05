@@ -171,11 +171,11 @@ test("TRIGger:IMMediate triggers whatever the source", { slots: dcp }, async bb3
 test("INITiate:DLOG fails at once", { slots: dcp }, async bb3 => {
     // nothing to log
     await bb3.expectError('INIT:DLOG "/a.dlog"', -200);
-    await bb3.write("SENS:DLOG:FUNC:VOLT ON,(@101)");
+    await bb3.write('SENS:DLOG:ITEM1 "U",(@101)');
     await bb3.write("TRIG:DLOG:SOUR BUS");
     await bb3.write('INIT:DLOG "/a.dlog"');
     await bb3.expectError('INIT:DLOG "/b.dlog"', 752);
-    await bb3.expectError("SENS:DLOG:FUNC:CURR ON,(@101)", 752);
+    await bb3.expectError('SENS:DLOG:ITEM2 "I",(@101)', 752);
     await bb3.write("ABOR:DLOG");
     await bb3.write('INIT:DLOG "/b.dlog"');
     await bb3.write("ABOR:DLOG");

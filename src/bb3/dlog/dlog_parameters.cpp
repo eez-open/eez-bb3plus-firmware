@@ -21,10 +21,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <eez/core/util.h>
+
 #include <bb3/dlog/dlog_parameters.h>
 #include <bb3/coupling/coupling.h>
-#include <bb3/labels-and-colors/labels-and-colors.h>
-#include <bb3/power_channels.h>
 #include <bb3/scpi/scpi.h>
 
 #include <eez/gui/gui.h>
@@ -35,66 +35,103 @@ namespace dlog_record {
 ////////////////////////////////////////////////////////////////////////////////
 // What can be logged
 
-modules::FieldStream *findMeasurementStream(ChannelAddress channelAddress, bb3_measurement_t measurement) {
-    // the follower of a coupling: the leader logs the coupled channel
-    if (coupling::isFollower(channelAddress.slotIndex)) {
+modules::FieldStream *getItemStream(const DlogItem &item) {
+    if (item.slotIndex >= NUM_SLOTS || coupling::isFollower(item.slotIndex)) {
         return nullptr;
     }
-    auto module = modules::getModule(channelAddress.slotIndex);
-    return module ? module->fieldStreams.findMeasurement(channelAddress.channelIndex, measurement) : nullptr;
+    auto module = modules::getModule(item.slotIndex);
+    if (!module || !module->isStarted()) {
+        return nullptr;
+    }
+    auto stream = module->fieldStreams.findStream(item.fieldIndex);
+    if (!stream) {
+        return nullptr;
+    }
+    if (item.bit == DlogItem::BIT_NONE ? stream->numBits != 0 : item.bit >= stream->numBits) {
+        return nullptr;
+    }
+    return stream;
 }
 
-int getNumResources(ChannelAddress channelAddress) {
-    if (power_channels::isPowerChannel(channelAddress)) {
-        // U, I and P = U * I
-        bool sampled = findMeasurementStream(channelAddress, BB3_MEASUREMENT_VOLTAGE) && findMeasurementStream(channelAddress, BB3_MEASUREMENT_CURRENT);
-        return sampled ? 3 : 0;
+// The streams of the module in the slot, nullptr if nothing can be logged in
+// it.
+static modules::FieldStreams *getSlotStreams(int slotIndex) {
+    if (slotIndex < 0 || slotIndex >= NUM_SLOTS || coupling::isFollower(slotIndex)) {
+        return nullptr;
     }
-    if (findMeasurementStream(channelAddress, BB3_MEASUREMENT_DIGITAL)) {
-        return modules::NUM_DIGITAL_PINS;
-    }
-    return findMeasurementStream(channelAddress, BB3_MEASUREMENT_ANALOG) ? 1 : 0;
+    auto module = modules::getModule(slotIndex);
+    return module && module->isStarted() ? &module->fieldStreams : nullptr;
 }
 
-DlogResourceType getResourceType(ChannelAddress channelAddress, int resourceIndex) {
-    if (power_channels::isPowerChannel(channelAddress)) {
-        static const DlogResourceType RESOURCE_TYPES[] = { DLOG_RESOURCE_TYPE_U, DLOG_RESOURCE_TYPE_I, DLOG_RESOURCE_TYPE_P };
-        return RESOURCE_TYPES[resourceIndex];
+int getNumLoggableItems(ChannelAddress channelAddress) {
+    auto fieldStreams = getSlotStreams(channelAddress.slotIndex);
+    if (!fieldStreams) {
+        return 0;
     }
-    if (findMeasurementStream(channelAddress, BB3_MEASUREMENT_DIGITAL)) {
-        return (DlogResourceType)(DLOG_RESOURCE_TYPE_DIN0 + resourceIndex);
+    int count = 0;
+    for (unsigned i = 0; i < fieldStreams->numStreams; i++) {
+        auto &stream = fieldStreams->streams[i];
+        if (stream.channelIndex == channelAddress.channelIndex) {
+            count += stream.numBits > 0 ? stream.numBits : 1;
+        }
     }
-    auto analogInput = findMeasurementStream(channelAddress, BB3_MEASUREMENT_ANALOG);
-    if (analogInput) {
-        return analogInput->unit == UNIT_AMPER ? DLOG_RESOURCE_TYPE_I : DLOG_RESOURCE_TYPE_U;
-    }
-    return DLOG_RESOURCE_TYPE_NONE;
+    return count;
 }
 
-const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex) {
-    static char g_label[20];
+bool getLoggableItem(ChannelAddress channelAddress, int index, DlogItem &item) {
+    auto fieldStreams = getSlotStreams(channelAddress.slotIndex);
+    if (!fieldStreams || index < 0) {
+        return false;
+    }
+    for (unsigned i = 0; i < fieldStreams->numStreams; i++) {
+        auto &stream = fieldStreams->streams[i];
+        if (stream.channelIndex != channelAddress.channelIndex) {
+            continue;
+        }
+        int numItems = stream.numBits > 0 ? stream.numBits : 1;
+        if (index < numItems) {
+            item.slotIndex = channelAddress.slotIndex;
+            item.fieldIndex = stream.fieldIndex;
+            item.bit = stream.numBits > 0 ? (uint8_t)index : DlogItem::BIT_NONE;
+            return true;
+        }
+        index -= numItems;
+    }
+    return false;
+}
 
-    int powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-    if (powerChannelIndex != -1) {
-        static const char *RESOURCE_LABELS[] = { "U", "I", "P" };
-        snprintf(g_label, sizeof(g_label), "%s %s", labels_and_colors::getChannelLabelOrDefault(channelAddress), RESOURCE_LABELS[resourceIndex]);
-    } else if (findMeasurementStream(channelAddress, BB3_MEASUREMENT_DIGITAL)) {
-        snprintf(g_label, sizeof(g_label), "%s %d", labels_and_colors::getChannelLabelOrDefault(channelAddress), resourceIndex + 1);
+bool findLoggableItem(ChannelAddress channelAddress, const char *label, DlogItem &item) {
+    int numItems = getNumLoggableItems(channelAddress);
+    for (int i = 0; i < numItems; i++) {
+        if (getLoggableItem(channelAddress, i, item)) {
+            char itemLabel[ITEM_LABEL_SIZE];
+            getItemLabel(item, itemLabel, sizeof(itemLabel));
+            if (*itemLabel && strcicmp(itemLabel, label) == 0) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void getItemLabel(const DlogItem &item, char *text, size_t size) {
+    auto stream = getItemStream(item);
+    if (!stream) {
+        *text = 0;
+    } else if (item.bit == DlogItem::BIT_NONE) {
+        stringCopy(text, size, stream->label);
     } else {
-        snprintf(g_label, sizeof(g_label), "%s", labels_and_colors::getChannelLabelOrDefault(channelAddress));
+        snprintf(text, size, "%s%d", stream->label, item.bit + 1);
     }
-    return g_label;
 }
 
-// the resource of the channel with the type, -1 if none
-static int findResourceIndex(ChannelAddress channelAddress, DlogResourceType resourceType) {
-	int numResources = getNumResources(channelAddress);
-	for (int resourceIndex = 0; resourceIndex < numResources; resourceIndex++) {
-		if (getResourceType(channelAddress, resourceIndex) == resourceType) {
-			return resourceIndex;
-		}
-	}
-	return -1;
+bool getItemChannel(const DlogItem &item, ChannelAddress &channelAddress) {
+    auto stream = getItemStream(item);
+    if (!stream) {
+        return false;
+    }
+    channelAddress = ChannelAddress(item.slotIndex, stream->channelIndex);
+    return true;
 }
 
 float getMinPeriod() {
@@ -150,95 +187,67 @@ int checkDlogParameters(const Parameters &parameters, bool doNotCheckFilePath, b
 ////////////////////////////////////////////////////////////////////////////////
 // The columns
 
-bool Parameters::isDlogItemAvailable(ChannelAddress channelAddress, int resourceIndex) {
-	return isDlogItemEnabled(channelAddress, resourceIndex) || numDlogItems < MAX_NUM_OF_Y_AXES;
+int Parameters::findDlogItem(const DlogItem &item) const {
+    for (int i = 0; i < numDlogItems; i++) {
+        if (dlogItems[i] == item) {
+            return i;
+        }
+    }
+    return -1;
 }
 
-int Parameters::enableDlogItem(ChannelAddress channelAddress, int resourceIndex, bool enable) {
-	int dlogItemIndex;
-	bool enabled = findDlogItemIndex(channelAddress, resourceIndex, dlogItemIndex);
-	if (enable) {
-		if (!enabled) {
-			if (numDlogItems == MAX_NUM_OF_Y_AXES) {
-				return SCPI_ERROR_TOO_MUCH_DATA;
-			}
+int Parameters::setDlogItem(int index, const DlogItem &item) {
+    int existing = findDlogItem(item);
+    if (existing != -1 && existing != index) {
+        return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+    }
 
-			if (resourceIndex >= getNumResources(channelAddress)) {
-				return SCPI_ERROR_HARDWARE_MISSING;
-			}
+    if (index < 0 || index > numDlogItems || index >= MAX_NUM_OF_Y_AXES) {
+        return SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE;
+    }
 
-			for (int i = numDlogItems - 1; i >= dlogItemIndex; i--) {
-				dlogItems[i + 1] = dlogItems[i];
-			}
+    dlogItems[index] = item;
+    if (index == numDlogItems) {
+        numDlogItems++;
+    }
 
-			dlogItems[dlogItemIndex].slotIndex = channelAddress.slotIndex;
-			dlogItems[dlogItemIndex].channelIndex = channelAddress.channelIndex;
-			dlogItems[dlogItemIndex].resourceIndex = resourceIndex;
-			dlogItems[dlogItemIndex].resourceType = getResourceType(channelAddress, resourceIndex);
+    eez::gui::refreshScreen();
 
-			numDlogItems++;
-
-			eez::gui::refreshScreen();
-		}
-	} else {
-		if (enabled) {
-			for (int i = dlogItemIndex + 1; i < numDlogItems; i++) {
-				dlogItems[i - 1] = dlogItems[i];
-			}
-
-			numDlogItems--;
-
-			dlogItems[numDlogItems] = DlogItem{};
-
-			eez::gui::refreshScreen();
-		}
-	}
-
-	return SCPI_ERROR_NO_ERROR;
+    return SCPI_ERROR_NO_ERROR;
 }
 
-int Parameters::enableDlogItem(ChannelAddress channelAddress, DlogResourceType resourceType, bool enable) {
-	int resourceIndex = findResourceIndex(channelAddress, resourceType);
-	return resourceIndex != -1 ? enableDlogItem(channelAddress, resourceIndex, enable) : SCPI_ERROR_HARDWARE_MISSING;
+void Parameters::deleteDlogItem(int index) {
+    if (index < 0 || index >= numDlogItems) {
+        return;
+    }
+
+    for (int i = index + 1; i < numDlogItems; i++) {
+        dlogItems[i - 1] = dlogItems[i];
+    }
+
+    numDlogItems--;
+
+    dlogItems[numDlogItems] = DlogItem{};
+
+    eez::gui::refreshScreen();
 }
 
-bool Parameters::isDlogItemEnabled(ChannelAddress channelAddress, int resourceIndex) {
-	int dlogItemIndex;
-	return findDlogItemIndex(channelAddress, resourceIndex, dlogItemIndex);
+void Parameters::clearDlogItems() {
+    for (int i = 0; i < MAX_NUM_OF_Y_AXES; i++) {
+        dlogItems[i] = DlogItem{};
+    }
+    numDlogItems = 0;
+
+    eez::gui::refreshScreen();
 }
 
-bool Parameters::isDlogItemEnabled(ChannelAddress channelAddress, DlogResourceType resourceType) {
-	int resourceIndex = findResourceIndex(channelAddress, resourceType);
-	return resourceIndex != -1 && isDlogItemEnabled(channelAddress, resourceIndex);
-}
-
-// True if the item is in the list, dlogItemIndex is its index or the index
-// where it would be inserted.
-bool Parameters::findDlogItemIndex(ChannelAddress channelAddress, int resourceIndex, int &dlogItemIndex) {
-    int slotIndex = channelAddress.slotIndex;
-    int channelIndex = channelAddress.channelIndex;
-	for (dlogItemIndex = 0; dlogItemIndex < numDlogItems; dlogItemIndex++) {
-		if (slotIndex < dlogItems[dlogItemIndex].slotIndex) {
-			return false;
-		}
-
-		if (slotIndex == dlogItems[dlogItemIndex].slotIndex) {
-			if (channelIndex < dlogItems[dlogItemIndex].channelIndex) {
-				return false;
-			}
-
-			if (channelIndex == dlogItems[dlogItemIndex].channelIndex) {
-				if (resourceIndex < dlogItems[dlogItemIndex].resourceIndex) {
-					return false;
-				}
-
-				if (resourceIndex == dlogItems[dlogItemIndex].resourceIndex) {
-					return true;
-				}
-			}
-		}
-	}
-	return false;
+void Parameters::toggleDlogItem(const DlogItem &item) {
+    int index = findDlogItem(item);
+    if (index != -1) {
+        deleteDlogItem(index);
+    } else if (numDlogItems < MAX_NUM_OF_Y_AXES) {
+        setDlogItem(numDlogItems, item);
+    }
 }
 
 } // namespace dlog_record

@@ -61,8 +61,8 @@
 #include <bb3/firmware.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/io_pins.h>
-#include <bb3/module/module-scpi-client.h>
-#include <bb3/power_channels.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
+#include <bb3/module/module.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/storage/storage.h>
 #include <bb3/system.h>
@@ -130,28 +130,57 @@ static storage::File g_file;
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// The Y axis range of a column: the limits of the power channel, the range the
-// analog input uses now. The SCPI commands are in "SCPI used by BB3+"
-// (Measurements, Power channels) of module_protocol.md.
-static void getYAxisRange(const DlogItem &dlogItem, dlog_file::Range &range) {
-    ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.channelIndex);
-    modules::ScpiClient scpi(channelAddress);
+// The Y axis of the column of the item: the unit and the full range of the
+// field (a bit column 0 - 1), the label, and the parts of the name and the
+// colors of the column (see FIELD_ID_Y_MODULE in dlog_file.h).
+static void initYAxis(const DlogItem &dlogItem, dlog_file::YAxis &yAxis) {
+    yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
+    yAxis.transformOffset = 0.0;
+    yAxis.transformScale = 1.0;
+    yAxis.unit = UNIT_NONE;
+    yAxis.range.min = 0;
+    yAxis.range.max = 1;
 
-    range.min = 0;
-    range.max = 0;
-
-    if (!power_channels::isPowerChannel(channelAddress)) {
-        scpi.queryNumber(dlogItem.resourceType == DLOG_RESOURCE_TYPE_I ? "SENS:CURR:RANG:UPP?" : "SENS:VOLT:RANG:UPP?", range.max);
-        range.min = -range.max;
-    } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
-        scpi.queryNumber("VOLT?", { BB3_SCPI_NUMBER_MIN }, range.min);
-        scpi.queryNumber("VOLT?", { BB3_SCPI_NUMBER_MAX }, range.max);
-    } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-        scpi.queryNumber("CURR?", { BB3_SCPI_NUMBER_MIN }, range.min);
-        scpi.queryNumber("CURR?", { BB3_SCPI_NUMBER_MAX }, range.max);
-    } else {
-        scpi.queryNumber("POW:LIM?", { BB3_SCPI_NUMBER_MAX }, range.max);
+    auto module = modules::getModule(dlogItem.slotIndex);
+    auto stream = getItemStream(dlogItem);
+    if (!module || !stream) {
+        return;
     }
+
+    ChannelAddress channelAddress(dlogItem.slotIndex, stream->channelIndex);
+
+    if (dlogItem.bit != DlogItem::BIT_NONE) {
+        yAxis.dataType = dlog_file::DATA_TYPE_BIT;
+    } else {
+        yAxis.unit = stream->unit == UNIT_UNKNOWN ? UNIT_NONE : (Unit)stream->unit;
+        // the stream runs at the YT period since the module started, so its
+        // range is known, else 0 - 1
+        float rangeMin;
+        float rangeMax;
+        if (module->fieldStreams.getFullRange(dlogItem.fieldIndex, rangeMin, rangeMax) && rangeMin < rangeMax) {
+            yAxis.range.min = rangeMin;
+            yAxis.range.max = rangeMax;
+        }
+    }
+
+    getItemLabel(dlogItem, yAxis.label, sizeof(yAxis.label));
+
+    stringCopy(yAxis.module, sizeof(yAxis.module), module->moduleName);
+    yAxis.slot = dlogItem.slotIndex + 1;
+    yAxis.channel = stream->channelIndex + 1;
+    stringCopy(yAxis.slotLabel, sizeof(yAxis.slotLabel), labels_and_colors::getSlotLabelOrDefault(dlogItem.slotIndex));
+    stringCopy(yAxis.channelLabel, sizeof(yAxis.channelLabel), labels_and_colors::getChannelLabelOrDefault(channelAddress));
+    yAxis.pinLabel[0] = 0;
+    if (dlogItem.bit != DlogItem::BIT_NONE) {
+        int pin = dlogItem.bit + 1;
+        const char *pinLabel = "";
+        if (labels_and_colors::getChannelPinLabel(channelAddress, pin, pinLabel) != 0 || !*pinLabel) {
+            pinLabel = labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin);
+        }
+        stringCopy(yAxis.pinLabel, sizeof(yAxis.pinLabel), pinLabel ? pinLabel : "");
+    }
+    stringCopy(yAxis.color, sizeof(yAxis.color), labels_and_colors::getColorPerTheme(module->assets, stream->color).c_str());
+    stringCopy(yAxis.channelColor, sizeof(yAxis.channelColor), labels_and_colors::getChannelColorPerTheme(channelAddress).c_str());
 }
 
 // The value of a column of the live recording, from the ring (GUI thread).
@@ -352,28 +381,7 @@ static void initColumns(Parameters &parameters) {
     parameters.xAxis.range.max = parameters.duration;
 
     for (int dlogItemIndex = 0; dlogItemIndex < parameters.numDlogItems; ++dlogItemIndex) {
-        auto &dlogItem = parameters.dlogItems[dlogItemIndex];
-        auto &yAxis = parameters.yAxes[dlogItemIndex];
-
-        yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
-        yAxis.transformOffset = 0.0;
-        yAxis.transformScale = 1.0;
-        yAxis.powerChannelIndex = -1;
-
-        ChannelAddress channelAddress(dlogItem.slotIndex, dlogItem.channelIndex);
-
-        if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U || dlogItem.resourceType == DLOG_RESOURCE_TYPE_I || dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
-            yAxis.unit = dlogItem.resourceType == DLOG_RESOURCE_TYPE_U ? UNIT_VOLT : dlogItem.resourceType == DLOG_RESOURCE_TYPE_I ? UNIT_AMPER : UNIT_WATT;
-            getYAxisRange(dlogItem, yAxis.range);
-            yAxis.powerChannelIndex = power_channels::getPowerChannelIndex(channelAddress);
-        } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
-            yAxis.dataType = dlog_file::DATA_TYPE_BIT;
-            yAxis.unit = UNIT_NONE;
-            yAxis.range.min = 0;
-            yAxis.range.max = 1;
-        }
-
-        stringCopy(yAxis.label, sizeof(yAxis.label), getResourceLabel(channelAddress, dlogItem.resourceIndex));
+        initYAxis(parameters.dlogItems[dlogItemIndex], parameters.yAxes[dlogItemIndex]);
     }
 
     parameters.numYAxes = parameters.numDlogItems;
@@ -383,11 +391,6 @@ static int doStartImmediately() {
     int err = checkDlogParameters(g_recordingParameters, false, g_traceInitiated);
     if (err != SCPI_ERROR_NO_ERROR) {
         return err;
-    }
-
-    for (int dlogItemIndex = 0; dlogItemIndex < g_recordingParameters.numDlogItems; ++dlogItemIndex) {
-        auto &dlogItem = g_recordingParameters.dlogItems[dlogItemIndex];
-        dlogItem.resourceType = getResourceType(ChannelAddress{dlogItem.slotIndex, dlogItem.channelIndex}, dlogItem.resourceIndex);
     }
 
     if (!g_traceInitiated && !dlog_streams::init(g_recordingParameters)) {

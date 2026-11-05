@@ -141,7 +141,7 @@ test("module reload: the page of the module on the page stack is closed", option
 });
 
 test("module reload: refused while the data logging runs", options, async bb3 => {
-    await bb3.write('SENS:DLOG:FUNC:VOLT ON,(@101)');
+    await bb3.write('SENS:DLOG:ITEM1 "U",(@101)');
     await bb3.write("SENS:DLOG:PER 0.01");
     await bb3.write("SENS:DLOG:TIME 60");
     await bb3.write('INIT:DLOG "/Recordings/reload.dlog"');

@@ -43,8 +43,7 @@ struct ModuleFieldMetadata {
     // the module channel (with the bit numbers of a bit field: "DIN1")
     AssetsPtr<const char> label;
     uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
-    // the channel measurement of a sampled field (bb3_measurement_t)
-    uint8_t measurement;
+    uint8_t reserved0;
     // the module channel index of a sampled field or a field with a tracking
     // role
     uint8_t channel;

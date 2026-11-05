@@ -19,8 +19,8 @@
 // The rows of a recording from the field sample streams of the modules.
 //
 // All the columns are read from the field sample streams (see "Field sample
-// streams" in module_protocol.md): U and I of a power channel (P is U * I),
-// the analog inputs and the digital input pins (a bit field). A module sends
+// streams" in module_protocol.md): a column is a sampled field of a module, or
+// one bit of a bit field (e.g. a digital input pin). A module sends
 // every reading of a field, at a rate it picks from the period BB3+ asks for
 // (the dlog period, or shorter if the YT history of the slot needs it), and
 // BB3+ makes the rows: a row is the average of the readings in it, or the
@@ -52,7 +52,6 @@
 #include <bb3/debug_log.h>
 #include <bb3/event_queue.h>
 #include <bb3/module/module.h>
-#include <bb3/power_channels.h>
 #include <bb3/tasks.h>
 
 namespace eez {
@@ -397,12 +396,10 @@ static int g_numStreams;
 static bool g_streamSlots[NUM_SLOTS];
 static int g_numStreamModules;
 
-// the columns: the stream (index in g_streams) of each column, the second one
-// for P (U * I, -1 if not), and the bit of a digital input pin column (-1 if
-// not)
+// the columns: the stream (index in g_streams) of each column and the bit of a
+// bit column (-1 if not)
 static int g_numColumns;
 static int8_t g_columnStream[MAX_NUM_OF_Y_AXES];
-static int8_t g_columnStream2[MAX_NUM_OF_Y_AXES];
 static int8_t g_columnBit[MAX_NUM_OF_Y_AXES];
 
 // the period and the duration asked for
@@ -455,12 +452,6 @@ static int findOrAddStream(int slotIndex, int fieldIndex) {
     return g_numStreams++;
 }
 
-// the stream of the measurement of the channel
-static int findOrAddStream(const DlogItem &dlogItem, bb3_measurement_t measurement) {
-    auto fieldStream = dlog_record::findMeasurementStream(ChannelAddress{dlogItem.slotIndex, dlogItem.channelIndex}, measurement);
-    return fieldStream ? findOrAddStream(dlogItem.slotIndex, fieldStream->fieldIndex) : -1;
-}
-
 // The rows are the readings of the reference stream (g_streams[0]) or their
 // averages, so it is the stream with the shortest period. Not a bit field if
 // possible: it is always at its max sample rate (the YT history shows each
@@ -493,11 +484,6 @@ static void chooseReferenceStream(float period) {
         } else if (g_columnStream[i] == reference) {
             g_columnStream[i] = 0;
         }
-        if (g_columnStream2[i] == 0) {
-            g_columnStream2[i] = reference;
-        } else if (g_columnStream2[i] == reference) {
-            g_columnStream2[i] = 0;
-        }
     }
 }
 
@@ -511,36 +497,20 @@ bool init(const Parameters &parameters) {
     g_numColumns = parameters.numDlogItems;
     for (int i = 0; i < parameters.numDlogItems; i++) {
         auto &dlogItem = parameters.dlogItems[i];
-        g_columnStream[i] = -1;
-        g_columnStream2[i] = -1;
-        g_columnBit[i] = -1;
 
-        if (!power_channels::isPowerChannel(ChannelAddress{dlogItem.slotIndex, dlogItem.channelIndex})) {
-            // the value of an analog input or the pins of a digital input
-            if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U || dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-                g_columnStream[i] = findOrAddStream(dlogItem, BB3_MEASUREMENT_ANALOG);
-            } else if (dlogItem.resourceType >= DLOG_RESOURCE_TYPE_DIN0 && dlogItem.resourceType <= DLOG_RESOURCE_TYPE_DIN7) {
-                g_columnStream[i] = findOrAddStream(dlogItem, BB3_MEASUREMENT_DIGITAL);
-                if (g_columnStream[i] != -1) {
-                    g_columnBit[i] = dlogItem.resourceType - DLOG_RESOURCE_TYPE_DIN0;
-                    g_streams[g_columnStream[i]].bits = true;
-                }
-            }
-        } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_U) {
-            g_columnStream[i] = findOrAddStream(dlogItem, BB3_MEASUREMENT_VOLTAGE);
-        } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_I) {
-            g_columnStream[i] = findOrAddStream(dlogItem, BB3_MEASUREMENT_CURRENT);
-        } else if (dlogItem.resourceType == DLOG_RESOURCE_TYPE_P) {
-            // P = U * I
-            g_columnStream[i] = findOrAddStream(dlogItem, BB3_MEASUREMENT_VOLTAGE);
-            g_columnStream2[i] = findOrAddStream(dlogItem, BB3_MEASUREMENT_CURRENT);
-            if (g_columnStream2[i] == -1) {
-                return false;
-            }
+        if (!dlog_record::getItemStream(dlogItem)) {
+            // e.g. the module is gone
+            return false;
         }
 
+        g_columnStream[i] = findOrAddStream(dlogItem.slotIndex, dlogItem.fieldIndex);
         if (g_columnStream[i] == -1) {
             return false;
+        }
+
+        g_columnBit[i] = dlogItem.bit == DlogItem::BIT_NONE ? -1 : dlogItem.bit;
+        if (g_columnBit[i] != -1) {
+            g_streams[g_columnStream[i]].bits = true;
         }
     }
 
@@ -754,9 +724,6 @@ static bool writeRows() {
         float columnValues[MAX_NUM_OF_Y_AXES];
         for (int i = 0; i < g_numColumns; i++) {
             float value = values[g_columnStream[i]];
-            if (g_columnStream2[i] != -1) {
-                value *= values[g_columnStream2[i]];
-            }
             if (isNaN(value)) {
                 samplesLost();
             } else if (g_columnBit[i] != -1) {

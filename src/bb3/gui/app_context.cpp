@@ -1582,15 +1582,11 @@ Page *getPageFromIdHook(int pageId) {
 }
 
 // the dlog legend labels have the colors of their traces
-static const Style *getStyleWithColor(const WidgetCursor &widgetCursor, const Style *style) {
-    if (widgetCursor.widget->type == WIDGET_TYPE_TEXT && widgetCursor.widget->data == DATA_ID_DLOG_VISIBLE_VALUE_LABEL) {
-        return dlog_view::getLegendLabelStyle(widgetCursor);
-    }
-    return style;
-}
-
 uint16_t overrideStyleColorHook(const WidgetCursor &widgetCursor, const Style *style) {
-    return getStyleWithColor(widgetCursor, style)->color;
+    if (widgetCursor.widget->type == WIDGET_TYPE_TEXT && widgetCursor.widget->data == DATA_ID_DLOG_VISIBLE_VALUE_LABEL) {
+        return dlog_view::getLegendLabelColor(widgetCursor);
+    }
+    return style->color;
 }
 
 // COLOR_ID_CHANNEL1 and COLOR_ID_CHANNEL1_TEXT are the colors of the selected

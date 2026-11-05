@@ -28,8 +28,8 @@ namespace eez {
 namespace dlog_streams {
 
 // Finds the field sample streams of the columns, before the recording starts.
-// False if a column has no stream: the channel doesn't sample its measurement
-// (e.g. the module is gone) or there is no memory for the samples.
+// False if a column has no stream: its item can't be logged (e.g. the module
+// is gone) or there is no memory for the samples.
 bool init(const dlog_record::Parameters &parameters);
 
 // The recording with the streams found by init started: tick starts the

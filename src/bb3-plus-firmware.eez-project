@@ -1277,6 +1277,14 @@
         "native": true
       },
       {
+        "objID": "4a070652-f003-4460-9ee6-21c0ba33c78a",
+        "name": "dlog_items_count",
+        "tags": "dlog",
+        "type": "string",
+        "defaultValue": "\"3 / 32\"",
+        "native": true
+      },
+      {
         "objID": "13cd1a75-2b8d-8dce-9a9f-5be22e2d8bd3",
         "name": "file_manager_files",
         "tags": "file-manager",
@@ -1456,6 +1464,14 @@
         "tags": "dlog",
         "type": "boolean",
         "defaultValue": "1",
+        "native": true
+      },
+      {
+        "objID": "02d0caa8-dee9-473a-a8a0-bd3e93488004",
+        "name": "dlog_view_channel_colors",
+        "tags": "dlog",
+        "type": "boolean",
+        "defaultValue": "0",
         "native": true
       },
       {
@@ -6515,6 +6531,17 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "dlog_view_toggle_labels",
+      "tags": "dlog",
+      "implementationType": "native"
+    },
+    {
+      "objID": "0dc1b031-c55f-4365-a7fe-c6a4a486c84a",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "dlog_view_toggle_channel_colors",
       "tags": "dlog",
       "implementationType": "native"
     },
@@ -43678,6 +43705,49 @@
                   ],
                   "text": "",
                   "fitToContent": "none"
+                },
+                {
+                  "objID": "1aa5bf42-99b4-4796-9f0d-5b0c61fceb5a",
+                  "type": "Text",
+                  "left": 414,
+                  "top": 376,
+                  "width": 122,
+                  "height": 48,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Columns:\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "02c1769b-b328-4fed-a923-239f3e3eb8e4",
+                    "useStyle": "ui_body_muted",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "967675e1-9c72-4ad0-beaa-902074c83a9c",
+                  "type": "Text",
+                  "left": 536,
+                  "top": 376,
+                  "width": 254,
+                  "height": 48,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "dlog_items_count",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "01ad0439-c907-4298-8233-ca8a00f60fba",
+                    "useStyle": "ui_readonly",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "text": "",
+                  "fitToContent": "none"
                 }
               ],
               "layout": "static"
@@ -55727,7 +55797,7 @@
                   "objID": "8275131c-7867-4650-a15c-f8095fa39449",
                   "type": "Text",
                   "left": 28,
-                  "top": 28,
+                  "top": 20,
                   "width": 108,
                   "height": 56,
                   "customInputs": [],
@@ -55749,7 +55819,7 @@
                   "objID": "e7f0bd73-ab5e-4aca-9df3-3ace48dcfeff",
                   "type": "Select",
                   "left": 136,
-                  "top": 28,
+                  "top": 20,
                   "width": 100,
                   "height": 56,
                   "customInputs": [],
@@ -55845,7 +55915,7 @@
                   "objID": "321650a3-bf12-4917-c2ed-7cb64b17b166",
                   "type": "Container",
                   "left": 28,
-                  "top": 91,
+                  "top": 78,
                   "width": 208,
                   "height": 56,
                   "customInputs": [],
@@ -55923,10 +55993,91 @@
                   "layout": "static"
                 },
                 {
+                  "objID": "b09d8aa8-e90e-4222-8dcb-d2730d319b0a",
+                  "type": "Container",
+                  "left": 28,
+                  "top": 136,
+                  "width": 208,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "f1650b15-209d-4f18-afce-284e0d27a9f7",
+                    "useStyle": "ui_pressable",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "a3ae6c68-47b8-4290-acc4-2f1063e09d6b",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "dlog_view_toggle_channel_colors",
+                      "userData": 0
+                    }
+                  ],
+                  "name": "channel colors",
+                  "widgets": [
+                    {
+                      "objID": "550ed30e-4ac7-47ab-a4cb-c2e24d0f56b8",
+                      "type": "Checkbox",
+                      "left": 0,
+                      "top": 0,
+                      "width": 43,
+                      "height": 56,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "dlog_view_channel_colors",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "a20bf6ae-eebf-4023-8866-7a2a7415bdbc",
+                        "useStyle": "ui_checkbox",
+                        "conditionalStyles": [],
+                        "childStyles": [],
+                        "alignHorizontal": "left"
+                      },
+                      "timeline": [],
+                      "eventHandlers": [
+                        {
+                          "objID": "5835e969-d35f-46c0-b5a8-36072ba4642b",
+                          "eventName": "CLICKED",
+                          "handlerType": "action",
+                          "action": "dlog_view_toggle_channel_colors",
+                          "userData": 0
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "147c1441-80b5-4e07-9330-f4f59f273bb2",
+                      "type": "Text",
+                      "left": 43,
+                      "top": 0,
+                      "width": 163,
+                      "height": 56,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"Channel colors\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "757c4635-b78d-49e8-8ea1-14be34ef874b",
+                        "useStyle": "ui_body_muted",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    }
+                  ],
+                  "layout": "static"
+                },
+                {
                   "objID": "8def83a8-e92f-4eb7-fcc7-8a8495506b8c",
                   "type": "Text",
                   "left": 28,
-                  "top": 155,
+                  "top": 194,
                   "width": 208,
                   "height": 56,
                   "customInputs": [],
@@ -55955,7 +56106,7 @@
                   "objID": "6ef60505-b45c-42ea-8d9e-e87fad1bec59",
                   "type": "Text",
                   "left": 28,
-                  "top": 218,
+                  "top": 252,
                   "width": 208,
                   "height": 56,
                   "customInputs": [],
@@ -55984,7 +56135,7 @@
                   "objID": "93c98c77-6ac4-4023-d254-14efc62e77f6",
                   "type": "Select",
                   "left": 28,
-                  "top": 282,
+                  "top": 310,
                   "width": 208,
                   "height": 56,
                   "customInputs": [],
@@ -59316,7 +59467,7 @@
             "objID": "8e900ba0-5664-f1f8-9050-515b9fdc9d6e",
             "name": "INITiate:DLOG",
             "tags": "dlog, trigger",
-            "description": "Initiates the data logging to the file. With the trigger source `IMMediate` (`TRIGger:DLOG:SOURce`) the recording starts at once, otherwise at the trigger. What is logged is set with the `SENSe:DLOG:FUNCtion` commands, the period and the duration with `SENSe:DLOG:PERiod` and `SENSe:DLOG:TIME`. Error 752 while the data logging is initiated or running, -200 if nothing is enabled for logging. The errors are returned by the command itself.",
+            "description": "Initiates the data logging to the file. With the trigger source `IMMediate` (`TRIGger:DLOG:SOURce`) the recording starts at once, otherwise at the trigger. What is logged is set with the `SENSe:DLOG:ITEM` commands, the period and the duration with `SENSe:DLOG:PERiod` and `SENSe:DLOG:TIME`. Error 752 while the data logging is initiated or running, -200 if there are no items. The errors are returned by the command itself.",
             "helpLink": "EEZ BB3 SCPI reference 5.7 - INITiate.html#init_dlog",
             "parameters": [
               {
@@ -61283,358 +61434,166 @@
         "helpLink": "EEZ BB3 SCPI reference 5.14 - SENSe.html",
         "commands": [
           {
-            "objID": "6b045f16-a966-a592-c424-2369a1809459",
-            "name": "SENSe:DLOG:FUNCtion:CURRent",
+            "objID": "6d762143-ed23-4076-bcaa-5a739c0f228c",
+            "name": "SENSe:DLOG:ITEM#",
             "tags": "dlog",
-            "description": "Enables or disables the logging of the current of the channel: the output current of a power channel, or the value of an analog current input. Error 752 while the data logging is initiated or running. Error -241 if the channel can't log the current, -223 if 18 values are enabled already. `*RST`: `OFF`.",
-            "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_func_curr",
+            "description": "Sets item n of the data logging, n from 1 to the item count + 1: the item replaces item n, or is appended with n = the item count + 1. The items are the columns of the recording, in their order, up to 32. An item is a sampled field of a module, addressed by its label and its channel, e.g. `\"U\",(@101)`, `\"AIN1\",(@303)` or `\"DIN3\",(@301)`; a bit field has an item for each bit. `SENSe:DLOG:ITEM:CATalog?` lists the items. Error -114 for another n, -224 if the channel has no item with the label or the item is another item of the list already, 752 while the data logging is initiated or running. `*RST`: no items.",
             "parameters": [
               {
-                "objID": "c67912c7-192c-be83-af81-f465c1d61731",
-                "name": "bool",
+                "objID": "dcbde649-cf12-4010-8647-f53d9ae39cee",
+                "name": "label",
                 "type": [
                   {
-                    "objID": "ae19a330-9f39-0b69-9d86-12d430bec2ce",
-                    "type": "boolean"
+                    "objID": "01f48d65-4ca4-4504-989a-3e95623091ce",
+                    "type": "quoted-string"
                   }
                 ],
                 "isOptional": false,
-                "description": "`ON` (`1`) logs the current, `OFF` (`0`) doesn't."
+                "description": "The label of the item, compared without case."
               },
               {
-                "objID": "1ceeda40-f8aa-8c73-3f80-2add21793864",
+                "objID": "83361838-2ceb-4722-811e-a9b33c0693b9",
                 "name": "channel",
                 "type": [
                   {
-                    "objID": "6cfe2c52-2c71-4282-8754-5f9fcb2c6ab9",
+                    "objID": "fa97e184-2ccf-4f8d-9ca7-9875ca464f2f",
                     "type": "channel-list"
                   }
                 ],
-                "isOptional": true,
-                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel. Without it the selected channel."
+                "isOptional": false,
+                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel."
               }
             ],
             "response": {
-              "objID": "dff5bda9-6d5c-affe-3ad6-3924a28e1f16",
+              "objID": "41c9929a-771b-4e9a-95eb-b506f85ef964",
               "type": [
                 {
-                  "objID": "b352f01d-5766-1a50-17e5-a372cb29e631",
-                  "type": "numeric"
+                  "objID": "0797fc32-ad64-4266-bf8a-a232ee8dd229"
                 }
               ],
               "items": []
             },
             "addressing": {
-              "objID": "70ee594e-de2c-24ee-771e-3e0705b8c2aa",
+              "objID": "4ae15fd3-0aca-4242-80e5-cefb6db2f2ae",
               "kind": "auto"
             }
           },
           {
-            "objID": "156b4d57-3fce-459b-30b7-a987128c9b0f",
-            "name": "SENSe:DLOG:FUNCtion:CURRent?",
+            "objID": "f74577c0-d1d4-4f3d-b8ee-7ef50c2af392",
+            "name": "SENSe:DLOG:ITEM#?",
             "tags": "dlog",
-            "description": "The logging of the current of the channel.",
-            "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_func_curr",
-            "parameters": [
-              {
-                "objID": "9e78731f-281a-8c2b-9c76-b6103ad11d47",
-                "name": "channel",
-                "type": [
-                  {
-                    "objID": "74ff0589-39cc-44b6-ba58-9f34a48acfd4",
-                    "type": "channel-list"
-                  }
-                ],
-                "isOptional": true,
-                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel. Without it the selected channel."
-              }
-            ],
+            "description": "Item n of the data logging, n from 1 to the item count. Error -114 for another n.",
+            "parameters": [],
             "response": {
-              "objID": "81643e24-243a-5918-8705-3ae211b0ce9f",
+              "objID": "7732bd4d-89fc-4991-aa1e-47f592b65e17",
               "type": [
                 {
-                  "objID": "63695002-1f17-32cf-aede-34b2dfaa70cf",
-                  "type": "numeric"
+                  "objID": "748f7219-e478-4b22-8103-cc4350707a69",
+                  "type": "any"
                 }
               ],
               "items": [],
-              "description": "`1` if the current of the channel is logged, `0` if not."
+              "description": "The label and the channel of the item, e.g. `\"U\",(@101)`."
             },
             "addressing": {
-              "objID": "a44cbe8d-c867-5edc-479b-65a545e337e2",
+              "objID": "11174933-3c9a-42d0-abec-1d2ffc079a44",
               "kind": "auto"
             }
           },
           {
-            "objID": "be6228a9-4fe0-11a0-24f5-6f199982a5f5",
-            "name": "SENSe:DLOG:FUNCtion:POWer",
+            "objID": "46ca644c-a587-4915-a333-1e36ea91830a",
+            "name": "SENSe:DLOG:ITEM#:DELete",
             "tags": "dlog",
-            "description": "Enables or disables the logging of the power of the channel: the output power (voltage times current) of a power channel. Error 752 while the data logging is initiated or running. Error -241 if the channel can't log the power, -223 if 18 values are enabled already. `*RST`: `OFF`.",
-            "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_func_pow",
-            "parameters": [
-              {
-                "objID": "35351065-7383-f9f2-3377-501aadbb1760",
-                "name": "bool",
-                "type": [
-                  {
-                    "objID": "c93c5408-adf8-d217-5c8c-886f70f6da53",
-                    "type": "boolean"
-                  }
-                ],
-                "isOptional": false,
-                "description": "`ON` (`1`) logs the power, `OFF` (`0`) doesn't."
-              },
-              {
-                "objID": "261546d0-8895-8bb3-fe0a-335763efdb08",
-                "name": "channel",
-                "type": [
-                  {
-                    "objID": "8e49c6ec-637b-485a-a1ef-12021545686c",
-                    "type": "channel-list"
-                  }
-                ],
-                "isOptional": true,
-                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel. Without it the selected channel."
-              }
-            ],
+            "description": "Removes item n of the data logging, n from 1 to the item count; the later items move up. Error -114 for another n, 752 while the data logging is initiated or running.",
+            "parameters": [],
             "response": {
-              "objID": "72bd1cab-bbad-e4bb-9383-b061bd02a27b",
+              "objID": "f424609a-2697-4b16-b00a-4e88e855baa0",
               "type": [
                 {
-                  "objID": "217cb4fe-fcd2-b737-149d-16d709c1eb98",
-                  "type": "numeric"
+                  "objID": "99ed5375-032f-41fb-8024-f12056ed9431"
                 }
               ],
               "items": []
             },
             "addressing": {
-              "objID": "66ca6179-dcc0-e653-52d5-62cd3a363553",
+              "objID": "870a7727-026a-43ce-b14a-8aac90c4fb2e",
               "kind": "auto"
             }
           },
           {
-            "objID": "95e08ed8-206b-98af-c6ca-851508b68ac5",
-            "name": "SENSe:DLOG:FUNCtion:POWer?",
+            "objID": "8ce2f409-b244-4f62-b381-48d324143232",
+            "name": "SENSe:DLOG:ITEM:COUNt?",
             "tags": "dlog",
-            "description": "The logging of the power of the channel.",
-            "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_func_pow",
-            "parameters": [
-              {
-                "objID": "60f24ddd-3518-c220-1181-cf0f7a74726c",
-                "name": "channel",
-                "type": [
-                  {
-                    "objID": "89a4d93e-1571-4e0d-a0d2-83e733e34dbe",
-                    "type": "channel-list"
-                  }
-                ],
-                "isOptional": true,
-                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel. Without it the selected channel."
-              }
-            ],
+            "description": "The number of data logging items.",
+            "parameters": [],
             "response": {
-              "objID": "fcbd9caa-ad91-1df7-1dbc-557395e596a5",
+              "objID": "861038f6-6459-4427-9bb7-3b0aa1797587",
               "type": [
                 {
-                  "objID": "10b98ee2-f684-429c-fda0-196753f5c9c8",
-                  "type": "numeric"
+                  "objID": "58def3b6-31a2-49b3-b3fb-97722ba388b8",
+                  "type": "nr1"
                 }
               ],
               "items": [],
-              "description": "`1` if the power of the channel is logged, `0` if not."
+              "description": "0 to 32."
             },
             "addressing": {
-              "objID": "530aacf9-3c7f-1c9a-f7a4-c3f3fd28479a",
+              "objID": "b255818d-5d30-4d5c-9401-7b244b203771",
               "kind": "auto"
             }
           },
           {
-            "objID": "8f1d8714-e7fa-2ef2-b68f-9cdf2bd77b83",
-            "name": "SENSe:DLOG:FUNCtion:VOLTage",
+            "objID": "7f328536-fe57-433a-b35f-5cb065248288",
+            "name": "SENSe:DLOG:ITEM:CLEar",
             "tags": "dlog",
-            "description": "Enables or disables the logging of the voltage of the channel: the output voltage of a power channel, or the value of an analog voltage input. Error 752 while the data logging is initiated or running. Error -241 if the channel can't log the voltage, -223 if 18 values are enabled already. `*RST`: `OFF`.",
-            "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_func_volt",
-            "parameters": [
-              {
-                "objID": "4cde680f-cfdc-6f45-5501-67ed0343367f",
-                "name": "bool",
-                "type": [
-                  {
-                    "objID": "34c68d5e-e78c-ae2b-33c6-78eb96cde822",
-                    "type": "boolean"
-                  }
-                ],
-                "isOptional": false,
-                "description": "`ON` (`1`) logs the voltage, `OFF` (`0`) doesn't."
-              },
-              {
-                "objID": "80588d55-cdad-3c64-eb42-788a581da3f6",
-                "name": "channel",
-                "type": [
-                  {
-                    "objID": "2305ca4c-4ff5-415e-aa87-2f78833a276f",
-                    "type": "channel-list"
-                  }
-                ],
-                "isOptional": true,
-                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel. Without it the selected channel."
-              }
-            ],
+            "description": "Removes all the data logging items. Error 752 while the data logging is initiated or running.",
+            "parameters": [],
             "response": {
-              "objID": "7a3c0afb-e930-7cf7-3f20-c3aea99fc729",
+              "objID": "b6919096-d158-4fdd-9b39-4f4f1ea1c5c4",
               "type": [
                 {
-                  "objID": "3cc0a0f7-87a5-f4cf-1d93-d70687d7d256",
-                  "type": "numeric"
+                  "objID": "c1d598aa-7b5e-4c24-951f-28e5b6f68b8b"
                 }
               ],
               "items": []
             },
             "addressing": {
-              "objID": "cc38e06b-b37b-db7e-6e50-9d4ef8c21ed2",
+              "objID": "5a71daeb-2471-46ef-b4bf-bcaae3306be1",
               "kind": "auto"
             }
           },
           {
-            "objID": "6a809b5c-49fc-5499-88ef-5a4f5be809fb",
-            "name": "SENSe:DLOG:FUNCtion:VOLTage?",
+            "objID": "be8d0f1d-0796-4b62-a856-ba515d204409",
+            "name": "SENSe:DLOG:ITEM:CATalog?",
             "tags": "dlog",
-            "description": "The logging of the voltage of the channel.",
-            "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_func_volt",
+            "description": "The items that can be logged on the channels: every sampled field of the started modules, a bit field with an item for each bit. The module that follows another one in a coupling has none: the leader logs the coupled channel.",
             "parameters": [
               {
-                "objID": "e9841065-bc9a-aa31-54fd-deb7ca4ef4e8",
+                "objID": "10b8258f-b47a-4d93-b962-b1c813097744",
                 "name": "channel",
                 "type": [
                   {
-                    "objID": "832c48db-8b03-4322-8030-ad7d7598376a",
+                    "objID": "6df25826-300e-40b8-bdfa-37f2561fec10",
                     "type": "channel-list"
                   }
                 ],
                 "isOptional": true,
-                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel. Without it the selected channel."
+                "description": "One or more channels, e.g. `(@101,303)`. Without it all the channels."
               }
             ],
             "response": {
-              "objID": "deaa3725-5013-bd89-ffb6-051c95aae464",
+              "objID": "c3efadb5-6d80-430a-9fcf-71b0fedd090c",
               "type": [
                 {
-                  "objID": "a5ebf900-5f0c-c627-0e47-a182bcf145a3",
-                  "type": "numeric"
+                  "objID": "1f1d2353-ea20-4da3-a2e7-03cdb29effa5",
+                  "type": "any"
                 }
               ],
               "items": [],
-              "description": "`1` if the voltage of the channel is logged, `0` if not."
+              "description": "The label and the channel of each item, e.g. `\"U\",(@101),\"I\",(@101)`; `\"\"` if there are none."
             },
             "addressing": {
-              "objID": "864db40f-f845-a773-2103-3112141c4175",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "6c9396c2-0896-0792-ffcc-03eea209e1e1",
-            "name": "SENSe:DLOG:FUNCtion:DIGital[:INPut]",
-            "tags": "dlog",
-            "description": "Enables or disables the logging of a pin of a digital input channel. Error 752 while the data logging is initiated or running. Error -241 if the channel has no such pin, -223 if 18 values are enabled already.",
-            "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_func_dig",
-            "parameters": [
-              {
-                "objID": "233dd230-1644-ada5-35c9-1bd219bcfe98",
-                "name": "pin",
-                "type": [
-                  {
-                    "objID": "30cdd5a6-ca48-9d23-8b3b-9752f5968835",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Pin number, 1 to 8. Error -224 below 1."
-              },
-              {
-                "objID": "684ba1a4-1412-9d82-11f1-49ad7e1420aa",
-                "name": "enable",
-                "type": [
-                  {
-                    "objID": "e2668715-7fc6-d4db-d3d6-c1e3b2971985",
-                    "type": "boolean"
-                  }
-                ],
-                "isOptional": false,
-                "description": "`ON` (`1`) logs the pin, `OFF` (`0`) doesn't."
-              },
-              {
-                "objID": "f12eb0fe-fa47-483d-2742-0d41a49fb53f",
-                "name": "channel",
-                "type": [
-                  {
-                    "objID": "48b7ccd2-ee51-4e03-ba3f-4af9772b819c",
-                    "type": "channel-list"
-                  }
-                ],
-                "isOptional": true,
-                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel. Without it the selected channel."
-              }
-            ],
-            "response": {
-              "objID": "e3e0ddaa-8477-cdf3-7834-3fa55b12aed2",
-              "type": [
-                {
-                  "objID": "a885613a-4c2a-b838-035f-0faaaa4f4483",
-                  "type": "numeric"
-                }
-              ],
-              "items": []
-            },
-            "addressing": {
-              "objID": "291fa77f-d87d-bf7a-e804-f9586f8be710",
-              "kind": "auto"
-            }
-          },
-          {
-            "objID": "0ab30578-efe3-20a4-0023-d94ca8861d37",
-            "name": "SENSe:DLOG:FUNCtion:DIGital[:INPut]?",
-            "tags": "dlog",
-            "description": "The logging of a pin of a digital input channel.",
-            "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_func_dig",
-            "parameters": [
-              {
-                "objID": "fff99782-7cdd-5548-9aa3-5d78dc9c84ff",
-                "name": "pin",
-                "type": [
-                  {
-                    "objID": "bb9b3e4d-56b7-5dd1-7ac0-e1aa3f980ece",
-                    "type": "nr1"
-                  }
-                ],
-                "isOptional": false,
-                "description": "Pin number, 1 to 8. Error -224 below 1."
-              },
-              {
-                "objID": "16d2fbea-beb9-cf34-aba9-58d70c27cbba",
-                "name": "channel",
-                "type": [
-                  {
-                    "objID": "a242fa99-58e3-418c-9b52-16fe52888cef",
-                    "type": "channel-list"
-                  }
-                ],
-                "isOptional": true,
-                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel. Without it the selected channel."
-              }
-            ],
-            "response": {
-              "objID": "3d2891c0-950d-3de4-780d-57eeffbd5f6c",
-              "type": [
-                {
-                  "objID": "a76c28d3-79ef-6d9e-4011-0cb37ac4957f",
-                  "type": "boolean"
-                }
-              ],
-              "items": [],
-              "description": "`1` if the pin is logged, `0` if not."
-            },
-            "addressing": {
-              "objID": "174b85ff-9bce-39c5-8fa1-d325c017b13f",
+              "objID": "b8813bdc-f944-404e-b60b-737725fdb923",
               "kind": "auto"
             }
           },
@@ -62518,7 +62477,7 @@
             "objID": "08c48787-6094-c085-b096-cbe12cdf2e51",
             "name": "SENSe:DLOG:CLEar",
             "tags": "dlog",
-            "description": "Stops the data logging (as `ABORt:DLOG`) and resets the data logging parameters to the defaults: nothing is enabled for logging, the period is 0.02 s, the duration 60 s, the trigger source `IMMediate`, the comment and the trace axes are cleared.",
+            "description": "Stops the data logging (as `ABORt:DLOG`) and resets the data logging parameters to the defaults: no items, the period is 0.02 s, the duration 60 s, the trigger source `IMMediate`, the comment and the trace axes are cleared.",
             "helpLink": "EEZ BB3 SCPI reference 5.15 - SENSe.html#sens_dlog_cle",
             "parameters": [],
             "response": {

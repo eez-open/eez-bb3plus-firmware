@@ -37,8 +37,9 @@ Meta field
 
 U16    field length, with this length and the ID
 U8     field ID (enum Fields)
-U8     only the Y axis fields (FIELD_ID_Y_...): 0 for the default Y axis,
-       1 .. number of columns for the Y axis of a column
+U8     only the Y axis fields (FIELD_ID_Y_..., not FIELD_ID_Y_SCALE_TYPE): 0
+       for the default Y axis, 1 .. number of columns for the Y axis of a
+       column
 ...    value: U8, U16, U32, float, double or the characters of a string (no
        terminator)
 
@@ -46,6 +47,12 @@ A column field is written only if it differs from the default Y axis, so a
 reader starts each column as a copy of the default Y axis. A reader skips the
 fields it doesn't know (e.g. FIELD_ID_CHANNEL_MODULE_TYPE and _REVISION, which
 the old BB3 firmware wrote).
+
+The columns of a recording from the modules have the parts of their names
+and their colors (FIELD_ID_Y_MODULE .. FIELD_ID_Y_CHANNEL_COLOR); the viewer
+makes the name it shows from them. A recording logged with
+SENSe:DLOG:TRACe[:DATA] has none of them. A color is the color of each theme
+of BB3+, by the theme name: "Dark=#F8B440;Light=#A05C00;Legacy=#F8C858".
 
 Rows
 
@@ -115,15 +122,24 @@ enum Fields {
     FIELD_ID_Y_DATA_TYPE = 31, // default is DATA_TYPE_FLOAT
     FIELD_ID_Y_RANGE_MIN = 32,
     FIELD_ID_Y_RANGE_MAX = 33,
-    FIELD_ID_Y_LABEL = 34,
-    FIELD_ID_Y_CHANNEL_INDEX = 35, // power channel index + 1, 0 if the column is not of a power channel
-    FIELD_ID_Y_SCALE_TYPE = 36, // 0 - linear, 1 - logarithmic
+    FIELD_ID_Y_LABEL = 34, // the item label: "U", "AIN1", "DIN3"
+    FIELD_ID_Y_SCALE_TYPE = 36, // 0 - linear, 1 - logarithmic, without the Y axis index
     FIELD_ID_Y_TRANSFORM_OFFSET = 37, // default is 0.0
     FIELD_ID_Y_TRANSFORM_SCALE = 38, // default is 1.0
+    FIELD_ID_Y_MODULE = 39, // string, the module name: "DCP405+"
+    FIELD_ID_Y_SLOT = 40, // U8, the slot, from 1
+    FIELD_ID_Y_CHANNEL = 41, // U8, the module channel, from 1 (with the slot: (@scc))
+    FIELD_ID_Y_SLOT_LABEL = 42, // string, the user's slot label (or its default) at the start
+    FIELD_ID_Y_CHANNEL_LABEL = 43, // string, the user's channel label (or its default) at the start
+    FIELD_ID_Y_PIN_LABEL = 44, // string, the user's pin label (or its default) of a bit column
+    FIELD_ID_Y_COLOR = 45, // string, the color of the field (from the module) per theme
+    FIELD_ID_Y_CHANNEL_COLOR = 46, // string, the color BB3+ draws the channel with, per theme
     FIELD_ID_Y_LAST_FIELD,
 
-    // written by the old BB3 firmware (the module of each PSU channel), not
-    // by BB3+, readers skip them
+    // written by the old BB3 firmware, not by BB3+, readers skip them: the
+    // power channel index + 1 of a column (35) and the module of each PSU
+    // channel (50, 51)
+    FIELD_ID_Y_CHANNEL_INDEX = 35,
     FIELD_ID_CHANNEL_MODULE_TYPE = 50,
     FIELD_ID_CHANNEL_MODULE_REVISION = 51,
 };
@@ -177,15 +193,28 @@ struct XAxis {
     char label[MAX_LABEL_LENGTH + 1] = {0};
 };
 
+// a color per theme, see FIELD_ID_Y_COLOR
+static const int MAX_COLOR_LENGTH = 127;
+
 struct YAxis {
     Unit unit;
     DataType dataType;
     Range range;
     char label[MAX_LABEL_LENGTH + 1] = {0};
-    // the power channel of a U, I or P column, -1 for the other columns
-    int8_t powerChannelIndex;
     double transformOffset;
     double transformScale;
+
+    // the parts of the name and the colors of a column from a module (empty,
+    // 0 for the other columns)
+    char module[MAX_LABEL_LENGTH + 1] = {0};
+    // from 1
+    uint8_t slot = 0;
+    uint8_t channel = 0;
+    char slotLabel[MAX_LABEL_LENGTH + 1] = {0};
+    char channelLabel[MAX_LABEL_LENGTH + 1] = {0};
+    char pinLabel[MAX_LABEL_LENGTH + 1] = {0};
+    char color[MAX_COLOR_LENGTH + 1] = {0};
+    char channelColor[MAX_COLOR_LENGTH + 1] = {0};
 };
 
 struct Parameters {
@@ -293,6 +322,8 @@ private:
     float readFloat();
     double readDouble();
     void readString(char *str, uint16_t length);
+    // a string field of the length, cut to fit the buffer of the size
+    void readString(char *str, size_t size, uint16_t length);
 };
 
 } // namespace dlog_file

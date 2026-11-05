@@ -21,6 +21,7 @@
 #include <string.h>
 
 #include <eez/core/alloc.h>
+#include <eez/core/util.h>
 #include <eez/flow/hooks.h>
 
 #include <bb3-module.h>
@@ -65,7 +66,7 @@ void FieldStream::resetYtValue() {
 // out, a YT value without a valid sample is NAN.
 void FieldStream::addSample(float value, float ytPeriod, uint32_t count) {
     bool valid = !isnan(value);
-    uint8_t bitsValue = bits && value >= 0 && value <= 255 ? (uint8_t)value : 0;
+    uint8_t bitsValue = numBits > 0 && value >= 0 && value <= 255 ? (uint8_t)value : 0;
     double remaining = (double)period * count;
     uint32_t numValues = 0;
     while (remaining > 0) {
@@ -74,7 +75,7 @@ void FieldStream::addSample(float value, float ytPeriod, uint32_t count) {
             time = remaining;
         }
         if (valid) {
-            if (bits) {
+            if (numBits > 0) {
                 ytAnd &= bitsValue;
                 ytOr |= bitsValue;
             } else {
@@ -86,7 +87,7 @@ void FieldStream::addSample(float value, float ytPeriod, uint32_t count) {
         remaining -= time;
 
         if (ytTime >= ytPeriod * (1 - PERIOD_TOLERANCE)) {
-            ytHistory[ytPosition % YT_HISTORY_SIZE] = !(ytValidTime > 0) ? NAN : bits ? (float)(ytAnd | (ytOr << 8)) : (float)(ytSum / ytValidTime);
+            ytHistory[ytPosition % YT_HISTORY_SIZE] = !(ytValidTime > 0) ? NAN : numBits > 0 ? (float)(ytAnd | (ytOr << 8)) : (float)(ytSum / ytValidTime);
             ytPosition++;
             resetYtValue();
 
@@ -127,11 +128,16 @@ FieldStream *FieldStreams::init(Module *module_, const Metadata *metadata) {
         if (moduleField->flags & BB3_FIELD_FLAG_SAMPLED) {
             FieldStream &stream = newStreams[i++];
             stream.fieldIndex = (uint16_t)fieldIndex;
-            stream.measurement = (bb3_measurement_t)moduleField->measurement;
             stream.channelIndex = moduleField->channel;
             stream.unit = moduleField->unit;
             stream.maxSampleRate = moduleField->maxSampleRate;
-            stream.bits = moduleField->valueType == VALUE_TYPE_INT32;
+            const char *label = (const char *)moduleField->label;
+            stringCopy(stream.label, sizeof(stream.label), label ? label : "");
+            stream.color = moduleField->color;
+            stream.numBits = moduleField->valueType != VALUE_TYPE_INT32 ? 0 :
+                moduleField->bits >= 1 && moduleField->bits <= 8 ? moduleField->bits : 8;
+            stream.rangeMin = NAN;
+            stream.rangeMax = NAN;
             stream.generation = 0;
             stream.requestedPeriod = 0;
             stream.receiving = false;
@@ -142,7 +148,7 @@ FieldStream *FieldStreams::init(Module *module_, const Metadata *metadata) {
             stream.pushPeriod = 0;
             stream.clearYtHistory();
             if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
-                debug_log::message(debug_log::LEVEL_MODULE, "module", nullptr, module->slotIndex, "sampled field %s, max sample rate %g S/s%s", (const char *)moduleField->name, moduleField->maxSampleRate, stream.bits ? ", bits" : "");
+                debug_log::message(debug_log::LEVEL_MODULE, "module", nullptr, module->slotIndex, "sampled field %s, max sample rate %g S/s, bits %d", (const char *)moduleField->name, moduleField->maxSampleRate, (int)stream.numBits);
             }
         }
     }
@@ -248,7 +254,7 @@ void FieldStreams::queueFields() {
 // not faster than the field can be sampled, the bit fields always at the
 // max sample rate (the YT history shows each change)
 float FieldStreams::limitPeriod(const FieldStream &stream, float period) {
-    if (stream.maxSampleRate > 0 && (stream.bits || period < 1.0f / stream.maxSampleRate)) {
+    if (stream.maxSampleRate > 0 && (stream.numBits > 0 || period < 1.0f / stream.maxSampleRate)) {
         return 1.0f / stream.maxSampleRate;
     }
     return period;
@@ -433,23 +439,24 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
 
     stream->nextSeq = seq + count;
 
+    // the full range: the limits of the raw format through the transform
+    stream->rangeMin = 0;
+    stream->rangeMax = 255;
+    if (format != BB3_SAMPLE_FORMAT_UINT8) {
+        float rawMin = format == BB3_SAMPLE_FORMAT_INT16 ? -32768.0f : -8388608.0f;
+        float rawMax = format == BB3_SAMPLE_FORMAT_INT16 ? 32767.0f : 8388607.0f;
+        float a = offset + scale * rawMin;
+        float b = offset + scale * rawMax;
+        stream->rangeMin = a < b ? a : b;
+        stream->rangeMax = a < b ? b : a;
+    }
+
     if (dlog) {
         stream->dlogSink->onFieldSamples(seq, g_values, count, period);
     }
     if (push) {
-        // the full range: the limits of the raw format through the transform
-        float rangeMin = 0;
-        float rangeMax = 255;
-        if (format != BB3_SAMPLE_FORMAT_UINT8) {
-            float rawMin = format == BB3_SAMPLE_FORMAT_INT16 ? -32768.0f : -8388608.0f;
-            float rawMax = format == BB3_SAMPLE_FORMAT_INT16 ? 32767.0f : 8388607.0f;
-            float a = offset + scale * rawMin;
-            float b = offset + scale * rawMax;
-            rangeMin = a < b ? a : b;
-            rangeMax = a < b ? b : a;
-        }
-        g_pushSamplesHandler(module->slotIndex, fieldIndex, generation, seq, period, g_values, count, rangeMin,
-                             rangeMax);
+        g_pushSamplesHandler(module->slotIndex, fieldIndex, generation, seq, period, g_values, count, stream->rangeMin,
+                             stream->rangeMax);
     }
 
     return count;
@@ -496,19 +503,21 @@ FieldStream *FieldStreams::findStream(int fieldIndex) {
     return nullptr;
 }
 
-FieldStream *FieldStreams::findMeasurement(int channelIndex, bb3_measurement_t measurement) {
-    for (unsigned i = 0; i < numStreams; i++) {
-        if (streams[i].measurement == measurement && streams[i].channelIndex == channelIndex) {
-            return &streams[i];
-        }
+bool FieldStreams::getFullRange(int fieldIndex, float &rangeMin, float &rangeMax) {
+    FieldStream *stream = findStream(fieldIndex);
+    if (!stream) {
+        return false;
     }
-    return nullptr;
+    std::lock_guard<std::mutex> lock(mutex);
+    rangeMin = stream->rangeMin;
+    rangeMax = stream->rangeMax;
+    return !isnan(rangeMin) && !isnan(rangeMax);
 }
 
 float FieldStreams::getMaxSampleRate() {
     float maxSampleRate = 0;
     for (unsigned i = 0; i < numStreams; i++) {
-        if (!streams[i].bits && streams[i].maxSampleRate > maxSampleRate) {
+        if (streams[i].numBits == 0 && streams[i].maxSampleRate > maxSampleRate) {
             maxSampleRate = streams[i].maxSampleRate;
         }
     }

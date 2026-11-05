@@ -127,14 +127,12 @@
     SCPI_COMMAND("SCRipt:RECall:CLEar", scpi_cmd_scriptRecallClear) \
     SCPI_COMMAND("SCRipt:RECall:CONFirmation", scpi_cmd_scriptRecallConfirmation) \
     SCPI_COMMAND("SCRipt:RECall:CONFirmation?", scpi_cmd_scriptRecallConfirmationQ) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent", scpi_cmd_senseDlogFunctionCurrent) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent?", scpi_cmd_senseDlogFunctionCurrentQ) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:POWer", scpi_cmd_senseDlogFunctionPower) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:POWer?", scpi_cmd_senseDlogFunctionPowerQ) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:VOLTage", scpi_cmd_senseDlogFunctionVoltage) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:VOLTage?", scpi_cmd_senseDlogFunctionVoltageQ) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:DIGital[:INPut]", scpi_cmd_senseDlogFunctionDigitalInput) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:DIGital[:INPut]?", scpi_cmd_senseDlogFunctionDigitalInputQ) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM#", scpi_cmd_senseDlogItem) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM#?", scpi_cmd_senseDlogItemQ) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM#:DELete", scpi_cmd_senseDlogItemDelete) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM:COUNt?", scpi_cmd_senseDlogItemCountQ) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM:CLEar", scpi_cmd_senseDlogItemClear) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM:CATalog?", scpi_cmd_senseDlogItemCatalogQ) \
     SCPI_COMMAND("SENSe:DLOG:PERiod", scpi_cmd_senseDlogPeriod) \
     SCPI_COMMAND("SENSe:DLOG:PERiod?", scpi_cmd_senseDlogPeriodQ) \
     SCPI_COMMAND("SENSe:DLOG:TIME", scpi_cmd_senseDlogTime) \
@@ -488,14 +486,12 @@
     SCPI_COMMAND("SCRipt:RECall:CLEar", scpi_cmd_scriptRecallClear) \
     SCPI_COMMAND("SCRipt:RECall:CONFirmation", scpi_cmd_scriptRecallConfirmation) \
     SCPI_COMMAND("SCRipt:RECall:CONFirmation?", scpi_cmd_scriptRecallConfirmationQ) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent", scpi_cmd_senseDlogFunctionCurrent) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:CURRent?", scpi_cmd_senseDlogFunctionCurrentQ) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:POWer", scpi_cmd_senseDlogFunctionPower) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:POWer?", scpi_cmd_senseDlogFunctionPowerQ) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:VOLTage", scpi_cmd_senseDlogFunctionVoltage) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:VOLTage?", scpi_cmd_senseDlogFunctionVoltageQ) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:DIGital[:INPut]", scpi_cmd_senseDlogFunctionDigitalInput) \
-    SCPI_COMMAND("SENSe:DLOG:FUNCtion:DIGital[:INPut]?", scpi_cmd_senseDlogFunctionDigitalInputQ) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM#", scpi_cmd_senseDlogItem) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM#?", scpi_cmd_senseDlogItemQ) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM#:DELete", scpi_cmd_senseDlogItemDelete) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM:COUNt?", scpi_cmd_senseDlogItemCountQ) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM:CLEar", scpi_cmd_senseDlogItemClear) \
+    SCPI_COMMAND("SENSe:DLOG:ITEM:CATalog?", scpi_cmd_senseDlogItemCatalogQ) \
     SCPI_COMMAND("SENSe:DLOG:PERiod", scpi_cmd_senseDlogPeriod) \
     SCPI_COMMAND("SENSe:DLOG:PERiod?", scpi_cmd_senseDlogPeriodQ) \
     SCPI_COMMAND("SENSe:DLOG:TIME", scpi_cmd_senseDlogTime) \

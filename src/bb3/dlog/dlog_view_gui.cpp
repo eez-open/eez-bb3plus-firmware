@@ -232,6 +232,10 @@ void action_dlog_view_toggle_labels() {
     persist_conf::setDlogViewShowLabels(!persist_conf::devConf.dlogViewShowLabels);
 }
 
+void action_dlog_view_toggle_channel_colors() {
+    persist_conf::setDlogViewChannelColors(!persist_conf::devConf.dlogViewChannelColors);
+}
+
 void action_dlog_view_select_visible_value() {
     dlog_view::Recording &recording = dlog_view::getRecording();
     for (int i = 0; i < recording.parameters.numYAxes; i++) {
@@ -309,6 +313,18 @@ void data_recording(DataOperationEnum operation, const WidgetCursor &widgetCurso
             } else {
                 value = Value(STYLE_ID_YT_GRAPH_Y5, VALUE_TYPE_UINT16);
             }
+        }
+    } else if (operation == DATA_OPERATION_YT_DATA_GET_COLOR) {
+        // the color of the column instead of the color of the style, but not
+        // for the dimmed traces (the values that are not selected, when they
+        // don't overlay)
+        uint8_t dlogValueIndex = value.getUInt8();
+        bool dimmed = !dlog_view::isMultipleValuesOverlayHeuristic(recording) &&
+            !(persist_conf::devConf.dlogViewLegendViewOption != persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN &&
+              dlogValueIndex == recording.selectedValueIndex);
+        uint16_t color = dimmed ? TRANSPARENT_COLOR_INDEX : dlog_view::getTraceColor(recording, dlogValueIndex);
+        if (color != TRANSPARENT_COLOR_INDEX) {
+            value = Value(color, VALUE_TYPE_UINT16);
         }
     } else if (operation == DATA_OPERATION_YT_DATA_GET_HORZ_DIVISIONS) {
         value = dlog_view::g_numHorzDivisions;
@@ -914,6 +930,12 @@ void data_dlog_view_legend_view_option(DataOperationEnum operation, const Widget
 void data_dlog_view_show_labels(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = (int)persist_conf::devConf.dlogViewShowLabels;
+    }
+}
+
+void data_dlog_view_channel_colors(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = (int)persist_conf::devConf.dlogViewChannelColors;
     }
 }
 

@@ -737,7 +737,7 @@ static void appendCatalogFrame(std::string &frames, int slotIndex, Module *modul
             json += text;
             snprintf(text, sizeof(text), ",\"unit\":%u,\"maxSampleRate\":%g", (unsigned)field->unit, (double)field->maxSampleRate);
             json += text;
-            snprintf(text, sizeof(text), ",\"measurement\":%u,\"channel\":%u", (unsigned)field->measurement, (unsigned)field->channel);
+            snprintf(text, sizeof(text), ",\"channel\":%u", (unsigned)field->channel);
             json += text;
             if (field->flags & BB3_FIELD_FLAG_SAMPLED) {
                 appendSampledFieldCatalog(json, slotIndex, assets, field);

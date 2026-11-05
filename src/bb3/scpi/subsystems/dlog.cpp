@@ -102,102 +102,79 @@ scpi_result_t scpi_cmd_initiateDlogTrace(scpi_t *context) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// What is logged: SENSe:DLOG:FUNCtion:...
+// What is logged: SENSe:DLOG:ITEM...
+//
+// An item is addressed by the label of the module and its channel, e.g.
+// "U",(@101), "AIN1",(@303) or "DIN3",(@301). The items are the columns of
+// the recording, in their order.
 
-static scpi_result_t setFunction(scpi_t *context, DlogResourceType resourceType) {
-    if (!checkIdle(context)) {
-        return SCPI_RES_ERR;
-    }
-
-    bool enable;
-    if (!SCPI_ParamBool(context, &enable, TRUE)) {
-        return SCPI_RES_ERR;
-    }
-
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    int err = g_recordingParameters.enableDlogItem(channelAddress, resourceType, enable);
-    if (err != SCPI_ERROR_NO_ERROR) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-
-    return SCPI_RES_OK;
-}
-
-static scpi_result_t getFunction(scpi_t *context, DlogResourceType resourceType) {
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
-        return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultBool(context, g_recordingParameters.isDlogItemEnabled(channelAddress, resourceType));
-
-    return SCPI_RES_OK;
-}
-
-scpi_result_t scpi_cmd_senseDlogFunctionVoltage(scpi_t *context) {
-    return setFunction(context, DLOG_RESOURCE_TYPE_U);
-}
-
-scpi_result_t scpi_cmd_senseDlogFunctionVoltageQ(scpi_t *context) {
-    return getFunction(context, DLOG_RESOURCE_TYPE_U);
-}
-
-scpi_result_t scpi_cmd_senseDlogFunctionCurrent(scpi_t *context) {
-    return setFunction(context, DLOG_RESOURCE_TYPE_I);
-}
-
-scpi_result_t scpi_cmd_senseDlogFunctionCurrentQ(scpi_t *context) {
-    return getFunction(context, DLOG_RESOURCE_TYPE_I);
-}
-
-scpi_result_t scpi_cmd_senseDlogFunctionPower(scpi_t *context) {
-    return setFunction(context, DLOG_RESOURCE_TYPE_P);
-}
-
-scpi_result_t scpi_cmd_senseDlogFunctionPowerQ(scpi_t *context) {
-    return getFunction(context, DLOG_RESOURCE_TYPE_P);
-}
-
-// the pin parameter (1 .. ), the resource index of the pin
-static bool getPinParam(scpi_t *context, int &pinIndex) {
-    int32_t pin;
-    if (!SCPI_ParamInt(context, &pin, TRUE)) {
+// The item index (n - 1) of SENSe:DLOG:ITEM<n>, n from 1 to maxN.
+static bool getItemIndex(scpi_t *context, int maxN, int &itemIndex) {
+    int32_t n = 1;
+    SCPI_CommandNumbers(context, &n, 1, 1);
+    if (n < 1 || n > maxN) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HEADER_SUFFIX_OUTOFRANGE);
         return false;
     }
-	if (pin < 1) {
-		SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-		return false;
-	}
-	pinIndex = pin - 1;
+    itemIndex = n - 1;
     return true;
 }
 
-scpi_result_t scpi_cmd_senseDlogFunctionDigitalInput(scpi_t *context) {
+// (@scc) of the channel
+static void resultChannel(scpi_t *context, ChannelAddress channelAddress) {
+    char text[20];
+    snprintf(text, sizeof(text), "(@%d%02d)", channelAddress.slotIndex + 1, channelAddress.channelIndex + 1);
+    SCPI_ResultCharacters(context, text, strlen(text));
+}
+
+// "<label>",(@scc) of the item
+static void resultItem(scpi_t *context, const dlog_record::DlogItem &item) {
+    char label[dlog_record::ITEM_LABEL_SIZE];
+    dlog_record::getItemLabel(item, label, sizeof(label));
+    SCPI_ResultText(context, label);
+    ChannelAddress channelAddress;
+    if (dlog_record::getItemChannel(item, channelAddress)) {
+        resultChannel(context, channelAddress);
+    } else {
+        // the module is gone
+        SCPI_ResultText(context, "");
+    }
+}
+
+// SENSe:DLOG:ITEM<n> "<label>",(@scc): sets item n, n from 1 to the item
+// count + 1 (replaces or appends)
+scpi_result_t scpi_cmd_senseDlogItem(scpi_t *context) {
     if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
-    int pinIndex;
-    if (!getPinParam(context, pinIndex)) {
+    int itemIndex;
+    if (!getItemIndex(context, MIN(g_recordingParameters.numDlogItems + 1, MAX_NUM_OF_Y_AXES), itemIndex)) {
         return SCPI_RES_ERR;
     }
 
-    bool enable;
-    if (!SCPI_ParamBool(context, &enable, TRUE)) {
+    // a longer label is not a label of any item
+    char label[dlog_record::ITEM_LABEL_SIZE];
+    if (!getTextParam(context, label, sizeof(label) - 1, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE)) {
         return SCPI_RES_ERR;
     }
 
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
+    ChannelList channelList;
+    if (!getChannelListParam(context, channelList, true, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (channelList.numChannels != 1) {
+        SCPI_ErrorPush(context, SCPI_ERROR_HARDWARE_MISSING);
         return SCPI_RES_ERR;
     }
 
-    int err = g_recordingParameters.enableDlogItem(channelAddress, pinIndex, enable);
+    dlog_record::DlogItem item;
+    if (!dlog_record::findLoggableItem(channelList.channels[0], label, item)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return SCPI_RES_ERR;
+    }
+
+    int err = g_recordingParameters.setDlogItem(itemIndex, item);
     if (err != SCPI_ERROR_NO_ERROR) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
@@ -206,18 +183,85 @@ scpi_result_t scpi_cmd_senseDlogFunctionDigitalInput(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-scpi_result_t scpi_cmd_senseDlogFunctionDigitalInputQ(scpi_t *context) {
-    int pinIndex;
-    if (!getPinParam(context, pinIndex)) {
+// SENSe:DLOG:ITEM<n>?
+scpi_result_t scpi_cmd_senseDlogItemQ(scpi_t *context) {
+    int itemIndex;
+    if (!getItemIndex(context, g_recordingParameters.numDlogItems, itemIndex)) {
         return SCPI_RES_ERR;
     }
 
-    ChannelAddress channelAddress;
-    if (!getChannelFromParam(context, channelAddress)) {
+    resultItem(context, g_recordingParameters.dlogItems[itemIndex]);
+
+    return SCPI_RES_OK;
+}
+
+// SENSe:DLOG:ITEM<n>:DELete: the later items move up
+scpi_result_t scpi_cmd_senseDlogItemDelete(scpi_t *context) {
+    if (!checkIdle(context)) {
         return SCPI_RES_ERR;
     }
 
-    SCPI_ResultBool(context, g_recordingParameters.isDlogItemEnabled(channelAddress, pinIndex));
+    int itemIndex;
+    if (!getItemIndex(context, g_recordingParameters.numDlogItems, itemIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    g_recordingParameters.deleteDlogItem(itemIndex);
+
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_senseDlogItemCountQ(scpi_t *context) {
+    SCPI_ResultInt(context, g_recordingParameters.numDlogItems);
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_senseDlogItemClear(scpi_t *context) {
+    if (!checkIdle(context)) {
+        return SCPI_RES_ERR;
+    }
+
+    g_recordingParameters.clearDlogItems();
+
+    return SCPI_RES_OK;
+}
+
+// SENSe:DLOG:ITEM:CATalog? [(@scc[,...])]: "<label>",(@scc) of each item that
+// can be logged on the channels, without the parameter on all the channels
+scpi_result_t scpi_cmd_senseDlogItemCatalogQ(scpi_t *context) {
+    ChannelList channelList;
+    scpi_parameter_t parameter;
+    if (SCPI_Parameter(context, &parameter, FALSE)) {
+        if (!getChannelListFromParam(context, parameter, channelList, true)) {
+            return SCPI_RES_ERR;
+        }
+    } else if (SCPI_ParamErrorOccurred(context)) {
+        return SCPI_RES_ERR;
+    } else {
+        channelList.numChannels = 0;
+        for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+            int numChannels = (int)g_slots[slotIndex]->numChannels;
+            for (int channelIndex = 0; channelIndex < numChannels && channelList.numChannels < MAX_NUM_CH_IN_CH_LIST; channelIndex++) {
+                channelList.channels[channelList.numChannels++] = ChannelAddress(slotIndex, channelIndex);
+            }
+        }
+    }
+
+    bool empty = true;
+    for (int i = 0; i < channelList.numChannels; i++) {
+        int numItems = dlog_record::getNumLoggableItems(channelList.channels[i]);
+        for (int itemIndex = 0; itemIndex < numItems; itemIndex++) {
+            dlog_record::DlogItem item;
+            if (dlog_record::getLoggableItem(channelList.channels[i], itemIndex, item)) {
+                resultItem(context, item);
+                empty = false;
+            }
+        }
+    }
+
+    if (empty) {
+        SCPI_ResultText(context, "");
+    }
 
     return SCPI_RES_OK;
 }

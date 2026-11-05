@@ -217,6 +217,7 @@ static void initDefaultDevConf() {
 
     conf.dlogViewLegendViewOption = DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK;
     conf.dlogViewShowLabels = true;
+    conf.dlogViewChannelColors = false;
     conf.dlogViewDrawerIsOpen = false;
 
     conf.debugLogLevel = debug_log::LEVEL_OFF;
@@ -403,6 +404,7 @@ static const Property PROPERTIES[] = {
 
     RANGE_PROPERTY("dlog_view", "legendViewOption", dlogViewLegendViewOption, DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN, DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK),
     PROPERTY("dlog_view", "showLabels", dlogViewShowLabels),
+    PROPERTY("dlog_view", "channelColors", dlogViewChannelColors),
     PROPERTY("dlog_view", "drawerIsOpen", dlogViewDrawerIsOpen),
 
     RANGE_PROPERTY("debug_log", "level", debugLogLevel, debug_log::LEVEL_OFF, debug_log::LEVEL_MAX),
@@ -942,6 +944,10 @@ void setDlogViewLegendViewOption(DlogViewLegendViewOption dlogViewLegendViewOpti
 
 void setDlogViewShowLabels(bool showLabels) {
     g_devConf.dlogViewShowLabels = showLabels;
+}
+
+void setDlogViewChannelColors(bool channelColors) {
+    g_devConf.dlogViewChannelColors = channelColors;
 }
 
 void setDlogViewDrawerIsOpen(bool drawerIsOpen) {

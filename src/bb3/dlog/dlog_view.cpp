@@ -554,23 +554,112 @@ void changeXAxisDiv(Recording &recording, double xAxisDiv) {
     }
 }
 
-void getLabel(Recording& recording, int valueIndex, char *text, int count) {
-    if (recording.parameters.yAxes[valueIndex].label[0]) {
-        stringCopy(text, count, recording.parameters.yAxes[valueIndex].label);
-    } else {
-        char dlogValueType;
-        if (recording.parameters.yAxes[valueIndex].unit == UNIT_VOLT) {
-            dlogValueType = 'U';
-        } else if (recording.parameters.yAxes[valueIndex].unit == UNIT_AMPER) {
-            dlogValueType = 'I';
-        } else if (recording.parameters.yAxes[valueIndex].unit == UNIT_WATT) {
-            dlogValueType = 'P';
-        } else {
-            dlogValueType = '?';
-        }
-        
-        snprintf(text, count - 1, "%c%d", dlogValueType, recording.parameters.yAxes[valueIndex].powerChannelIndex + 1);
+// The label of the column with more of its name at each level: 0 the item
+// label, 1 the channel label before it (the slot label if the item label
+// starts with the channel label, e.g. "DIN1" of the channel "DIN"), 2 the
+// slot label before it.
+static void getLabelAtLevel(const dlog_file::YAxis &yAxis, int level, char *text, int count) {
+    const char *prefix = nullptr;
+    if (level == 1 && yAxis.channelLabel[0] && strncicmp(yAxis.label, yAxis.channelLabel, (int)strlen(yAxis.channelLabel)) != 0) {
+        prefix = yAxis.channelLabel;
+    } else if (level >= 1 && yAxis.slotLabel[0]) {
+        prefix = yAxis.slotLabel;
     }
+    if (prefix) {
+        snprintf(text, count, "%s %s", prefix, yAxis.label);
+    } else {
+        stringCopy(text, count, yAxis.label);
+    }
+}
+
+// The label of the column: the first level of getLabelAtLevel that no other
+// column has, e.g. "U", "Ch1 U" or "MIO168+ DIN1". A column without a label
+// (SENSe:DLOG:TRACe) is "Y<column number>".
+void getLabel(Recording& recording, int valueIndex, char *text, int count) {
+    auto &yAxis = recording.parameters.yAxes[valueIndex];
+    if (!yAxis.label[0]) {
+        snprintf(text, count, "Y%d", valueIndex + 1);
+        return;
+    }
+
+    for (int level = 0; level <= 2; level++) {
+        getLabelAtLevel(yAxis, level, text, count);
+        bool unique = true;
+        for (int i = 0; i < recording.parameters.numYAxes && unique; i++) {
+            if (i != valueIndex) {
+                char other[64];
+                getLabelAtLevel(recording.parameters.yAxes[i], level, other, sizeof(other));
+                unique = strcicmp(other, text) != 0;
+            }
+        }
+        if (unique) {
+            return;
+        }
+    }
+}
+
+static int hexDigit(char c) {
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+// "#RRGGBB" or "#RRGGBBAA" (the alpha is not used) at text
+static bool parseColor(const char *text, uint8_t &r, uint8_t &g, uint8_t &b) {
+    if (*text != '#') {
+        return false;
+    }
+    uint8_t rgb[3];
+    for (int i = 0; i < 3; i++) {
+        int high = hexDigit(text[1 + 2 * i]);
+        int low = high == -1 ? -1 : hexDigit(text[2 + 2 * i]);
+        if (low == -1) {
+            return false;
+        }
+        rgb[i] = (uint8_t)(high * 16 + low);
+    }
+    r = rgb[0];
+    g = rgb[1];
+    b = rgb[2];
+    return true;
+}
+
+// The color of the theme in a color per theme ("Dark=#F8B440;Light=#A05C00"):
+// the entry with the theme name, else the first entry.
+static bool getThemeColor(const char *text, const char *themeName, uint8_t &r, uint8_t &g, uint8_t &b) {
+    const char *first = nullptr;
+    size_t nameLength = themeName ? strlen(themeName) : 0;
+    for (const char *entry = text; *entry;) {
+        const char *end = strchr(entry, ';');
+        const char *equal = strchr(entry, '=');
+        if (equal && (!end || equal < end)) {
+            if (!first) {
+                first = equal + 1;
+            }
+            if (nameLength > 0 && (size_t)(equal - entry) == nameLength && strncmp(entry, themeName, nameLength) == 0) {
+                return parseColor(equal + 1, r, g, b);
+            }
+        }
+        if (!end) {
+            break;
+        }
+        entry = end + 1;
+    }
+    return first && parseColor(first, r, g, b);
+}
+
+bool getColor(Recording &recording, int valueIndex, bool channelColor, uint8_t &r, uint8_t &g, uint8_t &b) {
+    if (valueIndex < 0 || valueIndex >= recording.parameters.numYAxes) {
+        return false;
+    }
+    auto &yAxis = recording.parameters.yAxes[valueIndex];
+    return getThemeColor(channelColor ? yAxis.channelColor : yAxis.color, getThemeName(gui::g_hooks.getSelectedThemeIndex()), r, g, b);
+}
+
+uint16_t getTraceColor(Recording &recording, int valueIndex) {
+    uint8_t r, g, b;
+    if (!getColor(recording, valueIndex, persist_conf::devConf.dlogViewChannelColors, r, g, b)) {
+        return TRANSPARENT_COLOR_INDEX;
+    }
+    return gui::display::setRuntimeColor(valueIndex, r, g, b);
 }
 
 void initDlogValues(Recording &recording) {
@@ -707,7 +796,9 @@ static bool compareWithPreviousDlogFile() {
 
     for (int i = 0; i < g_previousDlogFile.parameters.numYAxes; i++) {
         if (
-            g_previousDlogFile.parameters.yAxes[i].powerChannelIndex != g_dlogFile.parameters.yAxes[i].powerChannelIndex ||
+            g_previousDlogFile.parameters.yAxes[i].slot != g_dlogFile.parameters.yAxes[i].slot ||
+            g_previousDlogFile.parameters.yAxes[i].channel != g_dlogFile.parameters.yAxes[i].channel ||
+            strcmp(g_previousDlogFile.parameters.yAxes[i].label, g_dlogFile.parameters.yAxes[i].label) != 0 ||
             g_previousDlogFile.parameters.yAxes[i].dataType != g_dlogFile.parameters.yAxes[i].dataType ||
             g_previousDlogFile.parameters.yAxes[i].range.min != g_dlogFile.parameters.yAxes[i].range.min ||
 			g_previousDlogFile.parameters.yAxes[i].range.max != g_dlogFile.parameters.yAxes[i].range.max ||
@@ -1146,13 +1237,14 @@ void uploadFile() {
     }
 }
 
-const gui::Style *getLegendLabelStyle(const gui::WidgetCursor &widgetCursor) {
+uint16_t getLegendLabelColor(const gui::WidgetCursor &widgetCursor) {
     auto &recording = getRecording();
     int dlogValueIndex =
         !isMultipleValuesOverlayHeuristic(recording) ||
         persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
         ? recording.selectedValueIndex : getDlogValueIndex(recording, widgetCursor.cursor);
-    return gui::ytDataGetStyle(widgetCursor, gui::DATA_ID_RECORDING, dlogValueIndex);
+    const gui::Style *style = gui::ytDataGetStyle(widgetCursor, gui::DATA_ID_RECORDING, dlogValueIndex);
+    return gui::ytDataGetColor(widgetCursor, gui::DATA_ID_RECORDING, dlogValueIndex, style);
 }
 
 } // namespace dlog_view

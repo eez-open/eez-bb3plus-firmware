@@ -52,8 +52,8 @@
 //          "moduleBrand":"Envox","firmwareVersion":"1.0","serialNumber":"..",
 //          "slotLabel":"DCP405+ #1","slotColor":"Dark=#..;Light=#..;..",
 //          "fields":[{"index":0,"name":"ch_u_set","type":11,"direction":2,
-//          "flags":1,"size":4,"unit":1,"maxSampleRate":0,"measurement":0,
-//          "channel":0},...,{"index":7,"name":"ch_u_mon",...,"flags":2,...,
+//          "flags":1,"size":4,"unit":1,"maxSampleRate":0,"channel":0},
+//          ...,{"index":7,"name":"ch_u_mon",...,"flags":2,...,
 //          "label":"U","bits":0,"color":"Dark=#..;..","channelLabel":"Ch1",
 //          "channelColor":"Dark=#..;.."},...]}
 //
@@ -61,9 +61,8 @@
 //                        (the module didn't answer, e.g. it has no
 //                        firmware), "ok" or "error" (the slot is in error);
 //                        the module and its fields only in "ok" and "error";
-//                        type, direction, flags and measurement are
-//                        bb3_field_type_t, bb3_field_direction_t,
-//                        BB3_FIELD_FLAG_... and bb3_measurement_t of
+//                        type, direction and flags are bb3_field_type_t,
+//                        bb3_field_direction_t and BB3_FIELD_FLAG_... of
 //                        bb3-module.h, unit is the eez Unit (255: none),
 //                        channel the module channel index of a sampled field
 //                        or a field with a tracking role; slotLabel is the

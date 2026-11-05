@@ -101,7 +101,6 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
         writeFloatFieldWithIndex(FIELD_ID_Y_RANGE_MIN, parameters.yAxis.range.min, 0);
         writeFloatFieldWithIndex(FIELD_ID_Y_RANGE_MAX, parameters.yAxis.range.max, 0);
         writeStringFieldWithIndex(FIELD_ID_Y_LABEL, parameters.yAxis.label, 0);
-        writeUint8FieldWithIndex(FIELD_ID_Y_CHANNEL_INDEX, 0, 0);
 		writeDoubleFieldWithIndex(FIELD_ID_Y_TRANSFORM_OFFSET, parameters.yAxis.transformOffset, 0);
 		writeDoubleFieldWithIndex(FIELD_ID_Y_TRANSFORM_SCALE, parameters.yAxis.transformScale, 0);
     }
@@ -127,14 +126,28 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
             writeStringFieldWithIndex(FIELD_ID_Y_LABEL, parameters.yAxes[yAxisIndex].label, yAxisIndex + 1);
         }
 
-		writeUint8FieldWithIndex(FIELD_ID_Y_CHANNEL_INDEX, parameters.yAxes[yAxisIndex].powerChannelIndex + 1, yAxisIndex + 1);
-
         if (parameters.yAxis.unit == UNIT_UNKNOWN || parameters.yAxes[yAxisIndex].transformOffset != parameters.yAxis.transformOffset) {
             writeDoubleFieldWithIndex(FIELD_ID_Y_TRANSFORM_OFFSET, parameters.yAxes[yAxisIndex].transformOffset, yAxisIndex + 1);
         }
 
         if (parameters.yAxis.unit == UNIT_UNKNOWN || parameters.yAxes[yAxisIndex].transformScale != parameters.yAxis.transformScale) {
             writeDoubleFieldWithIndex(FIELD_ID_Y_TRANSFORM_SCALE, parameters.yAxes[yAxisIndex].transformScale, yAxisIndex + 1);
+        }
+
+        // the parts of the name and the colors of a column from a module, the
+        // default Y axis has none of them
+        const YAxis &yAxis = parameters.yAxes[yAxisIndex];
+        if (yAxis.slot) {
+            writeStringFieldWithIndex(FIELD_ID_Y_MODULE, yAxis.module, yAxisIndex + 1);
+            writeUint8FieldWithIndex(FIELD_ID_Y_SLOT, yAxis.slot, yAxisIndex + 1);
+            writeUint8FieldWithIndex(FIELD_ID_Y_CHANNEL, yAxis.channel, yAxisIndex + 1);
+            writeStringFieldWithIndex(FIELD_ID_Y_SLOT_LABEL, yAxis.slotLabel, yAxisIndex + 1);
+            writeStringFieldWithIndex(FIELD_ID_Y_CHANNEL_LABEL, yAxis.channelLabel, yAxisIndex + 1);
+            if (*yAxis.pinLabel) {
+                writeStringFieldWithIndex(FIELD_ID_Y_PIN_LABEL, yAxis.pinLabel, yAxisIndex + 1);
+            }
+            writeStringFieldWithIndex(FIELD_ID_Y_COLOR, yAxis.color, yAxisIndex + 1);
+            writeStringFieldWithIndex(FIELD_ID_Y_CHANNEL_COLOR, yAxis.channelColor, yAxisIndex + 1);
         }
     }
 
@@ -355,6 +368,9 @@ bool Reader::readMetaFields(Parameters &parameters) {
 				return false;
 			}
 			readString(parameters.xAxis.label, fieldDataLength);
+		} else if (fieldId == FIELD_ID_Y_SCALE_TYPE) {
+			// a Y field without the index
+			parameters.yAxisScaleType = (ScaleType)readUint8();
 		} else if (fieldId >= FIELD_ID_Y_UNIT && fieldId < FIELD_ID_Y_LAST_FIELD) {
 			if (fieldDataLength < sizeof(uint8_t)) {
 				return false;
@@ -387,15 +403,27 @@ bool Reader::readMetaFields(Parameters &parameters) {
 					return false;
 				}
 				readString(destYAxis.label, fieldDataLength);
-			} else if (fieldId == FIELD_ID_Y_CHANNEL_INDEX) {
-				destYAxis.powerChannelIndex = (int8_t)((int)readUint8() - 1);
 			} else if (fieldId == FIELD_ID_Y_TRANSFORM_OFFSET) {
 				destYAxis.transformOffset = readDouble();
 			} else if (fieldId == FIELD_ID_Y_TRANSFORM_SCALE) {
 				destYAxis.transformScale = readDouble();
+			} else if (fieldId == FIELD_ID_Y_MODULE) {
+				readString(destYAxis.module, sizeof(destYAxis.module), fieldDataLength);
+			} else if (fieldId == FIELD_ID_Y_SLOT) {
+				destYAxis.slot = readUint8();
+			} else if (fieldId == FIELD_ID_Y_CHANNEL) {
+				destYAxis.channel = readUint8();
+			} else if (fieldId == FIELD_ID_Y_SLOT_LABEL) {
+				readString(destYAxis.slotLabel, sizeof(destYAxis.slotLabel), fieldDataLength);
+			} else if (fieldId == FIELD_ID_Y_CHANNEL_LABEL) {
+				readString(destYAxis.channelLabel, sizeof(destYAxis.channelLabel), fieldDataLength);
+			} else if (fieldId == FIELD_ID_Y_PIN_LABEL) {
+				readString(destYAxis.pinLabel, sizeof(destYAxis.pinLabel), fieldDataLength);
+			} else if (fieldId == FIELD_ID_Y_COLOR) {
+				readString(destYAxis.color, sizeof(destYAxis.color), fieldDataLength);
+			} else if (fieldId == FIELD_ID_Y_CHANNEL_COLOR) {
+				readString(destYAxis.channelColor, sizeof(destYAxis.channelColor), fieldDataLength);
 			}
-		} else if (fieldId == FIELD_ID_Y_SCALE_TYPE) {
-			parameters.yAxisScaleType = (ScaleType)readUint8();
 		}
 
 		// the next field, also after one that is not known
@@ -443,6 +471,13 @@ double Reader::readDouble() {
 void Reader::readString(char *str, uint16_t length) {
 	memcpy(str, m_buffer + m_offset, length);
 	str[length] = 0;
+	m_offset += length;
+}
+
+void Reader::readString(char *str, size_t size, uint16_t length) {
+	size_t n = length < size - 1 ? length : size - 1;
+	memcpy(str, m_buffer + m_offset, n);
+	str[n] = 0;
 	m_offset += length;
 }
 

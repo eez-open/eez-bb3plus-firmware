@@ -65,16 +65,32 @@ void setPushSamplesHandler(PushSamplesHandler handler);
 struct FieldStream {
     static const uint32_t YT_HISTORY_SIZE = 1024;
 
+    // labels are at most 10 characters (with the bit number of a bit field)
+    static const size_t LABEL_SIZE = 16;
+
     uint16_t fieldIndex;
-    // what the field measures, the module channel index and the eez Unit of
-    // the values
-    bb3_measurement_t measurement;
+    // the module channel index and the eez Unit of the values
     uint8_t channelIndex;
     uint16_t unit;
     float maxSampleRate;
+    // the name of the field in BB3+ and in its views ("U", "AIN1", "DIN"),
+    // unique among the sampled fields of the module channel (a bit field
+    // takes "DIN1" .. "DIN<numBits>")
+    char label[LABEL_SIZE];
+    // the color index of the field in the module assets (see
+    // display::getThemeColorRGBA)
+    uint16_t color;
     // integer field: the bit pattern of e.g. the digital inputs (bit 0 is the
-    // first pin), streamed at its max sample rate
-    bool bits;
+    // first pin) with this many bits (1 - 8), streamed at its max sample
+    // rate; 0 for the other fields
+    uint8_t numBits;
+
+    // The full range of the values: the limits of the raw format of the last
+    // chunk through its transform (the range and the calibration the module
+    // took the samples with), 0 - 255 for a bit field. NAN until a chunk is
+    // received. Written under the mutex.
+    float rangeMin;
+    float rangeMax;
 
     // The last FIELD_STREAM sent to the module: its generation (1 to 255,
     // the next after 255 is 1) and period. requestedPeriod 0: not sent yet or
@@ -184,9 +200,9 @@ struct FieldStreams {
 
     // stream of the module field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);
-    // stream of the measurement of the channel, nullptr
-    // if none
-    FieldStream *findMeasurement(int channelIndex, bb3_measurement_t measurement);
+    // The full range of the field (FieldStream::rangeMin and rangeMax), false
+    // if the field is not sampled or no chunk has been received yet.
+    bool getFullRange(int fieldIndex, float &rangeMin, float &rangeMax);
     // highest max sample rate of the streams that are not bit fields, 0 if
     // none
     float getMaxSampleRate();

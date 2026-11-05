@@ -28,24 +28,6 @@
 #include <bb3/trigger.h>
 
 namespace eez {
-
-enum DlogResourceType {
-    DLOG_RESOURCE_TYPE_NONE,
-
-    DLOG_RESOURCE_TYPE_U,
-    DLOG_RESOURCE_TYPE_I,
-    DLOG_RESOURCE_TYPE_P,
-
-    DLOG_RESOURCE_TYPE_DIN0,
-    DLOG_RESOURCE_TYPE_DIN1,
-    DLOG_RESOURCE_TYPE_DIN2,
-    DLOG_RESOURCE_TYPE_DIN3,
-    DLOG_RESOURCE_TYPE_DIN4,
-    DLOG_RESOURCE_TYPE_DIN5,
-    DLOG_RESOURCE_TYPE_DIN6,
-    DLOG_RESOURCE_TYPE_DIN7,
-};
-
 namespace dlog_record {
 
 // the period can be shorter if a module samples faster, see getMinPeriod
@@ -57,48 +39,70 @@ static const float DURATION_MIN = 1.0f;
 static const float DURATION_MAX = 86400000.0f;
 static const float DURATION_DEFAULT = 60.0f;
 
-// A logged resource of a channel, a column of the recording.
+// What a column logs: a sampled field of the module in the slot, or one bit
+// of a sampled bit field.
 struct DlogItem {
-	uint8_t slotIndex;
-	uint8_t channelIndex;
-	uint8_t resourceIndex;
-	uint8_t resourceType; // DlogResourceType
+    // the whole field
+    static const uint8_t BIT_NONE = 0xFF;
+
+    uint8_t slotIndex;
+    // the bit of a bit field (0 is the first pin), BIT_NONE for the other
+    // fields
+    uint8_t bit;
+    uint16_t fieldIndex;
+
+    bool operator==(const DlogItem &other) const {
+        return slotIndex == other.slotIndex && bit == other.bit && fieldIndex == other.fieldIndex;
+    }
 };
+
+// the item labels: at most 10 characters (with the bit number)
+static const size_t ITEM_LABEL_SIZE = 16;
 
 struct Parameters : public dlog_file::Parameters {
 	char filePath[MAX_PATH_LENGTH + 1] = { 0 };
 
-    // sorted by slot, module channel and resource index
+    // the columns, in order
     DlogItem dlogItems[MAX_NUM_OF_Y_AXES];
     int numDlogItems = 0;
 
     trigger::Source triggerSource = trigger::SOURCE_IMMEDIATE;
 
-    // The resource can be checked: it is checked already or there is room
-    // for one more column.
-    bool isDlogItemAvailable(ChannelAddress channelAddress, int resourceIndex);
+    // the index of the item in the list, -1 if it is not in it
+    int findDlogItem(const DlogItem &item) const;
 
-    // Return SCPI_ERROR_NO_ERROR or the SCPI error.
-    int enableDlogItem(ChannelAddress channelAddress, int resourceIndex, bool enable);
-    int enableDlogItem(ChannelAddress channelAddress, DlogResourceType resourceType, bool enable);
+    // Item index (0 .. numDlogItems): replaces it or, at numDlogItems, appends
+    // it. Returns SCPI_ERROR_NO_ERROR, or SCPI_ERROR_ILLEGAL_PARAMETER_VALUE if
+    // the item is already another item of the list.
+    int setDlogItem(int index, const DlogItem &item);
+    // Removes item index, the later items move up.
+    void deleteDlogItem(int index);
+    void clearDlogItems();
 
-    bool isDlogItemEnabled(ChannelAddress channelAddress, int resourceIndex);
-    bool isDlogItemEnabled(ChannelAddress channelAddress, DlogResourceType resourceType);
-
-private:
-    bool findDlogItemIndex(ChannelAddress channelAddress, int resourceIndex, int &dlogItemIndex);
+    // The dlog parameters page: appends the item, or removes it if it is in
+    // the list. The list is full: nothing is appended.
+    void toggleDlogItem(const DlogItem &item);
 };
 
-// The field sample stream of the measurement of the channel, nullptr if the
-// module doesn't sample it.
-modules::FieldStream *findMeasurementStream(ChannelAddress channelAddress, bb3_measurement_t measurement);
+// The stream of the field of the item, nullptr if it can't be logged: the
+// module is not started, the field is not sampled (or not a bit field for a
+// bit item), or the slot is the follower of a coupling (the leader logs the
+// coupled channel).
+modules::FieldStream *getItemStream(const DlogItem &item);
 
-// What can be logged on a channel: the measurements it has sampled fields for,
-// U, I and P of a power channel, the value of an analog input and the pins of
-// a digital input.
-int getNumResources(ChannelAddress channelAddress);
-DlogResourceType getResourceType(ChannelAddress channelAddress, int resourceIndex);
-const char *getResourceLabel(ChannelAddress channelAddress, int resourceIndex);
+// What can be logged on a channel: every sampled field of the module channel,
+// a bit field gives an item per bit. In the order of the fields.
+int getNumLoggableItems(ChannelAddress channelAddress);
+bool getLoggableItem(ChannelAddress channelAddress, int index, DlogItem &item);
+// The item of the channel with the label (compared without case), false if
+// there is none.
+bool findLoggableItem(ChannelAddress channelAddress, const char *label, DlogItem &item);
+
+// The label of the item: the label of its field, with the bit number (from 1)
+// for a bit item ("U", "AIN1", "DIN3"). Empty if the item can't be logged.
+void getItemLabel(const DlogItem &item, char *text, size_t size);
+// The module channel of the item, false if the item can't be logged.
+bool getItemChannel(const DlogItem &item, ChannelAddress &channelAddress);
 
 // The shortest period: PERIOD_MIN, or shorter if a module samples a field
 // faster (the fastest max sample rate of the field sample streams).
