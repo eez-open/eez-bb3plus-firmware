@@ -24,7 +24,33 @@
       "cacheFonts": false
     },
     "eezGui": {
-      "objID": "986642b9-f714-5a80-54ec-3055edc76600"
+      "objID": "986642b9-f714-5a80-54ec-3055edc76600",
+      "styleVariants": [
+        {
+          "objID": "26ad5860-9a27-4e12-99e1-b620e2b67786",
+          "id": 128,
+          "name": "voltage",
+          "description": "a voltage"
+        },
+        {
+          "objID": "660aa6db-7a1f-47d7-a773-5c70d43db666",
+          "id": 129,
+          "name": "current",
+          "description": "a current"
+        },
+        {
+          "objID": "be21d068-6a37-4c85-9227-93d3192f4fd4",
+          "id": 130,
+          "name": "power",
+          "description": "a power"
+        },
+        {
+          "objID": "3eb05ccb-6edf-460b-879f-b11d626bb84f",
+          "id": 131,
+          "name": "high",
+          "description": "a digital line that is high: filled in the on color"
+        }
+      ]
     },
     "build": {
       "objID": "72794a43-a0fc-13c2-7eb5-67dd952141a4",
@@ -27760,7 +27786,183 @@
     }
   ],
   "userWidgets": [],
-  "styles": [],
+  "styles": [
+    {
+      "isStateStyle": false,
+      "objID": "608ab666-b80a-43a0-9e93-9f391137a089",
+      "name": "ui_chip_high",
+      "tags": "design",
+      "description": "a chip of a digital line that is high: filled in the on color",
+      "useStyle": "ui_chip",
+      "variant": "high",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "on_color",
+      "backgroundColor": "on",
+      "borderColor": "on"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "865bc64f-7066-4b2a-b2cb-fa1cfd4f545b",
+      "name": "ui_field_current",
+      "tags": "design",
+      "description": "a set field of a current, the quantity line is the bottom border",
+      "useStyle": "ui_field",
+      "variant": "current",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "borderSize": "1 1 2 1",
+      "borderColor": "line_strong line_strong current line_strong",
+      "padding": "0 10 3 10"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "bc171f64-901f-4c2e-af65-9c545e648de3",
+      "name": "ui_field_voltage",
+      "tags": "design",
+      "description": "a set field of a voltage, the quantity line is the bottom border",
+      "useStyle": "ui_field",
+      "variant": "voltage",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "borderSize": "1 1 2 1",
+      "borderColor": "line_strong line_strong voltage line_strong",
+      "padding": "0 10 3 10"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "8a40e1e9-2aa8-4647-9d95-5c1aa2db94b8",
+      "name": "ui_readonly_current",
+      "tags": "design",
+      "description": "a current that can't be edited here",
+      "useStyle": "ui_readonly",
+      "variant": "current",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "current"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "512a7fa8-57ff-4a44-9308-3f3a6e395799",
+      "name": "ui_readonly_power",
+      "tags": "design",
+      "description": "a power that can't be edited here",
+      "useStyle": "ui_readonly",
+      "variant": "power",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "power"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "8e3c0dc0-235b-4e2d-b2d2-eba7a5a47568",
+      "name": "ui_readonly_voltage",
+      "tags": "design",
+      "description": "a voltage that can't be edited here",
+      "useStyle": "ui_readonly",
+      "variant": "voltage",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "voltage"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "b823ac7a-38cb-455f-be78-bb4a210b52f2",
+      "name": "ui_readout_l_current",
+      "tags": "design",
+      "description": "a readout of a current",
+      "useStyle": "ui_readout_l",
+      "variant": "current",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "current"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "322e69b3-b92e-490b-89bd-527815d0d544",
+      "name": "ui_readout_l_power",
+      "tags": "design",
+      "description": "a readout of a power",
+      "useStyle": "ui_readout_l",
+      "variant": "power",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "power"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "19b74c1d-353f-46f5-bf8e-fd27f1e8a7d0",
+      "name": "ui_readout_l_voltage",
+      "tags": "design",
+      "description": "a readout of a voltage",
+      "useStyle": "ui_readout_l",
+      "variant": "voltage",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "voltage"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "f6ff740a-ddeb-4f1a-8ea9-0be891e582aa",
+      "name": "ui_unit_current",
+      "tags": "design",
+      "useStyle": "ui_unit",
+      "variant": "current",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "current"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "6c9d2241-2d24-4dce-a760-0174c2b975fd",
+      "name": "ui_unit_power",
+      "tags": "design",
+      "description": "the unit of a power",
+      "useStyle": "ui_unit",
+      "variant": "power",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "power"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "1a533f9a-3621-4ac1-a055-f0b366f7ea85",
+      "name": "ui_unit_voltage",
+      "tags": "design",
+      "useStyle": "ui_unit",
+      "variant": "voltage",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "voltage"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "98be2a42-d3b2-4472-a2c6-7b18495b8468",
+      "name": "ui_value_high",
+      "tags": "design",
+      "description": "a value field of a digital line that is high: filled in the on color",
+      "useStyle": "ui_value",
+      "variant": "high",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "on_color",
+      "backgroundColor": "on",
+      "borderColor": "on"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "5e7fbd8c-bf71-436c-aa12-87ee768a2eab",
+      "name": "ui_value_high_pressed",
+      "tags": "design",
+      "useStyle": "ui_value",
+      "state": "pressed",
+      "variant": "high",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "backgroundColor": "fg_muted",
+      "borderColor": "fg_muted"
+    }
+  ],
   "fonts": [],
   "bb3ModuleMetadata": {
     "objID": "91163d7e-9d39-4821-d6da-5233a3b0b730",
@@ -32429,6 +32631,36 @@
         "Dark": "#ab1d81",
         "Light": "#ab1d81",
         "Legacy": "#ab1d81"
+      }
+    },
+    {
+      "objID": "d837f309-cf44-41de-b95c-f643b4b1a532",
+      "name": "voltage",
+      "tags": "slot-view",
+      "themeValues": {
+        "Dark": "#F8B440",
+        "Light": "#A05C00",
+        "Legacy": "#F8C858"
+      }
+    },
+    {
+      "objID": "f4771816-456b-44db-84e8-5b2470228f5a",
+      "name": "current",
+      "tags": "slot-view",
+      "themeValues": {
+        "Dark": "#F858A8",
+        "Light": "#B81470",
+        "Legacy": "#F898CC"
+      }
+    },
+    {
+      "objID": "361e8f65-4b0c-49da-9710-f430d95f2d63",
+      "name": "power",
+      "tags": "slot-view",
+      "themeValues": {
+        "Dark": "#B0E048",
+        "Light": "#587000",
+        "Legacy": "#A8EC50"
       }
     }
   ],
