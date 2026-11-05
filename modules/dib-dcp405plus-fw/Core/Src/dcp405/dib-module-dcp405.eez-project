@@ -863,8 +863,10 @@
         "bb3ModuleFieldResolution": 0.005,
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 128000,
+        "bb3ModuleFieldLabel": "U",
+        "bb3ModuleFieldColor": "voltage",
         "bb3ModuleFieldMeasurement": "voltage",
-        "bb3ModuleFieldMeasurementChannel": 0,
+        "bb3ModuleFieldChannel": 0,
         "bb3ModuleFieldUpdatePeriod": 20
       },
       {
@@ -880,8 +882,10 @@
         "bb3ModuleFieldUnit": "amper",
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 128000,
+        "bb3ModuleFieldLabel": "I",
+        "bb3ModuleFieldColor": "current",
         "bb3ModuleFieldMeasurement": "current",
-        "bb3ModuleFieldMeasurementChannel": 0,
+        "bb3ModuleFieldChannel": 0,
         "bb3ModuleFieldUpdatePeriod": 20
       },
       {
