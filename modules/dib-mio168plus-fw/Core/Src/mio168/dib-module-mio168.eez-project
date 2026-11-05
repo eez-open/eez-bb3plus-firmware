@@ -11148,100 +11148,46 @@
                                           "eventHandlers": [],
                                           "widgets": [
                                             {
-                                              "objID": "a1563f21-8401-4106-83ec-ea993494a044",
-                                              "type": "Select",
+                                              "objID": "00fcabc9-e2eb-42f2-8e95-094e40be2c46",
+                                              "type": "InputEmbeddedWidget",
                                               "left": 0,
                                               "top": 0,
                                               "width": 120,
                                               "height": 30,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0 : 1",
+                                              "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                              "variant": "current",
+                                              "variantRules": [
+                                                {
+                                                  "objID": "177bb6fa-302c-43e7-816a-a41ace72089d",
+                                                  "variant": "voltage",
+                                                  "condition": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] != 0"
+                                                }
+                                              ],
                                               "style": {
                                                 "isStateStyle": false,
-                                                "objID": "78dcb345-fb74-471a-839a-88798bdf454c",
-                                                "useStyle": "ui_screen",
+                                                "objID": "bfa5712c-df84-40e0-9245-83fda65fff43",
+                                                "useStyle": "ui_field",
                                                 "conditionalStyles": [],
-                                                "childStyles": []
+                                                "childStyles": [],
+                                                "alignHorizontal": "center",
+                                                "alignVertical": "center"
                                               },
                                               "timeline": [],
                                               "eventHandlers": [],
-                                              "widgets": [
-                                                {
-                                                  "objID": "00fcabc9-e2eb-42f2-8e95-094e40be2c46",
-                                                  "type": "InputEmbeddedWidget",
-                                                  "left": 0,
-                                                  "top": 0,
-                                                  "width": 120,
-                                                  "height": 30,
-                                                  "customInputs": [],
-                                                  "customOutputs": [],
-                                                  "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
-                                                  "style": {
-                                                    "isStateStyle": false,
-                                                    "objID": "bfa5712c-df84-40e0-9245-83fda65fff43",
-                                                    "useStyle": "ui_field",
-                                                    "conditionalStyles": [],
-                                                    "childStyles": [],
-                                                    "alignHorizontal": "center",
-                                                    "alignVertical": "center",
-                                                    "borderSize": "1 1 2 1",
-                                                    "borderColor": "line_strong line_strong current line_strong",
-                                                    "padding": "0 10 0 10"
-                                                  },
-                                                  "timeline": [],
-                                                  "eventHandlers": [],
-                                                  "inputType": "number",
-                                                  "min": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_min, aout2_i_min][Flow.index(0)] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Flow.index(0)]",
-                                                  "max": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_max, aout2_i_max][Flow.index(0)] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Flow.index(0)]",
-                                                  "precision": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
-                                                  "unit": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
-                                                  "info": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
-                                                  "labelStyle": {
-                                                    "isStateStyle": false,
-                                                    "objID": "f596ac71-2106-0749-e6e9-014c1a96e610",
-                                                    "conditionalStyles": [],
-                                                    "childStyles": []
-                                                  }
-                                                },
-                                                {
-                                                  "objID": "619a9c10-3eca-4a90-8fef-9acb23bb04c8",
-                                                  "type": "InputEmbeddedWidget",
-                                                  "left": 0,
-                                                  "top": 0,
-                                                  "width": 120,
-                                                  "height": 30,
-                                                  "customInputs": [],
-                                                  "customOutputs": [],
-                                                  "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
-                                                  "style": {
-                                                    "isStateStyle": false,
-                                                    "objID": "4472a28d-dbad-42b3-81be-7e324c9794ca",
-                                                    "useStyle": "ui_field",
-                                                    "conditionalStyles": [],
-                                                    "childStyles": [],
-                                                    "alignHorizontal": "center",
-                                                    "alignVertical": "center",
-                                                    "borderSize": "1 1 2 1",
-                                                    "borderColor": "line_strong line_strong voltage line_strong",
-                                                    "padding": "0 10 0 10"
-                                                  },
-                                                  "timeline": [],
-                                                  "eventHandlers": [],
-                                                  "inputType": "number",
-                                                  "min": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_min, aout2_i_min][Flow.index(0)] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Flow.index(0)]",
-                                                  "max": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_max, aout2_i_max][Flow.index(0)] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Flow.index(0)]",
-                                                  "precision": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
-                                                  "unit": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
-                                                  "info": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
-                                                  "labelStyle": {
-                                                    "isStateStyle": false,
-                                                    "objID": "a75d75e6-33f6-a5c7-4ff8-3416d95a64ed",
-                                                    "conditionalStyles": [],
-                                                    "childStyles": []
-                                                  }
-                                                }
-                                              ]
+                                              "inputType": "number",
+                                              "min": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_min, aout2_i_min][Flow.index(0)] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Flow.index(0)]",
+                                              "max": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_max, aout2_i_max][Flow.index(0)] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Flow.index(0)]",
+                                              "precision": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
+                                              "unit": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
+                                              "info": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
+                                              "labelStyle": {
+                                                "isStateStyle": false,
+                                                "objID": "f596ac71-2106-0749-e6e9-014c1a96e610",
+                                                "conditionalStyles": [],
+                                                "childStyles": []
+                                              }
                                             },
                                             {
                                               "objID": "0bdef146-093d-4cbc-de66-3f9e1076656b",
