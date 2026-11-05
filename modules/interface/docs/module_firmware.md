@@ -444,7 +444,6 @@ that switch:
 | Color | The color of a sampled field in the views and the recordings, usually a color of the module project (**Colors**, with a value for each BB3+ theme). An exported color of the master project also works. Required for a sampled field. |
 | Bits (1 - 8) | The number of bits (pins) of a bit field. 8 if not set. |
 | Channel (module channel index) | The module channel index of a sampled field or a field with a tracking role. Required for a sampled field. |
-| Measurement | What a sampled field measures. See [Sample streams](#sample-streams). |
 | Tracking role | What the field is for a power channel in a tracking group, such as the voltage set value. See [Tracking](#tracking). |
 | Link | Written by the leader or by the follower: BB3+ copies the field between the two modules of a series or parallel coupling. See [Coupling](#coupling). |
 
@@ -1093,15 +1092,12 @@ The direction has to be Output or Input-output. The type has to be `float` or,
 for digital input pins, `integer`. An `integer` sampled field is a bit field: bit 0
 is the first pin, and only the low 8 bits are sent.
 
-If the field is a measurement of a channel, also set **Measurement** and
-**Channel**. BB3+ finds the stream of a channel by these two
-properties. Data logging reads only these streams:
-
-| To log | The module needs a sampled field with measurement |
-|---|---|
-| A power channel | `voltage` and `current`. BB3+ calculates power from them, so a power field is not streamed. |
-| An analog input | `analog` |
-| A digital input | `digital` |
+Also set **Label**, **Color** and **Channel**, and **Bits** for a bit field.
+Every sampled field can be logged. The user chooses it by its label and its
+channel, in SCPI (`SENSe:DLOG:ITEM1 "U",(@101)`) and on the data logging page,
+and the views and the recordings show it with its label and color. A bit field
+has an item for each bit: `DIN1` to `DIN8`. The labels are part of the users'
+scripts, so a new label breaks them.
 
 To let the user change the time scale of the YT graphs, add a `float` field with
 the seconds per YT value and select it as **YT rate field** in the module metadata.
@@ -1122,8 +1118,7 @@ type:
 
 Each YT value covers one YT period. The product of two fields multiplies their YT
 values, which are averages over that period. It differs from the average of the
-product only when both fields change within one YT period. Data logging calculates
-the power column the same way, row by row.
+product only when both fields change within one YT period.
 
 ### Readings and samples
 
@@ -1574,7 +1569,8 @@ To build without the Studio window, for example on a build server, run
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
 | No samples in YT graphs | Is `bb3_streams_init` called with the `bb3_streams_callbacks_t`? Is `BB3_MAX_STREAMS` large enough? Does `get_raw` return the readings? |
-| Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? Does the field have the right **Measurement** and **Channel**? |
+| Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? |
+| A field is not on the data logging page | Is **Sampled** on? Does `SENSe:DLOG:ITEM:CATalog?` list its label on the right channel? Check **Label** and **Channel**. |
 | Samples are lost | The link is too slow for the requested period, or the reading buffer is too short. Keep more readings. |
 | New fields or pages don't appear | Build in Studio and build the firmware, then upload it, or flash it with a debugger and press **Resync** in the slot settings. A module with other channels needs a restart of BB3+. |
 

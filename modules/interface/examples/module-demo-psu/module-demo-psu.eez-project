@@ -270,7 +270,6 @@
         "bb3ModuleFieldMaxSampleRate": 10000,
         "bb3ModuleFieldLabel": "U",
         "bb3ModuleFieldColor": "voltage",
-        "bb3ModuleFieldMeasurement": "voltage",
         "bb3ModuleFieldChannel": 0,
         "bb3ModuleFieldUpdatePeriod": 20
       },
@@ -290,7 +289,6 @@
         "bb3ModuleFieldMaxSampleRate": 10000,
         "bb3ModuleFieldLabel": "I",
         "bb3ModuleFieldColor": "current",
-        "bb3ModuleFieldMeasurement": "current",
         "bb3ModuleFieldChannel": 0,
         "bb3ModuleFieldUpdatePeriod": 20
       },
@@ -338,7 +336,6 @@
         "bb3ModuleFieldLabel": "DIN",
         "bb3ModuleFieldColor": "din",
         "bb3ModuleFieldBits": 4,
-        "bb3ModuleFieldMeasurement": "digital",
         "bb3ModuleFieldChannel": 1
       },
       {

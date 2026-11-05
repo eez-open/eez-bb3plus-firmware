@@ -124,15 +124,6 @@ typedef enum {
 #define BB3_FIELD_FLAG_LINK_FROM_LEADER   (1U << 4)
 #define BB3_FIELD_FLAG_LINK_FROM_FOLLOWER (1U << 5)
 
-// What a sampled module field measures.
-typedef enum {
-    BB3_MEASUREMENT_NONE = 0,
-    BB3_MEASUREMENT_VOLTAGE = 1, // MEASure:VOLTage
-    BB3_MEASUREMENT_CURRENT = 2, // MEASure:CURRent
-    BB3_MEASUREMENT_ANALOG = 3,  // voltage or current, by SENSe:FUNCtion
-    BB3_MEASUREMENT_DIGITAL = 4  // MEASure:DIGital, bit field
-} bb3_measurement_t;
-
 // The tracking role of a power channel field (module metadata, "BB3 module
 // field tracking role" in EEZ Studio, with the module channel index of the
 // field). BB3+ tracking (OUTPut:TRACk) gives the power channels of the group

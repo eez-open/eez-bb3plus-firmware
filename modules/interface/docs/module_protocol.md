@@ -55,7 +55,7 @@ The constants are in `bb3-module.h`.
     - [Example: a sine on the DCP405+](#example-a-sine-on-the-dcp405)
     - [Example: the state BB3+ reads](#example-the-state-bb3-reads)
     - [Example: a digital pin of the MIO168+](#example-a-digital-pin-of-the-mio168)
-  - [Measurements](#measurements)
+  - [Data logging](#data-logging)
   - [Calibration](#calibration)
     - [Points and storage](#points-and-storage)
     - [Example: a voltage calibration](#example-a-voltage-calibration)
@@ -844,21 +844,18 @@ commands use the selected channel, so the application selects `(@302)` first:
 
 The MIO168+ receives `SOUR:DIG:MODE` for ch 1 with the parameters 1 and `FUNC`.
 
-### Measurements
+### Data logging
 
 YT graphs and data logging don't use SCPI for the live values (U, I, AIN, DIN). They
-read sampled module fields, streamed by the module. The metadata of these fields
-holds the measurement (`BB3_MEASUREMENT_...`), so BB3+ finds the stream of a channel
-measurement without knowing the field name. See
-[Sample streams](module_firmware.md#sample-streams).
+read the sampled module fields, streamed by the module. Every sampled field can be
+logged. The user chooses it by the label of the field and its channel, e.g.
+`SENSe:DLOG:ITEM1 "U",(@101)`, and a bit of a bit field by the label with the bit
+number, e.g. `"DIN3"`. See [Sample streams](module_firmware.md#sample-streams).
 
-Data logging asks for the Y range of a value with these commands:
-
-| Value | Command |
-|---|---|
-| Voltage or current of a power channel | `VOLTage?`, `CURRent?` with `MIN` and `MAX` |
-| Power of a power channel | `POWer:LIMit?` with `MAX` |
-| Analog input | `SENSe:VOLTage:RANGe:UPPer?`, `SENSe:CURRent:RANGe:UPPer?` |
+The Y range of a column is the full range of its samples: the limits of the raw
+sample format of the last chunk through its transform (see
+[Field sample streams](#field-sample-streams)), 0 to 1 for a bit. Data logging sends
+no SCPI commands to the module.
 
 ### Calibration
 
