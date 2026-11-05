@@ -35,10 +35,11 @@ const I_SET = [132, 445];
 
 for (const [from, to] of [["OFF", "ON"], ["ON", "OFF"]]) {
     test(`slot view: I SET keeps the focus when the output turns ${to.toLowerCase()}`, options, async bb3 => {
+        // the first touch after the start can be lost while the GUI starts
+        await sleep(3000);
         await bb3.write("INST:SEL CH1");
         await bb3.write(`OUTP ${from}`);
-        // the first touch after the start can be lost while the GUI starts
-        await sleep(2000);
+        await sleep(1000);
 
         await touch(bb3, I_SET);
         await bb3.write(`OUTP ${to}`);
