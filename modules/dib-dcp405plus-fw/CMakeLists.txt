@@ -17,7 +17,7 @@ include("${BB3_INTERFACE_DIR}/cmake/stm32-firmware.cmake")
 stm32_add_firmware(dib-dcp405plus-fw
     CPU cortex-m33
     FPU fpv5-sp-d16
-    OPTIMIZATION -O2
+    OPTIMIZATION -Os
     DEFINES STM32H503xx
     LINKER_SCRIPT STM32H503CBTX_FLASH.ld
     SOURCE_FOLDERS
@@ -39,3 +39,14 @@ stm32_add_firmware(dib-dcp405plus-fw
         "${BB3_INTERFACE_DIR}"
     INFO_SOURCE Core/Src/dcp405/protocol.c
 )
+
+# -Os to fit the 128 KB flash, -O2 for the code that runs at the ADC rate (up to
+# 128 kSPS) and at the DAC tick, and for the link with BB3+. The same files have
+# -O2 in the .cproject.
+set_source_files_properties(
+    Core/Src/ADS131A04/ADS131A04.c
+    Core/Src/dcp405/adc.c
+    Core/Src/dcp405/dac.c
+    Core/Src/dcp405/dac_output.c
+    Core/Src/dcp405/spi.c
+    PROPERTIES COMPILE_OPTIONS -O2)
