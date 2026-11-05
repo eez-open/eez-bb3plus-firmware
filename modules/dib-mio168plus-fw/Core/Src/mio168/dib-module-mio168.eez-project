@@ -95,8 +95,11 @@
         "bb3ModuleFieldDirection": "output",
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 1000,
+        "bb3ModuleFieldLabel": "DIN",
+        "bb3ModuleFieldColor": "yt_graph_y5",
+        "bb3ModuleFieldBits": 8,
         "bb3ModuleFieldMeasurement": "digital",
-        "bb3ModuleFieldMeasurementChannel": 0
+        "bb3ModuleFieldChannel": 0
       },
       {
         "objID": "dece06bc-41f0-43f6-acd8-fba7f5131707",
@@ -1365,8 +1368,10 @@
         "bb3ModuleFieldUnit": "volt",
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 64000,
+        "bb3ModuleFieldLabel": "AIN1",
+        "bb3ModuleFieldColor": "yt_graph_y1",
         "bb3ModuleFieldMeasurement": "analog",
-        "bb3ModuleFieldMeasurementChannel": 2,
+        "bb3ModuleFieldChannel": 2,
         "bb3ModuleFieldUpdatePeriod": 100
       },
       {
@@ -1417,8 +1422,10 @@
         "bb3ModuleFieldUnit": "amper",
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 64000,
+        "bb3ModuleFieldLabel": "AIN2",
+        "bb3ModuleFieldColor": "yt_graph_y2",
         "bb3ModuleFieldMeasurement": "analog",
-        "bb3ModuleFieldMeasurementChannel": 3,
+        "bb3ModuleFieldChannel": 3,
         "bb3ModuleFieldUpdatePeriod": 100
       },
       {
@@ -1469,8 +1476,10 @@
         "bb3ModuleFieldUnit": "volt",
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 64000,
+        "bb3ModuleFieldLabel": "AIN3",
+        "bb3ModuleFieldColor": "yt_graph_y3",
         "bb3ModuleFieldMeasurement": "analog",
-        "bb3ModuleFieldMeasurementChannel": 4,
+        "bb3ModuleFieldChannel": 4,
         "bb3ModuleFieldUpdatePeriod": 100
       },
       {
@@ -1521,8 +1530,10 @@
         "bb3ModuleFieldUnit": "amper",
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 64000,
+        "bb3ModuleFieldLabel": "AIN4",
+        "bb3ModuleFieldColor": "yt_graph_y4",
         "bb3ModuleFieldMeasurement": "analog",
-        "bb3ModuleFieldMeasurementChannel": 5,
+        "bb3ModuleFieldChannel": 5,
         "bb3ModuleFieldUpdatePeriod": 100
       },
       {
