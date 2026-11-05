@@ -133,9 +133,9 @@ bool hw_is_rsense_error(void) {
     return (ioexp_get_inputs() & INPUT_RSENSE_ERR) == 0;
 }
 
-// active low
-bool hw_is_ovp_fault(void) {
-    return (ioexp_get_inputs() & INPUT_OVP_FAULT) == 0;
+// active low, latched in the IOEXP
+bool hw_take_ovp_fault(void) {
+    return ioexp_take_ovp_fault();
 }
 
 bool hw_is_test_ok(void) {

@@ -243,6 +243,8 @@ void ioexp_diag_line(char *buffer, size_t size);
 void ioexp_set_outputs(uint8_t port, uint8_t mask, uint8_t bits);
 // input port 2, as read by the last ioexp_tick
 uint8_t ioexp_get_inputs(void);
+// OVP_FAULT (latched) was low at a read of the input port since the last call
+bool ioexp_take_ovp_fault(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // spi3.c: SPI3 is shared by the IOEXP and the DAC, each sets it up for itself

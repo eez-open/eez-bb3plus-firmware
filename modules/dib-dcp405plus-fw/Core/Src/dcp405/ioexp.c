@@ -18,6 +18,8 @@
 #define REG_CONF_PORT_1      0x0D
 #define REG_CONF_PORT_2      0x0E
 
+#define REG_INPUT_LATCH_2    0x4A
+
 #define REG_INTERRUPT_MASK_0 0x54
 #define REG_INTERRUPT_MASK_1 0x55
 #define REG_INTERRUPT_MASK_2 0x56
@@ -41,6 +43,18 @@ static uint8_t written_outputs[2] = { 0xFF, 0xFF };
 
 // input port 2, read by ioexp_tick
 static uint8_t inputs;
+
+// OVP_FAULT is latched (REG_INPUT_LATCH_2): a low pulse stays in the input
+// port until it is read. Every read of the input port (also the diagnostics)
+// sets this, ioexp_take_ovp_fault clears it.
+static bool ovp_fault_seen;
+
+static void store_inputs(uint8_t value) {
+    inputs = value;
+    if ((value & INPUT_OVP_FAULT) == 0) {
+        ovp_fault_seen = true;
+    }
+}
 
 #if IOEXP_DIAG
 #define IOEXP_DIAG_SPI_ERROR       (1U << 0)
@@ -120,7 +134,7 @@ static void read_inputs(void) {
 
     uint8_t value;
     if (read_register(REG_INPUT_PORT_2, &value) == HAL_OK) {
-        inputs = value;
+        store_inputs(value);
     }
 }
 
@@ -206,6 +220,13 @@ void ioexp_init(void) {
         return;
     }
 
+    // a short OVP_FAULT pulse clears the output enable flip-flop, the poll
+    // has to see it
+    uint8_t input_latch[] = { 0, REG_INPUT_LATCH_2, INPUT_OVP_FAULT };
+    if (transfer(input_latch, NULL, sizeof(input_latch)) != HAL_OK) {
+        return;
+    }
+
     // one register per read, like the input port
     for (uint8_t i = 0; i < sizeof(conf_read); i++) {
         if (read_register((uint8_t)(REG_CONF_PORT_0 + i), &conf_read[i]) != HAL_OK) {
@@ -235,6 +256,9 @@ void ioexp_diag_line(char *buffer, size_t size) {
     uint8_t input;
     if (read_register(REG_INPUT_PORT_2, &input) != HAL_OK) {
         input = 0;
+    } else if (ioexp_ok) {
+        // the read clears a latched OVP_FAULT
+        store_inputs(input);
     }
     snprintf(buffer, size, "IOEXP=%s CONF=%02X%02X%02X IN=%02X OUT=%02X%02X", ioexp_ok ? "OK" : "NOT_FOUND",
         conf_read[0], conf_read[1], conf_read[2], input, written_outputs[0], written_outputs[1]);
@@ -247,6 +271,12 @@ void ioexp_set_outputs(uint8_t port, uint8_t mask, uint8_t bits) {
 
 uint8_t ioexp_get_inputs(void) {
     return inputs;
+}
+
+bool ioexp_take_ovp_fault(void) {
+    bool seen = ovp_fault_seen;
+    ovp_fault_seen = false;
+    return seen;
 }
 
 void ioexp_tick(void) {

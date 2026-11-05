@@ -333,7 +333,17 @@ typedef struct {
 
     // internal
     uint32_t last_mon_ms;
+    // after the output enable the DACs stay at the off values until the ramp
+    // to the set values starts (oe_ramp_tick): the sync pulse that latched the
+    // output enable came (at oe_ramp_sync_us), the ramp starts after a delay,
+    // then the output settles (HW OVP waits for it)
+    bool oe_ramp_pending;
+    bool oe_ramp_synced;
+    bool oe_ramp_settling;
+    uint32_t oe_ramp_sync_us;
     bool hw_ovp_active;
+    // hw_tick_us() when HW OVP was activated
+    uint32_t hw_ovp_active_us;
     bool falling_edge;
     uint32_t falling_edge_timeout_ms;
     float falling_edge_prev_u_mon;
@@ -673,6 +683,8 @@ uint32_t hw_tick_us(void);
 // a fixed value (16-bit)
 void hw_set_u_dac(uint16_t value);
 void hw_set_i_dac(uint16_t value);
+// the U code the DAC tick wrote last, i.e. what the DAC outputs now
+uint16_t hw_get_u_dac(void);
 // ramp from 0 to the value after the delay (s)
 void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t value);
 // the waveforms start: the DAC ticks are counted from here
@@ -706,7 +718,9 @@ bool hw_is_cc_active(void);
 bool hw_is_cv_active(void);
 bool hw_is_power_good(void);
 bool hw_is_rsense_error(void);
-bool hw_is_ovp_fault(void);
+// the HW OVP comparator fired since the last call (also a short pulse, which
+// clears the output enable in the hardware)
+bool hw_take_ovp_fault(void);
 
 // the module test passed: the IOEXP answered at init (true in the simulator)
 bool hw_is_test_ok(void);

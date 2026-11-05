@@ -219,7 +219,7 @@ bool hw_is_rsense_error(void) {
     return false;
 }
 
-bool hw_is_ovp_fault(void) {
+bool hw_take_ovp_fault(void) {
     return false;
 }
 

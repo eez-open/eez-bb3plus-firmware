@@ -66,10 +66,28 @@ ch_t ch;
 // HW OVP is activated only above this set voltage
 #define HW_OVP_VOLTAGE_THRESHOLD 1.0f
 
+// The output enable as in BB3 (channel.cpp executeOutputEnable): the sync
+// pulse latches it with the DACs at the off values, OE_RAMP_DELAY_US after the
+// pulse the DACs ramp to the set values in OE_RAMP_DURATION_US. With a step to
+// the set value the output overshoots (5.63 V for 5 V without a load), above
+// the HW OVP level. HW OVP is activated OE_RAMP_SETTLE_US after the ramp: the
+// ramp has a step per DAC tick (200 us), the comparator fired during it.
+#define OE_RAMP_DELAY_US 3000
+#define OE_RAMP_DURATION_US 2000
+#define OE_RAMP_SETTLE_US 2000
+
 // after the set voltage is lowered, HW OVP is deactivated (and SW OVP doesn't
-// trip) while the output discharges
+// trip) while the output discharges. The HW OVP comparator fires when it is
+// activated sooner than ~20 ms after the step, although the output has settled
+// below its level (5 V -> 3 V without a load: trips with 2, 5 and 10 ms, none
+// with 20 and 50 ms).
 #define FALLING_EDGE_OVP_PERCENTAGE 2.0f
-#define FALLING_EDGE_HW_OVP_DELAY_MS 2
+#define FALLING_EDGE_HW_OVP_DELAY_MS 20
+
+// The HW OVP comparator's output can pulse when it wakes up (OVP_EN on): the
+// IOEXP latched such pulses ~70 us after the activation, the output enable
+// stayed on. A fault seen within this time after the activation is ignored.
+#define HW_OVP_WAKE_UP_IGNORE_US 500
 #define FALLING_EDGE_SW_OVP_DELAY_MS 5
 
 // The protections are checked once per measurement window, this is subtracted
@@ -314,24 +332,75 @@ uint16_t ch_dac_clamp(float dac) {
     return (uint16_t)(dac + 0.5f);
 }
 
+// the DAC codes of the set values (of the module's share)
+static uint16_t u_set_dac(void) {
+    return to_dac(get_calibrated_voltage(cpl_set_share_u(ch.u_set)), CH_U_DAC_FULL_SCALE);
+}
+
+static uint16_t i_set_dac(void) {
+    return to_dac(get_calibrated_current(cpl_set_share_i(ch.i_set), ch.current_range), ch_i_dac_full_scale(ch.current_range));
+}
+
+// the I DAC code while the output is off (the U DAC is 0)
+static uint16_t i_off_dac(void) {
+    return to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), CH_I_DAC_FULL_SCALE);
+}
+
 // the DACs while the output is off
 static void set_output_off_dacs(void) {
     hw_set_u_dac(0);
-    hw_set_i_dac(to_dac(get_calibrated_current(CURRENT_WHEN_CHANNEL_IS_OFF, CH_CURRENT_RANGE_HIGH), CH_I_DAC_FULL_SCALE));
+    hw_set_i_dac(i_off_dac());
 }
 
 void ch_write_dacs(void) {
     if (ch.output_enabled && !ch.inhibited) {
+        // the off values until the ramp after the output enable starts
         if (!ch.transient_dac[CH_RESOURCE_U]) {
-            hw_set_u_dac(to_dac(get_calibrated_voltage(cpl_set_share_u(ch.u_set)), CH_U_DAC_FULL_SCALE));
+            hw_set_u_dac(ch.oe_ramp_pending ? 0 : u_set_dac());
         }
         if (!ch.transient_dac[CH_RESOURCE_I]) {
-            hw_set_i_dac(to_dac(get_calibrated_current(cpl_set_share_i(ch.i_set), ch.current_range), ch_i_dac_full_scale(ch.current_range)));
+            hw_set_i_dac(ch.oe_ramp_pending ? i_off_dac() : i_set_dac());
         }
     } else {
         set_output_off_dacs();
     }
     set_hw_current_range(hw_current_range());
+}
+
+// the sync pulse that latches the output enable (do_output_enable)
+static bb3_sync_action_t oe_ramp_sync;
+
+// After the output enable: OE_RAMP_DELAY_US after the sync pulse the DACs ramp
+// from 0 to the set values, except the ones a transient drives. A set value
+// changed during the ramp is written at once (ch_write_dacs).
+static void oe_ramp_tick(void) {
+    if (ch.oe_ramp_settling) {
+        if (hw_tick_us() - ch.oe_ramp_sync_us >= OE_RAMP_DELAY_US + OE_RAMP_DURATION_US + OE_RAMP_SETTLE_US) {
+            ch.oe_ramp_settling = false;
+        }
+        return;
+    }
+    if (!ch.oe_ramp_pending) {
+        return;
+    }
+    if (!ch.oe_ramp_synced) {
+        if (!bb3_sync_action_take(&oe_ramp_sync)) {
+            return;
+        }
+        ch.oe_ramp_synced = true;
+        ch.oe_ramp_sync_us = hw_tick_us();
+    }
+    if (hw_tick_us() - ch.oe_ramp_sync_us < OE_RAMP_DELAY_US) {
+        return;
+    }
+    ch.oe_ramp_pending = false;
+    ch.oe_ramp_settling = true;
+    if (!ch.transient_dac[CH_RESOURCE_U]) {
+        hw_set_dac_ramp(CH_RESOURCE_U, 0.0f, OE_RAMP_DURATION_US / 1e6f, u_set_dac());
+    }
+    if (!ch.transient_dac[CH_RESOURCE_I]) {
+        hw_set_dac_ramp(CH_RESOURCE_I, 0.0f, OE_RAMP_DURATION_US / 1e6f, i_set_dac());
+    }
 }
 
 void ch_apply_dacs(void) {
@@ -351,10 +420,23 @@ static bool is_over_hw_ovp_threshold(void) {
     return cpl_share_u(ch.u_set) > HW_OVP_VOLTAGE_THRESHOLD;
 }
 
+// The HW OVP comparator trips when U_MON is above U_SET as the DAC outputs it
+// (U_MON * 10k/10.33k > U_SET). While the U DAC is 0 (the output is off, and
+// after the output enable until the ramp starts), U_MON is at the GND offset,
+// above U_SET: HW OVP is activated only after the DAC outputs a value above
+// the threshold (as BB3 did with the DAC ramp value, without the
+// calibration).
+static bool is_u_dac_over_hw_ovp_threshold(void) {
+    return hw_get_u_dac() * (CH_U_DAC_FULL_SCALE / CH_DAC_MAX) > HW_OVP_VOLTAGE_THRESHOLD + voltage_gnd_offset();
+}
+
 static void set_hw_ovp_active(bool active) {
     if (active != ch.hw_ovp_active) {
         ch.hw_ovp_active = active;
         hw_set_ovp_enable(active);
+        if (active) {
+            ch.hw_ovp_active_us = hw_tick_us();
+        }
     }
 }
 
@@ -384,15 +466,19 @@ static void do_output_enable(bool enable) {
         ch.output_enabled = true;
         hw_set_output_enable(true);
         ch.falling_edge = false;
+        // the DACs stay at the off values until the ramp (oe_ramp_tick),
+        // hw_ovp_tick activates HW OVP after it
+        ch.oe_ramp_pending = true;
+        ch.oe_ramp_synced = false;
+        bb3_sync_action_request(&oe_ramp_sync);
         ch_apply_dacs();
-        if (is_hw_ovp_enabled() && is_over_hw_ovp_threshold()) {
-            // OVP has to be enabled after the OE activation
-            set_hw_ovp_active(true);
-        }
     } else {
         // OVP has to be disabled before the OE deactivation
         set_hw_ovp_active(false);
         ch.output_enabled = false;
+        ch.oe_ramp_pending = false;
+        ch.oe_ramp_settling = false;
+        bb3_sync_action_cancel(&oe_ramp_sync);
         set_output_off_dacs();
         hw_set_output_enable(false);
         set_hw_current_range(CH_CURRENT_RANGE_HIGH);
@@ -1045,7 +1131,19 @@ static void measure(void) {
 // BB3 DCP405 HW OVP handling: activated above the threshold, deactivated
 // while the output discharges after the set voltage is lowered.
 static void hw_ovp_tick(void) {
+    // taken in every tick, one seen while the output is off doesn't count
+    bool fault = hw_take_ovp_fault();
+
     if (!ch.output_enabled || ch.inhibited) {
+        return;
+    }
+
+    // The comparator fired, also a short pulse (except at its wake-up): the
+    // hardware has cleared the output enable and fired the crowbar, the output
+    // is off.
+    bool waking_up = ch.hw_ovp_active && hw_tick_us() - ch.hw_ovp_active_us < HW_OVP_WAKE_UP_IGNORE_US;
+    if (fault && is_hw_ovp_enabled() && !waking_up) {
+        protection_enter(&ch.ovp, BB3_QUES_OVP);
         return;
     }
 
@@ -1060,13 +1158,12 @@ static void hw_ovp_tick(void) {
     }
 
     if (!ch.falling_edge && is_hw_ovp_enabled() && is_over_hw_ovp_threshold()) {
-        set_hw_ovp_active(true);
+        // after the ramp of the output enable
+        if (!ch.hw_ovp_active && !ch.oe_ramp_pending && !ch.oe_ramp_settling && is_u_dac_over_hw_ovp_threshold()) {
+            set_hw_ovp_active(true);
+        }
     } else {
         set_hw_ovp_active(false);
-    }
-
-    if (ch.hw_ovp_active && hw_is_ovp_fault()) {
-        protection_enter(&ch.ovp, BB3_QUES_OVP);
     }
 }
 
@@ -1111,6 +1208,10 @@ void ch_tick(void) {
     hw_ovp_tick();
 
     cpl_tick();
+
+    // after cpl_tick: the DACs the leader of a coupling writes at the same
+    // sync pulse stay at the off values
+    oe_ramp_tick();
 
     tr_tick();
 }
