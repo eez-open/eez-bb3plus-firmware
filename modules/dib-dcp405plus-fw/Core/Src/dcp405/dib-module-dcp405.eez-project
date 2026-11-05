@@ -25689,32 +25689,6 @@
   "styles": [
     {
       "isStateStyle": false,
-      "objID": "a1917633-785b-4a05-c8d4-7365c36c4d38",
-      "id": 1,
-      "name": "default",
-      "tags": "common",
-      "description": "",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoRegular17",
-      "color": "fg",
-      "backgroundColor": "bg",
-      "borderColor": "line",
-      "padding": "0"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "8651f1cf-d75e-c57f-c024-89fd0cd5f7d3",
-      "name": "default_pressed",
-      "useStyle": "default",
-      "state": "pressed",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "background",
-      "backgroundColor": "text_regular"
-    },
-    {
-      "isStateStyle": false,
       "objID": "1652a824-044b-4463-a2f5-293521934de8",
       "name": "bar_graph_I_default",
       "tags": "slot-view, bar-graph",
@@ -25728,17 +25702,6 @@
       "borderRadius": "4",
       "borderColor": "line",
       "padding": 0
-    },
-    {
-      "isStateStyle": false,
-      "objID": "13d92dae-6e85-bc66-169a-8298af82db6f",
-      "name": "bar_graph_I_default_pressed",
-      "useStyle": "bar_graph_I_default",
-      "state": "pressed",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "bar_graph_background",
-      "backgroundColor": "bar_graph_current"
     },
     {
       "isStateStyle": false,
@@ -25758,17 +25721,6 @@
     },
     {
       "isStateStyle": false,
-      "objID": "1655ce06-d7ad-1d66-c98a-d7f1e1947883",
-      "name": "bar_graph_U_default_pressed",
-      "useStyle": "bar_graph_U_default",
-      "state": "pressed",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "bar_graph_background",
-      "backgroundColor": "bar_graph_voltage"
-    },
-    {
-      "isStateStyle": false,
       "objID": "420cc55d-7fe7-43dd-bc09-18bdb5a59214",
       "name": "bar_graph_P_default",
       "tags": "slot-view, bar-graph",
@@ -25782,17 +25734,6 @@
       "borderRadius": "4",
       "borderColor": "line",
       "padding": 0
-    },
-    {
-      "isStateStyle": false,
-      "objID": "a36642e9-ef16-0a2b-6ff9-840eacae8ce3",
-      "name": "bar_graph_P_default_pressed",
-      "useStyle": "bar_graph_P_default",
-      "state": "pressed",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "bar_graph_background",
-      "backgroundColor": "bar_graph_voltage"
     },
     {
       "isStateStyle": false,
