@@ -6060,7 +6060,6 @@
                                       "objID": "4604cd4e-16d1-4748-f8ed-a46943f468ef",
                                       "type": "field",
                                       "field": "ch_u_mon",
-                                      "color": "voltage",
                                       "min": "0",
                                       "max": "ch_dv1_type == 0 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 40 : ch_u_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 40 : ch_u_limit)",
                                       "visible": "ch_dv1_type == 0 || ch_dv2_type == 0"
@@ -6069,7 +6068,6 @@
                                       "objID": "e9002975-afd6-43de-a2ab-920c416bdc6b",
                                       "type": "field",
                                       "field": "ch_i_mon",
-                                      "color": "current",
                                       "min": "0",
                                       "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit)",
                                       "visible": "ch_dv1_type == 1 || ch_dv2_type == 1"
@@ -10243,7 +10241,6 @@
                                       "objID": "cb5dce57-9c29-4f80-b265-5591b997d8f4",
                                       "type": "field",
                                       "field": "ch_u_mon",
-                                      "color": "voltage",
                                       "min": "0",
                                       "max": "ch_dv1_type == 0 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 40 : ch_u_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 40 : ch_u_limit)",
                                       "visible": "ch_dv1_type == 0 || ch_dv2_type == 0"
@@ -10252,7 +10249,6 @@
                                       "objID": "b027ba3b-4e72-4148-8605-3951017b47a7",
                                       "type": "field",
                                       "field": "ch_i_mon",
-                                      "color": "current",
                                       "min": "0",
                                       "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit)",
                                       "visible": "ch_dv1_type == 1 || ch_dv2_type == 1"
@@ -14668,7 +14664,6 @@
                                       "objID": "cd97a30a-db90-46e2-bfa6-a5d72e676545",
                                       "type": "field",
                                       "field": "ch_u_mon",
-                                      "color": "voltage",
                                       "min": "0",
                                       "max": "ch_dv1_type == 0 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 40 : ch_u_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 40 : ch_u_limit)",
                                       "visible": "ch_dv1_type == 0 || ch_dv2_type == 0"
@@ -14677,7 +14672,6 @@
                                       "objID": "436d2d6a-64a8-499c-b36a-c167b0a3bc36",
                                       "type": "field",
                                       "field": "ch_i_mon",
-                                      "color": "current",
                                       "min": "0",
                                       "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit)",
                                       "visible": "ch_dv1_type == 1 || ch_dv2_type == 1"
