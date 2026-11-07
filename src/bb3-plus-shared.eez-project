@@ -1758,38 +1758,8 @@
     },
     {
       "isStateStyle": false,
-      "objID": "fda046ed-0d1b-44f6-a181-0a55d7d9433f",
-      "id": 16,
-      "name": "ui_hint_on",
-      "tags": "design",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoMedium14",
-      "alignHorizontal": "left",
-      "alignVertical": "center",
-      "color": "on",
-      "backgroundColor": "transparent",
-      "borderSize": "0",
-      "borderRadius": "0",
-      "borderColor": "line_strong",
-      "padding": "0",
-      "ellipsis": true
-    },
-    {
-      "isStateStyle": false,
-      "objID": "98890704-6fe8-d787-86ae-52bb72b0a1c0",
-      "name": "ui_hint_on_focused",
-      "useStyle": "ui_hint_on",
-      "state": "focused",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "fg",
-      "backgroundColor": "surface_high"
-    },
-    {
-      "isStateStyle": false,
       "objID": "965ae1fd-58df-47ac-8a05-4e5800d3b0c9",
-      "id": 43,
+      "id": 42,
       "name": "ui_unit",
       "tags": "design",
       "description": "the unit next to a readout",
@@ -1870,7 +1840,7 @@
     {
       "isStateStyle": false,
       "objID": "3ae2a2d4-5b78-4b25-a252-223777eda396",
-      "id": 44,
+      "id": 43,
       "name": "ui_badge",
       "tags": "design",
       "conditionalStyles": [],
@@ -1924,7 +1894,7 @@
     {
       "isStateStyle": false,
       "objID": "3d1471a7-3178-47bb-b228-e74f33ff8acf",
-      "id": 17,
+      "id": 16,
       "name": "ui_chip",
       "tags": "design",
       "conditionalStyles": [],
@@ -1975,7 +1945,7 @@
     {
       "isStateStyle": false,
       "objID": "b7ab3559-0f74-488b-91a6-66cf07eaaae0",
-      "id": 18,
+      "id": 17,
       "name": "ui_divider",
       "tags": "design",
       "conditionalStyles": [],
@@ -2037,7 +2007,7 @@
     {
       "isStateStyle": false,
       "objID": "f80f6cb3-cc4d-4b8d-95db-e140943a052e",
-      "id": 19,
+      "id": 18,
       "name": "ui_readout_area",
       "tags": "design",
       "conditionalStyles": [],
@@ -2088,7 +2058,7 @@
     {
       "isStateStyle": false,
       "objID": "f866add1-25f7-4207-bd0c-744330aba294",
-      "id": 20,
+      "id": 19,
       "name": "ui_field",
       "tags": "design",
       "conditionalStyles": [],
@@ -2129,7 +2099,7 @@
     {
       "isStateStyle": false,
       "objID": "f7b3c510-b6e8-4a72-a545-689310ee6704",
-      "id": 45,
+      "id": 44,
       "name": "ui_field_wide",
       "tags": "design",
       "description": "a set field as wide as the column: the label left (Input Label position Left), the value right aligned",
@@ -2171,7 +2141,7 @@
     {
       "isStateStyle": false,
       "objID": "756b3602-81f2-438e-900c-a86a98199c0c",
-      "id": 21,
+      "id": 20,
       "name": "ui_button",
       "tags": "design",
       "conditionalStyles": [],
@@ -2439,7 +2409,7 @@
     {
       "isStateStyle": false,
       "objID": "a1f41cd2-c628-4d29-b154-571fdea87b2e",
-      "id": 22,
+      "id": 21,
       "name": "ui_page_dot",
       "tags": "design",
       "conditionalStyles": [],
@@ -2640,7 +2610,7 @@
     {
       "isStateStyle": false,
       "objID": "c6384e6a-f67e-4301-ae9c-35a14f0d0d15",
-      "id": 23,
+      "id": 22,
       "name": "ui_chevron",
       "tags": "design",
       "description": "the chevron of a button that opens a page",
@@ -2861,7 +2831,7 @@
     {
       "isStateStyle": false,
       "objID": "65485c05-d542-42c8-bd75-846239d5fcae",
-      "id": 24,
+      "id": 23,
       "name": "ui_status_bar",
       "tags": "design",
       "description": "the status bar at the bottom of a page: the back button, the title, set and discard",
@@ -2880,7 +2850,7 @@
     {
       "isStateStyle": false,
       "objID": "7a793550-361f-4004-8255-d74643b3a1c6",
-      "id": 46,
+      "id": 45,
       "name": "ui_status_icon",
       "tags": "design",
       "description": "a button of the status bar (Icons_Ui24: H home, E back, _ set, X discard)",
@@ -2921,7 +2891,7 @@
     {
       "isStateStyle": false,
       "objID": "0839433e-ba5a-4ee6-b5a2-54333395a9d0",
-      "id": 47,
+      "id": 46,
       "name": "ui_status_title",
       "tags": "design",
       "description": "the title in the status bar",
@@ -2941,7 +2911,7 @@
     {
       "isStateStyle": false,
       "objID": "44eb1b73-612a-414e-aa44-83e32282c278",
-      "id": 25,
+      "id": 24,
       "name": "ui_value",
       "tags": "design",
       "description": "a value field: a tap edits the value (keypad, a list to select from or a toggle)",
@@ -2997,7 +2967,7 @@
     {
       "isStateStyle": false,
       "objID": "a4716717-ebcc-45fb-be61-e62ea1a030d7",
-      "id": 49,
+      "id": 48,
       "name": "ui_value_joined",
       "tags": "design",
       "description": "a value field joined to the right of another control in one frame: no corners at the left, its left border is the divider; the variants on and warning color the frame only",
@@ -3077,7 +3047,7 @@
     {
       "isStateStyle": false,
       "objID": "02feb847-6ddd-4eb2-95b1-d6a7e5021ea3",
-      "id": 26,
+      "id": 25,
       "name": "ui_readonly",
       "tags": "design",
       "description": "a value that can't be edited here",
@@ -3248,7 +3218,7 @@
     {
       "isStateStyle": false,
       "objID": "c7b6f485-c173-43a0-ad3a-00d01e3943ae",
-      "id": 27,
+      "id": 26,
       "name": "ui_hub_tile",
       "tags": "design",
       "description": "a tile of a settings hub: the icon and the label",
@@ -3292,7 +3262,7 @@
     {
       "isStateStyle": false,
       "objID": "97a5b015-8aa9-44fc-9e3e-3e043e21a84c",
-      "id": 28,
+      "id": 27,
       "name": "ui_hub_icon",
       "tags": "design",
       "description": "the icon of a hub tile (Icons_Ui32)",
@@ -3323,7 +3293,7 @@
     {
       "isStateStyle": false,
       "objID": "7dcce885-b323-45bd-aeec-c602bcc94204",
-      "id": 29,
+      "id": 28,
       "name": "ui_hub_label",
       "tags": "design",
       "description": "the label of a hub tile (MultilineText, two lines)",
@@ -3699,7 +3669,7 @@
     {
       "isStateStyle": false,
       "objID": "d15e30a1-de6e-4115-87fa-0af65dd12420",
-      "id": 30,
+      "id": 29,
       "name": "ui_icon",
       "tags": "design",
       "description": "an icon (Icons_Ui24) without an action",
@@ -3853,7 +3823,7 @@
     {
       "isStateStyle": false,
       "objID": "640c1827-516f-4522-a6ee-751b9b555b8e",
-      "id": 31,
+      "id": 30,
       "name": "ui_text_small",
       "tags": "design",
       "description": "a small text in dense tables (the debug information)",
@@ -3872,7 +3842,7 @@
     {
       "isStateStyle": false,
       "objID": "20453a5e-2873-44a1-8d36-6606011cf274",
-      "id": 32,
+      "id": 31,
       "name": "ui_pressable",
       "tags": "design",
       "description": "a row or a group with an action, its texts without boxes: the pressed background",
@@ -3963,7 +3933,7 @@
     {
       "isStateStyle": false,
       "objID": "fa656585-8ffe-46d2-9441-741203080c95",
-      "id": 33,
+      "id": 32,
       "name": "ui_readout_xl",
       "tags": "design",
       "description": "a big readout of a slot view",
@@ -3982,7 +3952,7 @@
     {
       "isStateStyle": false,
       "objID": "bc2c3f7d-7f7d-4934-be5f-e107b4f827fd",
-      "id": 48,
+      "id": 47,
       "name": "ui_readout_xxl",
       "tags": "design",
       "description": "the biggest readout of a slot view: one or two values over the whole width",
@@ -4001,7 +3971,7 @@
     {
       "isStateStyle": false,
       "objID": "5a8fa403-cee4-482a-ad98-f341bea4d150",
-      "id": 34,
+      "id": 33,
       "name": "ui_readout_l",
       "tags": "design",
       "description": "a readout of a slot view",
@@ -4085,7 +4055,7 @@
     {
       "isStateStyle": false,
       "objID": "96b0c788-2f92-4e88-b15b-e98b6513569f",
-      "id": 35,
+      "id": 34,
       "name": "ui_group",
       "tags": "design",
       "description": "a group of settings: a card, its rows in a column with dividers (Container layout Vertical, Align items Stretch, Dividers)",
@@ -4104,7 +4074,7 @@
     {
       "isStateStyle": false,
       "objID": "ad269c3f-8fe4-4d56-b62c-1d5259145e2a",
-      "id": 36,
+      "id": 35,
       "name": "ui_switch_row",
       "tags": "design",
       "description": "a row of a group with a switch (Switch with a label, label style ui_row_label, On/Off text style ui_switch_state): the track 64x32 with the padding of a 64 px row",
@@ -4157,7 +4127,7 @@
     {
       "isStateStyle": false,
       "objID": "0b7770c3-938c-484d-9f17-6d5b5d58b6f5",
-      "id": 37,
+      "id": 36,
       "name": "ui_row_label",
       "tags": "design",
       "description": "the label of a row of a group (a switch row, a navigation row)",
@@ -4188,7 +4158,7 @@
     {
       "isStateStyle": false,
       "objID": "a0bc2f6c-d28a-47b3-9ff6-cc9738fc8a79",
-      "id": 41,
+      "id": 40,
       "name": "ui_row",
       "tags": "design",
       "description": "a row of a group that is one widget (DisplayData, Input, Text): the label at the left (Label, Label position Left, Label style ui_row_label), the value at the right, a chevron (Trailing icon \">\", Trailing icon style ui_chevron with the left padding 12) when a touch opens a list, a page or the keypad",
@@ -4243,7 +4213,7 @@
     {
       "isStateStyle": false,
       "objID": "a3ed78cd-ea04-4e31-80b8-9fa360b7adff",
-      "id": 40,
+      "id": 39,
       "name": "ui_command_row",
       "tags": "design",
       "description": "a row of a group that does something at once (Clear trip, Resync): the text over the whole row, in the middle like a button",
@@ -4297,7 +4267,7 @@
     {
       "isStateStyle": false,
       "objID": "5627095c-e436-4f26-bc66-91170e1fe755",
-      "id": 42,
+      "id": 41,
       "name": "ui_note",
       "tags": "design",
       "description": "a note under a group (MultilineText): the text aligned with the text of the rows",
@@ -4316,7 +4286,7 @@
     {
       "isStateStyle": false,
       "objID": "b4a0b314-ebc4-4f7b-a038-45b9f134f745",
-      "id": 38,
+      "id": 37,
       "name": "ui_switch_state",
       "tags": "design",
       "description": "the On/Off text of a switch row",
@@ -4357,7 +4327,7 @@
     {
       "isStateStyle": false,
       "objID": "6fdc6da0-b067-46ff-b9b3-0b58c53547fd",
-      "id": 39,
+      "id": 38,
       "name": "ui_nav_row",
       "tags": "design",
       "description": "a row of a group that opens a page or a dialog (Button): its text at the left, a chevron (Trailing icon \">\", Trailing icon style ui_chevron with the left padding 12), an icon (Icon, Icon style ui_icon with the right padding 12) where one helps",
@@ -9362,127 +9332,127 @@
     },
     {
       "objID": "41461c14-e2aa-9b30-74bd-4de2527ed6cd",
-      "id": 65,
+      "id": 60,
       "name": "backdrop",
       "tags": "dialog"
     },
     {
       "objID": "e88f406d-dcdc-60bc-cc0a-f033dc34d4bd",
-      "id": 66,
+      "id": 61,
       "name": "pick_color",
       "tags": "labels-colors"
     },
     {
       "objID": "76ce567f-53f0-f21b-d16c-81ac527e9675",
-      "id": 67,
+      "id": 62,
       "name": "labels_and_colors_page_slot_color",
       "tags": "labels-colors"
     },
     {
       "objID": "a019948b-bdf1-7ecd-4241-34db79ddf9b5",
-      "id": 68,
+      "id": 63,
       "name": "labels_and_colors_page_slot_color_text",
       "tags": "labels-colors"
     },
     {
       "objID": "a28f11f1-a36d-af7b-3f55-60c7a84882ab",
-      "id": 69,
+      "id": 64,
       "name": "bookmark",
       "tags": "dlog"
     },
     {
       "objID": "25adda92-6e9a-47db-8a7c-d79134a14ae9",
-      "id": 70,
+      "id": 65,
       "name": "bg",
       "tags": "design"
     },
     {
       "objID": "b9a0797d-bc83-49ff-b155-f989a5a05cba",
-      "id": 71,
+      "id": 66,
       "name": "surface",
       "tags": "design"
     },
     {
       "objID": "4198f7d5-153b-4be0-8e53-0245e3686bbd",
-      "id": 72,
+      "id": 67,
       "name": "surface_raised",
       "tags": "design"
     },
     {
       "objID": "f258b89d-6ae1-4791-849a-d577e0a60cba",
-      "id": 73,
+      "id": 68,
       "name": "surface_high",
       "tags": "design"
     },
     {
       "objID": "2338152b-030c-43c9-afbf-4d0179f5cde1",
-      "id": 74,
+      "id": 69,
       "name": "line",
       "tags": "design"
     },
     {
       "objID": "802e7b82-a51e-41e2-a766-7f47f8c3dad3",
-      "id": 75,
+      "id": 70,
       "name": "line_strong",
       "tags": "design"
     },
     {
       "objID": "6a7b10ee-d918-491f-96aa-91976bfed371",
-      "id": 76,
+      "id": 71,
       "name": "fg",
       "tags": "design"
     },
     {
       "objID": "783bd87b-baf6-4aa5-84c6-9aae5631d4e8",
-      "id": 77,
+      "id": 72,
       "name": "fg_muted",
       "tags": "design"
     },
     {
       "objID": "c2f6eb0c-f50b-4bfa-b55a-5374a98476b5",
-      "id": 78,
+      "id": 73,
       "name": "fg_disabled",
       "tags": "design"
     },
     {
       "objID": "b616219c-823c-4acb-953b-e3fd610c1de0",
-      "id": 79,
+      "id": 74,
       "name": "primary",
       "tags": "design"
     },
     {
       "objID": "0505801b-3fc8-4fda-92c4-57e38facd2b2",
-      "id": 80,
+      "id": 75,
       "name": "on_primary",
       "tags": "design"
     },
     {
       "objID": "142b1807-0958-4d85-8dc2-e0b118dec53e",
-      "id": 81,
+      "id": 76,
       "name": "focus",
       "tags": "design"
     },
     {
       "objID": "e60db57c-1a4c-44ad-a6bb-1e28909777e8",
-      "id": 82,
+      "id": 77,
       "name": "on",
       "tags": "design"
     },
     {
       "objID": "3ce0dad1-f09f-4bea-a500-12b32a28a586",
-      "id": 83,
+      "id": 78,
       "name": "warning",
       "tags": "design"
     },
     {
       "objID": "8ce6a86f-6ea5-4842-b205-2a9423dc6bcc",
-      "id": 84,
+      "id": 79,
       "name": "error",
       "tags": "design"
     },
     {
       "objID": "5017633f-b387-45f3-8bd8-e3bcc08e4e7f",
-      "id": 85,
+      "id": 80,
       "name": "on_color",
       "tags": "design"
     }
