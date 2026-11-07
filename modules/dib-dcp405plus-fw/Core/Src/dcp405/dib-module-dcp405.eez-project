@@ -25890,6 +25890,36 @@
       "conditionalStyles": [],
       "childStyles": [],
       "color": "voltage"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "727a0a6b-10c1-4724-e34c-d57431693b8f",
+      "id": 16,
+      "name": "ui_hint_on",
+      "tags": "design",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "font": "RobotoMedium14",
+      "alignHorizontal": "left",
+      "alignVertical": "center",
+      "color": "on",
+      "backgroundColor": "transparent",
+      "borderSize": "0",
+      "borderRadius": "0",
+      "borderColor": "line_strong",
+      "padding": "0",
+      "ellipsis": true
+    },
+    {
+      "isStateStyle": false,
+      "objID": "84e63a24-5786-4093-a47d-411ceef31b7b",
+      "name": "ui_hint_on_focused",
+      "useStyle": "ui_hint_on",
+      "state": "focused",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "fg",
+      "backgroundColor": "surface_high"
     }
   ],
   "fonts": [],
