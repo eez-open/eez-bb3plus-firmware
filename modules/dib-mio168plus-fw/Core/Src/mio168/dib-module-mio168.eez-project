@@ -2411,25 +2411,18 @@
           },
           {
             "objID": "5c486f1a-d6cd-4d1a-d827-66e5767bbf1c",
-            "name": "VerticalBar",
-            "automaticValue": true
-          },
-          {
-            "objID": "1cfa8b1a-9bca-46e9-d9ba-6cf175fcfbea",
-            "name": "HorizontalBar",
+            "name": "Bar",
             "automaticValue": true
           },
           {
             "objID": "fb7c9e9d-777d-4461-d090-a461046646b2",
             "name": "YtScroll",
-            "automaticValue": true,
-            "specificValue": 3
+            "automaticValue": true
           },
           {
             "objID": "ead13536-2fd0-411b-c3dd-4f6db224f38e",
             "name": "YtScan",
-            "automaticValue": true,
-            "specificValue": 4
+            "automaticValue": true
           }
         ]
       }
