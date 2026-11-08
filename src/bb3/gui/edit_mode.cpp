@@ -371,11 +371,21 @@ namespace edit_mode_step {
 
 // A value without step values of its own (e.g. an Input widget on a module
 // page) gets the steps of 1, 10, ... 10000 times the precision, up to half of
-// the range. Its encoder mode is kept until the focus moves to another value.
+// the range. With fewer than five of them a round step between the two
+// largest is added (see addMiddleStep): 5 mV, 50 mV, 0.5 V, 1 V, 5 V.
+//
+// The chosen step is kept as a value until the focus moves to another value
+// (0: auto mode). The steps change with the precision and the range of the
+// value, e.g. 5 uA, 50 uA, 0.5 mA, 1 mA, 5 mA in the 50 mA current range and
+// 0.5 mA, 5 mA, 50 mA, 100 mA, 0.5 A in the 5 A range: the step used is then
+// the largest one not above the chosen one, so a change of the steps never
+// makes the step bigger. A step that gets smaller is the chosen one from then
+// on: 0.5 A becomes 5 mA in the 50 mA range and stays 5 mA back in the 5 A
+// range.
 static const int NUM_DEFAULT_STEPS = ENCODER_MODE_MAX - ENCODER_MODE_STEP1 + 1;
 static float g_defaultStepValues[NUM_DEFAULT_STEPS];
 static bool g_defaultSteps;
-static EncoderMode g_defaultStepsEncoderMode = ENCODER_MODE_AUTO;
+static float g_defaultStepsStep;
 static WidgetCursor g_defaultStepsFocusCursor;
 static int16_t g_defaultStepsFocusDataId = DATA_ID_NONE;
 
@@ -383,8 +393,30 @@ void checkFocus() {
     if (g_focusCursor != g_defaultStepsFocusCursor || g_focusDataId != g_defaultStepsFocusDataId) {
         g_defaultStepsFocusCursor = g_focusCursor;
         g_defaultStepsFocusDataId = g_focusDataId;
-        g_defaultStepsEncoderMode = ENCODER_MODE_AUTO;
+        g_defaultStepsStep = 0;
     }
+}
+
+// The round step between the two largest steps a and 10 a: the power of ten
+// between them (0.5 V, 1 V, 5 V), or 5 a when a is a power of ten (0.1 s,
+// 0.5 s, 1 s). Only a multiple of the precision.
+static void addMiddleStep(int &count, float precision) {
+    if (count < 2 || count >= NUM_DEFAULT_STEPS) {
+        return;
+    }
+
+    double a = g_defaultStepValues[count - 2];
+    double decade = pow(10.0, floor(log10(a) + 1E-6));
+    double middle = a / decade > 1.0 + 1E-6 ? 10.0 * decade : 5.0 * a;
+
+    double n = middle / precision;
+    if (fabs(n - round(n)) > 1E-3 * n) {
+        return;
+    }
+
+    g_defaultStepValues[count] = g_defaultStepValues[count - 1];
+    g_defaultStepValues[count - 1] = (float)middle;
+    count++;
 }
 
 static void getDefaultStepValues(StepValues &stepValues) {
@@ -402,13 +434,29 @@ static void getDefaultStepValues(StepValues &stepValues) {
         g_defaultStepValues[count++] = step;
     }
 
+    addMiddleStep(count, precision);
+
     checkFocus();
+
+    EncoderMode encoderMode = ENCODER_MODE_AUTO;
+    if (g_defaultStepsStep > 0) {
+        int index = 0;
+        for (int i = 1; i < count; i++) {
+            if (g_defaultStepValues[i] <= g_defaultStepsStep * (1.0f + 1E-4f)) {
+                index = i;
+            }
+        }
+        if (g_defaultStepValues[index] < g_defaultStepsStep) {
+            g_defaultStepsStep = g_defaultStepValues[index];
+        }
+        encoderMode = (EncoderMode)(ENCODER_MODE_STEP1 + index);
+    }
 
     stepValues.values = g_defaultStepValues;
     stepValues.count = count;
     stepValues.unit = get(g_focusCursor, g_focusDataId).getUnit();
-    stepValues.encoderSettings.mode = g_defaultStepsEncoderMode;
-    if (g_defaultStepsEncoderMode != ENCODER_MODE_AUTO) {
+    stepValues.encoderSettings.mode = encoderMode;
+    if (encoderMode != ENCODER_MODE_AUTO) {
         stepValues.encoderSettings.accelerationEnabled = false;
     }
 
@@ -544,7 +592,7 @@ void switchToNextEncoderMode() {
 		}
 
         if (g_defaultSteps) {
-            g_defaultStepsEncoderMode = encoderMode;
+            g_defaultStepsStep = encoderMode == ENCODER_MODE_AUTO ? 0 : stepValues.values[encoderMode - ENCODER_MODE_STEP1];
         } else {
             setEncoderMode(g_focusCursor, g_focusDataId, encoderMode);
         }
