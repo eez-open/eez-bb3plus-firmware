@@ -499,12 +499,7 @@
           },
           {
             "objID": "1baf39f1-239b-5a5d-b7c5-708c605f36cd",
-            "name": "VerticalBar",
-            "automaticValue": true
-          },
-          {
-            "objID": "127deff8-be8d-53d5-a8cf-1792d420d295",
-            "name": "HorizontalBar",
+            "name": "Bar",
             "automaticValue": true
           },
           {
