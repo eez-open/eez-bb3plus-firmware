@@ -24,7 +24,9 @@
 //   range 5 uA, 50 uA, 0.5 mA, 1 mA, 5 mA
 // When the steps change (the current range, or the precision when the current
 // crosses 50 mA in the BEST range) the step never gets bigger: before, the
-// step kept its place in the list, so 5 mA became 0.5 A.
+// step kept its place in the list, so 5 mA became 0.5 A. Each field keeps its
+// chosen step when the focus moves to another field and back, also after
+// another page.
 //
 // In a step mode the encoder rounds the value to the step, so the values here
 // are multiples of the step.
@@ -35,7 +37,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { USER_SWITCH_4, touch, touchWindow } from "../lib/gui.mjs";
+import { MENU_SETTINGS, USER_SWITCH_1, USER_SWITCH_4, touch, touchWindow } from "../lib/gui.mjs";
 
 const options = {
     slots: { 1: "dcp405plus" },
@@ -47,6 +49,7 @@ const options = {
 };
 
 // display coordinates of the slot 1 view: U SET has the focus at the start
+const U_SET = [132, 385];
 const I_SET = [132, 445];
 
 // the next step (after the last one: auto mode)
@@ -82,6 +85,66 @@ test("encoder steps: U SET has a 1 V step between 0.5 V and 5 V", options, async
     await nextStep(bb3); // 5 V
     await turn(bb3, 1);
     assertNear(await bb3.queryFloat("VOLT?"), 20, { abs: 1e-4 });
+
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("encoder steps: each field keeps its step when the focus moves away and back", options, async bb3 => {
+    await start(bb3);
+    await bb3.write("VOLT 10");
+    await bb3.write("CURR 1");
+    await sleep(500);
+
+    await nextStep(bb3, 4); // U SET 1 V
+
+    // I SET has its own step: auto mode (slow turns: the precision 0.5 mA)
+    await touch(bb3, I_SET);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("CURR?"), 1.0005, { abs: 1e-6 });
+
+    // 0.5 mA, 5 mA, 50 mA, 100 mA, 0.5 A
+    await bb3.write("CURR 1");
+    await nextStep(bb3, 4); // 100 mA
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("CURR?"), 1.1, { abs: 1e-6 });
+
+    // back on U SET: 1 V
+    await touch(bb3, U_SET);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("VOLT?"), 11, { abs: 1e-4 });
+
+    // back on I SET: 100 mA
+    await touch(bb3, I_SET);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("CURR?"), 1.2, { abs: 1e-6 });
+
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("encoder steps: the fields keep their steps after another page", options, async bb3 => {
+    await start(bb3);
+    await bb3.write("VOLT 10");
+    await bb3.write("CURR 1");
+    await sleep(500);
+
+    await nextStep(bb3, 4); // U SET 1 V
+    await touch(bb3, I_SET);
+    await nextStep(bb3, 4); // I SET 100 mA
+
+    // the main menu, System Settings, back to the slot views (I SET still has
+    // the focus); the menu button only closes the toast of the step while it
+    // is shown
+    await sleep(4000);
+    await touchWindow(bb3, USER_SWITCH_1);
+    await touch(bb3, MENU_SETTINGS);
+    await touchWindow(bb3, USER_SWITCH_1);
+
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("CURR?"), 1.1, { abs: 1e-6 });
+
+    await touch(bb3, U_SET);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("VOLT?"), 11, { abs: 1e-4 });
 
     assert.deepEqual(await bb3.errors(), []);
 });

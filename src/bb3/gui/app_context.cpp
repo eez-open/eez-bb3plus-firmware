@@ -367,8 +367,6 @@ void DeviceAppContext::tickFocus() {
         testIsEncoderEnabledInActivePage();
     }
 
-    edit_mode_step::checkFocus();
-
     scrollFocusIntoView();
 }
 

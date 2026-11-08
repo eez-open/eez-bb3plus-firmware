@@ -226,7 +226,7 @@ void freeRetiredScriptAssets() {
 			usedAssets.push_back(assets);
 		} else {
 			eez::gui::g_focusCursor = eez::gui::WidgetCursor();
-			eez::gui::g_deviceAppContext.forgetScrollPositions(assets);
+			eez::gui::g_deviceAppContext.forgetWidgetMemory(assets);
 			free(assets);
 		}
 	}
@@ -249,7 +249,7 @@ void forgetExternalAssets(Assets *assets) {
 		}
 	}
 	eez::gui::g_focusCursor = eez::gui::WidgetCursor();
-	eez::gui::g_deviceAppContext.forgetScrollPositions(assets);
+	eez::gui::g_deviceAppContext.forgetWidgetMemory(assets);
 }
 
 int getExternalAssetsPageId(Assets *assets, int pageId) {

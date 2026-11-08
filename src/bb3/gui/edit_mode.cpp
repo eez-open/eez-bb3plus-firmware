@@ -374,26 +374,41 @@ namespace edit_mode_step {
 // the range. With fewer than five of them a round step between the two
 // largest is added (see addMiddleStep): 5 mV, 50 mV, 0.5 V, 1 V, 5 V.
 //
-// The chosen step is kept as a value until the focus moves to another value
-// (0: auto mode). The steps change with the precision and the range of the
-// value, e.g. 5 uA, 50 uA, 0.5 mA, 1 mA, 5 mA in the 50 mA current range and
-// 0.5 mA, 5 mA, 50 mA, 100 mA, 0.5 A in the 5 A range: the step used is then
-// the largest one not above the chosen one, so a change of the steps never
-// makes the step bigger. A step that gets smaller is the chosen one from then
-// on: 0.5 A becomes 5 mA in the 50 mA range and stays 5 mA back in the 5 A
-// range.
+// The chosen step is kept as a value (0: auto mode) for each value on its own
+// (WIDGET_MEMORY_ENCODER_STEP), so the focus can move to another value and
+// back. The steps change with the precision and the range of the value, e.g.
+// 5 uA, 50 uA, 0.5 mA, 1 mA, 5 mA in the 50 mA current range and 0.5 mA, 5 mA,
+// 50 mA, 100 mA, 0.5 A in the 5 A range: the step used is then the largest one
+// not above the chosen one, so a change of the steps never makes the step
+// bigger. A step that gets smaller is the chosen one from then on: 0.5 A
+// becomes 5 mA in the 50 mA range and stays 5 mA back in the 5 A range.
 static const int NUM_DEFAULT_STEPS = ENCODER_MODE_MAX - ENCODER_MODE_STEP1 + 1;
 static float g_defaultStepValues[NUM_DEFAULT_STEPS];
 static bool g_defaultSteps;
-static float g_defaultStepsStep;
-static WidgetCursor g_defaultStepsFocusCursor;
-static int16_t g_defaultStepsFocusDataId = DATA_ID_NONE;
 
-void checkFocus() {
-    if (g_focusCursor != g_defaultStepsFocusCursor || g_focusDataId != g_defaultStepsFocusDataId) {
-        g_defaultStepsFocusCursor = g_focusCursor;
-        g_defaultStepsFocusDataId = g_focusDataId;
-        g_defaultStepsStep = 0;
+// the step chosen for a value (the widget and the data), kept for the app
+// context until the assets of the widget are unloaded
+static const int WIDGET_MEMORY_ENCODER_STEP = WIDGET_MEMORY_FIRST_APP_KIND;
+
+// the step chosen for the focused value, 0: auto mode
+static float getChosenStep() {
+    WidgetMemoryValue value;
+    if (g_focusCursor && g_deviceAppContext.getWidgetMemory(WIDGET_MEMORY_ENCODER_STEP, WIDGET_MEMORY_APP, g_focusCursor, g_focusDataId, value)) {
+        return value.floatValue;
+    }
+    return 0;
+}
+
+static void setChosenStep(float step) {
+    if (!g_focusCursor) {
+        return;
+    }
+    if (step > 0) {
+        WidgetMemoryValue value;
+        value.floatValue = step;
+        g_deviceAppContext.setWidgetMemory(WIDGET_MEMORY_ENCODER_STEP, WIDGET_MEMORY_APP, g_focusCursor, g_focusDataId, value);
+    } else {
+        g_deviceAppContext.removeWidgetMemory(WIDGET_MEMORY_ENCODER_STEP, WIDGET_MEMORY_APP, g_focusCursor, g_focusDataId);
     }
 }
 
@@ -436,18 +451,17 @@ static void getDefaultStepValues(StepValues &stepValues) {
 
     addMiddleStep(count, precision);
 
-    checkFocus();
-
     EncoderMode encoderMode = ENCODER_MODE_AUTO;
-    if (g_defaultStepsStep > 0) {
+    float chosenStep = getChosenStep();
+    if (chosenStep > 0) {
         int index = 0;
         for (int i = 1; i < count; i++) {
-            if (g_defaultStepValues[i] <= g_defaultStepsStep * (1.0f + 1E-4f)) {
+            if (g_defaultStepValues[i] <= chosenStep * (1.0f + 1E-4f)) {
                 index = i;
             }
         }
-        if (g_defaultStepValues[index] < g_defaultStepsStep) {
-            g_defaultStepsStep = g_defaultStepValues[index];
+        if (g_defaultStepValues[index] < chosenStep) {
+            setChosenStep(g_defaultStepValues[index]);
         }
         encoderMode = (EncoderMode)(ENCODER_MODE_STEP1 + index);
     }
@@ -592,7 +606,7 @@ void switchToNextEncoderMode() {
 		}
 
         if (g_defaultSteps) {
-            g_defaultStepsStep = encoderMode == ENCODER_MODE_AUTO ? 0 : stepValues.values[encoderMode - ENCODER_MODE_STEP1];
+            setChosenStep(encoderMode == ENCODER_MODE_AUTO ? 0 : stepValues.values[encoderMode - ENCODER_MODE_STEP1]);
         } else {
             setEncoderMode(g_focusCursor, g_focusDataId, encoderMode);
         }

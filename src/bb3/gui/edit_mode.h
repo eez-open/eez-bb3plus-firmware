@@ -67,10 +67,6 @@ namespace edit_mode_step {
 
 void getStepValues(StepValues &stepValues);
 
-// every GUI tick: the encoder mode of a value without its own step values is
-// reset to auto when the focus moves
-void checkFocus();
-
 // the encoder modes of the values with step values of their own, saved in the
 // profile
 extern EncoderMode g_frequencyEncoderMode;
