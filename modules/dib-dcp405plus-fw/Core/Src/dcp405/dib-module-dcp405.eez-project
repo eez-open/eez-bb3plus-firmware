@@ -1511,25 +1511,18 @@
           },
           {
             "objID": "c48f2eb8-964b-432d-aa74-5b18d6baf0ac",
-            "name": "VerticalBar",
-            "automaticValue": true
-          },
-          {
-            "objID": "7cdd6334-7f08-4cd1-edc9-f495050b2e7d",
-            "name": "HorizontalBar",
+            "name": "Bar",
             "automaticValue": true
           },
           {
             "objID": "123f2a78-c03c-4ad8-af7e-529e8fe7e85e",
             "name": "YtScroll",
-            "automaticValue": true,
-            "specificValue": 3
+            "automaticValue": true
           },
           {
             "objID": "d4c31857-ff57-4f12-9143-cddabd9c8853",
             "name": "YtScan",
-            "automaticValue": true,
-            "specificValue": 4
+            "automaticValue": true
           }
         ]
       },
@@ -4128,7 +4121,7 @@
                           "height": 214,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.Numeric ? 0 :\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.HorizontalBar ||\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.VerticalBar ? 1 : 2",
+                          "data": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.Numeric ? 0 :\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.Bar ? 1 : 2",
                           "style": {
                             "isStateStyle": false,
                             "objID": "09494863-bc62-43ce-9d87-802a396ee15f",
@@ -8152,7 +8145,7 @@
                           "height": 94,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.Numeric ? 0 :\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.HorizontalBar ||\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.VerticalBar ? 1 : 2",
+                          "data": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.Numeric ? 0 :\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.Bar ? 1 : 2",
                           "style": {
                             "isStateStyle": false,
                             "objID": "07306099-8c0f-4c8b-b0c4-82d7e6b3fa7a",
@@ -11876,7 +11869,7 @@
                           "height": 183,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.Numeric ? 0 :\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.HorizontalBar ||\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.VerticalBar ? 1 : 2",
+                          "data": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.Numeric ? 0 :\nslot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.Bar ? 1 : 2",
                           "style": {
                             "isStateStyle": false,
                             "objID": "fe34c24a-da55-44e7-bc0e-fee738e473fe",
