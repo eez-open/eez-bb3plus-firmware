@@ -700,12 +700,10 @@ float ch_get_max_current_limit(void) {
     return ch_round_current(limit);
 }
 
-void ch_set_current_limit(float limit) {
-    limit = ch_round_current(limit);
-    if (limit > ch_get_max_current_limit()) {
-        limit = ch_get_max_current_limit();
-    }
-    ch.i_limit = limit;
+// The limit in use: the user's limit, at most the max of the range selection
+static void apply_current_limit(void) {
+    float max = ch_get_max_current_limit();
+    ch.i_limit = ch.i_limit_user > max ? max : ch.i_limit_user;
     if (ch.i_set > ch.i_limit || ch.rprog == CH_RPROG_CURRENT) {
         ch_set_current(ch.i_limit);
     }
@@ -714,6 +712,16 @@ void ch_set_current_limit(float limit) {
     if (ch.rprog == CH_RPROG_CURRENT && ch.u_set * ch.i_set > ch.p_limit) {
         ch_set_voltage(ch.p_limit / ch.i_set);
     }
+}
+
+// The user's limit can be above the max of the range selection (a profile
+// recalled with the 50 mA range): the limit in use is then that max, and the
+// user's limit is in use again when the range selection allows it
+void ch_set_current_limit(float limit) {
+    limit = ch_round_current(limit);
+    float max = ch_round_current(ch_rating()->I_MAX);
+    ch.i_limit_user = limit > max ? max : limit;
+    apply_current_limit();
 }
 
 void ch_set_power_limit(float limit) {
@@ -1030,13 +1038,9 @@ int ch_set_remote_programming(uint8_t resource, bool on) {
 void ch_set_current_range_selection_mode(uint8_t mode) {
     ch.current_range_selection_mode = mode;
 
-    if (mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW) {
-        if (ch.i_set > ch_params.I_LOW_RANGE_MAX) {
-            ch.i_set = ch_params.I_LOW_RANGE_MAX;
-        }
-        if (ch.i_limit > ch_params.I_LOW_RANGE_MAX) {
-            ch.i_limit = ch_params.I_LOW_RANGE_MAX;
-        }
+    // the set current stays lowered when the range is left
+    if (mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW && ch.i_set > ch_params.I_LOW_RANGE_MAX) {
+        ch.i_set = ch_params.I_LOW_RANGE_MAX;
     }
 
     ch_set_current(ch.i_set);
@@ -1046,6 +1050,10 @@ void ch_set_current_range_selection_mode(uint8_t mode) {
     if (ch.rprog == CH_RPROG_CURRENT) {
         ch_set_power_limit(ch_params.PTOT);
         ch_set_current_limit(ch_get_max_current_limit());
+    } else {
+        // the user's limit: lowered to 50 mA with ALWAYS_LOW, back when the
+        // range selection is changed again
+        apply_current_limit();
     }
 }
 
@@ -1281,6 +1289,7 @@ void ch_reset(void) {
     ch.i_step = ch_params.I_DEF_STEP;
     ch.u_limit = ch_params.U_MAX;
     ch.i_limit = ch_params.I_MAX;
+    ch.i_limit_user = ch_params.I_MAX;
     ch.p_limit = ch_round_power(ch_params.PTOT);
 
     // CAL:STAT ON if the calibration data exists

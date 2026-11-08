@@ -54,9 +54,8 @@ static struct {
     bb3_trigger_mode_t mode;
 
     // current range selection changed for the execution (list, function
-    // generator), restored at the end
+    // generator), restored at the end (with it the user's current limit)
     bool range_modified;
-    float saved_current_limit;
 
     // STEP
     bool step_started;
@@ -124,7 +123,6 @@ static void select_execution_range(float max_current) {
     if (ch.current_range_selection_mode != CH_CURRENT_RANGE_SELECTION_USE_BOTH || tr.range_modified) {
         return;
     }
-    tr.saved_current_limit = ch.i_limit;
     tr.range_modified = true;
     // the module's own share on the leader of a coupling
     ch_set_current_range_selection_mode(cpl_share_i(max_current) > ch_params.I_LOW_RANGE_MAX ?
@@ -135,7 +133,6 @@ static void restore_execution_range(void) {
     if (tr.range_modified) {
         tr.range_modified = false;
         ch_set_current_range_selection_mode(CH_CURRENT_RANGE_SELECTION_USE_BOTH);
-        ch_set_current_limit(tr.saved_current_limit);
     }
 }
 

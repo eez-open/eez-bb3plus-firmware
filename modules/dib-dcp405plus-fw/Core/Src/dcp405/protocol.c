@@ -142,7 +142,15 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         ch_set_voltage_limit(clamp(value->f, ch_rating()->U_MIN, ch_rating()->U_MAX));
         value->f = ch.u_limit;
         return true;
+    // the limit the user set, saved in the profile: a recall can set it above
+    // the max of the range selection (50 mA with the low range)
     case MODULE_FIELD_CH_I_LIMIT:
+        ch_set_current_limit(clamp(value->f, ch_rating()->I_MIN, ch_rating()->I_MAX));
+        value->f = ch.i_limit_user;
+        return true;
+    // the GUI shows and edits the limit in use, setting it sets the user's
+    // limit
+    case MODULE_FIELD_CH_I_LIMIT_IN_USE:
         ch_set_current_limit(clamp(value->f, ch_rating()->I_MIN, ch_get_max_current_limit()));
         value->f = ch.i_limit;
         return true;
@@ -311,7 +319,8 @@ static void update_fields(void) {
     module_fields.ch_u_step = ch.u_step;
     module_fields.ch_i_step = ch.i_step;
     module_fields.ch_u_limit = ch.u_limit;
-    module_fields.ch_i_limit = ch.i_limit;
+    module_fields.ch_i_limit = ch.i_limit_user;
+    module_fields.ch_i_limit_in_use = ch.i_limit;
     module_fields.ch_p_limit = ch.p_limit;
     module_fields.ch_ovp_state = ch.ovp.state;
     module_fields.ch_ovp_type = ch.ovp_type;

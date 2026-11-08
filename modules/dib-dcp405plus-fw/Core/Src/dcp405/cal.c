@@ -142,7 +142,7 @@ static struct {
     float u_set;
     float i_set;
     float u_limit;
-    float i_limit;
+    float i_limit_user;
     bool ovp_state;
     bool ocp_state;
     bool opp_state;
@@ -291,7 +291,7 @@ static void editor_start(void) {
     editor.u_set = ch.u_set;
     editor.i_set = ch.i_set;
     editor.u_limit = ch.u_limit;
-    editor.i_limit = ch.i_limit;
+    editor.i_limit_user = ch.i_limit_user;
     editor.ovp_state = ch.ovp.state;
     editor.ocp_state = ch.ocp.state;
     editor.opp_state = ch.opp.state;
@@ -343,7 +343,7 @@ void cal_stop(void) {
     // first (ALWAYS_LOW limits the current)
     ch_set_current_range_selection_mode(editor.current_range_selection_mode);
     ch_set_voltage_limit(editor.u_limit);
-    ch_set_current_limit(editor.i_limit);
+    ch_set_current_limit(editor.i_limit_user);
     ch_set_voltage(editor.u_set);
     ch_set_current(editor.i_set);
     ch_set_ovp_state(editor.ovp_state);

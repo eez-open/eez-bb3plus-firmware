@@ -159,9 +159,23 @@
         "objID": "400d0f06-70fc-498b-8b6c-6290389e027c",
         "name": "ch_i_limit",
         "tags": "source",
+        "description": "The current limit the user set (GUI, SCPI, profile), saved in the profile. It is in use again when the low current range is left, see ch_i_limit_in_use.",
         "type": "float",
         "defaultValue": "0",
         "persistent": true,
+        "native": false,
+        "bb3ModuleField": true,
+        "bb3ModuleFieldDirection": "input-output",
+        "bb3ModuleFieldUnit": "amper"
+      },
+      {
+        "objID": "3a3402a8-d00b-42dd-ae28-42669b59f629",
+        "name": "ch_i_limit_in_use",
+        "tags": "source",
+        "description": "The current limit in use: ch_i_limit, at most 50 mA with the low current range (ch_current_range_selection 2). The GUI shows and edits it, setting it sets ch_i_limit.",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
         "native": false,
         "bb3ModuleField": true,
         "bb3ModuleFieldDirection": "input-output",
@@ -2835,7 +2849,7 @@
           "customInputs": [],
           "customOutputs": [],
           "label": "\"Full scale\"",
-          "initalValue": "((dv_edit_index == 0 ? ch_dv1_scale : ch_dv2_scale) == 2 ? (dv_edit_index == 0 ? ch_dv1_range : ch_dv2_range) : (dv_edit_index == 0 ? ch_dv1_scale : ch_dv2_scale) == 1 ? ((dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? 40 : (dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? 5 : 155) : ((dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? ch_u_limit : (dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? ch_i_limit : ch_p_limit))",
+          "initalValue": "((dv_edit_index == 0 ? ch_dv1_scale : ch_dv2_scale) == 2 ? (dv_edit_index == 0 ? ch_dv1_range : ch_dv2_range) : (dv_edit_index == 0 ? ch_dv1_scale : ch_dv2_scale) == 1 ? ((dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? 40 : (dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? 5 : 155) : ((dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? ch_u_limit : (dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? ch_i_limit_in_use : ch_p_limit))",
           "min": "0.001",
           "max": "((dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? 40 : (dv_edit_index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? 5 : 155)",
           "precision": "0.001",
@@ -4776,7 +4790,7 @@
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
-                                          "line2Data": "ch_i_limit",
+                                          "line2Data": "ch_i_limit_in_use",
                                           "line2Style": {
                                             "isStateStyle": false,
                                             "objID": "d85f59d3-f8bd-468b-a0a9-37710718fc84",
@@ -4785,7 +4799,7 @@
                                             "childStyles": []
                                           },
                                           "min": "0",
-                                          "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit",
+                                          "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit_in_use",
                                           "refreshRate": "channel_refresh_rate",
                                           "scale": true,
                                           "scaleStyle": {
@@ -5243,7 +5257,7 @@
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
-                                          "line2Data": "ch_i_limit",
+                                          "line2Data": "ch_i_limit_in_use",
                                           "line2Style": {
                                             "isStateStyle": false,
                                             "objID": "0f4e6c99-c3f9-4bd9-80d8-6cad67578aec",
@@ -5252,7 +5266,7 @@
                                             "childStyles": []
                                           },
                                           "min": "0",
-                                          "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit",
+                                          "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit_in_use",
                                           "refreshRate": "channel_refresh_rate",
                                           "scale": true,
                                           "scaleStyle": {
@@ -5488,7 +5502,7 @@
                                       "type": "field",
                                       "field": "ch_i_mon",
                                       "min": "0",
-                                      "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit)",
+                                      "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit_in_use) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit_in_use)",
                                       "visible": "ch_dv1_type == 1 || ch_dv2_type == 1"
                                     },
                                     {
@@ -6948,7 +6962,7 @@
                           "eventHandlers": [],
                           "inputType": "number",
                           "min": "0",
-                          "max": "Math.min(ch_i_limit, ch_p_limit / ch_u_set)",
+                          "max": "Math.min(ch_i_limit_in_use, ch_p_limit / ch_u_set)",
                           "precision": "CHANNEL_I_LOW_RANGE(ch_i_set) ? 0.000005 : 0.0005",
                           "unit": "\"A\"",
                           "info": "\"Current\"",
@@ -8794,7 +8808,7 @@
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
-                                          "line2Data": "ch_i_limit",
+                                          "line2Data": "ch_i_limit_in_use",
                                           "line2Style": {
                                             "isStateStyle": false,
                                             "objID": "e6610bd2-df88-4314-958d-5d43d4141d7a",
@@ -8803,7 +8817,7 @@
                                             "childStyles": []
                                           },
                                           "min": "0",
-                                          "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit",
+                                          "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit_in_use",
                                           "refreshRate": "channel_refresh_rate",
                                           "thickness": 14,
                                           "line1Marker": true,
@@ -9149,7 +9163,7 @@
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
-                                          "line2Data": "ch_i_limit",
+                                          "line2Data": "ch_i_limit_in_use",
                                           "line2Style": {
                                             "isStateStyle": false,
                                             "objID": "e6706d20-0645-4109-96a8-6fabebd983ed",
@@ -9158,7 +9172,7 @@
                                             "childStyles": []
                                           },
                                           "min": "0",
-                                          "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit",
+                                          "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit_in_use",
                                           "refreshRate": "channel_refresh_rate",
                                           "thickness": 14,
                                           "line1Marker": true,
@@ -9289,7 +9303,7 @@
                                       "type": "field",
                                       "field": "ch_i_mon",
                                       "min": "0",
-                                      "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit)",
+                                      "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit_in_use) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit_in_use)",
                                       "visible": "ch_dv1_type == 1 || ch_dv2_type == 1"
                                     },
                                     {
@@ -10794,7 +10808,7 @@
                               "eventHandlers": [],
                               "inputType": "number",
                               "min": "0",
-                              "max": "Math.min(ch_i_limit, ch_p_limit / ch_u_set)",
+                              "max": "Math.min(ch_i_limit_in_use, ch_p_limit / ch_u_set)",
                               "precision": "CHANNEL_I_LOW_RANGE(ch_i_set) ? 0.000005 : 0.0005",
                               "unit": "\"A\"",
                               "info": "\"Current\"",
@@ -12910,7 +12924,7 @@
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
-                                          "line2Data": "ch_i_limit",
+                                          "line2Data": "ch_i_limit_in_use",
                                           "line2Style": {
                                             "isStateStyle": false,
                                             "objID": "688fcc78-befc-4d40-929e-2dced470bf02",
@@ -12919,7 +12933,7 @@
                                             "childStyles": []
                                           },
                                           "min": "0",
-                                          "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit",
+                                          "max": "ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit_in_use",
                                           "refreshRate": "channel_refresh_rate",
                                           "scale": true,
                                           "scaleStyle": {
@@ -13292,7 +13306,7 @@
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
-                                          "line2Data": "ch_i_limit",
+                                          "line2Data": "ch_i_limit_in_use",
                                           "line2Style": {
                                             "isStateStyle": false,
                                             "objID": "94ad7d1f-d07d-4efc-8d6c-16681e7d39d4",
@@ -13301,7 +13315,7 @@
                                             "childStyles": []
                                           },
                                           "min": "0",
-                                          "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit",
+                                          "max": "ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit_in_use",
                                           "refreshRate": "channel_refresh_rate",
                                           "scale": true,
                                           "scaleStyle": {
@@ -13451,7 +13465,7 @@
                                       "type": "field",
                                       "field": "ch_i_mon",
                                       "min": "0",
-                                      "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit)",
+                                      "max": "ch_dv1_type == 1 ? (ch_dv1_scale == 2 ? ch_dv1_range : ch_dv1_scale == 1 ? 5 : ch_i_limit_in_use) : (ch_dv2_scale == 2 ? ch_dv2_range : ch_dv2_scale == 1 ? 5 : ch_i_limit_in_use)",
                                       "visible": "ch_dv1_type == 1 || ch_dv2_type == 1"
                                     },
                                     {
@@ -15282,7 +15296,7 @@
                                   "eventHandlers": [],
                                   "inputType": "number",
                                   "min": "0",
-                                  "max": "Math.min(ch_i_limit, ch_p_limit / ch_u_set)",
+                                  "max": "Math.min(ch_i_limit_in_use, ch_p_limit / ch_u_set)",
                                   "precision": "CHANNEL_I_LOW_RANGE(ch_i_set) ? 0.000005 : 0.0005",
                                   "unit": "\"A\"",
                                   "info": "\"Current\"",
@@ -15755,7 +15769,7 @@
                           "height": 52,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ch_i_limit",
+                          "data": "ch_i_limit_in_use",
                           "variant": "current",
                           "style": {
                             "isStateStyle": false,
@@ -15770,7 +15784,7 @@
                           "inputType": "number",
                           "min": "0",
                           "max": "ch_i_max_limit",
-                          "precision": "CHANNEL_I_LOW_RANGE(ch_i_limit) ? 0.000005 : 0.0005",
+                          "precision": "CHANNEL_I_LOW_RANGE(ch_i_limit_in_use) ? 0.000005 : 0.0005",
                           "unit": "\"A\"",
                           "info": "\"Current limit\"",
                           "label": "\"I LIM\"",
@@ -19272,7 +19286,7 @@
                                     "height": 64,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "data": "String.format(\"%g\", (($index == 0 ? ch_dv1_scale : ch_dv2_scale) == 2 ? ($index == 0 ? ch_dv1_range : ch_dv2_range) : ($index == 0 ? ch_dv1_scale : ch_dv2_scale) == 1 ? (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? 40 : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? 5 : 155) : (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? ch_u_limit : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? ch_i_limit : ch_p_limit))) + \" \" + (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? \"V\" : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? \"A\" : \"W\")",
+                                    "data": "String.format(\"%g\", (($index == 0 ? ch_dv1_scale : ch_dv2_scale) == 2 ? ($index == 0 ? ch_dv1_range : ch_dv2_range) : ($index == 0 ? ch_dv1_scale : ch_dv2_scale) == 1 ? (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? 40 : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? 5 : 155) : (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? ch_u_limit : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? ch_i_limit_in_use : ch_p_limit))) + \" \" + (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? \"V\" : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? \"A\" : \"W\")",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "6e7cfa84-d185-4e07-93bf-9855763f36db",
@@ -19326,7 +19340,7 @@
                                         "height": 64,
                                         "customInputs": [],
                                         "customOutputs": [],
-                                        "data": "String.format(\"%g\", (($index == 0 ? ch_dv1_scale : ch_dv2_scale) == 2 ? ($index == 0 ? ch_dv1_range : ch_dv2_range) : ($index == 0 ? ch_dv1_scale : ch_dv2_scale) == 1 ? (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? 40 : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? 5 : 155) : (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? ch_u_limit : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? ch_i_limit : ch_p_limit))) + \" \" + (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? \"V\" : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? \"A\" : \"W\")",
+                                        "data": "String.format(\"%g\", (($index == 0 ? ch_dv1_scale : ch_dv2_scale) == 2 ? ($index == 0 ? ch_dv1_range : ch_dv2_range) : ($index == 0 ? ch_dv1_scale : ch_dv2_scale) == 1 ? (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? 40 : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? 5 : 155) : (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? ch_u_limit : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? ch_i_limit_in_use : ch_p_limit))) + \" \" + (($index == 0 ? ch_dv1_type : ch_dv2_type) == 0 ? \"V\" : ($index == 0 ? ch_dv1_type : ch_dv2_type) == 1 ? \"A\" : \"W\")",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "bd676e94-c2d9-4450-a9f2-22e1f5496297",
@@ -20526,7 +20540,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ch_i_limit",
+                          "data": "ch_i_limit_in_use",
                           "preset": "Value row",
                           "style": {
                             "isStateStyle": false,
@@ -20540,7 +20554,7 @@
                           "inputType": "number",
                           "min": "0",
                           "max": "ch_i_max_limit",
-                          "precision": "CHANNEL_I_LOW_RANGE(ch_i_limit) ? 0.000005 : 0.0005",
+                          "precision": "CHANNEL_I_LOW_RANGE(ch_i_limit_in_use) ? 0.000005 : 0.0005",
                           "unit": "\"A\"",
                           "info": "\"Current limit\"",
                           "label": "\"Current limit\"",
@@ -24962,7 +24976,7 @@
             "objID": "4658cb2e-3938-4f80-8727-7c4a9d7e0bca",
             "name": "[SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]",
             "tags": "source",
-            "description": "Sets the current limit of the channel. A higher set current is lowered to the limit. `*RST`: 5 A.",
+            "description": "Sets the current limit of the channel. A higher set current is lowered to the limit. With the low current range (`SENSe:CURRent:RANGe LOW`) the limit in use is at most 50 mA: a higher limit set before is kept and is in use again after `BEST` or `HIGH`. The user profile saves the limit set. `*RST`: 5 A.",
             "parameters": [
               {
                 "objID": "598db82d-71ba-4530-a983-73f998ff3201",
@@ -24995,7 +25009,7 @@
             "objID": "e4c103e7-6550-44cd-85eb-e68a1869fbf5",
             "name": "[SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]?",
             "tags": "source",
-            "description": "The current limit of the channel, or its `MIN`, `MAX` or `DEF` value.",
+            "description": "The current limit in use (at most 50 mA with the low current range), or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
               {
                 "objID": "7589a1a5-2b43-46ea-9f46-d1810176f140",
@@ -26563,7 +26577,7 @@
             "objID": "34a75591-49d6-42b6-8296-34e8b701b0de",
             "name": "SENSe:CURRent[:DC]:RANGe",
             "tags": "ranges",
-            "description": "Sets the current range selection of the output:\n\n- `BEST` (the range follows the current)\n- `HIGH` (the 5 A range)\n- `LOW` (the 50 mA range).\n\n`LOW` limits the current and the current limit to 50 mA. Refused while the channel is tracked (error 313) or coupled in parallel or series (error 312), and with error -221 while remote programming of the current is on (`CURRent:PROGram`). Saved in the user profile. `*RST`: `BEST`.",
+            "description": "Sets the current range selection of the output:\n\n- `BEST` (the range follows the current)\n- `HIGH` (the 5 A range)\n- `LOW` (the 50 mA range).\n\n`LOW` lowers the current and the current limit to 50 mA. The current limit set before (`CURRent:LIMit`) is kept and is in use again after `BEST` or `HIGH`; the current stays lowered. Refused while the channel is tracked (error 313) or coupled in parallel or series (error 312), and with error -221 while remote programming of the current is on (`CURRent:PROGram`). Saved in the user profile. `*RST`: `BEST`.",
             "parameters": [
               {
                 "objID": "6e040c41-1bab-4142-8edf-520b3a9a4b61",

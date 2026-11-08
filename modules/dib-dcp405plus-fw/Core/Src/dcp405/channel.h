@@ -281,7 +281,12 @@ typedef struct {
     float u_step;
     float i_step;
     float u_limit;
+    // the current limit in use: i_limit_user, at most the max of the current
+    // range selection (50 mA with ALWAYS_LOW)
     float i_limit;
+    // the current limit set by the user (GUI, SCPI, profile), it comes back
+    // when the range selection allows it again
+    float i_limit_user;
     float p_limit;
 
     ch_protection_t ovp;

@@ -222,6 +222,7 @@ void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
         // the coupled channel: the limits and the protection levels of the pair
         ch.u_limit = rating.U_MAX;
         ch.i_limit = rating.I_MAX;
+        ch.i_limit_user = rating.I_MAX;
         ch.p_limit = rating.PTOT;
         ch.ovp.level = rating.U_MAX;
         ch.opp.level = rating.OPP_DEFAULT_LEVEL;
