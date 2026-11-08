@@ -1724,7 +1724,7 @@
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "color": "fg",
+      "color": "on_focus",
       "backgroundColor": "surface_high"
     },
     {
@@ -2093,8 +2093,9 @@
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "focusRingWidth": 2,
-      "focusRingColor": "focus"
+      "color": "on_focus",
+      "backgroundColor": "focus",
+      "borderColor": "focus"
     },
     {
       "isStateStyle": false,
@@ -2135,8 +2136,9 @@
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "focusRingWidth": 2,
-      "focusRingColor": "focus"
+      "color": "on_focus",
+      "backgroundColor": "focus",
+      "borderColor": "focus"
     },
     {
       "isStateStyle": false,
@@ -2176,8 +2178,9 @@
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "focusRingWidth": 2,
-      "focusRingColor": "focus"
+      "color": "on_focus",
+      "backgroundColor": "focus",
+      "borderColor": "focus"
     },
     {
       "isStateStyle": false,
@@ -2628,6 +2631,17 @@
     },
     {
       "isStateStyle": false,
+      "objID": "2e03f259-699e-4863-b270-4800efe5b7fa",
+      "name": "ui_chevron_focused",
+      "tags": "design",
+      "useStyle": "ui_chevron",
+      "state": "focused",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "on_focus"
+    },
+    {
+      "isStateStyle": false,
       "objID": "01888f7d-b8f8-46c8-96e8-346a1ef7f27d",
       "name": "ui_tile",
       "tags": "design",
@@ -2948,8 +2962,9 @@
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "focusRingWidth": 2,
-      "focusRingColor": "focus"
+      "color": "on_focus",
+      "backgroundColor": "focus",
+      "borderColor": "focus"
     },
     {
       "isStateStyle": false,
@@ -3004,8 +3019,9 @@
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "focusRingWidth": 2,
-      "focusRingColor": "focus"
+      "color": "on_focus",
+      "backgroundColor": "focus",
+      "borderColor": "focus"
     },
     {
       "isStateStyle": false,
@@ -3423,7 +3439,9 @@
       "variant": "off",
       "conditionalStyles": [],
       "childStyles": [],
-      "focusRingWidth": 0
+      "color": "fg_disabled",
+      "backgroundColor": "surface",
+      "borderColor": "line"
     },
     {
       "isStateStyle": false,
@@ -3621,8 +3639,9 @@
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "focusRingWidth": 2,
-      "focusRingColor": "focus"
+      "color": "on_focus",
+      "backgroundColor": "focus",
+      "borderColor": "focus"
     },
     {
       "isStateStyle": false,
@@ -4157,6 +4176,17 @@
     },
     {
       "isStateStyle": false,
+      "objID": "c944d52d-dea3-4f91-a263-0034c3b3e2da",
+      "name": "ui_row_label_focused",
+      "tags": "design",
+      "useStyle": "ui_row_label",
+      "state": "focused",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "on_focus"
+    },
+    {
+      "isStateStyle": false,
       "objID": "a0bc2f6c-d28a-47b3-9ff6-cc9738fc8a79",
       "id": 40,
       "name": "ui_row",
@@ -4195,9 +4225,8 @@
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "focusRingWidth": 2,
-      "focusRingOffset": 3,
-      "focusRingColor": "focus"
+      "color": "on_focus",
+      "backgroundColor": "focus"
     },
     {
       "isStateStyle": false,
@@ -4363,9 +4392,8 @@
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "focusRingWidth": 2,
-      "focusRingOffset": 3,
-      "focusRingColor": "focus"
+      "color": "on_focus",
+      "backgroundColor": "focus"
     },
     {
       "isStateStyle": false,
@@ -7932,6 +7960,20 @@
           }
         },
         {
+          "objID": "26542389-7b3d-4428-a086-c4642e76358e",
+          "encoding": 75,
+          "x": 0,
+          "y": 0,
+          "width": 24,
+          "height": 24,
+          "dx": 24,
+          "glyphBitmap": {
+            "width": 24,
+            "height": 24,
+            "pixelArray": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000432929231030000000000000000000000000000000036c1f9fffffffff9c033000000000000000000000000078cfeffefc3ffffc3effffe870700000000000000000008d3fffb700000ffff000171fbffd208000000000000000092ffdf2f000000ffff00000030e0ff8f0000000000000040fffb2e00000000ffff000000002ffdfe3b000000000000b6ff7f0000000000ffff000000000083ffb1000000000000f2fd0d0000000000ffff00000000000effeb00000000002affd2000000000000bfbf000000000000d6ff250000000064ff9800000000000000000000000000009dff5f0000000067ff98000000000000000000000000000099ff670000000037ffc90000000000000000000000000000cbff350000000005fdfa0200000000000000000000000002fafd050000000000d6ff6d00000000000000000000000072ffd200000000000060fff92d0000000000000000000030f9ff5800000000000000a6ffde31000000000000000032e1ff9f00000000000000000cd7fffb7200000000000175fbffd40a0000000000000000000990fffff1c29297c2f2ffff8f0900000000000000000000000040e2ffffffffffffe23b000000000000000000000000000000022346716d4522020000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"
+          }
+        },
+        {
           "objID": "ae2a27b5-4c6a-4d0f-9e68-a1d9b7d79937",
           "encoding": 84,
           "x": 0,
@@ -9455,6 +9497,12 @@
       "id": 80,
       "name": "on_color",
       "tags": "design"
+    },
+    {
+      "objID": "391b1143-f33a-40d0-91dc-5a3fe9f6c25b",
+      "id": 81,
+      "name": "on_focus",
+      "tags": "design"
     }
   ],
   "themes": [
@@ -9544,10 +9592,11 @@
         "#586470",
         "#F0F4F8",
         "#080C10",
-        "#F0F4F8",
+        "#4DC3FF",
         "#38DC80",
         "#F88838",
         "#F85858",
+        "#080C10",
         "#080C10"
       ]
     },
@@ -9637,10 +9686,11 @@
         "#A0A8B0",
         "#101820",
         "#F8FCF8",
-        "#101820",
+        "#0B6FCF",
         "#108038",
         "#B84800",
         "#C02830",
+        "#F8FCF8",
         "#F8FCF8"
       ]
     },
@@ -9734,7 +9784,8 @@
         "#68F4A0",
         "#F89C48",
         "#F88C88",
-        "#081C58"
+        "#081C58",
+        "#082880"
       ]
     }
   ]

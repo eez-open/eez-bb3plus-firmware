@@ -139,6 +139,8 @@ public:
 
     bool getFocusEditValue(const WidgetCursor &widgetCursor, int16_t id, Value &value) override;
 
+    const char *getFocusIcon(const WidgetCursor &widgetCursor, const Style *&iconStyle) override;
+
     bool isWidgetActionEnabled(const WidgetCursor &widgetCursor) override;
     bool isTouchScrollEnabled(const WidgetCursor &widgetCursor) override;
     

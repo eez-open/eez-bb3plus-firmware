@@ -29814,7 +29814,7 @@
                           "min": "0.1",
                           "max": "120.0",
                           "defaultValue": "0.1",
-                          "precision": "",
+                          "precision": "0.1",
                           "unit": "\"second\"",
                           "info": "\"MQTT Period\"",
                           "label": "\"Period\"",
@@ -58050,6 +58050,24 @@
       "childStyles": [],
       "color": "background",
       "backgroundColor": "text_regular"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "4f7d50c1-a6a2-4f20-9d73-3c19f800a413",
+      "name": "ui_focus_icon",
+      "tags": "design",
+      "description": "the encoder icon before the label of the focused field (DeviceAppContext::getFocusIcon): Icons_Ui24 \"K\", the right padding is the gap to the label",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "alwaysBuild": true,
+      "font": "Icons_Ui24",
+      "alignHorizontal": "center",
+      "alignVertical": "center",
+      "color": "on_focus",
+      "backgroundColor": "transparent",
+      "borderSize": "0",
+      "borderRadius": "0",
+      "padding": "0 6 0 0"
     }
   ],
   "fonts": [],
@@ -68949,6 +68967,55 @@
             },
             "addressing": {
               "objID": "42757f62-5a7a-492c-957c-294cb74dcce8",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "55816f72-1b73-421a-a3a6-4365fbe0e2e7",
+            "name": "SIMUlator:ENCoder",
+            "tags": "simulator",
+            "description": "Turns the encoder by `counter` detents (negative: the other way) and, with `click` ON, presses it, for the GUI tests: as the mouse wheel and the middle button over the display of the simulator window. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "9cbb0395-c083-44e7-993e-916007cface7",
+                "name": "counter",
+                "type": [
+                  {
+                    "objID": "92bf9eb8-0154-426d-82b9-74c7688d3e0b",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Detents to turn, negative to turn the other way, 0 to only press."
+              },
+              {
+                "objID": "0a546e0f-cfd8-45db-b30f-19526c1bb34a",
+                "name": "click",
+                "type": [
+                  {
+                    "objID": "97782e4d-7313-415d-bdd5-48b7b1385b1f",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": true,
+                "description": "ON presses the encoder after the turn, default OFF."
+              }
+            ],
+            "response": {
+              "objID": "ee99c0c7-0743-426d-8f63-7c22aabb4409",
+              "type": [
+                {
+                  "objID": "f893eba4-8531-4953-9153-1ed226deb827",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "83c22c11-ae5d-4079-b858-2e11c441ecd0",
               "kind": "auto"
             }
           },

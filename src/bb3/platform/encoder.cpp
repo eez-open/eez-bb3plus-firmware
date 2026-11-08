@@ -43,7 +43,9 @@ namespace encoder {
 static std::atomic<int> g_counter;
 static std::atomic<float> g_speed;
 
-bool g_simulatorClicked;
+// a click (the middle mouse button, SIMUlator:ENCoder) until the GUI thread
+// reads it; the simulator writes the mouse state in every frame
+static std::atomic<bool> g_simulatorClicked;
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 static bool g_hardwareButtonPressed;
 static bool g_hardwareClicked;
@@ -68,7 +70,9 @@ float getSpeed() {
 
 void write(int counter, bool clicked) {
 	addCounter(counter);
-	g_simulatorClicked = clicked;
+	if (clicked) {
+		g_simulatorClicked = true;
+	}
 }
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
@@ -97,8 +101,7 @@ bool isButtonPressed() {
 }
 
 static bool isButtonClicked() {
-    bool clicked = g_simulatorClicked;
-    g_simulatorClicked = false;
+    bool clicked = g_simulatorClicked.exchange(false);
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     clicked = clicked || g_hardwareClicked;
     g_hardwareClicked = false;

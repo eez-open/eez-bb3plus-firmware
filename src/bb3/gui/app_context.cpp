@@ -60,6 +60,8 @@
 #include <bb3/gui/password.h>
 #include <bb3/gui/file_manager.h>
 #include <eez/gui/touch_calibration.h>
+#include <eez/gui/scrolling.h>
+#include <eez/gui/widgets/input.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/labels-and-colors/labels-and-colors-gui.h>
 #include <bb3/tracking/tracking-gui.h>
@@ -120,6 +122,7 @@ int16_t g_focusDataIdToSet;
 void onEncoder(int counter, bool clicked);
 
 static void moveToNextFocusCursor();
+static void scrollFocusIntoView();
 static void testIsEncoderEnabledInActivePage();
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -365,6 +368,8 @@ void DeviceAppContext::tickFocus() {
     }
 
     edit_mode_step::checkFocus();
+
+    scrollFocusIntoView();
 }
 
 int DeviceAppContext::getMainPageId() {
@@ -537,6 +542,13 @@ bool DeviceAppContext::getFocusEditValue(const WidgetCursor &widgetCursor, int16
     }
 
     return AppContext::getFocusEditValue(widgetCursor, id, value);
+}
+
+// The encoder icon before the label of the focused field: the knob of
+// Icons_Ui24 ("K") in the style ui_focus_icon (its color, the gap to the label).
+const char *DeviceAppContext::getFocusIcon(const WidgetCursor &widgetCursor, const Style *&iconStyle) {
+    iconStyle = getStyle(STYLE_ID_UI_FOCUS_ICON);
+    return "K";
 }
 
 bool DeviceAppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
@@ -1115,6 +1127,11 @@ static bool g_isEncoderEnabledInActivePage;
 uint32_t g_focusEditValueChangedTime;
 
 static bool isEncoderEnabledForWidget(const WidgetCursor &widgetCursor) {
+    // the encoder changes numbers only: a text Input is edited on the keypad
+    if (widgetCursor.widget->type == WIDGET_TYPE_INPUT && !(((const InputWidget *)widgetCursor.widget)->flags & INPUT_WIDGET_TYPE_NUMBER)) {
+        return false;
+    }
+
     auto action = getWidgetAction(widgetCursor);        
     return (
         g_deviceAppContext.isWidgetActionEnabled(widgetCursor) && 
@@ -1308,13 +1325,42 @@ void findNextFocusCursor() {
     }
 }
 
+// set when the focus moved or the encoder changed the focused value: the
+// focused widget is scrolled into view in the next tickFocus (not in every
+// frame, so it can be scrolled away by touch)
+static bool g_scrollFocusIntoView;
+
 static void moveToNextFocusCursor() {
     g_findNextFocusCursorState = 0;
     forEachWidget(findNextFocusCursor);
     if (g_findNextFocusCursorState > 0) {
+        if (g_focusCursor != g_nextFocusCursor || g_focusDataId != g_nextFocusDataId) {
+            g_scrollFocusIntoView = true;
+        }
         g_focusCursor = g_nextFocusCursor;
         g_focusDataId = g_nextFocusDataId;
     }
+}
+
+static void scrollFocusIntoViewStep() {
+    const WidgetCursor &widgetCursor = g_widgetCursor;
+    if (g_focusCursor == widgetCursor && g_focusDataId == widgetCursor.widget->data) {
+        scrollIntoView(widgetCursor);
+    }
+}
+
+// the focused widget in the Lists and scrolling Containers it is in
+static void scrollFocusIntoView() {
+    if (!g_scrollFocusIntoView) {
+        return;
+    }
+    g_scrollFocusIntoView = false;
+    if (!isEncoderEnabledInActivePage()) {
+        return;
+    }
+    g_findEnclosingScrollLists.count = 0;
+    g_findClipRect = Rect();
+    forEachWidget(scrollFocusIntoViewStep);
 }
 
 void onEncoder(int counter, bool clicked) {
@@ -1341,19 +1387,24 @@ void onEncoder(int counter, bool clicked) {
 #endif
 
         bool encoderEnabled = isEncoderEnabledInActivePage();
+        Value value;
         if (encoderEnabled) {
-            Value value;
             if (persist_conf::devConf.encoderConfirmationMode && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
                 value = g_focusEditValue;
             } else {
                 value = getEditValue(g_focusCursor, g_focusDataId);
             }
+        }
+        // the encoder changes a number only (a string set as a number would be
+        // read as a pointer by the data)
+        if (encoderEnabled && (value.isFloat() || value.isDouble() || value.isInt32OrLess())) {
+            g_scrollFocusIntoView = true;
 
-            float min = getMin(g_focusCursor, g_focusDataId).getFloat();
-            float max = getMax(g_focusCursor, g_focusDataId).getFloat();
+            float min = getMin(g_focusCursor, g_focusDataId).toFloat();
+            float max = getMax(g_focusCursor, g_focusDataId).toFloat();
             
             float newValue = edit_mode_step::getEncoderValue(value.toFloat(), counter, min, max);
-            if (getAllowZero(g_focusCursor, g_focusDataId) && newValue < value.getFloat() && newValue < min) {
+            if (getAllowZero(g_focusCursor, g_focusDataId) && newValue < value.toFloat() && newValue < min) {
                 newValue = 0;
             } else {
                 newValue = clamp(newValue, min, max);
@@ -1362,7 +1413,7 @@ void onEncoder(int counter, bool clicked) {
             Value limitValue = getLimit(g_focusCursor, g_focusDataId);
             if (limitValue.getType() == VALUE_TYPE_FLOAT) {
                 float limit = limitValue.getFloat();
-                if (newValue > limit && value.getFloat() < limit) {
+                if (newValue > limit && value.toFloat() < limit) {
                     newValue = limit;
                 }
             }

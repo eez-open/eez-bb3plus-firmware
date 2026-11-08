@@ -100,6 +100,13 @@ The IO port of the simulator (`src/bb3/platform/simulator/platform.cpp`):
 | `SIMUlator:UART <text>` | The text as if the UART received it; dropped while the UART is off (pin 1 without the `UART` function). |
 | `SIMUlator:UART?` | The bytes the UART transmitted since the last query, as a definite length block (`queryBlock`). |
 
+The front panel of the simulator, for the tests of the GUI (`gui.mjs`):
+
+| Command | |
+|---|---|
+| `SIMUlator:TOUCH <x>,<y>[,<x2>,<y2>[,<ms>]]` | A touch at the window coordinates (the display is at 178, 97 in the window), or a drag to x2, y2. |
+| `SIMUlator:ENCoder <detents>[,<bool>]` | Turns the encoder by the detents (negative: the other way) and with `ON` presses it, as the mouse wheel and the middle button. Turns less than 300 ms apart are fast turning (the steps grow). |
+
 ## Unit tests
 
 `unit/test.h` has the test runner: `TEST(name) { CHECK(...); CHECK_EQ(a, b); }`.

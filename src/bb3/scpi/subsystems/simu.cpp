@@ -20,6 +20,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/platform/platform.h>
+#include <bb3/platform/encoder.h>
 #if defined(EEZ_PLATFORM_SIMULATOR)
 #include <bb3/platform/simulator/simulator.h>
 #include <bb3/platform/simulator/board.h>
@@ -101,6 +102,27 @@ scpi_result_t scpi_cmd_simulatorTemperatureQ(scpi_t *context) {
 
 scpi_result_t scpi_cmd_simulatorExit(scpi_t *context) {
     simulator::exit();
+
+    return SCPI_RES_OK;
+}
+
+// turns the encoder by counter detents (negative: the other way) and, with
+// click, presses it, for the GUI tests (as the mouse wheel and the middle
+// button over the display)
+scpi_result_t scpi_cmd_simulatorEncoder(scpi_t *context) {
+    int32_t counter;
+    if (!SCPI_ParamInt(context, &counter, true)) {
+        return SCPI_RES_ERR;
+    }
+
+    bool clicked = false;
+    if (!SCPI_ParamBool(context, &clicked, false)) {
+        if (SCPI_ParamErrorOccurred(context)) {
+            return SCPI_RES_ERR;
+        }
+    }
+
+    eez::platform::encoder::write(counter, clicked);
 
     return SCPI_RES_OK;
 }
@@ -307,6 +329,11 @@ scpi_result_t scpi_cmd_simulatorTemperatureQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_simulatorExit(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorEncoder(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
 }
