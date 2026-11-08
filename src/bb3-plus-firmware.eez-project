@@ -7,6 +7,7 @@
       "projectVersion": "v3",
       "projectType": "firmware",
       "commandsDocFolder": "",
+      "exportObjects": false,
       "extensions": [],
       "imports": [
         {
