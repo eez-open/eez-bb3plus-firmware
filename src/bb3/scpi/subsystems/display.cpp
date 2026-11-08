@@ -41,7 +41,7 @@ namespace eez {
 namespace scpi {
 
 // DISPlay:VIEW 1 .. NUM_VIEWS is the display mode
-// SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC .. _YT_SCAN
+// SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC .. _YT_SCAN of the present layout
 static const int NUM_VIEWS = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN + 1;
 
 // the most characters of the texts of the DISPlay:WINDow:DIALog commands

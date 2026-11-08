@@ -24,12 +24,15 @@
 #define SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS   3
 // the Full Size layout (one slot), not a count of layouts
 #define SLOT_VIEW_CONFIGURATION_LAYOUT_MAX     4
+#define SLOT_VIEW_CONFIGURATION_NUM_LAYOUTS    5
 
-#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC          0
-#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_VERTICAL_BAR     1
-#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_HORIZONTAL_BAR   2
-#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCROLL        3
-#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN          4
+// Every layout has its own display mode. For BAR the module chooses the
+// direction of the bars by its slot view page (vertical bars in
+// slot_view_vert, horizontal in slot_view_horz and slot_view_max).
+#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC     0
+#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_BAR         1
+#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCROLL   2
+#define SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN     3
 
 #include <stddef.h>
 #include <stdint.h>
@@ -125,7 +128,8 @@ struct DeviceConfiguration {
 
     // the slot view of the main page
     uint8_t slotViewLayout; // SLOT_VIEW_CONFIGURATION_LAYOUT_...
-    uint8_t slotViewDisplayMode; // SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_...
+    // SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_... by SLOT_VIEW_CONFIGURATION_LAYOUT_...
+    uint8_t slotViewDisplayModes[SLOT_VIEW_CONFIGURATION_NUM_LAYOUTS];
     bool slotViewHideErrorSlots;
     bool slotViewHideNotificationsBar;
     uint8_t slotViewScrollPosition;
@@ -205,6 +209,7 @@ int getProfileAutoRecallLocation();
 unsigned int getSlotViewConfigurationLayout();
 void setSlotViewConfigurationLayout(unsigned int layoutIndex);
 
+// the display mode of the present layout
 unsigned int getSlotViewConfigurationDisplayMode();
 void setSlotViewConfigurationDisplayMode(unsigned int displayModeIndex);
 

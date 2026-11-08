@@ -209,7 +209,9 @@ static void initDefaultDevConf() {
     conf.fanManualLevel = FAN_DEFAULT_MANUAL_LEVEL;
 
     conf.slotViewLayout = SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS;
-    conf.slotViewDisplayMode = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
+    for (auto &displayMode : conf.slotViewDisplayModes) {
+        displayMode = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
+    }
 
     conf.sortFilesOption = SORT_FILES_BY_TIME_DESC;
 
@@ -339,6 +341,14 @@ struct Property {
 #define RANGE_PROPERTY(group, name, field, min, max) \
     { group, name, offsetof(DeviceConfiguration, field), &FIELD_TYPE(field)::write, &FIELD_TYPE(field)::read, (double)(min), (double)(max) }
 
+// one element of an array field, not a string
+#define ELEMENT_TYPE(field) FieldType<std::remove_extent_t<decltype(DeviceConfiguration::field)>>
+#define ELEMENT_RANGE_PROPERTY(group, name, field, index, min, max) \
+    { group, name, offsetof(DeviceConfiguration, field) + (index) * sizeof(DeviceConfiguration::field[0]), &ELEMENT_TYPE(field)::write, &ELEMENT_TYPE(field)::read, (double)(min), (double)(max) }
+
+#define SLOT_VIEW_DISPLAY_MODE_PROPERTY(name, layout) \
+    ELEMENT_RANGE_PROPERTY("slot_view", name, slotViewDisplayModes, layout, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN)
+
 static const Property PROPERTIES[] = {
     // load() checks the hash format
     PROPERTY("security", "systemPasswordHash", systemPasswordHash),
@@ -386,7 +396,11 @@ static const Property PROPERTIES[] = {
     RANGE_PROPERTY("fan", "manualLevel", fanManualLevel, 0, 100),
 
     RANGE_PROPERTY("slot_view", "layout", slotViewLayout, SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS, SLOT_VIEW_CONFIGURATION_LAYOUT_MAX),
-    RANGE_PROPERTY("slot_view", "displayMode", slotViewDisplayMode, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN),
+    SLOT_VIEW_DISPLAY_MODE_PROPERTY("displayMode3Columns", SLOT_VIEW_CONFIGURATION_LAYOUT_3COLS),
+    SLOT_VIEW_DISPLAY_MODE_PROPERTY("displayMode2Columns", SLOT_VIEW_CONFIGURATION_LAYOUT_2COLS),
+    SLOT_VIEW_DISPLAY_MODE_PROPERTY("displayMode3Rows", SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS),
+    SLOT_VIEW_DISPLAY_MODE_PROPERTY("displayMode2Rows", SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS),
+    SLOT_VIEW_DISPLAY_MODE_PROPERTY("displayModeFullSize", SLOT_VIEW_CONFIGURATION_LAYOUT_MAX),
     PROPERTY("slot_view", "hideErrorSlots", slotViewHideErrorSlots),
     PROPERTY("slot_view", "hideNotificationsBar", slotViewHideNotificationsBar),
     PROPERTY("slot_view", "scrollPosition", slotViewScrollPosition),
@@ -691,17 +705,16 @@ unsigned int getSlotViewConfigurationLayout() {
     return g_devConf.slotViewLayout;
 }
 
-// every display mode is allowed with every layout
 void setSlotViewConfigurationLayout(unsigned int layoutIndex) {
     g_devConf.slotViewLayout = (uint8_t)layoutIndex;
 }
 
 unsigned int getSlotViewConfigurationDisplayMode() {
-    return g_devConf.slotViewDisplayMode;
+    return g_devConf.slotViewDisplayModes[g_devConf.slotViewLayout];
 }
 
 void setSlotViewConfigurationDisplayMode(unsigned int displayModeIndex) {
-    g_devConf.slotViewDisplayMode = (uint8_t)displayModeIndex;
+    g_devConf.slotViewDisplayModes[g_devConf.slotViewLayout] = (uint8_t)displayModeIndex;
 }
 
 bool isVerticalSlotViewConfiguration() {
