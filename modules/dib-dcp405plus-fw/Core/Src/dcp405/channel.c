@@ -102,8 +102,13 @@ ch_t ch;
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// prec is a decimal fraction (0.005, 0.000005, ...): divided by its integral
+// reciprocal, the result is the float nearest to the multiple; n * prec is
+// often a float step off (10000 * 0.000005f is below 0.05f, a max of the
+// 50 mA range that rejects 50 mA)
 static float round_prec(float value, float prec) {
-    return roundf(value / prec) * prec;
+    float r = roundf(1.0f / prec);
+    return roundf(value * r) / r;
 }
 
 float ch_remap(float x, float x1, float y1, float x2, float y2) {
