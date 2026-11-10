@@ -461,7 +461,8 @@ BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library(void);
 // A power stage as the board sees it: it regulates the voltage at u_set
 // (CV) up to the current i_set (CC), with a small output resistance; it sinks
 // current only with its down programmer, up to i_sink_max. With the output
-// off it is open, apart from a reverse diode.
+// off it doesn't source current: the down programmer still sinks (towards
+// u_set, up to i_sink_max), and a reverse diode conducts a negative voltage.
 typedef struct {
     bool output_enabled;
     float u_set;      // V

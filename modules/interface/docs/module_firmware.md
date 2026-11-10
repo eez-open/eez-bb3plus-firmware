@@ -1337,7 +1337,8 @@ build.
 The simulated mainboard connects the power outputs of the slots through the
 coupling relays, and has the `~DIB_FAULT` line that all the slots share. A
 power module gives the board its power stage: output enable, voltage set
-point, current limit and the current its down programmer can sink. It gets
+point, current limit and the current its down programmer can sink. The down
+programmer sinks also with the output off; give 0 while yours is off. It gets
 back the voltage and current of the power stage, computed from the power stages
 of all the slots, the loads on the terminals and the relays. This is how the
 outputs of two coupled modules work together in the simulator. The load is set
