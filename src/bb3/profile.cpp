@@ -698,6 +698,11 @@ static void onCouplingRestored() {
 
 static bool recallState(Parameters &profile, List *lists, int recallOptions, int *err) {
     if (g_isBooted && !isControlThread()) {
+        // the modules get ABOR now (here the module jobs run at once), before
+        // the module fields of the profile: a module refuses some of them while
+        // its trigger is initiated or runs (e.g. the DCP405+ current range)
+        trigger::abort();
+
         g_recallStateParams.profile = &profile;
         g_recallStateParams.lists = lists;
         g_recallStateParams.recallOptions = recallOptions;
