@@ -1,4 +1,5 @@
 #include "dcp405.h"
+#include "channel.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // DAC on SPI3 (spi3.c): the codes of the U and I outputs
@@ -47,6 +48,16 @@ static void dac_tick(void) {
     if (new_i_dac != global_vars.i_dac) {
         dac_write_i(new_i_dac);
     }
+}
+
+void hw_write_i_dac_now(void) {
+    DAC_COMMAND_LOCK();
+    uint16_t value = dac_get_value(CH_RESOURCE_I);
+    if (value != global_vars.i_dac) {
+        spi3_select_dac();
+        dac_write_i(value);
+    }
+    DAC_COMMAND_UNLOCK();
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {

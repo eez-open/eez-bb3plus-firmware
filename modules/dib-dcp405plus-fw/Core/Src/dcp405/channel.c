@@ -200,8 +200,26 @@ static struct {
 } range_history[RANGE_HISTORY_SIZE];
 static uint8_t range_history_count;
 
+// the current range set on the hardware last
+static uint8_t hw_range = CH_CURRENT_RANGE_HIGH;
+
+// The same I DAC code is 100 times more current in the 5 A range than in the
+// 50 mA range, and the DAC takes a new code only at the next DAC tick (up to
+// DAC_TICK_PERIOD_SEC later). The new code is written at once: before the
+// switch to the 5 A range, after the switch to the 50 mA range, so the current
+// is never above the old and the new one.
 static void set_hw_current_range(uint8_t range) {
+    bool to_high = range == CH_CURRENT_RANGE_HIGH && hw_range == CH_CURRENT_RANGE_LOW;
+    bool to_low = range == CH_CURRENT_RANGE_LOW && hw_range == CH_CURRENT_RANGE_HIGH;
+    hw_range = range;
+
+    if (to_high) {
+        hw_write_i_dac_now();
+    }
     hw_set_current_range(range);
+    if (to_low) {
+        hw_write_i_dac_now();
+    }
 
     if (range_history_count > 0 && range_history[range_history_count - 1].range == range) {
         return;
@@ -361,6 +379,7 @@ void ch_write_dacs(void) {
         if (!ch.transient_dac[CH_RESOURCE_I]) {
             hw_set_i_dac(ch.oe_ramp_pending ? i_off_dac() : i_set_dac());
         }
+        tr_write_dacs();
     } else {
         set_output_off_dacs();
     }

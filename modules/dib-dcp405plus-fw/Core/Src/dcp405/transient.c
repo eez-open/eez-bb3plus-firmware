@@ -57,6 +57,10 @@ static struct {
     // generator), restored at the end (with it the user's current limit)
     bool range_modified;
 
+    // the current range the I DAC codes of the function generator or of the
+    // STEP ramp are for, see tr_write_dacs
+    uint8_t i_dac_range;
+
     // STEP
     bool step_started;
     uint32_t step_start_ms;
@@ -156,6 +160,9 @@ static void funcgen_apply(uint8_t resource) {
         dac_params.amplitude -= value_to_dac(resource, 0);
     }
 
+    if (resource == CH_RESOURCE_I) {
+        tr.i_dac_range = ch.current_range;
+    }
     hw_set_dac_waveform(resource, &dac_params);
 }
 
@@ -206,6 +213,15 @@ static void step_set_level(uint8_t resource) {
     }
 }
 
+// the DAC code where the ramp of the resource ends
+static uint16_t step_ramp_end_dac(uint8_t resource) {
+    if (resource == CH_RESOURCE_U) {
+        return ch_dac_clamp(ch_voltage_to_dac(ch.trigger_level[resource]));
+    }
+    tr.i_dac_range = ch.current_range;
+    return ch_dac_clamp(ch_current_to_dac(ch.trigger_level[resource], ch.current_range));
+}
+
 static void step_start(void) {
     tr.step_started = false;
     for (uint8_t resource = 0; resource < 2; resource++) {
@@ -238,10 +254,7 @@ static bool step_tick(void) {
         tr.step_start_ms = now;
         for (uint8_t resource = 0; resource < 2; resource++) {
             if (!tr.step_done[resource]) {
-                float dac = resource == CH_RESOURCE_U ?
-                    ch_voltage_to_dac(ch.trigger_level[resource]) :
-                    ch_current_to_dac(ch.trigger_level[resource], ch.current_range);
-                hw_set_dac_ramp(resource, ch.output_delay, ch.ramp_duration[resource], ch_dac_clamp(dac));
+                hw_set_dac_ramp(resource, ch.output_delay, ch.ramp_duration[resource], step_ramp_end_dac(resource));
             }
         }
     }
@@ -256,6 +269,24 @@ static bool step_tick(void) {
     }
 
     return tr.step_done[CH_RESOURCE_U] && tr.step_done[CH_RESOURCE_I];
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Current range changed during the execution. The same DAC code is a 100
+// times bigger current in the 5 A range than in the 50 mA range: without this,
+// 25 mA of the function generator would be 2.5 A after the switch to the 5 A
+// range.
+
+void tr_write_dacs(void) {
+    if (!tr.running || !ch.transient_dac[CH_RESOURCE_I] || tr.i_dac_range == ch.current_range) {
+        return;
+    }
+    if (tr.mode == BB3_TRIGGER_MODE_FUNCGEN) {
+        funcgen_apply(CH_RESOURCE_I);
+    } else if (tr.mode == BB3_TRIGGER_MODE_STEP && tr.step_started) {
+        // before the start the DAC is 0, the ramp is set with the range then
+        hw_set_dac_ramp_end(CH_RESOURCE_I, step_ramp_end_dac(CH_RESOURCE_I));
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////

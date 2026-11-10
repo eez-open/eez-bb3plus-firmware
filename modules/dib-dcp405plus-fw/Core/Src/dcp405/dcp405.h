@@ -224,6 +224,9 @@ void dac_start(void);
 // waveforms advance by one tick. What the DACs output is set with the hw_...
 // functions in channel.h.
 void dac_compute_values(uint16_t *u_dac, uint16_t *i_dac);
+// The DAC value of the resource (CH_RESOURCE_...) in this tick, nothing
+// advances
+uint16_t dac_get_value(uint8_t resource);
 
 ////////////////////////////////////////////////////////////////////////////////
 // ioexp.c

@@ -187,8 +187,24 @@ bool hw_take_dib_fault_edge(void) {
     return bb3_sim_board ? bb3_sim_board->take_dib_fault_edge(bb3_sim_slot_index) : false;
 }
 
+// The largest current the I DAC code asked for at a current range switch with
+// the output on, since the last DIAG:INFO:ADC?: the DAC has its new code before
+// the switch to the 5 A range (channel.c set_hw_current_range)
+static float range_switch_i_max;
+
 void hw_set_current_range(uint8_t range) {
+    if (range != hw.current_range && hw.output_enabled) {
+        float i = global_vars.i_dac * ch_i_dac_full_scale(range) / CH_DAC_MAX;
+        if (i > range_switch_i_max) {
+            range_switch_i_max = i;
+        }
+    }
     hw.current_range = range;
+}
+
+// the DAC ticks are done in update_model
+void hw_write_i_dac_now(void) {
+    global_vars.i_dac = dac_get_value(CH_RESOURCE_I);
 }
 
 void hw_set_ovp_enable(bool enable) {
@@ -336,6 +352,9 @@ void hw_diag_adc_lines(diag_line_t line, void *ctx) {
     char buffer[48];
     snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.measured_reading_rate);
     line(ctx, buffer);
+    snprintf(buffer, sizeof(buffer), "RANGE_SWITCH_I_MAX=%g A", range_switch_i_max);
+    line(ctx, buffer);
+    range_switch_i_max = 0;
 }
 
 // the CPU load is not measured and there are no chips in the simulator

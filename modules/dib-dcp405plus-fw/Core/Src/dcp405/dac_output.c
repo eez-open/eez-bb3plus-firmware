@@ -34,12 +34,11 @@ static dac_state_t dac_states[2];
 // DAC ticks since hw_start_dac_waveforms()
 static volatile uint32_t waveform_ticks;
 
-// The DAC code in this tick, the ramp (if any) advances by one tick
-static uint16_t compute_value(dac_state_t *state) {
+// The DAC code in this tick
+static uint16_t value_in_tick(const dac_state_t *state) {
     switch (state->mode) {
     case DAC_MODE_RAMP: {
         float elapsed = state->ramp_ticks * DAC_TICK_PERIOD_SEC;
-        state->ramp_ticks++;
 
         if (elapsed < state->ramp_delay) {
             return 0;
@@ -56,6 +55,19 @@ static uint16_t compute_value(dac_state_t *state) {
     default:
         return state->value;
     }
+}
+
+// The DAC code in this tick, the ramp (if any) advances by one tick
+static uint16_t compute_value(dac_state_t *state) {
+    uint16_t value = value_in_tick(state);
+    if (state->mode == DAC_MODE_RAMP) {
+        state->ramp_ticks++;
+    }
+    return value;
+}
+
+uint16_t dac_get_value(uint8_t resource) {
+    return value_in_tick(&dac_states[resource]);
 }
 
 void dac_compute_values(uint16_t *u_dac, uint16_t *i_dac) {
@@ -95,6 +107,15 @@ void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t val
     state->ramp_delay = delay;
     state->ramp_duration = duration;
     state->ramp_ticks = 0;
+    DAC_COMMAND_UNLOCK();
+}
+
+void hw_set_dac_ramp_end(uint8_t resource, uint16_t value) {
+    dac_state_t *state = &dac_states[resource];
+    DAC_COMMAND_LOCK();
+    if (state->mode == DAC_MODE_RAMP) {
+        state->value = value;
+    }
     DAC_COMMAND_UNLOCK();
 }
 

@@ -671,6 +671,10 @@ void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, floa
 // the function generator parameters of the resource were changed directly
 // (BB3+ module fields), applied if running
 void tr_funcgen_changed(uint8_t resource);
+// ch_write_dacs, before the current range goes to the hardware: the I DAC
+// codes of a running transient follow the current range (it was changed
+// during the execution), the current stays the same in amperes
+void tr_write_dacs(void);
 // Value (V or A) the DAC outputs now while the function generator runs, it is
 // reported as the set value (as BB3 set it in the function generator tick),
 // false if the function generator doesn't drive the resource
@@ -692,6 +696,11 @@ void hw_set_i_dac(uint16_t value);
 uint16_t hw_get_u_dac(void);
 // ramp from 0 to the value after the delay (s)
 void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t value);
+// the ramp in progress (if any) ends at this value, its timing stays
+void hw_set_dac_ramp_end(uint8_t resource, uint16_t value);
+// the I DAC outputs what it is set to now, not at the next DAC tick (dac.c,
+// simulator/src/module.c)
+void hw_write_i_dac_now(void);
 // the waveforms start: the DAC ticks are counted from here
 void hw_start_dac_waveforms(void);
 // a waveform, amplitude and offset in DAC codes. The waveform doesn't restart,
