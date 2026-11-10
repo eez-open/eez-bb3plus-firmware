@@ -686,6 +686,10 @@ int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *ra
         return bb3_scpi_error(req, BB3_SCPI_ERROR_SETTINGS_CONFLICT);
     }
 
+    if (tr_is_current_range_locked()) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
+    }
+
     uint8_t mode;
     if (range->type == BB3_SCPI_WIRE_TYPE_NUMBER) {
         // the range max current

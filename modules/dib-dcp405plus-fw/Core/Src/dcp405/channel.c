@@ -379,7 +379,6 @@ void ch_write_dacs(void) {
         if (!ch.transient_dac[CH_RESOURCE_I]) {
             hw_set_i_dac(ch.oe_ramp_pending ? i_off_dac() : i_set_dac());
         }
-        tr_write_dacs();
     } else {
         set_output_off_dacs();
     }

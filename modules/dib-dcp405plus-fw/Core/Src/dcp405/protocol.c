@@ -73,8 +73,10 @@ static uint32_t status_flags(void) {
 // The field path doesn't make all the checks of the SCPI commands: for U and
 // I the power limit and the trigger state (308) are checked by the module
 // page (the max of the U and I inputs, the values shown read-only while the
-// trigger runs). A check here would also refuse a profile recall, which
-// writes the fields one by one before it aborts the trigger.
+// trigger runs). A power limit check here would also refuse a profile recall,
+// which writes the fields one by one. The current range is refused here too
+// while a transient mode runs (tr_is_current_range_locked): a profile recall
+// aborts the trigger before it writes the fields.
 
 // The function generator parameters of the resource, set directly, the
 // waveform values are checked by INITiate.
@@ -233,6 +235,9 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         // input is scaled to it. Only a profile recall changes it (after
         // ch_iprog), the page shows it read-only and SCPI refuses it.
         if (ch_is_rprog(CH_RESOURCE_I) && value->i32 == CH_CURRENT_RANGE_SELECTION_USE_BOTH) {
+            return false;
+        }
+        if (tr_is_current_range_locked()) {
             return false;
         }
         ch_set_current_range_selection_mode((uint8_t)value->i32);

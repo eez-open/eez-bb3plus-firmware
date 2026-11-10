@@ -110,15 +110,6 @@ void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t val
     DAC_COMMAND_UNLOCK();
 }
 
-void hw_set_dac_ramp_end(uint8_t resource, uint16_t value) {
-    dac_state_t *state = &dac_states[resource];
-    DAC_COMMAND_LOCK();
-    if (state->mode == DAC_MODE_RAMP) {
-        state->value = value;
-    }
-    DAC_COMMAND_UNLOCK();
-}
-
 void hw_start_dac_waveforms(void) {
     DAC_COMMAND_LOCK();
     waveform_ticks = 0;
