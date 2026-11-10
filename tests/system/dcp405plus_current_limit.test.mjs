@@ -28,10 +28,14 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
+import { enterOnKeypad, touch } from "../lib/gui.mjs";
 
 const options = { slots: { 1: "dcp405plus" }, simOnly: true };
 
 const SCPI_ERROR_DATA_OUT_OF_RANGE = -222;
+
+// display coordinates, slot 1 (vertical slot view)
+const I_SET = [132, 445];
 
 // a module page sets the field: it reaches the module in the next frames
 async function setFieldAsPage(bb3, field, value, slot = 1) {
@@ -102,6 +106,34 @@ test("dcp405+ current limit: a limit set in the 50 mA range is the user's limit"
     await bb3.write("CURR:LIM MAX");
     await bb3.write("SENS:CURR:RANG BEST");
     assertLimits(await limits(bb3), 0.05, 0.05);
+});
+
+// The max of the 50 mA range is the float of 0.05: 50 mA is not above it
+test("dcp405+ current limit: exactly 50 mA in the 50 mA range", options, async bb3 => {
+    await bb3.write("INST CH1");
+    await bb3.write("SENS:CURR:RANG 0.05");
+    await bb3.write("CURR:LIM 0.05");
+    await bb3.write("CURR 0.05");
+    assert.deepEqual(await bb3.errors(), []);
+    assertLimits(await limits(bb3), 0.05, 0.05);
+    assertNear(await bb3.queryFloat("CURR?"), 0.05, { abs: 1e-6 });
+});
+
+test("dcp405+ current limit: 50 mA on the keypad in the 50 mA range", options, async bb3 => {
+    // the first touch after the start can be lost while the GUI starts
+    await sleep(3000);
+    await bb3.write("INST CH1");
+    await bb3.write("CURR 0.01");
+    await bb3.write("SENS:CURR:RANG 0.05");
+    await sleep(500);
+
+    // the first touch focuses I SET, the second opens the keypad (in mA)
+    await touch(bb3, I_SET);
+    await touch(bb3, I_SET);
+    await enterOnKeypad(bb3, "50");
+
+    assertNear(await bb3.queryFloat("CURR?"), 0.05, { abs: 1e-6 });
+    assert.deepEqual(await bb3.errors(), []);
 });
 
 test("dcp405+ current limit: the GUI sets the limit in use", options, async bb3 => {
