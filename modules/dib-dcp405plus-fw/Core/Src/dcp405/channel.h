@@ -702,8 +702,8 @@ void hw_set_dac_waveform(uint8_t resource, const bb3_waveform_params_t *params);
 bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *params, float *value);
 
 void hw_set_output_enable(bool enable);
-// the down programmer, enabled by default, disabled on the follower in
-// parallel (it would sink the current of the leader)
+// the down programmer, on all the time (also with the output off), off on the
+// follower in parallel (it would sink the current of the leader)
 void hw_set_dp_enable(bool enable);
 // the output LED is red instead of green while the module is coupled
 void hw_set_coupled_led(bool coupled);

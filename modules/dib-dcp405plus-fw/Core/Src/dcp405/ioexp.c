@@ -199,8 +199,8 @@ static void check(void) {
 #endif
 
 void ioexp_init(void) {
-    // SET_DP (the output is disabled) and the high current range
-    outputs[0] = OUTPUT_SET_DP | OUTPUT_CURR_HI;
+    // SET_DP low (the down programmer is on) and the high current range
+    outputs[0] = OUTPUT_CURR_HI;
     outputs[1] = 0;
 
     uint8_t conf[2 + sizeof(conf_written)] = { 0, REG_CONF_PORT_0 };

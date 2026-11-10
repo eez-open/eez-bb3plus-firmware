@@ -144,8 +144,7 @@ void dcp405_tick(void);
 ////////////////////////////////////////////////////////////////////////////////
 // hw.c, besides the hw_... functions of channel.h
 
-// From the main loop, after ioexp_tick: SET_DP after the output is disabled,
-// the LEDs.
+// From the main loop, after ioexp_tick: the LEDs.
 void hw_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
