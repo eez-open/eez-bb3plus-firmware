@@ -136,6 +136,8 @@ test("dcp405+ external voltage: the output can't be turned on", options, async b
     assertNear(await bb3.queryFloat("SIMU:EXT:VOLT?"), 41);
     await sleep(500);
     assertNear(await bb3.queryFloat("MEAS:VOLT?"), 41, { abs: 0.1 });
+    // the down programmer, on also with the output off, sinks from the source
+    assertNear(await bb3.queryFloat("MEAS:CURR?"), -1, { abs: 0.01 });
     await bb3.expectError("OUTP ON", SCPI_ERROR_EXTERNAL_VOLTAGE_DETECTED);
     assert.equal(await bb3.queryInt("OUTP?"), 0);
 

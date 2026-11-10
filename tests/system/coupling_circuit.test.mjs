@@ -171,6 +171,20 @@ test("parallel: the lower voltage sinks with its down programmer", options, asyn
     assert.notEqual(ch2.mode, "CV");
 });
 
+test("parallel: an output off sinks with its down programmer", options, async bb3 => {
+    await setOutput(bb3, 1, { voltage: 10, current: 3, load: 100 });
+    await bb3.write("SIMU:REL PAR");
+    await settle();
+    // the down programmer of CH2 is on also with its output off: it sinks its
+    // 1 A at most, CH1 gives that and the 0.1 A of the load
+    const ch1 = await measure(bb3, 1);
+    const ch2 = await measure(bb3, 2);
+    assertNear(ch1.u, 10, { abs: 0.02 });
+    assertNear(ch1.i, 1.1, { abs: 0.03 });
+    assertNear(ch2.u, 10, { abs: 0.02 });
+    assertNear(ch2.i, -1, { abs: 0.02 });
+});
+
 for (const relays of ["CGND", "SRA"]) {
     test(`${relays}: the channels stay independent`, options, async bb3 => {
         await setOutput(bb3, 1, { voltage: 5, current: 1, load: 10 });

@@ -45,9 +45,9 @@ namespace board {
 //   nothing drives (an open terminal) have a voltage
 //
 // A power stage is piecewise linear, solved by guessing the region of each
-// stage (CV, CC, sinking; with the output off open or the reverse diode
-// conducting), solving the linear circuit and correcting the guesses until
-// they fit.
+// stage (CV, CC, sinking; with the output off open, the down programmer
+// sinking or the reverse diode conducting), solving the linear circuit and
+// correcting the guesses until they fit.
 
 // Output resistance of a power stage in CV (two stages in parallel need one).
 static const double R_OUT = 0.001;
@@ -66,7 +66,9 @@ static const float LOAD_DEF = 10.0f;
 static const int NUM_POWER_SLOTS = NUM_SLOTS;
 static const int NUM_NODES = COUPLING_NET_COUNT + 2 * NUM_SLOTS;
 
-enum Region { REGION_CV, REGION_CC, REGION_SINK, REGION_OFF, REGION_DIODE };
+// REGION_DP: the output is off, the down programmer sinks towards u_set below
+// i_sink_max (at i_sink_max it is REGION_SINK)
+enum Region { REGION_CV, REGION_CC, REGION_SINK, REGION_OFF, REGION_DP, REGION_DIODE };
 
 struct Slot {
     bool hasStage;
@@ -191,6 +193,7 @@ static double stageCurrent(const Slot &slot, double u) {
     const bb3_sim_power_stage_t &stage = slot.stage;
     switch (slot.region) {
     case REGION_CV:
+    case REGION_DP:
         return (stage.u_set - u) / R_OUT;
     case REGION_CC:
         return stage.i_set;
@@ -207,10 +210,17 @@ static double stageCurrent(const Slot &slot, double u) {
 // The region that fits the voltage u, starting from the current region.
 static Region fittingRegion(const Slot &slot, double u) {
     const bb3_sim_power_stage_t &stage = slot.stage;
-    if (!stage.output_enabled) {
-        return u < -DIODE_U ? REGION_DIODE : REGION_OFF;
-    }
     double iCv = (stage.u_set - u) / R_OUT;
+    if (!stage.output_enabled) {
+        if (u < -DIODE_U) {
+            return REGION_DIODE;
+        }
+        // the down programmer sinks also with the output off, it never sources
+        if (stage.i_sink_max <= 0 || iCv >= 0) {
+            return REGION_OFF;
+        }
+        return iCv <= -stage.i_sink_max ? REGION_SINK : REGION_DP;
+    }
     switch (slot.region) {
     case REGION_CC:
         return iCv >= stage.i_set ? REGION_CC : REGION_CV;
@@ -296,6 +306,7 @@ static void solve() {
             }
             switch (slot.region) {
             case REGION_CV:
+            case REGION_DP:
                 conductance(t.inPos, t.inNeg, 1.0 / R_OUT);
                 current(t.inPos, t.inNeg, slot.stage.u_set / R_OUT);
                 break;
