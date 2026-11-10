@@ -419,13 +419,15 @@ static void update_power_stage(void) {
 }
 
 // The power stage output and, while the output is off, the voltage of the
-// external source on the terminals (SIMUlator:EXTernal:VOLTage). While the
-// output is on the source is not simulated.
+// external source on the terminals (SIMUlator:EXTernal:VOLTage). The source
+// is ideal and above the U DAC (0 with the output off), so the down
+// programmer, on also with the output off, sinks its maximum from it. While
+// the output is on the source is not simulated.
 static void update_output(void) {
     update_power_stage();
     if (!hw.output_enabled && sim_external_voltage > 0) {
         hw.u_out = sim_external_voltage;
-        hw.i_out = 0;
+        hw.i_out = hw.dp_disabled ? 0 : -DOWN_PROGRAMMER_I_MAX;
         hw.cc = false;
         hw.cv = false;
     }

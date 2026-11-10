@@ -31,14 +31,15 @@ errors of the power stage: `SIMUlator:PWRGood OFF` drops the PWRGOOD signal
 of the pre-regulator (a power fault, -260 "Fault detected", the output can't
 be turned on) and `SIMUlator:EXTernal:VOLTage <V>` puts an external source
 on the terminals (0 to 60 V, `DEF` 0 = none), which the module measures
-while the output is off; above 40 V it refuses to turn the output on (510).
+while the output is off, with the down programmer sinking 1 A from it; above
+40 V it refuses to turn the output on (510).
 While the output is on the source is not simulated; the measurement is
 limited to the ADC full scale (41.333 V). The module firmware returns
 "Undefined header" for all of them. In the BB3+ simulator the mainboard computes the
 output (`bb3_sim_board`, "Running in the simulator" in
 `docs/module_firmware.md` of the module interface): the power stage is a
 CV/CC source with a 1 mOhm output resistance and a down programmer that sinks
-up to 1 A, and the coupling relays (`SIMUlator:RELay` of BB3+) connect it with
+up to 1 A, also with the output off, and the coupling relays (`SIMUlator:RELay` of BB3+) connect it with
 the power stages of the other slots; the load is the one on the terminals of
 the slot. The ADC is simulated at
 128 kSPS, as on the module: the readings are taken with the output of each
