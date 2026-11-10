@@ -27,6 +27,7 @@
 
 #include <eez/conf-internal.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -122,7 +123,9 @@ struct SlotFields {
     std::vector<uint8_t> values;
 };
 
-// SUBScribe:SAMPles of a client
+// SUBScribe:SAMPles of a client. The readings of the stream are averaged in
+// blocks of factor readings: block n has the readings n * factor to
+// (n + 1) * factor - 1 and is sent as the sample n (see FRAME_SAMPLES).
 struct SampleSubscription {
     int slotIndex;
     int fieldIndex;
@@ -131,6 +134,27 @@ struct SampleSubscription {
     bool rangeSent = false;
     float rangeMin = 0;
     float rangeMax = 0;
+
+    // The averaging, started with the first chunk and again when the stream
+    // starts again (its generation or period changes) or the factor changes
+    // (the period of the subscription changed).
+    bool started = false;
+    uint8_t streamGeneration = 0;
+    float streamPeriod = 0;
+    uint32_t factor = 1;
+    // of the FRAME_SAMPLES sent, from Client::nextGeneration at the start
+    uint8_t generation = 0;
+    // the number of the next reading, the u32 seq extended to 64 bits
+    uint64_t nextReading = 0;
+    // the block in progress: the sum and the number of its readings, of a
+    // bit field the reading nearest to the middle of the block and its
+    // distance from it (half readings)
+    bool blockOpen = false;
+    uint64_t block = 0;
+    double sum = 0;
+    uint32_t numReadings = 0;
+    float middleValue = 0;
+    uint32_t middleDistance = 0;
 };
 
 struct Client {
@@ -160,6 +184,9 @@ struct Client {
     uint32_t droppedLogRecords = 0;
     std::vector<SampleSubscription> samples;
     uint32_t droppedSamples = 0;
+    // the generation of the next start of an averaging: a client never gets
+    // the same generation for a field twice in a row
+    uint8_t nextGeneration = 0;
     // SUBScribe:FIELds interval (ms, 0: none) and the request to send the
     // catalogs and all the values again (a new subscription)
     int fieldsInterval = 0;
@@ -251,12 +278,165 @@ static SampleSubscription *findSampleSubscription(Client &client, int slotIndex,
     return nullptr;
 }
 
+// The samples of a subscription (FRAME_SAMPLES, the FRAME_SAMPLES_RANGE before
+// it if the range is not the one sent last), called with g_mutex locked.
+static void appendSamples(Client &client, SampleSubscription &subscription, uint32_t seq, float period,
+                          const float *values, uint32_t count, float rangeMin, float rangeMax) {
+    if (client.queue.size() >= MAX_QUEUE_SIZE) {
+        client.droppedSamples += count;
+        return;
+    }
+    appendDropped(client);
+
+    std::string &queue = client.queue;
+
+    if (!subscription.rangeSent || subscription.rangeMin != rangeMin || subscription.rangeMax != rangeMax) {
+        subscription.rangeSent = true;
+        subscription.rangeMin = rangeMin;
+        subscription.rangeMax = rangeMax;
+        putU32(queue, (uint32_t)(1 + SAMPLES_RANGE_SIZE));
+        queue += (char)FRAME_SAMPLES_RANGE;
+        queue += (char)(subscription.slotIndex + 1);
+        putU16(queue, (uint16_t)subscription.fieldIndex);
+        uint32_t bits;
+        memcpy(&bits, &rangeMin, sizeof(bits));
+        putU32(queue, bits);
+        memcpy(&bits, &rangeMax, sizeof(bits));
+        putU32(queue, bits);
+    }
+
+    // the frame without a temporary copy of the values
+    putU32(queue, (uint32_t)(1 + SAMPLES_HEADER_SIZE + count * sizeof(float)));
+    queue += (char)FRAME_SAMPLES;
+    queue += (char)(subscription.slotIndex + 1);
+    putU16(queue, (uint16_t)subscription.fieldIndex);
+    queue += (char)subscription.generation;
+    putU32(queue, seq);
+    uint32_t periodBits;
+    memcpy(&periodBits, &period, sizeof(periodBits));
+    putU32(queue, periodBits);
+    putU32(queue, count);
+    // little endian floats, as BB3+ itself (CM5, x86 simulator)
+    queue.append((const char *)values, count * sizeof(float));
+}
+
+// The stream period can be the measured one (a little off the nominal rate of
+// the module), so a block can be this much (relative) longer than the period
+// of the subscription.
+static const double AVERAGING_PERIOD_TOLERANCE = 0.01;
+
+// the number of readings in a block: the whole number of readings nearest to
+// the period of the subscription, one fewer if that is longer than the period
+// and its tolerance, at least 1
+static uint32_t getAveragingFactor(float period, float streamPeriod) {
+    double ratio = (double)period / streamPeriod;
+    double readings = floor(ratio + 0.5);
+    if (readings > ratio * (1 + AVERAGING_PERIOD_TOLERANCE)) {
+        readings -= 1;
+    }
+    if (!(readings >= 1)) {
+        return 1;
+    }
+    return readings < UINT32_MAX ? (uint32_t)readings : UINT32_MAX;
+}
+
+// The samples of the blocks completed in a chunk, consecutive from g_runSeq;
+// in the control thread with g_mutex locked.
+static std::vector<float> g_run;
+static uint32_t g_runSeq;
+
+static void closeBlock(Client &client, SampleSubscription &subscription, bool bits, float period, float rangeMin,
+                       float rangeMax) {
+    float value = bits ? subscription.middleValue : (float)(subscription.sum / subscription.numReadings);
+    uint32_t seq = (uint32_t)subscription.block;
+    if (!g_run.empty() && seq != g_runSeq + (uint32_t)g_run.size()) {
+        // a gap
+        appendSamples(client, subscription, g_runSeq, period, g_run.data(), (uint32_t)g_run.size(), rangeMin, rangeMax);
+        g_run.clear();
+    }
+    if (g_run.empty()) {
+        g_runSeq = seq;
+    }
+    g_run.push_back(value);
+    subscription.blockOpen = false;
+}
+
+// A chunk of a stream for a subscription: the average of the readings of each
+// block, of a bit field its reading nearest to the middle of the block (the
+// bits are not averaged, the middle is where the average of a block is in
+// time). A block is sent when its last reading comes or, after lost
+// readings, a reading of a later block.
+static void averageSamples(Client &client, SampleSubscription &subscription, uint8_t generation, uint32_t seq,
+                           float period, const float *values, uint32_t count, bool bits, float rangeMin,
+                           float rangeMax) {
+    uint32_t factor = getAveragingFactor(subscription.period, period);
+    if (!subscription.started || subscription.streamGeneration != generation || subscription.streamPeriod != period ||
+        subscription.factor != factor) {
+        subscription.started = true;
+        subscription.streamGeneration = generation;
+        subscription.streamPeriod = period;
+        subscription.factor = factor;
+        subscription.generation = client.nextGeneration++;
+        subscription.nextReading = seq;
+        subscription.blockOpen = false;
+    }
+
+    uint64_t reading = subscription.nextReading + (int64_t)(int32_t)(seq - (uint32_t)subscription.nextReading);
+    subscription.nextReading = reading + count;
+
+    if (factor == 1) {
+        // every reading
+        appendSamples(client, subscription, (uint32_t)reading, period, values, count, rangeMin, rangeMax);
+        return;
+    }
+
+    float blockPeriod = (float)(factor * (double)period);
+    for (uint32_t i = 0; i < count; i++, reading++) {
+        uint64_t block = reading / factor;
+        uint32_t position = (uint32_t)(reading - block * factor);
+
+        if (subscription.blockOpen && block != subscription.block) {
+            // the last readings of the block were lost
+            closeBlock(client, subscription, bits, blockPeriod, rangeMin, rangeMax);
+        }
+        if (!subscription.blockOpen) {
+            subscription.blockOpen = true;
+            subscription.block = block;
+            subscription.sum = 0;
+            subscription.numReadings = 0;
+            subscription.middleDistance = UINT32_MAX;
+        }
+
+        if (bits) {
+            uint32_t distance =
+                2 * position >= factor - 1 ? 2 * position - (factor - 1) : (factor - 1) - 2 * position;
+            if (distance < subscription.middleDistance) {
+                subscription.middleDistance = distance;
+                subscription.middleValue = values[i];
+            }
+        } else {
+            subscription.sum += values[i];
+        }
+        subscription.numReadings++;
+
+        if (position == factor - 1) {
+            closeBlock(client, subscription, bits, blockPeriod, rangeMin, rangeMax);
+        }
+    }
+
+    if (!g_run.empty()) {
+        appendSamples(client, subscription, g_runSeq, blockPeriod, g_run.data(), (uint32_t)g_run.size(), rangeMin,
+                      rangeMax);
+        g_run.clear();
+    }
+}
+
 // modules::PushSamplesHandler: the samples of a stream with a subscription,
 // called in the control thread with the FieldStreams mutex locked, so the
 // lock order is the FieldStreams mutex, then g_mutex: nothing in this file
 // calls the field streams while g_mutex is locked.
 static void onFieldSamples(int slotIndex, uint16_t fieldIndex, uint8_t generation, uint32_t seq, float period,
-                           const float *values, uint32_t count, float rangeMin, float rangeMax) {
+                           const float *values, uint32_t count, bool bits, float rangeMin, float rangeMax) {
     std::lock_guard<std::mutex> lock(g_mutex);
     for (int i = 0; i < MAX_CLIENTS; i++) {
         Client &client = *g_clients[i];
@@ -264,46 +444,9 @@ static void onFieldSamples(int slotIndex, uint16_t fieldIndex, uint8_t generatio
             continue;
         }
         SampleSubscription *subscription = findSampleSubscription(client, slotIndex, fieldIndex);
-        if (!subscription) {
-            continue;
+        if (subscription) {
+            averageSamples(client, *subscription, generation, seq, period, values, count, bits, rangeMin, rangeMax);
         }
-        if (client.queue.size() >= MAX_QUEUE_SIZE) {
-            client.droppedSamples += count;
-            continue;
-        }
-        appendDropped(client);
-
-        std::string &queue = client.queue;
-
-        // the full range, when it is not the one sent last
-        if (!subscription->rangeSent || subscription->rangeMin != rangeMin || subscription->rangeMax != rangeMax) {
-            subscription->rangeSent = true;
-            subscription->rangeMin = rangeMin;
-            subscription->rangeMax = rangeMax;
-            putU32(queue, (uint32_t)(1 + SAMPLES_RANGE_SIZE));
-            queue += (char)FRAME_SAMPLES_RANGE;
-            queue += (char)(slotIndex + 1);
-            putU16(queue, fieldIndex);
-            uint32_t bits;
-            memcpy(&bits, &rangeMin, sizeof(bits));
-            putU32(queue, bits);
-            memcpy(&bits, &rangeMax, sizeof(bits));
-            putU32(queue, bits);
-        }
-
-        // the frame without a temporary copy of the values
-        putU32(queue, (uint32_t)(1 + SAMPLES_HEADER_SIZE + count * sizeof(float)));
-        queue += (char)FRAME_SAMPLES;
-        queue += (char)(slotIndex + 1);
-        putU16(queue, fieldIndex);
-        queue += (char)generation;
-        putU32(queue, seq);
-        uint32_t periodBits;
-        memcpy(&periodBits, &period, sizeof(periodBits));
-        putU32(queue, periodBits);
-        putU32(queue, count);
-        // little endian floats, as BB3+ itself (CM5, x86 simulator)
-        queue.append((const char *)values, count * sizeof(float));
     }
 }
 

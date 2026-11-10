@@ -81,17 +81,30 @@
 //                        (1 - 5), u16 count, count x { u16 field index, u8
 //                        size, size bytes of the value (the field type,
 //                        little endian) }
-//     FRAME_SAMPLES      samples of a sampled module field, every reading of
-//                        the module as BB3+ received it: u8 slot (1 - 5), u16
-//                        field index, u8 generation, u32 sample (the number
-//                        of the first, from 0 at the start of the
-//                        generation), f32 period (seconds per sample, as
-//                        produced), u32 count, f32 values[count] (little
-//                        endian); a jump in the sample number is a gap (the
-//                        module lost them, the readings were not valid or
-//                        BB3+ dropped them, see FRAME_DROPPED), a new
-//                        generation is a new start of the stream (its period
-//                        changed)
+//     FRAME_SAMPLES      samples of a sampled module field at the period of
+//                        the subscription: u8 slot (1 - 5), u16 field index,
+//                        u8 generation, u32 sample (the number of the first),
+//                        f32 period (seconds per sample), u32 count, f32
+//                        values[count] (little endian). BB3+ takes the
+//                        readings of the module in blocks of n readings, n
+//                        the whole number of readings nearest to the
+//                        subscription period, one fewer if that is more than
+//                        1 % longer than the period (the clock of the module),
+//                        at least 1: every reading if the module doesn't read
+//                        faster.
+//                        Sample k is the block of the readings k * n to
+//                        (k + 1) * n - 1 of the module stream: their average,
+//                        of a bit field the reading nearest to the middle of
+//                        the block (the bits are not averaged). A jump in the
+//                        sample number is a gap (the module lost all the
+//                        readings of the blocks, they were not valid, or BB3+
+//                        dropped the samples, see FRAME_DROPPED); a block with
+//                        some readings lost is the average of the others. A
+//                        new generation is a new start: the stream of the
+//                        module started again (e.g. its period changed) or n
+//                        changed (e.g. a new subscription period); a client
+//                        never gets the same generation of a field twice in
+//                        a row.
 //     FRAME_SAMPLES_RANGE  the full range of the values of a sampled module
 //                        field, what its stream can carry with the range and
 //                        the calibration of the module in use: u8 slot
@@ -121,7 +134,8 @@
 //     SUBScribe:FIELds?      the interval of this connection
 //     SUBScribe:SAMPles <slot>, <field>, <period>  the samples of the sampled
 //                            module field (its name) of the module in the
-//                            slot, as FRAME_SAMPLES; the module samples the
+//                            slot, as FRAME_SAMPLES, the averages of the
+//                            readings in the period; the module reads the
 //                            field at least every period seconds (up to its
 //                            max sample rate; the shortest period of all the
 //                            subscriptions, the YT history and the data

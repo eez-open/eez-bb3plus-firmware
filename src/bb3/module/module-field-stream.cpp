@@ -455,8 +455,8 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         stream->dlogSink->onFieldSamples(seq, g_values, count, period);
     }
     if (push) {
-        g_pushSamplesHandler(module->slotIndex, fieldIndex, generation, seq, period, g_values, count, stream->rangeMin,
-                             stream->rangeMax);
+        g_pushSamplesHandler(module->slotIndex, fieldIndex, generation, seq, period, g_values, count,
+                             format == BB3_SAMPLE_FORMAT_UINT8, stream->rangeMin, stream->rangeMax);
     }
 
     return count;
