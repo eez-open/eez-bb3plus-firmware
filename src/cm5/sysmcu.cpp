@@ -75,6 +75,11 @@ static uint64_t g_nextOpenAttemptMs;
 static uint64_t g_lastTransferMs;
 static unsigned g_consecutiveErrors;
 static bool g_powerOff; // SYSMCU_HOST_POWER_OFF is sent
+// SYSMCU prepares a frame after the frame it got, so the first frame was
+// prepared maybe long ago: at the start of SYSMCU (the temperature is not
+// measured yet) or after the last frame of the BB3+ which ran before. Its
+// state is not used, the next frame is prepared after the first one.
+static bool g_firstFrameSkipped;
 
 // Held by sysmcu_tick while it exchanges a frame and by
 // uploadSysmcuFirmware for the whole upload, sysmcu_tick does nothing then.
@@ -341,6 +346,12 @@ void sysmcu_tick() {
 	++g_debugSysmcuSpiSuccess;
 	g_consecutiveErrors = 0;
 
+	if (!g_firstFrameSkipped) {
+		g_firstFrameSkipped = true;
+		g_txData = g_rxData;
+		return;
+	}
+
 	g_emptyDibSlots = g_rxData.dib_empty_slots;
 
 	g_sysmcuCouplingRelays = g_rxData.coupling_relays;
@@ -368,11 +379,12 @@ void sysmcu_tick() {
 	g_txData = g_rxData;
 }
 
-// Modules are booted after this: the first frame says which slots are empty.
-// Without it all slots are taken as occupied.
+// Modules are booted after this: the first used frame says which slots are
+// empty. Without it all slots are taken as occupied. The boot test reads the
+// temperature and the fan from it.
 static void waitForFirstFrame() {
 	uint64_t endMs = eez::monotonicMilliseconds() + FIRST_FRAME_TIMEOUT_MS;
-	while (g_rxData.tag != SYSMCU_TAG) {
+	while (g_sysmcuLastFrameMs == 0) {
 		if (eez::monotonicMilliseconds() >= endMs) {
 			eez::debug_log::report("warning", "platform", -1, "SYSMCU: no frame received, empty slots are not known");
 			return;
