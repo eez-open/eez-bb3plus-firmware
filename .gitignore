@@ -5,6 +5,7 @@ build
 .cache
 *.pdb
 .DS_Store
+__pycache__
 
 **/dib-fw-upload-test/*.bin
 **/dib-fw-upload-test/*.hex

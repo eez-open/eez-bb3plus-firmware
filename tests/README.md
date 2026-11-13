@@ -55,7 +55,9 @@ end of the simulator output.
 Each test gets a new simulator:
 - `run.mjs` copies the executable and the module libraries into the run
   folder, so the build folder isn't locked and can be rebuilt while the tests
-  run.
+  run. The folders of the Python script plugin go with them: `script-python`
+  and, on Windows, `python` (the embeddable Python the build downloads). On
+  Linux the Python tests use `python3` from the PATH.
 - The simulator runs in the test's own folder, with its own data folder
   (`--state`), its own free TCP ports and no window (SDL video driver `dummy`,
   the display is still drawn, `DISPlay:DATA?` works). It doesn't touch

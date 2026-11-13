@@ -25,7 +25,7 @@
 //
 // BB3+ runs each script in its own thread and calls run() there. run()
 // returns when the script has ended. The functions of the host are called from
-// that thread, except is_stopping(), which any thread can call.
+// that thread, except is_stopping() and log(), which any thread can call.
 
 #pragma once
 
@@ -79,7 +79,8 @@ typedef struct {
     // 1 after the script was asked to stop. Any thread can call it.
     int (*is_stopping)(bb3_script_t *script);
 
-    // A message in the debug log of BB3+ (category "script").
+    // A message in the debug log of BB3+ (category "script"). Any thread can
+    // call it.
     void (*log)(bb3_script_t *script, bb3_script_log_severity_t severity, const char *message);
 
     // The script ended with an error (an uncaught exception, a crash of the

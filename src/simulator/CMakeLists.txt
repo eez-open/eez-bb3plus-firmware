@@ -126,7 +126,10 @@ target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES})
 add_subdirectory(../eez-framework/third_party ${CMAKE_BINARY_DIR}/eez-third-party)
 target_link_libraries(${PROJECT_NAME} eez-harfbuzz eez-freetype)
 
-# the script language plugin of the tests (tests/script-plugin)
+# the script language plugins: Python, and the one of the tests
+# (tests/script-plugin)
+add_subdirectory(../script-plugins/python ${CMAKE_BINARY_DIR}/script-python-build)
+add_dependencies(${PROJECT_NAME} script-python-files)
 add_subdirectory(../../tests/script-plugin ${CMAKE_BINARY_DIR}/script-test)
 add_dependencies(${PROJECT_NAME} script-test)
 

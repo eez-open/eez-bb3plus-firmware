@@ -55,6 +55,10 @@ const RESTART_EXIT_CODE = 10;
 const EXE_NAME = process.platform === "win32" ? "bb3-plus.exe" : "bb3-plus";
 const LIBRARY_EXT = { win32: ".dll", darwin: ".dylib" }[process.platform] ?? ".so";
 
+// the folders of the Python script plugin next to the executable: its runner
+// and bb3 package, the embeddable Python (Windows)
+const SIMULATOR_FOLDERS = ["script-python", "python"];
+
 export function defaultBuildDir(repoRoot) {
     const sub = { win32: path.join("win64", "Debug"), darwin: "macos" }[process.platform] ?? "linux";
     return path.join(repoRoot, "src", "simulator", "build", sub);
@@ -74,6 +78,11 @@ export function copySimulator(buildDir, destDir) {
             if (name === EXE_NAME) {
                 fs.chmodSync(path.join(destDir, name), 0o755);
             }
+        }
+    }
+    for (const name of SIMULATOR_FOLDERS) {
+        if (fs.existsSync(path.join(buildDir, name))) {
+            fs.cpSync(path.join(buildDir, name), path.join(destDir, name), { recursive: true });
         }
     }
     return path.join(destDir, EXE_NAME);

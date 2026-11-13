@@ -1,4 +1,5 @@
 usr/bin/bb3-plus
+usr/lib/bb3-plus/scripting
 packaging/bb3-plus/bb3-plus.service usr/lib/systemd/user
 packaging/bb3-plus/bb3-plus-safe-mode.service usr/lib/systemd/user
 packaging/bb3-plus/bb3-plus-session.target usr/lib/systemd/user

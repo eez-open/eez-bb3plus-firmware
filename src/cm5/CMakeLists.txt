@@ -85,4 +85,12 @@ target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES})
 add_subdirectory(../eez-framework/third_party ${CMAKE_BINARY_DIR}/eez-third-party)
 target_link_libraries(${PROJECT_NAME} eez-harfbuzz eez-freetype)
 
+# the Python script language plugin, next to bb3-plus in the build folder
+add_subdirectory(../script-plugins/python ${CMAKE_BINARY_DIR}/script-python-build)
+
 install(TARGETS ${PROJECT_NAME} RUNTIME DESTINATION bin)
+
+# the folder of the script language plugins (src/bb3/scripting/plugins.cpp)
+install(TARGETS script-python LIBRARY DESTINATION lib/bb3-plus/scripting)
+install(DIRECTORY ../script-plugins/python/lib/ DESTINATION lib/bb3-plus/scripting/script-python
+    PATTERN __pycache__ EXCLUDE)
