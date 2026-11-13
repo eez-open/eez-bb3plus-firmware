@@ -11,3 +11,4 @@ __pycache__
 **/dib-fw-upload-test/*.hex
 **/dib-fw-upload-test/dib-fw-upload
 *.app.map
+*.res.map

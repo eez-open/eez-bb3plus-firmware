@@ -1,0 +1,176 @@
+{
+  "objID": "85713c9c-b6f8-32fd-5d49-b5f9a1c97528",
+  "settings": {
+    "objID": "8a7d14f0-14f6-f227-3c61-26224d2d02c6",
+    "general": {
+      "objID": "9523edd2-f810-854b-13bb-ccc2ffef3971",
+      "projectVersion": "v3",
+      "projectType": "bb3-script",
+      "masterProject": "..\\..\\..\\src\\bb3-plus-shared.eez-project",
+      "extensions": [],
+      "imports": [],
+      "flowSupport": true,
+      "displayBorderRadius": 0,
+      "colorBpp": "16",
+      "bitmapColorFormat": "BGR",
+      "resourceFiles": [],
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20",
+      "embedBitmaps": true,
+      "embedFonts": true,
+      "cacheFonts": false
+    },
+    "eezGui": {
+      "objID": "4f70abe5-cb94-a326-8c3b-313e6f19e9c8"
+    },
+    "build": {
+      "objID": "0df8ee32-0596-fe88-7ec4-203272c617cd",
+      "configurations": [
+        {
+          "objID": "16b83dfa-a46f-7c24-b72a-d53daeed7213",
+          "name": "Default"
+        }
+      ],
+      "files": [],
+      "separateFolderForImagesAndFonts": false,
+      "imageExportMode": "source",
+      "fontExportMode": "source",
+      "fileSystemPath": "",
+      "lvglInclude": "lvgl/lvgl.h",
+      "screensLifetimeSupport": false,
+      "useDockerDesktop": true,
+      "generateSourceCodeForEezFramework": false,
+      "compressFlowDefinition": false,
+      "executionQueueSize": 1000,
+      "expressionEvaluatorStackSize": 20
+    }
+  },
+  "variables": {
+    "objID": "39c61e4e-6e1c-4bbf-86e4-a84f98e1dd36",
+    "globalVariables": [
+      {
+        "objID": "549b53fe-c88d-e8d5-d236-0132e21322df",
+        "name": "level",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Level",
+        "bb3ScriptMin": 0,
+        "bb3ScriptMax": 10
+      },
+      {
+        "objID": "1867379b-3da0-f00d-3532-c70445978ed9",
+        "name": "counter",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "0d9b45bc-2516-bdf0-f6b4-0b66fabc05c4",
+        "name": "message",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "persistent": false,
+        "native": true
+      }
+    ],
+    "structures": [],
+    "enums": [],
+    "namedExpressions": []
+  },
+  "actions": [
+    {
+      "objID": "0c6adde7-8520-63a9-ef36-e6af483640af",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "apply",
+      "implementationType": "native"
+    },
+    {
+      "objID": "7cb58634-f29b-f520-ab43-a579ca150e62",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "reset",
+      "implementationType": "flow"
+    }
+  ],
+  "userPages": [
+    {
+      "objID": "8b14c082-bcb7-3e13-0753-984d9a00c4a8",
+      "components": [
+        {
+          "objID": "33e8b878-7c8c-5554-2413-56ffd1ebe26e",
+          "type": "TextWidget",
+          "left": 24,
+          "top": 24,
+          "width": 752,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Flow script\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "9848547d-1aad-951c-c526-38c0e3757af9",
+            "useStyle": "ui_title",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "ab0efc6c-117f-7d86-c891-aca069cf655b",
+          "type": "TextWidget",
+          "left": 24,
+          "top": 96,
+          "width": 752,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "level",
+          "style": {
+            "isStateStyle": false,
+            "objID": "95936e81-a109-5e01-26ca-7fb0210c816a",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "fitToContent": "none"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "main",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    }
+  ],
+  "userWidgets": [],
+  "styles": [],
+  "fonts": [],
+  "bitmaps": [],
+  "bb3Script": {
+    "objID": "9f0ffbc9-ab9d-21fe-6133-3d18f8931452",
+    "scriptFile": "demo-flow.py"
+  },
+  "colors": [],
+  "themes": []
+}

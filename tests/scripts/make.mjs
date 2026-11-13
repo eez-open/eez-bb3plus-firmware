@@ -1,0 +1,453 @@
+#!/usr/bin/env node
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// The BB3+ Script projects of the tests (EEZ Studio project type "BB3+
+// Script"): writes <name>/<name>.eez-project and its script <name>.py.
+//
+//     node tests/scripts/make.mjs [--build] [--studio FOLDER]
+//
+// --build: also builds each project with EEZ Studio (headless, with the
+// checks of the project editor) into <name>.res, and checks the variable and
+// action names and the script metadata in it. FOLDER: the EEZ Studio
+// repository with its compiled build folder (default ../studio next to this
+// repository, or EEZ_STUDIO).
+
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import crypto from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { parseArgs } from "node:util";
+
+const DIR = path.dirname(fileURLToPath(import.meta.url));
+const REPO = path.resolve(DIR, "../..");
+
+const { values: options } = parseArgs({
+    options: {
+        build: { type: "boolean", default: false },
+        studio: { type: "string", default: process.env.EEZ_STUDIO || path.resolve(REPO, "../studio") }
+    }
+});
+
+// stable ids, so a new run doesn't change the projects
+function ids(seed) {
+    let n = 0;
+    return () => {
+        const h = crypto.createHash("sha1").update(`${seed}-${n++}`).digest("hex");
+        return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`;
+    };
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The projects
+
+// A BB3+ Script project, written as EEZ Studio saves it (the keys in its
+// order, its default values), so a save in Studio doesn't change it.
+// make(helpers) gives the variables, the enums, the actions and the widgets
+// of the page.
+function scriptProject(name, flowSupport, make) {
+    const id = ids(name);
+    const style = useStyle => ({ isStateStyle: false, objID: id(), useStyle, conditionalStyles: [], childStyles: [] });
+    const widget = (type, left, top, width, data, rest) => ({
+        objID: id(),
+        type,
+        left,
+        top,
+        width,
+        height: 48,
+        customInputs: [],
+        customOutputs: [],
+        ...data,
+        ...rest
+    });
+    const text = (top, props, useStyle) =>
+        widget("TextWidget", 24, top, 752, props.data ? { data: props.data } : {}, {
+            style: style(useStyle),
+            timeline: [],
+            eventHandlers: [],
+            ...(props.text ? { text: props.text } : {}),
+            fitToContent: "none"
+        });
+    const button = (left, label, action) =>
+        widget("ButtonWidget", left, 400, 200, {}, {
+            style: style("ui_button"),
+            timeline: [],
+            eventHandlers: [{ objID: id(), eventName: "CLICKED", handlerType: "action", action, userData: 0 }],
+            text: label
+        });
+    // native: in a project with flow (without flow all are native)
+    const variable = (name, type, defaultValue, script, native = false) => ({
+        objID: id(),
+        name,
+        type,
+        defaultValue,
+        persistent: false,
+        native,
+        ...script
+    });
+    const action = (name, implementationType) => ({
+        objID: id(),
+        components: [],
+        connectionLines: [],
+        localVariables: [],
+        componentGroups: [],
+        userProperties: [],
+        name,
+        ...(implementationType ? { implementationType } : {})
+    });
+    const enumType = (name, members) => ({
+        objID: id(),
+        name,
+        members: members.map(([name, value]) => ({ objID: id(), name, automaticValue: false, specificValue: value }))
+    });
+    const { variables, enums, actions, components } = make({ text, button, variable, action, enumType });
+
+    return {
+        objID: id(),
+        settings: {
+            objID: id(),
+            general: {
+                objID: id(),
+                projectVersion: "v3",
+                projectType: "bb3-script",
+                masterProject: "..\\..\\..\\src\\bb3-plus-shared.eez-project",
+                extensions: [],
+                imports: [],
+                flowSupport,
+                displayBorderRadius: 0,
+                colorBpp: "16",
+                bitmapColorFormat: "BGR",
+                resourceFiles: [],
+                hiddenWidgetLines: "dimmed",
+                dimmedLinesOpacity: "20",
+                embedBitmaps: true,
+                embedFonts: true,
+                cacheFonts: false
+            },
+            eezGui: { objID: id() },
+            build: {
+                objID: id(),
+                configurations: [{ objID: id(), name: "Default" }],
+                files: [],
+                separateFolderForImagesAndFonts: false,
+                imageExportMode: "source",
+                fontExportMode: "source",
+                fileSystemPath: "",
+                lvglInclude: "lvgl/lvgl.h",
+                screensLifetimeSupport: false,
+                useDockerDesktop: true,
+                generateSourceCodeForEezFramework: false,
+                compressFlowDefinition: false,
+                executionQueueSize: 1000,
+                expressionEvaluatorStackSize: 20
+            }
+        },
+        variables: {
+            objID: id(),
+            globalVariables: variables,
+            structures: [],
+            enums,
+            namedExpressions: []
+        },
+        actions,
+        userPages: [
+            {
+                objID: id(),
+                components,
+                connectionLines: [],
+                localVariables: [],
+                componentGroups: [],
+                userProperties: [],
+                name: "main",
+                style: "ui_screen",
+                left: 0,
+                top: 0,
+                width: 800,
+                height: 480,
+                createAtStart: true,
+                deleteOnScreenUnload: false
+            }
+        ],
+        userWidgets: [],
+        styles: [],
+        fonts: [],
+        bitmaps: [],
+        bb3Script: { objID: id(), scriptFile: `${name}.py` },
+        colors: [],
+        themes: []
+    };
+}
+
+// The demo script: one variable of each type, two actions, no flow (all the
+// variables and actions are native: the script serves them).
+function demoScript(name) {
+    return scriptProject(name, false, ({ text, button, variable, action, enumType }) => ({
+        variables: [
+            variable("status", "string", '""', { bb3ScriptLabel: "Status" }),
+            variable("output_on", "boolean", "false", { bb3ScriptLabel: "Output" }),
+            variable("count", "integer", "0", { bb3ScriptLabel: "Count", bb3ScriptMin: 0, bb3ScriptMax: 100 }),
+            variable("voltage", "float", "0", {
+                bb3ScriptLabel: "Voltage",
+                bb3ScriptUnit: "volt",
+                bb3ScriptResolution: 0.01,
+                bb3ScriptMin: 0,
+                bb3ScriptMax: 40
+            }),
+            variable("mode", "enum:Mode", "0", { bb3ScriptLabel: "Mode" })
+        ],
+        enums: [
+            enumType("Mode", [
+                ["Off", 0],
+                ["Voltage", 1],
+                ["Current", 2]
+            ])
+        ],
+        actions: [action("start"), action("stop")],
+        components: [
+            text(24, { text: "Demo script" }, "ui_title"),
+            text(96, { data: "status" }, "ui_text"),
+            text(168, { data: "voltage" }, "ui_text"),
+            button(24, "Start", "start"),
+            button(248, "Stop", "stop")
+        ]
+    }));
+}
+
+// With flow: a flow variable and two native ones, a flow action and a native
+// one. The build puts the flow ones first in the names (and the metadata).
+function demoFlow(name) {
+    return scriptProject(name, true, ({ text, variable, action }) => ({
+        variables: [
+            variable("level", "integer", "0", { bb3ScriptLabel: "Level", bb3ScriptMin: 0, bb3ScriptMax: 10 }, true),
+            variable("counter", "integer", "0", {}),
+            variable("message", "string", '""', {}, true)
+        ],
+        enums: [],
+        actions: [action("apply", "native"), action("reset", "flow")],
+        components: [text(24, { data: '"Flow script"' }, "ui_title"), text(96, { data: "level" }, "ui_text")]
+    }));
+}
+
+const DEMO_FLOW_EXPECTED = {
+    actionNames: ["reset", "apply"],
+    variables: [
+        { name: "counter", valueType: 7, flags: 0, unit: 255, resolution: 0, label: "", enumMembers: [] },
+        { name: "level", valueType: 7, flags: 1 | 2 | 4, unit: 255, resolution: 0, min: 0, max: 10, label: "Level", enumMembers: [] },
+        { name: "message", valueType: 14, flags: 1, unit: 255, resolution: 0, label: "", enumMembers: [] }
+    ]
+};
+
+const DEMO_FLOW_PY = `# The script of the demo-flow project of the tests.
+import bb3
+
+bb3.run()
+`;
+
+const DEMO_SCRIPT_PY = `# The script of the demo-script project of the tests.
+import bb3
+
+print(bb3.scpi("*IDN?"))
+bb3.run()
+`;
+
+// what the build must write: the names and the metadata of the variables
+// (eez-framework value types: BOOLEAN 2, INT32 7, FLOAT 11, STRING_ASSET 14;
+// units: VOLT 1, none 255)
+const DEMO_SCRIPT_EXPECTED = {
+    actionNames: ["start", "stop"],
+    variables: [
+        { name: "status", valueType: 14, flags: 1, unit: 255, resolution: 0, label: "Status", enumMembers: [] },
+        { name: "output_on", valueType: 2, flags: 1, unit: 255, resolution: 0, label: "Output", enumMembers: [] },
+        { name: "count", valueType: 7, flags: 1 | 2 | 4, unit: 255, resolution: 0, min: 0, max: 100, label: "Count", enumMembers: [] },
+        { name: "voltage", valueType: 11, flags: 1 | 2 | 4, unit: 1, resolution: 0.01, min: 0, max: 40, label: "Voltage", enumMembers: [] },
+        {
+            name: "mode",
+            valueType: 7,
+            flags: 1 | 8,
+            unit: 255,
+            resolution: 0,
+            label: "Mode",
+            enumMembers: [
+                [0, "Off"],
+                [1, "Voltage"],
+                [2, "Current"]
+            ]
+        }
+    ]
+};
+
+const projects = {
+    "demo-script": { json: demoScript("demo-script"), script: DEMO_SCRIPT_PY, expected: DEMO_SCRIPT_EXPECTED },
+    "demo-flow": { json: demoFlow("demo-flow"), script: DEMO_FLOW_PY, expected: DEMO_FLOW_EXPECTED }
+};
+
+////////////////////////////////////////////////////////////////////////////////
+// Reading a built .res
+
+// an LZ4 block (the assets data after its header)
+function lz4Decompress(input, size) {
+    const output = Buffer.alloc(size);
+    let i = 0;
+    let o = 0;
+    while (i < input.length) {
+        const token = input[i++];
+        let literals = token >> 4;
+        if (literals == 15) {
+            let b;
+            do {
+                b = input[i++];
+                literals += b;
+            } while (b == 255);
+        }
+        input.copy(output, o, i, i + literals);
+        i += literals;
+        o += literals;
+        if (i >= input.length) {
+            break;
+        }
+        const distance = input[i] | (input[i + 1] << 8);
+        i += 2;
+        let match = (token & 15) + 4;
+        if ((token & 15) == 15) {
+            let b;
+            do {
+                b = input[i++];
+                match += b;
+            } while (b == 255);
+        }
+        for (let k = 0; k < match; k++, o++) {
+            output[o] = output[o - distance];
+        }
+    }
+    if (o != size) {
+        throw new Error(`LZ4: ${o} bytes instead of ${size}`);
+    }
+    return output;
+}
+
+// The Assets struct of eez-framework (core/assets.h) from its field
+// "settings" on, the offsets are relative to the field.
+const ASSETS_ACTION_NAMES = 40;
+const ASSETS_VARIABLE_NAMES = 48;
+const ASSETS_METADATA = 68;
+
+function readRes(file) {
+    const data = fs.readFileSync(file);
+    if (data.toString("latin1", 0, 4) != "~eez") {
+        throw new Error(`${file}: not compressed assets`);
+    }
+    const assetsType = data[6];
+    const compression = data[7];
+    if (compression != 0) {
+        throw new Error(`${file}: compression ${compression}, LZ4 expected`);
+    }
+    const buffer = lz4Decompress(data.subarray(12), data.readUInt32LE(8));
+
+    const ptr = offset => {
+        const relative = buffer.readInt32LE(offset);
+        return relative == 0 ? null : offset + relative;
+    };
+    const string = offset => {
+        const at = ptr(offset);
+        return at == null ? null : buffer.toString("utf8", at, buffer.indexOf(0, at));
+    };
+    const list = (offset, item) => {
+        const count = buffer.readUInt32LE(offset);
+        const items = ptr(offset + 4);
+        const result = [];
+        for (let k = 0; k < count; k++) {
+            result.push(item(items + 4 * k));
+        }
+        return result;
+    };
+
+    const variableNames = list(ASSETS_VARIABLE_NAMES, string);
+    const actionNames = list(ASSETS_ACTION_NAMES, string);
+    const metadata = ptr(ASSETS_METADATA);
+    const version = buffer.readUInt16LE(metadata);
+    const variables = list(metadata + 4, at => {
+        const v = ptr(at);
+        const flags = buffer[v + 2];
+        const result = {
+            valueType: buffer.readUInt16LE(v),
+            flags,
+            unit: buffer[v + 3],
+            resolution: Math.round(buffer.readFloatLE(v + 4) * 1e6) / 1e6,
+            label: string(v + 16),
+            enumMembers: list(v + 20, at => {
+                const m = ptr(at);
+                return [buffer.readInt32LE(m), string(m + 4)];
+            })
+        };
+        if (flags & 2) {
+            result.min = buffer.readFloatLE(v + 8);
+        }
+        if (flags & 4) {
+            result.max = buffer.readFloatLE(v + 12);
+        }
+        return result;
+    });
+    variables.forEach((variable, index) => (variable.name = variableNames[index]));
+    return { assetsType, version, actionNames, variables };
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+function build(projectFile) {
+    const electron = path.join(options.studio, "node_modules", "electron", "dist", process.platform == "win32" ? "electron.exe" : "electron");
+    const env = { ...process.env, EEZ_CHECK_PROJECT: "1" };
+    delete env.ELECTRON_RUN_AS_NODE;
+    const result = spawnSync(electron, [".", "--build-project", projectFile], { cwd: options.studio, env, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+    const output = (result.stdout + result.stderr)
+        .split(/\r?\n/)
+        .filter(line => line && !/disk_cache|gpu_disk_cache|cache_util_win/.test(line));
+    const problems = output.filter(
+        line => /error|warning/i.test(line) && !/^Checks: 0 errors, 0 warnings|^No error and no warning detected/.test(line)
+    );
+    if (result.status != 0 || !output.some(line => line.includes("Build successfully finished")) || problems.length > 0) {
+        throw new Error(`${projectFile}: the build failed\n${output.join("\n")}`);
+    }
+}
+
+let failed = false;
+for (const [name, { json, script, expected }] of Object.entries(projects)) {
+    const dir = path.join(DIR, name);
+    fs.mkdirSync(dir, { recursive: true });
+    const projectFile = path.join(dir, `${name}.eez-project`);
+    // as EEZ Studio writes it: no line end at the end
+    fs.writeFileSync(projectFile, JSON.stringify(json, null, 2));
+    fs.writeFileSync(path.join(dir, `${name}.py`), script);
+    console.log(`${name}/${name}.eez-project`);
+
+    if (options.build) {
+        build(projectFile);
+        const res = readRes(path.join(dir, `${name}.res`));
+        try {
+            // assets type 9: BB3+ Script, script metadata version 1
+            assert.deepEqual(res, { assetsType: 9, version: 1, ...expected });
+            console.log(`${name}/${name}.res: built, the names and the metadata are as expected`);
+        } catch (err) {
+            console.log(`${name}/${name}.res: not as expected
+${err.message}`);
+            failed = true;
+        }
+    }
+}
+process.exit(failed ? 1 : 0);

@@ -10,6 +10,7 @@ are in `src/eez-framework/tests`.
 | `packaging` | Tests of the Debian packages (`packaging`): `bb3-plus-setup` in a temporary folder. They need bash (Git Bash on Windows), no simulator and no CM5. |
 | `lib` | The test library: SCPI client, simulator, the `test` function, touches for the tests of the GUI (`gui.mjs`). |
 | `apps` | Small Apps (EEZ Studio applet projects and the built `.app` files) for the tests of Apps, written by `apps/make.mjs`. The tests also use `examples/demo-app`. |
+| `scripts` | BB3+ Script projects (EEZ Studio project type "BB3+ Script": the GUI, the built `.res` and the Python script), written by `scripts/make.mjs`; `--build` also builds them with EEZ Studio and checks the names and the script metadata in the `.res`. |
 
 The system tests are written in JavaScript (Node.js 22 or newer) with the test
 runner of Node.js (`node:test`), there is nothing to install. The unit tests

@@ -1,0 +1,300 @@
+{
+  "objID": "a2c7ffeb-c73e-1655-5855-84d841260853",
+  "settings": {
+    "objID": "9089fa45-1a4f-9b41-11e4-ae9283f94554",
+    "general": {
+      "objID": "5c6df196-f4e4-77ec-c08d-cb61450fb8eb",
+      "projectVersion": "v3",
+      "projectType": "bb3-script",
+      "masterProject": "..\\..\\..\\src\\bb3-plus-shared.eez-project",
+      "extensions": [],
+      "imports": [],
+      "flowSupport": false,
+      "displayBorderRadius": 0,
+      "colorBpp": "16",
+      "bitmapColorFormat": "BGR",
+      "resourceFiles": [],
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20",
+      "embedBitmaps": true,
+      "embedFonts": true,
+      "cacheFonts": false
+    },
+    "eezGui": {
+      "objID": "626df201-6da8-782b-3842-557fd891dd3e"
+    },
+    "build": {
+      "objID": "fdc9b1b0-07a3-37a9-ab44-f1345e079952",
+      "configurations": [
+        {
+          "objID": "7a969a28-7643-3f4d-edf2-212169fdfd64",
+          "name": "Default"
+        }
+      ],
+      "files": [],
+      "separateFolderForImagesAndFonts": false,
+      "imageExportMode": "source",
+      "fontExportMode": "source",
+      "fileSystemPath": "",
+      "lvglInclude": "lvgl/lvgl.h",
+      "screensLifetimeSupport": false,
+      "useDockerDesktop": true,
+      "generateSourceCodeForEezFramework": false,
+      "compressFlowDefinition": false,
+      "executionQueueSize": 1000,
+      "expressionEvaluatorStackSize": 20
+    }
+  },
+  "variables": {
+    "objID": "4c97ed47-b42a-1e75-4c87-080fd13e1437",
+    "globalVariables": [
+      {
+        "objID": "92b56bef-4d46-8a39-00b8-2c381d3bfe64",
+        "name": "status",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "persistent": false,
+        "native": false,
+        "bb3ScriptLabel": "Status"
+      },
+      {
+        "objID": "390544bb-24b1-2c6c-c37f-a0eede44175a",
+        "name": "output_on",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": false,
+        "bb3ScriptLabel": "Output"
+      },
+      {
+        "objID": "b3a59e84-4f75-67a6-3cb7-0c01154bdc79",
+        "name": "count",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ScriptLabel": "Count",
+        "bb3ScriptMin": 0,
+        "bb3ScriptMax": 100
+      },
+      {
+        "objID": "48ddac0c-46ab-e065-3e7a-1f446562a673",
+        "name": "voltage",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ScriptLabel": "Voltage",
+        "bb3ScriptUnit": "volt",
+        "bb3ScriptResolution": 0.01,
+        "bb3ScriptMin": 0,
+        "bb3ScriptMax": 40
+      },
+      {
+        "objID": "b48e8ef0-44fa-0442-ba5c-39357ae12539",
+        "name": "mode",
+        "type": "enum:Mode",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ScriptLabel": "Mode"
+      }
+    ],
+    "structures": [],
+    "enums": [
+      {
+        "objID": "5e58dc84-41fe-e043-f6f6-3f9a2b3ac0ef",
+        "name": "Mode",
+        "members": [
+          {
+            "objID": "a8e57a3d-03b1-2f6f-c922-92d18c4bc8e3",
+            "name": "Off",
+            "automaticValue": false,
+            "specificValue": 0
+          },
+          {
+            "objID": "30906c29-fc0c-05f0-0b13-41bf8bc59de6",
+            "name": "Voltage",
+            "automaticValue": false,
+            "specificValue": 1
+          },
+          {
+            "objID": "96512072-33bd-fe49-3fb9-e08d7d6defe5",
+            "name": "Current",
+            "automaticValue": false,
+            "specificValue": 2
+          }
+        ]
+      }
+    ],
+    "namedExpressions": []
+  },
+  "actions": [
+    {
+      "objID": "14516859-3def-ce17-2703-c3ee094d93bf",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "start"
+    },
+    {
+      "objID": "12f7482e-cc9e-24a7-cccf-bcb5c45b3222",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "stop"
+    }
+  ],
+  "userPages": [
+    {
+      "objID": "cb413276-a564-a265-dbba-d49c8e32c76c",
+      "components": [
+        {
+          "objID": "66418338-b46a-9ef9-0936-5178b38d3b41",
+          "type": "TextWidget",
+          "left": 24,
+          "top": 24,
+          "width": 752,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "f31da421-0661-ed78-f4cb-beb6fdbb3c83",
+            "useStyle": "ui_title",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "text": "Demo script",
+          "fitToContent": "none"
+        },
+        {
+          "objID": "bae15ca4-f460-e862-b4a9-084d2a22f131",
+          "type": "TextWidget",
+          "left": 24,
+          "top": 96,
+          "width": 752,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "status",
+          "style": {
+            "isStateStyle": false,
+            "objID": "969e5b54-3ede-616b-5090-a86fab247148",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "404677cd-b797-9379-4cea-d09b6e1380ed",
+          "type": "TextWidget",
+          "left": 24,
+          "top": 168,
+          "width": 752,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "voltage",
+          "style": {
+            "isStateStyle": false,
+            "objID": "00527769-81ff-1302-7279-05d7bcb9f9e6",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "fitToContent": "none"
+        },
+        {
+          "objID": "0bca9d0a-27b8-38ec-fb95-7640633eb3f8",
+          "type": "ButtonWidget",
+          "left": 24,
+          "top": 400,
+          "width": 200,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "7a20fb80-2d26-3a15-e4b6-c99380fd5f91",
+            "useStyle": "ui_button",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "03590443-5edb-19ec-5ca6-2c0cbc520021",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "start",
+              "userData": 0
+            }
+          ],
+          "text": "Start"
+        },
+        {
+          "objID": "55b8ee4b-dcca-178c-6122-1df8853ed902",
+          "type": "ButtonWidget",
+          "left": 248,
+          "top": 400,
+          "width": 200,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "67ac6765-605f-f502-729b-663948dc8cb5",
+            "useStyle": "ui_button",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "3c6355c9-6e89-2403-a2fe-4faa807b8351",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "stop",
+              "userData": 0
+            }
+          ],
+          "text": "Stop"
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "main",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    }
+  ],
+  "userWidgets": [],
+  "styles": [],
+  "fonts": [],
+  "bitmaps": [],
+  "bb3Script": {
+    "objID": "ab3edcde-ece1-ccf8-8e75-a03e79552dd2",
+    "scriptFile": "demo-script.py"
+  },
+  "colors": [],
+  "themes": []
+}
