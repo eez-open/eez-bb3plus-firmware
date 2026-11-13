@@ -39,11 +39,6 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Configuration
 
-#define IOEXP_DIAG 0
-#if IOEXP_DIAG
-#define IOEXP_DIAG_INTERVAL 1000U
-#endif
-
 // timeout for the blocking SPI3 transfers (IOEXP and DAC)
 #define SPI_TIMEOUT 10
 

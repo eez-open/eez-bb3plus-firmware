@@ -56,40 +56,6 @@ static void store_inputs(uint8_t value) {
     }
 }
 
-#if IOEXP_DIAG
-#define IOEXP_DIAG_SPI_ERROR       (1U << 0)
-#define IOEXP_DIAG_OUTPUT_0        (1U << 1)
-#define IOEXP_DIAG_OUTPUT_1        (1U << 2)
-#define IOEXP_DIAG_CONF_0          (1U << 3)
-#define IOEXP_DIAG_CONF_1          (1U << 4)
-#define IOEXP_DIAG_CONF_2          (1U << 5)
-#define IOEXP_DIAG_INTERRUPT_MASK  (1U << 6)
-
-// for the debugger
-static struct {
-    uint8_t flags;
-    uint8_t spi_error_count;
-    uint8_t expected;
-    uint8_t actual;
-    uint32_t last_check_tick;
-} ioexp_diag;
-
-static void record_spi_error(void) {
-    ioexp_diag.flags |= IOEXP_DIAG_SPI_ERROR;
-    if (ioexp_diag.spi_error_count != UINT8_MAX) {
-        ioexp_diag.spi_error_count++;
-    } else {
-        ioexp_diag.spi_error_count = 1;
-    }
-}
-
-static void record_mismatch(uint8_t flag, uint8_t expected, uint8_t actual) {
-    ioexp_diag.flags |= flag;
-    ioexp_diag.expected = expected;
-    ioexp_diag.actual = actual;
-}
-#endif
-
 // One transfer with the IOEXP: tx[0] gets the device address with the
 // read/write bit, rx gets the bytes read (NULL to write). The DAC tick (TIM6)
 // is held off, it uses SPI3 too.
@@ -109,12 +75,6 @@ static HAL_StatusTypeDef transfer(uint8_t *tx, uint8_t *rx, uint16_t size) {
     HAL_GPIO_WritePin(IOEXP_CS_GPIO_Port, IOEXP_CS_Pin, GPIO_PIN_SET);
 
     HAL_NVIC_EnableIRQ(TIM6_IRQn);
-
-#if IOEXP_DIAG
-    if (status != HAL_OK) {
-        record_spi_error();
-    }
-#endif
 
     return status;
 }
@@ -155,49 +115,6 @@ static void write_outputs(void) {
     }
 }
 
-#if IOEXP_DIAG
-static void check(void) {
-    uint8_t output_data[] = { 0, REG_OUTPUT_PORT_0, 0, 0 };
-    uint8_t output_result[sizeof(output_data)] = {};
-    if (transfer(output_data, output_result, sizeof(output_data)) == HAL_OK) {
-        if (output_result[2] != outputs[0]) {
-            record_mismatch(IOEXP_DIAG_OUTPUT_0, outputs[0], output_result[2]);
-        }
-        if (output_result[3] != outputs[1]) {
-            record_mismatch(IOEXP_DIAG_OUTPUT_1, outputs[1], output_result[3]);
-        }
-    }
-
-    static const uint8_t expected_config[] = { 0x00, 0x00, 0x3F };
-    static const uint8_t config_flags[] = {
-        IOEXP_DIAG_CONF_0,
-        IOEXP_DIAG_CONF_1,
-        IOEXP_DIAG_CONF_2
-    };
-    uint8_t config_data[] = { 0, REG_CONF_PORT_0, 0, 0, 0 };
-    uint8_t config_result[sizeof(config_data)] = {};
-    if (transfer(config_data, config_result, sizeof(config_data)) == HAL_OK) {
-        for (size_t i = 0; i < sizeof(expected_config); i++) {
-            if (config_result[i + 2] != expected_config[i]) {
-                record_mismatch(config_flags[i], expected_config[i], config_result[i + 2]);
-            }
-        }
-    }
-
-    uint8_t mask_data[] = { 0, REG_INTERRUPT_MASK_0, 0, 0, 0 };
-    uint8_t mask_result[sizeof(mask_data)] = {};
-    if (transfer(mask_data, mask_result, sizeof(mask_data)) == HAL_OK) {
-        for (size_t i = 2; i < sizeof(mask_result); i++) {
-            if (mask_result[i] != 0) {
-                record_mismatch(IOEXP_DIAG_INTERRUPT_MASK, 0, mask_result[i]);
-            }
-        }
-    }
-
-    ioexp_diag.last_check_tick = HAL_GetTick();
-}
-#endif
-
 void ioexp_init(void) {
     // SET_DP low (the down programmer is on) and the high current range
     outputs[0] = OUTPUT_CURR_HI;
@@ -220,8 +137,7 @@ void ioexp_init(void) {
         return;
     }
 
-    // a short OVP_FAULT pulse clears the output enable flip-flop, the poll
-    // has to see it
+    // a short OVP_FAULT pulse clears the output enable flip-flop, the poll has to see it
     uint8_t input_latch[] = { 0, REG_INPUT_LATCH_2, INPUT_OVP_FAULT };
     if (transfer(input_latch, NULL, sizeof(input_latch)) != HAL_OK) {
         return;
@@ -241,9 +157,6 @@ void ioexp_init(void) {
 
     read_inputs();
     write_outputs();
-#if IOEXP_DIAG
-    check();
-#endif
 }
 
 bool ioexp_is_ok(void) {
@@ -282,10 +195,4 @@ bool ioexp_take_ovp_fault(void) {
 void ioexp_tick(void) {
     read_inputs();
     write_outputs();
-
-#if IOEXP_DIAG
-    if (HAL_GetTick() - ioexp_diag.last_check_tick >= IOEXP_DIAG_INTERVAL) {
-        check();
-    }
-#endif
 }
