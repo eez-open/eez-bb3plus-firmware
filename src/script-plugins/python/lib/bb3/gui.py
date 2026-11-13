@@ -29,6 +29,14 @@ handles its native actions.
 
 The handlers run in the script while it waits in bb3.sleep(), bb3.run() or
 ui.wait_event(). The events without a handler wait for ui.wait_event().
+
+The dialogs of BB3+, also without a GUI of the script; they wait for the
+answer (the handlers run meanwhile), None if the user canceled:
+
+    bb3.gui.message("Done")
+    if bb3.gui.confirm("Discharge the capacitor now?"):
+        ...
+    voltage = bb3.gui.input_number("Voltage", 0, 40, value=12, unit="V")
 """
 
 import collections
@@ -44,9 +52,10 @@ _ERRORS = {
     774: (ValueError, "not the GUI of a BB3+ Script project"),
     775: (RuntimeError, "the GUI is not open"),
     776: (AttributeError, "unknown variable or page"),
+    777: (RuntimeError, "a dialog of the script is open"),
     -104: (TypeError, "a value of the wrong type"),
     -161: (ValueError, "not a valid .res file"),
-    -224: (ValueError, "not a member of the enum"),
+    -224: (ValueError, "an illegal value (not a member of the enum, not one of the options, a wrong range)"),
     -250: (OSError, "the file can't be read"),
     -256: (FileNotFoundError, "file not found"),
 }
@@ -151,3 +160,72 @@ def open(path):
     """Opens the GUI: the .res file (relative to the folder of the script)
     and shows its first page. A GUI open before is closed."""
     return _connection.get().gui_open(path)
+
+
+# The dialogs
+
+
+def message(text):
+    """Shows the text in an info toast."""
+    _connection.get().gui_message("info", str(text))
+
+
+def error(text):
+    """Shows the text in an error toast."""
+    _connection.get().gui_message("error", str(text))
+
+
+def confirm(text):
+    """Asks yes or no: True, False, None if canceled."""
+    return _connection.get().gui_dialog({"type": "gui_confirm", "text": str(text)})
+
+
+def select(options, default=0):
+    """One of the options (strings): its index, None if canceled."""
+    options = [str(option) for option in options]
+    return _connection.get().gui_dialog({"type": "gui_select", "options": options, "default": int(default)})
+
+
+def input_number(label, min, max, value=None, unit=None):
+    """A number on the numeric keypad, min to max, in the unit (a BB3+ unit:
+    "V", "mA", "Hz", ...): a float, None if canceled."""
+    return _connection.get().gui_dialog(
+        {
+            "type": "gui_input",
+            "kind": "number",
+            "label": str(label),
+            "unit": unit or "",
+            "min": float(min),
+            "max": float(max),
+            "value": float(min if value is None else value),
+        }
+    )
+
+
+def input_integer(label, min, max, value=None):
+    """An integer on the numeric keypad, min to max: an int, None if
+    canceled."""
+    return _connection.get().gui_dialog(
+        {
+            "type": "gui_input",
+            "kind": "integer",
+            "label": str(label),
+            "min": int(min),
+            "max": int(max),
+            "value": int(min if value is None else value),
+        }
+    )
+
+
+def input_text(label, value="", min_chars=0, max_chars=64):
+    """A text on the keypad: a str, None if canceled."""
+    return _connection.get().gui_dialog(
+        {
+            "type": "gui_input",
+            "kind": "text",
+            "label": str(label),
+            "value": str(value),
+            "min_chars": int(min_chars),
+            "max_chars": int(max_chars),
+        }
+    )

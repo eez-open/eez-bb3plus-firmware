@@ -119,8 +119,8 @@ private:
             return parseObject(nullptr, depth + 1);
         }
         if (c == '[') {
-            value.type = JsonValue::OTHER;
-            return parseArray(depth + 1);
+            value.type = JsonValue::ARRAY;
+            return parseArray(depth + 1, &value.strings);
         }
         if (consumeWord("true")) {
             value.type = JsonValue::BOOLEAN;
@@ -139,7 +139,7 @@ private:
         return parseNumber(value);
     }
 
-    bool parseArray(int depth) {
+    bool parseArray(int depth, std::vector<std::string> *strings) {
         if (depth > MAX_DEPTH || !consume('[')) {
             return false;
         }
@@ -152,6 +152,9 @@ private:
             JsonValue value;
             if (!parseValue(value, depth)) {
                 return false;
+            }
+            if (strings && value.type == JsonValue::STRING) {
+                strings->push_back(value.string);
             }
             skipSpace();
             if (consume(']')) {

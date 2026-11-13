@@ -48,7 +48,16 @@ void scriptGuiClose(uint32_t index);
 // any thread
 int scriptGuiWaitEvent(uint32_t index, bb3_script_event_t *event, uint32_t timeoutMs);
 
-// At the start and the end of a run: the GUI closed, no events.
+// The dialogs (host functions, the thread of the script).
+void scriptGuiMessage(uint32_t index, bb3_script_message_type_t type, const char *text);
+int scriptGuiConfirm(uint32_t index, uint32_t request, const char *text);
+int scriptGuiSelect(uint32_t index, uint32_t request, const char *const *options, uint32_t count, int32_t defaultIndex);
+int scriptGuiInputNumber(uint32_t index, uint32_t request, const char *label, const char *unit, double min, double max, double value);
+int scriptGuiInputInteger(uint32_t index, uint32_t request, const char *label, int64_t min, int64_t max, int64_t value);
+int scriptGuiInputText(uint32_t index, uint32_t request, const char *label, uint32_t minChars, uint32_t maxChars, const char *value);
+
+// At the start and the end of a run: the GUI and the dialog closed, no
+// events.
 void scriptGuiReset(uint32_t index);
 
 // GUI thread, GUI_QUEUE_MESSAGE_SCRIPT_GUI: shows, changes and closes the

@@ -32,6 +32,10 @@
 // whose native variables the script serves. gui_open() shows it, gui_set()
 // and gui_get() set and read its variables, wait_event() gives what the user
 // did: a change of a variable, an action, the GUI closed.
+//
+// The dialogs of BB3+ (with or without the GUI of the script): a message, a
+// yes/no question, a selection, the keypads. The answer of a dialog comes as
+// an event, the script waits for it as it likes; no BB3+ thread waits.
 
 #pragma once
 
@@ -43,7 +47,7 @@ extern "C" {
 #endif
 
 // BB3+ loads only a plugin built for the same version
-#define BB3_SCRIPT_PLUGIN_INTERFACE_VERSION 2
+#define BB3_SCRIPT_PLUGIN_INTERFACE_VERSION 3
 
 // the function the plugin exports, see bb3_script_plugin_get_func_t
 #define BB3_SCRIPT_PLUGIN_GET_FUNC_NAME "bb3_script_plugin_get"
@@ -90,14 +94,23 @@ typedef enum {
     // the user ran a native action: name
     BB3_SCRIPT_EVENT_ACTION,
     // the GUI is no longer shown (not after gui_close())
-    BB3_SCRIPT_EVENT_CLOSED
+    BB3_SCRIPT_EVENT_CLOSED,
+    // the answer of a dialog: request, value (BB3_SCRIPT_VALUE_NONE: canceled)
+    BB3_SCRIPT_EVENT_DIALOG_RESULT
 } bb3_script_event_type_t;
 
 typedef struct {
     bb3_script_event_type_t type;
     const char *name;
     bb3_script_value_t value;
+    // BB3_SCRIPT_EVENT_DIALOG_RESULT: the request of the dialog function
+    uint32_t request;
 } bb3_script_event_t;
+
+typedef enum {
+    BB3_SCRIPT_MESSAGE_INFO,
+    BB3_SCRIPT_MESSAGE_ERROR
+} bb3_script_message_type_t;
 
 // What BB3+ gives the plugin.
 typedef struct {
@@ -131,8 +144,9 @@ typedef struct {
 
     // The GUI functions return 0 or a BB3+ SCPI error number: 774 not the GUI
     // of a BB3+ Script project, 775 no GUI open, 776 unknown variable or
-    // page, -104 a value of the wrong type, -224 a value that isn't one of
-    // the enum, -256 file not found.
+    // page, 777 a dialog of the script is open, -104 a value of the wrong
+    // type, -224 a value that isn't one of the enum (or of the dialog), -256
+    // file not found.
 
     // Loads the GUI (a .res file, a path in the file system of the OS) and
     // shows its first page; a GUI that is open is closed first.
@@ -156,6 +170,31 @@ typedef struct {
     // (its strings valid until the next call), 0 if none came. One thread at
     // a time.
     int (*wait_event)(bb3_script_t *script, bb3_script_event_t *event, uint32_t timeout_ms);
+
+    // A message in a toast (no answer).
+    void (*gui_message)(bb3_script_t *script, bb3_script_message_type_t type, const char *text);
+
+    // The dialogs: one of a script at a time. The answer is the event
+    // BB3_SCRIPT_EVENT_DIALOG_RESULT with the request (any number the plugin
+    // chooses); its value is BB3_SCRIPT_VALUE_NONE when the user canceled
+    // or the dialog was closed otherwise. The open dialog closes when the
+    // script ends.
+
+    // Yes or no: BOOLEAN.
+    int (*gui_confirm)(bb3_script_t *script, uint32_t request, const char *text);
+
+    // One of the options: INTEGER, its index.
+    int (*gui_select)(bb3_script_t *script, uint32_t request, const char *const *options, uint32_t count, int32_t default_index);
+
+    // The numeric keypad: NUMBER. unit: the name of a BB3+ unit ("V", "mA",
+    // "Hz", ...), NULL or "" for none.
+    int (*gui_input_number)(bb3_script_t *script, uint32_t request, const char *label, const char *unit, double min, double max, double value);
+
+    // The numeric keypad for an integer: INTEGER.
+    int (*gui_input_integer)(bb3_script_t *script, uint32_t request, const char *label, int64_t min, int64_t max, int64_t value);
+
+    // The text keypad: STRING.
+    int (*gui_input_text)(bb3_script_t *script, uint32_t request, const char *label, uint32_t min_chars, uint32_t max_chars, const char *value);
 } bb3_script_host_t;
 
 // What the plugin gives BB3+.

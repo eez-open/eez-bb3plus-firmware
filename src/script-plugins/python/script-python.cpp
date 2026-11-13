@@ -35,6 +35,12 @@
 //     {"type":"gui_get","id":4,"name":"voltage"}
 //     {"type":"gui_show_page","id":5,"name":"settings"}
 //     {"type":"gui_close","id":6}
+//     {"type":"gui_message","id":7,"severity":"info","text":"Done"}   (also "error")
+//     {"type":"gui_confirm","id":8,"text":"Discharge now?"}
+//     {"type":"gui_select","id":9,"options":["A","B"],"default":0}
+//     {"type":"gui_input","id":10,"kind":"number","label":"Voltage","unit":"V",
+//      "min":0,"max":40,"value":12}   (kind "integer": min, max, value;
+//      "text": min_chars, max_chars, value)
 //
 //   plugin -> helper
 //     {"type":"scpi_result","id":1,"error":0,"response":"3.000"}
@@ -42,7 +48,11 @@
 //     {"type":"change","name":"voltage","value":3.5}
 //     {"type":"action","name":"start"}
 //     {"type":"closed"}
+//     {"type":"dialog_result","request":8,"value":true}    (value null: canceled)
 //     {"type":"stop"}
+//
+// A dialog: its request is the id of its message; gui_result says whether
+// it is shown, dialog_result comes with the answer.
 //
 // A value is a JSON boolean, number or string (the host converts it to the
 // type of the variable).
@@ -274,6 +284,44 @@ void Session::handleMessage(const JsonObject &message) {
     std::string type = getString(message, "type");
     int64_t id = (int64_t)getNumber(message, "id", 0);
 
+    if (type == "gui_message" || type == "gui_confirm" || type == "gui_select" || type == "gui_input") {
+        int err = 0;
+        uint32_t request = (uint32_t)id;
+        if (type == "gui_message") {
+            m_host->gui_message(m_script,
+                                getString(message, "severity") == "error" ? BB3_SCRIPT_MESSAGE_ERROR : BB3_SCRIPT_MESSAGE_INFO,
+                                getString(message, "text").c_str());
+        } else if (type == "gui_confirm") {
+            err = m_host->gui_confirm(m_script, request, getString(message, "text").c_str());
+        } else if (type == "gui_select") {
+            std::vector<const char *> options;
+            auto it = message.find("options");
+            if (it != message.end()) {
+                for (auto &option : it->second.strings) {
+                    options.push_back(option.c_str());
+                }
+            }
+            err = m_host->gui_select(m_script, request, options.data(), (uint32_t)options.size(),
+                                     (int32_t)getNumber(message, "default", 0));
+        } else {
+            std::string kind = getString(message, "kind");
+            std::string label = getString(message, "label");
+            if (kind == "number") {
+                err = m_host->gui_input_number(m_script, request, label.c_str(), getString(message, "unit").c_str(),
+                                               getNumber(message, "min", 0), getNumber(message, "max", 0),
+                                               getNumber(message, "value", 0));
+            } else if (kind == "integer") {
+                err = m_host->gui_input_integer(m_script, request, label.c_str(), (int64_t)getNumber(message, "min", 0),
+                                                (int64_t)getNumber(message, "max", 0), (int64_t)getNumber(message, "value", 0));
+            } else {
+                err = m_host->gui_input_text(m_script, request, label.c_str(), (uint32_t)getNumber(message, "min_chars", 0),
+                                             (uint32_t)getNumber(message, "max_chars", 0), getString(message, "value").c_str());
+            }
+        }
+        send(JsonWriter().field("type", "gui_result").field("id", id).field("error", (int64_t)err).text());
+        return;
+    }
+
     if (type == "gui_open" || type == "gui_set" || type == "gui_get" || type == "gui_show_page" || type == "gui_close") {
         int err = 0;
         bb3_script_value_t value = {};
@@ -368,6 +416,9 @@ void Session::eventThread() {
             writeValue(writer, "value", event.value);
         } else if (event.type == BB3_SCRIPT_EVENT_ACTION) {
             writer.field("type", "action").field("name", event.name ? event.name : "");
+        } else if (event.type == BB3_SCRIPT_EVENT_DIALOG_RESULT) {
+            writer.field("type", "dialog_result").field("request", (int64_t)event.request);
+            writeValue(writer, "value", event.value);
         } else {
             writer.field("type", "closed");
         }

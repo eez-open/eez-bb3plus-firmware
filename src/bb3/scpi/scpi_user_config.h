@@ -130,7 +130,8 @@ extern "C" {
     X(SCPI_ERROR_PUSH_PORT_ONLY,                             773, "Only on the push port")                        \
     X(SCPI_ERROR_SCRIPT_GUI_INVALID,                         774, "Not the GUI of a BB3+ script")                 \
     X(SCPI_ERROR_SCRIPT_GUI_NOT_OPEN,                        775, "The script GUI is not open")                   \
-    X(SCPI_ERROR_SCRIPT_GUI_UNKNOWN_NAME,                    776, "Unknown script GUI variable or page")
+    X(SCPI_ERROR_SCRIPT_GUI_UNKNOWN_NAME,                    776, "Unknown script GUI variable or page")          \
+    X(SCPI_ERROR_SCRIPT_GUI_DIALOG_OPEN,                     777, "A dialog of the script is open")
 
 // clang-format on
 

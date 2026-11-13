@@ -91,6 +91,12 @@ class TcpConnection:
     def wait_event(self, timeout):
         raise NotImplementedError("the GUI needs a script that BB3+ runs")
 
+    def gui_message(self, severity, text):
+        raise NotImplementedError("the dialogs need a script that BB3+ runs")
+
+    def gui_dialog(self, message):
+        raise NotImplementedError("the dialogs need a script that BB3+ runs")
+
     def _connect(self):
         self._socket = socket.create_connection(self._address, timeout=TIMEOUT)
         self._socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)

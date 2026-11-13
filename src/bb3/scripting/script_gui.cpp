@@ -19,6 +19,8 @@
 #include <eez/conf-internal.h>
 
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <chrono>
@@ -40,6 +42,8 @@
 
 #include <bb3/assets.h>
 #include <bb3/gui/app_context.h>
+#include <bb3/gui/document.h>
+#include <bb3/gui/keypad.h>
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/scripting/plugin_script.h>
@@ -112,6 +116,38 @@ struct GuiEvent {
     bb3_script_event_type_t type;
     std::string name;
     GuiValue value;
+    uint32_t request = 0;
+};
+
+enum DialogKind { DIALOG_NONE, DIALOG_CONFIRM, DIALOG_SELECT, DIALOG_NUMBER, DIALOG_INTEGER, DIALOG_TEXT };
+
+// The dialog a script asked for: the thread of the script fills it (while
+// it is DIALOG_NONE), the GUI thread shows it, answers it and clears it.
+struct ScriptDialog {
+    DialogKind kind = DIALOG_NONE;
+    uint32_t request = 0;
+    // the question of confirm, the label of the keypads
+    std::string text;
+    std::vector<std::string> options;
+    int defaultIndex = 0;
+    Unit unit = UNIT_UNKNOWN;
+    double min = 0;
+    double max = 0;
+    double value = 0;
+    uint32_t minChars = 0;
+    uint32_t maxChars = 0;
+    std::string textValue;
+
+    // the GUI thread has shown it: the page, and whether the page has been
+    // on the stack yet (a yes/no question waits while a message is shown)
+    bool shown = false;
+    int pageId = 0;
+    bool seen = false;
+};
+
+struct GuiToast {
+    bb3_script_message_type_t type;
+    std::string text;
 };
 
 // the events that wait for the script, at most (the oldest go)
@@ -141,6 +177,12 @@ struct ScriptGui {
 
     std::deque<GuiEvent> events;
     std::condition_variable eventCondition;
+
+    ScriptDialog dialog;
+    // the dialog is to close without an answer (the end of the script)
+    bool closeDialog = false;
+    int dialogPageToClose = 0;
+    std::vector<GuiToast> toasts;
 
     // the strings given to the plugin, valid until the next call
     std::string eventName;
@@ -297,6 +339,14 @@ static Value toEezValue(const ScriptVariableMetadata *variable, const GuiValue &
     }
 }
 
+// the float of a keypad as the double the user typed (5.51f is
+// 5.5099997...): its shortest decimal form
+static double floatToDouble(float value) {
+    char text[32];
+    snprintf(text, sizeof(text), "%.7g", value);
+    return strtod(text, nullptr);
+}
+
 // the value the user entered, converted to the type of the variable and kept
 // in its range; false if it isn't one (an enum value that is no member)
 static bool fromEezValue(const ScriptVariableMetadata *variable, const Value &in, GuiValue &out) {
@@ -310,7 +360,7 @@ static bool fromEezValue(const ScriptVariableMetadata *variable, const Value &in
         return true;
     }
 
-    double number = in.toDouble();
+    double number = in.getType() == VALUE_TYPE_FLOAT ? floatToDouble(in.getFloat()) : in.toDouble();
     if (!isfinite(number)) {
         return false;
     }
@@ -522,6 +572,7 @@ int scriptGuiWaitEvent(uint32_t index, bb3_script_event_t *event, uint32_t timeo
 
     *event = bb3_script_event_t();
     event->type = guiEvent.type;
+    event->request = guiEvent.request;
     gui.eventName = guiEvent.name;
     event->name = gui.eventName.c_str();
     toScriptValue(guiEvent.value, gui.eventString, event->value);
@@ -536,8 +587,17 @@ void scriptGuiReset(uint32_t index) {
     bool closed;
     {
         std::lock_guard<std::mutex> lock(gui.mutex);
-        closed = gui.assets != nullptr;
+        closed = gui.assets != nullptr || gui.dialog.kind != DIALOG_NONE;
         closeLocked(gui);
+        // the open dialog closes without an answer
+        if (gui.dialog.kind != DIALOG_NONE) {
+            if (gui.dialog.shown) {
+                gui.closeDialog = true;
+                gui.dialogPageToClose = gui.dialog.pageId;
+            }
+            gui.dialog = ScriptDialog();
+        }
+        gui.toasts.clear();
         gui.events.clear();
     }
     if (closed) {
@@ -548,11 +608,15 @@ void scriptGuiReset(uint32_t index) {
 ////////////////////////////////////////////////////////////////////////////////
 // The GUI thread
 
+static void showDialogs(uint32_t index);
+
 void onScriptGuiMessage(uint32_t index) {
     if (index >= MAX_PLUGIN_SCRIPTS) {
         return;
     }
     ScriptGui &gui = g_guis[index];
+
+    showDialogs(index);
 
     std::vector<Assets *> assetsToRetire;
     Assets *assets;
@@ -604,9 +668,13 @@ void onScriptGuiMessage(uint32_t index) {
     }
 }
 
+static void tickDialog(ScriptGui &gui);
+
 void scriptGuiTick() {
     for (uint32_t index = 0; index < MAX_PLUGIN_SCRIPTS; index++) {
         ScriptGui &gui = g_guis[index];
+
+        tickDialog(gui);
 
         Assets *assets;
         {
@@ -715,6 +783,320 @@ bool scriptGuiExecuteAction(const WidgetCursor &widgetCursor, int16_t actionId) 
     }
 
     return false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The dialogs
+
+// the thread of the script: a dialog to show
+static int requestDialog(uint32_t index, ScriptDialog &&dialog) {
+    if (index >= MAX_PLUGIN_SCRIPTS) {
+        return SCPI_ERROR_EXECUTION_ERROR;
+    }
+    ScriptGui &gui = g_guis[index];
+    {
+        std::lock_guard<std::mutex> lock(gui.mutex);
+        if (gui.dialog.kind != DIALOG_NONE) {
+            return SCPI_ERROR_SCRIPT_GUI_DIALOG_OPEN;
+        }
+        gui.dialog = std::move(dialog);
+    }
+    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_SCRIPT_GUI, index);
+    return 0;
+}
+
+void scriptGuiMessage(uint32_t index, bb3_script_message_type_t type, const char *text) {
+    if (index >= MAX_PLUGIN_SCRIPTS) {
+        return;
+    }
+    ScriptGui &gui = g_guis[index];
+    {
+        std::lock_guard<std::mutex> lock(gui.mutex);
+        gui.toasts.push_back(GuiToast{ type, text ? text : "" });
+    }
+    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_SCRIPT_GUI, index);
+}
+
+int scriptGuiConfirm(uint32_t index, uint32_t request, const char *text) {
+    ScriptDialog dialog;
+    dialog.kind = DIALOG_CONFIRM;
+    dialog.request = request;
+    dialog.text = text ? text : "";
+    return requestDialog(index, std::move(dialog));
+}
+
+int scriptGuiSelect(uint32_t index, uint32_t request, const char *const *options, uint32_t count, int32_t defaultIndex) {
+    if (count == 0 || defaultIndex < 0 || (uint32_t)defaultIndex >= count) {
+        return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+    }
+    ScriptDialog dialog;
+    dialog.kind = DIALOG_SELECT;
+    dialog.request = request;
+    for (uint32_t i = 0; i < count; i++) {
+        dialog.options.push_back(options[i] ? options[i] : "");
+    }
+    dialog.defaultIndex = defaultIndex;
+    return requestDialog(index, std::move(dialog));
+}
+
+int scriptGuiInputNumber(uint32_t index, uint32_t request, const char *label, const char *unit, double min, double max, double value) {
+    if (!(min <= max)) {
+        return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+    }
+    ScriptDialog dialog;
+    dialog.kind = DIALOG_NUMBER;
+    dialog.request = request;
+    dialog.text = label ? label : "";
+    dialog.unit = unit && *unit ? getUnitFromName(unit) : UNIT_UNKNOWN;
+    dialog.min = min;
+    dialog.max = max;
+    dialog.value = value;
+    return requestDialog(index, std::move(dialog));
+}
+
+int scriptGuiInputInteger(uint32_t index, uint32_t request, const char *label, int64_t min, int64_t max, int64_t value) {
+    if (min > max) {
+        return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+    }
+    ScriptDialog dialog;
+    dialog.kind = DIALOG_INTEGER;
+    dialog.request = request;
+    dialog.text = label ? label : "";
+    dialog.min = (double)min;
+    dialog.max = (double)max;
+    dialog.value = (double)value;
+    return requestDialog(index, std::move(dialog));
+}
+
+int scriptGuiInputText(uint32_t index, uint32_t request, const char *label, uint32_t minChars, uint32_t maxChars, const char *value) {
+    if (minChars > maxChars) {
+        return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
+    }
+    ScriptDialog dialog;
+    dialog.kind = DIALOG_TEXT;
+    dialog.request = request;
+    dialog.text = label ? label : "";
+    // the text keypad shows the label before the text, BB3+ labels end with
+    // ": "
+    if (!dialog.text.empty() && dialog.text.back() != ' ') {
+        dialog.text += dialog.text.back() == ':' ? " " : ": ";
+    }
+    dialog.minChars = minChars;
+    dialog.maxChars = maxChars;
+    dialog.textValue = value ? value : "";
+    return requestDialog(index, std::move(dialog));
+}
+
+// GUI thread: the script whose dialog is shown (BB3+ shows one at a time)
+static uint32_t g_dialogOwner;
+
+// GUI thread: the answer of the shown dialog (type NONE: canceled)
+static void answerDialog(GuiValue &&value) {
+    if (g_dialogOwner >= MAX_PLUGIN_SCRIPTS) {
+        return;
+    }
+    ScriptGui &gui = g_guis[g_dialogOwner];
+    std::lock_guard<std::mutex> lock(gui.mutex);
+    if (gui.dialog.kind == DIALOG_NONE || !gui.dialog.shown) {
+        return;
+    }
+    GuiEvent event;
+    event.type = BB3_SCRIPT_EVENT_DIALOG_RESULT;
+    event.request = gui.dialog.request;
+    event.value = std::move(value);
+    gui.dialog = ScriptDialog();
+    pushEvent(gui, std::move(event));
+}
+
+static void onConfirm(bool yes) {
+    GuiValue value;
+    value.type = BB3_SCRIPT_VALUE_BOOLEAN;
+    value.boolean = yes;
+    answerDialog(std::move(value));
+}
+
+// (the yes/no actions pop the page)
+static void onConfirmYes() {
+    onConfirm(true);
+}
+
+static void onConfirmNo() {
+    onConfirm(false);
+}
+
+static void onDialogCancel() {
+    answerDialog(GuiValue());
+}
+
+static void onKeypadCancel() {
+    popPage();
+    answerDialog(GuiValue());
+}
+
+static void onSelectOption(uint16_t value) {
+    popPage();
+    GuiValue result;
+    result.type = BB3_SCRIPT_VALUE_INTEGER;
+    result.integer = value - 1;
+    answerDialog(std::move(result));
+}
+
+static void onNumberOk(float value) {
+    popPage();
+    GuiValue result;
+    result.type = BB3_SCRIPT_VALUE_NUMBER;
+    result.number = floatToDouble(value);
+    answerDialog(std::move(result));
+}
+
+static void onIntegerOk(float value) {
+    popPage();
+    GuiValue result;
+    result.type = BB3_SCRIPT_VALUE_INTEGER;
+    result.integer = (int64_t)llround(value);
+    answerDialog(std::move(result));
+}
+
+static void onTextOk(char *text) {
+    popPage();
+    GuiValue result;
+    result.type = BB3_SCRIPT_VALUE_STRING;
+    result.string = text ? text : "";
+    answerDialog(std::move(result));
+}
+
+// the options of the shown selection (cursor: the index of the option)
+static void selectOptions(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (g_dialogOwner >= MAX_PLUGIN_SCRIPTS) {
+        return;
+    }
+    ScriptGui &gui = g_guis[g_dialogOwner];
+    std::lock_guard<std::mutex> lock(gui.mutex);
+    int cursor = widgetCursor.cursor;
+    if (gui.dialog.kind != DIALOG_SELECT || cursor < 0 || (size_t)cursor >= gui.dialog.options.size()) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET_VALUE) {
+        value = (uint16_t)(cursor + 1);
+    } else if (operation == DATA_OPERATION_GET_LABEL) {
+        // the options don't change while the selection is shown
+        value = gui.dialog.options[cursor].c_str();
+    }
+}
+
+static void showDialogs(uint32_t index) {
+    ScriptGui &gui = g_guis[index];
+
+    std::vector<GuiToast> toasts;
+    int dialogPageToClose = 0;
+    ScriptDialog dialog;
+    {
+        std::lock_guard<std::mutex> lock(gui.mutex);
+        toasts.swap(gui.toasts);
+        if (gui.closeDialog) {
+            gui.closeDialog = false;
+            dialogPageToClose = gui.dialogPageToClose;
+        }
+        if (gui.dialog.kind != DIALOG_NONE && !gui.dialog.shown) {
+            // another script's dialog is shown: later
+            bool otherShown = false;
+            for (uint32_t i = 0; i < MAX_PLUGIN_SCRIPTS; i++) {
+                if (i != index && g_guis[i].dialog.shown) {
+                    otherShown = true;
+                }
+            }
+            if (!otherShown) {
+                dialog = gui.dialog;
+            }
+        }
+    }
+
+    for (auto &toast : toasts) {
+        if (toast.type == BB3_SCRIPT_MESSAGE_ERROR) {
+            g_deviceAppContext.errorMessage(toast.text.c_str());
+        } else {
+            g_deviceAppContext.infoMessage(toast.text.c_str());
+        }
+    }
+
+    if (dialogPageToClose && isPageOnStack(dialogPageToClose)) {
+        removePageFromStack(dialogPageToClose);
+    }
+
+    if (dialog.kind == DIALOG_NONE) {
+        return;
+    }
+
+    g_dialogOwner = index;
+    int pageId = 0;
+    // the strings for the keypads: in gui.dialog, which stays until the
+    // answer
+    const char *label;
+    const char *textValue;
+    {
+        std::lock_guard<std::mutex> lock(gui.mutex);
+        label = gui.dialog.text.empty() ? nullptr : gui.dialog.text.c_str();
+        textValue = gui.dialog.textValue.c_str();
+    }
+
+    if (dialog.kind == DIALOG_CONFIRM) {
+        pageId = PAGE_ID_YES_NO;
+        g_deviceAppContext.yesNoDialog(pageId, Value::makeStringRef(dialog.text.c_str(), (int)dialog.text.size(), 0x2c61b70e),
+                                       onConfirmYes, onConfirmNo, onDialogCancel);
+    } else if (dialog.kind == DIALOG_SELECT) {
+        pageId = INTERNAL_PAGE_ID_SELECT_FROM_ENUM;
+        pushSelectFromEnumPage(selectOptions, (uint16_t)(dialog.defaultIndex + 1), nullptr, onSelectOption, false, true);
+    } else if (dialog.kind == DIALOG_NUMBER || dialog.kind == DIALOG_INTEGER) {
+        bool integer = dialog.kind == DIALOG_INTEGER;
+        NumericKeypadOptions options;
+        options.editValueUnit = integer ? UNIT_UNKNOWN : dialog.unit;
+        options.min = (float)dialog.min;
+        options.enableMinButton();
+        options.max = (float)dialog.max;
+        options.enableMaxButton();
+        options.flags.signButtonEnabled = dialog.min < 0;
+        options.flags.dotButtonEnabled = !integer;
+        startNumericKeypad(&g_deviceAppContext, label, Value((float)dialog.value, options.editValueUnit), options,
+                           integer ? onIntegerOk : onNumberOk, nullptr, onKeypadCancel);
+        pageId = options.pageId;
+    } else if (dialog.kind == DIALOG_TEXT) {
+        pageId = PAGE_ID_KEYPAD;
+        startTextKeypad(label, textValue, (int)dialog.minChars, (int)dialog.maxChars, false, onTextOk, onKeypadCancel);
+    }
+
+    std::lock_guard<std::mutex> lock(gui.mutex);
+    if (gui.dialog.kind == dialog.kind && gui.dialog.request == dialog.request) {
+        gui.dialog.shown = true;
+        gui.dialog.pageId = pageId;
+    }
+}
+
+// GUI thread: a shown dialog whose page has left the stack without an
+// answer (a front panel button, another page) is canceled
+static void tickDialog(ScriptGui &gui) {
+    int pageId;
+    {
+        std::lock_guard<std::mutex> lock(gui.mutex);
+        if (gui.dialog.kind == DIALOG_NONE || !gui.dialog.shown) {
+            return;
+        }
+        pageId = gui.dialog.pageId;
+    }
+    bool onStack = isPageOnStack(pageId);
+
+    std::lock_guard<std::mutex> lock(gui.mutex);
+    if (gui.dialog.kind == DIALOG_NONE || !gui.dialog.shown || gui.dialog.pageId != pageId) {
+        return;
+    }
+    if (onStack) {
+        gui.dialog.seen = true;
+    } else if (gui.dialog.seen) {
+        GuiEvent event;
+        event.type = BB3_SCRIPT_EVENT_DIALOG_RESULT;
+        event.request = gui.dialog.request;
+        gui.dialog = ScriptDialog();
+        pushEvent(gui, std::move(event));
+    }
 }
 
 bool scriptGuiExecuteNativeAction(flow::FlowState *flowState, int nativeActionIndex) {

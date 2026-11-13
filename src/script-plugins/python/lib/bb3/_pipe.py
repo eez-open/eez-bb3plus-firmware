@@ -66,6 +66,8 @@ class PipeConnection:
         self._gui = None
         self._events = collections.deque()
         self._unhandled = collections.deque()
+        # the answers of the dialogs, by request
+        self._dialog_results = {}
 
     def start(self):
         signal.signal(signal.SIGINT, self._on_sigint)
@@ -225,6 +227,30 @@ class PipeConnection:
         finally:
             self._exit(main)
 
+    def gui_message(self, severity, text):
+        main = self._enter()
+        try:
+            self._request({"type": "gui_message", "severity": severity, "text": text})
+        finally:
+            self._exit(main)
+
+    # shows the dialog and waits for its answer (the handlers of the GUI run
+    # meanwhile); None: canceled
+    def gui_dialog(self, message):
+        main = self._enter()
+        try:
+            result = self._request(message)
+            if result["error"] != 0:
+                gui.raise_error(result["error"], message["type"][4:])
+            request = result["id"]
+            self._wait(main, None, lambda: request in self._dialog_results)
+            if self._closed:
+                raise ConnectionError("BB3+ has closed the connection")
+            with self._condition:
+                return self._dialog_results.pop(request, None)
+        finally:
+            self._exit(main)
+
     def send_error(self, message, traceback_text):
         self._send({"type": "error", "message": message, "traceback": traceback_text})
 
@@ -347,6 +373,10 @@ class PipeConnection:
         elif message_type in ("change", "action", "closed"):
             with self._condition:
                 self._events.append(gui.Event(message_type, message.get("name"), message.get("value")))
+                self._condition.notify_all()
+        elif message_type == "dialog_result":
+            with self._condition:
+                self._dialog_results[message.get("request")] = message.get("value")
                 self._condition.notify_all()
         elif message_type == "stop":
             with self._condition:

@@ -262,6 +262,30 @@ static int hostWaitEvent(bb3_script_t *script, bb3_script_event_t *event, uint32
     return scriptGuiWaitEvent(getScriptIndex(script), event, timeoutMs);
 }
 
+static void hostGuiMessage(bb3_script_t *script, bb3_script_message_type_t type, const char *text) {
+    scriptGuiMessage(getScriptIndex(script), type, text);
+}
+
+static int hostGuiConfirm(bb3_script_t *script, uint32_t request, const char *text) {
+    return scriptGuiConfirm(getScriptIndex(script), request, text);
+}
+
+static int hostGuiSelect(bb3_script_t *script, uint32_t request, const char *const *options, uint32_t count, int32_t defaultIndex) {
+    return scriptGuiSelect(getScriptIndex(script), request, options, count, defaultIndex);
+}
+
+static int hostGuiInputNumber(bb3_script_t *script, uint32_t request, const char *label, const char *unit, double min, double max, double value) {
+    return scriptGuiInputNumber(getScriptIndex(script), request, label, unit, min, max, value);
+}
+
+static int hostGuiInputInteger(bb3_script_t *script, uint32_t request, const char *label, int64_t min, int64_t max, int64_t value) {
+    return scriptGuiInputInteger(getScriptIndex(script), request, label, min, max, value);
+}
+
+static int hostGuiInputText(bb3_script_t *script, uint32_t request, const char *label, uint32_t minChars, uint32_t maxChars, const char *value) {
+    return scriptGuiInputText(getScriptIndex(script), request, label, minChars, maxChars, value);
+}
+
 static const bb3_script_host_t g_host = {
     hostGetFilePath,
     hostScpi,
@@ -275,6 +299,12 @@ static const bb3_script_host_t g_host = {
     hostGuiShowPage,
     hostGuiClose,
     hostWaitEvent,
+    hostGuiMessage,
+    hostGuiConfirm,
+    hostGuiSelect,
+    hostGuiInputNumber,
+    hostGuiInputInteger,
+    hostGuiInputText,
 };
 
 ////////////////////////////////////////////////////////////////////////////////

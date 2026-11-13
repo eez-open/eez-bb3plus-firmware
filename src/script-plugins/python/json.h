@@ -18,7 +18,8 @@
 
 // The JSON of the messages between the plugin and the Python helper: an
 // object with named fields. The reader keeps the strings, numbers, booleans
-// and nulls of the top level; arrays and objects are read but not kept.
+// and nulls of the top level, and the strings of an array of the top level;
+// objects and the rest are read but not kept.
 
 #pragma once
 
@@ -27,16 +28,19 @@
 
 #include <map>
 #include <string>
+#include <vector>
 
 namespace script_python {
 
 struct JsonValue {
-    enum Type { NUL, BOOLEAN, NUMBER, STRING, OTHER };
+    enum Type { NUL, BOOLEAN, NUMBER, STRING, ARRAY, OTHER };
 
     Type type = NUL;
     bool boolean = false;
     double number = 0;
     std::string string;
+    // ARRAY: its strings
+    std::vector<std::string> strings;
 };
 
 typedef std::map<std::string, JsonValue> JsonObject;
