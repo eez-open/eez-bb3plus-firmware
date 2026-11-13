@@ -21,6 +21,8 @@
 // and an external voltage on the terminals (SIMUlator:EXTernal:VOLTage), over
 // SCPI and with a tap on the output of the slot view (the module flow
 // channel_toggle_output), and a faulted channel in the function generator.
+// Also the down programmer that goes off with an external voltage on the
+// output that is off.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -156,6 +158,53 @@ test("dcp405+ external voltage: the output can't be turned on", options, async b
 
     await bb3.write("SIMU:EXT:VOLT DEF");
     assertNear(await bb3.queryFloat("SIMU:EXT:VOLT?"), 0);
+});
+
+// The down programmer is on with the output off: it discharges the output. A
+// voltage still on the output 3 s later comes from an external source, the down
+// programmer goes off (it doesn't sink from the source) until the output is
+// turned on or the voltage goes away.
+test("dcp405+ external voltage: the down programmer goes off after 3 s", options, async bb3 => {
+    await bb3.write("INST CH2");
+
+    // a plain output off discharges the output, the down programmer stays on
+    await bb3.write("VOLT 10");
+    await bb3.write("OUTP ON");
+    await sleep(500);
+    await bb3.write("OUTP OFF");
+    await sleep(4000);
+    await bb3.write("SIMU:EXT:VOLT 12");
+    await sleep(500);
+    assertNear(await bb3.queryFloat("MEAS:CURR?"), -1, { abs: 0.01 });
+
+    // the source is still there 3 s later
+    await sleep(3000);
+    assertNear(await bb3.queryFloat("MEAS:VOLT?"), 12, { abs: 0.1 });
+    assertNear(await bb3.queryFloat("MEAS:CURR?"), 0, { abs: 0.01 });
+    const isDpOffEvent = record => record.msg === "Ch2 Down prog. off: ext. voltage";
+    let events = await waitForDebugLog(bb3, "event", isDpOffEvent);
+    assert.equal(events.length, 1, JSON.stringify(events));
+
+    // the source removed: on again
+    await bb3.write("SIMU:EXT:VOLT 0");
+    await sleep(500);
+    await bb3.write("SIMU:EXT:VOLT 12");
+    await sleep(500);
+    assertNear(await bb3.queryFloat("MEAS:CURR?"), -1, { abs: 0.01 });
+
+    // off again, the output enable turns it on
+    await sleep(3000);
+    assertNear(await bb3.queryFloat("MEAS:CURR?"), 0, { abs: 0.01 });
+    await sleep(500);
+    events = debugLog(bb3, "event").filter(isDpOffEvent);
+    assert.equal(events.length, 2, JSON.stringify(events));
+    await bb3.write("OUTP ON");
+    assert.equal(await bb3.queryInt("OUTP?"), 1);
+    await bb3.write("OUTP OFF");
+    await sleep(500);
+    assertNear(await bb3.queryFloat("MEAS:CURR?"), -1, { abs: 0.01 });
+
+    await bb3.write("SIMU:EXT:VOLT DEF");
 });
 
 test("dcp405+ external voltage: a tap on the output shows the error of the module in slot 2", options, async bb3 => {
