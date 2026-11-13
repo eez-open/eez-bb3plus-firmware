@@ -143,8 +143,8 @@ test("app: SCRipt:STOP, run again, already running, missing file", options, asyn
 
     await bb3.expectError('SCR:RUN "/Scripts/missing.app"', -256);
     assert.equal(await bb3.queryStr("SCR:RUN?"), "");
-    // MicroPython scripts are not supported
-    await bb3.expectError('SCR:RUN "/Scripts/hello.py"', 771);
+    // no script language plugin for the file extension
+    await bb3.expectError('SCR:RUN "/Scripts/hello.lua"', 771);
 });
 
 test("app: the cancelled keypad leaves the voltage", options, async bb3 => {

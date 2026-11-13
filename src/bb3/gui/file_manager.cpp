@@ -26,6 +26,7 @@
 
 #include <bb3/system.h>
 #include <bb3/scripting/scripting.h>
+#include <bb3/scripting/plugins.h>
 
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
@@ -71,6 +72,9 @@ static char g_currentDirectory[MAX_PATH_LENGTH + 1];
 struct FileItem {
     FileType type;
     const char *name;
+    // the scripts view shows the names without the extension, this is the
+    // extension (".app", ".py"), nullptr in the other views
+    const char *extension;
     uint32_t size;
     uint32_t dateTime;
     const char *description;
@@ -141,13 +145,15 @@ void catalogCallback(void *param, const storage::CatalogEntry &entry) {
     }
 
     char fileNameWithoutExtension[MAX_PATH_LENGTH + 1];
+    const char *extension = nullptr;
 
     char description[MAX_FILE_DESCRIPTION_LENGTH + 1];
     size_t descriptionLen = 0;
     size_t descriptionLenWithPadding = 0;
 
     if (isScriptsDirectory() && (getListViewOption() == LIST_VIEW_SCRIPTS || getListViewOption() == LIST_VIEW_LARGE_ICONS)) {
-        if (type != FILE_TYPE_APP) {
+        // the apps and the scripts a plugin runs
+        if (type != FILE_TYPE_APP && !scripting::findPlugin(name)) {
             return;
         }
 
@@ -184,11 +190,14 @@ void catalogCallback(void *param, const storage::CatalogEntry &entry) {
             memcpy(fileNameWithoutExtension, name, n);
             fileNameWithoutExtension[n] = 0;
             name = fileNameWithoutExtension;
+            extension = str;
         }
     }
 
+    // the name and the extension after it
     size_t nameLen = strlen(name);
-    size_t nameLenWithPadding = 4 * ((nameLen + 1 + 3) / 4);
+    size_t extensionLen = extension ? strlen(extension) : 0;
+    size_t nameLenWithPadding = 4 * ((nameLen + 1 + (extension ? extensionLen + 1 : 0) + 3) / 4);
 
     if (g_frontBufferPosition + sizeof(FileItem) > g_backBufferPosition - nameLenWithPadding - descriptionLenWithPadding) {
         return;
@@ -202,6 +211,13 @@ void catalogCallback(void *param, const storage::CatalogEntry &entry) {
     g_backBufferPosition -= nameLenWithPadding;
     stringCopy((char *)g_backBufferPosition, nameLen + 1, name);
     fileItem->name = (const char *)g_backBufferPosition;
+    if (extension) {
+        char *extensionCopy = (char *)g_backBufferPosition + nameLen + 1;
+        stringCopy(extensionCopy, extensionLen + 1, extension);
+        fileItem->extension = extensionCopy;
+    } else {
+        fileItem->extension = nullptr;
+    }
 
     if (descriptionLenWithPadding > 0) {
         g_backBufferPosition -= descriptionLenWithPadding;
@@ -633,23 +649,28 @@ void selectFile(uint32_t fileIndex) {
             g_selectedFileIndex = fileIndex;
             if (!g_fileBrowserMode) {
                 if (isScriptsDirectory() && (getListViewOption() == LIST_VIEW_SCRIPTS || getListViewOption() == LIST_VIEW_LARGE_ICONS)) {
-                    // the app of the file is started, or its page is shown
-                    // again if it is the running app
+                    // the script of the file is started, or the page of the
+                    // running app is shown again
+                    const char *extension = fileItem->extension ? fileItem->extension : "";
                     char fileName[MAX_PATH_LENGTH + 1];
                     char filePath[MAX_PATH_LENGTH + 1];
-                    if (strlen(fileItem->name) + 4 > MAX_PATH_LENGTH) {
+                    if (strlen(fileItem->name) + strlen(extension) > MAX_PATH_LENGTH) {
                         scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
                     } else {
                         stringCopy(fileName, sizeof(fileName), fileItem->name);
-                        stringAppendString(fileName, sizeof(fileName), ".app");
+                        stringAppendString(fileName, sizeof(fileName), extension);
                         if (!makeAbsolutePath(fileName, filePath)) {
                             scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
                         } else if (scripting::isIdle()) {
                             scripting::startScript(filePath);
                         } else if (scripting::g_state == scripting::STATE_EXECUTING && scripting::g_scriptPath && strcmp(scripting::g_scriptPath, filePath) == 0) {
-                            g_deviceAppContext.dialogOpen(nullptr);
+                            if (fileItem->type == FILE_TYPE_APP) {
+                                g_deviceAppContext.dialogOpen(nullptr);
+                            } else {
+                                g_deviceAppContext.infoMessage("The script is running!");
+                            }
                         } else {
-                            g_deviceAppContext.infoMessage("Another app is running!");
+                            g_deviceAppContext.infoMessage("Another script is running!");
                         }
                     }
                 } else {

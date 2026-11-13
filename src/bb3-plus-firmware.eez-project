@@ -60988,7 +60988,7 @@
             "objID": "ddc5f58c-df71-a0b4-6cb2-906a1a32fffe",
             "name": "SCRipt:RUN",
             "tags": "scripting",
-            "description": "Starts a script, an EEZ Flow application (`.app` file). Error 770 if a script is already running, error 771 for a MicroPython (`.py`) file. The script is loaded after the command returns; a load error goes to the error queue.",
+            "description": "Starts a script: an EEZ Flow application (`.app` file) or a script that a script language plugin runs, chosen by the file extension. Error 770 if a script is already running, error 771 if no plugin runs files with this extension. The script is loaded after the command returns; a load error goes to the error queue.",
             "helpLink": "EEZ BB3 SCPI reference 5.14 - SCRipt.html#scr_run",
             "parameters": [
               {

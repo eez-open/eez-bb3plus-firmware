@@ -27,6 +27,9 @@
 
 #include <bb3/scripting/auto_start.h>
 #include <bb3/scripting/flow.h>
+#include <bb3/scripting/internal.h>
+#include <bb3/scripting/plugins.h>
+#include <bb3/scripting/plugin_script.h>
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/profile_parameters.h>
 
@@ -39,10 +42,15 @@ namespace scripting {
 State g_state;
 char *g_scriptPath;
 
+// the plugin of the running script, nullptr for an app (.app, an EEZ Flow app
+// that runs in BB3+)
+static const bb3_script_plugin_t *g_scriptPlugin;
+
 ////////////////////////////////////////////////////////////////////////////////
 
 void setStateIdle() {
 	g_state = STATE_IDLE;
+	g_scriptPlugin = nullptr;
 
 	autoStartCleanup();
 
@@ -55,57 +63,103 @@ void setStateIdle() {
 	sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_UNLOAD_SCRIPT_EXTERNAL_ASSETS);
 }
 
-bool startScript(const char *filePath, int *err) {
-	// MicroPython is not ported to BB3+, only apps (.app) run
-	if (endsWithNoCase(filePath, ".py")) {
-		if (err) {
-			*err = SCPI_ERROR_MICROPYTHON_NOT_SUPPORTED;
-		} else {
-			scpi::generateError(SCPI_ERROR_MICROPYTHON_NOT_SUPPORTED);
+// err is nullptr: the error goes to the error queue
+static void reportError(int *err, int error) {
+	if (err) {
+		*err = error;
+	} else {
+		scpi::generateError(error);
+	}
+}
+
+static bool loadPluginScript(int *err) {
+	int localErr = SCPI_ERROR_NO_ERROR;
+	if (!err) {
+		err = &localErr;
+	}
+
+	if (!startPluginScript(g_scriptPath, g_scriptPlugin, err)) {
+		setStateIdle();
+		if (err == &localErr) {
+			scpi::generateError(*err);
 		}
 		return false;
 	}
 
-	if (g_state == STATE_IDLE) {
-		g_state = STATE_EXECUTING;
+	return true;
+}
 
-		int localErr = SCPI_ERROR_NO_ERROR;
-		if (!err) {
-			err = &localErr;
+bool loadScript(int *err) {
+	return g_scriptPlugin ? loadPluginScript(err) : loadFlowScript(err);
+}
+
+bool startScript(const char *filePath, int *err) {
+	// an app (.app) runs in BB3+, any other script in the plugin of its file
+	// extension
+	const bb3_script_plugin_t *plugin = nullptr;
+	if (!endsWithNoCase(filePath, ".app")) {
+		plugin = findPlugin(filePath);
+		if (!plugin) {
+			reportError(err, SCPI_ERROR_NO_SCRIPT_PLUGIN);
+			return false;
 		}
+	}
 
-		auto scriptPathSize = strlen(filePath) + 1;
-		g_scriptPath = (char *)alloc(scriptPathSize, 0xc4b6e523);
-		if (g_scriptPath) {
-			stringCopy(g_scriptPath, scriptPathSize, filePath);
-
-			*err = SCPI_ERROR_NO_ERROR;
-
-			if (isBackgroundThread()) {
-				loadFlowScript(err);
-			} else {
-				sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SCRIPT_LOAD);
-				*err = SCPI_ERROR_NO_ERROR;
-			}
-
-			if (*err == SCPI_ERROR_NO_ERROR && !isAutoScriptRunning()) {
-				gui::showAsyncOperationInProgress();
-			}
-		} else {
-			*err = SCPI_ERROR_OUT_OF_DEVICE_MEMORY;
+	if (g_state != STATE_IDLE) {
+		if (err) {
+			*err = SCPI_ERROR_SCRIPT_ENGINE_ALREADY_RUNNING;
 		}
+		return false;
+	}
 
-		return *err == SCPI_ERROR_NO_ERROR;
+	auto scriptPathSize = strlen(filePath) + 1;
+	g_scriptPath = (char *)alloc(scriptPathSize, 0xc4b6e523);
+	if (!g_scriptPath) {
+		reportError(err, SCPI_ERROR_OUT_OF_DEVICE_MEMORY);
+		return false;
+	}
+	stringCopy(g_scriptPath, scriptPathSize, filePath);
+	g_scriptPlugin = plugin;
+	g_state = STATE_EXECUTING;
+
+	if (isBackgroundThread()) {
+		if (!loadScript(err)) {
+			return false;
+		}
+	} else {
+		sendMessageToBackgroundThread(BACKGROUND_MESSAGE_SCRIPT_LOAD);
+	}
+
+	// the page of an app is shown when the app is loaded, a plugin script has
+	// no page
+	if (!plugin && !isAutoScriptRunning()) {
+		gui::showAsyncOperationInProgress();
 	}
 
 	if (err) {
-		*err = SCPI_ERROR_SCRIPT_ENGINE_ALREADY_RUNNING;
+		*err = SCPI_ERROR_NO_ERROR;
 	}
+	return true;
+}
 
-	return false;
+void onPluginScriptEnded(uint32_t scriptIndex) {
+	joinPluginScript(scriptIndex);
+	setStateIdle();
+	refreshScreen();
+}
+
+void shutdown() {
+	shutdownPluginScript();
 }
 
 void doStopScript() {
+	if (g_scriptPlugin) {
+		// the script ends in its thread, then onPluginScriptEnded
+		g_state = STATE_STOPPING;
+		stopPluginScript();
+		return;
+	}
+
 	g_state = STATE_STOPPING;
 
 	if (isFlowRunning()) {
@@ -192,7 +246,7 @@ void action_sys_settings_scripting_select_auto_start_script() {
 		onAutoStartScriptFileSelected,
 		nullptr,
 		[] (FileType type) {
-			return type == FILE_TYPE_APP;
+			return type == FILE_TYPE_APP || scripting::hasPluginForFileType(type);
 		}
 	);
 }

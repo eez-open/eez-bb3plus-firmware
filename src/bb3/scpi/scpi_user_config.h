@@ -125,7 +125,7 @@ extern "C" {
     X(SCPI_ERROR_DLOG_NOT_IDLE,                              752, "Cannot be changed while data logging is active") \
     X(SCPI_ERROR_MODULE_FAULT_DETECTED,                      760, "Module fault detected")                        \
     X(SCPI_ERROR_SCRIPT_ENGINE_ALREADY_RUNNING,              770, "Script engine is already running")             \
-    X(SCPI_ERROR_MICROPYTHON_NOT_SUPPORTED,                  771, "MicroPython scripts are not supported")        \
+    X(SCPI_ERROR_NO_SCRIPT_PLUGIN,                           771, "No plugin for this script type")               \
     X(SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED,             772, "Network settings are set by the OS")           \
     X(SCPI_ERROR_PUSH_PORT_ONLY,                             773, "Only on the push port")
 

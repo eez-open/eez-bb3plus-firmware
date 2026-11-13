@@ -39,9 +39,20 @@ enum State {
 extern State g_state;
 extern char *g_scriptPath;
 
+// Starts a script: an app (.app) or a script of a plugin (script-plugin.h).
+// err is nullptr: an error goes to the error queue.
 bool startScript(const char *filePath, int *err = nullptr);
 bool stopScript(int *err = nullptr);
 inline bool isIdle() { return g_state == STATE_IDLE; }
+
+// Background thread, BACKGROUND_MESSAGE_SCRIPT_LOAD: loads the script
+// startScript was given.
+bool loadScript(int *err);
+// Background thread, BACKGROUND_MESSAGE_SCRIPT_ENDED: the script of a plugin
+// has ended.
+void onPluginScriptEnded(uint32_t scriptIndex);
+// The shutdown: stops the script of a plugin and waits a few seconds for it.
+void shutdown();
 
 bool isFlowRunning();
 void executeFlowAction(const gui::WidgetCursor &widgetCursor, int16_t actionId, void *param);

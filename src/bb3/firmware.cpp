@@ -360,6 +360,10 @@ void shutdown() {
 
     uart::disable();
 
+    // a running script is stopped while its SCPI commands can still run (the
+    // built-in ones need the background thread)
+    scripting::shutdown();
+
     // stop the background thread (it saves files, plays sounds, ...); the
     // built-in SCPI commands (SIMulator:EXIT, SYSTem:RESTart) run in it, and
     // there it can't wait for itself

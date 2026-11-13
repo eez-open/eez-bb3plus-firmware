@@ -60,6 +60,7 @@ static const int CONTROL_THREAD_NICE = -10;
 #include <bb3/profile.h>
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
+#include <bb3/scripting/plugin_script.h>
 #include <bb3/platform/battery.h>
 #include <bb3/system_update/software_update.h>
 
@@ -205,10 +206,13 @@ static void onBackgroundThreadMessage(BackgroundThreadMessage type, uint32_t par
         ethernet::onConnected(param != 0);
         break;
     case BACKGROUND_MESSAGE_SCRIPT_LOAD:
-        scripting::loadFlowScript(nullptr);
+        scripting::loadScript(nullptr);
         break;
     case BACKGROUND_MESSAGE_SCRIPT_STOP:
         scripting::stopScript();
+        break;
+    case BACKGROUND_MESSAGE_SCRIPT_ENDED:
+        scripting::onPluginScriptEnded(param);
         break;
     case BACKGROUND_MESSAGE_FLOW_FLUSH_TO_DEBUGGER:
         flow::flushToDebuggerMessage();
@@ -412,6 +416,9 @@ static void onScpiThreadMessage(ScpiThreadMessage type, uint32_t param) {
         break;
     case SCPI_MESSAGE_FLOW_EXECUTE:
         flow::executeScpi();
+        break;
+    case SCPI_MESSAGE_SCRIPT_EXECUTE:
+        scripting::executePluginScriptScpi(param);
         break;
     case SCPI_MESSAGE_PUSH_CLIENT_CONNECTED:
         push::onClientConnected((int)param);

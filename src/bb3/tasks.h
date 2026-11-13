@@ -31,7 +31,10 @@
 //   background  file work (dlog files, profiles, lists, screenshots, file
 //               manager, apps), sound, event queue and the 1 s ticks
 //   SCPI        the SCPI input from serial, Ethernet and UART and the SCPI
-//               commands of the flow
+//               commands of the flow and of the scripts
+//
+// A script of a script language plugin runs in its own thread
+// (scripting/plugin_script.h).
 
 namespace eez {
 
@@ -52,6 +55,8 @@ enum BackgroundThreadMessage {
     BACKGROUND_MESSAGE_ETHERNET_CONNECTED,
     BACKGROUND_MESSAGE_SCRIPT_LOAD,
     BACKGROUND_MESSAGE_SCRIPT_STOP,
+    // param: the script (scripting/plugin_script.h)
+    BACKGROUND_MESSAGE_SCRIPT_ENDED,
     BACKGROUND_MESSAGE_FLOW_FLUSH_TO_DEBUGGER,
     BACKGROUND_MESSAGE_SAVE_LIST,
     BACKGROUND_MESSAGE_DLOG_STATE_TRANSITION,
@@ -93,6 +98,8 @@ enum ScpiThreadMessage {
     SCPI_MESSAGE_ETHERNET_INPUT_AVAILABLE,
     SCPI_MESSAGE_UART_INPUT_AVAILABLE,
     SCPI_MESSAGE_FLOW_EXECUTE,
+    // param: the script (scripting/plugin_script.h)
+    SCPI_MESSAGE_SCRIPT_EXECUTE,
     // param: the push port connection (bb3/push/push.h)
     SCPI_MESSAGE_PUSH_CLIENT_CONNECTED,
     SCPI_MESSAGE_PUSH_CLIENT_DISCONNECTED,

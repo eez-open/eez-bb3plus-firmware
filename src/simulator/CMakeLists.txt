@@ -126,6 +126,10 @@ target_link_libraries(${PROJECT_NAME} ${SDL2_LIBRARIES})
 add_subdirectory(../eez-framework/third_party ${CMAKE_BINARY_DIR}/eez-third-party)
 target_link_libraries(${PROJECT_NAME} eez-harfbuzz eez-freetype)
 
+# the script language plugin of the tests (tests/script-plugin)
+add_subdirectory(../../tests/script-plugin ${CMAKE_BINARY_DIR}/script-test)
+add_dependencies(${PROJECT_NAME} script-test)
+
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} wsock32 ws2_32)
 
