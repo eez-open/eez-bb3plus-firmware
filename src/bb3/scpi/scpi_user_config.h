@@ -127,7 +127,10 @@ extern "C" {
     X(SCPI_ERROR_SCRIPT_ENGINE_ALREADY_RUNNING,              770, "Script engine is already running")             \
     X(SCPI_ERROR_NO_SCRIPT_PLUGIN,                           771, "No plugin for this script type")               \
     X(SCPI_ERROR_NETWORK_SETTINGS_NOT_SUPPORTED,             772, "Network settings are set by the OS")           \
-    X(SCPI_ERROR_PUSH_PORT_ONLY,                             773, "Only on the push port")
+    X(SCPI_ERROR_PUSH_PORT_ONLY,                             773, "Only on the push port")                        \
+    X(SCPI_ERROR_SCRIPT_GUI_INVALID,                         774, "Not the GUI of a BB3+ script")                 \
+    X(SCPI_ERROR_SCRIPT_GUI_NOT_OPEN,                        775, "The script GUI is not open")                   \
+    X(SCPI_ERROR_SCRIPT_GUI_UNKNOWN_NAME,                    776, "Unknown script GUI variable or page")
 
 // clang-format on
 

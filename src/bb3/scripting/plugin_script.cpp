@@ -38,6 +38,7 @@
 #include <bb3/storage/storage.h>
 
 #include <bb3/scripting/plugin_script.h>
+#include <bb3/scripting/script_gui.h>
 
 using namespace eez;
 
@@ -89,8 +90,6 @@ struct bb3_script {
 namespace eez {
 namespace scripting {
 
-// for now one script at a time
-static const uint32_t MAX_PLUGIN_SCRIPTS = 1;
 static bb3_script g_scripts[MAX_PLUGIN_SCRIPTS];
 
 // how long the shutdown waits for a stopped script (the Python plugin kills
@@ -239,6 +238,30 @@ static void hostError(bb3_script_t *script, const char *message) {
     event_queue::pushModuleEvent(event_queue::EVENT_TYPE_ERROR, text);
 }
 
+static int hostGuiOpen(bb3_script_t *script, const char *resPath) {
+    return scriptGuiOpen(getScriptIndex(script), resPath);
+}
+
+static int hostGuiSet(bb3_script_t *script, const char *name, const bb3_script_value_t *value) {
+    return scriptGuiSet(getScriptIndex(script), name, value);
+}
+
+static int hostGuiGet(bb3_script_t *script, const char *name, bb3_script_value_t *value) {
+    return scriptGuiGet(getScriptIndex(script), name, value);
+}
+
+static int hostGuiShowPage(bb3_script_t *script, const char *pageName) {
+    return scriptGuiShowPage(getScriptIndex(script), pageName);
+}
+
+static void hostGuiClose(bb3_script_t *script) {
+    scriptGuiClose(getScriptIndex(script));
+}
+
+static int hostWaitEvent(bb3_script_t *script, bb3_script_event_t *event, uint32_t timeoutMs) {
+    return scriptGuiWaitEvent(getScriptIndex(script), event, timeoutMs);
+}
+
 static const bb3_script_host_t g_host = {
     hostGetFilePath,
     hostScpi,
@@ -246,6 +269,12 @@ static const bb3_script_host_t g_host = {
     hostIsStopping,
     hostLog,
     hostError,
+    hostGuiOpen,
+    hostGuiSet,
+    hostGuiGet,
+    hostGuiShowPage,
+    hostGuiClose,
+    hostWaitEvent,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -254,6 +283,9 @@ static void scriptThreadMain(bb3_script *script) {
     DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script started: %s (%s)", script->name.c_str(), script->plugin->language);
 
     script->plugin->run(script, &g_host);
+
+    // the GUI of the script closes with it
+    scriptGuiReset(getScriptIndex(script));
 
     if (script->stopping) {
         DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script stopped: %s", script->name.c_str());
@@ -293,6 +325,9 @@ bool startPluginScript(const char *filePath, const bb3_script_plugin_t *plugin, 
     script.name = name;
     script.stopping = false;
     script.errorReported = false;
+
+    // no GUI, no events of the previous run
+    scriptGuiReset(0);
 
     // a new context for every run: no errors, the default channel
     scpi::init(script.context, script.userContext, &g_scpiInterface, script.inputBuffer, sizeof(script.inputBuffer),

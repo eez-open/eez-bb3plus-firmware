@@ -29,6 +29,9 @@
 namespace eez {
 namespace scripting {
 
+// the scripts that can run at the same time; for now one
+static const uint32_t MAX_PLUGIN_SCRIPTS = 1;
+
 // Starts the script in a new thread. Background thread.
 bool startPluginScript(const char *filePath, const bb3_script_plugin_t *plugin, int *err);
 

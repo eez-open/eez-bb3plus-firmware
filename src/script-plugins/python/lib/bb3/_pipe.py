@@ -19,7 +19,13 @@
 # waiting bb3.sleep(). After the KeyboardInterrupt the script can still
 # clean up with bb3.scpi() and bb3.sleep(); the plugin kills the process 2 s
 # after the stop.
+#
+# The events of the GUI (change, action, closed) wait in a queue; the main
+# thread runs their handlers while it waits in bb3.sleep(), bb3.run() or
+# ui.wait_event(), with no call of the package in progress, so a stop
+# interrupts a handler too.
 
+import collections
 import json
 import os
 import runpy
@@ -30,7 +36,7 @@ import threading
 import time
 import traceback
 
-from . import _common, _connection
+from . import _common, _connection, gui
 
 # a line of print() without its end goes to the debug log at this length
 MAX_LINE = 4096
@@ -55,6 +61,11 @@ class PipeConnection:
         # the calls of the bb3 package in progress in the main thread
         self._main_ident = threading.main_thread().ident
         self._depth = 0
+        # the GUI: the open one, the events from the reader, the events
+        # without a handler (for wait_event)
+        self._gui = None
+        self._events = collections.deque()
+        self._unhandled = collections.deque()
 
     def start(self):
         signal.signal(signal.SIGINT, self._on_sigint)
@@ -93,25 +104,124 @@ class PipeConnection:
     def sleep(self, seconds):
         main = self._enter()
         try:
-            deadline = time.monotonic() + max(0.0, seconds)
-            with self._condition:
-                while not (main and self._stop_pending()) and not self._closed:
-                    remaining = deadline - time.monotonic()
-                    if remaining <= 0:
-                        break
-                    self._condition.wait(remaining)
+            self._wait(main, time.monotonic() + max(0.0, seconds))
         finally:
             self._exit(main)
 
     def run(self):
-        while not self._closed:
-            self.sleep(3600)
-        raise ConnectionError("BB3+ has closed the connection")
+        main = self._enter()
+        try:
+            # until the open GUI is closed; without a GUI until the stop
+            ui = self._gui
+            self._wait(main, None, lambda: ui is not None and not ui.is_open)
+            if self._closed:
+                raise ConnectionError("BB3+ has closed the connection")
+        finally:
+            self._exit(main)
+
+    def wait_event(self, timeout):
+        main = self._enter()
+        try:
+            deadline = None if timeout is None else time.monotonic() + max(0.0, timeout)
+            return self._wait(main, deadline, unhandled=True)
+        finally:
+            self._exit(main)
+
+    # Waits until the deadline (None: no deadline), until() is true, a stop
+    # (the main thread) or the end of the connection, and runs the handlers
+    # of the events meanwhile (the main thread). unhandled: returns the first
+    # event without a handler.
+    def _wait(self, main, deadline, until=None, unhandled=False):
+        while True:
+            event = None
+            with self._condition:
+                while True:
+                    if (main and self._stop_pending()) or self._closed or (until and until()):
+                        return None
+                    if unhandled and self._unhandled:
+                        return self._unhandled.popleft()
+                    if main and self._events:
+                        event = self._events.popleft()
+                        break
+                    remaining = None if deadline is None else deadline - time.monotonic()
+                    if remaining is not None and remaining <= 0:
+                        return None
+                    self._condition.wait(remaining)
+            if not self._handle_event(event):
+                if unhandled:
+                    return event
+                with self._condition:
+                    self._unhandled.append(event)
+
+    # runs the handler of the event (the main thread, as no call of the
+    # package were in progress); True if there was one
+    def _handle_event(self, event):
+        ui = self._gui
+        if ui is None:
+            return False
+        depth = self._depth
+        self._depth = 0
+        try:
+            return ui._handle(event)
+        finally:
+            self._depth = depth
 
     def log(self, message, severity):
         main = self._enter()
         try:
             self._send({"type": "log", "severity": severity, "message": message})
+        finally:
+            self._exit(main)
+
+    # the GUI
+
+    def gui_open(self, path):
+        path = os.path.abspath(path)
+        main = self._enter()
+        try:
+            result = self._request({"type": "gui_open", "path": path})
+            if result["error"] != 0:
+                gui.raise_error(result["error"], path)
+            with self._condition:
+                self._events.clear()
+                self._unhandled.clear()
+            self._gui = gui.Gui(self, path)
+            return self._gui
+        finally:
+            self._exit(main)
+
+    def gui_set(self, name, value):
+        main = self._enter()
+        try:
+            result = self._request({"type": "gui_set", "name": name, "value": value})
+            if result["error"] != 0:
+                gui.raise_error(result["error"], name)
+        finally:
+            self._exit(main)
+
+    def gui_get(self, name):
+        main = self._enter()
+        try:
+            result = self._request({"type": "gui_get", "name": name})
+            if result["error"] != 0:
+                gui.raise_error(result["error"], name)
+            return result.get("value")
+        finally:
+            self._exit(main)
+
+    def gui_show_page(self, name):
+        main = self._enter()
+        try:
+            result = self._request({"type": "gui_show_page", "name": name})
+            if result["error"] != 0:
+                gui.raise_error(result["error"], name)
+        finally:
+            self._exit(main)
+
+    def gui_close(self):
+        main = self._enter()
+        try:
+            self._request({"type": "gui_close"})
         finally:
             self._exit(main)
 
@@ -167,19 +277,26 @@ class PipeConnection:
     # the messages
 
     def _scpi(self, message):
+        result = self._request({"type": "scpi", "message": message})
+        return result["error"], str(result.get("response", ""))
+
+    # sends the message with a new request id, returns the result (its
+    # "error" an int)
+    def _request(self, message):
         with self._condition:
             if self._closed:
                 raise ConnectionError("BB3+ has closed the connection")
             request_id = self._next_id
             self._next_id += 1
-        self._send({"type": "scpi", "id": request_id, "message": message})
+        self._send({**message, "id": request_id})
         with self._condition:
             while request_id not in self._results and not self._closed:
                 self._condition.wait()
             if request_id not in self._results:
                 raise ConnectionError("BB3+ has closed the connection")
             result = self._results.pop(request_id)
-        return int(result.get("error", 0)), str(result.get("response", ""))
+        result["error"] = int(result.get("error", 0))
+        return result
 
     def _send(self, message):
         data = json.dumps(message).encode("ascii")
@@ -223,9 +340,13 @@ class PipeConnection:
 
     def _dispatch(self, message):
         message_type = message.get("type")
-        if message_type == "scpi_result":
+        if message_type in ("scpi_result", "gui_result"):
             with self._condition:
                 self._results[message.get("id")] = message
+                self._condition.notify_all()
+        elif message_type in ("change", "action", "closed"):
+            with self._condition:
+                self._events.append(gui.Event(message_type, message.get("name"), message.get("value")))
                 self._condition.notify_all()
         elif message_type == "stop":
             with self._condition:

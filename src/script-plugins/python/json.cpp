@@ -18,6 +18,7 @@
 
 #include "json.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -406,6 +407,33 @@ JsonWriter &JsonWriter::field(const char *name, const std::string &value) {
 JsonWriter &JsonWriter::field(const char *name, int64_t value) {
     this->name(name);
     m_text += std::to_string(value);
+    return *this;
+}
+
+JsonWriter &JsonWriter::field(const char *name, bool value) {
+    this->name(name);
+    m_text += value ? "true" : "false";
+    return *this;
+}
+
+JsonWriter &JsonWriter::field(const char *name, double value) {
+    this->name(name);
+    if (!isfinite(value)) {
+        m_text += "null";
+        return *this;
+    }
+    char text[32];
+    snprintf(text, sizeof(text), "%.17g", value);
+    m_text += text;
+    if (!strpbrk(text, ".eE")) {
+        m_text += ".0";
+    }
+    return *this;
+}
+
+JsonWriter &JsonWriter::nullField(const char *name) {
+    this->name(name);
+    m_text += "null";
     return *this;
 }
 

@@ -120,6 +120,10 @@ static void retireScriptAssets(Assets *assets) {
 	g_retiredScriptAssets.push_back(assets);
 }
 
+void retireExternalAssets(Assets *assets) {
+	retireScriptAssets(assets);
+}
+
 bool loadScriptExternalAssets(const char *filePath, int *err) {
 	if (g_scriptExternalAssets) {
 		retireScriptAssets(g_scriptExternalAssets);

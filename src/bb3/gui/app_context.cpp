@@ -31,6 +31,7 @@
 #include <bb3/keyboard.h>
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
+#include <bb3/scripting/script_gui.h>
 
 #include <eez/flow/date.h>
 
@@ -139,6 +140,9 @@ DeviceAppContext::DeviceAppContext() {
 
 void DeviceAppContext::stateManagment() {
     AppContext::stateManagment();
+
+    // the GUI of a script that was taken off the page stack is closed
+    scripting::scriptGuiTick();
 
     tickInput();
 
@@ -939,6 +943,19 @@ bool DeviceAppContext::isExternalPageOnStack() {
     return false;
 }
 
+bool DeviceAppContext::isExternalPageOnStack(Assets *externalAssets) {
+    for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
+        if (m_pageNavigationStack[i].pageId < 0) {
+            Assets *assets = nullptr;
+            resolveExternalPageHook(m_pageNavigationStack[i].pageId, &assets);
+            if (assets == externalAssets) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 void DeviceAppContext::removeExternalPagesFromTheStack() {
 	for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
 		if (m_pageNavigationStack[i].pageId < 0) {
@@ -1711,6 +1728,8 @@ void onGuiQueueMessageHook(uint8_t type, int16_t param) {
         os_settings::onFinished();
     } else if (type == GUI_QUEUE_MESSAGE_KEY_DOWN) {
         keyboard::onKeyDown((uint16_t)param);
+    } else if (type == GUI_QUEUE_MESSAGE_SCRIPT_GUI) {
+        scripting::onScriptGuiMessage((uint32_t)param);
     }
 }
 
@@ -1719,6 +1738,10 @@ float getDefaultAnimationDurationHook() {
 }
 
 void executeExternalActionHook(const WidgetCursor &widgetCursor, int16_t actionId, void *param) {
+    // a native action of the GUI of a script
+    if (scripting::scriptGuiExecuteAction(widgetCursor, actionId)) {
+        return;
+    }
     if (widgetCursor.flowState && scripting::isFlowRunning()) {
         scripting::executeFlowAction(widgetCursor, actionId, param);
     } else {
@@ -1728,6 +1751,10 @@ void executeExternalActionHook(const WidgetCursor &widgetCursor, int16_t actionI
 }
 
 void externalDataHook(int16_t dataId, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    // a native variable of the GUI of a script
+    if (scripting::scriptGuiDataOperation(dataId, operation, widgetCursor, value)) {
+        return;
+    }
     if (widgetCursor.flowState && scripting::isFlowRunning()) {
         scripting::dataOperation(dataId, operation, widgetCursor, value);
     } else {

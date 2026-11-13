@@ -34,6 +34,7 @@
 #include <bb3/gui/document.h>
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/flow.h>
+#include <bb3/scripting/script_gui.h>
 #include <bb3/flow/flow.h>
 
 namespace eez {
@@ -189,6 +190,9 @@ void init() {
     getModuleFieldHook = modules::getModuleField;
     setModuleFieldHook = modules::setModuleField;
     getModuleFieldYtHistoryHook = modules::getModuleFieldYtHistory;
+
+    // the native actions of the GUI of a script, called by its flow
+    executeExternalNativeActionHook = scripting::scriptGuiExecuteNativeAction;
 }
 
 } // namespace flow

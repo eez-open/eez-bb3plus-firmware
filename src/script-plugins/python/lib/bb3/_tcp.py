@@ -85,6 +85,12 @@ class TcpConnection:
     def log(self, message, severity):
         print(f"{severity}: {message}", file=sys.stderr)
 
+    def gui_open(self, path):
+        raise NotImplementedError("the GUI needs a script that BB3+ runs")
+
+    def wait_event(self, timeout):
+        raise NotImplementedError("the GUI needs a script that BB3+ runs")
+
     def _connect(self):
         self._socket = socket.create_connection(self._address, timeout=TIMEOUT)
         self._socket.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)

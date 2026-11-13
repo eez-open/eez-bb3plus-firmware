@@ -32,6 +32,10 @@ void unloadScriptExternalAssets();
 // GUI thread: frees the retired script assets that no flow state uses (after
 // the flow tick).
 void freeRetiredScriptAssets();
+// Any thread: external assets that are no longer used (the GUI of a script
+// closed), freed by freeRetiredScriptAssets after their pages are off the
+// page stack.
+void retireExternalAssets(Assets *assets);
 
 // GUI thread: a flow state of the assets exists (also deleted at the next
 // flow tick)

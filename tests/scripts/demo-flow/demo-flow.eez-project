@@ -1,9 +1,9 @@
 {
-  "objID": "85713c9c-b6f8-32fd-5d49-b5f9a1c97528",
+  "objID": "76aaf9be-ef29-3981-5bde-570133a15335",
   "settings": {
-    "objID": "8a7d14f0-14f6-f227-3c61-26224d2d02c6",
+    "objID": "edb00f33-3f71-9fb8-62b3-6f8b77bc6deb",
     "general": {
-      "objID": "9523edd2-f810-854b-13bb-ccc2ffef3971",
+      "objID": "e851fe6d-6318-3855-430e-9c1412637202",
       "projectVersion": "v3",
       "projectType": "bb3-script",
       "masterProject": "..\\..\\..\\src\\bb3-plus-shared.eez-project",
@@ -21,13 +21,13 @@
       "cacheFonts": false
     },
     "eezGui": {
-      "objID": "4f70abe5-cb94-a326-8c3b-313e6f19e9c8"
+      "objID": "4bda013a-fc71-036b-7568-28400726763c"
     },
     "build": {
-      "objID": "0df8ee32-0596-fe88-7ec4-203272c617cd",
+      "objID": "0e256cf0-4b76-54e2-4a7d-6c57712db8b4",
       "configurations": [
         {
-          "objID": "16b83dfa-a46f-7c24-b72a-d53daeed7213",
+          "objID": "20d7d9ee-d29c-a2b2-1b60-ec5b6d1426db",
           "name": "Default"
         }
       ],
@@ -46,7 +46,7 @@
     }
   },
   "variables": {
-    "objID": "39c61e4e-6e1c-4bbf-86e4-a84f98e1dd36",
+    "objID": "8f9058cd-d7cb-eb94-e805-75c2c33e819d",
     "globalVariables": [
       {
         "objID": "549b53fe-c88d-e8d5-d236-0132e21322df",
@@ -92,22 +92,58 @@
       "implementationType": "native"
     },
     {
-      "objID": "7cb58634-f29b-f520-ab43-a579ca150e62",
-      "components": [],
-      "connectionLines": [],
+      "objID": "ab0efc6c-117f-7d86-c891-aca069cf655b",
+      "components": [
+        {
+          "objID": "7cb58634-f29b-f520-ab43-a579ca150e62",
+          "type": "StartActionComponent",
+          "left": 0,
+          "top": 0,
+          "width": 87,
+          "height": 24,
+          "customInputs": [],
+          "customOutputs": []
+        },
+        {
+          "objID": "9848547d-1aad-951c-c526-38c0e3757af9",
+          "type": "SetVariableActionComponent",
+          "left": 160,
+          "top": 0,
+          "width": 240,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "33e8b878-7c8c-5554-2413-56ffd1ebe26e",
+              "variable": "level",
+              "value": "level * 2"
+            }
+          ]
+        }
+      ],
+      "connectionLines": [
+        {
+          "objID": "95936e81-a109-5e01-26ca-7fb0210c816a",
+          "source": "7cb58634-f29b-f520-ab43-a579ca150e62",
+          "output": "@seqout",
+          "target": "9848547d-1aad-951c-c526-38c0e3757af9",
+          "input": "@seqin"
+        }
+      ],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "reset",
+      "name": "double",
       "implementationType": "flow"
     }
   ],
   "userPages": [
     {
-      "objID": "8b14c082-bcb7-3e13-0753-984d9a00c4a8",
+      "objID": "91111ba2-5077-200d-26de-b1306146f143",
       "components": [
         {
-          "objID": "33e8b878-7c8c-5554-2413-56ffd1ebe26e",
+          "objID": "8a7d14f0-14f6-f227-3c61-26224d2d02c6",
           "type": "TextWidget",
           "left": 24,
           "top": 24,
@@ -118,7 +154,7 @@
           "data": "\"Flow script\"",
           "style": {
             "isStateStyle": false,
-            "objID": "9848547d-1aad-951c-c526-38c0e3757af9",
+            "objID": "85713c9c-b6f8-32fd-5d49-b5f9a1c97528",
             "useStyle": "ui_title",
             "conditionalStyles": [],
             "childStyles": []
@@ -128,7 +164,7 @@
           "fitToContent": "none"
         },
         {
-          "objID": "ab0efc6c-117f-7d86-c891-aca069cf655b",
+          "objID": "4f70abe5-cb94-a326-8c3b-313e6f19e9c8",
           "type": "TextWidget",
           "left": 24,
           "top": 96,
@@ -136,10 +172,10 @@
           "height": 48,
           "customInputs": [],
           "customOutputs": [],
-          "data": "level",
+          "data": "\"Level \" + level",
           "style": {
             "isStateStyle": false,
-            "objID": "95936e81-a109-5e01-26ca-7fb0210c816a",
+            "objID": "9523edd2-f810-854b-13bb-ccc2ffef3971",
             "useStyle": "ui_text",
             "conditionalStyles": [],
             "childStyles": []
@@ -147,6 +183,62 @@
           "timeline": [],
           "eventHandlers": [],
           "fitToContent": "none"
+        },
+        {
+          "objID": "39c61e4e-6e1c-4bbf-86e4-a84f98e1dd36",
+          "type": "ButtonWidget",
+          "left": 24,
+          "top": 400,
+          "width": 200,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Apply\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "0df8ee32-0596-fe88-7ec4-203272c617cd",
+            "useStyle": "ui_button",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "16b83dfa-a46f-7c24-b72a-d53daeed7213",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "apply",
+              "userData": 0
+            }
+          ]
+        },
+        {
+          "objID": "8b4cd2e9-b137-cf0c-bd72-3077ce02998b",
+          "type": "ButtonWidget",
+          "left": 248,
+          "top": 400,
+          "width": 200,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "\"Double\"",
+          "style": {
+            "isStateStyle": false,
+            "objID": "8b14c082-bcb7-3e13-0753-984d9a00c4a8",
+            "useStyle": "ui_button",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [
+            {
+              "objID": "9f0ffbc9-ab9d-21fe-6133-3d18f8931452",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "double",
+              "userData": 0
+            }
+          ]
         }
       ],
       "connectionLines": [],
@@ -168,7 +260,7 @@
   "fonts": [],
   "bitmaps": [],
   "bb3Script": {
-    "objID": "9f0ffbc9-ab9d-21fe-6133-3d18f8931452",
+    "objID": "4b337e96-14fa-4974-1326-66b1e5257c6e",
     "scriptFile": "demo-flow.py"
   },
   "colors": [],

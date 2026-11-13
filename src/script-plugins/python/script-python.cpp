@@ -30,10 +30,22 @@
 //     {"type":"scpi","id":1,"message":"VOLT?"}
 //     {"type":"log","severity":"info","message":"..."}   (also "warning", "error")
 //     {"type":"error","message":"ZeroDivisionError: ...","traceback":"..."}
+//     {"type":"gui_open","id":2,"path":"/.../demo.res"}
+//     {"type":"gui_set","id":3,"name":"voltage","value":3.3}
+//     {"type":"gui_get","id":4,"name":"voltage"}
+//     {"type":"gui_show_page","id":5,"name":"settings"}
+//     {"type":"gui_close","id":6}
 //
 //   plugin -> helper
 //     {"type":"scpi_result","id":1,"error":0,"response":"3.000"}
+//     {"type":"gui_result","id":4,"error":0,"value":3.3}    (value: gui_get)
+//     {"type":"change","name":"voltage","value":3.5}
+//     {"type":"action","name":"start"}
+//     {"type":"closed"}
 //     {"type":"stop"}
+//
+// A value is a JSON boolean, number or string (the host converts it to the
+// type of the variable).
 //
 // The helper's stderr goes to the debug log as warnings. The stop: the stop
 // message (the script gets KeyboardInterrupt), and if the helper hasn't ended
@@ -101,6 +113,7 @@ private:
     void handleMessage(const JsonObject &message);
     void stopperThread();
     void stderrThread();
+    void eventThread();
     void logStderrLine(std::string line);
 };
 
@@ -132,6 +145,7 @@ void Session::run() {
 
     std::thread stderrReader(&Session::stderrThread, this);
     std::thread stopper(&Session::stopperThread, this);
+    std::thread events(&Session::eventThread, this);
 
     bool protocolError = false;
     std::string text;
@@ -154,6 +168,7 @@ void Session::run() {
     }
     m_condition.notify_all();
     stopper.join();
+    events.join();
     m_stderrFinishing = true;
     stderrReader.join();
 
@@ -208,11 +223,83 @@ bool Session::receive(std::string &message, bool &protocolError) {
     return true;
 }
 
+// a value of the host in a message
+static void writeValue(JsonWriter &writer, const char *name, const bb3_script_value_t &value) {
+    switch (value.type) {
+    case BB3_SCRIPT_VALUE_BOOLEAN:
+        writer.field(name, value.boolean != 0);
+        break;
+    case BB3_SCRIPT_VALUE_INTEGER:
+        writer.field(name, (int64_t)value.integer);
+        break;
+    case BB3_SCRIPT_VALUE_NUMBER:
+        writer.field(name, value.number);
+        break;
+    case BB3_SCRIPT_VALUE_STRING:
+        writer.field(name, value.string ? value.string : "");
+        break;
+    default:
+        writer.nullField(name);
+    }
+}
+
+// the value of a message for the host; an integral number is an integer
+static bb3_script_value_t readValue(const JsonObject &message, const char *name, std::string &string) {
+    bb3_script_value_t value = {};
+    auto it = message.find(name);
+    if (it == message.end()) {
+        return value;
+    }
+    const JsonValue &json = it->second;
+    if (json.type == JsonValue::BOOLEAN) {
+        value.type = BB3_SCRIPT_VALUE_BOOLEAN;
+        value.boolean = json.boolean ? 1 : 0;
+    } else if (json.type == JsonValue::NUMBER) {
+        if (json.number == (double)(int64_t)json.number && json.number > -9.2e18 && json.number < 9.2e18) {
+            value.type = BB3_SCRIPT_VALUE_INTEGER;
+            value.integer = (int64_t)json.number;
+        } else {
+            value.type = BB3_SCRIPT_VALUE_NUMBER;
+        }
+        value.number = json.number;
+    } else if (json.type == JsonValue::STRING) {
+        value.type = BB3_SCRIPT_VALUE_STRING;
+        string = json.string;
+        value.string = string.c_str();
+    }
+    return value;
+}
+
 void Session::handleMessage(const JsonObject &message) {
     std::string type = getString(message, "type");
+    int64_t id = (int64_t)getNumber(message, "id", 0);
+
+    if (type == "gui_open" || type == "gui_set" || type == "gui_get" || type == "gui_show_page" || type == "gui_close") {
+        int err = 0;
+        bb3_script_value_t value = {};
+        if (type == "gui_open") {
+            err = m_host->gui_open(m_script, getString(message, "path").c_str());
+        } else if (type == "gui_set") {
+            std::string string;
+            bb3_script_value_t newValue = readValue(message, "value", string);
+            err = m_host->gui_set(m_script, getString(message, "name").c_str(), &newValue);
+        } else if (type == "gui_get") {
+            err = m_host->gui_get(m_script, getString(message, "name").c_str(), &value);
+        } else if (type == "gui_show_page") {
+            err = m_host->gui_show_page(m_script, getString(message, "name").c_str());
+        } else {
+            m_host->gui_close(m_script);
+        }
+        JsonWriter writer;
+        writer.field("type", "gui_result").field("id", id).field("error", (int64_t)err);
+        if (type == "gui_get" && err == 0) {
+            writeValue(writer, "value", value);
+        }
+        send(writer.text());
+        return;
+    }
 
     if (type == "scpi") {
-        int64_t id = (int64_t)getNumber(message, "id", 0);
         std::string command = getString(message, "message");
         const char *response = "";
         size_t responseLength = 0;
@@ -259,6 +346,32 @@ void Session::stopperThread() {
         m_killed = true;
         lock.unlock();
         m_process.kill();
+    }
+}
+
+// The events of the GUI of the script, to the helper.
+void Session::eventThread() {
+    for (;;) {
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            if (m_ended) {
+                return;
+            }
+        }
+        bb3_script_event_t event;
+        if (!m_host->wait_event(m_script, &event, 100)) {
+            continue;
+        }
+        JsonWriter writer;
+        if (event.type == BB3_SCRIPT_EVENT_CHANGE) {
+            writer.field("type", "change").field("name", event.name ? event.name : "");
+            writeValue(writer, "value", event.value);
+        } else if (event.type == BB3_SCRIPT_EVENT_ACTION) {
+            writer.field("type", "action").field("name", event.name ? event.name : "");
+        } else {
+            writer.field("type", "closed");
+        }
+        send(writer.text());
     }
 }
 

@@ -1,9 +1,9 @@
 {
-  "objID": "a2c7ffeb-c73e-1655-5855-84d841260853",
+  "objID": "e635fe29-2fbb-1b15-e259-87d2ae1b29e5",
   "settings": {
-    "objID": "9089fa45-1a4f-9b41-11e4-ae9283f94554",
+    "objID": "cb17edf6-e1f0-68fb-2b68-8f1becc61297",
     "general": {
-      "objID": "5c6df196-f4e4-77ec-c08d-cb61450fb8eb",
+      "objID": "bc4effbe-fd09-652d-b4d8-04a5711e8649",
       "projectVersion": "v3",
       "projectType": "bb3-script",
       "masterProject": "..\\..\\..\\src\\bb3-plus-shared.eez-project",
@@ -21,13 +21,13 @@
       "cacheFonts": false
     },
     "eezGui": {
-      "objID": "626df201-6da8-782b-3842-557fd891dd3e"
+      "objID": "7977f016-092c-cb05-077c-f29794b88a76"
     },
     "build": {
-      "objID": "fdc9b1b0-07a3-37a9-ab44-f1345e079952",
+      "objID": "39e503d5-ae7a-3b6e-a371-4300ae1eb138",
       "configurations": [
         {
-          "objID": "7a969a28-7643-3f4d-edf2-212169fdfd64",
+          "objID": "135f00a5-70c7-e53a-5c28-5ee58536f0b5",
           "name": "Default"
         }
       ],
@@ -46,7 +46,7 @@
     }
   },
   "variables": {
-    "objID": "4c97ed47-b42a-1e75-4c87-080fd13e1437",
+    "objID": "67702087-93f7-0cd4-789e-fe304564eba5",
     "globalVariables": [
       {
         "objID": "92b56bef-4d46-8a39-00b8-2c381d3bfe64",
@@ -151,7 +151,7 @@
   ],
   "userPages": [
     {
-      "objID": "cb413276-a564-a265-dbba-d49c8e32c76c",
+      "objID": "c4f69629-5bf9-867f-4993-7fb93fb060c1",
       "components": [
         {
           "objID": "66418338-b46a-9ef9-0936-5178b38d3b41",
@@ -196,11 +196,11 @@
           "fitToContent": "none"
         },
         {
-          "objID": "404677cd-b797-9379-4cea-d09b6e1380ed",
-          "type": "TextWidget",
+          "objID": "0bca9d0a-27b8-38ec-fb95-7640633eb3f8",
+          "type": "DisplayDataWidget",
           "left": 24,
           "top": 168,
-          "width": 752,
+          "width": 400,
           "height": 48,
           "customInputs": [],
           "customOutputs": [],
@@ -213,11 +213,91 @@
             "childStyles": []
           },
           "timeline": [],
-          "eventHandlers": [],
-          "fitToContent": "none"
+          "eventHandlers": [
+            {
+              "objID": "404677cd-b797-9379-4cea-d09b6e1380ed",
+              "eventName": "CLICKED",
+              "handlerType": "action",
+              "action": "edit",
+              "userData": 0
+            }
+          ],
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "7a20fb80-2d26-3a15-e4b6-c99380fd5f91",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "unitStyle": {
+            "isStateStyle": false,
+            "objID": "03590443-5edb-19ec-5ca6-2c0cbc520021",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
         },
         {
-          "objID": "0bca9d0a-27b8-38ec-fb95-7640633eb3f8",
+          "objID": "a2c7ffeb-c73e-1655-5855-84d841260853",
+          "type": "SwitchWidget",
+          "left": 24,
+          "top": 256,
+          "width": 100,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "output_on",
+          "style": {
+            "isStateStyle": false,
+            "objID": "67ac6765-605f-f502-729b-663948dc8cb5",
+            "useStyle": "ui_switch_row",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "labelStyle": {
+            "isStateStyle": false,
+            "objID": "3c6355c9-6e89-2403-a2fe-4faa807b8351",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "stateTextStyle": {
+            "isStateStyle": false,
+            "objID": "55b8ee4b-dcca-178c-6122-1df8853ed902",
+            "conditionalStyles": [],
+            "childStyles": []
+          }
+        },
+        {
+          "objID": "626df201-6da8-782b-3842-557fd891dd3e",
+          "type": "UpDownWidget",
+          "left": 248,
+          "top": 256,
+          "width": 200,
+          "height": 48,
+          "customInputs": [],
+          "customOutputs": [],
+          "data": "count",
+          "style": {
+            "isStateStyle": false,
+            "objID": "9089fa45-1a4f-9b41-11e4-ae9283f94554",
+            "useStyle": "ui_text",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "buttonsStyle": {
+            "isStateStyle": false,
+            "objID": "5c6df196-f4e4-77ec-c08d-cb61450fb8eb",
+            "useStyle": "ui_button",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "downButtonText": "<",
+          "upButtonText": ">"
+        },
+        {
+          "objID": "4c97ed47-b42a-1e75-4c87-080fd13e1437",
           "type": "ButtonWidget",
           "left": 24,
           "top": 400,
@@ -227,7 +307,7 @@
           "customOutputs": [],
           "style": {
             "isStateStyle": false,
-            "objID": "7a20fb80-2d26-3a15-e4b6-c99380fd5f91",
+            "objID": "fdc9b1b0-07a3-37a9-ab44-f1345e079952",
             "useStyle": "ui_button",
             "conditionalStyles": [],
             "childStyles": []
@@ -235,7 +315,7 @@
           "timeline": [],
           "eventHandlers": [
             {
-              "objID": "03590443-5edb-19ec-5ca6-2c0cbc520021",
+              "objID": "7a969a28-7643-3f4d-edf2-212169fdfd64",
               "eventName": "CLICKED",
               "handlerType": "action",
               "action": "start",
@@ -245,7 +325,7 @@
           "text": "Start"
         },
         {
-          "objID": "55b8ee4b-dcca-178c-6122-1df8853ed902",
+          "objID": "2f7e8012-dfcb-da51-95c8-91396caf1072",
           "type": "ButtonWidget",
           "left": 248,
           "top": 400,
@@ -255,7 +335,7 @@
           "customOutputs": [],
           "style": {
             "isStateStyle": false,
-            "objID": "67ac6765-605f-f502-729b-663948dc8cb5",
+            "objID": "cb413276-a564-a265-dbba-d49c8e32c76c",
             "useStyle": "ui_button",
             "conditionalStyles": [],
             "childStyles": []
@@ -263,7 +343,7 @@
           "timeline": [],
           "eventHandlers": [
             {
-              "objID": "3c6355c9-6e89-2403-a2fe-4faa807b8351",
+              "objID": "ab3edcde-ece1-ccf8-8e75-a03e79552dd2",
               "eventName": "CLICKED",
               "handlerType": "action",
               "action": "stop",
@@ -292,7 +372,7 @@
   "fonts": [],
   "bitmaps": [],
   "bb3Script": {
-    "objID": "ab3edcde-ece1-ccf8-8e75-a03e79552dd2",
+    "objID": "36667a41-8a3f-841f-6ac7-dc73520e6315",
     "scriptFile": "demo-script.py"
   },
   "colors": [],

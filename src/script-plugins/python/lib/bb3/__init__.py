@@ -22,6 +22,8 @@
     finally:
         bb3.scpi("OUTP OFF")
 
+The GUI of the script (a "BB3+ Script" project of EEZ Studio): bb3.gui.
+
 BB3+ runs a script with SCRipt:RUN or from the file manager. The stop
 (SCRipt:STOP, the file manager) raises KeyboardInterrupt in the script, and
 its cleanup code (finally) can still use bb3.scpi(); 2 s after the stop BB3+
@@ -32,12 +34,12 @@ simulator: bb3.connect("host") or "host:port", or the environment variable
 BB3_ADDRESS (localhost if neither).
 """
 
-from . import _connection
+from . import _connection, gui
 from ._common import ScpiError, convert_response
 
 ScpiError.__module__ = "bb3"
 
-__all__ = ["scpi", "sleep", "run", "log", "connect", "ScpiError"]
+__all__ = ["scpi", "sleep", "run", "log", "connect", "gui", "ScpiError"]
 
 
 def scpi(message, raw=False):
@@ -65,7 +67,9 @@ def sleep(seconds):
 
 
 def run():
-    """Waits until the script is stopped, which raises KeyboardInterrupt."""
+    """Runs the handlers of the GUI (bb3.gui) until the GUI is closed;
+    without a GUI until the script is stopped, which raises
+    KeyboardInterrupt."""
     _connection.get().run()
 
 

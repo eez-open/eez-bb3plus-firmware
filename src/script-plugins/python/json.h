@@ -59,6 +59,10 @@ public:
     JsonWriter &field(const char *name, const char *value, size_t length);
     JsonWriter &field(const char *name, const std::string &value);
     JsonWriter &field(const char *name, int64_t value);
+    JsonWriter &field(const char *name, bool value);
+    // a float: with a decimal point, null if not finite
+    JsonWriter &field(const char *name, double value);
+    JsonWriter &nullField(const char *name);
 
     // the object, closed
     const std::string &text();

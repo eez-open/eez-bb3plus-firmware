@@ -25,7 +25,13 @@
 //
 // BB3+ runs each script in its own thread and calls run() there. run()
 // returns when the script has ended. The functions of the host are called from
-// that thread, except is_stopping() and log(), which any thread can call.
+// that thread, except is_stopping(), log() and wait_event(), which any thread
+// can call.
+//
+// The GUI of a script: the .res file of a BB3+ Script project (EEZ Studio),
+// whose native variables the script serves. gui_open() shows it, gui_set()
+// and gui_get() set and read its variables, wait_event() gives what the user
+// did: a change of a variable, an action, the GUI closed.
 
 #pragma once
 
@@ -37,7 +43,7 @@ extern "C" {
 #endif
 
 // BB3+ loads only a plugin built for the same version
-#define BB3_SCRIPT_PLUGIN_INTERFACE_VERSION 1
+#define BB3_SCRIPT_PLUGIN_INTERFACE_VERSION 2
 
 // the function the plugin exports, see bb3_script_plugin_get_func_t
 #define BB3_SCRIPT_PLUGIN_GET_FUNC_NAME "bb3_script_plugin_get"
@@ -57,6 +63,41 @@ typedef enum {
     BB3_SCRIPT_LOG_WARNING,
     BB3_SCRIPT_LOG_ERROR
 } bb3_script_log_severity_t;
+
+// A value of a GUI variable.
+typedef enum {
+    BB3_SCRIPT_VALUE_NONE,
+    BB3_SCRIPT_VALUE_BOOLEAN,
+    // integer, enum (the value of the member)
+    BB3_SCRIPT_VALUE_INTEGER,
+    // float, double
+    BB3_SCRIPT_VALUE_NUMBER,
+    // UTF-8
+    BB3_SCRIPT_VALUE_STRING
+} bb3_script_value_type_t;
+
+typedef struct {
+    bb3_script_value_type_t type;
+    int boolean;
+    int64_t integer;
+    double number;
+    const char *string;
+} bb3_script_value_t;
+
+typedef enum {
+    // the user (or the flow of the GUI) changed a variable: name, value
+    BB3_SCRIPT_EVENT_CHANGE,
+    // the user ran a native action: name
+    BB3_SCRIPT_EVENT_ACTION,
+    // the GUI is no longer shown (not after gui_close())
+    BB3_SCRIPT_EVENT_CLOSED
+} bb3_script_event_type_t;
+
+typedef struct {
+    bb3_script_event_type_t type;
+    const char *name;
+    bb3_script_value_t value;
+} bb3_script_event_t;
 
 // What BB3+ gives the plugin.
 typedef struct {
@@ -87,6 +128,34 @@ typedef struct {
     // interpreter): BB3+ writes it to the debug log and shows it in an error
     // toast. Only the first call of a run is reported.
     void (*error)(bb3_script_t *script, const char *message);
+
+    // The GUI functions return 0 or a BB3+ SCPI error number: 774 not the GUI
+    // of a BB3+ Script project, 775 no GUI open, 776 unknown variable or
+    // page, -104 a value of the wrong type, -224 a value that isn't one of
+    // the enum, -256 file not found.
+
+    // Loads the GUI (a .res file, a path in the file system of the OS) and
+    // shows its first page; a GUI that is open is closed first.
+    int (*gui_open)(bb3_script_t *script, const char *res_path);
+
+    // Sets a variable of the GUI. A number is converted to the type of the
+    // variable; an enum takes the value or the name of a member.
+    int (*gui_set)(bb3_script_t *script, const char *name, const bb3_script_value_t *value);
+
+    // The value of a variable of the GUI; a string is valid until the next
+    // call.
+    int (*gui_get)(bb3_script_t *script, const char *name, bb3_script_value_t *value);
+
+    // Shows another page of the GUI.
+    int (*gui_show_page)(bb3_script_t *script, const char *page_name);
+
+    // Closes the GUI.
+    void (*gui_close)(bb3_script_t *script);
+
+    // Waits up to timeout_ms for an event of the GUI. Returns 1 with *event
+    // (its strings valid until the next call), 0 if none came. One thread at
+    // a time.
+    int (*wait_event)(bb3_script_t *script, bb3_script_event_t *event, uint32_t timeout_ms);
 } bb3_script_host_t;
 
 // What the plugin gives BB3+.

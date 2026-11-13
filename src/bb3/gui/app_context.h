@@ -174,6 +174,8 @@ public:
     int getLongTouchActionHook(const WidgetCursor &widgetCursor) override;
 
     bool isExternalPageOnStack();
+    // a page of the external assets is on the page stack
+    bool isExternalPageOnStack(Assets *assets);
 	void removeExternalPagesFromTheStack();
 	// false if the first page of the stack is of the assets, it can't be
 	// removed
@@ -398,7 +400,9 @@ enum {
     // module which had no firmware)
     GUI_QUEUE_MESSAGE_TYPE_MODULE_RESYNC,
     GUI_QUEUE_MESSAGE_TYPE_ASK_TO_INSTALL_UPDATE,
-    GUI_QUEUE_MESSAGE_TYPE_OS_SETTINGS_FINISHED
+    GUI_QUEUE_MESSAGE_TYPE_OS_SETTINGS_FINISHED,
+    // param: the index of the script, scripting::onScriptGuiMessage
+    GUI_QUEUE_MESSAGE_SCRIPT_GUI
 };
 
 bool isExternalPageOnStack();

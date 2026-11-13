@@ -93,6 +93,34 @@ function scriptProject(name, flowSupport, make) {
             text: label
         });
     // native: in a project with flow (without flow all are native)
+    // widgets that change a variable: the user's edits
+    const noStyle = () => ({ isStateStyle: false, objID: id(), conditionalStyles: [], childStyles: [] });
+    // a value the user edits with the master action "edit" (the keypad)
+    const editValue = (top, data) =>
+        widget("DisplayDataWidget", 24, top, 400, { data }, {
+            style: style("ui_text"),
+            timeline: [],
+            eventHandlers: [{ objID: id(), eventName: "CLICKED", handlerType: "action", action: "edit", userData: 0 }],
+            labelStyle: noStyle(),
+            unitStyle: noStyle()
+        });
+    const switchWidget = (left, top, data) =>
+        widget("SwitchWidget", left, top, 100, { data }, {
+            style: style("ui_switch_row"),
+            timeline: [],
+            eventHandlers: [],
+            labelStyle: noStyle(),
+            stateTextStyle: noStyle()
+        });
+    const upDown = (left, top, data) =>
+        widget("UpDownWidget", left, top, 200, { data }, {
+            style: style("ui_text"),
+            timeline: [],
+            eventHandlers: [],
+            buttonsStyle: style("ui_button"),
+            downButtonText: "<",
+            upButtonText: ">"
+        });
     const variable = (name, type, defaultValue, script, native = false) => ({
         objID: id(),
         name,
@@ -102,22 +130,60 @@ function scriptProject(name, flowSupport, make) {
         native,
         ...script
     });
-    const action = (name, implementationType) => ({
+    // flow: (components, connectionLines) of an action with flow
+    const action = (name, implementationType, flow) => ({
         objID: id(),
-        components: [],
-        connectionLines: [],
+        components: flow ? flow.components : [],
+        connectionLines: flow ? flow.connectionLines : [],
         localVariables: [],
         componentGroups: [],
         userProperties: [],
         name,
         ...(implementationType ? { implementationType } : {})
     });
+    // a button with flow: the label is an expression, the click runs an action
+    const flowButton = (left, label, actionName) =>
+        widget("ButtonWidget", left, 400, 200, { data: label }, {
+            style: style("ui_button"),
+            timeline: [],
+            eventHandlers: [{ objID: id(), eventName: "CLICKED", handlerType: "action", action: actionName, userData: 0 }]
+        });
+    // the flow of an action that sets a variable: Start -> SetVariable
+    const setVariableFlow = (variable, value) => {
+        const start = { objID: id(), type: "StartActionComponent", left: 0, top: 0, width: 87, height: 24, customInputs: [], customOutputs: [] };
+        const set = {
+            objID: id(),
+            type: "SetVariableActionComponent",
+            left: 160,
+            top: 0,
+            width: 240,
+            height: 57,
+            customInputs: [],
+            customOutputs: [],
+            entries: [{ objID: id(), variable, value }]
+        };
+        return {
+            components: [start, set],
+            connectionLines: [{ objID: id(), source: start.objID, output: "@seqout", target: set.objID, input: "@seqin" }]
+        };
+    };
     const enumType = (name, members) => ({
         objID: id(),
         name,
         members: members.map(([name, value]) => ({ objID: id(), name, automaticValue: false, specificValue: value }))
     });
-    const { variables, enums, actions, components } = make({ text, button, variable, action, enumType });
+    const { variables, enums, actions, components } = make({
+        text,
+        button,
+        switchWidget,
+        upDown,
+        editValue,
+        flowButton,
+        setVariableFlow,
+        variable,
+        action,
+        enumType
+    });
 
     return {
         objID: id(),
@@ -198,7 +264,7 @@ function scriptProject(name, flowSupport, make) {
 // The demo script: one variable of each type, two actions, no flow (all the
 // variables and actions are native: the script serves them).
 function demoScript(name) {
-    return scriptProject(name, false, ({ text, button, variable, action, enumType }) => ({
+    return scriptProject(name, false, ({ text, button, switchWidget, upDown, editValue, variable, action, enumType }) => ({
         variables: [
             variable("status", "string", '""', { bb3ScriptLabel: "Status" }),
             variable("output_on", "boolean", "false", { bb3ScriptLabel: "Output" }),
@@ -223,7 +289,9 @@ function demoScript(name) {
         components: [
             text(24, { text: "Demo script" }, "ui_title"),
             text(96, { data: "status" }, "ui_text"),
-            text(168, { data: "voltage" }, "ui_text"),
+            editValue(168, "voltage"),
+            switchWidget(24, 256, "output_on"),
+            upDown(248, 256, "count"),
             button(24, "Start", "start"),
             button(248, "Stop", "stop")
         ]
@@ -232,21 +300,31 @@ function demoScript(name) {
 
 // With flow: a flow variable and two native ones, a flow action and a native
 // one. The build puts the flow ones first in the names (and the metadata).
+// The page shows the native variable level in an expression; Apply runs the
+// native action apply (the script), Double the action double with flow,
+// which sets level = level * 2 (the range of level is 0 - 10).
 function demoFlow(name) {
-    return scriptProject(name, true, ({ text, variable, action }) => ({
+    return scriptProject(name, true, ({ text, flowButton, setVariableFlow, variable, action }) => ({
         variables: [
             variable("level", "integer", "0", { bb3ScriptLabel: "Level", bb3ScriptMin: 0, bb3ScriptMax: 10 }, true),
             variable("counter", "integer", "0", {}),
             variable("message", "string", '""', {}, true)
         ],
         enums: [],
-        actions: [action("apply", "native"), action("reset", "flow")],
-        components: [text(24, { data: '"Flow script"' }, "ui_title"), text(96, { data: "level" }, "ui_text")]
+        actions: [action("apply", "native"), action("double", "flow", setVariableFlow("level", "level * 2"))],
+        components: [
+            text(24, { data: '"Flow script"' }, "ui_title"),
+            text(96, { data: '"Level " + level' }, "ui_text"),
+            flowButton(24, '"Apply"', "apply"),
+            flowButton(248, '"Double"', "double")
+        ]
     }));
 }
 
 const DEMO_FLOW_EXPECTED = {
-    actionNames: ["reset", "apply"],
+    actionNames: ["double", "apply"],
+    numNativeActions: 1,
+    pageNames: ["main"],
     variables: [
         { name: "counter", valueType: 7, flags: 0, unit: 255, resolution: 0, label: "", enumMembers: [] },
         { name: "level", valueType: 7, flags: 1 | 2 | 4, unit: 255, resolution: 0, min: 0, max: 10, label: "Level", enumMembers: [] },
@@ -272,6 +350,8 @@ bb3.run()
 // units: VOLT 1, none 255)
 const DEMO_SCRIPT_EXPECTED = {
     actionNames: ["start", "stop"],
+    numNativeActions: 2,
+    pageNames: ["main"],
     variables: [
         { name: "status", valueType: 14, flags: 1, unit: 255, resolution: 0, label: "Status", enumMembers: [] },
         { name: "output_on", valueType: 2, flags: 1, unit: 255, resolution: 0, label: "Output", enumMembers: [] },
@@ -382,6 +462,7 @@ function readRes(file) {
     const actionNames = list(ASSETS_ACTION_NAMES, string);
     const metadata = ptr(ASSETS_METADATA);
     const version = buffer.readUInt16LE(metadata);
+    const numNativeActions = buffer.readUInt16LE(metadata + 2);
     const variables = list(metadata + 4, at => {
         const v = ptr(at);
         const flags = buffer[v + 2];
@@ -405,7 +486,11 @@ function readRes(file) {
         return result;
     });
     variables.forEach((variable, index) => (variable.name = variableNames[index]));
-    return { assetsType, version, actionNames, variables };
+    const pageNames = list(metadata + 12, at => {
+        const name = ptr(at);
+        return buffer.toString("utf8", name, buffer.indexOf(0, name));
+    });
+    return { assetsType, version, actionNames, numNativeActions, variables, pageNames };
 }
 
 ////////////////////////////////////////////////////////////////////////////////
