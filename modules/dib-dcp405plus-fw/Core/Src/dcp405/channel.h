@@ -404,6 +404,9 @@ void ch_all_outputs_off(void);
 // instead of green) for a role other than NONE, the leader or the follower
 // of a series or parallel coupling (coupling.c)
 void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
+// the down programmer off on the follower in parallel (coupling.c), see
+// dp_tick in channel.c for the other reason it is off
+void ch_set_dp_coupling_off(bool off);
 
 // A protection of the other module of a coupled pair tripped (CH_STATUS_..._TRIPPED
 // bits): the same protection trips here.
@@ -709,8 +712,7 @@ void hw_set_dac_waveform(uint8_t resource, const bb3_waveform_params_t *params);
 bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *params, float *value);
 
 void hw_set_output_enable(bool enable);
-// the down programmer, on all the time (also with the output off), off on the
-// follower in parallel (it would sink the current of the leader)
+// the down programmer (SET_DP), channel.c decides when it is on
 void hw_set_dp_enable(bool enable);
 // the output LED is red instead of green while the module is coupled
 void hw_set_coupled_led(bool coupled);

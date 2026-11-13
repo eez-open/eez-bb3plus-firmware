@@ -267,6 +267,76 @@ static void range_off_tick(void) {
     }
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// The down programmer (SET_DP) is on, also with the output off: it discharges
+// the output and a capacitive load. It is off on the follower in parallel
+// (it would sink the current of the leader, ch_set_dp_coupling_off) and while
+// an external source holds a voltage on the output that is off: a voltage
+// still above DP_EXT_VOLTAGE_LEVEL after DP_EXT_VOLTAGE_DELAY_MS doesn't come
+// from the output capacitor, and the down programmer would sink its maximum
+// current from the source. It is on again when the output is turned on, or
+// when the voltage falls below DP_EXT_VOLTAGE_GONE_LEVEL (the source is
+// removed). With both range switches off the down programmer discharges the
+// output only through their body diodes, down to about a diode drop, so the
+// levels are above that.
+#define DP_EXT_VOLTAGE_LEVEL 1.0f
+#define DP_EXT_VOLTAGE_GONE_LEVEL 0.5f
+#define DP_EXT_VOLTAGE_DELAY_MS 3000
+
+static bool dp_coupling_off;
+static bool dp_ext_voltage_off;
+// when the voltage went above DP_EXT_VOLTAGE_LEVEL, 0 while it is below
+static uint32_t dp_ext_voltage_since_ms;
+
+static void apply_dp_enable(void) {
+    hw_set_dp_enable(!dp_coupling_off && !dp_ext_voltage_off);
+}
+
+void ch_set_dp_coupling_off(bool off) {
+    dp_coupling_off = off;
+    apply_dp_enable();
+}
+
+// at the output enable
+static void dp_on_output_enable(void) {
+    dp_ext_voltage_since_ms = 0;
+    if (dp_ext_voltage_off) {
+        dp_ext_voltage_off = false;
+        apply_dp_enable();
+    }
+}
+
+// after measure()
+static void dp_tick(void) {
+    if (is_hw_output_on() || dp_coupling_off || !ch.u_mon.measured) {
+        dp_ext_voltage_since_ms = 0;
+        return;
+    }
+
+    float u = ch.u_mon.avg;
+    if (dp_ext_voltage_off) {
+        if (u < DP_EXT_VOLTAGE_GONE_LEVEL) {
+            dp_ext_voltage_off = false;
+            apply_dp_enable();
+        }
+        return;
+    }
+
+    if (!(u > DP_EXT_VOLTAGE_LEVEL)) {
+        dp_ext_voltage_since_ms = 0;
+        return;
+    }
+    uint32_t now = hw_tick_ms();
+    if (dp_ext_voltage_since_ms == 0) {
+        dp_ext_voltage_since_ms = now ? now : 1;
+    } else if (now - dp_ext_voltage_since_ms >= DP_EXT_VOLTAGE_DELAY_MS) {
+        dp_ext_voltage_since_ms = 0;
+        dp_ext_voltage_off = true;
+        apply_dp_enable();
+        ch_push_event(BB3_EVENT_TYPE_WARNING, "Down prog. off: ext. voltage");
+    }
+}
+
 // Current range of the ADC reading seq and the first reading with the next
 // range (*end_seq), if any (*has_end).
 static uint8_t range_at(uint32_t seq, uint32_t *end_seq, bool *has_end) {
@@ -521,6 +591,7 @@ static void do_output_enable(bool enable) {
         // pulse, ch_apply_dacs)
         bb3_sync_action_cancel(&range_off_sync);
         set_hw_current_range(ch.current_range);
+        dp_on_output_enable();
         hw_set_output_enable(true);
         ch.falling_edge = false;
         // the DACs stay at the off values until the ramp (oe_ramp_tick),
@@ -1258,6 +1329,7 @@ void ch_tick(void) {
     otp_check();
 
     measure();
+    dp_tick();
 
     bool rpol = hw_is_rsense_error();
     if (rpol != ch.rpol) {

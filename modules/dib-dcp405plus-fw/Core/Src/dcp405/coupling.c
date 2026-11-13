@@ -211,7 +211,7 @@ void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     leader_output_was_on = false;
 
     // the follower's down programmer would sink the leader's current
-    hw_set_dp_enable(!(role == BB3_COUPLING_ROLE_FOLLOWER && type == BB3_COUPLING_TYPE_PARALLEL));
+    ch_set_dp_coupling_off(role == BB3_COUPLING_ROLE_FOLLOWER && type == BB3_COUPLING_TYPE_PARALLEL);
 
     // a pair starts and ends from the reset state, the output off
     if (pair || was_pair) {

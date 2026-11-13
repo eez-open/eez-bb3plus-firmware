@@ -32,9 +32,9 @@ uint32_t hw_tick_us(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 // Output enable: OE_TRIG, PREG_OE and the green OE LED. SET_DP (active low,
-// the down programmer) doesn't follow the output enable: it is low all the
-// time, also with the output off, and high only while the down programmer is
-// disabled (hw_set_dp_enable, the follower in parallel).
+// the down programmer) doesn't follow the output enable: it is low also with
+// the output off, and high only while the down programmer is disabled
+// (hw_set_dp_enable, channel.c decides when).
 
 // with the output LED: green, red while coupled (hw_set_coupled_led)
 #define OE_OUTPUTS (OUTPUT_OE_TRIG | OUTPUT_PREG_OE)
