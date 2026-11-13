@@ -81,6 +81,10 @@ void hw_set_current_range(uint8_t range) {
     ioexp_set_outputs(0, OUTPUT_CURR_HI | OUTPUT_CURR_LO, range == CH_CURRENT_RANGE_LOW ? OUTPUT_CURR_LO : OUTPUT_CURR_HI);
 }
 
+void hw_set_current_range_off(void) {
+    ioexp_set_outputs(0, OUTPUT_CURR_HI | OUTPUT_CURR_LO, 0);
+}
+
 void hw_set_ovp_enable(bool enable) {
     ioexp_set_outputs(1, OUTPUT_OVP_EN, enable ? OUTPUT_OVP_EN : 0);
 }

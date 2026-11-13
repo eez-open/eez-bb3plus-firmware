@@ -163,10 +163,9 @@ float ch_round_power(float value) {
 ////////////////////////////////////////////////////////////////////////////////
 // Current range
 
-// current range set on the hardware: the selected one while the output is
-// enabled, the high range while it is off
-static uint8_t hw_current_range(void) {
-    return ch.output_enabled ? ch.current_range : CH_CURRENT_RANGE_HIGH;
+// the hardware output is on: enabled and not inhibited
+static bool is_hw_output_on(void) {
+    return ch.output_enabled && !ch.inhibited;
 }
 
 float ch_i_dac_full_scale(uint8_t range) {
@@ -205,27 +204,24 @@ static struct {
 } range_history[RANGE_HISTORY_SIZE];
 static uint8_t range_history_count;
 
-// the current range set on the hardware last
+// The current range switch on the hardware: CURR_HI (5 A range) or CURR_LO
+// (50 mA range) while the output is on, both off while it is off. Both are
+// off from the boot (ioexp_init).
+static bool hw_range_on;
 static uint8_t hw_range = CH_CURRENT_RANGE_HIGH;
 
-// The same I DAC code is 100 times more current in the 5 A range than in the
-// 50 mA range, and the DAC takes a new code only at the next DAC tick (up to
-// DAC_TICK_PERIOD_SEC later). The new code is written at once: before the
-// switch to the 5 A range, after the switch to the 50 mA range, so the current
-// is never above the old and the new one.
-static void set_hw_current_range(uint8_t range) {
-    bool to_high = range == CH_CURRENT_RANGE_HIGH && hw_range == CH_CURRENT_RANGE_LOW;
-    bool to_low = range == CH_CURRENT_RANGE_LOW && hw_range == CH_CURRENT_RANGE_HIGH;
-    hw_range = range;
+// the sync pulse that latches the output off (do_output_enable), both range
+// switches are off after it (range_off_tick)
+static bb3_sync_action_t range_off_sync;
 
-    if (to_high) {
-        hw_write_i_dac_now();
-    }
-    hw_set_current_range(range);
-    if (to_low) {
-        hw_write_i_dac_now();
-    }
+// current range of the readings: of the switch that is on, the high range
+// with both off
+static uint8_t mon_range(void) {
+    return hw_range_on ? hw_range : CH_CURRENT_RANGE_HIGH;
+}
 
+static void add_range_history(void) {
+    uint8_t range = mon_range();
     if (range_history_count > 0 && range_history[range_history_count - 1].range == range) {
         return;
     }
@@ -236,6 +232,39 @@ static void set_hw_current_range(uint8_t range) {
     range_history[range_history_count].seq = hw_mon_readings_taken();
     range_history[range_history_count].range = range;
     range_history_count++;
+}
+
+// The same I DAC code is 100 times more current in the 5 A range than in the
+// 50 mA range, and the DAC takes a new code only at the next DAC tick (up to
+// DAC_TICK_PERIOD_SEC later). The new code is written at once: before the
+// switch to the 5 A range, after the switch to the 50 mA range, so the current
+// is never above the old and the new one. From both off no current flows:
+// the switch is on before the sync pulse latches the output enable.
+static void set_hw_current_range(uint8_t range) {
+    bool to_high = hw_range_on && range == CH_CURRENT_RANGE_HIGH && hw_range == CH_CURRENT_RANGE_LOW;
+    bool to_low = hw_range_on && range == CH_CURRENT_RANGE_LOW && hw_range == CH_CURRENT_RANGE_HIGH;
+    hw_range_on = true;
+    hw_range = range;
+
+    if (to_high) {
+        hw_write_i_dac_now();
+    }
+    hw_set_current_range(range);
+    if (to_low) {
+        hw_write_i_dac_now();
+    }
+
+    add_range_history();
+}
+
+// After the sync pulse that latched the output off. ch_tick calls it also in
+// a fault (the output is off then).
+static void range_off_tick(void) {
+    if (bb3_sync_action_take(&range_off_sync) && !is_hw_output_on()) {
+        hw_range_on = false;
+        hw_set_current_range_off();
+        add_range_history();
+    }
 }
 
 // Current range of the ADC reading seq and the first reading with the next
@@ -384,10 +413,10 @@ void ch_write_dacs(void) {
         if (!ch.transient_dac[CH_RESOURCE_I]) {
             hw_set_i_dac(ch.oe_ramp_pending ? i_off_dac() : i_set_dac());
         }
+        set_hw_current_range(ch.current_range);
     } else {
         set_output_off_dacs();
     }
-    set_hw_current_range(hw_current_range());
 }
 
 // the sync pulse that latches the output enable (do_output_enable)
@@ -487,6 +516,11 @@ static void do_output_enable(bool enable) {
     if (enable) {
         set_hw_ovp_active(false);
         ch.output_enabled = true;
+        // the range switch is on before the sync pulse latches the output
+        // enable, also on the leader of a coupling (its DACs wait for the
+        // pulse, ch_apply_dacs)
+        bb3_sync_action_cancel(&range_off_sync);
+        set_hw_current_range(ch.current_range);
         hw_set_output_enable(true);
         ch.falling_edge = false;
         // the DACs stay at the off values until the ramp (oe_ramp_tick),
@@ -504,7 +538,9 @@ static void do_output_enable(bool enable) {
         bb3_sync_action_cancel(&oe_ramp_sync);
         set_output_off_dacs();
         hw_set_output_enable(false);
-        set_hw_current_range(CH_CURRENT_RANGE_HIGH);
+        // both range switches off once the sync pulse latched the output off
+        // (range_off_tick): the output stays on until the pulse
+        bb3_sync_action_request(&range_off_sync);
 
         reset_mon(&ch.u_mon);
         reset_mon(&ch.i_mon);
@@ -1138,7 +1174,7 @@ static void measure(void) {
     }
     ch.last_mon_ms = now;
 
-    uint8_t range = hw_current_range();
+    uint8_t range = mon_range();
 
     float u = u_frac * CH_U_MON_FULL_SCALE - voltage_gnd_offset();
     ch.u_mon_adc = u;
@@ -1199,6 +1235,8 @@ static void hw_ovp_tick(void) {
 }
 
 void ch_tick(void) {
+    range_off_tick();
+
     bool power_ok = hw_is_power_good();
     if (power_ok != ch.power_ok) {
         ch.power_ok = power_ok;

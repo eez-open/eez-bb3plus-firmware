@@ -719,7 +719,10 @@ void hw_set_coupled_led(bool coupled);
 // (released with false), and a falling edge seen since the last call
 void hw_set_dib_fault(bool pull_low);
 bool hw_take_dib_fault_edge(void);
+// the switch of the current range on (CURR_HI or CURR_LO), the other one off;
+// both off while the output is off (the output is disconnected)
 void hw_set_current_range(uint8_t range);
+void hw_set_current_range_off(void);
 void hw_set_ovp_enable(bool enable);
 void hw_set_remote_sense(bool enable);
 // the switch of the programmed value on (CH_RPROG_...), the other one off

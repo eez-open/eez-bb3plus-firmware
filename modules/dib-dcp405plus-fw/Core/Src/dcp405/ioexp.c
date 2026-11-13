@@ -116,8 +116,9 @@ static void write_outputs(void) {
 }
 
 void ioexp_init(void) {
-    // SET_DP low (the down programmer is on) and the high current range
-    outputs[0] = OUTPUT_CURR_HI;
+    // SET_DP low (the down programmer is on), both current range switches off
+    // (the output is off)
+    outputs[0] = 0;
     outputs[1] = 0;
 
     uint8_t conf[2 + sizeof(conf_written)] = { 0, REG_CONF_PORT_0 };

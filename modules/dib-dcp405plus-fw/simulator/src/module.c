@@ -202,6 +202,12 @@ void hw_set_current_range(uint8_t range) {
     hw.current_range = range;
 }
 
+// Both switches off (the output is off): read in the 5 A range, as channel.c
+// converts the readings then (mon_range).
+void hw_set_current_range_off(void) {
+    hw.current_range = CH_CURRENT_RANGE_HIGH;
+}
+
 // the DAC ticks are done in update_model
 void hw_write_i_dac_now(void) {
     global_vars.i_dac = dac_get_value(CH_RESOURCE_I);
