@@ -8985,6 +8985,26 @@
       "alwaysBuild": true,
       "vector": true,
       "lvglAdditionalSources": []
+    },
+    {
+      "objID": "3e195978-9c6c-46c1-f0cd-9df5c02e4a9e",
+      "id": 23,
+      "name": "RobotoRegular14",
+      "renderingEngine": "freetype",
+      "source": {
+        "objID": "3811f717-9910-4bc4-f670-e4681aab5517",
+        "filePath": "..\\fonts\\Roboto-Regular.ttf",
+        "size": 14
+      },
+      "bpp": 8,
+      "threshold": 128,
+      "height": 26,
+      "ascent": 21,
+      "descent": 5,
+      "glyphs": [],
+      "alwaysBuild": true,
+      "vector": true,
+      "lvglAdditionalSources": []
     }
   ],
   "bitmaps": [],

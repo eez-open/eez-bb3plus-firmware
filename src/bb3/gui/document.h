@@ -1172,7 +1172,8 @@ enum FontsEnum {
     FONT_ID_ICONS_UI32 = 19,
     FONT_ID_ROBOTO_CONDENSED_MEDIUM14 = 20,
     FONT_ID_ROBOTO_CONDENSED_MEDIUM11 = 21,
-    FONT_ID_ROBOTO_CONDENSED_MEDIUM72 = 22
+    FONT_ID_ROBOTO_CONDENSED_MEDIUM72 = 22,
+    FONT_ID_ROBOTO_REGULAR14 = 23
 };
 
 enum BitmapsEnum {
@@ -1534,7 +1535,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[439856];
+extern const uint8_t assets[439888];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2692,7 +2693,8 @@ enum FontsEnum {
     FONT_ID_ICONS_UI32 = 19,
     FONT_ID_ROBOTO_CONDENSED_MEDIUM14 = 20,
     FONT_ID_ROBOTO_CONDENSED_MEDIUM11 = 21,
-    FONT_ID_ROBOTO_CONDENSED_MEDIUM72 = 22
+    FONT_ID_ROBOTO_CONDENSED_MEDIUM72 = 22,
+    FONT_ID_ROBOTO_REGULAR14 = 23
 };
 
 enum BitmapsEnum {
@@ -3064,7 +3066,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[468713];
+extern const uint8_t assets[468745];
 
 #endif
 

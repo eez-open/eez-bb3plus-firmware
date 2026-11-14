@@ -56587,6 +56587,7 @@
                               "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": [],
+                              "font": "RobotoRegular14",
                               "alignVertical": "top"
                             },
                             "timeline": [],
@@ -56747,6 +56748,7 @@
                               "useStyle": "ui_line",
                               "conditionalStyles": [],
                               "childStyles": [],
+                              "font": "RobotoRegular14",
                               "alignVertical": "top",
                               "padding": "8 0 0 12"
                             },
