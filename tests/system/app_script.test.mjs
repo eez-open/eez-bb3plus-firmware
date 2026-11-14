@@ -17,7 +17,7 @@
  */
 
 // Apps (.app files built by EEZ Studio from an "applet" project with EEZ Flow):
-// the example examples/demo-app runs on the Demo PSU in slot 1. It reads and
+// the example scripts/demo-eezflow-script runs on the Demo PSU in slot 1. It reads and
 // sets the module over SCPI from its flow, its pages use the styles, fonts and
 // colors of src/bb3-plus-shared.eez-project. The small apps of tests/apps
 // have errors in their flows. The tests use the built .app files of the
@@ -33,11 +33,11 @@ import { REPO_ROOT, test } from "../lib/bb3test.mjs";
 import { KEYPAD_OK, USER_SWITCH_1, enterOnKeypad, openMainMenu, touch, touchWindow } from "../lib/gui.mjs";
 
 const APPS = [
-    path.join(REPO_ROOT, "examples", "demo-app", "demo-app.app"),
+    path.join(REPO_ROOT, "scripts", "demo-eezflow-script", "demo-eezflow-script.app"),
     path.join(REPO_ROOT, "tests", "apps", "flow-error", "flow-error.app"),
     path.join(REPO_ROOT, "tests", "apps", "widget-error", "widget-error.app")
 ];
-const APP_PATH = "/Scripts/demo-app.app";
+const APP_PATH = "/Scripts/demo-eezflow-script.app";
 
 const options = {
     slots: { 1: "demo-psu" },
@@ -313,7 +313,7 @@ for (const [name, message] of [
 test("app: the file manager starts the app and shows the running app again", options, async bb3 => {
     const MENU_FILES = [400, 204];
     const FILES_SCRIPTS = [495, 310];
-    const SCRIPTS_FIRST = [140, 124]; // demo-app, the first of the folder
+    const SCRIPTS_FIRST = [140, 124]; // demo-eezflow-script, the first of the folder
 
     await bb3.write("INST CH1");
     await bb3.write("VOLT 5");

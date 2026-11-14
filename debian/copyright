@@ -13,6 +13,11 @@ Comment: The libraries in src/eez-framework/third_party,
  src/eez-framework/src/eez/libs and src/bb3/libs have their own licenses, in
  their folders.
 
+Files: src/script-plugins/python/lib/bb3/* scripts/demo-py-script/*.py
+Copyright: 2026-present, Envox d.o.o.
+License: Expat
+Comment: The Python package bb3, which the user scripts import.
+
 License: GPL-3+
  This program is free software: you can redistribute it and/or modify it under
  the terms of the GNU General Public License as published by the Free Software

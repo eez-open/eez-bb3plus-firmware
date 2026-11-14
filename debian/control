@@ -14,14 +14,24 @@ Rules-Requires-Root: no
 Package: bb3-plus
 Architecture: arm64
 Depends: ${shlibs:Depends}, ${misc:Depends}, iproute2, polkitd, procps
-Recommends: bb3-plus-firmware, bb3-plus-system, iputils-arping, network-manager, python3
+Recommends: bb3-plus-firmware, bb3-plus-python, bb3-plus-system, iputils-arping, network-manager
 Description: EEZ BB3+ application
  The application of the EEZ BB3+ modular test and measurement instrument, for
  the BB3+ mainboard with a Raspberry Pi Compute Module 5.
  .
- This package has the program, its user service and the Python script plugin
- (scripts run with python3). The package bb3-plus-system configures the
- Raspberry Pi OS for it.
+ This package has the program and its user service. The package
+ bb3-plus-system configures the Raspberry Pi OS for it, bb3-plus-python adds
+ Python scripts.
+
+Package: bb3-plus-python
+Architecture: arm64
+Depends: ${shlibs:Depends}, ${misc:Depends}, bb3-plus (= ${binary:Version}), python3
+Breaks: bb3-plus (<< ${binary:Version})
+Replaces: bb3-plus (<< ${binary:Version})
+Description: EEZ BB3+ Python scripts
+ The Python script plugin of the EEZ BB3+ application: BB3+ runs scripts
+ (.py) with python3, and the scripts use the Python package bb3 of this
+ package.
 
 Package: bb3-plus-system
 Architecture: all

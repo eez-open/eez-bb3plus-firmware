@@ -121,6 +121,48 @@ bool makeAbsolutePath(const char *relativePath, char *dest) {
     return true;
 }
 
+// The description of a script in the Scripts view: the text of its first
+// comment line that has text, without the "#" and the spaces around it. The
+// "#" lines without text before it (e.g. the first line of a license header)
+// are skipped. Empty if the file doesn't start with a comment.
+static void readScriptDescription(storage::BufferedFileRead &file, char *description, size_t size) {
+    description[0] = 0;
+
+    storage::matchZeroOrMoreSpaces(file);
+    while (file.peek() == '#') {
+        file.read();
+
+        // the rest of the line
+        size_t length = 0;
+        int c;
+        while ((c = file.peek()) != -1 && c != '\n') {
+            file.read();
+            if (length + 1 < size) {
+                description[length++] = (char)c;
+            }
+        }
+        description[length] = 0;
+
+        // without the spaces around it (and the '\r' of a CRLF line end)
+        auto isSpace = [](char ch) { return ch == ' ' || ch == '\t' || ch == '\r'; };
+        while (length > 0 && isSpace(description[length - 1])) {
+            description[--length] = 0;
+        }
+        size_t start = 0;
+        while (start < length && isSpace(description[start])) {
+            start++;
+        }
+        if (start < length) {
+            memmove(description, description + start, length - start + 1);
+            return;
+        }
+
+        // the next line
+        description[0] = 0;
+        storage::matchZeroOrMoreSpaces(file);
+    }
+}
+
 void catalogCallback(void *param, const storage::CatalogEntry &entry) {
     const char *name = entry.name;
     FileType type = entry.type;
@@ -165,14 +207,7 @@ void catalogCallback(void *param, const storage::CatalogEntry &entry) {
                 storage::File file;
                 if (file.open(filePath, storage::File::MODE_READ)) {
                     storage::BufferedFileRead bufferedFile(file);
-
-                    storage::matchZeroOrMoreSpaces(bufferedFile);
-                    if (storage::match(bufferedFile, '#')) {
-                        storage::matchZeroOrMoreSpaces(bufferedFile);
-                        storage::matchUntil(bufferedFile, '\n', description, MAX_FILE_DESCRIPTION_LENGTH);
-                        description[MAX_FILE_DESCRIPTION_LENGTH] = 0;
-                    }
-
+                    readScriptDescription(bufferedFile, description, sizeof(description));
                     file.close();
                 }
             }

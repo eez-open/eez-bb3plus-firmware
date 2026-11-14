@@ -6,6 +6,7 @@ desktop (Debian 13 trixie, arm64).
 | Package | Content |
 |---|---|
 | `bb3-plus` | The program (`/usr/bin/bb3-plus`), its user service, the udev rule of the module bootloader, the group `bb3-plus` and the data folder `/var/lib/bb3-plus` |
+| `bb3-plus-python` | The Python script plugin (`/usr/lib/bb3-plus/scripting`): BB3+ runs `.py` scripts with `python3`, see [docs/python-scripts.md](../docs/python-scripts.md). Optional, `bb3-plus` recommends it |
 | `bb3-plus-system` | The configuration of the system: `bb3-plus-setup`, the desktop session, resource limits, the journal |
 | `bb3-plus-firmware` | The firmware of SYSMCU and of our modules, see [below](#firmware-of-the-modules-and-sysmcu) |
 | `bb3-plus-dbgsym` | Debug information of the program, not needed to run it |
@@ -51,7 +52,7 @@ has the name of its tag, e.g. `v0.1.3`:
 
 ```sh
 gh release download dev -R eez-open/eez-bb3plus-cm5-firmware --clobber \
-    -p 'bb3-plus_*.deb' -p 'bb3-plus-system_*.deb' -p 'bb3-plus-firmware_*.deb'
+    -p 'bb3-plus_*.deb' -p 'bb3-plus-python_*.deb' -p 'bb3-plus-system_*.deb' -p 'bb3-plus-firmware_*.deb'
 ```
 
 `gh release list -R eez-open/eez-bb3plus-cm5-firmware` shows the releases. Or packages built
@@ -61,13 +62,14 @@ Remove the files of an earlier download first, or `apt` gets two versions of a p
 **3. Install.**
 
 ```sh
-sudo apt install ./bb3-plus_*.deb ./bb3-plus-system_*.deb ./bb3-plus-firmware_*.deb
+sudo apt install ./bb3-plus_*.deb ./bb3-plus-python_*.deb ./bb3-plus-system_*.deb ./bb3-plus-firmware_*.deb
 sudo reboot
 ```
 
 `apt` installs what the packages need from the repositories of Raspberry Pi OS (the
-unit needs the internet). The three files are given together: `bb3-plus` only
-recommends the other two, and there is no BB3+ repository to find them in. The first
+unit needs the internet). The files are given together: `bb3-plus` only
+recommends the other three, and there is no BB3+ repository to find them in.
+`bb3-plus-python` can be left out (no Python scripts, no `python3`). The first
 start after it uses the new boot configuration on trial ([bb3-plus-setup](#bb3-plus-setup)),
 then BB3+ is on the TFT. Check:
 
@@ -104,7 +106,9 @@ The polkit rule allows only these actions, without parameters:
 | `rollback` | Installs the packages of the version before the last update, without a network |
 
 Only the installed `bb3-plus*` packages are updated, with what they need (`--only-upgrade
---no-remove`). The state is in `/run/bb3-plus/update`, the log in
+--no-remove`). A package that isn't installed, e.g. `bb3-plus-python` on a unit installed
+before the package existed, is installed once by hand (`sudo apt install bb3-plus-python`
+with the repository, or the file). The state is in `/run/bb3-plus/update`, the log in
 `journalctl -u 'bb3-plus-update@*'`.
 
 The installation:

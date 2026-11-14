@@ -18,7 +18,9 @@
  */
 
 // The BB3+ Script projects of the tests (EEZ Studio project type "BB3+
-// Script"): writes <name>/<name>.eez-project and its script <name>.py.
+// Script"): writes <name>/<name>.eez-project and its script <name>.py. Also
+// the example scripts/demo-py-script (its script is not written here, it is
+// scripts/demo-py-script/demo-py-script.py).
 //
 //     node tests/scripts/make.mjs [--build] [--studio FOLDER]
 //
@@ -61,60 +63,102 @@ function ids(seed) {
 // A BB3+ Script project, written as EEZ Studio saves it (the keys in its
 // order, its default values), so a save in Studio doesn't change it.
 // make(helpers) gives the variables, the enums, the actions and the widgets
-// of the page.
-function scriptProject(name, flowSupport, make) {
-    const id = ids(name);
+// of the page. seed: of the object ids (unique per project).
+function scriptProject(name, flowSupport, make, { seed = name, masterProject = "..\\..\\..\\src\\bb3-plus-shared.eez-project" } = {}) {
+    const id = ids(seed);
     const style = useStyle => ({ isStateStyle: false, objID: id(), useStyle, conditionalStyles: [], childStyles: [] });
-    const widget = (type, left, top, width, data, rest) => ({
+    const widget = (type, left, top, width, data, rest, height = 48) => ({
         objID: id(),
         type,
         left,
         top,
         width,
-        height: 48,
+        height,
         customInputs: [],
         customOutputs: [],
         ...data,
         ...rest
     });
-    const text = (top, props, useStyle) =>
-        widget("TextWidget", 24, top, 752, props.data ? { data: props.data } : {}, {
-            style: style(useStyle),
-            timeline: [],
-            eventHandlers: [],
-            ...(props.text ? { text: props.text } : {}),
-            fitToContent: "none"
-        });
-    const button = (left, label, action) =>
-        widget("ButtonWidget", left, 400, 200, {}, {
-            style: style("ui_button"),
-            timeline: [],
-            eventHandlers: [{ objID: id(), eventName: "CLICKED", handlerType: "action", action, userData: 0 }],
-            text: label
-        });
+    const text = (top, props, useStyle, { left = 24, width = 752, height = 48 } = {}) =>
+        widget(
+            "TextWidget",
+            left,
+            top,
+            width,
+            props.data ? { data: props.data } : {},
+            {
+                style: style(useStyle),
+                timeline: [],
+                eventHandlers: [],
+                ...(props.text ? { text: props.text } : {}),
+                fitToContent: "none"
+            },
+            height
+        );
+    const button = (left, label, action, { top = 400, width = 200, height = 48 } = {}) =>
+        widget(
+            "ButtonWidget",
+            left,
+            top,
+            width,
+            {},
+            {
+                style: style("ui_button"),
+                timeline: [],
+                eventHandlers: [{ objID: id(), eventName: "CLICKED", handlerType: "action", action, userData: 0 }],
+                text: label
+            },
+            height
+        );
     // native: in a project with flow (without flow all are native)
     // widgets that change a variable: the user's edits
     const noStyle = () => ({ isStateStyle: false, objID: id(), conditionalStyles: [], childStyles: [] });
     // a value the user edits with the master action "edit" (the keypad)
-    const editValue = (top, data) =>
-        widget("DisplayDataWidget", 24, top, 400, { data }, {
-            style: style("ui_text"),
-            timeline: [],
-            eventHandlers: [{ objID: id(), eventName: "CLICKED", handlerType: "action", action: "edit", userData: 0 }],
-            labelStyle: noStyle(),
-            unitStyle: noStyle()
-        });
-    const switchWidget = (left, top, data) =>
+    const editValue = (top, data, { left = 24, width = 400, height = 48, useStyle = "ui_text" } = {}) =>
+        widget(
+            "DisplayDataWidget",
+            left,
+            top,
+            width,
+            { data },
+            {
+                style: style(useStyle),
+                timeline: [],
+                eventHandlers: [{ objID: id(), eventName: "CLICKED", handlerType: "action", action: "edit", userData: 0 }],
+                labelStyle: noStyle(),
+                unitStyle: noStyle()
+            },
+            height
+        );
+    // a value the user can't edit
+    const displayData = (left, top, width, height, data, useStyle) =>
+        widget(
+            "DisplayDataWidget",
+            left,
+            top,
+            width,
+            { data },
+            {
+                style: style(useStyle),
+                timeline: [],
+                eventHandlers: [],
+                labelStyle: noStyle(),
+                unitStyle: noStyle()
+            },
+            height
+        );
+    // padding: of the style (the row style has the padding of a 64 px row)
+    const switchWidget = (left, top, data, { padding } = {}) =>
         widget("SwitchWidget", left, top, 100, { data }, {
-            style: style("ui_switch_row"),
+            style: { ...style("ui_switch_row"), ...(padding != undefined ? { padding } : {}) },
             timeline: [],
             eventHandlers: [],
             labelStyle: noStyle(),
             stateTextStyle: noStyle()
         });
-    const upDown = (left, top, data) =>
-        widget("UpDownWidget", left, top, 200, { data }, {
-            style: style("ui_text"),
+    const upDown = (left, top, data, { width = 200, useStyle = "ui_text" } = {}) =>
+        widget("UpDownWidget", left, top, width, { data }, {
+            style: style(useStyle),
             timeline: [],
             eventHandlers: [],
             buttonsStyle: style("ui_button"),
@@ -178,6 +222,7 @@ function scriptProject(name, flowSupport, make) {
         switchWidget,
         upDown,
         editValue,
+        displayData,
         flowButton,
         setVariableFlow,
         variable,
@@ -193,7 +238,7 @@ function scriptProject(name, flowSupport, make) {
                 objID: id(),
                 projectVersion: "v3",
                 projectType: "bb3-script",
-                masterProject: "..\\..\\..\\src\\bb3-plus-shared.eez-project",
+                masterProject,
                 extensions: [],
                 imports: [],
                 flowSupport,
@@ -373,9 +418,105 @@ const DEMO_SCRIPT_EXPECTED = {
     ]
 };
 
+// The example scripts/demo-py-script (see its README.md): a voltage ramp on
+// channel 1 of the module in slot 1. No flow, the script serves everything.
+function exampleScript(name) {
+    return scriptProject(
+        name,
+        false,
+        ({ text, button, switchWidget, upDown, editValue, displayData, variable, action }) => {
+            const volt = (label, resolution, range) => ({
+                bb3ScriptLabel: label,
+                bb3ScriptUnit: "volt",
+                bb3ScriptResolution: resolution,
+                ...(range ? { bb3ScriptMin: range[0], bb3ScriptMax: range[1] } : {})
+            });
+            // a label left of its value
+            const label = (top, caption, left = 24, width = 200) => text(top, { text: caption }, "ui_label", { left, width });
+            const value = { left: 240, width: 220, useStyle: "ui_value" };
+            return {
+                variables: [
+                    variable("module", "string", '""', { bb3ScriptLabel: "Module" }),
+                    variable("u_from", "float", "1", volt("From", 0.01, [0, 40])),
+                    variable("u_to", "float", "10", volt("To", 0.01, [0, 40])),
+                    variable("steps", "integer", "9", { bb3ScriptLabel: "Steps", bb3ScriptMin: 1, bb3ScriptMax: 100 }),
+                    variable("step_time", "float", "0.5", {
+                        bb3ScriptLabel: "Step time",
+                        bb3ScriptUnit: "second",
+                        bb3ScriptResolution: 0.1,
+                        bb3ScriptMin: 0.2,
+                        bb3ScriptMax: 10
+                    }),
+                    variable("u_mon", "float", "0", volt("Measured", 0.001)),
+                    variable("output", "boolean", "false", { bb3ScriptLabel: "Output" }),
+                    variable("state", "string", '""', { bb3ScriptLabel: "State" })
+                ],
+                enums: [],
+                actions: [action("start"), action("stop"), action("exit")],
+                components: [
+                    text(16, { text: "Voltage ramp" }, "ui_title", { width: 500 }),
+                    button(656, "Exit", "exit", { top: 16, width: 120 }),
+                    label(80, "Module in slot 1"),
+                    text(80, { data: "module" }, "ui_text", { left: 240, width: 536 }),
+                    label(136, "From"),
+                    editValue(136, "u_from", value),
+                    label(200, "To"),
+                    editValue(200, "u_to", value),
+                    label(264, "Steps"),
+                    upDown(240, 264, "steps", { width: 220, useStyle: "ui_value" }),
+                    label(328, "Step time"),
+                    editValue(328, "step_time", value),
+                    label(136, "Measured", 496, 280),
+                    displayData(496, 184, 280, 64, "u_mon", "ui_readout_l"),
+                    label(264, "Output", 496, 160),
+                    switchWidget(676, 264, "output", { padding: "0" }),
+                    text(328, { data: "state" }, "ui_body_muted", { left: 496, width: 280 }),
+                    button(24, "Start", "start"),
+                    button(248, "Stop", "stop")
+                ]
+            };
+        },
+        { seed: `scripts/${name}`, masterProject: "..\\..\\src\\bb3-plus-shared.eez-project" }
+    );
+}
+
+const EXAMPLE_SCRIPT_EXPECTED = {
+    actionNames: ["start", "stop", "exit"],
+    numNativeActions: 3,
+    pageNames: ["main"],
+    variables: [
+        { name: "module", valueType: 14, flags: 1, unit: 255, resolution: 0, label: "Module", enumMembers: [] },
+        { name: "u_from", valueType: 11, flags: 1 | 2 | 4, unit: 1, resolution: 0.01, min: 0, max: 40, label: "From", enumMembers: [] },
+        { name: "u_to", valueType: 11, flags: 1 | 2 | 4, unit: 1, resolution: 0.01, min: 0, max: 40, label: "To", enumMembers: [] },
+        { name: "steps", valueType: 7, flags: 1 | 2 | 4, unit: 255, resolution: 0, min: 1, max: 100, label: "Steps", enumMembers: [] },
+        {
+            name: "step_time",
+            valueType: 11,
+            flags: 1 | 2 | 4,
+            unit: 8,
+            resolution: 0.1,
+            min: Math.fround(0.2),
+            max: 10,
+            label: "Step time",
+            enumMembers: []
+        },
+        { name: "u_mon", valueType: 11, flags: 1, unit: 1, resolution: 0.001, label: "Measured", enumMembers: [] },
+        { name: "output", valueType: 2, flags: 1, unit: 255, resolution: 0, label: "Output", enumMembers: [] },
+        { name: "state", valueType: 14, flags: 1, unit: 255, resolution: 0, label: "State", enumMembers: [] }
+    ]
+};
+
+// dir: the folder of the project (default: the folder of make.mjs);
+// script: null if the script isn't written here
 const projects = {
     "demo-script": { json: demoScript("demo-script"), script: DEMO_SCRIPT_PY, expected: DEMO_SCRIPT_EXPECTED },
-    "demo-flow": { json: demoFlow("demo-flow"), script: DEMO_FLOW_PY, expected: DEMO_FLOW_EXPECTED }
+    "demo-flow": { json: demoFlow("demo-flow"), script: DEMO_FLOW_PY, expected: DEMO_FLOW_EXPECTED },
+    "scripts/demo-py-script": {
+        json: exampleScript("demo-py-script"),
+        script: null,
+        expected: EXAMPLE_SCRIPT_EXPECTED,
+        dir: path.join(REPO, "scripts", "demo-py-script")
+    }
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -512,14 +653,16 @@ function build(projectFile) {
 }
 
 let failed = false;
-for (const [name, { json, script, expected }] of Object.entries(projects)) {
-    const dir = path.join(DIR, name);
+for (const [key, { json, script, expected, dir = path.join(DIR, key) }] of Object.entries(projects)) {
+    const name = path.basename(key);
     fs.mkdirSync(dir, { recursive: true });
     const projectFile = path.join(dir, `${name}.eez-project`);
     // as EEZ Studio writes it: no line end at the end
     fs.writeFileSync(projectFile, JSON.stringify(json, null, 2));
-    fs.writeFileSync(path.join(dir, `${name}.py`), script);
-    console.log(`${name}/${name}.eez-project`);
+    if (script != null) {
+        fs.writeFileSync(path.join(dir, `${name}.py`), script);
+    }
+    console.log(`${key}/${name}.eez-project`);
 
     if (options.build) {
         build(projectFile);
@@ -527,9 +670,9 @@ for (const [name, { json, script, expected }] of Object.entries(projects)) {
         try {
             // assets type 9: BB3+ Script, script metadata version 1
             assert.deepEqual(res, { assetsType: 9, version: 1, ...expected });
-            console.log(`${name}/${name}.res: built, the names and the metadata are as expected`);
+            console.log(`${key}/${name}.res: built, the names and the metadata are as expected`);
         } catch (err) {
-            console.log(`${name}/${name}.res: not as expected
+            console.log(`${key}/${name}.res: not as expected
 ${err.message}`);
             failed = true;
         }
