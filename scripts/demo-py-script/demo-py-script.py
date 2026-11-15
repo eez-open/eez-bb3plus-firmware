@@ -111,7 +111,7 @@ def next_step():
 
 
 try:
-    # until Exit, or until the user leaves the GUI (the front panel buttons)
+    # until Exit (the ramp goes on while the GUI is in the background)
     while ui.is_open:
         ui.u_mon = float(bb3.scpi("MEAS:VOLT?"))
         ui.output = output_on()
@@ -120,6 +120,6 @@ try:
         # the handlers above run while the script waits here
         bb3.sleep(0.1)
 finally:
-    # Runs also after a stop (SCRipt:STOP, the file manager), which raises
+    # Runs also after a stop (SCRipt:STOP, Stop on the Scripts page), which raises
     # KeyboardInterrupt in the script.
     bb3.scpi("OUTP OFF")

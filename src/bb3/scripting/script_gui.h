@@ -65,8 +65,25 @@ void scriptGuiReset(uint32_t index);
 void onScriptGuiMessage(uint32_t index);
 
 // GUI thread, every state managment: a GUI whose pages are no longer on the
-// page stack is closed (the closed event).
+// page stack is closed (the closed event), unless the user has hidden it.
 void scriptGuiTick();
+
+// GUI thread. The user hides the GUI of a script that runs on in the
+// background (scripting::hideGui) and shows it again (scripting::showGui).
+// True if the active page is a page of a shown GUI.
+bool scriptGuiIsActive();
+// Marks the GUI of the active page hidden, before its pages go off the page
+// stack (they don't close it then). False if the active page isn't of a GUI.
+bool scriptGuiHide();
+// True if an open GUI is hidden.
+bool scriptGuiHasHidden();
+// Pushes the page the hidden GUI showed last (or the one the script showed
+// while it was hidden), the Scripts page under it. False if no GUI is hidden.
+bool scriptGuiShowHidden();
+// ShowPage in the flow of external assets, none of their pages on the page
+// stack: if they are of a script GUI, it is no longer hidden (its page goes
+// over the active page, leaving it goes back there).
+void scriptGuiShowAgainByFlow(Assets *assets);
 
 // GUI thread, the hooks of the external data and actions: true if the widget
 // is in the GUI of a script.

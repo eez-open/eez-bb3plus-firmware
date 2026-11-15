@@ -430,12 +430,14 @@ static const PageTransition PAGE_TRANSITIONS[] = {
     { PAGE_ID_MAIN, PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR, animateSlideDown },
     { PAGE_ID_MAIN, PAGE_ID_DLOG_VIEW, animateSlideDown },
     { PAGE_ID_MAIN, PAGE_ID_FILE_MANAGER, animateSlideDown },
+    { PAGE_ID_MAIN, PAGE_ID_SCRIPTS, animateSlideDown },
 
     { PAGE_ID_EVENT_QUEUE, PAGE_ID_MAIN, animateSlideUp },
     { PAGE_ID_DLOG_PARAMS, PAGE_ID_MAIN, animateSlideUp },
     { PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR, PAGE_ID_MAIN, animateSlideUp },
     { PAGE_ID_DLOG_VIEW, PAGE_ID_MAIN, animateSlideUp },
     { PAGE_ID_FILE_MANAGER, PAGE_ID_MAIN, animateSlideUp },
+    { PAGE_ID_SCRIPTS, PAGE_ID_MAIN, animateSlideUp },
 
     { PAGE_ID_USER_PROFILES, PAGE_ID_USER_PROFILE_0_SETTINGS, animateSlideDown },
     { PAGE_ID_USER_PROFILES, PAGE_ID_USER_PROFILE_SETTINGS, animateSlideDown },
@@ -1304,7 +1306,19 @@ void showMainPage() {
     showPage(PAGE_ID_MAIN);
 }
 
+// The front panel buttons (the user switches, Home of a keyboard). From the GUI
+// of the running script they go to the main page while the script runs on in
+// the background, if the script allows it (SCRipt:BACKground).
 void goBack() {
+    if (scripting::isGuiActive()) {
+        if (scripting::g_backgroundAllowed) {
+            scripting::hideGui();
+        } else {
+            g_deviceAppContext.infoMessage("This script doesn't allow running in the background");
+        }
+        return;
+    }
+
     if (getNumPagesOnStack() > 1) {
         action_show_previous_page();
     } else if (getActivePageId() != PAGE_ID_MAIN) {

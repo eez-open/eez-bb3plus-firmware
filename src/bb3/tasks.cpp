@@ -65,6 +65,7 @@ static const int CONTROL_THREAD_NICE = -10;
 #include <bb3/system_update/software_update.h>
 
 #include <bb3/gui/file_manager.h>
+#include <bb3/gui/scripts_page.h>
 #include <bb3/gui/page_user_profiles.h>
 #include <bb3/gui/screenshot.h>
 
@@ -255,6 +256,9 @@ static void onBackgroundThreadMessage(BackgroundThreadMessage type, uint32_t par
         break;
     case BACKGROUND_MESSAGE_FILE_MANAGER_RENAME_FILE:
         gui::file_manager::doRenameFile();
+        break;
+    case BACKGROUND_MESSAGE_SCRIPTS_LOAD:
+        gui::scripts_page::doLoad();
         break;
     case BACKGROUND_MESSAGE_SHUTDOWN:
         g_isBackgroundThreadAlive = false;

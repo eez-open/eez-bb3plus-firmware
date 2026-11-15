@@ -28,15 +28,13 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { openMainMenu, touch } from "../lib/gui.mjs";
+import { MENU_SCRIPTS, openMainMenu, scriptsItem, touch } from "../lib/gui.mjs";
 
 const options = {
     slots: { 1: "demo-psu" },
     simOnly: true,
     beforeStart: stateDir => {
         fs.mkdirSync(scriptsFolder(stateDir), { recursive: true });
-        // the file manager sorts by name, so the folders have fixed places
-        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[file_manager]\n\tsortFilesOption=0\n");
     }
 };
 
@@ -222,17 +220,12 @@ test("script plugin: the shutdown stops a running script", options, async bb3 =>
 
 // The scripts view of the file manager lists the scripts a plugin runs, the
 // name without the extension; a touch starts the script.
-test("script plugin: the file manager starts a script", options, async bb3 => {
-    const MENU_FILES = [400, 204];
-    const FILES_SCRIPTS = [495, 310];
-    const SCRIPTS_FIRST = [140, 124];
-
+test("script plugin: the Scripts page starts a script", options, async bb3 => {
     writeScript(bb3, "first.bb3test", ["# the first script", "wait"]);
     await sleep(2000);
     await openMainMenu(bb3);
-    await touch(bb3, MENU_FILES);
-    await touch(bb3, FILES_SCRIPTS);
-    await touch(bb3, SCRIPTS_FIRST);
+    await touch(bb3, MENU_SCRIPTS);
+    await touch(bb3, scriptsItem(0));
     await waitFor(async () => (await bb3.queryStr("SCR:RUN?")) === "/Scripts/first.bb3test");
 
     await bb3.write("SCR:STOP");

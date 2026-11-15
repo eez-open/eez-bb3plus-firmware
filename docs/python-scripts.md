@@ -26,14 +26,14 @@ GUI.
 - **Where**: the folder `/Scripts` of BB3+. Copy the script there with the file
   manager or `MMEMory:DOWNload`. EEZ Studio uploads it when it runs a "BB3+
   Script" project.
-- **Start**: touch the script in Files > Scripts, or send
-  `SCRipt:RUN "/Scripts/name.py"`. A script can also start at power-on, as an
+- **Start**: touch the script on the Scripts page (Scripts in the main menu),
+  or send `SCRipt:RUN "/Scripts/name.py"`. A script can also start at power-on, as an
   EEZ Flow script (`.app`) can (`SCRipt:RECall`).
 - **One at a time**: one Python script or EEZ Flow script runs at a time.
   `SCRipt:RUN` while one
   runs fails with error 770. `SCRipt:RUN?` returns the path of the running
   script.
-- **Stop**: `SCRipt:STOP`, or the file manager. The stop raises
+- **Stop**: `SCRipt:STOP`, or Stop on the Scripts page. The stop raises
   `KeyboardInterrupt` in the script, also in `bb3.sleep()` and `time.sleep()`.
   The cleanup code (`finally`, `except KeyboardInterrupt`) can still call
   `bb3.scpi()`. A script that hasn't ended 2 s after the stop is ended by BB3+,
@@ -199,17 +199,34 @@ script opened before is closed.
 | `ui.name` | The value of the variable `name`. |
 | `ui.show_page(name)` | Shows another page of the GUI. |
 | `ui.close()` | Closes the GUI. |
-| `ui.is_open` | `False` after `ui.close()`, or after the user has closed the GUI. |
+| `ui.is_open` | `False` after `ui.close()`, or after BB3+ has closed the GUI. Still `True` while the GUI is in the background. |
 | `@ui.on_change(name)` | The decorated function, `handler(value)`, runs when the user changes the variable. |
 | `@ui.on_action(name)` | The decorated function, `handler()`, runs when the user runs the action. |
-| `@ui.on_closed` | The decorated function, `handler()`, runs when the user has closed the GUI. |
+| `@ui.on_closed` | The decorated function, `handler()`, runs when BB3+ has closed the GUI. |
 | `ui.wait_event(timeout=None)` | The next event that has no handler, as a `bb3.gui.Event`; `None` after the timeout (seconds). |
 
 `bb3.gui.Event` has `type` (`"change"`, `"action"` or `"closed"`), `name` and
 `value`.
 
-The user closes the GUI by leaving its pages, e.g. with a front panel button.
-The end of the script closes the GUI too.
+The end of the script closes the GUI, and BB3+ closes it when it shows one of
+its pages in place of the GUI (e.g. `DISPlay:HOMe`).
+
+### In the background
+
+A front panel button (the main menu button) takes the GUI off the screen and
+shows the main page; the script runs on in the background and the GUI stays
+open (no `closed` event). The notifications bar of the main page shows the
+script icon meanwhile. Scripts in the main menu shows the GUI again, with the
+page it showed last (`ui.show_page()` in the background changes that page).
+
+A script that must stay on the screen sends `SCRipt:BACKground OFF`: the button
+then only shows a message. `ON` again allows it; every script starts with
+`ON`.
+
+```python
+ui = bb3.gui.open("ramp.res")
+bb3.scpi("SCR:BACK OFF")         # the GUI can't go into the background
+```
 
 ### When the handlers run
 

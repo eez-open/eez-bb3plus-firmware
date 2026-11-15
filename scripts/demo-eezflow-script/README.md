@@ -49,16 +49,17 @@ Studio writes `demo-eezflow-script.app` next to the project.
 ## Run
 
 - Copy `demo-eezflow-script.app` into the folder `/Scripts` of BB3+ (the file
-  manager, or `MMEMory:DOWNload`), then touch it in Files > Scripts, or send
-  `SCRipt:RUN "/Scripts/demo-eezflow-script.app"`.
+  manager, or `MMEMory:DOWNload`), then touch it on the Scripts page (Scripts in
+  the main menu), or send `SCRipt:RUN "/Scripts/demo-eezflow-script.app"`.
 - Or connect EEZ Studio to BB3+ as an instrument and start the project with
   Run or Debug: EEZ Studio uploads the `.app` into `/Scripts`, starts it and
   connects its flow debugger (port 3333).
 
 `SCRipt:STOP` stops the script, `SCRipt:RUN?` returns the path of the running
-script. The front panel menu button leaves the page of the script and the
-script keeps running; touching its file in Files > Scripts again shows its
-page.
+script. The front panel menu button takes the script into the background: the
+main page is shown and the script keeps running (the notifications bar shows
+the script icon). Scripts in the main menu shows its page again. A script that
+must stay on the screen sends `SCRipt:BACKground OFF` (a SCPI component).
 
 An error in the flow that isn't caught stops the script. BB3+ shows it in a
 toast and writes it to the event list and the debug log.

@@ -30,7 +30,16 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { test } from "../lib/bb3test.mjs";
-import { USER_SWITCH_1, enterOnKeypad, touch, touchWindow } from "../lib/gui.mjs";
+import {
+    MENU_SCRIPTS,
+    USER_SWITCH_1,
+    enterOnKeypad,
+    openMainMenu,
+    scriptsItem,
+    scriptsStop,
+    touch,
+    touchWindow
+} from "../lib/gui.mjs";
 
 const DIR = path.dirname(fileURLToPath(import.meta.url));
 const DEMO_RES = path.join(DIR, "..", "scripts", "demo-script", "demo-script.res");
@@ -263,7 +272,7 @@ test("script GUI: a float edited on the keypad", options, async bb3 => {
     await waitForIdle(bb3);
 });
 
-test("script GUI: closed by the user, events without handlers", options, async bb3 => {
+test("script GUI: closed by BB3+, events without handlers", options, async bb3 => {
     writeScript(bb3, "closed.py", [
         "import bb3",
         'ui = bb3.gui.open("demo-script.res")',
@@ -279,10 +288,116 @@ test("script GUI: closed by the user, events without handlers", options, async b
     await waitFor(() => readLines(bb3, "closed.txt").includes("ready"));
     await sleep(500);
     await touch(bb3, START);
-    // the front panel button goes back from the page of the GUI
-    await touchWindow(bb3, USER_SWITCH_1);
+    // the main page in place of the GUI, not with a front panel button
+    await bb3.write("DISP:HOM");
     await waitForIdle(bb3);
     assert.deepEqual(readLines(bb3, "closed.txt"), ["ready", "action start", "closed False"]);
+});
+
+// The main menu button takes the GUI off the screen, the script runs on in the
+// background (no closed event); Scripts in the main menu shows the GUI again.
+test("script GUI: the menu button runs the script in the background", options, async bb3 => {
+    writeScript(bb3, "background.py", [
+        "import bb3",
+        'ui = bb3.gui.open("demo-script.res")',
+        'log = open("background.txt", "w", buffering=1)',
+        '@ui.on_action("start")',
+        "def start():",
+        '    log.write("action start\\n")',
+        "@ui.on_closed",
+        "def closed():",
+        '    log.write("closed\\n")',
+        'log.write("ready\\n")',
+        "bb3.run()"
+    ]);
+
+    await bb3.write('SCR:RUN "/Scripts/background.py"');
+    await waitFor(() => readLines(bb3, "background.txt").includes("ready"));
+    await sleep(500);
+    await touch(bb3, START);
+    await waitFor(() => readLines(bb3, "background.txt").includes("action start"));
+
+    await touchWindow(bb3, USER_SWITCH_1);
+    await sleep(500);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), "/Scripts/background.py");
+
+    await touchWindow(bb3, USER_SWITCH_1);
+    await touch(bb3, MENU_SCRIPTS);
+    await touch(bb3, START);
+    await waitFor(() => readLines(bb3, "background.txt").filter(line => line === "action start").length === 2);
+    assert.deepEqual(readLines(bb3, "background.txt"), ["ready", "action start", "action start"]);
+
+    // the end of the script: back on the Scripts page, which starts it again
+    await bb3.write("SCR:STOP");
+    await waitForIdle(bb3);
+    await sleep(500);
+    await touch(bb3, scriptsItem(0)); // background.py, before flow-error.app
+    await waitFor(async () => (await bb3.queryStr("SCR:RUN?")) === "/Scripts/background.py");
+    await bb3.write("SCR:STOP");
+    await waitForIdle(bb3);
+});
+
+// A script that sends SCRipt:BACKground OFF keeps its GUI on the screen: the
+// main menu button only shows a message.
+test("script GUI: SCRipt:BACKground OFF keeps the GUI", options, async bb3 => {
+    writeScript(bb3, "foreground.py", [
+        "import bb3",
+        'ui = bb3.gui.open("demo-script.res")',
+        'bb3.scpi("SCR:BACK OFF")',
+        'log = open("foreground.txt", "w", buffering=1)',
+        '@ui.on_action("start")',
+        "def start():",
+        '    log.write("action start\\n")',
+        "@ui.on_closed",
+        "def closed():",
+        '    log.write("closed\\n")',
+        'log.write("ready\\n")',
+        "bb3.run()"
+    ]);
+
+    await bb3.write('SCR:RUN "/Scripts/foreground.py"');
+    await waitFor(() => readLines(bb3, "foreground.txt").includes("ready"));
+    assert.equal(await bb3.query("SCR:BACK?"), "0");
+    await sleep(500);
+
+    await touchWindow(bb3, USER_SWITCH_1);
+    await sleep(1500); // the message goes
+    await touch(bb3, START);
+    await waitFor(() => readLines(bb3, "foreground.txt").includes("action start"));
+    assert.deepEqual(readLines(bb3, "foreground.txt"), ["ready", "action start"]);
+
+    await bb3.write("SCR:STOP");
+    await waitForIdle(bb3);
+    assert.equal(await bb3.query("SCR:BACK?"), "1");
+});
+
+// The Scripts page starts a script without GUI; its Stop button stops it.
+test("Scripts page: starts a script, Stop", options, async bb3 => {
+    writeScript(bb3, "a-counter.py", [
+        "# Counts in the background",
+        "import bb3",
+        'open("counter.txt", "w").write("started\\n")',
+        "while True:",
+        "    bb3.sleep(0.1)"
+    ]);
+
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SCRIPTS);
+    await touch(bb3, scriptsItem(0)); // a-counter, before flow-error.app
+    await waitFor(() => readLines(bb3, "counter.txt").includes("started"));
+    assert.equal(await bb3.queryStr("SCR:RUN?"), "/Scripts/a-counter.py");
+
+    // the running script without GUI: the touch only shows a message
+    await touch(bb3, scriptsItem(0));
+    await sleep(1500);
+    await touch(bb3, scriptsStop(0));
+    await waitForIdle(bb3);
+
+    // the page lists the script again: it starts once more
+    await touch(bb3, scriptsItem(0));
+    await waitFor(async () => (await bb3.queryStr("SCR:RUN?")) === "/Scripts/a-counter.py");
+    await bb3.write("SCR:STOP");
+    await waitForIdle(bb3);
 });
 
 test("script GUI: the GUI closes with the script, a new run opens it again", options, async bb3 => {

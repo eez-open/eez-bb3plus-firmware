@@ -21,15 +21,18 @@
 #include <stdio.h>
 
 #include <bb3/firmware.h>
+#include <bb3/assets.h>
 #include <bb3/debug_log.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/file_manager.h>
+#include <bb3/gui/scripts_page.h>
 
 #include <bb3/scripting/auto_start.h>
 #include <bb3/scripting/flow.h>
 #include <bb3/scripting/internal.h>
 #include <bb3/scripting/plugins.h>
 #include <bb3/scripting/plugin_script.h>
+#include <bb3/scripting/script_gui.h>
 #include <bb3/scripting/scripting.h>
 #include <bb3/scripting/profile_parameters.h>
 
@@ -41,16 +44,22 @@ namespace scripting {
 
 State g_state;
 char *g_scriptPath;
+bool g_backgroundAllowed = true;
 
 // the plugin of the running script, nullptr for an app (.app, an EEZ Flow app
 // that runs in BB3+)
 static const bb3_script_plugin_t *g_scriptPlugin;
+
+// the page of the app the user hid (an external page id), 0 if none
+static int g_hiddenAppPageId;
 
 ////////////////////////////////////////////////////////////////////////////////
 
 void setStateIdle() {
 	g_state = STATE_IDLE;
 	g_scriptPlugin = nullptr;
+	g_backgroundAllowed = true;
+	g_hiddenAppPageId = 0;
 
 	autoStartCleanup();
 
@@ -120,6 +129,8 @@ bool startScript(const char *filePath, int *err) {
 	}
 	stringCopy(g_scriptPath, scriptPathSize, filePath);
 	g_scriptPlugin = plugin;
+	g_backgroundAllowed = true;
+	g_hiddenAppPageId = 0;
 	g_state = STATE_EXECUTING;
 
 	if (isBackgroundThread()) {
@@ -194,6 +205,75 @@ bool stopScript(int *err) {
 		*err = SCPI_ERROR_EXECUTION_ERROR;
 	}
 	return false;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The GUI of the running script in the background
+
+// a running app (no plugin) with its assets loaded
+static bool isAppRunning() {
+	return g_state == STATE_EXECUTING && !g_scriptPlugin && g_scriptExternalAssets && isFlowRunning();
+}
+
+static bool isAppPage(int pageId) {
+	if (pageId >= 0 || !g_scriptExternalAssets) {
+		return false;
+	}
+	Assets *assets = nullptr;
+	resolveExternalPageHook(pageId, &assets);
+	return assets == g_scriptExternalAssets;
+}
+
+bool isGuiActive() {
+	if (g_state != STATE_EXECUTING) {
+		return false;
+	}
+	if (g_scriptPlugin) {
+		return scriptGuiIsActive();
+	}
+	return isAppRunning() && isAppPage(gui::getActivePageId());
+}
+
+bool hasHiddenGui() {
+	if (g_state != STATE_EXECUTING) {
+		return false;
+	}
+	if (g_scriptPlugin) {
+		return scriptGuiHasHidden();
+	}
+	return isAppRunning() && !gui::g_deviceAppContext.isExternalPageOnStack();
+}
+
+void hideGui() {
+	if (!isGuiActive()) {
+		return;
+	}
+	if (g_scriptPlugin) {
+		scriptGuiHide();
+	} else {
+		g_hiddenAppPageId = gui::getActivePageId();
+	}
+
+	char scriptName[64];
+	getFileName(g_scriptPath, scriptName, sizeof(scriptName));
+	DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script in the background: %s", scriptName);
+
+	gui::showMainPage();
+}
+
+void showGui() {
+	if (!hasHiddenGui()) {
+		return;
+	}
+	if (g_scriptPlugin) {
+		scriptGuiShowHidden();
+		return;
+	}
+	// the page of the app the user hid, its first page if BB3+ took the pages
+	// off the stack
+	int pageId = isAppPage(g_hiddenAppPageId) ? g_hiddenAppPageId : gui::g_deviceAppContext.getExternalAssetsMainPageId();
+	gui::scripts_page::pushBeforeScriptGui();
+	gui::pushPage(pageId);
 }
 
 } // scripting

@@ -96,6 +96,10 @@ static void executeShowPageComponent(FlowState *flowState, unsigned componentInd
                     appContext.popPage();
                 }
             } else {
+                if (!appContext.isExternalPageOnStack(flowState->assets)) {
+                    // a script GUI in the background appears again
+                    scripting::scriptGuiShowAgainByFlow(flowState->assets);
+                }
                 appContext.pushPage(externalPageId);
             }
         }

@@ -44,6 +44,7 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/document.h>
 #include <bb3/gui/keypad.h>
+#include <bb3/gui/scripts_page.h>
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/scripting/plugin_script.h>
@@ -174,6 +175,11 @@ struct ScriptGui {
     bool shown = false;
     int shownPageId = 0;
     std::condition_variable shownCondition;
+
+    // the user has hidden the shown GUI (a front panel button): its pages are
+    // off the page stack while the script runs on, shownPageId is the page to
+    // show again
+    bool hidden = false;
 
     std::deque<GuiEvent> events;
     std::condition_variable eventCondition;
@@ -405,6 +411,7 @@ static void closeLocked(ScriptGui &gui) {
     gui.pageToShow = 0;
     gui.shown = false;
     gui.shownPageId = 0;
+    gui.hidden = false;
     gui.shownCondition.notify_all();
 }
 
@@ -622,6 +629,7 @@ void onScriptGuiMessage(uint32_t index) {
     Assets *assets;
     int pageToShow;
     int shownPageId;
+    bool hidden;
     {
         std::lock_guard<std::mutex> lock(gui.mutex);
         assetsToRetire.swap(gui.assetsToRetire);
@@ -629,6 +637,7 @@ void onScriptGuiMessage(uint32_t index) {
         pageToShow = gui.pageToShow;
         gui.pageToShow = 0;
         shownPageId = gui.shownPageId;
+        hidden = gui.hidden;
     }
 
     // the closed GUIs: their pages go from the page stack, the assets are
@@ -647,7 +656,13 @@ void onScriptGuiMessage(uint32_t index) {
         }
 
         int pageId = getExternalAssetsPageId(assets, pageToShow);
-        if (pageId != EEZ_PAGE_ID_NONE) {
+        if (pageId != EEZ_PAGE_ID_NONE && hidden) {
+            // the page shown when the user shows the GUI again
+            std::lock_guard<std::mutex> lock(gui.mutex);
+            if (gui.assets == assets) {
+                gui.shownPageId = pageId;
+            }
+        } else if (pageId != EEZ_PAGE_ID_NONE) {
             // another page of the GUI takes the place of the shown one
             if (shownPageId && getActivePageId() == shownPageId) {
                 replacePage(pageId);
@@ -679,17 +694,18 @@ void scriptGuiTick() {
         Assets *assets;
         {
             std::lock_guard<std::mutex> lock(gui.mutex);
-            if (!gui.shown || gui.pageToShow) {
+            if (!gui.shown || gui.pageToShow || gui.hidden) {
                 continue;
             }
             assets = gui.assets;
         }
 
         if (!g_deviceAppContext.isExternalPageOnStack(assets)) {
-            // the user (or BB3+) took the pages of the GUI off the stack
+            // the user (or BB3+) took the pages of the GUI off the stack, not
+            // with scriptGuiHide
             {
                 std::lock_guard<std::mutex> lock(gui.mutex);
-                if (gui.assets != assets || !gui.shown) {
+                if (gui.assets != assets || !gui.shown || gui.hidden) {
                     continue;
                 }
                 closeLocked(gui);
@@ -698,6 +714,77 @@ void scriptGuiTick() {
                 pushEvent(gui, std::move(event));
             }
             onScriptGuiMessage(index);
+        }
+    }
+}
+
+// the GUI whose page is the active page, nullptr if none (mutex not locked)
+static ScriptGui *getActiveGui() {
+    int activePageId = getActivePageId();
+    if (activePageId >= 0) {
+        return nullptr;
+    }
+    Assets *assets = nullptr;
+    resolveExternalPageHook(activePageId, &assets);
+    if (!assets) {
+        return nullptr;
+    }
+    for (auto &gui : g_guis) {
+        std::lock_guard<std::mutex> lock(gui.mutex);
+        if (gui.assets == assets && gui.shown && !gui.hidden) {
+            return &gui;
+        }
+    }
+    return nullptr;
+}
+
+bool scriptGuiIsActive() {
+    return getActiveGui() != nullptr;
+}
+
+bool scriptGuiHide() {
+    ScriptGui *gui = getActiveGui();
+    if (!gui) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(gui->mutex);
+    gui->hidden = true;
+    return true;
+}
+
+bool scriptGuiHasHidden() {
+    for (auto &gui : g_guis) {
+        std::lock_guard<std::mutex> lock(gui.mutex);
+        if (gui.assets && gui.hidden) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool scriptGuiShowHidden() {
+    for (auto &gui : g_guis) {
+        int pageId;
+        {
+            std::lock_guard<std::mutex> lock(gui.mutex);
+            if (!gui.assets || !gui.hidden) {
+                continue;
+            }
+            gui.hidden = false;
+            pageId = gui.shownPageId;
+        }
+        scripts_page::pushBeforeScriptGui();
+        pushPage(pageId);
+        return true;
+    }
+    return false;
+}
+
+void scriptGuiShowAgainByFlow(Assets *assets) {
+    for (auto &gui : g_guis) {
+        std::lock_guard<std::mutex> lock(gui.mutex);
+        if (gui.assets == assets) {
+            gui.hidden = false;
         }
     }
 }

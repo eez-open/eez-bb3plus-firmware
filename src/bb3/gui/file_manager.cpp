@@ -25,8 +25,6 @@
 #include <stdlib.h>
 
 #include <bb3/system.h>
-#include <bb3/scripting/scripting.h>
-#include <bb3/scripting/plugins.h>
 
 #include <eez/gui/gui.h>
 #include <eez/gui/widgets/containers/container.h>
@@ -45,9 +43,9 @@
 #include <bb3/gui/animations.h>
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/keypad.h>
+#include <bb3/gui/scripts_page.h>
 
 #include <bb3/storage/file.h>
-#include <bb3/storage/buffered_file.h>
 
 #include <eez/gui/image.h>
 
@@ -62,8 +60,6 @@ namespace eez {
 namespace gui {
 namespace file_manager {
 
-static const size_t MAX_FILE_DESCRIPTION_LENGTH = 80;
-
 static State g_state;
 static uint32_t g_loadingStartTickCount;
 
@@ -72,12 +68,8 @@ static char g_currentDirectory[MAX_PATH_LENGTH + 1];
 struct FileItem {
     FileType type;
     const char *name;
-    // the scripts view shows the names without the extension, this is the
-    // extension (".app", ".py"), nullptr in the other views
-    const char *extension;
     uint32_t size;
     uint32_t dateTime;
-    const char *description;
 };
 
 // the loaded directory: the file items from the start, their names from the end
@@ -105,7 +97,6 @@ static bool (*g_fileBrowserNameFilter)(const char *fileName);
 static void (*g_fileBrowserOnFileSelected)(const char *filePath);
 
 static ListViewOption g_rootDirectoryListViewOption = LIST_VIEW_LARGE_ICONS;
-static ListViewOption g_scriptsDirectoryListViewOption = LIST_VIEW_SCRIPTS;
 
 bool makeAbsolutePath(const char *relativePath, char *dest) {
     if (2 + strlen(g_currentDirectory) + (relativePath ? 1 + strlen(relativePath) : 0) > MAX_PATH_LENGTH) {
@@ -119,48 +110,6 @@ bool makeAbsolutePath(const char *relativePath, char *dest) {
     	stringAppendString(dest, MAX_PATH_LENGTH, relativePath);
     }
     return true;
-}
-
-// The description of a script in the Scripts view: the text of its first
-// comment line that has text, without the "#" and the spaces around it. The
-// "#" lines without text before it (e.g. the first line of a license header)
-// are skipped. Empty if the file doesn't start with a comment.
-static void readScriptDescription(storage::BufferedFileRead &file, char *description, size_t size) {
-    description[0] = 0;
-
-    storage::matchZeroOrMoreSpaces(file);
-    while (file.peek() == '#') {
-        file.read();
-
-        // the rest of the line
-        size_t length = 0;
-        int c;
-        while ((c = file.peek()) != -1 && c != '\n') {
-            file.read();
-            if (length + 1 < size) {
-                description[length++] = (char)c;
-            }
-        }
-        description[length] = 0;
-
-        // without the spaces around it (and the '\r' of a CRLF line end)
-        auto isSpace = [](char ch) { return ch == ' ' || ch == '\t' || ch == '\r'; };
-        while (length > 0 && isSpace(description[length - 1])) {
-            description[--length] = 0;
-        }
-        size_t start = 0;
-        while (start < length && isSpace(description[start])) {
-            start++;
-        }
-        if (start < length) {
-            memmove(description, description + start, length - start + 1);
-            return;
-        }
-
-        // the next line
-        description[0] = 0;
-        storage::matchZeroOrMoreSpaces(file);
-    }
 }
 
 void catalogCallback(void *param, const storage::CatalogEntry &entry) {
@@ -186,55 +135,10 @@ void catalogCallback(void *param, const storage::CatalogEntry &entry) {
         }
     }
 
-    char fileNameWithoutExtension[MAX_PATH_LENGTH + 1];
-    const char *extension = nullptr;
-
-    char description[MAX_FILE_DESCRIPTION_LENGTH + 1];
-    size_t descriptionLen = 0;
-    size_t descriptionLenWithPadding = 0;
-
-    if (isScriptsDirectory() && (getListViewOption() == LIST_VIEW_SCRIPTS || getListViewOption() == LIST_VIEW_LARGE_ICONS)) {
-        // the apps and the scripts a plugin runs
-        if (type != FILE_TYPE_APP && !scripting::findPlugin(name)) {
-            return;
-        }
-
-        description[0] = 0;
-
-        if (getListViewOption() == LIST_VIEW_SCRIPTS) {
-            char filePath[MAX_PATH_LENGTH + 1];
-            if (makeAbsolutePath(name, filePath)) {
-                storage::File file;
-                if (file.open(filePath, storage::File::MODE_READ)) {
-                    storage::BufferedFileRead bufferedFile(file);
-                    readScriptDescription(bufferedFile, description, sizeof(description));
-                    file.close();
-                }
-            }
-        }
-
-        descriptionLen = strlen(description);
-        descriptionLenWithPadding = descriptionLen;
-        if (descriptionLenWithPadding > 0) {
-            descriptionLenWithPadding = 4 * ((descriptionLenWithPadding + 1 + 3) / 4);
-        }
-
-        const char *str = strrchr(name, '.');
-        if (str) {
-            auto n = str - name;
-            memcpy(fileNameWithoutExtension, name, n);
-            fileNameWithoutExtension[n] = 0;
-            name = fileNameWithoutExtension;
-            extension = str;
-        }
-    }
-
-    // the name and the extension after it
     size_t nameLen = strlen(name);
-    size_t extensionLen = extension ? strlen(extension) : 0;
-    size_t nameLenWithPadding = 4 * ((nameLen + 1 + (extension ? extensionLen + 1 : 0) + 3) / 4);
+    size_t nameLenWithPadding = 4 * ((nameLen + 1 + 3) / 4);
 
-    if (g_frontBufferPosition + sizeof(FileItem) > g_backBufferPosition - nameLenWithPadding - descriptionLenWithPadding) {
+    if (g_frontBufferPosition + sizeof(FileItem) > g_backBufferPosition - nameLenWithPadding) {
         return;
     }
 
@@ -246,21 +150,6 @@ void catalogCallback(void *param, const storage::CatalogEntry &entry) {
     g_backBufferPosition -= nameLenWithPadding;
     stringCopy((char *)g_backBufferPosition, nameLen + 1, name);
     fileItem->name = (const char *)g_backBufferPosition;
-    if (extension) {
-        char *extensionCopy = (char *)g_backBufferPosition + nameLen + 1;
-        stringCopy(extensionCopy, extensionLen + 1, extension);
-        fileItem->extension = extensionCopy;
-    } else {
-        fileItem->extension = nullptr;
-    }
-
-    if (descriptionLenWithPadding > 0) {
-        g_backBufferPosition -= descriptionLenWithPadding;
-        stringCopy((char *)g_backBufferPosition, descriptionLen + 1, description);
-        fileItem->description = (const char *)g_backBufferPosition;
-    } else {
-        fileItem->description = nullptr;
-    }
 
     fileItem->size = (uint32_t)entry.size;
     fileItem->dateTime = entry.modifiedTime;
@@ -310,10 +199,6 @@ int compareFunc(const void *p1, const void *p2, SortFilesOption sortFilesOption)
         if (item1->type != FILE_TYPE_DIRECTORY && item2->type == FILE_TYPE_DIRECTORY) {
             return 1;
         }
-    }
-
-    if (isScriptsDirectory() && (getListViewOption() == LIST_VIEW_SCRIPTS || getListViewOption() == LIST_VIEW_LARGE_ICONS)) {
-        sortFilesOption = SORT_FILES_BY_NAME_ASC;
     }
 
     if (sortFilesOption == SORT_FILES_BY_NAME_ASC) {
@@ -411,9 +296,6 @@ ListViewOption getListViewOption() {
     if (isRootDirectory()) {
         return g_rootDirectoryListViewOption;
     }
-    if (isScriptsDirectory()) {
-        return g_scriptsDirectoryListViewOption;
-    }
     return LIST_VIEW_DETAILS;
 }
 
@@ -421,25 +303,19 @@ int getListViewLayout() {
     if (getListViewOption() == LIST_VIEW_LARGE_ICONS) {
         return PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW;
     }
-    if (getListViewOption() == LIST_VIEW_SCRIPTS) {
-        return PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW;
-    }
     return PAGE_ID_FILE_MANAGER_DETAILS_VIEW;
 }
 
+// only the root directory has the large icons view
 void toggleListViewOption() {
-    if (isRootDirectory()) {
-        if (g_rootDirectoryListViewOption == LIST_VIEW_DETAILS) {
-            g_rootDirectoryListViewOption = LIST_VIEW_LARGE_ICONS;
-        } else {
-            g_rootDirectoryListViewOption = LIST_VIEW_DETAILS;
-        }
+    if (!isRootDirectory()) {
+        return;
+    }
+
+    if (g_rootDirectoryListViewOption == LIST_VIEW_DETAILS) {
+        g_rootDirectoryListViewOption = LIST_VIEW_LARGE_ICONS;
     } else {
-        if (g_scriptsDirectoryListViewOption == LIST_VIEW_DETAILS) {
-            g_scriptsDirectoryListViewOption = LIST_VIEW_SCRIPTS;
-        } else {
-            g_scriptsDirectoryListViewOption = LIST_VIEW_DETAILS;
-        }
+        g_rootDirectoryListViewOption = LIST_VIEW_DETAILS;
     }
 
     loadDirectory();
@@ -501,10 +377,6 @@ bool isRootDirectory() {
     return g_currentDirectory[0] == 0 || strcmp(g_currentDirectory, "/") == 0;
 }
 
-bool isScriptsDirectory() {
-    return strcmp(g_currentDirectory, SCRIPTS_DIR) == 0;
-}
-
 static void animateLoadDirectory() {
     // the file manager page is the display, the file browser (the page
     // file_browser at 16, 30, 766 x 420) is a dialog over the page that opened it
@@ -560,20 +432,9 @@ void setFilesStartPosition(uint32_t position) {
 static const int NUM_COLUMNS_IN_LARGE_ICONS_VIEW = 4;
 static const int NUM_ROWS_IN_LARGE_ICONS_VIEW = 2;
 
-static const int NUM_COLUMNS_IN_SCRIPTS_ALTER_VIEW = 2;
-static const int NUM_ROWS_IN_SCRIPTS_ALTER_VIEW = 3;
-
 uint32_t getFilesPositionIncrement() {
     if (getListViewOption() == LIST_VIEW_LARGE_ICONS) {
         return NUM_COLUMNS_IN_LARGE_ICONS_VIEW;
-    }
-
-    if (getListViewOption() == LIST_VIEW_SCRIPTS) {
-        if (getListViewLayout() == PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW) {
-            return NUM_COLUMNS_IN_SCRIPTS_ALTER_VIEW;
-        } else {
-            return 1;
-        }
     }
 
     return 1;
@@ -583,8 +444,6 @@ uint32_t getFilesPageSize() {
     static const uint32_t FILE_BROWSER_FILES_PAGE_SIZE = 5;
     static const uint32_t FILE_MANAGER_FILES_PAGE_SIZE_IN_DETAILS_VIEW = 6;
     static const uint32_t FILE_MANAGER_FILES_PAGE_SIZE_IN_LARGE_ICONS_VIEW = NUM_COLUMNS_IN_LARGE_ICONS_VIEW * NUM_ROWS_IN_LARGE_ICONS_VIEW;
-    static const uint32_t FILE_MANAGER_FILES_PAGE_SIZE_IN_SCRIPTS_VIEW = 3;
-    static const uint32_t FILE_MANAGER_FILES_PAGE_SIZE_IN_SCRIPTS_ALTER_VIEW = NUM_COLUMNS_IN_SCRIPTS_ALTER_VIEW * NUM_ROWS_IN_SCRIPTS_ALTER_VIEW;
 
     if (g_fileBrowserMode) {
         return FILE_BROWSER_FILES_PAGE_SIZE;
@@ -592,14 +451,6 @@ uint32_t getFilesPageSize() {
 
     if (getListViewOption() == LIST_VIEW_LARGE_ICONS) {
         return FILE_MANAGER_FILES_PAGE_SIZE_IN_LARGE_ICONS_VIEW;
-    }
-    
-    if (getListViewOption() == LIST_VIEW_SCRIPTS) {
-        if (getListViewLayout() == PAGE_ID_FILE_MANAGER_SCRIPTS_ALTER_VIEW) {
-            return FILE_MANAGER_FILES_PAGE_SIZE_IN_SCRIPTS_ALTER_VIEW;
-        } else {
-            return FILE_MANAGER_FILES_PAGE_SIZE_IN_SCRIPTS_VIEW;
-        }
     }
 
     return FILE_MANAGER_FILES_PAGE_SIZE_IN_DETAILS_VIEW;
@@ -625,11 +476,6 @@ const char *getFileIcon(uint32_t fileIndex) {
         return getFileTypeSmallIcon(fileType);
     }
 
-    if (getListViewOption() == LIST_VIEW_SCRIPTS) {
-        // the icon widget of file_manager_scripts_alter_view has the font Icons_MiscLarge
-        return fileType == FILE_TYPE_APP ? "\u0095" : "\u0094";
-    }
-
     if (fileType == FILE_TYPE_DIRECTORY) {
         return getRootDirectoryIcon(getRootDirectoryType(fileIndex));
     }
@@ -650,11 +496,6 @@ uint32_t getFileSize(uint32_t fileIndex) {
 uint32_t getFileDateTime(uint32_t fileIndex) {
     auto fileItem = getFileItem(fileIndex);
     return fileItem ? fileItem->dateTime : 0;
-}
-
-const char *getFileDescription(uint32_t fileIndex) {
-    auto fileItem = getFileItem(fileIndex);
-    return fileItem && fileItem->description ? fileItem->description : "";
 }
 
 bool isFileSelected(uint32_t fileIndex) {
@@ -683,34 +524,7 @@ void selectFile(uint32_t fileIndex) {
         } else {
             g_selectedFileIndex = fileIndex;
             if (!g_fileBrowserMode) {
-                if (isScriptsDirectory() && (getListViewOption() == LIST_VIEW_SCRIPTS || getListViewOption() == LIST_VIEW_LARGE_ICONS)) {
-                    // the script of the file is started, or the page of the
-                    // running app is shown again
-                    const char *extension = fileItem->extension ? fileItem->extension : "";
-                    char fileName[MAX_PATH_LENGTH + 1];
-                    char filePath[MAX_PATH_LENGTH + 1];
-                    if (strlen(fileItem->name) + strlen(extension) > MAX_PATH_LENGTH) {
-                        scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
-                    } else {
-                        stringCopy(fileName, sizeof(fileName), fileItem->name);
-                        stringAppendString(fileName, sizeof(fileName), extension);
-                        if (!makeAbsolutePath(fileName, filePath)) {
-                            scpiErrorMessage(SCPI_ERROR_FILE_NAME_ERROR);
-                        } else if (scripting::isIdle()) {
-                            scripting::startScript(filePath);
-                        } else if (scripting::g_state == scripting::STATE_EXECUTING && scripting::g_scriptPath && strcmp(scripting::g_scriptPath, filePath) == 0) {
-                            if (fileItem->type == FILE_TYPE_APP) {
-                                g_deviceAppContext.dialogOpen(nullptr);
-                            } else {
-                                g_deviceAppContext.infoMessage("The script is running!");
-                            }
-                        } else {
-                            g_deviceAppContext.infoMessage("Another script is running!");
-                        }
-                    }
-                } else {
-                    pushPage(PAGE_ID_FILE_MENU);
-                }
+                pushPage(PAGE_ID_FILE_MENU);
             }
         }
     }
@@ -1120,26 +934,6 @@ void data_file_manager_file_name(DataOperationEnum operation, const WidgetCursor
     }
 }
 
-void data_file_manager_file_has_description(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        auto fileType = getFileType(cursor);
-        if (fileType != FILE_TYPE_NONE) {
-            value = strlen(getFileDescription(cursor)) > 0;
-        }
-    }
-}
-
-void data_file_manager_file_description(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET) {
-        auto fileType = getFileType(cursor);
-        if (fileType != FILE_TYPE_NONE) {
-            value = getFileDescription(cursor);
-        }
-    }
-}
-
 void data_file_manager_file_size(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
@@ -1255,7 +1049,7 @@ void data_file_manager_storage_info(DataOperationEnum operation, const WidgetCur
 
 void data_file_manager_is_list_view_option_available(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = isRootDirectory() || isScriptsDirectory();
+        value = isRootDirectory();
     }
 }
 
@@ -1375,6 +1169,11 @@ void action_file_manager_new_file() {
 using namespace gui::file_manager;
 
 void onStorageFileChangeHook(const char *filePath1, const char *filePath2) {
+    gui::scripts_page::onStorageFileChange(filePath1);
+    if (filePath2) {
+        gui::scripts_page::onStorageFileChange(filePath2);
+    }
+
     if (!isPageOnStack(PAGE_ID_FILE_MANAGER) && !isPageOnStack(PAGE_ID_FILE_BROWSER)) {
         return;
     }

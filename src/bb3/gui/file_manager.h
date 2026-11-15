@@ -33,8 +33,7 @@ enum State {
 
 enum ListViewOption {
     LIST_VIEW_DETAILS,
-    LIST_VIEW_LARGE_ICONS,
-    LIST_VIEW_SCRIPTS
+    LIST_VIEW_LARGE_ICONS
 };
 
 ListViewOption getListViewOption();
@@ -45,7 +44,6 @@ void setSortFilesOption(SortFilesOption sortFilesOption);
 void getCurrentDirectoryTitle(char *text, int count);
 State getState();
 bool isRootDirectory();
-bool isScriptsDirectory();
 uint32_t getFilesCount();
 uint32_t getFilesStartPosition();
 void setFilesStartPosition(uint32_t position);
@@ -57,7 +55,6 @@ const char *getFileIcon(uint32_t fileIndex);
 const char *getFileName(uint32_t fileIndex);
 uint32_t getFileSize(uint32_t fileIndex);
 uint32_t getFileDateTime(uint32_t fileIndex);
-const char *getFileDescription(uint32_t fileIndex);
 bool isFileSelected(uint32_t fileIndex);
 bool isSelectFileActionEnabled(uint32_t fileIndex);
 void selectFile(uint32_t fileIndex);

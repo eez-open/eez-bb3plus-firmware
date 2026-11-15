@@ -30,7 +30,16 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { REPO_ROOT, test } from "../lib/bb3test.mjs";
-import { KEYPAD_OK, USER_SWITCH_1, enterOnKeypad, openMainMenu, touch, touchWindow } from "../lib/gui.mjs";
+import {
+    KEYPAD_OK,
+    MENU_SCRIPTS,
+    USER_SWITCH_1,
+    enterOnKeypad,
+    openMainMenu,
+    scriptsItem,
+    touch,
+    touchWindow
+} from "../lib/gui.mjs";
 
 const APPS = [
     path.join(REPO_ROOT, "scripts", "demo-eezflow-script", "demo-eezflow-script.app"),
@@ -48,8 +57,6 @@ const options = {
         for (const app of APPS) {
             fs.copyFileSync(app, path.join(scripts, path.basename(app)));
         }
-        // the file manager sorts by name, so the folders have fixed places
-        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[file_manager]\n\tsortFilesOption=0\n");
     }
 };
 
@@ -307,29 +314,84 @@ for (const [name, message] of [
     });
 }
 
-// The file manager starts the app of a file in the Scripts folder. The front
-// panel button leaves the page of the app, the app keeps running; the file of
-// the running app shows its page again.
-test("app: the file manager starts the app and shows the running app again", options, async bb3 => {
-    const MENU_FILES = [400, 204];
-    const FILES_SCRIPTS = [495, 310];
-    const SCRIPTS_FIRST = [140, 124]; // demo-eezflow-script, the first of the folder
-
+// Scripts in the main menu starts the app of a file in the Scripts folder.
+// The main menu button takes the app into the background (the main page, the
+// app keeps running); Scripts in the main menu shows its page again.
+test("app: the Scripts page starts the app, it runs on in the background", options, async bb3 => {
+    await bb3.write("DEBU:LOG:LEV 1");
     await bb3.write("INST CH1");
     await bb3.write("VOLT 5");
     await openMainMenu(bb3);
-    await touch(bb3, MENU_FILES);
-    await touch(bb3, FILES_SCRIPTS);
-    await touch(bb3, SCRIPTS_FIRST);
+    await touch(bb3, MENU_SCRIPTS);
+    await touch(bb3, scriptsItem(0)); // demo-eezflow-script, the first by name
+    await sleep(1000);
     assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
 
+    // the main page, the app runs on
     await touchWindow(bb3, USER_SWITCH_1);
     assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
-    await touch(bb3, MAIN_PLUS); // not on the page of the app
-    assert.equal(parseFloat(await channelQuery(bb3, "VOLT?")), 5);
+    assert.ok(debugLog(bb3, "script").some(record => record.msg === "Script in the background: demo-eezflow-script.app"));
 
-    await touch(bb3, SCRIPTS_FIRST);
+    // back with Scripts in the main menu
+    await touchWindow(bb3, USER_SWITCH_1);
+    await touch(bb3, MENU_SCRIPTS);
     await touch(bb3, MAIN_PLUS);
     assert.equal(parseFloat(await channelQuery(bb3, "VOLT?")), 6);
+
+    // in the background again (the menu button: the main page, then the
+    // main menu) and back
+    await touchWindow(bb3, USER_SWITCH_1);
+    await touchWindow(bb3, USER_SWITCH_1);
+    await touch(bb3, MENU_SCRIPTS);
+    await touch(bb3, MAIN_PLUS);
+    assert.equal(parseFloat(await channelQuery(bb3, "VOLT?")), 7);
+
+    // Exit of the app: back on the Scripts page, which starts the app again
+    await touch(bb3, MAIN_EXIT);
+    await sleep(500);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), "");
+    await touch(bb3, scriptsItem(0));
+    await sleep(1000);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
+    await bb3.write("SCR:STOP");
+});
+
+// An app started over SCPI from the main page: its end goes back to the main
+// page (the menu button opens the main menu there, not on another page).
+test("app: started over SCPI, its end goes back to the main page", options, async bb3 => {
+    await runApp(bb3);
+    await touch(bb3, MAIN_EXIT);
+    await sleep(500);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), "");
+    await touchWindow(bb3, USER_SWITCH_1);
+    await touch(bb3, MENU_SCRIPTS);
+    await touch(bb3, scriptsItem(0));
+    await sleep(1000);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
+    await bb3.write("SCR:STOP");
+});
+
+// SCRipt:BACKground OFF: the main menu button leaves the page of the app
+// shown (a message tells why); ON again when the next script starts.
+test("app: SCRipt:BACKground OFF keeps the page of the app", options, async bb3 => {
+    await bb3.write("INST CH1");
+    await bb3.write("VOLT 5");
+    assert.equal(await bb3.query("SCR:BACK?"), "1");
+    await assert.rejects(bb3.write("SCR:BACK OFF"), /-200/); // no script runs
+
+    await runApp(bb3);
+    await bb3.write("SCR:BACK OFF");
+    assert.equal(await bb3.query("SCR:BACK?"), "0");
+    await touchWindow(bb3, USER_SWITCH_1);
+    await sleep(3000); // the message goes
+    await touch(bb3, MAIN_PLUS);
+    assert.equal(parseFloat(await channelQuery(bb3, "VOLT?")), 6);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
+
+    await bb3.write("SCR:STOP");
+    await sleep(500);
+    assert.equal(await bb3.query("SCR:BACK?"), "1");
+    await runApp(bb3);
+    assert.equal(await bb3.query("SCR:BACK?"), "1");
     await bb3.write("SCR:STOP");
 });

@@ -54,6 +54,25 @@ void onPluginScriptEnded(uint32_t scriptIndex);
 // The shutdown: stops the script of a plugin and waits a few seconds for it.
 void shutdown();
 
+// The GUI of the running script: the pages of an app, the GUI a plugin script
+// opened. A front panel button (gui::goBack) hides it and shows the main
+// page, the script runs on in the background; Scripts in the main menu shows
+// it again. GUI thread.
+// True if the active page is a page of the GUI.
+bool isGuiActive();
+// True if the GUI of the running script is open but none of its pages is on
+// the page stack.
+bool hasHiddenGui();
+// Hides the GUI of the active page and shows the main page.
+void hideGui();
+// Shows the hidden GUI again (Scripts in the main menu, the Scripts page): the
+// page it showed last, the Scripts page under it.
+void showGui();
+
+// SCRipt:BACKground: the running script lets the user hide its GUI (true
+// when it starts)
+extern bool g_backgroundAllowed;
+
 bool isFlowRunning();
 void executeFlowAction(const gui::WidgetCursor &widgetCursor, int16_t actionId, void *param);
 void dataOperation(int16_t dataId, gui::DataOperationEnum operation, const gui::WidgetCursor &widgetCursor, Value &value);

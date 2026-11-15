@@ -398,10 +398,6 @@ void data_slot_test_result(DataOperationEnum operation, const WidgetCursor &widg
 ////////////////////////////////////////////////////////////////////////////////
 // The slot view configuration and the scrolling of the slots
 
-void action_toggle_channels_view_mode() {
-    pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
-}
-
 void data_slot_view_configuration_layout(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = persist_conf::getSlotViewConfigurationLayout();

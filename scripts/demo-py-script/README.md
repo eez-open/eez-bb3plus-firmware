@@ -18,8 +18,9 @@ supply (for example the Demo PSU of the simulator or a DCP405+):
 - Stop ends the ramp and keeps the voltage of the last step;
 - the Output switch turns the output on and off;
 - the measured voltage is shown every 0.1 s;
-- Exit, a front panel button that leaves the GUI, or a stop of the script turns
-  the output off and ends the script.
+- Exit or a stop of the script turns the output off and ends the script; the
+  front panel menu button only takes the GUI into the background (the ramp goes
+  on, Scripts in the main menu shows the GUI again).
 
 ## Files
 
@@ -67,8 +68,9 @@ writes `demo-py-script.res` next to the project.
 ## Run
 
 - Copy `demo-py-script.py` and `demo-py-script.res` into the folder `/Scripts` of
-  BB3+ (the file manager, or `MMEMory:DOWNload`). Then touch `demo-py-script.py` in
-  Files > Scripts, or send `SCRipt:RUN "/Scripts/demo-py-script.py"`.
+  BB3+ (the file manager, or `MMEMory:DOWNload`). Then touch `demo-py-script` on
+  the Scripts page (Scripts in the main menu), or send
+  `SCRipt:RUN "/Scripts/demo-py-script.py"`.
 - Or connect EEZ Studio to BB3+ as an instrument and touch Run in the project
   (the toolbar, or "Run Script" in the command palette). EEZ Studio builds the
   project, uploads both files into `/Scripts` and starts the script.

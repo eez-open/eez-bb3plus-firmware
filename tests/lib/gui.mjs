@@ -26,14 +26,22 @@ export const DISPLAY_X = 178;
 export const DISPLAY_Y = 97;
 
 // front panel buttons left of the display, window coordinates: 1 the main
-// menu, 4 the user switch with the configurable action
+// menu, 2 the slot view configuration, 4 the user switch with the
+// configurable action
 export const USER_SWITCH_1 = [89, 141];
+export const USER_SWITCH_2 = [89, 272];
 export const USER_SWITCH_4 = [89, 535];
 
 // display coordinates
 export const MENU_MODULE_SETTINGS = { 1: [88, 66], 2: [243, 66] }; // by slot
 export const MENU_FUNCTION_GENERATOR = [711, 231];
 export const MENU_SETTINGS = [555, 348];
+export const MENU_SCRIPTS = [243, 348];
+
+// the Scripts page: script i of the list (sorted by name) and the Stop button
+// of the running script
+export const scriptsItem = i => [300, 52 + 80 * i];
+export const scriptsStop = i => [728, 52 + 80 * i];
 
 // the numeric keypad
 export const KEYPAD = {

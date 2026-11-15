@@ -122,6 +122,8 @@
     SCPI_COMMAND("SCRipt:RUN", scpi_cmd_scriptRun) \
     SCPI_COMMAND("SCRipt:RUN?", scpi_cmd_scriptRunQ) \
     SCPI_COMMAND("SCRipt:STOP", scpi_cmd_scriptStop) \
+    SCPI_COMMAND("SCRipt:BACKground", scpi_cmd_scriptBackground) \
+    SCPI_COMMAND("SCRipt:BACKground?", scpi_cmd_scriptBackgroundQ) \
     SCPI_COMMAND("SCRipt:RECall", scpi_cmd_scriptRecall) \
     SCPI_COMMAND("SCRipt:RECall?", scpi_cmd_scriptRecallQ) \
     SCPI_COMMAND("SCRipt:RECall:CLEar", scpi_cmd_scriptRecallClear) \
@@ -482,6 +484,8 @@
     SCPI_COMMAND("SCRipt:RUN", scpi_cmd_scriptRun) \
     SCPI_COMMAND("SCRipt:RUN?", scpi_cmd_scriptRunQ) \
     SCPI_COMMAND("SCRipt:STOP", scpi_cmd_scriptStop) \
+    SCPI_COMMAND("SCRipt:BACKground", scpi_cmd_scriptBackground) \
+    SCPI_COMMAND("SCRipt:BACKground?", scpi_cmd_scriptBackgroundQ) \
     SCPI_COMMAND("SCRipt:RECall", scpi_cmd_scriptRecall) \
     SCPI_COMMAND("SCRipt:RECall?", scpi_cmd_scriptRecallQ) \
     SCPI_COMMAND("SCRipt:RECall:CLEar", scpi_cmd_scriptRecallClear) \

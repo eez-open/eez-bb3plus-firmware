@@ -68,6 +68,31 @@ scpi_result_t scpi_cmd_scriptStop(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// The running script lets the user hide its GUI or not: OFF keeps the GUI
+// shown, the front panel buttons only tell the user why. ON when a script
+// starts.
+scpi_result_t scpi_cmd_scriptBackground(scpi_t *context) {
+	bool allowed;
+	if (!SCPI_ParamBool(context, &allowed, TRUE)) {
+		return SCPI_RES_ERR;
+	}
+
+	if (isIdle()) {
+		SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
+		return SCPI_RES_ERR;
+	}
+
+	g_backgroundAllowed = allowed;
+
+	return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_scriptBackgroundQ(scpi_t *context) {
+	SCPI_ResultBool(context, g_backgroundAllowed);
+
+	return SCPI_RES_OK;
+}
+
 scpi_result_t scpi_cmd_scriptRecall(scpi_t *context) {
 	char scriptFilePath[MAX_PATH_LENGTH + 1];
 	if (!getFilePath(context, scriptFilePath, false)) {
