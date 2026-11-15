@@ -92,9 +92,9 @@ void dcp405_tick(void) {
 
     update_measurements();
 
-    ch_tick();
+    bb3_tick();
 
-    bb3_scpi_poll();
+    ch_tick();
 
     spi_tick();
 

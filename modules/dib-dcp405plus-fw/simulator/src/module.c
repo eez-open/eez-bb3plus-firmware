@@ -674,8 +674,8 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
 
     // main loop of the firmware (dcp405_tick)
     update_model();
+    bb3_tick();
     ch_tick();
-    bb3_scpi_poll();
     update_model();
 
     // the frame for the next exchange, the rest of the frame after the fields
@@ -685,14 +685,17 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     return 0;
 }
 
+uint32_t hw_mon_sync_position(float *fraction) {
+    uint64_t now_us = bb3_sim_time_us();
+    double position = adc_position_at(now_us);
+    *fraction = (float)(position - floor(position));
+    return adc_seq_at(now_us);
+}
+
 // Sync pulse: the ADC readings taken by now are before it.
 static void sync_pulse(void *module_context) {
     (void)module_context;
     update_model();
-    uint64_t now_us = bb3_sim_time_us();
-    double position = adc_position_at(now_us);
-    bb3_streams_on_sync_pulse(adc_seq_at(now_us), (float)(position - floor(position)));
-    // the sync actions: *TRG starts the execution at the pulse
     bb3_on_sync_pulse();
 }
 

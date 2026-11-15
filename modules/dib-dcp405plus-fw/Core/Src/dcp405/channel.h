@@ -768,6 +768,7 @@ void hw_mon_rate_switch_end(void);
 #define CH_MON_RAW_MAX ((1 << 23) - 1)
 uint32_t hw_mon_readings_taken(void);
 uint32_t hw_mon_oldest_reading(void);
+uint32_t hw_mon_sync_position(float *fraction);
 bool hw_get_mon_reading(uint32_t reading, int32_t *u_raw, int32_t *i_raw);
 
 // Channel temperature in C, returns false if it can't be read.

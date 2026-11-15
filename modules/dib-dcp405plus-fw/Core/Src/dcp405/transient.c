@@ -615,9 +615,6 @@ static const bb3_trigger_callbacks_t trigger_callbacks = {
 };
 
 void tr_tick(void) {
-    // start() after the sync pulse that followed *TRG
-    bb3_trigger_tick();
-
     if (!tr.running) {
         return;
     }

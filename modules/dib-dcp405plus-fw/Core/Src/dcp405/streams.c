@@ -112,6 +112,7 @@ static const bb3_streams_callbacks_t callbacks = {
     .get_raw = get_raw,
     .get_transform = ch_get_mon_transform,
     .on_streams_changed = streams_update_rate,
+    .get_sync_position = hw_mon_sync_position,
 };
 
 void streams_init(void) {

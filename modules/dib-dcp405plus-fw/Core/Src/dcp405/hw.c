@@ -180,6 +180,11 @@ uint32_t hw_mon_oldest_reading(void) {
     return adc_get_oldest_reading();
 }
 
+uint32_t hw_mon_sync_position(float *fraction) {
+    *fraction = 0;
+    return adc_get_readings_taken();
+}
+
 bool hw_get_mon_reading(uint32_t reading, int32_t *u_raw, int32_t *i_raw) {
     return adc_get_reading(reading, u_raw, i_raw);
 }
@@ -191,8 +196,7 @@ bool hw_get_mon_reading(uint32_t reading, int32_t *u_raw, int32_t *i_raw) {
 
 void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
     if (GPIO_Pin == DIB_SYNC_Pin) {
-        bb3_streams_on_sync_pulse(adc_get_readings_taken(), 0);
-        // the sync actions: *TRG starts the execution at the pulse
+        // sample streams and sync actions (*TRG starts the execution at the pulse)
         bb3_on_sync_pulse();
     }
 }
