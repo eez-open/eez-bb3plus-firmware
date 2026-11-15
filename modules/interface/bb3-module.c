@@ -76,24 +76,30 @@ static bool bb3_put_field(bb3_writer_t *writer, uint16_t tag, const void *value,
 ////////////////////////////////////////////////////////////////////////////////
 // The link with BB3+: the module fields and the frames
 
-// Optional subsystem hooks, registered by bb3_scpi_init() and
-// bb3_streams_init(). Using function pointers keeps unused subsystems
+// Optional subsystem hooks, registered by bb3_scpi_init(), bb3_streams_init(),
+// and bb3_trigger_init(). Using function pointers keeps unused subsystems
 // unreferenced so --gc-sections drops them from small MCU images.
 typedef struct {
     bool (*on_field)(uint16_t tag, const uint8_t *value, uint32_t length);
     void (*put_response)(bb3_writer_t *writer);
+    void (*poll)(void);
 } bb3_scpi_ops_t;
 
 typedef struct {
     void (*on_stream_field)(const uint8_t *value, uint32_t length);
     void (*on_sync_field)(bb3_link_t *link, uint32_t sync_seq);
     void (*on_changed)(void);
+    void (*on_sync_pulse)(void);
     void (*put_reading_rate)(bb3_writer_t *writer);
     void (*put_samples)(bb3_link_t *link, bb3_writer_t *writer);
 } bb3_streams_ops_t;
 
 static const bb3_scpi_ops_t *bb3_scpi_ops;
-static const bb3_streams_ops_t *bb3_streams_ops;
+// bb3_on_sync_pulse reads it in an interrupt. volatile, as bb3_streams_callbacks
+// is: the compiler keeps the order of volatile stores, so bb3_streams_init
+// publishes the ops only after the callbacks they call.
+static const bb3_streams_ops_t *volatile bb3_streams_ops;
+static void (*bb3_trigger_tick_fn)(void);
 
 // The number of the field sample streams (bb3_streams_init), 0 without them
 static uint8_t bb3_num_streams;
@@ -130,6 +136,7 @@ static void bb3_bump_field_version(uint16_t index) {
 
 void bb3_field_resend(uint16_t index) {
     if (index < bb3_num_fields) {
+        memcpy(bb3_last_field_ptr(index), bb3_field_ptr(index), bb3_field_defs[index].size);
         bb3_bump_field_version(index);
     }
 }
@@ -194,12 +201,18 @@ static void bb3_on_module_field(uint16_t tag, const uint8_t *received, uint32_t 
     }
 
     uint8_t *p = bb3_field_ptr(index);
+    uint8_t *last = bb3_last_field_ptr(index);
     if (store) {
         memcpy(p, &value, def->size);
     }
 
-    // the BB3+ copy differs from the module value: send it back
-    if (memcmp(p, received, def->size) != 0) {
+    // Keep last in sync so the next frame never sends a stale value before
+    // fields_scan_period_ms elapses, and send the field back if it changed or
+    // differs from what BB3+ sent.
+    if (memcmp(p, last, def->size) != 0) {
+        memcpy(last, p, def->size);
+        bb3_bump_field_version(index);
+    } else if (memcmp(p, received, def->size) != 0) {
         bb3_bump_field_version(index);
     }
 }
@@ -502,11 +515,23 @@ uint32_t bb3_link_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_s
     return writer.pos;
 }
 
+void bb3_tick(void) {
+    if (bb3_trigger_tick_fn) {
+        bb3_trigger_tick_fn();
+    }
+    if (bb3_scpi_ops) {
+        bb3_scpi_ops->poll();
+    }
+}
+
 void bb3_request_sync(void) {
     bb3_sync_requested = true;
 }
 
 void bb3_on_sync_pulse(void) {
+    if (bb3_streams_ops) {
+        bb3_streams_ops->on_sync_pulse();
+    }
     bb3_sync_pulse_fields = bb3_sync_fields;
 }
 
@@ -595,10 +620,12 @@ static bb3_scpi_req_t bb3_scpi_req;
 
 static bool bb3_scpi_on_field(uint16_t tag, const uint8_t *value, uint32_t length);
 static void bb3_scpi_put_response(bb3_writer_t *writer);
+static void bb3_scpi_poll(void);
 
 static const bb3_scpi_ops_t bb3_scpi_ops_impl = {
     .on_field = bb3_scpi_on_field,
     .put_response = bb3_scpi_put_response,
+    .poll = bb3_scpi_poll,
 };
 
 void bb3_scpi_init(const bb3_scpi_config_t *config) {
@@ -1110,7 +1137,7 @@ static int bb3_scpi_execute(bb3_scpi_req_t *req) {
     return bb3_scpi_dispatch ? bb3_scpi_dispatch(req, &command) : BB3_SCPI_UNKNOWN_COMMAND;
 }
 
-void bb3_scpi_poll(void) {
+static void bb3_scpi_poll(void) {
     if (!bb3_scpi_dispatch || bb3_scpi_state != BB3_SCPI_STATE_READY) {
         return;
     }
@@ -1206,7 +1233,8 @@ enum {
 
 static bb3_stream_state_t *bb3_streams;
 
-static const bb3_streams_callbacks_t *bb3_streams_callbacks;
+// read in an interrupt, see bb3_streams_ops
+static const bb3_streams_callbacks_t *volatile bb3_streams_callbacks;
 static double bb3_streams_readings_per_second;
 static bb3_sample_format_t bb3_streams_raw_format;
 
@@ -1215,10 +1243,12 @@ static bb3_sample_format_t bb3_streams_raw_format;
 static bb3_link_t *bb3_streams_sync_link;
 static uint32_t bb3_streams_sync_link_sync_seq;
 
-// Sync pulse not handled yet (bb3_streams_handle_pulse) and the reading at it
-static volatile bool bb3_streams_pulse_pending;
+// Sync pulse counter (written only in bb3_streams_on_sync_pulse, which may run
+// in an ISR) and the last pulse handled in the main loop.
+static volatile uint32_t bb3_streams_pulse_seq;
 static volatile uint32_t bb3_streams_pulse_reading;
 static volatile float bb3_streams_pulse_fraction;
+static uint32_t bb3_streams_pulse_handled;
 
 // The reading rate for the BB3+ debug page (BB3_FIELD_TAG_DIAG_READING_RATE),
 // measured over this time
@@ -1233,6 +1263,7 @@ static uint32_t bb3_reading_rate_readings;
 static void bb3_streams_on_stream_field(const uint8_t *value, uint32_t length);
 static void bb3_streams_on_sync_field(bb3_link_t *link, uint32_t sync_seq);
 static void bb3_streams_on_changed(void);
+static void bb3_streams_on_sync_pulse(void);
 static void bb3_streams_put_reading_rate(bb3_writer_t *writer);
 static void bb3_streams_put_samples(bb3_link_t *link, bb3_writer_t *writer);
 
@@ -1240,6 +1271,7 @@ static const bb3_streams_ops_t bb3_streams_ops_impl = {
     .on_stream_field = bb3_streams_on_stream_field,
     .on_sync_field = bb3_streams_on_sync_field,
     .on_changed = bb3_streams_on_changed,
+    .on_sync_pulse = bb3_streams_on_sync_pulse,
     .put_reading_rate = bb3_streams_put_reading_rate,
     .put_samples = bb3_streams_put_samples,
 };
@@ -1252,8 +1284,10 @@ void bb3_streams_init(
     double readings_per_second,
     bb3_sample_format_t raw_format
 ) {
+    bb3_streams_ops = NULL;
     bb3_streams_sync_link = NULL;
-    bb3_streams_pulse_pending = false;
+    bb3_streams_pulse_seq = 0;
+    bb3_streams_pulse_handled = 0;
     bb3_reading_rate_started = false;
     bb3_reading_rate_measured = false;
 
@@ -1261,7 +1295,6 @@ void bb3_streams_init(
         bb3_streams = NULL;
         bb3_num_streams = 0;
         bb3_streams_callbacks = NULL;
-        bb3_streams_ops = NULL;
         return;
     }
 
@@ -1308,7 +1341,7 @@ static void bb3_streams_start(bb3_stream_state_t *stream, uint32_t reading) {
     stream->first_reading = reading;
     stream->first_sample = 0;
     stream->period = (float)(1.0 / bb3_streams_readings_per_second);
-    stream->started_after_pulse = bb3_streams_pulse_pending;
+    stream->started_after_pulse = bb3_streams_pulse_seq != bb3_streams_pulse_handled;
 }
 
 // The sync pulse: the armed streams start at it and the positions of the
@@ -1316,12 +1349,18 @@ static void bb3_streams_start(bb3_stream_state_t *stream, uint32_t reading) {
 // streams change, so the positions are of the streams as they were at the
 // pulse.
 static void bb3_streams_handle_pulse(void) {
-    if (!bb3_streams_pulse_pending) {
+    uint32_t seq = bb3_streams_pulse_seq;
+    if (seq == bb3_streams_pulse_handled) {
         return;
     }
-    uint32_t reading = bb3_streams_pulse_reading;
-    float fraction = bb3_streams_pulse_fraction;
-    bb3_streams_pulse_pending = false;
+    uint32_t reading;
+    float fraction;
+    do {
+        seq = bb3_streams_pulse_seq;
+        reading = bb3_streams_pulse_reading;
+        fraction = bb3_streams_pulse_fraction;
+    } while (seq != bb3_streams_pulse_seq);
+    bb3_streams_pulse_handled = seq;
 
     bb3_link_t *link = bb3_streams_sync_link;
     bb3_streams_sync_link = NULL;
@@ -1424,10 +1463,14 @@ static void bb3_streams_on_sync_field(bb3_link_t *link, uint32_t sync_seq) {
     }
 }
 
-void bb3_streams_on_sync_pulse(uint32_t reading, float fraction) {
+static void bb3_streams_on_sync_pulse(void) {
+    float fraction = 0;
+    uint32_t reading = bb3_streams_callbacks->get_sync_position
+        ? bb3_streams_callbacks->get_sync_position(&fraction)
+        : bb3_streams_callbacks->get_readings_taken();
     bb3_streams_pulse_reading = reading;
     bb3_streams_pulse_fraction = fraction >= 0 && fraction < 1.0f ? fraction : 0;
-    bb3_streams_pulse_pending = true;
+    bb3_streams_pulse_seq++;
 }
 
 void bb3_streams_change_rate(double readings_per_second, uint32_t reading, bb3_sample_format_t raw_format) {
@@ -1890,11 +1933,14 @@ static void bb3_trigger_set_state(bb3_trigger_state_t state) {
     bb3_trigger_set_oper(bb3_trigger_channels, state == BB3_TRIGGER_STATE_INITIATED);
 }
 
+static void bb3_trigger_tick(void);
+
 void bb3_trigger_init(const bb3_trigger_callbacks_t *callbacks) {
     bb3_trigger_callbacks = callbacks;
     bb3_trigger_state = BB3_TRIGGER_STATE_IDLE;
     bb3_trigger_channels = 0;
     bb3_sync_action_cancel(&bb3_trigger_start_action);
+    bb3_trigger_tick_fn = bb3_trigger_tick;
 }
 
 bb3_trigger_state_t bb3_trigger_get_state(void) {
@@ -1920,7 +1966,7 @@ int bb3_trigger_check_calibration_mode(void) {
     return bb3_trigger_is_locked() ? BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER : 0;
 }
 
-void bb3_trigger_tick(void) {
+static void bb3_trigger_tick(void) {
     if (bb3_sync_action_take(&bb3_trigger_start_action) && bb3_trigger_state == BB3_TRIGGER_STATE_INITIATED) {
         bb3_trigger_set_state(BB3_TRIGGER_STATE_EXECUTING);
         if (bb3_trigger_callbacks && bb3_trigger_callbacks->start) {

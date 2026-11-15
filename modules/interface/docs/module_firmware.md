@@ -342,8 +342,7 @@ int main(void) {
 
     for (;;) {
         hardware_tick();
-        bb3_scpi_poll();     // only if the module has SCPI commands: runs the
-                             // handler of a received command
+        bb3_tick();          // runs pending SCPI commands and trigger start
         spi_tick();          // exchanges the frames, see the next step
     }
 }
@@ -351,8 +350,10 @@ int main(void) {
 
 Call all the runtime functions from the main loop, not from interrupts. The
 callbacks run inside these calls, so they run in the main loop too. The
-exceptions are `bb3_on_sync_pulse`, `bb3_streams_on_sync_pulse` and the
-waveform functions (`bb3_waveform_...`), which you can call from an interrupt.
+exceptions are `bb3_on_sync_pulse` and the waveform functions
+(`bb3_waveform_...`), which you can call from an interrupt. `bb3_on_sync_pulse`
+calls one stream callback, `get_sync_position`, or `get_readings_taken` if
+`get_sync_position` is not set, so that callback has to be safe in an interrupt.
 
 ### Step 8: Connect the link
 
@@ -641,7 +642,7 @@ If this is the first command of the project, do these once:
    next.
 2. Add `module_scpi.h` and `module_scpi.c` to the build files, see
    [Project build files](#project-build-files).
-3. Call `bb3_scpi_poll` from the main loop, see
+3. Call `bb3_tick` from the main loop, see
    [Step 7](#step-7-write-the-main-loop).
 
 Then add the command in the SCPI section. Set its name, parameters and response.
@@ -683,7 +684,7 @@ The rules for handlers:
 - Numbers arrive in base units (V, A, s). A number parameter also shows whether the
   user wrote `MIN`, `MAX` or `DEF`: `value.special` is `BB3_SCPI_NUMBER_VALUE`,
   `BB3_SCPI_NUMBER_MIN` or one of the others. The helpers below handle this.
-- `bb3_scpi_poll` runs the handler in your main loop, and no frames are
+- `bb3_tick` runs the handler in your main loop, and no frames are
   exchanged until it returns. So keep handlers short. If a handler blocks the
   main loop for more than about 100 ms, BB3+ sees link errors.
 - BB3+ waits 1 second for a response. If a command needs longer, set its **Timeout**
@@ -1084,8 +1085,7 @@ Then:
 
 - Each handler of the four commands is one call: `bb3_trigger_scpi_initiate`,
   `bb3_trigger_scpi_trg`, `bb3_trigger_scpi_abort` and `bb3_trigger_scpi_state`.
-- Call `bb3_trigger_tick()` from the main loop. It calls `start` after the sync
-  pulse.
+- Call `bb3_tick()` from the main loop. It calls `start` after the sync pulse.
 - Call `bb3_on_sync_pulse()` at the rising edge of the sync line.
 - When a run ends by itself, e.g. at the end of a list or a ramp, or when a
   protection turns the output off, call `bb3_trigger_finish()`. The state goes to
@@ -1188,6 +1188,7 @@ channels are yours, they are not the module channel indexes of SCPI.
 | `get_raw` | One value of a reading: the ADC value of a reading channel, or the pin states (the low 8 bits) for a `BB3_STREAM_KIND_BITS` stream. Returns `false` if the reading isn't valid, e.g. while a range settles. |
 | `get_transform` | `offset` and `scale`, so that value = offset + scale × raw, for the range and the calibration the reading was taken with, and up to which reading they apply. Returns `false` if the reading can't be converted, e.g. before a range is set. The reading is then not valid. |
 | `on_streams_changed` | Called once per frame after BB3+ changed the streams in it, e.g. to change your ADC rate, see [Change the ADC rate](#change-the-adc-rate). Its argument `min_raw_period` is the shortest period BB3+ asked for of the `BB3_STREAM_KIND_RAW` streams, 0 if none. `NULL` if your rate is fixed. |
+| `get_sync_position` | Optional. Called by `bb3_on_sync_pulse`, in the interrupt: returns the readings taken before the pulse and sets the part of the reading in progress (0 to 1). `NULL`: `get_readings_taken` with 0, see [Handle the sync pulse](#handle-the-sync-pulse). |
 
 The runtime sends the readings from the buffer each time it builds a frame, and
 keeps nothing else. So the buffer has to hold a few milliseconds more than the
@@ -1272,21 +1273,24 @@ the current range of DCP405+ and the input ranges of MIO168+.
 ### Handle the sync pulse
 
 Data logging starts the streams of all the modules at the same sync pulse, and it
-uses later pulses to keep them aligned. So call `bb3_streams_on_sync_pulse` at the
-rising edge of the sync line. You can do this from an interrupt:
+uses later pulses to keep them aligned. Call `bb3_on_sync_pulse()` at the rising
+edge of the sync line (you can do this from an interrupt):
 
 ```c
 void sync_line_interrupt(void) {
-    // the readings taken before the pulse, and how much of the reading in
-    // progress has passed (0 if not known)
-    bb3_streams_on_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
-    // the sync actions and the trigger
     bb3_on_sync_pulse();
 }
 ```
 
-Without the first call, the streams that wait for the pulse never start, and data
-logging gets no samples.
+By default `bb3_on_sync_pulse()` takes the reading count from
+`get_readings_taken()`, in the interrupt, with fraction `0`. So
+`get_readings_taken` has to be safe there, e.g. return a counter that the ADC
+interrupt increments. If your ADC driver knows the fraction of the reading in
+progress at the pulse (or tracks a separate conversion count), set the optional
+`get_sync_position` callback in `bb3_streams_callbacks_t` instead.
+
+Without `bb3_on_sync_pulse()`, the streams that wait for the pulse never start,
+and data logging gets no samples.
 
 ### Change the ADC rate
 
@@ -1590,16 +1594,16 @@ To build without the Studio window, for example on a build server, run
 | Compile error `MODULE_INFO_TYPE` undeclared, in `BB3_FIRMWARE_INFO_INIT()` | `module_fields.h` is from an older Studio. Build the project in Studio. |
 | An update fails at once with "The file is the firmware of ..." | The file is for another module type. For development, turn on the [developer mode](#developer-mode). |
 | An update can't reach the bootloader | Does the module have BOOT0 and RESET of the slot connected? Does the system bootloader of your MCU use its USB, or the pins of its SPI? See [Upload the firmware](#upload-the-firmware). |
-| SCPI commands time out | Is `bb3_scpi_init` called? Is `bb3_scpi_poll` in the main loop? |
+| SCPI commands time out | Is `bb3_scpi_init` called? Is `bb3_tick` in the main loop? |
 | The module has no channels | Is `SYSTem:CHANnel:CATalog?` defined, with **Internal** addressing? Does it return only known types? |
 | No status, no trigger, no date and time | Is `*STB?` defined? Is `bb3_status_init` called? See [Commands BB3+ expects](#commands-bb3-expects). |
 | BB3+ shows a channel as always in the fixed trigger mode | The enum of the mode query has to use the names BB3+ expects. See [What has to match](module_protocol.md#what-has-to-match). |
 | BB3+ shows the wrong output state | Set `BB3_OPER_OE_OFF` while an output is disabled. See [What has to match](module_protocol.md#what-has-to-match). |
-| The trigger never starts, or an "Apply on sync" command has no effect | Is `bb3_on_sync_pulse` called at the sync pulse? Is `bb3_trigger_tick`, or the code that calls `bb3_sync_action_take`, in the main loop? |
+| The trigger never starts, or an "Apply on sync" command has no effect | Is `bb3_on_sync_pulse` called at the sync pulse? Is `bb3_tick`, or the code that calls `bb3_sync_action_take`, in the main loop? |
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
 | No samples in YT graphs | Is `bb3_streams_init` called with `stream_states` and `bb3_streams_callbacks_t`? Does `get_raw` return the readings? |
-| Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? |
+| Data logging gets no samples | Is `bb3_on_sync_pulse` called? |
 | A field is not on the data logging page | Is **Sampled** on? Does `SENSe:DLOG:ITEM:CATalog?` list its label on the right channel? Check **Label** and **Channel**. |
 | Samples are lost | The link is too slow for the requested period, or the reading buffer is too short. Keep more readings. |
 | New fields or pages don't appear | Build in Studio and build the firmware, then upload it, or flash it with a debugger and press **Resync** in the slot settings. A module with other channels needs a restart of BB3+. |

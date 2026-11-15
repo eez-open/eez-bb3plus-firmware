@@ -683,14 +683,19 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
 // size).
 uint32_t bb3_link_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_size);
 
+// Runs the runtime's main-loop work (pending SCPI command and trigger start
+// after a sync pulse). Call from the main loop.
+void bb3_tick(void);
+
 // Asks BB3+ for a sync pulse (BB3_FIELD_TAG_SYNC_REQUEST in the next frame),
 // e.g. the module changed an output on its own and the hardware applies the
 // change at the pulse.
 void bb3_request_sync(void);
 
 // The sync pulse (rising edge of the sync line), can be called from an
-// interrupt: the sync actions waiting for it are due. A module with streams
-// also calls bb3_streams_on_sync_pulse.
+// interrupt: the sample streams take their position at it (get_sync_position,
+// or get_readings_taken without it) and the sync actions waiting for it are
+// due.
 void bb3_on_sync_pulse(void);
 
 // Sync action: something the module does at a sync pulse, e.g. for a command
@@ -828,12 +833,9 @@ typedef struct {
     uint32_t max_message_size;         // MODULE_SCPI_MAX_MESSAGE_SIZE
 } bb3_scpi_config_t;
 
-// Initializes SCPI handling, once before frames are exchanged.
+// Initializes SCPI handling, once before frames are exchanged. Received
+// commands are executed by bb3_tick() and their responses go in the next frame.
 void bb3_scpi_init(const bb3_scpi_config_t *config);
-
-// Executes the received command (calls its handler), from the main loop. The
-// response goes in the next frame.
-void bb3_scpi_poll(void);
 
 // The functions below are for the handlers.
 
@@ -963,6 +965,8 @@ typedef struct {
 // readings of more than the time between two frames.
 typedef struct {
     // The number of the readings taken so far, the oldest reading still kept.
+    // Without get_sync_position, bb3_on_sync_pulse calls get_readings_taken
+    // too, so it has to be safe in an interrupt (e.g. read a counter).
     uint32_t (*get_readings_taken)(void);
     uint32_t (*get_oldest_reading)(void);
     // The value of the reading: the ADC value, or the pin states of a
@@ -981,6 +985,11 @@ typedef struct {
     // asked for of the BB3_STREAM_KIND_RAW streams that are armed or running,
     // 0 if none (BB3+ gets every reading anyway). NULL if the rate is fixed.
     void (*on_streams_changed)(float min_raw_period);
+    // Optional, called from bb3_on_sync_pulse (which may run in an interrupt):
+    // returns the number of readings taken before the pulse and sets *fraction
+    // (0 .. 1) to the part of the reading in progress before the pulse. NULL:
+    // get_readings_taken() with fraction 0, called from the interrupt then.
+    uint32_t (*get_sync_position)(float *fraction);
 } bb3_streams_callbacks_t;
 
 // Called together with bb3_init, before any frame is received: all the
@@ -1010,11 +1019,6 @@ void bb3_streams_set_measured_rate(double readings_per_second);
 // not sent yet are lost. Call it while the reading at the new rate can't be
 // taken yet, e.g. between the begin and the end of the switch.
 void bb3_streams_change_rate(double readings_per_second, uint32_t reading, bb3_sample_format_t raw_format);
-
-// The sync pulse (rising edge), can be called from an interrupt: reading is the
-// number of the readings taken before the pulse, fraction (0 .. 1) the part
-// of the reading in progress before the pulse, 0 if not known.
-void bb3_streams_on_sync_pulse(uint32_t reading, float fraction);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module runtime: status of the channels
@@ -1089,8 +1093,8 @@ typedef struct {
     // the channels that take part in the run. With none the state is IDLE,
     // otherwise INITIATED.
     int (*initiate)(uint32_t *channels);
-    // The run starts, the state is EXECUTING already. Called from
-    // bb3_trigger_tick, after the sync pulse that followed *TRG.
+    // The run starts, the state is EXECUTING already. Called from bb3_tick,
+    // after the sync pulse that followed *TRG.
     void (*start)(void);
     // ABORt or bb3_trigger_abort: stops the run if it is in progress, the
     // state is IDLE already.
@@ -1098,10 +1102,8 @@ typedef struct {
 } bb3_trigger_callbacks_t;
 
 // Call once before the first frame is handled, e.g. after bb3_init.
+// bb3_tick() starts the run (the start callback) after the sync pulse.
 void bb3_trigger_init(const bb3_trigger_callbacks_t *callbacks);
-
-// From the main loop: starts the run (the start callback) after the pulse.
-void bb3_trigger_tick(void);
 
 // The run ended by itself (e.g. the end of a list or of a ramp, or the output
 // was turned off): EXECUTING goes to FINISHED, nothing in the other states.

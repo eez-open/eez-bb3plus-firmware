@@ -90,6 +90,7 @@ static const bb3_streams_callbacks_t callbacks = {
     .get_oldest_reading = hw_oldest_reading,
     .get_raw = hw_get_reading,
     .get_transform = get_transform,
+    .get_sync_position = hw_sync_position,
 };
 
 void streams_init(void) {

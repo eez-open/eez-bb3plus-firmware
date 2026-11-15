@@ -191,16 +191,19 @@ static int transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data
     return 0;
 }
 
+uint32_t hw_sync_position(float *fraction) {
+    double position = (double)(bb3_sim_time_us() - sim.start_us) / READING_PERIOD_US;
+    uint32_t reading = (uint32_t)position;
+    *fraction = (float)(position - reading);
+    return reading;
+}
+
 // There is no sync line in the simulator, BB3+ calls this instead. It is like an
 // interrupt: it can come at any moment, so it only records the pulse.
 static void sync_pulse(void *context) {
     (void)context;
 
-    double position = (double)(bb3_sim_time_us() - sim.start_us) / READING_PERIOD_US;
-    uint32_t reading = (uint32_t)position;
-    bb3_streams_on_sync_pulse(reading, (float)(position - reading));
-
-    // the sync actions: OUTPut and *TRG
+    // sample streams and sync actions (OUTPut and *TRG)
     bb3_on_sync_pulse();
 }
 

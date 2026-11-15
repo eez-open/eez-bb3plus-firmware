@@ -317,9 +317,6 @@ static void finish(void) {
 }
 
 void trigger_tick(void) {
-    // start() after the sync pulse that followed *TRG
-    bb3_trigger_tick();
-
     if (tr.output_on_pending && tr.ticks > 0) {
         tr.output_on_pending = false;
         if (!ch_output_enable(true)) {

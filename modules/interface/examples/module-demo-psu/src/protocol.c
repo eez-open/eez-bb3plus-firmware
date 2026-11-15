@@ -211,7 +211,7 @@ void module_init(void) {
 
 void module_tick(void) {
     streams_tick();
+    bb3_tick();
     ch_tick();
     trigger_tick();
-    bb3_scpi_poll();
 }
