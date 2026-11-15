@@ -348,7 +348,18 @@ static double adc_rate;
 static uint64_t rate_start_us;
 static uint32_t rate_start_seq;
 static uint32_t reading_seq;
+static float sync_pulse_fraction;
 static uint64_t funcgen_samples;
+
+// get_sync_position (streams.c): the readings taken, and the part of the
+// reading in progress at the sync pulse (sync_pulse)
+uint32_t adc_get_conversion_count(void) {
+    return reading_seq;
+}
+
+float adc_get_conversion_fraction(void) {
+    return sync_pulse_fraction;
+}
 
 // number of the ADC readings taken by the time
 static uint32_t adc_seq_at(uint64_t time_us) {
@@ -512,8 +523,7 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     }
 
     // same as in mio168_tick(), the response goes in the next frame
-    bb3_trigger_tick();
-    bb3_scpi_poll();
+    bb3_tick();
     update_inputs();
 
     // the frame for the next exchange, zero filled after the fields
@@ -529,8 +539,7 @@ static void sync_pulse(void *module_context) {
     uint64_t now_us = bb3_sim_time_us();
     take_readings(now_us);
     double position = (double)(now_us - rate_start_us) * adc_rate / 1e6;
-    bb3_streams_on_sync_pulse(reading_seq, (float)(position - floor(position)));
-    // the sync actions: *TRG starts the waveforms at the pulse
+    sync_pulse_fraction = (float)(position - floor(position));
     bb3_on_sync_pulse();
 }
 

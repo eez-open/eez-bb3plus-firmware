@@ -85,6 +85,11 @@ static void streams_update_rate(float min_raw_period) {
     readings_tick();
 }
 
+static uint32_t get_sync_position(float *fraction) {
+    *fraction = adc_get_conversion_fraction();
+    return adc_get_conversion_count();
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 static const bb3_streams_callbacks_t callbacks = {
@@ -93,6 +98,7 @@ static const bb3_streams_callbacks_t callbacks = {
     .get_raw = get_raw,
     .get_transform = ain_get_transform,
     .on_streams_changed = streams_update_rate,
+    .get_sync_position = get_sync_position,
 };
 
 void streams_init(void) {

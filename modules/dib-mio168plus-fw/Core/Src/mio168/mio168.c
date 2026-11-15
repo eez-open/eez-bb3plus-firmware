@@ -77,8 +77,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
         adc_on_drdy();
     } else if (GPIO_Pin == DIB_OE_SYNC_Pin) {
         // the field sample streams take the reading at the pulse as its time
-        bb3_streams_on_sync_pulse(adc_get_conversion_count(), adc_get_conversion_fraction());
-        // the sync actions: *TRG starts the waveforms at the pulse
+        // sample streams and sync actions (*TRG starts the waveforms at the pulse)
         bb3_on_sync_pulse();
     }
 }
@@ -92,13 +91,8 @@ void mio168_tick(void) {
     // the AIN samples and the field sample streams from the ADC readings
     readings_tick();
 
-    // the waveforms start after the trigger pulse (the start callback in
-    // funcgen.c)
-    bb3_trigger_tick();
-
-    // execute the SCPI command received from BB3+, the response is sent in
-    // the next frame
-    bb3_scpi_poll();
+    // trigger start after sync pulse (funcgen.c) and pending SCPI command
+    bb3_tick();
 
     spi_tick();
 
