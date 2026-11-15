@@ -7,6 +7,7 @@ project(${PROJECT_NAME} C)
 set(CMAKE_C_STANDARD 11)
 
 set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/mio168")
+set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface")
 
 # Only the part of the firmware that doesn't depend on the STM32 HAL: the comm
 # protocol with BB3+, the assets, the SCPI commands and the logic of the inputs
@@ -14,6 +15,7 @@ set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/mio168")
 # USB, ...) are replaced by src/module.c.
 add_library(${PROJECT_NAME} SHARED
     src/module.c
+    ${BB3_INTERFACE_DIR}/bb3-module.c
     ${FW_DIR}/protocol.c
     ${FW_DIR}/module_assets.c
     ${FW_DIR}/scpi.c
@@ -34,7 +36,7 @@ add_library(${PROJECT_NAME} SHARED
 target_compile_definitions(${PROJECT_NAME} PRIVATE MIO168_SIMULATOR READINGS_RING_SIZE=16384)
 
 target_include_directories(${PROJECT_NAME} PRIVATE
-    ../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface
+    "${BB3_INTERFACE_DIR}"
 )
 
 # Name must be module-*.dll/.so/.dylib, without the 'lib' prefix on Unix,

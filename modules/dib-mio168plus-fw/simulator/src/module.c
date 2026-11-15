@@ -451,10 +451,15 @@ typedef struct {
 
     // state of the link with BB3+ (protocol.c, bb3-module.h)
     bb3_link_t link;
+    uint8_t field_versions[MODULE_NUM_FIELDS];
+    bb3_stream_link_state_t stream_states[MIO168_NUM_STREAMS];
 } module_context_t;
 
 static void *create_module_context(void) {
     module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
+    if (module_context) {
+        bb3_link_init(&module_context->link, module_context->field_versions, MODULE_NUM_FIELDS, module_context->stream_states, MIO168_NUM_STREAMS);
+    }
 
     bb3_sim_get_library_name(library_name, sizeof(library_name));
     adc_ppm = bb3_sim_get_env_number(library_name, "_ADC_PPM");

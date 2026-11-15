@@ -5,7 +5,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // SPI2 link with BB3+, see "SPI link with BB3+" in mio168.h. The frames are
 // built and handled by the module runtime (bb3_link_build_frame and
-// bb3_link_on_frame_received in bb3-module.c, included by protocol.c).
+// bb3_link_on_frame_received in bb3-module.c).
 //
 // This file is the reference for the SPI link of a new module: the order
 // "SPI" in docs/module_protocol.md describes (handle the received frame,
@@ -27,6 +27,8 @@ static uint8_t spi_rx_frame[SPI_FRAME_SIZE];
 
 // the state of the link in the runtime (bb3-module.h)
 static bb3_link_t spi_link;
+static uint8_t spi_field_versions[MODULE_NUM_FIELDS];
+static bb3_stream_link_state_t spi_stream_states[MIO168_NUM_STREAMS];
 
 void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     if (hspi == &hspi2) {
@@ -70,6 +72,7 @@ static bool spi_start_transfer(void) {
 }
 
 void spi_init(void) {
+    bb3_link_init(&spi_link, spi_field_versions, MODULE_NUM_FIELDS, spi_stream_states, MIO168_NUM_STREAMS);
     // busy until the first transfer is started
     HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
     spi_state = SPI_STATE_IDLE;

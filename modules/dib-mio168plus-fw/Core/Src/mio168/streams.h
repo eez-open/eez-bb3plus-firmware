@@ -5,8 +5,7 @@
 // Sample streams of the sampled module fields: AIN1 .. AIN4 (ain1 .. ain4) and
 // the DIN pins (din, a bit field), see "Field sample streams" in
 // docs/module_protocol.md. The shared module implementation is in
-// eez-bb3plus-module-interface/bb3-module.c, see bb3-module.h
-// (BB3_MAX_STREAMS is in mio168.h).
+// eez-bb3plus-module-interface/bb3-module.c, see bb3-module.h.
 //
 // Each reading (readings.c) is one sample: the analog inputs i24 (i16 at 32
 // and 64 kSPS, they have 16 bits), the DIN pins their state at the reading

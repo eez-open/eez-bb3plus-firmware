@@ -30,6 +30,8 @@ stm32_add_firmware(dib-mio168plus-fw
         Middlewares/ST/STM32_USB_Device_Library/Core/Src
         USB_DEVICE/App
         USB_DEVICE/Target
+    SOURCES
+        "${BB3_INTERFACE_DIR}/bb3-module.c"
     INCLUDES
         Core/Inc
         Drivers/STM32F4xx_HAL_Driver/Inc

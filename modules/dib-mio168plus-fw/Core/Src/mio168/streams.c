@@ -6,7 +6,9 @@
 // the channel of the readings with the DIN pins, after the analog inputs
 #define READING_DIN AIN_NUM_CHANNELS
 
-static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
+static bb3_stream_state_t stream_states[MIO168_NUM_STREAMS];
+
+static const bb3_stream_def_t stream_defs[MIO168_NUM_STREAMS] = {
     { MODULE_FIELD_AIN1, BB3_STREAM_KIND_RAW, 0 },
     { MODULE_FIELD_AIN2, BB3_STREAM_KIND_RAW, 1 },
     { MODULE_FIELD_AIN3, BB3_STREAM_KIND_RAW, 2 },
@@ -94,5 +96,5 @@ static const bb3_streams_callbacks_t callbacks = {
 };
 
 void streams_init(void) {
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, AIN_READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
+    bb3_streams_init(stream_states, stream_defs, MIO168_NUM_STREAMS, &callbacks, AIN_READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
 }

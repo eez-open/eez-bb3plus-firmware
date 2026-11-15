@@ -9,7 +9,7 @@
 // USB CDC link with BB3+, see "USB CDC link with BB3+" in mio168.h. The
 // frames are built, wrapped, unwrapped and handled by the module runtime
 // (bb3_link_build_frame, bb3_usb_wrap, bb3_usb_receive and bb3_link_on_frame_received
-// in bb3-module.c, included by protocol.c).
+// in bb3-module.c).
 //
 // on_usb_reset(), on_usb_data_received() and on_usb_transmit_complete() are
 // called from the USB interrupt (see usbd_cdc_if.c). Main loop code that
@@ -32,6 +32,8 @@ extern USBD_HandleTypeDef hUsbDeviceHS;
 
 // the state of the link in the runtime (bb3-module.h)
 static bb3_link_t usb_link;
+static uint8_t usb_field_versions[MODULE_NUM_FIELDS];
+static bb3_stream_link_state_t usb_stream_states[MIO168_NUM_STREAMS];
 
 // Capacity of the TX frame buffers, smaller than BB3_USB_MAX_PAYLOAD_SIZE (the
 // limit of the protocol). The assets are sent in several frames. Frames are
@@ -209,6 +211,7 @@ void on_usb_reset(void) {
 }
 
 void usb_init(void) {
+    bb3_link_init(&usb_link, usb_field_versions, MODULE_NUM_FIELDS, usb_stream_states, MIO168_NUM_STREAMS);
     bb3_usb_receiver_init(&usb_receiver, usb_rx_payload, sizeof(usb_rx_payload));
 }
 
