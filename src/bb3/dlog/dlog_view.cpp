@@ -35,6 +35,7 @@
 #include <bb3/scpi/scpi.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/gui/app_context.h>
+#include <bb3/scripting/script_gui.h>
 #include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/ethernet_scpi.h>
@@ -219,23 +220,30 @@ void stateManagment() {
         g_viewHeight = newViewHeight;
     }
 
+	// the page of an app or the GUI of a script is on the page stack: the
+	// script shows the recording when it wants to, the view doesn't replace
+	// its page
+	auto isScriptPageOnStack = [] {
+		return gui::isExternalPageOnStack() || scripting::scriptGuiIsOnStack();
+	};
+
 	auto isExecuting = dlog_record::isExecuting();
 	if (!isExecuting && g_wasExecuting) {
 		if (gui::isPageOnStack(PAGE_ID_DLOG_VIEW)) {
-			if (gui::isExternalPageOnStack()) {
+			if (isScriptPageOnStack()) {
 				gui::removePageFromStack(PAGE_ID_DLOG_VIEW);
 			} else {
 				openFile(dlog_record::getLatestFilePath());
 			}
 		} else {
-			if (gui::isExternalPageOnStack()) {
+			if (isScriptPageOnStack()) {
 			} else {
 				gui::showPage(PAGE_ID_DLOG_VIEW);
 				openFile(dlog_record::getLatestFilePath());
 			}
 		}
 	} else if (isExecuting && !g_wasExecuting) {
-		if (!gui::isExternalPageOnStack()) {
+		if (!isScriptPageOnStack()) {
             g_showLatest = true;
             if (!gui::isPageOnStack(PAGE_ID_DLOG_VIEW)) {
                 gui::showPage(PAGE_ID_DLOG_VIEW);

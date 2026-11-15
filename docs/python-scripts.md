@@ -158,6 +158,12 @@ the type "BB3+ Script":
    A value that the user edits on the keypad is a Display Data widget whose
    click runs the action `edit` of the master project. The first touch selects
    the value, the second opens the keypad.
+
+   The rows of the settings pages of BB3+ (a label left of the value, a
+   chevron) need a project with flow (Settings > General > Flow support): the
+   label and the chevron of a Display Data are expressions. The variables of
+   the script are then marked Native. The scripts in the folder
+   [scripts](../scripts) are made this way.
 3. **Actions**: an action of the project (without a flow, every action) is run
    by the script when the user runs it, e.g. with a button.
 4. **The script file**: Settings > Script. EEZ Studio opens it in an editor
@@ -227,6 +233,14 @@ then only shows a message. `ON` again allows it; every script starts with
 ui = bb3.gui.open("ramp.res")
 bb3.scpi("SCR:BACK OFF")         # the GUI can't go into the background
 ```
+
+### Recordings
+
+A script records its own values with `SENSe:DLOG:TRACe` (`INITiate:DLOG:TRACe`
+starts the recording, `SENSe:DLOG:TRACe <value>,...` adds a row). While its GUI
+is open, the start of a recording doesn't take the display: `DISPlay:DLOG`
+shows the recording over the GUI, and BB3+ takes the view away when the
+recording ends. [Curve Tracer](../scripts/Curve%20Tracer) is an example.
 
 ### When the handlers run
 

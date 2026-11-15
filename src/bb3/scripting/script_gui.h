@@ -72,6 +72,9 @@ void scriptGuiTick();
 // background (scripting::hideGui) and shows it again (scripting::showGui).
 // True if the active page is a page of a shown GUI.
 bool scriptGuiIsActive();
+// True if a page of a shown GUI is on the page stack (maybe under other
+// pages).
+bool scriptGuiIsOnStack();
 // Marks the GUI of the active page hidden, before its pages go off the page
 // stack (they don't close it then). False if the active page isn't of a GUI.
 bool scriptGuiHide();

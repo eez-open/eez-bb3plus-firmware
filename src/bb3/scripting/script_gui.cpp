@@ -742,6 +742,23 @@ bool scriptGuiIsActive() {
     return getActiveGui() != nullptr;
 }
 
+bool scriptGuiIsOnStack() {
+    for (auto &gui : g_guis) {
+        Assets *assets;
+        {
+            std::lock_guard<std::mutex> lock(gui.mutex);
+            if (!gui.assets || !gui.shown || gui.hidden) {
+                continue;
+            }
+            assets = gui.assets;
+        }
+        if (g_deviceAppContext.isExternalPageOnStack(assets)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool scriptGuiHide() {
     ScriptGui *gui = getActiveGui();
     if (!gui) {

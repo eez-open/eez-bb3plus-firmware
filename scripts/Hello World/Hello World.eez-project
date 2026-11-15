@@ -1,0 +1,479 @@
+{
+  "objID": "257135cd-a221-946d-ab8f-48d633d1ff2c",
+  "settings": {
+    "objID": "7272b276-24b9-ba54-c92e-578665cae81e",
+    "general": {
+      "objID": "588d3abd-f10c-f0a5-3e15-4da8b71ed084",
+      "projectVersion": "v3",
+      "projectType": "bb3-script",
+      "masterProject": "..\\..\\src\\bb3-plus-shared.eez-project",
+      "extensions": [],
+      "imports": [],
+      "flowSupport": true,
+      "displayBorderRadius": 0,
+      "colorBpp": "32",
+      "bitmapColorFormat": "RGB",
+      "resourceFiles": [],
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20",
+      "embedBitmaps": true,
+      "embedFonts": true,
+      "cacheFonts": false
+    },
+    "eezGui": {
+      "objID": "c393cb0c-57d1-9ad3-e488-2d4ee834a9cf"
+    },
+    "build": {
+      "objID": "6b19466a-1776-6c3c-2578-6dca09b16917",
+      "configurations": [
+        {
+          "objID": "fe0604a9-469e-b2e6-78f5-db9fb52cdd17",
+          "name": "Default"
+        }
+      ],
+      "files": [],
+      "separateFolderForImagesAndFonts": false,
+      "imageExportMode": "source",
+      "fontExportMode": "source",
+      "fileSystemPath": "",
+      "lvglInclude": "lvgl/lvgl.h",
+      "screensLifetimeSupport": false,
+      "useDockerDesktop": true,
+      "generateSourceCodeForEezFramework": false,
+      "compressFlowDefinition": false,
+      "executionQueueSize": 1000,
+      "expressionEvaluatorStackSize": 20
+    }
+  },
+  "variables": {
+    "objID": "ba9b900c-e530-b7de-ac29-710cc54faf31",
+    "globalVariables": [
+      {
+        "objID": "2b25e20d-f9c7-14a8-88ca-1888a462fcc1",
+        "name": "voltage",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Voltage",
+        "bb3ScriptUnit": "volt",
+        "bb3ScriptResolution": 0.01,
+        "bb3ScriptMin": 0,
+        "bb3ScriptMax": 40
+      },
+      {
+        "objID": "d0e8b97a-d99b-ba37-4688-0567472595fb",
+        "name": "u_mon",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Measured voltage",
+        "bb3ScriptUnit": "volt",
+        "bb3ScriptResolution": 0.001
+      },
+      {
+        "objID": "48a63f8a-1c18-3e01-a25f-24426f585ea9",
+        "name": "can_set",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": true
+      }
+    ],
+    "structures": [],
+    "enums": [],
+    "namedExpressions": []
+  },
+  "actions": [
+    {
+      "objID": "4c492c91-2833-4744-a944-378313aa8647",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "exit",
+      "implementationType": "native"
+    },
+    {
+      "objID": "7cbd458a-3e61-468e-3ec7-948f19ed4afb",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "set_voltage",
+      "implementationType": "native"
+    }
+  ],
+  "userPages": [
+    {
+      "objID": "dab08192-2b3e-ee14-f047-a4a3e1fac283",
+      "components": [
+        {
+          "objID": "6858ea26-21f8-cbf1-3376-ab405abc0b1a",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 800,
+          "height": 480,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "ae11bb2c-ef49-4bd2-3ec7-eac8f7660364",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "name": "Page",
+          "widgets": [
+            {
+              "objID": "71d9a23a-f303-0e3e-6c70-bb474485e741",
+              "type": "Container",
+              "left": 0,
+              "top": 0,
+              "width": 800,
+              "height": 424,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "4d16cf87-7871-88ee-a936-7d6ed4405e99",
+                "useStyle": "ui_screen",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "padding": "6 16 12 16"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Content",
+              "widgets": [
+                {
+                  "objID": "054456e3-6346-d5a8-9cea-65f9cca20ebd",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 768,
+                  "height": 48,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "52a96214-56be-f9e8-738b-d11416a73543",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Channel 1",
+                  "widgets": [
+                    {
+                      "objID": "adfdcd8e-c483-3938-a67e-e3bcc23d1e7c",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 30,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"CHANNEL 1\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "11efbc4d-5b5c-1c34-6350-576fedf44600",
+                        "useStyle": "ui_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "fa9f464d-e5c9-8a6c-aaaf-bfef23970162",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 48,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "cc5d8474-6009-7a4a-a571-18fd05e5cc09",
+                        "useStyle": "ui_group",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Channel 1",
+                      "widgets": [
+                        {
+                          "objID": "6bc48b25-c317-4e09-52d4-877fbd68b8b6",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 100,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "voltage",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "9d74a0a1-9890-71e9-8870-9636d8b6380e",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "f73a0712-acc4-1090-b905-379695ea365c",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "edit",
+                              "userData": 0
+                            }
+                          ],
+                          "refreshRate": "0",
+                          "label": "\"Voltage\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "3097b1bb-722a-3c36-0d81-68270fb22b15",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "328e1950-53cd-c25d-a20e-2c0d4304a871",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "trailingIcon": "\">\"",
+                          "trailingIconStyle": {
+                            "isStateStyle": false,
+                            "objID": "93ccc92d-deab-ba51-b5a6-f2c81056dc3d",
+                            "useStyle": "ui_chevron",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "a11e3f93-0ee7-9ed1-4140-e44fe422358b",
+                          "type": "DisplayData",
+                          "left": 0,
+                          "top": 0,
+                          "width": 100,
+                          "height": 48,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "u_mon",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "bed96178-760a-875c-c8f6-f35e908f587d",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "refreshRate": "0",
+                          "label": "\"Measured voltage\"",
+                          "labelPosition": "left",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "020641dc-52f7-5ae4-f0b2-bc68f3a1b0a9",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0 14 0 0"
+                          },
+                          "unitStyle": {
+                            "isStateStyle": false,
+                            "objID": "4d515e49-50c7-f626-a67e-d6628cc0405d",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        },
+                        {
+                          "objID": "7ba3bd88-cf4f-3cdc-4e33-9d3185dbcb86",
+                          "type": "Button",
+                          "left": 0,
+                          "top": 0,
+                          "width": 100,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"Set voltage\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "6c010d73-7fbb-350e-7fce-d11a18054057",
+                            "useStyle": "ui_command_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "d8e1ff5f-7c03-2cbf-f404-8554392d50a2",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "set_voltage",
+                              "userData": 0
+                            }
+                          ],
+                          "enabled": "can_set"
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 0,
+                      "alignItems": "stretch",
+                      "fitToContent": "height",
+                      "dividers": true
+                    }
+                  ],
+                  "layout": "vertical",
+                  "gap": 2,
+                  "alignItems": "stretch",
+                  "fitToContent": "height"
+                },
+                {
+                  "objID": "6da76ab0-2e0b-7201-6f40-55ea3aa8e046",
+                  "type": "MultilineText",
+                  "left": 0,
+                  "top": 0,
+                  "width": 768,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Touch Voltage twice to enter a value on the keypad, then Set voltage: the script sets the voltage of channel 1 and ends.\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "1ea2d0b7-de24-285e-7fd8-6c1d54fdd789",
+                    "useStyle": "ui_note",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "firstLineIndent": 0,
+                  "hangingIndent": 0
+                }
+              ],
+              "layout": "vertical",
+              "gap": 12,
+              "alignItems": "stretch"
+            },
+            {
+              "objID": "e660dad2-6a40-2e37-d20b-e03b6a3f02f3",
+              "type": "Container",
+              "left": 0,
+              "top": 424,
+              "width": 800,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "811b744e-e4f2-f210-a04c-5bd507724838",
+                "useStyle": "ui_status_bar",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Page bar",
+              "widgets": [
+                {
+                  "objID": "21fe6233-4f2d-6e49-fed6-12a4416da6ca",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 68,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"E\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "af61e7df-784e-6c5d-ecfc-35941507d512",
+                    "useStyle": "ui_status_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "61a3b37d-1bee-9605-baa2-3b2f5e3b07a2",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "exit",
+                      "userData": 0
+                    }
+                  ],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "7b131a76-18ff-b684-1d8f-724587583195",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 732,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Hello World\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "f0416f76-31e9-170e-0858-d94831b05c04",
+                    "useStyle": "ui_status_title",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                }
+              ],
+              "layout": "horizontal",
+              "gap": 0
+            }
+          ],
+          "layout": "vertical",
+          "gap": 0
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "main",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    }
+  ],
+  "userWidgets": [],
+  "styles": [],
+  "fonts": [],
+  "bitmaps": [],
+  "bb3Script": {
+    "objID": "471fc281-ca91-abd3-dc24-6cfe0596c40d",
+    "scriptFile": "Hello World.py"
+  },
+  "colors": [],
+  "themes": []
+}

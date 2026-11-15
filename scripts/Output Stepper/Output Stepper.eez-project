@@ -1,0 +1,1411 @@
+{
+  "objID": "a74ee823-8f7d-fdea-6cd0-1113acac9479",
+  "settings": {
+    "objID": "451fcba2-f1fb-eb7f-7038-dd0db0046734",
+    "general": {
+      "objID": "eaccca75-dbf9-a394-a982-0768312a5bdd",
+      "projectVersion": "v3",
+      "projectType": "bb3-script",
+      "masterProject": "..\\..\\src\\bb3-plus-shared.eez-project",
+      "extensions": [],
+      "imports": [],
+      "flowSupport": true,
+      "displayBorderRadius": 0,
+      "colorBpp": "32",
+      "bitmapColorFormat": "RGB",
+      "resourceFiles": [],
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20",
+      "embedBitmaps": true,
+      "embedFonts": true,
+      "cacheFonts": false
+    },
+    "eezGui": {
+      "objID": "33d921db-66fe-0a22-852a-116f4a42f08c"
+    },
+    "build": {
+      "objID": "c05fbe03-7633-a08b-ed86-7df9c369ff96",
+      "configurations": [
+        {
+          "objID": "26de3dce-d1d2-ade3-ec88-4a3ad77aa013",
+          "name": "Default"
+        }
+      ],
+      "files": [],
+      "separateFolderForImagesAndFonts": false,
+      "imageExportMode": "source",
+      "fontExportMode": "source",
+      "fileSystemPath": "",
+      "lvglInclude": "lvgl/lvgl.h",
+      "screensLifetimeSupport": false,
+      "useDockerDesktop": true,
+      "generateSourceCodeForEezFramework": false,
+      "compressFlowDefinition": false,
+      "executionQueueSize": 1000,
+      "expressionEvaluatorStackSize": 20
+    }
+  },
+  "variables": {
+    "objID": "3e2fd33b-267f-d943-2a53-eb5a731d8f77",
+    "globalVariables": [
+      {
+        "objID": "a27c2bf5-44d3-7f6d-64ab-700749f20bee",
+        "name": "u_set",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Voltage",
+        "bb3ScriptUnit": "volt",
+        "bb3ScriptResolution": 0.01
+      },
+      {
+        "objID": "0d9172ad-f713-d81a-602d-01cb81485358",
+        "name": "i_set",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Current limit",
+        "bb3ScriptUnit": "amper",
+        "bb3ScriptResolution": 0.001
+      },
+      {
+        "objID": "e12b59d0-664d-c13d-5bce-5bea9499d4ed",
+        "name": "u_mon",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Measured voltage",
+        "bb3ScriptUnit": "volt",
+        "bb3ScriptResolution": 0.001
+      },
+      {
+        "objID": "8587c424-7cfc-c4c7-4410-bb555b63da3c",
+        "name": "i_mon",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Measured current",
+        "bb3ScriptUnit": "amper",
+        "bb3ScriptResolution": 0.0001
+      },
+      {
+        "objID": "da58cd87-ab59-cf8e-e5e1-15919f8ab8d6",
+        "name": "output",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Output"
+      }
+    ],
+    "structures": [],
+    "enums": [],
+    "namedExpressions": []
+  },
+  "actions": [
+    {
+      "objID": "2ec14ced-72af-c6b9-2691-1dcf0badfc8f",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "exit",
+      "implementationType": "native"
+    },
+    {
+      "objID": "44504609-2fd3-4b52-6091-f386380f1652",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "input_u_set",
+      "implementationType": "native"
+    },
+    {
+      "objID": "d548d62e-9979-e398-7c89-c5653c0c63cf",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "input_i_set",
+      "implementationType": "native"
+    },
+    {
+      "objID": "5259d759-1dca-3705-62e4-a83f47cb7393",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "u_down_1",
+      "implementationType": "native"
+    },
+    {
+      "objID": "f5a91660-927f-5cfc-0a4f-b0be5d0b141f",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "i_down_1",
+      "implementationType": "native"
+    },
+    {
+      "objID": "8d56fd5a-c9a5-961a-d6de-010b6dcefe8b",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "u_down_0_1",
+      "implementationType": "native"
+    },
+    {
+      "objID": "e8970d22-ed06-3824-4e91-3cd9295563cc",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "i_down_0_1",
+      "implementationType": "native"
+    },
+    {
+      "objID": "1f2591d6-00ea-5b04-2e7b-2214641776dc",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "u_down_0_01",
+      "implementationType": "native"
+    },
+    {
+      "objID": "309137cf-2240-d0ea-a880-ed17b19e893e",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "i_down_0_01",
+      "implementationType": "native"
+    },
+    {
+      "objID": "950fad56-3b03-5e54-7416-32e4bba93d61",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "u_up_0_01",
+      "implementationType": "native"
+    },
+    {
+      "objID": "7d7ae703-1525-a368-fbf4-0fd11e3e6e24",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "i_up_0_01",
+      "implementationType": "native"
+    },
+    {
+      "objID": "067123a0-b552-edbb-74ba-a1b6727d192b",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "u_up_0_1",
+      "implementationType": "native"
+    },
+    {
+      "objID": "617e5686-0cdf-835a-c610-e9ccc8426326",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "i_up_0_1",
+      "implementationType": "native"
+    },
+    {
+      "objID": "7e910465-bca7-fba7-1b34-4b7bcfa37979",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "u_up_1",
+      "implementationType": "native"
+    },
+    {
+      "objID": "ffa58ffd-61da-7ec0-574e-ffd4a0084a48",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "i_up_1",
+      "implementationType": "native"
+    }
+  ],
+  "userPages": [
+    {
+      "objID": "992fca5d-a38b-f6f7-5b52-3b8b12a85254",
+      "components": [
+        {
+          "objID": "429ca9dd-c20e-66e2-41c0-c4f3651f8565",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 800,
+          "height": 480,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "cb3dde1a-cc8f-e016-3539-8eedea751c15",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "name": "Page",
+          "widgets": [
+            {
+              "objID": "8e915d9c-f711-7e4d-1ba3-508cdfeadd77",
+              "type": "Container",
+              "left": 0,
+              "top": 0,
+              "width": 800,
+              "height": 424,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "1e998ab5-bac8-f815-ce84-ab4c14111547",
+                "useStyle": "ui_screen",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "padding": "6 16 12 16"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Content",
+              "widgets": [
+                {
+                  "objID": "60ec4bc0-944d-5593-bae6-ff527c179ae9",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 768,
+                  "height": 48,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "a741eb4d-1c55-0538-44f4-3c5cd2eff376",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Columns",
+                  "widgets": [
+                    {
+                      "objID": "64b56a83-3160-16f9-b3f4-b27163a4cde9",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 376,
+                      "height": 48,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "7dbdc421-259f-5603-d071-136ce3856698",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Voltage",
+                      "widgets": [
+                        {
+                          "objID": "66c42906-739f-959c-bb10-7a78b492371d",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 376,
+                          "height": 48,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "2e4fadd6-a5b4-35ee-b23d-49cc284cf30f",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Voltage",
+                          "widgets": [
+                            {
+                              "objID": "8aa0421e-1f02-3152-7671-516cf0fbffb4",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 376,
+                              "height": 30,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"VOLTAGE\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "b978f83f-f633-2324-5ddb-e8ab586d5cbd",
+                                "useStyle": "ui_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "962cf222-bace-865b-20f0-5cac849a251a",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 376,
+                              "height": 48,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "60ed7f28-7a21-071b-185e-99554edad77f",
+                                "useStyle": "ui_group",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "name": "Voltage",
+                              "widgets": [
+                                {
+                                  "objID": "2e21ec2e-5444-b5e9-11c6-e4d2a3955591",
+                                  "type": "DisplayData",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 100,
+                                  "height": 64,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "u_set",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "aae47808-df6a-2044-bd82-62dd07146c99",
+                                    "useStyle": "ui_row",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "dcf413f2-9c98-2efd-4b55-bfaeb29599c7",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "input_u_set",
+                                      "userData": 0
+                                    }
+                                  ],
+                                  "refreshRate": "0",
+                                  "label": "\"Set\"",
+                                  "labelPosition": "left",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "f2260783-24df-f1b6-ce24-0c57851be07a",
+                                    "useStyle": "ui_row_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 14 0 0"
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "5f704737-d1d9-65eb-e773-449152c6ed1f",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "trailingIcon": "\">\"",
+                                  "trailingIconStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "816777f1-5ff0-bef9-7078-95e860c934f3",
+                                    "useStyle": "ui_chevron",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 0 0 12"
+                                  }
+                                },
+                                {
+                                  "objID": "e7c63ffe-76a2-95df-86e0-e764f590f395",
+                                  "type": "DisplayData",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 100,
+                                  "height": 48,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "u_mon",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "ea46aa78-47d3-4aa9-46e4-6a8706e9f136",
+                                    "useStyle": "ui_row",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "refreshRate": "0",
+                                  "label": "\"Measured\"",
+                                  "labelPosition": "left",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "804ee39f-2d0f-3007-b45f-c1a6f176dd5d",
+                                    "useStyle": "ui_row_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 14 0 0"
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "1b020500-ac3f-ddd1-627d-e95b483b8fa3",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  }
+                                }
+                              ],
+                              "layout": "vertical",
+                              "gap": 0,
+                              "alignItems": "stretch",
+                              "fitToContent": "height",
+                              "dividers": true
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 2,
+                          "alignItems": "stretch",
+                          "fitToContent": "height"
+                        },
+                        {
+                          "objID": "d2fadbde-6fc9-20df-5797-5fbea27de2bd",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 376,
+                          "height": 120,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "0c5c2bd4-c293-099e-9c09-bfa5f72ee2d2",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Steps",
+                          "widgets": [
+                            {
+                              "objID": "31eb7ae3-8faf-1657-bd71-f52819f57d9b",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 376,
+                              "height": 56,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "51ad87fa-f029-f981-1adc-c577fed29ec7",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "name": "Buttons",
+                              "widgets": [
+                                {
+                                  "objID": "186a9ede-3525-f102-b6ae-b850915c4b83",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"−1 V\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "67b61ff6-ccdc-5c7e-ed9c-dbd8d75c1e8c",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "8bdc7dd6-177d-1f1c-0bd0-34187698d151",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "u_down_1",
+                                      "userData": 0
+                                    }
+                                  ]
+                                },
+                                {
+                                  "objID": "250d9b73-4ded-c919-950f-00f4dc92a290",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"−0.1 V\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "43294a6b-2b96-4ec7-6bcc-fddbcc5d777d",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "ccf486b7-5388-a8b8-a595-e93e63edf879",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "u_down_0_1",
+                                      "userData": 0
+                                    }
+                                  ]
+                                },
+                                {
+                                  "objID": "28de7e7c-fa33-79c7-386a-22255c02c090",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"−0.01 V\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "599c83fe-4254-e90f-4c3e-9812dab47de8",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "b6608faf-c030-471a-a129-2deaf089bece",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "u_down_0_01",
+                                      "userData": 0
+                                    }
+                                  ]
+                                }
+                              ],
+                              "layout": "horizontal",
+                              "gap": 8
+                            },
+                            {
+                              "objID": "81d069d6-6aa3-d107-1958-f1e34643fde6",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 376,
+                              "height": 56,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "d3e225aa-b91b-a377-ff44-1116f8ec1e33",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "name": "Buttons",
+                              "widgets": [
+                                {
+                                  "objID": "b3c06027-51c5-9158-4637-a1b412121f98",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"+0.01 V\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "dbce13c0-3191-840d-a70d-00802a10ef6e",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "e7b78ea2-db1b-8bc3-05de-a8adf395ae96",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "u_up_0_01",
+                                      "userData": 0
+                                    }
+                                  ]
+                                },
+                                {
+                                  "objID": "77a35459-d0b4-635f-6546-3f3774d06298",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"+0.1 V\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "1585ab73-e701-e58a-ec6a-a5b41616cf81",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "888ca51c-ea93-3d60-c98c-bd316a4e26e5",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "u_up_0_1",
+                                      "userData": 0
+                                    }
+                                  ]
+                                },
+                                {
+                                  "objID": "5c408aaa-72ae-ad10-a3d7-c1caa9cb1113",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"+1 V\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "9360557f-8d46-04d8-7607-c9c9c064f2c0",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "c1a1ff2a-1da7-0ccd-2187-f6be687ddec2",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "u_up_1",
+                                      "userData": 0
+                                    }
+                                  ]
+                                }
+                              ],
+                              "layout": "horizontal",
+                              "gap": 8
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 8
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 12,
+                      "alignItems": "stretch",
+                      "fitToContent": "height"
+                    },
+                    {
+                      "objID": "aed59a94-530f-01fc-da6d-c03a42bea64d",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 376,
+                      "height": 48,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "05c841dc-548e-530e-2d04-647adbecb3d7",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Current",
+                      "widgets": [
+                        {
+                          "objID": "e441e168-93d1-7e1b-5527-dc23eb8f2ee0",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 376,
+                          "height": 48,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "6586ef68-0db3-6c86-2794-b224c29e23eb",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Current",
+                          "widgets": [
+                            {
+                              "objID": "92a353f6-6640-1766-342f-3c869aecfcc1",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 376,
+                              "height": 30,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"CURRENT\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "008e68d2-91a8-4b69-944e-3128edf347dd",
+                                "useStyle": "ui_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "c1d0ab95-c8c4-e02d-9c7a-07829ed6241d",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 376,
+                              "height": 48,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "a799c20c-6879-41c6-a5d7-2ca30cbac745",
+                                "useStyle": "ui_group",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "name": "Current",
+                              "widgets": [
+                                {
+                                  "objID": "4af07c97-ef05-bebc-7c29-26846e28ba0a",
+                                  "type": "DisplayData",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 100,
+                                  "height": 64,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "i_set",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "ea60b353-b843-837e-9fac-f81f4349b86a",
+                                    "useStyle": "ui_row",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "a797e51f-6d8b-364b-d568-27429af754b5",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "input_i_set",
+                                      "userData": 0
+                                    }
+                                  ],
+                                  "refreshRate": "0",
+                                  "label": "\"Limit\"",
+                                  "labelPosition": "left",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "410c39a1-61dd-77bd-8d5f-105f85d4b144",
+                                    "useStyle": "ui_row_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 14 0 0"
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "888cd84e-353d-f74a-be99-44654918545f",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "trailingIcon": "\">\"",
+                                  "trailingIconStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "b21aa912-5359-af45-bea3-b692aeca8979",
+                                    "useStyle": "ui_chevron",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 0 0 12"
+                                  }
+                                },
+                                {
+                                  "objID": "95e32bda-b833-4bb0-4a6d-5b88dd65368e",
+                                  "type": "DisplayData",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 100,
+                                  "height": 48,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "i_mon",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "f39f4a73-322a-7ea5-0fba-8ad5dfbe2470",
+                                    "useStyle": "ui_row",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "refreshRate": "0",
+                                  "label": "\"Measured\"",
+                                  "labelPosition": "left",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "c1e73a3e-80f1-5a5a-f3c3-7a397d0d197e",
+                                    "useStyle": "ui_row_label",
+                                    "conditionalStyles": [],
+                                    "childStyles": [],
+                                    "padding": "0 14 0 0"
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "1711c7e7-081b-e9ed-ed5f-241fab1c9eb1",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  }
+                                }
+                              ],
+                              "layout": "vertical",
+                              "gap": 0,
+                              "alignItems": "stretch",
+                              "fitToContent": "height",
+                              "dividers": true
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 2,
+                          "alignItems": "stretch",
+                          "fitToContent": "height"
+                        },
+                        {
+                          "objID": "f7b71ab1-3070-251e-1ae1-b2dafc9f49df",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 376,
+                          "height": 120,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "0241ee5d-7133-c754-3d37-54687caea1bd",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Steps",
+                          "widgets": [
+                            {
+                              "objID": "28243d7e-6812-0b75-1878-b72b775e7cb3",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 376,
+                              "height": 56,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "ebf28f12-be21-dee1-1419-33a3d9d061f5",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "name": "Buttons",
+                              "widgets": [
+                                {
+                                  "objID": "3e9d59a4-4b53-5f9b-cae0-6d4d280a7753",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"−1 A\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "c4e1acf0-022f-7b9c-dcb6-63b296289de5",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "28f0e1cf-fbd4-04a8-0576-6b3aee7fbf09",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "i_down_1",
+                                      "userData": 0
+                                    }
+                                  ]
+                                },
+                                {
+                                  "objID": "66f5cc76-f145-c0ea-f241-dccbb77931cf",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"−0.1 A\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "e0271028-d9d8-b823-96ee-4c26be57c0b2",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "ed2f2a73-c3d0-c0d5-16b1-b149012ff16c",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "i_down_0_1",
+                                      "userData": 0
+                                    }
+                                  ]
+                                },
+                                {
+                                  "objID": "bd360dca-9c8f-7fcb-6320-08fb77be1a9b",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"−0.01 A\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "081a0b54-e6df-0c99-5d97-141890d38bce",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "3598a24e-053b-7316-2710-75d9bac78b05",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "i_down_0_01",
+                                      "userData": 0
+                                    }
+                                  ]
+                                }
+                              ],
+                              "layout": "horizontal",
+                              "gap": 8
+                            },
+                            {
+                              "objID": "107573dd-6dcb-53d0-bc13-b4c049fcabea",
+                              "type": "Container",
+                              "left": 0,
+                              "top": 0,
+                              "width": 376,
+                              "height": 56,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "cd08b401-aca2-ea95-cf88-b840616114b2",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "name": "Buttons",
+                              "widgets": [
+                                {
+                                  "objID": "03a26bf2-179a-a531-583d-a16781dc59ef",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"+0.01 A\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "e2a62771-b48d-ca71-4c43-b5f5d57b5d6c",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "8b521171-d50e-83ae-5678-2622f0e7f0da",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "i_up_0_01",
+                                      "userData": 0
+                                    }
+                                  ]
+                                },
+                                {
+                                  "objID": "3aa44dae-e8ab-0610-280c-b06fe439f697",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"+0.1 A\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "7e2eedfc-0f8a-4b05-3590-6bfdd0cfaa1e",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "57ccd748-9a7d-362b-ea5b-5165e1493104",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "i_up_0_1",
+                                      "userData": 0
+                                    }
+                                  ]
+                                },
+                                {
+                                  "objID": "c607127c-f4fc-5b7d-824b-59e9b7751af7",
+                                  "type": "Button",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 120,
+                                  "height": 56,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "data": "\"+1 A\"",
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "3aadcf3f-85d9-836c-d66f-63e6c2391f7a",
+                                    "useStyle": "ui_button",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [
+                                    {
+                                      "objID": "5da13257-4e62-2506-e778-2a92c3f111e2",
+                                      "eventName": "CLICKED",
+                                      "handlerType": "action",
+                                      "action": "i_up_1",
+                                      "userData": 0
+                                    }
+                                  ]
+                                }
+                              ],
+                              "layout": "horizontal",
+                              "gap": 8
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 8
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 12,
+                      "alignItems": "stretch",
+                      "fitToContent": "height"
+                    }
+                  ],
+                  "layout": "horizontal",
+                  "gap": 16,
+                  "fitToContent": "height"
+                },
+                {
+                  "objID": "8ec9d38e-3115-53e3-0f2b-289ce85de488",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 768,
+                  "height": 48,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "1ecfeb9f-fffd-90e4-11a3-c8c5c4afe52a",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Channel 1",
+                  "widgets": [
+                    {
+                      "objID": "66a0972d-8438-5c7c-8173-c02c794c8f10",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 30,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"CHANNEL 1\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "16da30fb-f119-87e0-b08b-a9d7cef1dc98",
+                        "useStyle": "ui_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "a6fa2469-5102-e6b4-65bc-8df94a27ea8a",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 48,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "4b1c9ef8-78f9-76b2-7c88-04de3bf3b967",
+                        "useStyle": "ui_group",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Channel 1",
+                      "widgets": [
+                        {
+                          "objID": "223ae3eb-61ed-2aaa-bca9-b0726799cac1",
+                          "type": "SwitchWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 100,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "output",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "7db8280a-456e-6c80-4a8a-efeade55815c",
+                            "useStyle": "ui_switch_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "label": "\"Output\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "33252b98-9bc2-2cb3-b5ff-fb5d9d4d5411",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "showStateText": true,
+                          "stateTextStyle": {
+                            "isStateStyle": false,
+                            "objID": "e828cb7d-edf1-452b-b98e-2b7b6bae92e1",
+                            "useStyle": "ui_switch_state",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 0,
+                      "alignItems": "stretch",
+                      "fitToContent": "height",
+                      "dividers": true
+                    }
+                  ],
+                  "layout": "vertical",
+                  "gap": 2,
+                  "alignItems": "stretch",
+                  "fitToContent": "height"
+                }
+              ],
+              "layout": "vertical",
+              "gap": 12,
+              "alignItems": "stretch"
+            },
+            {
+              "objID": "49a4d506-9436-504f-4009-edf2fde3387e",
+              "type": "Container",
+              "left": 0,
+              "top": 424,
+              "width": 800,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "568bbf0d-0cfd-234b-ec64-e701aee31f8e",
+                "useStyle": "ui_status_bar",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Page bar",
+              "widgets": [
+                {
+                  "objID": "533112b6-773b-9a55-33ff-6c7eb0454c89",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 68,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"E\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "7ecaac7f-c27e-d93d-9536-799f61dce9f6",
+                    "useStyle": "ui_status_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "34125845-72f1-0ed1-3dc1-ffcbc1e54d35",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "exit",
+                      "userData": 0
+                    }
+                  ],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "e3b3be60-c2cf-397b-1e84-1f1e35b2ce71",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 732,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Output Stepper\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "eb6ba25f-5af3-0e06-7592-27ecd89b3fcf",
+                    "useStyle": "ui_status_title",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                }
+              ],
+              "layout": "horizontal",
+              "gap": 0
+            }
+          ],
+          "layout": "vertical",
+          "gap": 0
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "main",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    }
+  ],
+  "userWidgets": [],
+  "styles": [],
+  "fonts": [],
+  "bitmaps": [],
+  "bb3Script": {
+    "objID": "d7999e25-ed7d-472b-2b98-e781c0e9f20c",
+    "scriptFile": "Output Stepper.py"
+  },
+  "colors": [],
+  "themes": []
+}

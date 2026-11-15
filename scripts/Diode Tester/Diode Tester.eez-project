@@ -1,0 +1,837 @@
+{
+  "objID": "46bde3cd-6205-bdd6-99e2-c6da75532c99",
+  "settings": {
+    "objID": "4a1b6227-df0c-272c-c09e-32a374836c05",
+    "general": {
+      "objID": "3e5094d6-89a6-ecb3-4688-0a4aed662a6c",
+      "projectVersion": "v3",
+      "projectType": "bb3-script",
+      "masterProject": "..\\..\\src\\bb3-plus-shared.eez-project",
+      "extensions": [],
+      "imports": [],
+      "flowSupport": true,
+      "displayBorderRadius": 0,
+      "colorBpp": "32",
+      "bitmapColorFormat": "RGB",
+      "resourceFiles": [],
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20",
+      "embedBitmaps": true,
+      "embedFonts": true,
+      "cacheFonts": false
+    },
+    "eezGui": {
+      "objID": "050315d7-5c35-8567-6570-04ccb6f87730"
+    },
+    "build": {
+      "objID": "5b277597-b0e5-b178-85f2-e8c1415a2205",
+      "configurations": [
+        {
+          "objID": "217b5acd-5461-c138-1858-90186bed831a",
+          "name": "Default"
+        }
+      ],
+      "files": [],
+      "separateFolderForImagesAndFonts": false,
+      "imageExportMode": "source",
+      "fontExportMode": "source",
+      "fileSystemPath": "",
+      "lvglInclude": "lvgl/lvgl.h",
+      "screensLifetimeSupport": false,
+      "useDockerDesktop": true,
+      "generateSourceCodeForEezFramework": false,
+      "compressFlowDefinition": false,
+      "executionQueueSize": 1000,
+      "expressionEvaluatorStackSize": 20
+    }
+  },
+  "variables": {
+    "objID": "29fb4d21-2ad3-1e4d-ccfd-5cc3a4d750b8",
+    "globalVariables": [
+      {
+        "objID": "7f96c108-2e46-6699-3fb1-bc4087677230",
+        "name": "diode_name",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Name"
+      },
+      {
+        "objID": "071abdbf-5397-ba1d-2d38-6aabb8b3834b",
+        "name": "u_step",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Voltage step",
+        "bb3ScriptUnit": "volt",
+        "bb3ScriptResolution": 0.01,
+        "bb3ScriptMin": 0.01,
+        "bb3ScriptMax": 1
+      },
+      {
+        "objID": "3ccf4e25-ed47-3a59-8090-73500554c154",
+        "name": "series",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "bdbe0d89-3a25-c5e3-0842-48e2c97c2f66",
+        "name": "can_start",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "f789f2c6-e6ed-bc36-482b-eb8f3836871f",
+        "name": "running",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "2123deac-b660-9599-0b24-bb3c9ce2379d",
+        "name": "has_recording",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "47aee3fa-68d2-b705-2d19-8fb34b1e0b1a",
+        "name": "state",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "persistent": false,
+        "native": true
+      }
+    ],
+    "structures": [],
+    "enums": [],
+    "namedExpressions": []
+  },
+  "actions": [
+    {
+      "objID": "c11da357-dc22-9510-dfc2-ce815bead214",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "exit",
+      "implementationType": "native"
+    },
+    {
+      "objID": "e68bdb47-26ab-d624-62d4-557543f47605",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "input_diode_name",
+      "implementationType": "native"
+    },
+    {
+      "objID": "4b0aea24-e206-6c54-df31-2ee0e99d7d17",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "start",
+      "implementationType": "native"
+    },
+    {
+      "objID": "d170c7e1-a37c-e707-984c-f714e39699ee",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "stop",
+      "implementationType": "native"
+    },
+    {
+      "objID": "74fdfa21-dd52-ca59-198e-d044d8f08137",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "view_recording",
+      "implementationType": "native"
+    }
+  ],
+  "userPages": [
+    {
+      "objID": "ad8614f3-38dd-8b26-9a83-6cadffef2579",
+      "components": [
+        {
+          "objID": "6dccff34-e05b-6a27-1d99-f27f1cff45d1",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 800,
+          "height": 480,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "ddd1c9c0-5092-7804-06fa-333f1e60cc07",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "name": "Page",
+          "widgets": [
+            {
+              "objID": "3c1d0df1-5819-5e1e-b752-b47eaf97adfb",
+              "type": "Container",
+              "left": 0,
+              "top": 0,
+              "width": 800,
+              "height": 424,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "9757d926-5029-f448-1466-a1b101448ad9",
+                "useStyle": "ui_screen",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "padding": "6 16 12 16"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Content",
+              "widgets": [
+                {
+                  "objID": "910cd7ce-7ac4-c55e-e97c-f9992d4b724d",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 300,
+                  "height": 406,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "524c783d-88b0-19cf-a9bc-c75c42efdf91",
+                    "useStyle": "ui_group",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Schematic",
+                  "widgets": [
+                    {
+                      "objID": "54f94c1a-b13f-2328-1049-623ec76d7f4d",
+                      "type": "Select",
+                      "left": 0,
+                      "top": 0,
+                      "width": 300,
+                      "height": 406,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "series ? 1 : 0",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "975b40fb-eee0-f7b8-c70f-ff5abed942f8",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "widgets": [
+                        {
+                          "objID": "6466862b-8b75-88c2-2905-cb5cb5b5818f",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 300,
+                          "height": 406,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "ec3c7c9a-509f-8eb6-675a-61be6697bf1b",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Figure",
+                          "widgets": [
+                            {
+                              "objID": "e41774b3-9f2c-d682-a459-5106d089c4c1",
+                              "type": "Bitmap",
+                              "left": 15,
+                              "top": 53,
+                              "width": 270,
+                              "height": 300,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "ccc0cf8c-fc28-01a1-64c0-6555afd04044",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "bitmap": "diode"
+                            }
+                          ],
+                          "layout": "static"
+                        },
+                        {
+                          "objID": "d1ab5ba4-4bb0-a24c-68c8-c6120c542481",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 300,
+                          "height": 406,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "ada28622-3baa-8aca-122f-55337beb6b2f",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Figure",
+                          "widgets": [
+                            {
+                              "objID": "f160a648-b7ee-86a7-e712-cdcaa79928fb",
+                              "type": "Bitmap",
+                              "left": 15,
+                              "top": 53,
+                              "width": 270,
+                              "height": 300,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "5af51f6d-41aa-65b5-f416-405a4097637e",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "bitmap": "diode_series"
+                            }
+                          ],
+                          "layout": "static"
+                        }
+                      ]
+                    }
+                  ],
+                  "layout": "static"
+                },
+                {
+                  "objID": "8116071e-26ec-c762-ad3f-5670387288ec",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 452,
+                  "height": 406,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "2ba467e7-d08f-49e3-0da5-71eb9d02140b",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Settings",
+                  "widgets": [
+                    {
+                      "objID": "1a7101ae-00d7-e471-7241-6efd893a0a64",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 452,
+                      "height": 48,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "3d85b794-f2c6-a0c7-fdf5-ff84864af357",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Diode",
+                      "widgets": [
+                        {
+                          "objID": "ff8f57bc-176e-584c-7579-a72b6f73a1af",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 452,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"DIODE\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "efff28f6-51de-8d23-5ef4-c9064f153445",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "af6a36f9-5bbb-e15b-582f-0c45f2e867fe",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 452,
+                          "height": 48,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "8a9c7c55-a142-34dd-1bab-3fc825653163",
+                            "useStyle": "ui_group",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Diode",
+                          "widgets": [
+                            {
+                              "objID": "03831f92-0108-f652-ec18-b076adb46769",
+                              "type": "DisplayData",
+                              "left": 0,
+                              "top": 0,
+                              "width": 100,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "diode_name",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "642109c6-7945-1a78-717a-350536023757",
+                                "useStyle": "ui_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "7f541ed9-8b05-fd17-fbc5-8d05386b445d",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "input_diode_name",
+                                  "userData": 0
+                                }
+                              ],
+                              "refreshRate": "0",
+                              "label": "\"Name\"",
+                              "labelPosition": "left",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "767402d0-ba57-46e7-acd6-b9469ddc7a00",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 14 0 0"
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "7396e3bd-a61c-ae2b-2803-a2e79b0bad31",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "trailingIcon": "\">\"",
+                              "trailingIconStyle": {
+                                "isStateStyle": false,
+                                "objID": "3d49070d-4ec5-23c8-8dd7-b7c94ac5be78",
+                                "useStyle": "ui_chevron",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 0 0 12"
+                              },
+                              "enabled": "!running"
+                            },
+                            {
+                              "objID": "c07cf490-b69b-deae-4a9e-17790bd8afbc",
+                              "type": "DisplayData",
+                              "left": 0,
+                              "top": 0,
+                              "width": 100,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "u_step",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "54f49efb-f33d-d0a0-8e83-c297f73fa74e",
+                                "useStyle": "ui_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "86a1fa2e-176e-7262-1a6a-c6e23ff5e618",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "edit",
+                                  "userData": 0
+                                }
+                              ],
+                              "refreshRate": "0",
+                              "label": "\"Voltage step\"",
+                              "labelPosition": "left",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "835594e5-4b45-30e6-b5ac-3c45714ab52b",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 14 0 0"
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "6018e35c-af94-89d9-75d3-c6fabf48831d",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "trailingIcon": "\">\"",
+                              "trailingIconStyle": {
+                                "isStateStyle": false,
+                                "objID": "94261f19-5d58-4318-4503-c5b70f8d5322",
+                                "useStyle": "ui_chevron",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 0 0 12"
+                              },
+                              "enabled": "!running"
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 0,
+                          "alignItems": "stretch",
+                          "fitToContent": "height",
+                          "dividers": true
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 2,
+                      "alignItems": "stretch",
+                      "fitToContent": "height"
+                    },
+                    {
+                      "objID": "ad39d377-9fcd-66f9-5a5a-085d578ad6d5",
+                      "type": "MultilineText",
+                      "left": 0,
+                      "top": 0,
+                      "width": 452,
+                      "height": 58,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"The voltage rises in steps until the current reaches 10 mA.\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "3357abd9-e674-26f8-5ca3-b2d1a12b7ec2",
+                        "useStyle": "ui_note",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "firstLineIndent": 0,
+                      "hangingIndent": 0
+                    },
+                    {
+                      "objID": "aabd1fff-209d-abf2-9053-37863747ad04",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 100,
+                      "height": 56,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "58a13e5b-f1b5-2140-a630-75935bcd1014",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Buttons",
+                      "widgets": [
+                        {
+                          "objID": "4aa32d41-e483-2bb6-51ed-fcb75758a407",
+                          "type": "Button",
+                          "left": 0,
+                          "top": 0,
+                          "width": 140,
+                          "height": 56,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"Start\"",
+                          "visible": "!running",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "1c30da4a-85b2-37a8-e455-028efdcc8166",
+                            "useStyle": "ui_button",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "295b62d9-8dee-94a0-f592-9bdb3ba8ebf5",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "start",
+                              "userData": 0
+                            }
+                          ],
+                          "enabled": "can_start"
+                        },
+                        {
+                          "objID": "49902970-90ee-0fd3-0744-ad5b28f0fa56",
+                          "type": "Button",
+                          "left": 0,
+                          "top": 0,
+                          "width": 140,
+                          "height": 56,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"Stop\"",
+                          "visible": "running",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "2c4609d0-fad9-58bc-453b-11ac504899d0",
+                            "useStyle": "ui_button",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "c0e23a70-06a1-1806-0e0e-a500925348ac",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "stop",
+                              "userData": 0
+                            }
+                          ]
+                        },
+                        {
+                          "objID": "c9582c24-953c-381b-afe0-db0063225205",
+                          "type": "Button",
+                          "left": 0,
+                          "top": 0,
+                          "width": 200,
+                          "height": 56,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"View recording\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "96a00830-377a-eb65-42f7-4a8cf2e8ab99",
+                            "useStyle": "ui_button",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "820735c2-6aa7-89c3-f1fc-7dbaeb478579",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "view_recording",
+                              "userData": 0
+                            }
+                          ],
+                          "enabled": "has_recording"
+                        }
+                      ],
+                      "layout": "horizontal",
+                      "gap": 8
+                    },
+                    {
+                      "objID": "22ff2b32-9223-d904-9b28-1a2693b4f8cc",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 452,
+                      "height": 28,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "state",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "a50c794c-ea81-9197-2e6b-7cf7baf1de03",
+                        "useStyle": "ui_body_strong",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    }
+                  ],
+                  "layout": "vertical",
+                  "gap": 12,
+                  "alignItems": "stretch"
+                }
+              ],
+              "layout": "horizontal",
+              "gap": 16,
+              "alignItems": "start"
+            },
+            {
+              "objID": "a88df3fd-3347-48de-ad0e-2ccd2d93378a",
+              "type": "Container",
+              "left": 0,
+              "top": 424,
+              "width": 800,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "2ec1e095-679a-b56f-e822-5dd1979759b9",
+                "useStyle": "ui_status_bar",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Page bar",
+              "widgets": [
+                {
+                  "objID": "00f4c54c-d572-118a-d85e-78eb068811b2",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 68,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"E\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "adf9ecee-8152-4447-563c-09b56e646c9a",
+                    "useStyle": "ui_status_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "f5756b5c-fe81-b626-3e05-a3ead0333cee",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "exit",
+                      "userData": 0
+                    }
+                  ],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "b4aa388b-f32e-2930-7904-342f8e3e159f",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 732,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Diode Tester\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "6a63e6d3-4899-a2c3-8b3e-5445d91252bb",
+                    "useStyle": "ui_status_title",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                }
+              ],
+              "layout": "horizontal",
+              "gap": 0
+            }
+          ],
+          "layout": "vertical",
+          "gap": 0
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "main",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    }
+  ],
+  "userWidgets": [],
+  "styles": [],
+  "fonts": [],
+  "bitmaps": [
+    {
+      "objID": "df91110d-b118-cc16-b9c7-560f00e28bd4",
+      "name": "diode",
+      "image": "data:image/png;base64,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",
+      "bpp": 32,
+      "alwaysBuild": false,
+      "lvglBinaryOutputFormat": 3,
+      "lvglDither": false
+    },
+    {
+      "objID": "09b6d96f-6ff8-0379-6c52-3a4e7129923b",
+      "name": "diode_series",
+      "image": "data:image/png;base64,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",
+      "bpp": 32,
+      "alwaysBuild": false,
+      "lvglBinaryOutputFormat": 3,
+      "lvglDither": false
+    }
+  ],
+  "bb3Script": {
+    "objID": "0d7f0086-8c05-e034-091b-2317007a1042",
+    "scriptFile": "Diode Tester.py"
+  },
+  "colors": [],
+  "themes": []
+}

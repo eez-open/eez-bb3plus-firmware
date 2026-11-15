@@ -1,0 +1,1151 @@
+{
+  "objID": "1b289004-5096-3f4f-0e82-353108dae73c",
+  "settings": {
+    "objID": "6107fef1-c374-5408-eb37-63b8adcce905",
+    "general": {
+      "objID": "ca2004f8-a808-4e0c-8b53-e9872319c76e",
+      "projectVersion": "v3",
+      "projectType": "bb3-script",
+      "masterProject": "..\\..\\src\\bb3-plus-shared.eez-project",
+      "extensions": [],
+      "imports": [],
+      "flowSupport": true,
+      "displayBorderRadius": 0,
+      "colorBpp": "32",
+      "bitmapColorFormat": "RGB",
+      "resourceFiles": [],
+      "hiddenWidgetLines": "dimmed",
+      "dimmedLinesOpacity": "20",
+      "embedBitmaps": true,
+      "embedFonts": true,
+      "cacheFonts": false
+    },
+    "eezGui": {
+      "objID": "488d469e-3fbd-7498-3d06-a0077aa277c7"
+    },
+    "build": {
+      "objID": "42de3846-2928-02c1-d764-85fe3908115d",
+      "configurations": [
+        {
+          "objID": "644ca305-383d-5e7d-1805-bf9e565a9b4e",
+          "name": "Default"
+        }
+      ],
+      "files": [],
+      "separateFolderForImagesAndFonts": false,
+      "imageExportMode": "source",
+      "fontExportMode": "source",
+      "fileSystemPath": "",
+      "lvglInclude": "lvgl/lvgl.h",
+      "screensLifetimeSupport": false,
+      "useDockerDesktop": true,
+      "generateSourceCodeForEezFramework": false,
+      "compressFlowDefinition": false,
+      "executionQueueSize": 1000,
+      "expressionEvaluatorStackSize": 20
+    }
+  },
+  "variables": {
+    "objID": "ce2a1add-806e-cb3e-1909-08ba4454b2c0",
+    "globalVariables": [
+      {
+        "objID": "4745abe4-7b46-c80a-9928-44c258539a8f",
+        "name": "cap_voltage",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Capacitor voltage",
+        "bb3ScriptUnit": "volt",
+        "bb3ScriptResolution": 0.01
+      },
+      {
+        "objID": "6b4cb6eb-0b73-a61c-d858-31abec4df491",
+        "name": "charge_current",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Charge current",
+        "bb3ScriptUnit": "amper",
+        "bb3ScriptResolution": 0.0001,
+        "bb3ScriptMin": 0.0001,
+        "bb3ScriptMax": 5
+      },
+      {
+        "objID": "ed686818-3435-a016-2dab-c4328718faa4",
+        "name": "reform_time",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Reform time",
+        "bb3ScriptUnit": "second",
+        "bb3ScriptResolution": 1,
+        "bb3ScriptMin": 10,
+        "bb3ScriptMax": 7200
+      },
+      {
+        "objID": "8f8c1c77-2722-ae53-68f1-6bd63cc8c80c",
+        "name": "u_mon",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Voltage",
+        "bb3ScriptUnit": "volt",
+        "bb3ScriptResolution": 0.001
+      },
+      {
+        "objID": "261b0a58-35d4-bd2f-7da5-df089df6ba5b",
+        "name": "i_mon",
+        "type": "float",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Current",
+        "bb3ScriptUnit": "amper",
+        "bb3ScriptResolution": 0.0001
+      },
+      {
+        "objID": "c955c87e-8e93-1822-dfc6-1bc866c32bef",
+        "name": "progress",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": true,
+        "bb3ScriptLabel": "Progress",
+        "bb3ScriptMin": 0,
+        "bb3ScriptMax": 100
+      },
+      {
+        "objID": "2f70d5ed-10f8-2997-2951-6548348e3cef",
+        "name": "series",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "bde6c518-4f48-3559-f7c6-ed4fb6ee9423",
+        "name": "running",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "73602817-ce70-a8d5-38d8-325cc1b0a6b8",
+        "name": "has_recording",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": true
+      },
+      {
+        "objID": "0b058474-9c2d-c061-1f82-a58c6d0d3e4c",
+        "name": "state",
+        "type": "string",
+        "defaultValue": "\"\"",
+        "persistent": false,
+        "native": true
+      }
+    ],
+    "structures": [],
+    "enums": [],
+    "namedExpressions": []
+  },
+  "actions": [
+    {
+      "objID": "b9f50f07-4897-ef7a-b312-7ce233869352",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "exit",
+      "implementationType": "native"
+    },
+    {
+      "objID": "73bc1c3a-6ae1-edc9-ffa5-7104b05490d1",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "input_cap_voltage",
+      "implementationType": "native"
+    },
+    {
+      "objID": "b108d10b-48e4-95f8-5713-e944a9fd8772",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "start",
+      "implementationType": "native"
+    },
+    {
+      "objID": "d8f824c4-5eef-3dbc-ba1c-10851a95f34e",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "stop",
+      "implementationType": "native"
+    },
+    {
+      "objID": "7f0f1b5c-28dc-ee60-98bd-8c009cb2f924",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "view_recording",
+      "implementationType": "native"
+    }
+  ],
+  "userPages": [
+    {
+      "objID": "01b1d239-21c8-6132-c6c3-2eb86a197cdf",
+      "components": [
+        {
+          "objID": "b5a54c34-94fa-cfbc-c8e8-0cdf548d9191",
+          "type": "Container",
+          "left": 0,
+          "top": 0,
+          "width": 800,
+          "height": 480,
+          "customInputs": [],
+          "customOutputs": [],
+          "style": {
+            "isStateStyle": false,
+            "objID": "1eb0c11a-a3a5-34b1-3f69-91c06d93c743",
+            "useStyle": "default",
+            "conditionalStyles": [],
+            "childStyles": []
+          },
+          "timeline": [],
+          "eventHandlers": [],
+          "name": "Page",
+          "widgets": [
+            {
+              "objID": "7e59a4c8-2ceb-c43f-a84c-0d67c9908082",
+              "type": "Container",
+              "left": 0,
+              "top": 0,
+              "width": 800,
+              "height": 424,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "8e73009f-bc16-0b7a-c2bf-6334f8e90f39",
+                "useStyle": "ui_screen",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "padding": "6 16 12 16"
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Content",
+              "widgets": [
+                {
+                  "objID": "fcf12dce-b4ee-5437-1487-1f1b6d3c7928",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 376,
+                  "height": 406,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "773746f1-d2ce-a234-cc4b-492dba440ed0",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Settings",
+                  "widgets": [
+                    {
+                      "objID": "01ecf143-f1e3-811f-561b-987830f2b6ea",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 376,
+                      "height": 48,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "b62f579a-f3f5-7760-45eb-95d9eb8c7a0a",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Reform",
+                      "widgets": [
+                        {
+                          "objID": "177b63ee-5974-703d-8f02-d675e55e45b7",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 376,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"REFORM\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "fb899888-1983-c48a-0fda-ccc003d4561a",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "d1b0e25b-103f-0825-d3ce-308f81a1817f",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 376,
+                          "height": 48,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "3555c28d-c0eb-016e-a9fb-ccead2aa7bfe",
+                            "useStyle": "ui_group",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Reform",
+                          "widgets": [
+                            {
+                              "objID": "1468309e-8f88-08bb-7532-a92e6e299501",
+                              "type": "DisplayData",
+                              "left": 0,
+                              "top": 0,
+                              "width": 100,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "cap_voltage",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "a03287a7-4187-81ed-1f84-09a34da647ac",
+                                "useStyle": "ui_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "2f9a6e80-0ae8-7d68-a4f5-38f57a299f1c",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "input_cap_voltage",
+                                  "userData": 0
+                                }
+                              ],
+                              "refreshRate": "0",
+                              "label": "\"Capacitor voltage\"",
+                              "labelPosition": "left",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "41f27a29-f63c-55bd-d537-18812db04ba9",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 14 0 0"
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "50b735b0-f4ca-0143-a6f6-8adae0eb3528",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "trailingIcon": "\">\"",
+                              "trailingIconStyle": {
+                                "isStateStyle": false,
+                                "objID": "ce9a5776-e699-b4cc-9960-d491c28dde4c",
+                                "useStyle": "ui_chevron",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 0 0 12"
+                              },
+                              "enabled": "!running"
+                            },
+                            {
+                              "objID": "d0390376-cf81-bff6-8e79-237c6a9498be",
+                              "type": "DisplayData",
+                              "left": 0,
+                              "top": 0,
+                              "width": 100,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "charge_current",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "88faaa9d-ac55-d88c-3420-75d68f220d6b",
+                                "useStyle": "ui_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "a77f49dc-f819-7f57-d195-9d7258dc3d10",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "edit",
+                                  "userData": 0
+                                }
+                              ],
+                              "refreshRate": "0",
+                              "label": "\"Charge current\"",
+                              "labelPosition": "left",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "344d6a60-610c-52c5-74e3-e8844356cbdc",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 14 0 0"
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "2c0d72e3-8b9e-7d4f-a667-7666dca62e3c",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "trailingIcon": "\">\"",
+                              "trailingIconStyle": {
+                                "isStateStyle": false,
+                                "objID": "b0b4ebbe-8c08-ee4b-bf92-a5d16dd7fadc",
+                                "useStyle": "ui_chevron",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 0 0 12"
+                              },
+                              "enabled": "!running"
+                            },
+                            {
+                              "objID": "bdb55974-9ddd-800c-5bde-442b324a35c7",
+                              "type": "DisplayData",
+                              "left": 0,
+                              "top": 0,
+                              "width": 100,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "reform_time",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "aa7600d4-ab52-0d06-ab8f-8fd502b2ece3",
+                                "useStyle": "ui_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "28c21f83-f4ae-4e59-2519-4310e80bf05b",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "edit",
+                                  "userData": 0
+                                }
+                              ],
+                              "refreshRate": "0",
+                              "label": "\"Reform time\"",
+                              "labelPosition": "left",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "f8afe39a-d70b-cdac-20e3-ac1455f32414",
+                                "useStyle": "ui_row_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 14 0 0"
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "b3bac8cd-7af1-1420-60ba-aa2762bc9288",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "trailingIcon": "\">\"",
+                              "trailingIconStyle": {
+                                "isStateStyle": false,
+                                "objID": "f342a618-af80-11ff-7733-06c9308f939e",
+                                "useStyle": "ui_chevron",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "padding": "0 0 0 12"
+                              },
+                              "enabled": "!running"
+                            }
+                          ],
+                          "layout": "vertical",
+                          "gap": 0,
+                          "alignItems": "stretch",
+                          "fitToContent": "height",
+                          "dividers": true
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 2,
+                      "alignItems": "stretch",
+                      "fitToContent": "height"
+                    },
+                    {
+                      "objID": "c03fe5c1-f0ed-241a-78aa-3f83e7fecafc",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 100,
+                      "height": 56,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "baa7881c-4768-2233-371f-46f55be8f248",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Buttons",
+                      "widgets": [
+                        {
+                          "objID": "89d877e5-e019-326f-f149-eaa7fe8c3444",
+                          "type": "Button",
+                          "left": 0,
+                          "top": 0,
+                          "width": 140,
+                          "height": 56,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"Start\"",
+                          "visible": "!running",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "2b15d23d-822a-0f3b-54c1-32b921286c5b",
+                            "useStyle": "ui_button",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "b87f7ea2-e2e9-b7ab-9516-0b533c32d5d9",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "start",
+                              "userData": 0
+                            }
+                          ]
+                        },
+                        {
+                          "objID": "0e0bfc08-abe0-f367-50c6-f2da46fc804c",
+                          "type": "Button",
+                          "left": 0,
+                          "top": 0,
+                          "width": 140,
+                          "height": 56,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"Stop\"",
+                          "visible": "running",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "8a8e344a-7dd2-c7a0-698c-2294cbcecc1b",
+                            "useStyle": "ui_button",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "de6be90e-c3cc-f1ca-e3ee-1186defd1525",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "stop",
+                              "userData": 0
+                            }
+                          ]
+                        },
+                        {
+                          "objID": "b8152a1d-54d0-7758-b6a5-727a6dddcb79",
+                          "type": "Button",
+                          "left": 0,
+                          "top": 0,
+                          "width": 200,
+                          "height": 56,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"View recording\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "242a0e01-cddf-b20f-9950-9e78d9ea470c",
+                            "useStyle": "ui_button",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "c55ae50e-18ec-7201-617c-58e14bdecf51",
+                              "eventName": "CLICKED",
+                              "handlerType": "action",
+                              "action": "view_recording",
+                              "userData": 0
+                            }
+                          ],
+                          "enabled": "has_recording"
+                        }
+                      ],
+                      "layout": "horizontal",
+                      "gap": 8
+                    },
+                    {
+                      "objID": "d91e18ca-b0c9-690f-e089-c831718cdea9",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 376,
+                      "height": 28,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "state",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "bfca39b8-99da-b957-b83c-afa230f4b978",
+                        "useStyle": "ui_body_strong",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "9437b1d5-aaec-58c8-7b0b-6695d58dc47e",
+                      "type": "MultilineText",
+                      "left": 0,
+                      "top": 0,
+                      "width": 376,
+                      "height": 58,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"25 %, 60 % and 100 % of the voltage, each for a third of the reform time.\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "292bec52-1187-fa53-d167-78219c6fa340",
+                        "useStyle": "ui_note",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "firstLineIndent": 0,
+                      "hangingIndent": 0
+                    }
+                  ],
+                  "layout": "vertical",
+                  "gap": 12,
+                  "alignItems": "stretch"
+                },
+                {
+                  "objID": "d9a15976-3cde-81c9-7dec-bbb2691cb887",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 376,
+                  "height": 406,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "4d24738b-e87b-1d0a-8531-b2956fb53239",
+                    "useStyle": "ui_group",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "name": "Profile",
+                  "widgets": [
+                    {
+                      "objID": "85541187-90f5-2280-c4fc-29af9decf7bd",
+                      "type": "Bitmap",
+                      "left": 8,
+                      "top": 12,
+                      "width": 360,
+                      "height": 160,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "9e59b4f1-65c9-9319-7580-e14aca3c27a1",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "bitmap": "profile"
+                    },
+                    {
+                      "objID": "62479ccc-30ff-260b-9b1e-85842b23a044",
+                      "type": "BarGraph",
+                      "left": 24,
+                      "top": 184,
+                      "width": 328,
+                      "height": 12,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "progress",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "5d64b6c7-9b6d-f744-1977-a2816683724b",
+                        "useStyle": "progress_bar",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "orientation": "left-right",
+                      "displayValue": false,
+                      "textStyle": {
+                        "isStateStyle": false,
+                        "objID": "e9d5a6ea-d998-8f1f-55a9-024413734723",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "line1Style": {
+                        "isStateStyle": false,
+                        "objID": "1f3cac10-9939-c787-3ecb-eb014c5dc3ea",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "line2Style": {
+                        "isStateStyle": false,
+                        "objID": "350e56da-0b78-dd31-5c90-e2c507b93de8",
+                        "useStyle": "default",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "min": "0",
+                      "max": "100",
+                      "refreshRate": "0"
+                    },
+                    {
+                      "objID": "03b75f89-6dca-aa26-21b6-cc85f4d01e4b",
+                      "type": "Select",
+                      "left": 0,
+                      "top": 210,
+                      "width": 376,
+                      "height": 186,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "running ? 1 : 0",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "15026c25-2647-56dd-eaea-7265fe847d02",
+                        "useStyle": "ui_text",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "widgets": [
+                        {
+                          "objID": "52048363-96ba-df19-eb3e-0a2af3e19c6b",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 376,
+                          "height": 186,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "694e2bd9-a262-43ab-6e63-1f4b45470df1",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Connection",
+                          "widgets": [
+                            {
+                              "objID": "32b42908-bdb4-97f0-547f-c8a119219eeb",
+                              "type": "Select",
+                              "left": 113,
+                              "top": 0,
+                              "width": 150,
+                              "height": 150,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "series ? 1 : 0",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "e21c2915-c504-2a44-0c7e-2d860aaebf19",
+                                "useStyle": "ui_text",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "widgets": [
+                                {
+                                  "objID": "e23dd83d-caf5-7a25-0984-107d97cf51f5",
+                                  "type": "Bitmap",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 150,
+                                  "height": 150,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "86b1eae2-35b1-c1ef-2c23-2ab3f737c223",
+                                    "useStyle": "ui_text",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "bitmap": "capacitor"
+                                },
+                                {
+                                  "objID": "17469830-3883-9dcb-92fb-50f2658b51fd",
+                                  "type": "Bitmap",
+                                  "left": 0,
+                                  "top": 0,
+                                  "width": 150,
+                                  "height": 150,
+                                  "customInputs": [],
+                                  "customOutputs": [],
+                                  "style": {
+                                    "isStateStyle": false,
+                                    "objID": "0a28b623-de0c-aadb-82b4-a43e9fb04d07",
+                                    "useStyle": "ui_text",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "timeline": [],
+                                  "eventHandlers": [],
+                                  "bitmap": "capacitor_series"
+                                }
+                              ]
+                            }
+                          ],
+                          "layout": "static"
+                        },
+                        {
+                          "objID": "e569ee3f-134c-4e71-d634-ff01cea6f15f",
+                          "type": "Container",
+                          "left": 0,
+                          "top": 0,
+                          "width": 376,
+                          "height": 186,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "679d7e5f-9484-0c7b-3a96-89a73ffffb18",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "name": "Readouts",
+                          "widgets": [
+                            {
+                              "objID": "c9a91a59-87c7-a01d-9ad7-ea1777532dfb",
+                              "type": "Text",
+                              "left": 24,
+                              "top": 16,
+                              "width": 160,
+                              "height": 30,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"VOLTAGE\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "20fa366a-b4c2-cb23-5ac0-d14394c3a5f4",
+                                "useStyle": "ui_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "d230f103-1c24-d304-722d-2f3622cfcbfe",
+                              "type": "DisplayData",
+                              "left": 24,
+                              "top": 46,
+                              "width": 300,
+                              "height": 48,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "u_mon",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "a4080031-02a3-b6e2-28ef-5f2fec568dcd",
+                                "useStyle": "ui_readout_l",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "refreshRate": "0",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "4ec7f542-9176-9170-3d76-dcc051126f97",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "e51a2a54-6d75-9b11-90d0-799a13647bd9",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              }
+                            },
+                            {
+                              "objID": "fb9aebad-37e4-6a2b-0c26-86bcc274332c",
+                              "type": "Text",
+                              "left": 24,
+                              "top": 100,
+                              "width": 160,
+                              "height": 30,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"CURRENT\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "6e5e32ad-d174-f8e0-cfdf-dba8a3aee818",
+                                "useStyle": "ui_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "7f55d223-c06f-f9fd-c03d-0f791df6b797",
+                              "type": "DisplayData",
+                              "left": 24,
+                              "top": 130,
+                              "width": 300,
+                              "height": 48,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "i_mon",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "da923b1b-18f5-b802-49af-4c9f2ce2526e",
+                                "useStyle": "ui_readout_l",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "refreshRate": "0",
+                              "labelStyle": {
+                                "isStateStyle": false,
+                                "objID": "d48c953a-e5dc-9410-7c71-84c76769c9cb",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "unitStyle": {
+                                "isStateStyle": false,
+                                "objID": "207c68f0-26bf-e26f-5a29-a0a352fff420",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              }
+                            }
+                          ],
+                          "layout": "static"
+                        }
+                      ]
+                    }
+                  ],
+                  "layout": "static"
+                }
+              ],
+              "layout": "horizontal",
+              "gap": 16,
+              "alignItems": "start"
+            },
+            {
+              "objID": "3d1144d7-35c1-25bc-c76e-5ce6a1d1627c",
+              "type": "Container",
+              "left": 0,
+              "top": 424,
+              "width": 800,
+              "height": 56,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "340347b8-d4da-437d-f9dd-76e0b351daaa",
+                "useStyle": "ui_status_bar",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Page bar",
+              "widgets": [
+                {
+                  "objID": "8b561a56-4368-c64c-0e41-4bea10d0e79c",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 68,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"E\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "9ec2d8b2-dd08-6227-7124-03713e715a8d",
+                    "useStyle": "ui_status_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "9873b863-1517-b6ef-1e8e-8b28ef80f55a",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "exit",
+                      "userData": 0
+                    }
+                  ],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "329d4882-6073-c418-6929-8f149c960507",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 1,
+                  "width": 732,
+                  "height": 55,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"CapReform\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "af662e4a-c07a-f4cd-e631-58e71eafbff8",
+                    "useStyle": "ui_status_title",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                }
+              ],
+              "layout": "horizontal",
+              "gap": 0
+            }
+          ],
+          "layout": "vertical",
+          "gap": 0
+        }
+      ],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "main",
+      "style": "ui_screen",
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
+      "createAtStart": true,
+      "deleteOnScreenUnload": false
+    }
+  ],
+  "userWidgets": [],
+  "styles": [
+    {
+      "isStateStyle": false,
+      "objID": "fe3667b1-397f-c314-41ad-7df20ebc77be",
+      "name": "progress_bar",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "alwaysBuild": false,
+      "font": "RobotoMedium14",
+      "color": "on",
+      "backgroundColor": "surface_high",
+      "borderSize": "0",
+      "borderRadius": "4",
+      "padding": "0"
+    }
+  ],
+  "fonts": [],
+  "bitmaps": [
+    {
+      "objID": "d3bce3cf-3ab2-db93-f56c-7e71cb4f72ed",
+      "name": "profile",
+      "image": "data:image/png;base64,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",
+      "bpp": 32,
+      "alwaysBuild": false,
+      "lvglBinaryOutputFormat": 3,
+      "lvglDither": false
+    },
+    {
+      "objID": "c93bab13-f33d-6d7f-f050-a998893f561e",
+      "name": "capacitor",
+      "image": "data:image/png;base64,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",
+      "bpp": 32,
+      "alwaysBuild": false,
+      "lvglBinaryOutputFormat": 3,
+      "lvglDither": false
+    },
+    {
+      "objID": "995bcb65-e1b1-17ad-fd32-3b1f9345cf9a",
+      "name": "capacitor_series",
+      "image": "data:image/png;base64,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",
+      "bpp": 32,
+      "alwaysBuild": false,
+      "lvglBinaryOutputFormat": 3,
+      "lvglDither": false
+    }
+  ],
+  "bb3Script": {
+    "objID": "999d0043-9d9d-5e3d-6e42-52df1c6da8b1",
+    "scriptFile": "CapReform.py"
+  },
+  "colors": [],
+  "themes": []
+}
