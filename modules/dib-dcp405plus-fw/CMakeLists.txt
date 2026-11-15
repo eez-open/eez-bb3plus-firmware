@@ -28,6 +28,8 @@ stm32_add_firmware(dib-dcp405plus-fw
         Drivers/STM32H5xx_HAL_Driver/Src
         USB/Class/CDC/Src
         USB/Core/Src
+    SOURCES
+        "${BB3_INTERFACE_DIR}/bb3-module.c"
     INCLUDES
         Core/Inc
         Drivers/STM32H5xx_HAL_Driver/Inc

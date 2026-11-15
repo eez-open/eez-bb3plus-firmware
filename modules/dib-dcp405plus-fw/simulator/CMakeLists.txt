@@ -8,6 +8,7 @@ project(${PROJECT_NAME} C)
 set(CMAKE_C_STANDARD 11)
 
 set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/dcp405")
+set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface")
 
 # The firmware files compiled for the simulator: everything in Core/Src/dcp405
 # that doesn't use the STM32 HAL. The files that do (dcp405.c, hw.c, dac.c,
@@ -15,6 +16,7 @@ set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/dcp405")
 # are replaced by src/module.c. dcp405.h and src/module.c refer to this list.
 add_library(${PROJECT_NAME} SHARED
     src/module.c
+    ${BB3_INTERFACE_DIR}/bb3-module.c
     ${FW_DIR}/protocol.c
     ${FW_DIR}/channel.c
     ${FW_DIR}/coupling.c
@@ -31,7 +33,7 @@ add_library(${PROJECT_NAME} SHARED
 target_compile_definitions(${PROJECT_NAME} PRIVATE DCP405_SIMULATOR)
 
 target_include_directories(${PROJECT_NAME} PRIVATE
-    ../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface
+    "${BB3_INTERFACE_DIR}"
 )
 
 # Name must be module-*.dll/.so/.dylib, without the 'lib' prefix on Unix,

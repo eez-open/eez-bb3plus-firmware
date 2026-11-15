@@ -11,9 +11,9 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // Comm protocol with BB3+: the frames and the module fields are handled by the
-// shared runtime (bb3-module.c, included at the end), this file provides
-// what is specific to the module: the fields received from BB3+ are applied
-// to the channel (on_field_set) and the channel state is copied to the fields
+// shared runtime (bb3-module.c), this file provides what is specific to the
+// module: the fields received from BB3+ are applied to the channel
+// (on_field_set) and the channel state is copied to the fields
 // (update_fields). The rest (state, events, trigger, lists) is SCPI, see
 // scpi.c and the status registers in the runtime.
 
@@ -387,6 +387,14 @@ static void update_fields(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
+
+static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
+static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static bb3_channel_status_t status_channels[DCP405_NUM_CHANNELS];
+static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
+
 static const bb3_callbacks_t callbacks = {
     .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
@@ -397,7 +405,24 @@ static const bb3_callbacks_t callbacks = {
 };
 
 void protocol_init(void) {
-    bb3_init(&callbacks, assets, sizeof(assets));
+    const bb3_config_t config = {
+        .callbacks = &callbacks,
+        .firmware_info = &firmware_info,
+        .assets = assets,
+        .assets_size = sizeof(assets),
+        BB3_FIELDS_CONFIG(fields_storage),
+    };
+    bb3_init(&config);
+
+    const bb3_scpi_config_t scpi_config = {
+        .dispatch = module_scpi_dispatch,
+        .request_buf = scpi_request_buf,
+        .response_buf = scpi_response_buf,
+        .max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
+    };
+    bb3_scpi_init(&scpi_config);
+
+    bb3_status_init(status_channels, DCP405_NUM_CHANNELS, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
     streams_init();
 
     // the display view settings of the module pages, only stored (not changed
@@ -410,5 +435,3 @@ void protocol_init(void) {
     module_fields.ch_dv2_range = ch_params.I_MAX;
     module_fields.ch_yt_view_rate = YT_VIEW_RATE_DEFAULT;
 }
-
-#include <bb3-module.c>

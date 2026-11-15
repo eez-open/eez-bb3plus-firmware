@@ -5,7 +5,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // SPI1 link with BB3+ (BB3+ is the SPI master, the module the slave), see
 // "Links with BB3+" in dcp405.h. The frames are built and handled by the
-// runtime (bb3-module.c, included in protocol.c).
+// runtime (bb3-module.c).
 //
 // The reference for a new module is spi.c of MIO168+, whose order
 // "SPI" in docs/module_protocol.md describes: handle the received frame,
@@ -34,6 +34,10 @@ static uint8_t spi_rx_frame[2][FRAME_SIZE] __attribute__((aligned(4)));
 // transfer, which is either complete or in error when spi_tick() runs.
 static uint8_t spi_cur;
 
+static bb3_link_t spi_link;
+static uint8_t spi_field_versions[MODULE_NUM_FIELDS];
+static bb3_stream_link_state_t spi_stream_states[DCP405_NUM_STREAMS];
+
 void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     if (hspi == &hspi1) {
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
@@ -52,10 +56,11 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
 // fields is zero filled (BB3_FIELD_TAG_NONE).
 static void spi_build_tx(uint8_t idx) {
     memset(spi_tx_frame[idx], 0, FRAME_SIZE);
-    bb3_link_build_frame(&global_vars.spi_link, spi_tx_frame[idx], FRAME_SIZE);
+    bb3_link_build_frame(&spi_link, spi_tx_frame[idx], FRAME_SIZE);
 }
 
 void spi_init(void) {
+    bb3_link_init(&spi_link, spi_field_versions, MODULE_NUM_FIELDS, spi_stream_states, DCP405_NUM_STREAMS);
     spi_state = SPI_STATE_IDLE;
     spi_cur = 0;
     // The first transfer goes out with a frame built here, every later one is
@@ -86,7 +91,7 @@ void spi_tick(void) {
     // The previous transfer is finished, handle what it received while the
     // new transfer runs on the other buffer set.
     if (prev_received) {
-        bb3_link_on_frame_received(&global_vars.spi_link, spi_rx_frame[prev], FRAME_SIZE);
+        bb3_link_on_frame_received(&spi_link, spi_rx_frame[prev], FRAME_SIZE);
     }
 
     // Prepare the frame for the transfer after the one just started. The

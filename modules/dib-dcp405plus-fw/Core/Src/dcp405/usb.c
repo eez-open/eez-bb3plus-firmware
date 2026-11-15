@@ -7,7 +7,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // USB CDC link with BB3+, see "Links with BB3+" in dcp405.h. The runtime
-// (bb3-module.c, included in protocol.c) builds and handles the frames, and
+// (bb3-module.c) builds and handles the frames, and
 // wraps and unwraps them (SOF, LENGTH, CRC, see "USB CDC" in
 // docs/module_protocol.md): bb3_usb_wrap and bb3_usb_receive. This file moves
 // the bytes.
@@ -31,6 +31,10 @@
 // on_usb_transmit_complete().
 
 USBD_HandleTypeDef hUsbDeviceFS;
+
+static bb3_link_t usb_link;
+static uint8_t usb_field_versions[MODULE_NUM_FIELDS];
+static bb3_stream_link_state_t usb_stream_states[DCP405_NUM_STREAMS];
 
 // The largest payload of a sent frame, the capacity of the TX frame buffers.
 // The field samples and the asset chunks fill a frame up to it. Frames are not
@@ -136,7 +140,7 @@ static void usb_rx_tick(void) {
         if (n > head - tail) {
             n = head - tail;
         }
-        if (bb3_usb_receive(&usb_rx, &global_vars.usb_link, usb_rx_ring + start, n) > 0) {
+        if (bb3_usb_receive(&usb_rx, &usb_link, usb_rx_ring + start, n) > 0) {
             usb_rx_frame_cycles = DWT->CYCCNT;
             usb_rx_frame_recent = true;
         }
@@ -233,7 +237,7 @@ static void usb_tx_tick(void) {
         uint32_t start = DWT->CYCCNT;
         usb_last_frame_cycles = start;
 
-        uint32_t length = bb3_link_build_frame(&global_vars.usb_link, frame + BB3_USB_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
+        uint32_t length = bb3_link_build_frame(&usb_link, frame + BB3_USB_HEADER_SIZE, USB_TX_PAYLOAD_SIZE);
         usb_last_frame_length = length;
 
         usb_tx_lengths[i] = bb3_usb_wrap(frame, length);
@@ -266,6 +270,7 @@ void on_usb_reset(void) {
 }
 
 void usb_init(void) {
+    bb3_link_init(&usb_link, usb_field_versions, MODULE_NUM_FIELDS, usb_stream_states, DCP405_NUM_STREAMS);
     bb3_usb_receiver_init(&usb_rx, usb_rx_frame, sizeof(usb_rx_frame));
 }
 
