@@ -4,8 +4,7 @@
 // Helpers for a module built as a library for the BB3+ simulator, see
 // "Running in the simulator" in docs/module_firmware.md. Only for the
 // simulator build: include this file in the source file that implements
-// bb3_get_module_library, after the main header of the module (module_fields.h
-// and bb3-module.h, which define bb3_link_t).
+// bb3_get_module_library.
 
 #include <ctype.h>
 #include <stdio.h>
@@ -18,9 +17,7 @@
 #include <time.h>
 #endif
 
-#ifndef BB3_LINK_DEFINED
-#error "include module_fields.h and then bb3-module.h before bb3-module-sim.h"
-#endif
+#include <bb3-module.h>
 
 // The size of the frames of the simulator,
 // the largest frame bb3_module_library_t.transmit gets.

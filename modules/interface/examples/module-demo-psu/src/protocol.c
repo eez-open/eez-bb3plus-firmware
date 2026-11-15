@@ -10,6 +10,15 @@
 
 bb3_link_t module_link;
 
+static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
+static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
+static uint8_t link_field_versions[MODULE_NUM_FIELDS];
+static bb3_stream_link_state_t link_stream_states[DEMO_NUM_STREAMS];
+static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static bb3_channel_status_t status_channels[DEMO_NUM_CHANNELS];
+static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
+
 // A function generator field (BB3+ sets them, e.g. when the channel enters a
 // tracking group): one parameter changes in a copy, as the SCPI commands do,
 // refused if the waveform would leave the output range.
@@ -176,7 +185,25 @@ static const bb3_callbacks_t callbacks = {
 // What main() does on a real board
 
 void module_init(void) {
-    bb3_init(&callbacks, assets, sizeof(assets));
+    const bb3_config_t config = {
+        .callbacks = &callbacks,
+        .firmware_info = &firmware_info,
+        .assets = assets,
+        .assets_size = sizeof(assets),
+        BB3_FIELDS_CONFIG(fields_storage),
+    };
+    bb3_init(&config);
+    bb3_link_init(&module_link, link_field_versions, MODULE_NUM_FIELDS, link_stream_states, DEMO_NUM_STREAMS);
+
+    const bb3_scpi_config_t scpi_config = {
+        .dispatch = module_scpi_dispatch,
+        .request_buf = scpi_request_buf,
+        .response_buf = scpi_response_buf,
+        .max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
+    };
+    bb3_scpi_init(&scpi_config);
+
+    bb3_status_init(status_channels, DEMO_NUM_CHANNELS, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
     streams_init();
     trigger_init();
     ch_init();
@@ -188,6 +215,3 @@ void module_tick(void) {
     trigger_tick();
     bb3_scpi_poll();
 }
-
-// The runtime, compiled with this file
-#include <bb3-module.c>

@@ -247,44 +247,23 @@ edit the generated files, because the next build overwrites them.
 ### Step 5: Add the runtime to your firmware
 
 Add the `eez-bb3plus-module-interface` folder to the include directories, and
-add the generated `.c` files to the sources. Do this in all of your builds:
+add `bb3-module.c` and the generated `.c` files to the sources. Do this in all
+of your builds:
 
-- STM32CubeIDE: C/C++ Build → Settings → MCU GCC Compiler → Include paths.
-- The firmware with CMake, see [Build without CubeIDE](#build-without-cubeide).
+- STM32CubeIDE: C/C++ Build → Settings → MCU GCC Compiler → Include paths, and
+  link `bb3-module.c` into the project (e.g. under `Core/Src`).
+- The firmware with CMake, see [Build without CubeIDE](#build-without-cubeide)
+  (`SOURCES "${BB3_INTERFACE_DIR}/bb3-module.c"`).
 - The simulator: `simulator/CMakeLists.txt`.
 
-Then include everything in your main header, in this order. The order matters:
-the size of the link state `bb3_link_t` depends on these definitions.
+Include the headers in your main header in any order:
 
 ```c
 // module.h, the main header of your module
-
-// Leave out the options you don't need. See "Runtime options".
-#define BB3_MAX_STREAMS 1         // the number of sampled fields
-#define BB3_STATUS_NUM_CHANNELS 1 // the number of module channels
-
+#include <bb3-module.h>
 #include "module_fields.h"
 #include "module_scpi.h"          // only if the module has SCPI commands
-#include <bb3-module.h>           // again, after module_fields.h: defines bb3_link_t
 ```
-
-Then compile the runtime by including `bb3-module.c` at the end of one source
-file. Don't add it to the build as a separate file.
-
-```c
-// protocol.c
-#include "module.h"
-#include "module_assets.h"
-
-bb3_link_t spi_link;
-
-// ... your code, see the next step ...
-
-#include <bb3-module.c>
-```
-
-If your module has no SCPI commands, put `#define BB3_NO_SCPI` before
-`#include <bb3-module.c>`.
 
 ### Step 6: Connect the fields to your code
 
@@ -314,9 +293,38 @@ static const bb3_callbacks_t callbacks = {
     .update_fields = update_fields,
 };
 
+// the firmware description, see "Firmware description"
+static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
+
+// the values of the fields last sent to BB3+, their versions and update times
+static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
+
 void protocol_init(void) {
-    bb3_init(&callbacks, assets, sizeof(assets));
+    const bb3_config_t config = {
+        .callbacks = &callbacks,
+        .firmware_info = &firmware_info,
+        .assets = assets,
+        .assets_size = sizeof(assets),
+        BB3_FIELDS_CONFIG(fields_storage), // module_fields, module_field_defs and the storage
+    };
+    bb3_init(&config);
 }
+```
+
+If your module has SCPI commands, initialize SCPI once before frames are
+exchanged (omit `bb3_scpi_init` if the module has none):
+
+```c
+static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+
+const bb3_scpi_config_t scpi_config = {
+    .dispatch = module_scpi_dispatch,
+    .request_buf = scpi_request_buf,
+    .response_buf = scpi_response_buf,
+    .max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
+};
+bb3_scpi_init(&scpi_config);
 ```
 
 All the callbacks are listed in [Callbacks](#callbacks).
@@ -349,8 +357,21 @@ waveform functions (`bb3_waveform_...`), which you can call from an interrupt.
 ### Step 8: Connect the link
 
 The runtime doesn't access the hardware. Your link code passes it each received
-frame and asks it for each frame to send. Each link has its own `bb3_link_t`, which must
-start zero initialized.
+frame and asks it for each frame to send. Each link has its own `bb3_link_t`,
+initialized once with `bb3_link_init()` (pass `NULL, 0` for the stream buffer
+if the module has no sample streams). A link without it, or with room for fewer
+fields or streams than the module has, doesn't run at all: BB3+ shows the slot
+as having no firmware.
+
+```c
+static bb3_link_t spi_link;
+static uint8_t spi_field_versions[MODULE_NUM_FIELDS];
+// omit if the module has no sample streams:
+static bb3_stream_link_state_t spi_stream_states[NUM_STREAMS];
+
+// once, in spi_init()
+bb3_link_init(&spi_link, spi_field_versions, MODULE_NUM_FIELDS, spi_stream_states, NUM_STREAMS);
+```
 
 ```c
 // a transfer finished
@@ -952,8 +973,18 @@ this:
 - **An event queue**, separate from the SCPI error queue. BB3+ shows these messages
   in its event log, and it shows errors on the display.
 
-To use them, define `BB3_STATUS_NUM_CHANNELS` in your main header. Then, from your
-main loop:
+To use them, initialize the status registers and event queue once with
+`bb3_status_init`:
+
+```c
+static bb3_channel_status_t status_channels[NUM_CHANNELS];
+static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
+
+bb3_status_init(status_channels, NUM_CHANNELS, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
+```
+
+Call it before the other `bb3_status_...` functions: it clears the registers and
+the queue, and the calls before it are dropped. Then, from your main loop:
 
 ```c
 // set or clear condition bits
@@ -1072,7 +1103,7 @@ Then:
   `bb3_trigger_check_calibration_mode()` first: the calibration can't be started
   or stopped while the trigger is locked.
 
-The trigger needs `BB3_STATUS_NUM_CHANNELS` and the SCPI commands.
+The trigger needs status (`bb3_status_init`) and the SCPI commands (`bb3_scpi_init`).
 
 ## Sample streams
 
@@ -1179,14 +1210,14 @@ How the runtime sends the samples:
 This example has one analog input and the digital pins:
 
 ```c
-// module.h, before module_fields.h: the number of the sampled fields
-#define BB3_MAX_STREAMS 2
-
 // streams.c, the reading channels
+#define NUM_STREAMS 2
 #define READING_AIN 0 // ADC channel 0
 #define READING_DIN 1 // the pins, read with each reading
 
-static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
+static bb3_stream_state_t stream_states[NUM_STREAMS];
+
+static const bb3_stream_def_t stream_defs[NUM_STREAMS] = {
     { MODULE_FIELD_AIN, BB3_STREAM_KIND_RAW, READING_AIN },
     { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
 };
@@ -1207,7 +1238,7 @@ static const bb3_streams_callbacks_t callbacks = {
 
 // called right after bb3_init, in protocol_init
 void streams_init(void) {
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
+    bb3_streams_init(stream_states, stream_defs, NUM_STREAMS, &callbacks, READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
 }
 ```
 
@@ -1469,11 +1500,12 @@ another version of BB3+, and updates a slot that it counts as empty.
 
 ### Firmware description
 
-The image has a description of the firmware, `bb3_firmware_info_t`. `bb3-module.c`
-adds it from the identity of the module that Studio writes to `module_fields.h`
-(`MODULE_INFO_TYPE` and others). There is nothing to write. BB3+ shows the description
-before an update, and refuses the firmware of SYSMCU, of another module type or of
-another version of BB3+. An image without a description is accepted.
+The image has a description of the firmware, `bb3_firmware_info_t`. Define one
+with `BB3_FIRMWARE_INFO_INIT()` (from the `MODULE_INFO_*` constants Studio
+writes to `module_fields.h`) and pass it to `bb3_init` in
+`bb3_config_t.firmware_info`. BB3+ shows the description before an update, and
+refuses the firmware of SYSMCU, of another module type or of another version of
+BB3+. An image without a description is accepted.
 
 The module also sends the description before its assets. One number in it is the layout
 of the assets (`MODULE_INFO_METADATA_VERSION`), which belongs to the version of Studio
@@ -1482,9 +1514,10 @@ Otherwise the slot shows "Update needed". After a new BB3+ with another layout, 
 project with the Studio of that version, build the firmware and upload it.
 
 In a build with CubeIDE the description has the date and the time of the build of the file
-that includes `bb3-module.c`. To have something else there, define `BB3_FIRMWARE_BUILD`, for
+with `BB3_FIRMWARE_INFO_INIT()`. To have something else there, define `BB3_FIRMWARE_BUILD`, for
 example in the build settings: `-DBB3_FIRMWARE_BUILD='"3f2a91c"'`. The build with
-[CMake](#build-without-cubeide) has the commit.
+[CMake](#build-without-cubeide) has the commit, if `INFO_SOURCE` of `stm32_add_firmware` is the
+file with `BB3_FIRMWARE_INFO_INIT()`.
 
 `bb3-flash.mjs --info <slot> <file>` prints the description without an update.
 
@@ -1509,23 +1542,18 @@ e.g. one without firmware, the page offers the files for all modules.
 A new version needs a higher firmware version in the project. BB3+ never updates a
 module on its own.
 
-## Runtime options
+## Runtime configuration
 
-Each option has to be defined before the file given in the table. A simple module
-can use the defaults.
+The runtime is configured at startup, by the init functions:
 
-| Option | Default | Define it | Meaning |
+| Setting | Where | Default | Meaning |
 |---|---|---|---|
-| `BB3_MAX_STREAMS` | 0 | Before `module_fields.h` | The number of sampled fields. 0 means no streams. |
-| `BB3_FIELDS_SCAN_PERIOD_MS` | 0 | Before `bb3-module.c` | How often the runtime compares the fields, at most. 0 means for every frame. Set this if comparing all your fields is too slow, as the MIO168+ does with 5 ms. |
-| `BB3_FIELDS_ROUND_ROBIN` | 2 | Before `bb3-module.c` | Unchanged fields sent in each frame. |
-| `BB3_STATUS_NUM_CHANNELS` | 0 | Before `bb3-module.c` | The number of module channels. 0 means no status registers and no event queue. |
-| `BB3_STATUS_EVENT_QUEUE_SIZE` | 8 | Before `bb3-module.c` | Events kept until BB3+ reads them. More events are dropped. |
-| `BB3_NO_SCPI` | Not defined | Before `bb3-module.c` | Define it if the module has no SCPI commands and no `module_scpi.h`. |
-| `BB3_FIRMWARE_BUILD` | Date and time | Before `bb3-module.c` | What tells two builds apart in the [firmware description](#firmware-description), at most 31 characters. |
-
-All the options can be defined in the main header, before `module_fields.h`, as in
-[Step 5](#step-5-add-the-runtime-to-your-firmware).
+| `fields_scan_period_ms` | `bb3_config_t` (`bb3_init`) | 0 | How often the runtime compares the fields, at most. 0 means for every frame. Set this if comparing all your fields is too slow, as the MIO168+ does with 5 ms. |
+| `fields_round_robin` | `bb3_config_t` (`bb3_init`) | 2 (`BB3_FIELDS_ROUND_ROBIN_DEFAULT`) | Unchanged fields sent in each frame. |
+| SCPI buffers and dispatch | `bb3_scpi_init` | Disabled | Omit `bb3_scpi_init` if the module has no SCPI commands. |
+| Sample streams | `bb3_streams_init` | Disabled | Pass a `bb3_stream_state_t` array sized to your number of streams; omit if none. |
+| Channel status and events | `bb3_status_init` | Disabled | Pass `bb3_channel_status_t` and `bb3_status_event_t` arrays (default queue size `BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE` = 8). |
+| `BB3_FIRMWARE_BUILD` | Compiler `-D` (optional) | Date and time | What tells two builds apart in the [firmware description](#firmware-description), at most 31 characters. |
 
 ## Project build files
 
@@ -1553,27 +1581,24 @@ To build without the Studio window, for example on a build server, run
 | Problem | Check this |
 |---|---|
 | BB3+ shows the slot as empty | Does your board have the 10 kΩ pull-down on BOOT0? See [Step 9](#step-9-run-it). |
-| BB3+ shows the slot as having no firmware | BB3+ got no assets within 1 second. Is `bb3_init` called? Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
-| Compile error `include module_fields.h ... before bb3-module.c` | The file that includes `bb3-module.c` doesn't see your main header. See [Step 5](#step-5-add-the-runtime-to-your-firmware). |
-| Compile error `include module_scpi.h ... or define BB3_NO_SCPI` | Include `module_scpi.h` before `bb3-module.c`, or define `BB3_NO_SCPI`. |
-| Compiler warning that `BB3_MAX_STREAMS` is redefined | Define it before the first include of `module_fields.h`. |
+| BB3+ shows the slot as having no firmware | BB3+ got no assets within 1 second. Is `bb3_init` called? Is `bb3_link_init` called on the link, with room for all the fields and streams? Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
 | Linker error about `scpi_cmd_...` | A command in your project has no handler. Copy its prototype from `module_scpi.h`. |
 | A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the Direction of the field is Output. |
 | A change on the module doesn't reach the GUI | Is the new value written to `module_fields`? Does the field have an update period? |
 | A field set from the GUI has no effect | Is the Direction of the field Input or Input-output? Does `on_field_set` handle it? |
 | The slot shows "Update needed" | The assets have another layout than BB3+ knows, or the firmware has no description. Build the project with the Studio for this BB3+. See [Firmware description](#firmware-description). |
-| Compile error `module_fields.h has no MODULE_INFO_TYPE` | Build the project in Studio. |
+| Compile error `MODULE_INFO_TYPE` undeclared, in `BB3_FIRMWARE_INFO_INIT()` | `module_fields.h` is from an older Studio. Build the project in Studio. |
 | An update fails at once with "The file is the firmware of ..." | The file is for another module type. For development, turn on the [developer mode](#developer-mode). |
 | An update can't reach the bootloader | Does the module have BOOT0 and RESET of the slot connected? Does the system bootloader of your MCU use its USB, or the pins of its SPI? See [Upload the firmware](#upload-the-firmware). |
-| SCPI commands time out | Is `bb3_scpi_poll` in the main loop? |
+| SCPI commands time out | Is `bb3_scpi_init` called? Is `bb3_scpi_poll` in the main loop? |
 | The module has no channels | Is `SYSTem:CHANnel:CATalog?` defined, with **Internal** addressing? Does it return only known types? |
-| No status, no trigger, no date and time | Is `*STB?` defined? See [Commands BB3+ expects](#commands-bb3-expects). |
+| No status, no trigger, no date and time | Is `*STB?` defined? Is `bb3_status_init` called? See [Commands BB3+ expects](#commands-bb3-expects). |
 | BB3+ shows a channel as always in the fixed trigger mode | The enum of the mode query has to use the names BB3+ expects. See [What has to match](module_protocol.md#what-has-to-match). |
 | BB3+ shows the wrong output state | Set `BB3_OPER_OE_OFF` while an output is disabled. See [What has to match](module_protocol.md#what-has-to-match). |
 | The trigger never starts, or an "Apply on sync" command has no effect | Is `bb3_on_sync_pulse` called at the sync pulse? Is `bb3_trigger_tick`, or the code that calls `bb3_sync_action_take`, in the main loop? |
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
-| No samples in YT graphs | Is `bb3_streams_init` called with the `bb3_streams_callbacks_t`? Is `BB3_MAX_STREAMS` large enough? Does `get_raw` return the readings? |
+| No samples in YT graphs | Is `bb3_streams_init` called with `stream_states` and `bb3_streams_callbacks_t`? Does `get_raw` return the readings? |
 | Data logging gets no samples | Is `bb3_streams_on_sync_pulse` called? |
 | A field is not on the data logging page | Is **Sampled** on? Does `SENSe:DLOG:ITEM:CATalog?` list its label on the right channel? Check **Label** and **Channel**. |
 | Samples are lost | The link is too slow for the requested period, or the reading buffer is too short. Keep more readings. |

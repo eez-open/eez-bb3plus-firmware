@@ -21,23 +21,23 @@
 #include <stdint.h>
 #include <string.h>
 
+#include <bb3-module.h>
+#include <bb3-module-sim.h>
+
 #include "module_assets.h"
 #include "module_fields.h"
 
-// this module has no SCPI commands (no module_scpi.h)
-#define BB3_NO_SCPI
-#include <bb3-module.h>
-
-// the helpers for the simulator libraries: the time, the frame exchange
-#include <bb3-module-sim.h>
+static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
 
 // one library is one module, so the state can be global
 static struct {
     // the frame to be sent in the next exchange, built in the previous one
     bb3_sim_exchange_t exchange;
 
-    // the link with BB3+
+    // field tracking and link state with BB3+
+    BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
     bb3_link_t link;
+    uint8_t link_field_versions[MODULE_NUM_FIELDS];
 } module;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -68,7 +68,15 @@ static const bb3_callbacks_t callbacks = {
 static void *create_module_context(void) {
     memset(&module, 0, sizeof(module));
 
-    bb3_init(&callbacks, assets, sizeof(assets));
+    const bb3_config_t config = {
+        .callbacks = &callbacks,
+        .firmware_info = &firmware_info,
+        .assets = assets,
+        .assets_size = sizeof(assets),
+        BB3_FIELDS_CONFIG(module.fields_storage),
+    };
+    bb3_init(&config);
+    bb3_link_init(&module.link, module.link_field_versions, MODULE_NUM_FIELDS, NULL, 0);
 
     return &module;
 }
@@ -106,6 +114,3 @@ static bb3_module_library_t module_library = {
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {
     return &module_library;
 }
-
-// the runtime, compiled with this file
-#include <bb3-module.c>

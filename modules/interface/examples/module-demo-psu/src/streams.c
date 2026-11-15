@@ -15,7 +15,9 @@
 // p_mon is not streamed. The YT graph draws the power as the product of u_mon
 // and i_mon, and data logging computes it the same way.
 
-static const bb3_stream_def_t stream_defs[BB3_MAX_STREAMS] = {
+static bb3_stream_state_t stream_states[DEMO_NUM_STREAMS];
+
+static const bb3_stream_def_t stream_defs[DEMO_NUM_STREAMS] = {
     { MODULE_FIELD_U_MON, BB3_STREAM_KIND_RAW, READING_U },
     { MODULE_FIELD_I_MON, BB3_STREAM_KIND_RAW, READING_I },
     { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
@@ -91,5 +93,5 @@ static const bb3_streams_callbacks_t callbacks = {
 };
 
 void streams_init(void) {
-    bb3_streams_init(stream_defs, BB3_MAX_STREAMS, &callbacks, READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
+    bb3_streams_init(stream_states, stream_defs, DEMO_NUM_STREAMS, &callbacks, READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
 }

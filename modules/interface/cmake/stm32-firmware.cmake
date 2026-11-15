@@ -8,6 +8,7 @@
 #       DEFINES STM32H503xx
 #       LINKER_SCRIPT STM32H503CBTX_FLASH.ld
 #       SOURCE_FOLDERS Core/Src ... # the *.c and *.s in these folders, in this order
+#       SOURCES path/to/file.c ...  # optional extra source files
 #       INCLUDES Core/Inc ...
 #       INFO_SOURCE protocol.c)     # the file with the firmware description
 #
@@ -22,7 +23,7 @@ get_filename_component(STM32_FIRMWARE_CMAKE_DIR "${CMAKE_CURRENT_LIST_FILE}" DIR
 set(FIRMWARE_BUILD "" CACHE STRING "Build in the firmware description, without it the commit")
 
 function(stm32_add_firmware NAME)
-    cmake_parse_arguments(ARG "" "CPU;FPU;OPTIMIZATION;LINKER_SCRIPT;INFO_SOURCE" "DEFINES;SOURCE_FOLDERS;INCLUDES" ${ARGN})
+    cmake_parse_arguments(ARG "" "CPU;FPU;OPTIMIZATION;LINKER_SCRIPT;INFO_SOURCE" "DEFINES;SOURCE_FOLDERS;SOURCES;INCLUDES" ${ARGN})
 
     set(SOURCES "")
     foreach(FOLDER ${ARG_SOURCE_FOLDERS})
@@ -33,6 +34,7 @@ function(stm32_add_firmware NAME)
         endif()
         list(APPEND SOURCES ${FOLDER_SOURCES})
     endforeach()
+    list(APPEND SOURCES ${ARG_SOURCES})
 
     if(ARG_FPU)
         set(CPU_FLAGS -mcpu=${ARG_CPU} -mfpu=${ARG_FPU} -mfloat-abi=hard -mthumb)

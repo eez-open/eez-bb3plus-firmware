@@ -12,6 +12,7 @@ file(GLOB_RECURSE src_files
 
 add_library(${PROJECT_NAME} SHARED
     ${src_files}
+    ../../bb3-module.c
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE

@@ -1,21 +1,21 @@
 #ifndef MODULE_H
 #define MODULE_H
 
-// The main header of the Demo PSU. The order of the includes matters, see
-// "Step 5" in docs/module_firmware.md.
+// The main header of the Demo PSU.
 
-#define BB3_MAX_STREAMS 3         // the sampled fields, see streams.c
-#define BB3_STATUS_NUM_CHANNELS 2 // the module channels, see below
-
+#include <bb3-module.h>
 #include "module_fields.h"
 #include "module_scpi.h"
-#include <bb3-module.h>
 
 #include "hardware.h"
 
 // The module channels, in the order of the response of SYSTem:CHANnel:CATalog?
 #define CHANNEL_POWER 0
 #define CHANNEL_DIN 1
+#define DEMO_NUM_CHANNELS 2
+
+// Sampled fields streamed to BB3+ (u_mon, i_mon, din in streams.c)
+#define DEMO_NUM_STREAMS 3
 
 // What the power channel can do. The ranges of the fields in the project are
 // the same.
