@@ -432,7 +432,8 @@ they change an input field, BB3+ sends it to the module. When the module changes
 a field, the runtime sends it to BB3+.
 
 On the module side the values are in the `module_fields` struct. Each variable is
-one member with the same name. Studio generates this from your variables:
+one member with the same name (a group is a struct or an array, see
+[Field groups](#field-groups)). Studio generates this from your variables:
 
 ```c
 enum ModuleFieldIndex { MODULE_FIELD_CH_U_SET = 0, ... };  // the field indexes
@@ -468,6 +469,76 @@ that switch:
 | Channel (module channel index) | The module channel index of a sampled field or a field with a tracking role. Required for a sampled field. |
 | Tracking role | What the field is for a power channel in a tracking group, such as the voltage set value. See [Tracking](#tracking). |
 | Link | Written by the leader or by the follower: BB3+ copies the field between the two modules of a series or parallel coupling. See [Coupling](#coupling). |
+
+### Field groups
+
+Repeated channels can share one definition, a field group. Make a structure in
+**Variables > Structures**, turn on **BB3 field structure** and add its members.
+Each member has the field properties above, as the defaults of its fields, and a
+**Default value**. Then make a module field variable whose type is the
+structure, an array of it, or an array of a scalar type, and set its **Array
+size**. A member can be another BB3 field structure or an array too.
+
+Studio makes one module field of each scalar in the group, with consecutive
+indexes. Its name is its path: `funcgen[3].frequency`, `ain[1].value`,
+`link.u_set`. Pages and flows use the fields by these names, with numbers as
+the indexes (`aout[2].voltage`); so do the profiles and the BB3+ SCPI commands
+that take a field name (`DEBUg:MODule:FIELd`, `SUBScribe:SAMPles`). A name has
+at most 99 characters.
+
+A property that differs between the elements, such as the unit, the label, the
+channel or the color of a sampled field, is set per field in the group
+variable. The other properties come from the member.
+
+In C, a BB3 field structure is a struct with the position of each member in one
+element, and the group has the index of its first field and a macro with the
+index of each field:
+
+```c
+typedef struct {
+    int32_t trigger_mode;
+    ...
+    float duty;
+} module_funcgen_t;
+#define MODULE_FUNCGEN_TRIGGER_MODE 0     // the position of the member
+...
+#define MODULE_FUNCGEN_NUM_FIELDS 7       // the fields in one element
+
+#define MODULE_FIELD_FUNCGEN_FIRST 4      // the index of the first field
+#define MODULE_FIELD_FUNCGEN_COUNT 12     // the elements of the array
+#define MODULE_FIELD_FUNCGEN(i, field) (MODULE_FIELD_FUNCGEN_FIRST + (i) * MODULE_FUNCGEN_NUM_FIELDS + (field))
+#define MODULE_FIELD_FUNCGEN_LAST 87      // the index of the last field
+
+typedef struct {
+    ...
+    module_funcgen_t funcgen[MODULE_FIELD_FUNCGEN_COUNT];
+    ...
+} module_fields_t;
+```
+
+A single structure has `MODULE_FIELD_LINK(field)`, an array of a scalar
+`MODULE_FIELD_VALUES(i)`. A member that is an array or a structure has a macro
+for the positions of its fields, e.g. `MODULE_BOARD_CH(j, field)`. The fields
+of a group are not in `ModuleFieldIndex`, its comments list them with their
+indexes.
+
+In `on_field_set`, the element and the member come from the index:
+
+```c
+if (index >= MODULE_FIELD_FUNCGEN_FIRST && index <= MODULE_FIELD_FUNCGEN_LAST) {
+    uint16_t offset = index - MODULE_FIELD_FUNCGEN_FIRST;
+    uint8_t resource = offset / MODULE_FUNCGEN_NUM_FIELDS;
+    switch (offset % MODULE_FUNCGEN_NUM_FIELDS) {
+    case MODULE_FUNCGEN_FREQUENCY:
+        funcgen_set_frequency(resource, value->f);
+        value->f = funcgen_get_frequency(resource);
+        return true;
+    ...
+```
+
+and `update_fields` writes the members: `module_fields.funcgen[i].frequency = ...`.
+The MIO168+ (`protocol.c`: `funcgen`, `ain`, `aout`, `pwm`) and the DCP405+
+(`coupling.c`: `link`) have groups.
 
 ### Receiving a field from BB3+
 
