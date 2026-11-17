@@ -113,7 +113,7 @@ static bool on_funcgen_field(uint8_t resource, uint16_t index, bb3_field_value_t
 }
 
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
-    if (index >= MODULE_FIELD_LINK_U_SET && index <= MODULE_FIELD_LINK_STATUS) {
+    if (index >= MODULE_FIELD_LINK_FIRST && index <= MODULE_FIELD_LINK_LAST) {
         return cpl_on_link_field(index, value);
     }
 

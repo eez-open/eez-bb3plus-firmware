@@ -25,7 +25,8 @@
 #define MODULE_INFO_NAME "DCP405+"
 #define MODULE_INFO_BRAND "Envox"
 
-// index of each field, its tag on the wire is BB3_MODULE_FIELD_TAG(index)
+// index of each field, its tag on the wire is BB3_MODULE_FIELD_TAG(index); the fields of a group are
+// in the comments, see the index macro of the group
 enum ModuleFieldIndex {
     MODULE_FIELD_CH_RPROG = 0, // input-output, persistent, boolean
     MODULE_FIELD_CH_IPROG = 1, // input-output, persistent, boolean
@@ -92,31 +93,94 @@ enum ModuleFieldIndex {
     MODULE_FIELD_CH_P_MAX = 62, // output, float [watt]
     MODULE_FIELD_CH_U_FUNC_FREQ_MAX = 63, // output, float [hertz]
     MODULE_FIELD_CH_I_FUNC_FREQ_MAX = 64, // output, float [hertz]
-    MODULE_FIELD_LINK_U_SET = 65, // input-output, float [volt]
-    MODULE_FIELD_LINK_I_SET = 66, // input-output, float [amper]
-    MODULE_FIELD_LINK_OUTPUT = 67, // input-output, boolean
-    MODULE_FIELD_LINK_OVP_STATE = 68, // input-output, boolean
-    MODULE_FIELD_LINK_OVP_TYPE = 69, // input-output, integer
-    MODULE_FIELD_LINK_OVP_LEVEL = 70, // input-output, float [volt]
-    MODULE_FIELD_LINK_OVP_DELAY = 71, // input-output, float [second]
-    MODULE_FIELD_LINK_OCP_STATE = 72, // input-output, boolean
-    MODULE_FIELD_LINK_OCP_DELAY = 73, // input-output, float [second]
-    MODULE_FIELD_LINK_OPP_STATE = 74, // input-output, boolean
-    MODULE_FIELD_LINK_OPP_LEVEL = 75, // input-output, float [watt]
-    MODULE_FIELD_LINK_OPP_DELAY = 76, // input-output, float [second]
-    MODULE_FIELD_LINK_CLEAR = 77, // input-output, integer
-    MODULE_FIELD_LINK_U_TRIGGER_LEVEL = 78, // input-output, float [volt]
-    MODULE_FIELD_LINK_I_TRIGGER_LEVEL = 79, // input-output, float [amper]
-    MODULE_FIELD_LINK_U_FUNC_AMPLITUDE = 80, // input-output, float [volt]
-    MODULE_FIELD_LINK_U_FUNC_OFFSET = 81, // input-output, float [volt]
-    MODULE_FIELD_LINK_I_FUNC_AMPLITUDE = 82, // input-output, float [amper]
-    MODULE_FIELD_LINK_I_FUNC_OFFSET = 83, // input-output, float [amper]
-    MODULE_FIELD_LINK_U_MON = 84, // input-output, float [volt]
-    MODULE_FIELD_LINK_I_MON = 85, // input-output, float [amper]
-    MODULE_FIELD_LINK_STATUS = 86, // input-output, integer
+    // 65 link.u_set: input-output, float [volt]
+    // 66 link.i_set: input-output, float [amper]
+    // 67 link.output: input-output, boolean
+    // 68 link.ovp_state: input-output, boolean
+    // 69 link.ovp_type: input-output, integer
+    // 70 link.ovp_level: input-output, float [volt]
+    // 71 link.ovp_delay: input-output, float [second]
+    // 72 link.ocp_state: input-output, boolean
+    // 73 link.ocp_delay: input-output, float [second]
+    // 74 link.opp_state: input-output, boolean
+    // 75 link.opp_level: input-output, float [watt]
+    // 76 link.opp_delay: input-output, float [second]
+    // 77 link.clear: input-output, integer
+    // 78 link.u_trigger_level: input-output, float [volt]
+    // 79 link.i_trigger_level: input-output, float [amper]
+    // 80 link.u_func_amplitude: input-output, float [volt]
+    // 81 link.u_func_offset: input-output, float [volt]
+    // 82 link.i_func_amplitude: input-output, float [amper]
+    // 83 link.i_func_offset: input-output, float [amper]
+    // 84 link.u_mon: input-output, float [volt]
+    // 85 link.i_mon: input-output, float [amper]
+    // 86 link.status: input-output, integer
 };
 
 #define MODULE_NUM_FIELDS 87
+
+// The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
+// position of the member in one element (the field index of a field in a
+// group is the index of the element plus the position), a member that is an
+// array or a structure has a macro with the positions of the fields in it.
+
+// structure link
+typedef struct {
+    float u_set;
+    float i_set;
+    bool output;
+    bool ovp_state;
+    int32_t ovp_type;
+    float ovp_level;
+    float ovp_delay;
+    bool ocp_state;
+    float ocp_delay;
+    bool opp_state;
+    float opp_level;
+    float opp_delay;
+    int32_t clear;
+    float u_trigger_level;
+    float i_trigger_level;
+    float u_func_amplitude;
+    float u_func_offset;
+    float i_func_amplitude;
+    float i_func_offset;
+    float u_mon;
+    float i_mon;
+    int32_t status;
+} module_link_t;
+#define MODULE_LINK_U_SET 0
+#define MODULE_LINK_I_SET 1
+#define MODULE_LINK_OUTPUT 2
+#define MODULE_LINK_OVP_STATE 3
+#define MODULE_LINK_OVP_TYPE 4
+#define MODULE_LINK_OVP_LEVEL 5
+#define MODULE_LINK_OVP_DELAY 6
+#define MODULE_LINK_OCP_STATE 7
+#define MODULE_LINK_OCP_DELAY 8
+#define MODULE_LINK_OPP_STATE 9
+#define MODULE_LINK_OPP_LEVEL 10
+#define MODULE_LINK_OPP_DELAY 11
+#define MODULE_LINK_CLEAR 12
+#define MODULE_LINK_U_TRIGGER_LEVEL 13
+#define MODULE_LINK_I_TRIGGER_LEVEL 14
+#define MODULE_LINK_U_FUNC_AMPLITUDE 15
+#define MODULE_LINK_U_FUNC_OFFSET 16
+#define MODULE_LINK_I_FUNC_AMPLITUDE 17
+#define MODULE_LINK_I_FUNC_OFFSET 18
+#define MODULE_LINK_U_MON 19
+#define MODULE_LINK_I_MON 20
+#define MODULE_LINK_STATUS 21
+#define MODULE_LINK_NUM_FIELDS 22
+
+// The groups: the index of the first and the last field, the number of
+// elements of an array and the index macro of the fields, e.g.
+// MODULE_FIELD_<GROUP>(i, MODULE_<STRUCTURE>_<MEMBER>).
+
+// link: struct:link
+#define MODULE_FIELD_LINK_FIRST 65
+#define MODULE_FIELD_LINK(field) (MODULE_FIELD_LINK_FIRST + (field))
+#define MODULE_FIELD_LINK_LAST 86
 
 typedef struct {
     bool ch_rprog;
@@ -184,28 +248,7 @@ typedef struct {
     float ch_p_max;
     float ch_u_func_freq_max;
     float ch_i_func_freq_max;
-    float link_u_set;
-    float link_i_set;
-    bool link_output;
-    bool link_ovp_state;
-    int32_t link_ovp_type;
-    float link_ovp_level;
-    float link_ovp_delay;
-    bool link_ocp_state;
-    float link_ocp_delay;
-    bool link_opp_state;
-    float link_opp_level;
-    float link_opp_delay;
-    int32_t link_clear;
-    float link_u_trigger_level;
-    float link_i_trigger_level;
-    float link_u_func_amplitude;
-    float link_u_func_offset;
-    float link_i_func_amplitude;
-    float link_i_func_offset;
-    float link_u_mon;
-    float link_i_mon;
-    int32_t link_status;
+    module_link_t link;
 } module_fields_t;
 
 // The field values. The module writes the output fields (and the

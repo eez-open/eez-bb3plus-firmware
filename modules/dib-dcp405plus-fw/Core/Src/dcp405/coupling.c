@@ -176,11 +176,11 @@ bool cpl_is_remote_sense_allowed(void) {
 }
 
 float cpl_u_mon(float own) {
-    return cpl_is_leader() && cpl_type == BB3_COUPLING_TYPE_SERIES ? own + module_fields.link_u_mon : own;
+    return cpl_is_leader() && cpl_type == BB3_COUPLING_TYPE_SERIES ? own + module_fields.link.u_mon : own;
 }
 
 float cpl_i_mon(float own) {
-    return cpl_is_leader() && cpl_type == BB3_COUPLING_TYPE_PARALLEL ? own + module_fields.link_i_mon : own;
+    return cpl_is_leader() && cpl_type == BB3_COUPLING_TYPE_PARALLEL ? own + module_fields.link.i_mon : own;
 }
 
 static void set_dib_fault(bool pull) {
@@ -203,7 +203,7 @@ void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     set_dib_fault(false);
     link_sent = false;
     clear_pending = false;
-    module_fields.link_output = false;
+    module_fields.link.output = false;
     balanced = BALANCED_NONE;
     sink_start_ms[0] = sink_start_ms[1] = 0;
     sink_mode[0] = sink_mode[1] = false;
@@ -249,7 +249,7 @@ void cpl_on_trip(void) {
 void cpl_on_clear_protection(void) {
     if (cpl_is_leader()) {
         // the follower clears its trips too
-        module_fields.link_clear = ++clear_count;
+        module_fields.link.clear = ++clear_count;
         clear_pending = true;
     }
     set_dib_fault(false);
@@ -260,64 +260,64 @@ bool cpl_on_link_field(uint16_t index, bb3_field_value_t *value) {
         return true;
     }
     switch (index) {
-    case MODULE_FIELD_LINK_U_SET:
-    case MODULE_FIELD_LINK_I_SET:
+    case MODULE_FIELD_LINK(MODULE_LINK_U_SET):
+    case MODULE_FIELD_LINK(MODULE_LINK_I_SET):
         // stored, due at the sync pulse that follows
         bb3_sync_action_request(&link_sync);
         return true;
-    case MODULE_FIELD_LINK_OUTPUT:
+    case MODULE_FIELD_LINK(MODULE_LINK_OUTPUT):
         // latched at the sync pulse, together with the leader
         ch_output_enable(value->b);
         return true;
-    case MODULE_FIELD_LINK_OVP_STATE:
+    case MODULE_FIELD_LINK(MODULE_LINK_OVP_STATE):
         ch_set_ovp_state(value->b);
         return true;
-    case MODULE_FIELD_LINK_OVP_TYPE:
+    case MODULE_FIELD_LINK(MODULE_LINK_OVP_TYPE):
         ch_set_ovp_type((uint8_t)value->i32);
         return true;
-    case MODULE_FIELD_LINK_OVP_LEVEL:
+    case MODULE_FIELD_LINK(MODULE_LINK_OVP_LEVEL):
         ch_set_ovp_level(value->f);
         return true;
-    case MODULE_FIELD_LINK_OVP_DELAY:
+    case MODULE_FIELD_LINK(MODULE_LINK_OVP_DELAY):
         ch_set_ovp_delay(value->f);
         return true;
-    case MODULE_FIELD_LINK_OCP_STATE:
+    case MODULE_FIELD_LINK(MODULE_LINK_OCP_STATE):
         ch_set_ocp_state(value->b);
         return true;
-    case MODULE_FIELD_LINK_OCP_DELAY:
+    case MODULE_FIELD_LINK(MODULE_LINK_OCP_DELAY):
         ch_set_ocp_delay(value->f);
         return true;
-    case MODULE_FIELD_LINK_OPP_STATE:
+    case MODULE_FIELD_LINK(MODULE_LINK_OPP_STATE):
         ch_set_opp_state(value->b);
         return true;
-    case MODULE_FIELD_LINK_OPP_LEVEL:
+    case MODULE_FIELD_LINK(MODULE_LINK_OPP_LEVEL):
         ch_set_opp_level(value->f);
         return true;
-    case MODULE_FIELD_LINK_OPP_DELAY:
+    case MODULE_FIELD_LINK(MODULE_LINK_OPP_DELAY):
         ch_set_opp_delay(value->f);
         return true;
-    case MODULE_FIELD_LINK_CLEAR:
+    case MODULE_FIELD_LINK(MODULE_LINK_CLEAR):
         ch_clear_protection();
         return true;
-    case MODULE_FIELD_LINK_U_TRIGGER_LEVEL:
+    case MODULE_FIELD_LINK(MODULE_LINK_U_TRIGGER_LEVEL):
         ch.trigger_level[CH_RESOURCE_U] = value->f;
         return true;
-    case MODULE_FIELD_LINK_I_TRIGGER_LEVEL:
+    case MODULE_FIELD_LINK(MODULE_LINK_I_TRIGGER_LEVEL):
         ch.trigger_level[CH_RESOURCE_I] = value->f;
         return true;
-    case MODULE_FIELD_LINK_U_FUNC_AMPLITUDE:
+    case MODULE_FIELD_LINK(MODULE_LINK_U_FUNC_AMPLITUDE):
         ch.funcgen[CH_RESOURCE_U].amplitude = value->f;
         tr_funcgen_changed(CH_RESOURCE_U);
         return true;
-    case MODULE_FIELD_LINK_U_FUNC_OFFSET:
+    case MODULE_FIELD_LINK(MODULE_LINK_U_FUNC_OFFSET):
         ch.funcgen[CH_RESOURCE_U].offset = value->f;
         tr_funcgen_changed(CH_RESOURCE_U);
         return true;
-    case MODULE_FIELD_LINK_I_FUNC_AMPLITUDE:
+    case MODULE_FIELD_LINK(MODULE_LINK_I_FUNC_AMPLITUDE):
         ch.funcgen[CH_RESOURCE_I].amplitude = value->f;
         tr_funcgen_changed(CH_RESOURCE_I);
         return true;
-    case MODULE_FIELD_LINK_I_FUNC_OFFSET:
+    case MODULE_FIELD_LINK(MODULE_LINK_I_FUNC_OFFSET):
         ch.funcgen[CH_RESOURCE_I].offset = value->f;
         tr_funcgen_changed(CH_RESOURCE_I);
         return true;
@@ -347,7 +347,7 @@ static void end_balancing(void) {
 // the other module than the one that sinks gets the average
 static void balance(int sinking) {
     bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
-    float value = series ? (ch.u_mon.avg + module_fields.link_u_mon) / 2 : (ch.i_mon.avg + module_fields.link_i_mon) / 2;
+    float value = series ? (ch.u_mon.avg + module_fields.link.u_mon) / 2 : (ch.i_mon.avg + module_fields.link.i_mon) / 2;
     if (value < 0) {
         value = 0;
     }
@@ -362,7 +362,7 @@ static void balance(int sinking) {
 
 static void balancing_tick(void) {
     bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
-    uint32_t status = (uint32_t)module_fields.link_status;
+    uint32_t status = (uint32_t)module_fields.link.status;
     bool active = ch.output_enabled && (status & CH_STATUS_OUTPUT_ENABLED) && !tr_is_running();
 
     if (balanced != BALANCED_NONE && (!active || ch.u_set != balanced_u_set || ch.i_set != balanced_i_set)) {
@@ -389,7 +389,7 @@ static void balancing_tick(void) {
 
     float power[2] = {
         ch.u_mon.avg * ch.i_mon.avg,
-        module_fields.link_u_mon * module_fields.link_i_mon
+        module_fields.link.u_mon * module_fields.link.i_mon
     };
     uint32_t now = hw_tick_ms();
     for (int m = 0; m < 2; m++) {
@@ -411,7 +411,7 @@ static void balancing_tick(void) {
 // its output goes off after it was seen on since the leader's went on (an
 // off from before doesn't count)
 static void follower_output_tick(void) {
-    bool follower_on = ((uint32_t)module_fields.link_status & CH_STATUS_OUTPUT_ENABLED) != 0;
+    bool follower_on = ((uint32_t)module_fields.link.status & CH_STATUS_OUTPUT_ENABLED) != 0;
     if (!ch.output_enabled) {
         leader_output_was_on = false;
         return;
@@ -450,37 +450,37 @@ static void leader_tick(void) {
         link_sent = true;
         sent_u_set = u_set;
         sent_i_set = i_set;
-        module_fields.link_u_set = u_set;
-        module_fields.link_i_set = i_set;
+        module_fields.link.u_set = u_set;
+        module_fields.link.i_set = i_set;
         bb3_request_sync();
     }
     if (ovp_level != sent_ovp_level || opp_level != sent_opp_level) {
         sent_ovp_level = ovp_level;
         sent_opp_level = opp_level;
-        module_fields.link_ovp_level = ovp_level;
-        module_fields.link_opp_level = opp_level;
+        module_fields.link.ovp_level = ovp_level;
+        module_fields.link.opp_level = opp_level;
     }
-    module_fields.link_output = ch.output_enabled;
-    module_fields.link_ovp_state = ch.ovp.state;
-    module_fields.link_ovp_type = ch.ovp_type;
-    module_fields.link_ovp_delay = ch.ovp.delay;
-    module_fields.link_ocp_state = ch.ocp.state;
-    module_fields.link_ocp_delay = ch.ocp.delay;
-    module_fields.link_opp_state = ch.opp.state;
-    module_fields.link_opp_delay = ch.opp.delay;
-    module_fields.link_u_trigger_level = cpl_share_u(ch.trigger_level[CH_RESOURCE_U]);
-    module_fields.link_i_trigger_level = cpl_share_i(ch.trigger_level[CH_RESOURCE_I]);
-    module_fields.link_u_func_amplitude = cpl_share_u(ch.funcgen[CH_RESOURCE_U].amplitude);
-    module_fields.link_u_func_offset = cpl_share_u(ch.funcgen[CH_RESOURCE_U].offset);
-    module_fields.link_i_func_amplitude = cpl_share_i(ch.funcgen[CH_RESOURCE_I].amplitude);
-    module_fields.link_i_func_offset = cpl_share_i(ch.funcgen[CH_RESOURCE_I].offset);
+    module_fields.link.output = ch.output_enabled;
+    module_fields.link.ovp_state = ch.ovp.state;
+    module_fields.link.ovp_type = ch.ovp_type;
+    module_fields.link.ovp_delay = ch.ovp.delay;
+    module_fields.link.ocp_state = ch.ocp.state;
+    module_fields.link.ocp_delay = ch.ocp.delay;
+    module_fields.link.opp_state = ch.opp.state;
+    module_fields.link.opp_delay = ch.opp.delay;
+    module_fields.link.u_trigger_level = cpl_share_u(ch.trigger_level[CH_RESOURCE_U]);
+    module_fields.link.i_trigger_level = cpl_share_i(ch.trigger_level[CH_RESOURCE_I]);
+    module_fields.link.u_func_amplitude = cpl_share_u(ch.funcgen[CH_RESOURCE_U].amplitude);
+    module_fields.link.u_func_offset = cpl_share_u(ch.funcgen[CH_RESOURCE_U].offset);
+    module_fields.link.i_func_amplitude = cpl_share_i(ch.funcgen[CH_RESOURCE_I].amplitude);
+    module_fields.link.i_func_offset = cpl_share_i(ch.funcgen[CH_RESOURCE_I].offset);
 
     if (bb3_sync_action_take(&dac_sync)) {
         ch_write_dacs();
     }
 
     // a trip of the follower is a trip of the coupled channel
-    uint32_t follower_trips = (uint32_t)module_fields.link_status & TRIPPED_BITS;
+    uint32_t follower_trips = (uint32_t)module_fields.link.status & TRIPPED_BITS;
     if (clear_pending) {
         clear_pending = follower_trips != 0;
     } else {
@@ -494,12 +494,12 @@ static void leader_tick(void) {
 static void follower_tick(void) {
     // while a transient runs, it sets the values
     if (bb3_sync_action_take(&link_sync) && !tr_is_running()) {
-        ch_set_voltage(module_fields.link_u_set);
-        ch_set_current(module_fields.link_i_set);
+        ch_set_voltage(module_fields.link.u_set);
+        ch_set_current(module_fields.link.i_set);
     }
-    module_fields.link_u_mon = ch.u_mon.avg;
-    module_fields.link_i_mon = ch.i_mon.avg;
-    module_fields.link_status = (int32_t)(tripped_bits() |
+    module_fields.link.u_mon = ch.u_mon.avg;
+    module_fields.link.i_mon = ch.i_mon.avg;
+    module_fields.link.status = (int32_t)(tripped_bits() |
         (ch.output_enabled ? CH_STATUS_OUTPUT_ENABLED : 0) |
         (ch.cv_mode ? CH_STATUS_CV : 0) |
         (ch.cc_mode ? CH_STATUS_CC : 0));
