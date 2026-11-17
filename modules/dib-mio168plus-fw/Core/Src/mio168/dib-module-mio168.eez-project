@@ -162,1064 +162,35 @@
         "bb3ModuleFieldMax": 255
       },
       {
-        "objID": "45399843-af3c-448f-9ed1-5dc858353c5d",
-        "name": "dout1_trigger_mode",
-        "tags": "dout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "3da06032-9895-4be6-affd-7faa82264fc6",
-        "name": "dout1_func_waveform",
-        "tags": "dout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "cb6c5cb8-c58b-4a41-8d55-580f1ab37126",
-        "name": "dout1_func_frequency",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "2676c7fe-da83-4959-840d-6da49e5e3f06",
-        "name": "dout1_func_phase_shift",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "121c1af8-5935-41e4-a9d5-a4e44cd8710c",
-        "name": "dout1_func_amplitude",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "33b54381-3480-47a3-b912-446c7130e850",
-        "name": "dout1_func_offset",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "ad67ba53-57c4-46d1-a677-7023b8201b44",
-        "name": "dout1_func_duty",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "648e9bbb-f0f4-4afc-a7fe-0b5ac967f945",
-        "name": "dout2_trigger_mode",
-        "tags": "dout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "5db896df-a6dd-487f-9ff2-502e7d6106f1",
-        "name": "dout2_func_waveform",
-        "tags": "dout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "05c480aa-3ce2-49a8-a714-c2d98b540bfe",
-        "name": "dout2_func_frequency",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "df374e70-ac60-4ad1-a8af-09c03d365b2e",
-        "name": "dout2_func_phase_shift",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "da421e39-3790-4d26-afa2-f2402a0d81f8",
-        "name": "dout2_func_amplitude",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "424243cf-c403-42c7-89a7-569158ffdf66",
-        "name": "dout2_func_offset",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "1eb05510-f696-4fec-a892-53639553ba03",
-        "name": "dout2_func_duty",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "cec6737f-dadd-472c-90f2-41c3381dc881",
-        "name": "dout3_trigger_mode",
-        "tags": "dout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "8417ece2-3882-4a16-9304-01f73dd6ed38",
-        "name": "dout3_func_waveform",
-        "tags": "dout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "fd2e02f0-cdc7-4aad-9c02-f9eb52fe8b5f",
-        "name": "dout3_func_frequency",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "2f9ebd88-d855-46ee-a363-527f817bc72a",
-        "name": "dout3_func_phase_shift",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "d3cfcb5e-97c0-4a46-b247-e2fd8f0103fa",
-        "name": "dout3_func_amplitude",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "0615aa9b-e17f-45ce-afb4-d86f1068d0bc",
-        "name": "dout3_func_offset",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "107cdcc8-cfd6-4428-9844-9c644fe09a75",
-        "name": "dout3_func_duty",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "2bbbe77e-52c0-47e0-aa48-fc4c0d5f21d7",
-        "name": "dout4_trigger_mode",
-        "tags": "dout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "8e63b768-692f-4f64-a206-66e34d2497f7",
-        "name": "dout4_func_waveform",
-        "tags": "dout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "257aa220-4053-4714-827d-eac2290a2b3e",
-        "name": "dout4_func_frequency",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "a3b39055-1cd2-467a-81ba-e7a454157536",
-        "name": "dout4_func_phase_shift",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "6024f174-b9bc-436e-ae29-e65ea2d0c288",
-        "name": "dout4_func_amplitude",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "c06e1942-4d96-4c9e-bc9b-b7ba25a80673",
-        "name": "dout4_func_offset",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "5811e619-00e1-473f-af5a-26729ddeead1",
-        "name": "dout4_func_duty",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "48b45811-43f3-4e48-b04c-6b2b1cceb03e",
-        "name": "dout5_trigger_mode",
-        "tags": "dout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "5b16d78c-7a78-4142-91f3-1d6960a6a317",
-        "name": "dout5_func_waveform",
-        "tags": "dout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "09445066-2daf-42bf-95da-afb296098ac8",
-        "name": "dout5_func_frequency",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "da40eddf-b983-44f4-88ce-b7a5256a71fa",
-        "name": "dout5_func_phase_shift",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "a4b09481-55fb-4e9d-a6fa-252eceed904a",
-        "name": "dout5_func_amplitude",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "3f3ee843-a943-4a3f-8355-3feae66a5e53",
-        "name": "dout5_func_offset",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "0a01fc8f-9d5c-4467-8cb4-70e1710282cd",
-        "name": "dout5_func_duty",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "0e2d76ca-8e02-4eb3-8f11-911d7dec0755",
-        "name": "dout6_trigger_mode",
-        "tags": "dout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "3ce05fc1-77e1-4429-9653-04c97c3d59c5",
-        "name": "dout6_func_waveform",
-        "tags": "dout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "9e97716a-9b26-4c17-9060-af62afe13b74",
-        "name": "dout6_func_frequency",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "3b0e217c-4fe2-4ee3-828d-588d561d9cf7",
-        "name": "dout6_func_phase_shift",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "310c8a86-e42b-4f0a-a2e5-4866c698c286",
-        "name": "dout6_func_amplitude",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "7f07c4b1-e78d-4053-8f5c-88ab9ca0072d",
-        "name": "dout6_func_offset",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "579b2515-b93a-4bcd-a2e8-3879e78300ba",
-        "name": "dout6_func_duty",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "664b9545-8ea6-4aa1-b607-c33871ab1a8a",
-        "name": "dout7_trigger_mode",
-        "tags": "dout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "01d4ff8e-fd9d-4b06-9e7f-091dc8d511ec",
-        "name": "dout7_func_waveform",
-        "tags": "dout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "e97980bb-aca9-43d6-ae33-8765386030e2",
-        "name": "dout7_func_frequency",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "bef16bb1-2bef-41f5-8e9d-fb7df721e85a",
-        "name": "dout7_func_phase_shift",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "be44d836-4ccd-4146-ae29-e7c7634f0984",
-        "name": "dout7_func_amplitude",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "ce73e897-1e2d-4e1a-9f31-ff2590bb4002",
-        "name": "dout7_func_offset",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "cff860f5-b508-4ddf-a43a-18935668963e",
-        "name": "dout7_func_duty",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "857c6a93-5eda-4a35-a241-86cdc3e64682",
-        "name": "dout8_trigger_mode",
-        "tags": "dout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "817c8287-d5d4-4bab-a16b-697a9cfa7de0",
-        "name": "dout8_func_waveform",
-        "tags": "dout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "2f3c2996-ed4b-4296-bda7-49026b84dab4",
-        "name": "dout8_func_frequency",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "8cf16144-f486-4566-b06f-2463336cc755",
-        "name": "dout8_func_phase_shift",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "0b7566b6-f6b3-410f-aac3-92cc9d51f4fa",
-        "name": "dout8_func_amplitude",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "0a3a5545-426d-477e-87ff-ac0b92a4bedd",
-        "name": "dout8_func_offset",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "474cb109-da49-4a5b-92b2-51e0e6737ed1",
-        "name": "dout8_func_duty",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "5a11024e-8207-41f4-9f1a-3ea1bb2622d0",
-        "name": "aout1_trigger_mode",
-        "tags": "aout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "9e2303ed-0fd5-4b25-b535-4771665fa055",
-        "name": "aout1_func_waveform",
-        "tags": "aout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "51583611-f924-4bf6-8367-420f44d3071f",
-        "name": "aout1_func_frequency",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "09c9779a-4152-4da7-8d3a-1862246a85b7",
-        "name": "aout1_func_phase_shift",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "3745cbf7-a2c3-4fcd-ac4a-f96b57099052",
-        "name": "aout1_func_amplitude",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "a0f94d49-23e9-4934-8b93-2deccab25beb",
-        "name": "aout1_func_offset",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "c8e98d02-752e-4c5c-baea-13295262d8e2",
-        "name": "aout1_func_duty",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "42a4ff04-a4da-4b65-95e9-e6c98d7a8ebd",
-        "name": "aout2_trigger_mode",
-        "tags": "aout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "ba72c284-2d98-4f3f-adb4-8e1dd787b45c",
-        "name": "aout2_func_waveform",
-        "tags": "aout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "9316dd3e-0f81-4944-97a8-88a1af14f9c2",
-        "name": "aout2_func_frequency",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "88874dd7-2713-465a-85ae-bebce5a76839",
-        "name": "aout2_func_phase_shift",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "c8ded4cf-8bf5-42af-9cd5-5605e5413f96",
-        "name": "aout2_func_amplitude",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "8b095fce-e914-4d8c-b7f4-722be4cc7572",
-        "name": "aout2_func_offset",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "ed9d1370-0f99-4f9e-82af-ca9ad636f032",
-        "name": "aout2_func_duty",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "15f83d30-7464-4f6d-911a-b6bed413533f",
-        "name": "aout3_trigger_mode",
-        "tags": "aout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "e7861811-63d9-4c73-adb8-728ad0eea35c",
-        "name": "aout3_func_waveform",
-        "tags": "aout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "36765efa-b456-4f15-a1ea-5e2224f5f5e5",
-        "name": "aout3_func_frequency",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "4a32bef8-bfd1-4b14-a02d-38e4b9ee7094",
-        "name": "aout3_func_phase_shift",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "54303cbf-a611-43a7-9246-089407569e1e",
-        "name": "aout3_func_amplitude",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "28a4b31d-054a-4ef6-850e-a4715094b742",
-        "name": "aout3_func_offset",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "ec33efba-83df-4f75-8918-fe35c7be1687",
-        "name": "aout3_func_duty",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "cdaa2a8b-08c6-4fb1-9d12-0b45cb0a4ead",
-        "name": "aout4_trigger_mode",
-        "tags": "aout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "c197e299-8a10-4681-8887-815c24f7b6e7",
-        "name": "aout4_func_waveform",
-        "tags": "aout, funcgen",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "52f9fd98-d632-4558-9233-134c972a8c61",
-        "name": "aout4_func_frequency",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "a0b21b31-5acf-4e36-871e-77ad0156abf6",
-        "name": "aout4_func_phase_shift",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "e4aecb70-831d-451b-bb71-4fe0069269ce",
-        "name": "aout4_func_amplitude",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "18535aa8-6546-4f14-887d-b46641ae3916",
-        "name": "aout4_func_offset",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "096106ae-7e2a-4dd6-8242-bed73ee86eb9",
-        "name": "aout4_func_duty",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
+        "objID": "c8a382ac-5557-4cde-92fd-ab38d91b45fc",
+        "name": "funcgen",
+        "tags": "funcgen",
+        "type": "array:struct:funcgen",
+        "size": 12,
+        "native": false,
+        "bb3ModuleField": true,
+        "bb3ModuleFieldValues": [
+          {
+            "objID": "72d342c8-e4b2-4cbc-bed3-92d6ca26d797",
+            "path": "funcgen[10].amplitude",
+            "bb3ModuleFieldUnit": "volt"
+          },
+          {
+            "objID": "a6e8599c-2584-4b1d-b704-aa3be3384ae7",
+            "path": "funcgen[10].offset",
+            "bb3ModuleFieldUnit": "volt"
+          },
+          {
+            "objID": "37b9091a-4a49-45cf-bfae-4b8902af98f6",
+            "path": "funcgen[11].amplitude",
+            "bb3ModuleFieldUnit": "volt"
+          },
+          {
+            "objID": "7b7ecd1e-7954-4cc7-b4ad-c6042a93cfc8",
+            "path": "funcgen[11].offset",
+            "bb3ModuleFieldUnit": "volt"
+          }
+        ]
       },
       {
         "objID": "5af53547-90f6-4b74-a7a3-6bea263bc830",
@@ -1234,142 +205,6 @@
         "bb3ModuleFieldUnit": "hertz"
       },
       {
-        "objID": "9e5fc9c4-78b3-49a1-a16c-2e809b03102b",
-        "name": "aout1_func_freq_max",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "c392eecb-d2cc-4946-8850-ae6d904752ea",
-        "name": "aout1_func_amp_min",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "cdf74a5f-0b4d-4bac-be6d-e2686197bd47",
-        "name": "aout1_func_amp_max",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "89d8c279-1eae-40ee-997b-818fb9c8aa5b",
-        "name": "aout2_func_freq_max",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "4d5a267d-013b-4660-9096-017a939256a9",
-        "name": "aout2_func_amp_min",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "63313cda-3e6a-43da-9f8f-6a1a7f2c211f",
-        "name": "aout2_func_amp_max",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "49351550-fe51-4f6e-a91d-20d85aa528f6",
-        "name": "aout3_func_freq_max",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "d1cb40f2-a1bb-4962-abb9-a7e4862e8646",
-        "name": "aout3_func_amp_min",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "9148563b-d723-48ec-8971-44ed16abfff1",
-        "name": "aout3_func_amp_max",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "64cb9b72-dc0d-4d6b-a9df-43ff21b2342e",
-        "name": "aout4_func_freq_max",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
-        "objID": "aa2dc31c-3d36-41af-a63e-981f5f92c82f",
-        "name": "aout4_func_amp_min",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "83dd9fe7-d9c7-41a9-811a-c14fc6d4071f",
-        "name": "aout4_func_amp_max",
-        "tags": "aout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
         "objID": "528f97aa-35af-498e-8158-3fbf1568ef78",
         "name": "funcgen_running",
         "tags": "funcgen",
@@ -1381,216 +216,38 @@
         "bb3ModuleFieldDirection": "output"
       },
       {
-        "objID": "40179ae3-780d-4be0-9d9c-9f0b3f64fca5",
-        "name": "ain1",
+        "objID": "e2cd5e3d-5998-4d21-a4df-54162758a928",
+        "name": "ain",
         "tags": "ain",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
+        "type": "array:struct:ain",
+        "size": 4,
         "native": false,
         "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt",
-        "bb3ModuleFieldSampled": true,
-        "bb3ModuleFieldMaxSampleRate": 64000,
-        "bb3ModuleFieldLabel": "AIN1",
-        "bb3ModuleFieldColor": "ain1",
-        "bb3ModuleFieldChannel": 2,
-        "bb3ModuleFieldUpdatePeriod": 100
-      },
-      {
-        "objID": "724f4054-af59-4d6c-99b1-a672f4552df1",
-        "name": "ain1_range",
-        "tags": "ain",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "f78ba67e-c213-4f54-b176-a31ab22498fc",
-        "name": "ain1_active_range",
-        "tags": "ain",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "2b9bc3ba-a5df-428d-bc08-132bd0aaedbb",
-        "name": "ain1_nplc",
-        "tags": "ain",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 25
-      },
-      {
-        "objID": "8baaa2c1-b368-4ac4-b7f6-f49055606255",
-        "name": "ain2",
-        "tags": "ain",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "amper",
-        "bb3ModuleFieldSampled": true,
-        "bb3ModuleFieldMaxSampleRate": 64000,
-        "bb3ModuleFieldLabel": "AIN2",
-        "bb3ModuleFieldColor": "ain2",
-        "bb3ModuleFieldChannel": 3,
-        "bb3ModuleFieldUpdatePeriod": 100
-      },
-      {
-        "objID": "c3c90b68-2e3d-4426-9e96-7f49adc50773",
-        "name": "ain2_range",
-        "tags": "ain",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "64fd045c-75a1-46ee-996e-7e3ade7801a2",
-        "name": "ain2_active_range",
-        "tags": "ain",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "86e3f951-255b-4d5b-abd7-d162ae46789c",
-        "name": "ain2_nplc",
-        "tags": "ain",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 25
-      },
-      {
-        "objID": "37a4b726-51e9-42eb-8f85-7b8464dfd8d6",
-        "name": "ain3",
-        "tags": "ain",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt",
-        "bb3ModuleFieldSampled": true,
-        "bb3ModuleFieldMaxSampleRate": 64000,
-        "bb3ModuleFieldLabel": "AIN3",
-        "bb3ModuleFieldColor": "ain3",
-        "bb3ModuleFieldChannel": 4,
-        "bb3ModuleFieldUpdatePeriod": 100
-      },
-      {
-        "objID": "17b06eca-84a2-4ea0-b37e-4e1a284c6269",
-        "name": "ain3_range",
-        "tags": "ain",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "57a5600d-7f25-4b28-b9eb-2f88f86d2830",
-        "name": "ain3_active_range",
-        "tags": "ain",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "5bbd92d9-bda3-4926-b2af-259699779da5",
-        "name": "ain3_nplc",
-        "tags": "ain",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 25
-      },
-      {
-        "objID": "c6836dd4-e0ec-485a-9725-805ef111c139",
-        "name": "ain4",
-        "tags": "ain",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "amper",
-        "bb3ModuleFieldSampled": true,
-        "bb3ModuleFieldMaxSampleRate": 64000,
-        "bb3ModuleFieldLabel": "AIN4",
-        "bb3ModuleFieldColor": "ain4",
-        "bb3ModuleFieldChannel": 5,
-        "bb3ModuleFieldUpdatePeriod": 100
-      },
-      {
-        "objID": "ae9f0039-750f-4035-b903-262f8c1ea937",
-        "name": "ain4_range",
-        "tags": "ain",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "56d78aff-7923-4ff2-9663-f74f40655e71",
-        "name": "ain4_active_range",
-        "tags": "ain",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
-      },
-      {
-        "objID": "9be2a907-fcce-45a4-b6d2-297c39783b6f",
-        "name": "ain4_nplc",
-        "tags": "ain",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 25
+        "bb3ModuleFieldValues": [
+          {
+            "objID": "d1e848c0-bc82-4445-afdf-18b465997cf8",
+            "path": "ain[1].value",
+            "bb3ModuleFieldUnit": "amper",
+            "bb3ModuleFieldLabel": "AIN2",
+            "bb3ModuleFieldColor": "ain2",
+            "bb3ModuleFieldChannel": 3
+          },
+          {
+            "objID": "16278674-dae3-40ca-a0e9-744adecb3abd",
+            "path": "ain[2].value",
+            "bb3ModuleFieldLabel": "AIN3",
+            "bb3ModuleFieldColor": "ain3",
+            "bb3ModuleFieldChannel": 4
+          },
+          {
+            "objID": "5efe8c7e-7a32-4c64-a712-49d7eeab60f1",
+            "path": "ain[3].value",
+            "bb3ModuleFieldUnit": "amper",
+            "bb3ModuleFieldLabel": "AIN4",
+            "bb3ModuleFieldColor": "ain4",
+            "bb3ModuleFieldChannel": 5
+          }
+        ]
       },
       {
         "objID": "98ce45dd-d4ea-47a1-b335-50cbe0c45dce",
@@ -1821,346 +478,85 @@
         "bb3ModuleFieldUpdatePeriod": 100
       },
       {
-        "objID": "98629606-9805-4e52-afe8-3174f7797f75",
-        "name": "aout1_mode",
+        "objID": "c2572452-f0bd-493e-a3b6-005ca1a341ac",
+        "name": "aout",
         "tags": "aout",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
+        "type": "array:struct:aout",
+        "size": 4,
         "native": false,
         "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 1
-      },
-      {
-        "objID": "2a807b00-fa69-4c40-8d7f-4ef8d4b3225c",
-        "name": "aout1_voltage_range",
-        "tags": "aout",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "c0b6a5a9-9d33-4298-8783-4816f61a3712",
-        "name": "aout1_current_range",
-        "tags": "aout",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 2
-      },
-      {
-        "objID": "b7a92ff8-4ca9-4af4-9a2b-64e505e5c0ab",
-        "name": "aout1_voltage",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "156eac75-2e0a-4430-bfe3-55a4be589174",
-        "name": "aout1_current",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "amper"
-      },
-      {
-        "objID": "0173dab0-7b47-4176-b04c-9f6e9c439991",
-        "name": "aout1_output_enabled",
-        "tags": "aout",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "c314b831-1c55-4384-8020-44c4523aab49",
-        "name": "aout1_output_range",
-        "tags": "aout",
-        "type": "integer",
-        "defaultValue": "7",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 7
-      },
-      {
-        "objID": "8760fd75-8f24-499e-b4a2-f90e714998b8",
-        "name": "aout1_u_min",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "5ad73c9c-117f-44ae-ba97-a482b71c8c8a",
-        "name": "aout1_u_max",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "96369c76-9842-4164-aeaa-02faa9bf0f03",
-        "name": "aout1_i_min",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "amper"
-      },
-      {
-        "objID": "57f68a9e-1a3f-48eb-b2f3-82f8d7c3226b",
-        "name": "aout1_i_max",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "amper"
-      },
-      {
-        "objID": "8655102f-cf6c-475a-a3eb-e17a8f1ac4d3",
-        "name": "aout2_mode",
-        "tags": "aout",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 1
-      },
-      {
-        "objID": "04702bfc-789a-435e-8896-c8e425a667b0",
-        "name": "aout2_voltage_range",
-        "tags": "aout",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
-        "objID": "3f6e2194-2cf2-4667-8ac4-c61f7152c9cb",
-        "name": "aout2_current_range",
-        "tags": "aout",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 2
-      },
-      {
-        "objID": "2657503e-2e1f-4e40-aa43-f029cd29f941",
-        "name": "aout2_voltage",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "d69cb11c-1c68-4a5d-9981-cdad6e3b81ee",
-        "name": "aout2_current",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "amper"
-      },
-      {
-        "objID": "5f9c44af-7ffb-4a2a-a5c2-fb73c4b6896f",
-        "name": "aout2_output_enabled",
-        "tags": "aout",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "0c6bd3a2-8738-40a7-8e94-ac7fa5de8eb0",
-        "name": "aout2_output_range",
-        "tags": "aout",
-        "type": "integer",
-        "defaultValue": "7",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 7
-      },
-      {
-        "objID": "6581c8fc-4340-4339-b7e0-c2a4871be9e7",
-        "name": "aout2_u_min",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "145cef07-04a7-4f62-a152-9091dbd02513",
-        "name": "aout2_u_max",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "a2cc33b9-ede2-4f82-8c31-7a47a7e700bd",
-        "name": "aout2_i_min",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "amper"
-      },
-      {
-        "objID": "3f92a7e4-fa17-4f0c-92d2-ea3099def408",
-        "name": "aout2_i_max",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "amper"
-      },
-      {
-        "objID": "ca67ece9-287d-44ba-b913-6906b6d48183",
-        "name": "aout3_voltage",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "130efb0b-9e3d-4478-a000-4c817dd53d0e",
-        "name": "aout3_u_min",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "c96f8c06-09e0-49cc-9cff-12406f3c64b3",
-        "name": "aout3_u_max",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "88258e32-a66a-43e9-9e11-99bdf351c0e5",
-        "name": "aout4_voltage",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "c0ddd611-e065-4da7-a8b5-0503b92dfcd4",
-        "name": "aout4_u_min",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt"
-      },
-      {
-        "objID": "ecbbe183-4efa-4c24-bd29-69fb29cd4db9",
-        "name": "aout4_u_max",
-        "tags": "aout",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt"
+        "bb3ModuleFieldValues": [
+          {
+            "objID": "90baab84-e374-4218-87b0-f6c1e2557bb1",
+            "path": "aout[2].mode",
+            "bb3ModuleFieldDirection": "output",
+            "persistent": false,
+            "defaultValue": "1"
+          },
+          {
+            "objID": "20585a54-257d-4a79-a17e-358569736421",
+            "path": "aout[2].voltage_range",
+            "bb3ModuleFieldDirection": "output",
+            "persistent": false
+          },
+          {
+            "objID": "1bde28ac-aac1-4025-b0bf-9ce5da32fb97",
+            "path": "aout[2].current_range",
+            "bb3ModuleFieldDirection": "output",
+            "persistent": false
+          },
+          {
+            "objID": "494a7791-4244-4f87-8bdc-ae278657943a",
+            "path": "aout[2].current",
+            "bb3ModuleFieldDirection": "output",
+            "persistent": false
+          },
+          {
+            "objID": "8aae0380-5e0f-4eee-980f-a9a7de2514b5",
+            "path": "aout[2].output_enabled",
+            "bb3ModuleFieldDirection": "output"
+          },
+          {
+            "objID": "a2a54606-b940-40de-abfc-25d6827e1660",
+            "path": "aout[2].output_range",
+            "bb3ModuleFieldDirection": "output"
+          },
+          {
+            "objID": "3830ba0b-2df0-43be-9ba5-2fad87701698",
+            "path": "aout[3].mode",
+            "bb3ModuleFieldDirection": "output",
+            "persistent": false,
+            "defaultValue": "1"
+          },
+          {
+            "objID": "3fc3d3c9-f9f4-4295-9cae-404f9f5a8245",
+            "path": "aout[3].voltage_range",
+            "bb3ModuleFieldDirection": "output",
+            "persistent": false
+          },
+          {
+            "objID": "6a574471-dbb6-4e78-aa34-f41daa51da20",
+            "path": "aout[3].current_range",
+            "bb3ModuleFieldDirection": "output",
+            "persistent": false
+          },
+          {
+            "objID": "b1e51c09-10e6-48d9-8414-5caf1bf091d8",
+            "path": "aout[3].current",
+            "bb3ModuleFieldDirection": "output",
+            "persistent": false
+          },
+          {
+            "objID": "6c48ef86-7200-40e9-a5a2-287f8a6bf17e",
+            "path": "aout[3].output_enabled",
+            "bb3ModuleFieldDirection": "output"
+          },
+          {
+            "objID": "47897d11-cb6a-4d5d-827e-5efd8eb33ffc",
+            "path": "aout[3].output_range",
+            "bb3ModuleFieldDirection": "output"
+          }
+        ]
       },
       {
         "objID": "480f22e2-f71f-4322-9885-6d551fe56609",
@@ -2177,54 +573,13 @@
         "bb3ModuleFieldMax": 1000000
       },
       {
-        "objID": "0f4d95d8-3d6f-4247-96b7-4e28f6a90e35",
-        "name": "pwm1_duty",
+        "objID": "89d2b3be-205e-4a33-972c-85924d66eb30",
+        "name": "pwm",
         "tags": "pwm",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
+        "type": "array:struct:pwm",
+        "size": 2,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "26dae3be-978c-4755-b708-70a45b7a7a35",
-        "name": "pwm1_state",
-        "tags": "pwm",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
-        "objID": "f27506f3-ec17-4f63-8b28-df0cc7092413",
-        "name": "pwm2_duty",
-        "tags": "pwm",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
-      },
-      {
-        "objID": "fd43c437-3174-4bbd-bab1-171855557e19",
-        "name": "pwm2_state",
-        "tags": "pwm",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
+        "bb3ModuleField": true
       },
       {
         "objID": "d0e8593b-a538-4575-8fc3-7fe3968d810e",
@@ -2397,7 +752,294 @@
         "native": false
       }
     ],
-    "structures": [],
+    "structures": [
+      {
+        "objID": "263e9e28-ac55-4196-bb6a-2c36fc923099",
+        "name": "funcgen",
+        "tags": "funcgen",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "1735a984-4f6e-4294-8518-22ab0779f55e",
+            "name": "trigger_mode",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 3
+          },
+          {
+            "objID": "22aae239-eced-4406-a515-70df1770c907",
+            "name": "waveform",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldMin": 1,
+            "bb3ModuleFieldMax": 8
+          },
+          {
+            "objID": "a194e49f-d211-4403-a558-0e53e73fd9dc",
+            "name": "frequency",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "hertz"
+          },
+          {
+            "objID": "a4c8d0e6-8949-435c-afb9-aa6f97c082cd",
+            "name": "phase_shift",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "degree",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 360
+          },
+          {
+            "objID": "9d4b82f0-ade4-467f-9dcd-230eda80246b",
+            "name": "amplitude",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output"
+          },
+          {
+            "objID": "106b28cd-cf24-4fb1-a8e0-ed592035e566",
+            "name": "offset",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output"
+          },
+          {
+            "objID": "388ed156-b749-4202-836b-f744a4c737b6",
+            "name": "duty",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "percent",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 100
+          }
+        ]
+      },
+      {
+        "objID": "53f471b8-1630-4da0-bf79-9bd85a980442",
+        "name": "ain",
+        "tags": "ain",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "5412ed6b-51fc-4e6b-83e7-b33c250493c0",
+            "name": "value",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "volt",
+            "bb3ModuleFieldSampled": true,
+            "bb3ModuleFieldMaxSampleRate": 64000,
+            "bb3ModuleFieldLabel": "AIN1",
+            "bb3ModuleFieldColor": "ain1",
+            "bb3ModuleFieldChannel": 2,
+            "bb3ModuleFieldUpdatePeriod": 100
+          },
+          {
+            "objID": "06b30c56-6d7f-413e-b65f-6802b8bf6e0f",
+            "name": "range",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output"
+          },
+          {
+            "objID": "732c447e-5054-4a2e-ad0f-4020ce4e463e",
+            "name": "active_range",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output"
+          },
+          {
+            "objID": "f704268f-5d35-490a-8d6a-79612e236379",
+            "name": "nplc",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 25
+          }
+        ]
+      },
+      {
+        "objID": "5bfe9083-4358-4122-91ea-752b83a04bee",
+        "name": "aout",
+        "tags": "aout",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "4e6fe283-9283-4ba4-ae43-62dbc92ea234",
+            "name": "mode",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 1
+          },
+          {
+            "objID": "d74c00d5-a26a-4dff-a8a6-d357825fdb7e",
+            "name": "voltage_range",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 3
+          },
+          {
+            "objID": "6da78b82-0b75-4777-958d-1de5640903c4",
+            "name": "current_range",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 2
+          },
+          {
+            "objID": "392aa151-fffe-4f89-b202-67dbcf1d2155",
+            "name": "voltage",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "volt"
+          },
+          {
+            "objID": "d125cbc6-a13d-43e4-9e6b-53e99b5c74d9",
+            "name": "current",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "amper"
+          },
+          {
+            "objID": "e26e2165-acce-4823-8c48-6b6f8dd07baf",
+            "name": "output_enabled",
+            "type": "boolean",
+            "defaultValue": "false",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "input-output"
+          },
+          {
+            "objID": "d290f68f-2f94-4571-88d7-24ffa6dcf323",
+            "name": "output_range",
+            "type": "integer",
+            "defaultValue": "7",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 7
+          },
+          {
+            "objID": "7da2b308-e3f0-4eaf-8aaa-8cebb778ee29",
+            "name": "u_min",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "volt"
+          },
+          {
+            "objID": "7aeb998c-fdac-4077-a25c-fa2214e6250c",
+            "name": "u_max",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "volt"
+          },
+          {
+            "objID": "9f965e12-1f92-440b-b891-07c2725f475a",
+            "name": "i_min",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "amper"
+          },
+          {
+            "objID": "51ea305e-528c-4e5a-a9a2-ac40f09035dc",
+            "name": "i_max",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "amper"
+          },
+          {
+            "objID": "1336bc4c-6704-4db2-856a-6c19daf2a92f",
+            "name": "func_freq_max",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "hertz"
+          },
+          {
+            "objID": "8ae371b5-06c2-4c55-903b-b9ee046c8a90",
+            "name": "func_amp_min",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output"
+          },
+          {
+            "objID": "04010656-b688-450d-8f12-e4d2facc90e9",
+            "name": "func_amp_max",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output"
+          }
+        ]
+      },
+      {
+        "objID": "245c1808-049a-477d-9a0a-4e735d6d0502",
+        "name": "pwm",
+        "tags": "pwm",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "3f296d29-d6b5-4de9-8da0-c66274b6b833",
+            "name": "duty",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "percent",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 100
+          },
+          {
+            "objID": "ac77d228-26ed-4ed3-a29d-4371360e5104",
+            "name": "state",
+            "type": "boolean",
+            "defaultValue": "false",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output"
+          }
+        ]
+      }
+    ],
     "enums": [
       {
         "objID": "75cc3f16-6fe3-4159-a518-9c7fbdbf23e1",
@@ -3304,7 +1946,7 @@
           "entries": [
             {
               "objID": "88fa5020-709c-4156-a539-6ebfa78e5ee0",
-              "variable": "dout1_trigger_mode",
+              "variable": "funcgen[0].trigger_mode",
               "value": "dout_trigger_mode_index[0] == 1 ? 3 : 0"
             }
           ]
@@ -3321,7 +1963,7 @@
           "entries": [
             {
               "objID": "5a14949a-20ee-4865-9120-a2dad11eca0a",
-              "variable": "dout2_trigger_mode",
+              "variable": "funcgen[1].trigger_mode",
               "value": "dout_trigger_mode_index[1] == 1 ? 3 : 0"
             }
           ]
@@ -3338,7 +1980,7 @@
           "entries": [
             {
               "objID": "afe65888-d2d0-4160-acb9-168d31a0071a",
-              "variable": "dout3_trigger_mode",
+              "variable": "funcgen[2].trigger_mode",
               "value": "dout_trigger_mode_index[2] == 1 ? 3 : 0"
             }
           ]
@@ -3355,7 +1997,7 @@
           "entries": [
             {
               "objID": "c7a4ab44-f304-4943-9624-6ea86d91a008",
-              "variable": "dout4_trigger_mode",
+              "variable": "funcgen[3].trigger_mode",
               "value": "dout_trigger_mode_index[3] == 1 ? 3 : 0"
             }
           ]
@@ -3372,7 +2014,7 @@
           "entries": [
             {
               "objID": "4778495e-fa94-482d-a36a-77e3a139f091",
-              "variable": "dout5_trigger_mode",
+              "variable": "funcgen[4].trigger_mode",
               "value": "dout_trigger_mode_index[4] == 1 ? 3 : 0"
             }
           ]
@@ -3389,7 +2031,7 @@
           "entries": [
             {
               "objID": "67ab83cb-cbcf-4153-84b0-aaa2e6bc8dcf",
-              "variable": "dout6_trigger_mode",
+              "variable": "funcgen[5].trigger_mode",
               "value": "dout_trigger_mode_index[5] == 1 ? 3 : 0"
             }
           ]
@@ -3406,7 +2048,7 @@
           "entries": [
             {
               "objID": "1ff32230-9a14-4892-8e99-3c19507f3358",
-              "variable": "dout7_trigger_mode",
+              "variable": "funcgen[6].trigger_mode",
               "value": "dout_trigger_mode_index[6] == 1 ? 3 : 0"
             }
           ]
@@ -3423,7 +2065,7 @@
           "entries": [
             {
               "objID": "adacb93d-1dc4-4a67-b866-6aa0cf0adfb7",
-              "variable": "dout8_trigger_mode",
+              "variable": "funcgen[7].trigger_mode",
               "value": "dout_trigger_mode_index[7] == 1 ? 3 : 0"
             }
           ]
@@ -4035,8 +2677,8 @@
           "entries": [
             {
               "objID": "8b8bf3d0-660f-43e6-a809-794aad47495f",
-              "variable": "dout1_trigger_mode",
-              "value": "dout1_trigger_mode == 3 ? 0 : 3"
+              "variable": "funcgen[0].trigger_mode",
+              "value": "funcgen[0].trigger_mode == 3 ? 0 : 3"
             }
           ]
         },
@@ -4052,8 +2694,8 @@
           "entries": [
             {
               "objID": "12f670d3-6e99-462c-86c0-1fcc400165e8",
-              "variable": "dout2_trigger_mode",
-              "value": "dout2_trigger_mode == 3 ? 0 : 3"
+              "variable": "funcgen[1].trigger_mode",
+              "value": "funcgen[1].trigger_mode == 3 ? 0 : 3"
             }
           ]
         },
@@ -4069,8 +2711,8 @@
           "entries": [
             {
               "objID": "7b367471-a7e4-417a-8568-2e7fd90cfb2f",
-              "variable": "dout3_trigger_mode",
-              "value": "dout3_trigger_mode == 3 ? 0 : 3"
+              "variable": "funcgen[2].trigger_mode",
+              "value": "funcgen[2].trigger_mode == 3 ? 0 : 3"
             }
           ]
         },
@@ -4086,8 +2728,8 @@
           "entries": [
             {
               "objID": "faeda1ac-3dd0-444c-be26-beda497aa515",
-              "variable": "dout4_trigger_mode",
-              "value": "dout4_trigger_mode == 3 ? 0 : 3"
+              "variable": "funcgen[3].trigger_mode",
+              "value": "funcgen[3].trigger_mode == 3 ? 0 : 3"
             }
           ]
         },
@@ -4103,8 +2745,8 @@
           "entries": [
             {
               "objID": "f603fe66-5271-4e36-918e-f45e4f020e0e",
-              "variable": "dout5_trigger_mode",
-              "value": "dout5_trigger_mode == 3 ? 0 : 3"
+              "variable": "funcgen[4].trigger_mode",
+              "value": "funcgen[4].trigger_mode == 3 ? 0 : 3"
             }
           ]
         },
@@ -4120,8 +2762,8 @@
           "entries": [
             {
               "objID": "9e714c29-bf19-4c01-93e3-fa8a6db67913",
-              "variable": "dout6_trigger_mode",
-              "value": "dout6_trigger_mode == 3 ? 0 : 3"
+              "variable": "funcgen[5].trigger_mode",
+              "value": "funcgen[5].trigger_mode == 3 ? 0 : 3"
             }
           ]
         },
@@ -4137,8 +2779,8 @@
           "entries": [
             {
               "objID": "6d813ad0-ad1b-477a-9529-4b341ace19b9",
-              "variable": "dout7_trigger_mode",
-              "value": "dout7_trigger_mode == 3 ? 0 : 3"
+              "variable": "funcgen[6].trigger_mode",
+              "value": "funcgen[6].trigger_mode == 3 ? 0 : 3"
             }
           ]
         },
@@ -4154,8 +2796,8 @@
           "entries": [
             {
               "objID": "ee67f74b-402e-4640-8997-a67bd81a148f",
-              "variable": "dout8_trigger_mode",
-              "value": "dout8_trigger_mode == 3 ? 0 : 3"
+              "variable": "funcgen[7].trigger_mode",
+              "value": "funcgen[7].trigger_mode == 3 ? 0 : 3"
             }
           ]
         }
@@ -4856,8 +3498,8 @@
           "entries": [
             {
               "objID": "d1632b94-5565-4632-93d3-5b8d8c48f0b9",
-              "variable": "aout1_output_enabled",
-              "value": "aout1_output_enabled == 0 ? 1 : 0"
+              "variable": "aout[0].output_enabled",
+              "value": "aout[0].output_enabled == 0 ? 1 : 0"
             }
           ]
         },
@@ -4873,8 +3515,8 @@
           "entries": [
             {
               "objID": "eb95893b-d4a2-4847-ab0f-612cb8982258",
-              "variable": "aout2_output_enabled",
-              "value": "aout2_output_enabled == 0 ? 1 : 0"
+              "variable": "aout[1].output_enabled",
+              "value": "aout[1].output_enabled == 0 ? 1 : 0"
             }
           ]
         }
@@ -4984,7 +3626,7 @@
           "entries": [
             {
               "objID": "1f2381cc-9c05-464c-8205-cea5a5c3650c",
-              "variable": "aout1_trigger_mode",
+              "variable": "funcgen[8].trigger_mode",
               "value": "aout_trigger_mode_index == 1 ? 3 : 0"
             }
           ]
@@ -5001,7 +3643,7 @@
           "entries": [
             {
               "objID": "48c1e756-1b92-4f09-911b-9caf29ca940d",
-              "variable": "aout2_trigger_mode",
+              "variable": "funcgen[9].trigger_mode",
               "value": "aout_trigger_mode_index == 1 ? 3 : 0"
             }
           ]
@@ -5018,7 +3660,7 @@
           "entries": [
             {
               "objID": "40266edb-1e67-4932-bd0f-42fa1e74e7ee",
-              "variable": "aout3_trigger_mode",
+              "variable": "funcgen[10].trigger_mode",
               "value": "aout_trigger_mode_index == 1 ? 3 : 0"
             }
           ]
@@ -5035,7 +3677,7 @@
           "entries": [
             {
               "objID": "722fe793-5ece-4b34-9419-2cb2f720475c",
-              "variable": "aout4_trigger_mode",
+              "variable": "funcgen[11].trigger_mode",
               "value": "aout_trigger_mode_index == 1 ? 3 : 0"
             }
           ]
@@ -5159,8 +3801,8 @@
           "entries": [
             {
               "objID": "f13efca0-09cd-44eb-b053-068ddc1fb0f7",
-              "variable": "pwm1_state",
-              "value": "pwm1_state == 0 ? 1 : 0"
+              "variable": "pwm[0].state",
+              "value": "pwm[0].state == 0 ? 1 : 0"
             }
           ]
         },
@@ -5176,8 +3818,8 @@
           "entries": [
             {
               "objID": "53bb3cac-3222-40f6-a732-5bb750477b44",
-              "variable": "pwm2_state",
-              "value": "pwm2_state == 0 ? 1 : 0"
+              "variable": "pwm[1].state",
+              "value": "pwm[1].state == 0 ? 1 : 0"
             }
           ]
         }
@@ -6248,7 +4890,7 @@
                                   "height": 42,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "([dout1_trigger_mode, dout2_trigger_mode, dout3_trigger_mode, dout4_trigger_mode, dout5_trigger_mode, dout6_trigger_mode, dout7_trigger_mode, dout8_trigger_mode][Flow.index(0)])",
+                                  "data": "([funcgen[0].trigger_mode, funcgen[1].trigger_mode, funcgen[2].trigger_mode, funcgen[3].trigger_mode, funcgen[4].trigger_mode, funcgen[5].trigger_mode, funcgen[6].trigger_mode, funcgen[7].trigger_mode][Flow.index(0)])",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "bb5d2a1d-461a-4cfd-fb63-5b3d6564c237",
@@ -6500,7 +5142,7 @@
                                               "height": 40,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[0].waveform, funcgen[1].waveform, funcgen[2].waveform, funcgen[3].waveform, funcgen[4].waveform, funcgen[5].waveform, funcgen[6].waveform, funcgen[7].waveform][Flow.index(0)]])",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "95667f8b-ca9d-494a-a43a-ddc48fd1c413",
@@ -6620,7 +5262,7 @@
                                       "height": 28,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "(afe_id != 1 || [ain1_active_range, ain2_active_range, ain3_active_range, ain4_active_range][Flow.index(0)] == 255 ? 1 : 0)",
+                                      "data": "(afe_id != 1 || [ain[0].active_range, ain[1].active_range, ain[2].active_range, ain[3].active_range][Flow.index(0)] == 255 ? 1 : 0)",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "0f820826-edf0-417b-fc0f-527e1642f5b1",
@@ -6660,7 +5302,7 @@
                                               "height": 28,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][Flow.index(0)]",
                                               "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
@@ -6702,7 +5344,7 @@
                                               "height": 28,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][Flow.index(0)]",
                                               "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
@@ -6864,7 +5506,7 @@
                                   "height": 40,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)])",
+                                  "data": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)])",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "2e8a4b77-d112-4f24-fdfa-06dfcf6ad8f2",
@@ -6903,7 +5545,7 @@
                                           "height": 40,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([aout1_output_enabled, aout2_output_enabled, 1, 1][Flow.index(0)] == 0 ? 1 : 0)",
+                                          "data": "([aout[0].output_enabled, aout[1].output_enabled, 1, 1][Flow.index(0)] == 0 ? 1 : 0)",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "fe492745-cb7f-43ba-c896-315826e71b63",
@@ -6923,13 +5565,13 @@
                                               "height": 40,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                              "data": "Flow.index(0) == 0 ? (aout[0].mode == 0 ? aout[0].current : aout[0].voltage) : Flow.index(0) == 1 ? (aout[1].mode == 0 ? aout[1].current : aout[1].voltage) : Flow.index(0) == 2 ? aout[2].voltage : aout[3].voltage",
                                               "variant": "current",
                                               "variantRules": [
                                                 {
                                                   "objID": "3b4338dd-4e75-4162-84a3-5eb318fd58bb",
                                                   "variant": "voltage",
-                                                  "condition": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] != 0"
+                                                  "condition": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] != 0"
                                                 }
                                               ],
                                               "style": {
@@ -6944,11 +5586,11 @@
                                               "timeline": [],
                                               "eventHandlers": [],
                                               "inputType": "number",
-                                              "min": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_min, aout2_i_min][Flow.index(0)] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Flow.index(0)]",
-                                              "max": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_max, aout2_i_max][Flow.index(0)] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Flow.index(0)]",
-                                              "precision": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
-                                              "unit": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
-                                              "info": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
+                                              "min": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_min, aout[1].i_min][Flow.index(0)] : [aout[0].u_min, aout[1].u_min, aout[2].u_min, aout[3].u_min][Flow.index(0)]",
+                                              "max": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_max, aout[1].i_max][Flow.index(0)] : [aout[0].u_max, aout[1].u_max, aout[2].u_max, aout[3].u_max][Flow.index(0)]",
+                                              "precision": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
+                                              "unit": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
+                                              "info": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
                                               "labelStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "4f7cc7ab-d938-9a89-0aeb-2e38361322a4",
@@ -7154,7 +5796,7 @@
                                               "height": 40,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[8].waveform, funcgen[9].waveform, funcgen[10].waveform, funcgen[11].waveform][Flow.index(0)]])",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "4be7a981-de23-4d18-fb29-39a1ae128bae",
@@ -7288,7 +5930,7 @@
                                   "height": 37,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
+                                  "data": "Flow.index(0) == 0 ? pwm[0].duty : pwm[1].duty",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "14de6503-7452-4760-9606-8256b1d37574",
@@ -7709,7 +6351,7 @@
                                   "height": 44,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "([dout1_trigger_mode, dout2_trigger_mode, dout3_trigger_mode, dout4_trigger_mode, dout5_trigger_mode, dout6_trigger_mode, dout7_trigger_mode, dout8_trigger_mode][Flow.index(0)])",
+                                  "data": "([funcgen[0].trigger_mode, funcgen[1].trigger_mode, funcgen[2].trigger_mode, funcgen[3].trigger_mode, funcgen[4].trigger_mode, funcgen[5].trigger_mode, funcgen[6].trigger_mode, funcgen[7].trigger_mode][Flow.index(0)])",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "dcc38da4-1349-4046-de00-c68979059047",
@@ -7934,7 +6576,7 @@
                                               "height": 42,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[0].waveform, funcgen[1].waveform, funcgen[2].waveform, funcgen[3].waveform, funcgen[4].waveform, funcgen[5].waveform, funcgen[6].waveform, funcgen[7].waveform][Flow.index(0)]])",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "f7e88910-2d2d-4f82-ee4c-7032b7119f03",
@@ -8192,7 +6834,7 @@
                                   "height": 45,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "$index == 0 ? ain1_range : $index == 1 ? ain2_range : $index == 2 ? ain3_range : ain4_range",
+                                  "data": "$index == 0 ? ain[0].range : $index == 1 ? ain[1].range : $index == 2 ? ain[2].range : ain[3].range",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "3af3a715-9869-4ce4-baf9-875271acd3bb",
@@ -8213,7 +6855,7 @@
                                   "height": 44,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "(afe_id != 1 || [ain1_active_range, ain2_active_range, ain3_active_range, ain4_active_range][Flow.index(0)] == 255 ? 1 : 0)",
+                                  "data": "(afe_id != 1 || [ain[0].active_range, ain[1].active_range, ain[2].active_range, ain[3].active_range][Flow.index(0)] == 255 ? 1 : 0)",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "630cf751-4aa0-4275-c6d7-332b27e45953",
@@ -8272,7 +6914,7 @@
                                               "height": 44,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "[ain1, ain2, ain3, ain4][$index]",
+                                              "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][$index]",
                                               "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
@@ -8312,7 +6954,7 @@
                                               "height": 44,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "[ain1, ain2, ain3, ain4][$index]",
+                                              "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][$index]",
                                               "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
@@ -9217,7 +7859,7 @@
                                   "height": 58,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)])",
+                                  "data": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)])",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "f67da5b3-c743-4b0b-c5a1-6741534e5109",
@@ -9256,13 +7898,13 @@
                                           "height": 58,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                          "data": "Flow.index(0) == 0 ? (aout[0].mode == 0 ? aout[0].current : aout[0].voltage) : Flow.index(0) == 1 ? (aout[1].mode == 0 ? aout[1].current : aout[1].voltage) : Flow.index(0) == 2 ? aout[2].voltage : aout[3].voltage",
                                           "variant": "current",
                                           "variantRules": [
                                             {
                                               "objID": "ee47010a-5dde-4511-a0dc-7546c964a814",
                                               "variant": "voltage",
-                                              "condition": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] != 0"
+                                              "condition": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] != 0"
                                             }
                                           ],
                                           "style": {
@@ -9277,11 +7919,11 @@
                                           "timeline": [],
                                           "eventHandlers": [],
                                           "inputType": "number",
-                                          "min": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_min, aout2_i_min][Flow.index(0)] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Flow.index(0)]",
-                                          "max": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_max, aout2_i_max][Flow.index(0)] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Flow.index(0)]",
-                                          "precision": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
-                                          "unit": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
-                                          "info": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
+                                          "min": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_min, aout[1].i_min][Flow.index(0)] : [aout[0].u_min, aout[1].u_min, aout[2].u_min, aout[3].u_min][Flow.index(0)]",
+                                          "max": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_max, aout[1].i_max][Flow.index(0)] : [aout[0].u_max, aout[1].u_max, aout[2].u_max, aout[3].u_max][Flow.index(0)]",
+                                          "precision": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
+                                          "unit": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
+                                          "info": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
                                           "labelStyle": {
                                             "isStateStyle": false,
                                             "objID": "9eb82b35-32c8-d9b6-8062-a88c5d630971",
@@ -9336,7 +7978,7 @@
                                               "height": 58,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "$index == 0 ? aout1_output_range : aout2_output_range",
+                                              "data": "$index == 0 ? aout[0].output_range : aout[1].output_range",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "f209541b-ea7e-4c11-a4c0-62fc8106ec79",
@@ -9516,7 +8158,7 @@
                                               "height": 58,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[8].waveform, funcgen[9].waveform, funcgen[10].waveform, funcgen[11].waveform][Flow.index(0)]])",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "d82b2e53-76df-40b9-9edb-c5806f414750",
@@ -9541,7 +8183,7 @@
                                           "height": 58,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "(trigger_state != 0 && [aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)] == 3 ? 1 : 0)",
+                                          "data": "(trigger_state != 0 && [funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)] == 3 ? 1 : 0)",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "da081d8a-42f8-4aab-e993-bee019fb1109",
@@ -9759,12 +8401,12 @@
                                   "height": 42,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                                  "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm[0].state, pwm[1].state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
                                   "variantRules": [
                                     {
                                       "objID": "14d49c27-704b-4ad3-a182-9229223ce804",
                                       "variant": "on",
-                                      "condition": "[pwm1_state, pwm2_state][Flow.index(0)] != 0"
+                                      "condition": "[pwm[0].state, pwm[1].state][Flow.index(0)] != 0"
                                     }
                                   ],
                                   "style": {
@@ -9832,7 +8474,7 @@
                                   "height": 67,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
+                                  "data": "Flow.index(0) == 0 ? pwm[0].duty : pwm[1].duty",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "48f59b38-1959-4203-a949-c0e23838559a",
@@ -10477,7 +9119,7 @@
                                   "height": 26,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "([dout1_trigger_mode, dout2_trigger_mode, dout3_trigger_mode, dout4_trigger_mode, dout5_trigger_mode, dout6_trigger_mode, dout7_trigger_mode, dout8_trigger_mode][Flow.index(0)])",
+                                  "data": "([funcgen[0].trigger_mode, funcgen[1].trigger_mode, funcgen[2].trigger_mode, funcgen[3].trigger_mode, funcgen[4].trigger_mode, funcgen[5].trigger_mode, funcgen[6].trigger_mode, funcgen[7].trigger_mode][Flow.index(0)])",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "09e30079-3c31-45cb-e305-16374db86c73",
@@ -10729,7 +9371,7 @@
                                               "height": 24,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "([\"None\", \"<font name='Icons_WaveformS'>É</font>\", \"<font name='Icons_WaveformS'>Ã</font>\", \"<font name='Icons_WaveformS'>Ê</font>\", \"<font name='Icons_WaveformS'>Ë</font>\", \"<font name='Icons_WaveformS'>Ä</font>\", \"<font name='Icons_WaveformS'>Å</font>\", \"<font name='Icons_WaveformS'>Æ</font>\", \"<font name='Icons_WaveformS'>Ç</font>\", \"<font name='Icons_WaveformS'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                              "data": "([\"None\", \"<font name='Icons_WaveformS'>É</font>\", \"<font name='Icons_WaveformS'>Ã</font>\", \"<font name='Icons_WaveformS'>Ê</font>\", \"<font name='Icons_WaveformS'>Ë</font>\", \"<font name='Icons_WaveformS'>Ä</font>\", \"<font name='Icons_WaveformS'>Å</font>\", \"<font name='Icons_WaveformS'>Æ</font>\", \"<font name='Icons_WaveformS'>Ç</font>\", \"<font name='Icons_WaveformS'>È</font>\"][[funcgen[0].waveform, funcgen[1].waveform, funcgen[2].waveform, funcgen[3].waveform, funcgen[4].waveform, funcgen[5].waveform, funcgen[6].waveform, funcgen[7].waveform][Flow.index(0)]])",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "2cf417ae-5073-eb03-c25c-897e9f05fc8f",
@@ -10847,7 +9489,7 @@
                                       "height": 31,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "(afe_id != 1 || [ain1_active_range, ain2_active_range, ain3_active_range, ain4_active_range][Flow.index(0)] == 255 ? 1 : 0)",
+                                      "data": "(afe_id != 1 || [ain[0].active_range, ain[1].active_range, ain[2].active_range, ain[3].active_range][Flow.index(0)] == 255 ? 1 : 0)",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "57f7f14f-7d50-44d1-ee4f-6b4c66f23891",
@@ -10887,7 +9529,7 @@
                                               "height": 31,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][Flow.index(0)]",
                                               "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
@@ -10929,7 +9571,7 @@
                                               "height": 31,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][Flow.index(0)]",
                                               "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
@@ -11090,7 +9732,7 @@
                                   "height": 30,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)])",
+                                  "data": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)])",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "60716243-0cec-49ea-a14f-92f7eac04106",
@@ -11129,7 +9771,7 @@
                                           "height": 30,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([aout1_output_enabled, aout2_output_enabled, 1, 1][Flow.index(0)] == 0 ? 1 : 0)",
+                                          "data": "([aout[0].output_enabled, aout[1].output_enabled, 1, 1][Flow.index(0)] == 0 ? 1 : 0)",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "7e10c2b6-555e-4094-9cbb-8cc2dbb4920e",
@@ -11149,13 +9791,13 @@
                                               "height": 30,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                              "data": "Flow.index(0) == 0 ? (aout[0].mode == 0 ? aout[0].current : aout[0].voltage) : Flow.index(0) == 1 ? (aout[1].mode == 0 ? aout[1].current : aout[1].voltage) : Flow.index(0) == 2 ? aout[2].voltage : aout[3].voltage",
                                               "variant": "current",
                                               "variantRules": [
                                                 {
                                                   "objID": "177bb6fa-302c-43e7-816a-a41ace72089d",
                                                   "variant": "voltage",
-                                                  "condition": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] != 0"
+                                                  "condition": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] != 0"
                                                 }
                                               ],
                                               "style": {
@@ -11170,11 +9812,11 @@
                                               "timeline": [],
                                               "eventHandlers": [],
                                               "inputType": "number",
-                                              "min": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_min, aout2_i_min][Flow.index(0)] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Flow.index(0)]",
-                                              "max": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_max, aout2_i_max][Flow.index(0)] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Flow.index(0)]",
-                                              "precision": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
-                                              "unit": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
-                                              "info": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
+                                              "min": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_min, aout[1].i_min][Flow.index(0)] : [aout[0].u_min, aout[1].u_min, aout[2].u_min, aout[3].u_min][Flow.index(0)]",
+                                              "max": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_max, aout[1].i_max][Flow.index(0)] : [aout[0].u_max, aout[1].u_max, aout[2].u_max, aout[3].u_max][Flow.index(0)]",
+                                              "precision": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
+                                              "unit": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
+                                              "info": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
                                               "labelStyle": {
                                                 "isStateStyle": false,
                                                 "objID": "f596ac71-2106-0749-e6e9-014c1a96e610",
@@ -11383,7 +10025,7 @@
                                               "height": 30,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[8].waveform, funcgen[9].waveform, funcgen[10].waveform, funcgen[11].waveform][Flow.index(0)]])",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "e3909f77-c164-4531-d331-dcb814569878",
@@ -11456,12 +10098,12 @@
                                   "height": 28,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                                  "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm[0].state, pwm[1].state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
                                   "variantRules": [
                                     {
                                       "objID": "9aee210f-6b86-4f8c-8761-8c2344655a64",
                                       "variant": "on",
-                                      "condition": "[pwm1_state, pwm2_state][Flow.index(0)] != 0"
+                                      "condition": "[pwm[0].state, pwm[1].state][Flow.index(0)] != 0"
                                     }
                                   ],
                                   "style": {
@@ -11531,7 +10173,7 @@
                                   "height": 35,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
+                                  "data": "Flow.index(0) == 0 ? pwm[0].duty : pwm[1].duty",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "c16fc869-2cd7-432b-a3a0-662da71dae44",
@@ -12057,7 +10699,7 @@
                                   "height": 86,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "([dout1_trigger_mode, dout2_trigger_mode, dout3_trigger_mode, dout4_trigger_mode, dout5_trigger_mode, dout6_trigger_mode, dout7_trigger_mode, dout8_trigger_mode][Flow.index(0)])",
+                                  "data": "([funcgen[0].trigger_mode, funcgen[1].trigger_mode, funcgen[2].trigger_mode, funcgen[3].trigger_mode, funcgen[4].trigger_mode, funcgen[5].trigger_mode, funcgen[6].trigger_mode, funcgen[7].trigger_mode][Flow.index(0)])",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "9cc1e03f-7b6b-467c-bc8d-1a160021bd34",
@@ -12282,7 +10924,7 @@
                                               "height": 84,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                              "data": "([\"None\", \"É\", \"Ã\", \"Ê\", \"Ë\", \"Ä\", \"Å\", \"Æ\", \"Ç\", \"È\"][[funcgen[0].waveform, funcgen[1].waveform, funcgen[2].waveform, funcgen[3].waveform, funcgen[4].waveform, funcgen[5].waveform, funcgen[6].waveform, funcgen[7].waveform][Flow.index(0)]])",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "3a663875-aa6c-4315-cade-cc94d6d3f468",
@@ -12518,7 +11160,7 @@
                                       "height": 40,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "$index == 0 ? ain1_range : $index == 1 ? ain2_range : $index == 2 ? ain3_range : ain4_range",
+                                      "data": "$index == 0 ? ain[0].range : $index == 1 ? ain[1].range : $index == 2 ? ain[2].range : ain[3].range",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "9ffb998b-be38-4392-9983-8222c4d2bf89",
@@ -12541,7 +11183,7 @@
                                       "height": 78,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "(afe_id != 1 || [ain1_active_range, ain2_active_range, ain3_active_range, ain4_active_range][Flow.index(0)] == 255 ? 1 : 0)",
+                                      "data": "(afe_id != 1 || [ain[0].active_range, ain[1].active_range, ain[2].active_range, ain[3].active_range][Flow.index(0)] == 255 ? 1 : 0)",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "4870c987-aff4-4979-b4c9-ec9ee3543f3e",
@@ -12600,7 +11242,7 @@
                                                   "height": 78,
                                                   "customInputs": [],
                                                   "customOutputs": [],
-                                                  "data": "[ain1, ain2, ain3, ain4][$index]",
+                                                  "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][$index]",
                                                   "variant": "voltage",
                                                   "style": {
                                                     "isStateStyle": false,
@@ -12641,7 +11283,7 @@
                                                   "height": 78,
                                                   "customInputs": [],
                                                   "customOutputs": [],
-                                                  "data": "[ain1, ain2, ain3, ain4][$index]",
+                                                  "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][$index]",
                                                   "variant": "current",
                                                   "style": {
                                                     "isStateStyle": false,
@@ -12782,33 +11424,33 @@
                                   {
                                     "objID": "fe5f0156-cbbd-4430-f5b0-52a9d8a97923",
                                     "type": "field",
-                                    "field": "ain1",
-                                    "min": "-[50, 450][Math.min(1, ain1_active_range)]",
-                                    "max": "[50, 450][Math.min(1, ain1_active_range)]",
+                                    "field": "ain[0].value",
+                                    "min": "-[50, 450][Math.min(1, ain[0].active_range)]",
+                                    "max": "[50, 450][Math.min(1, ain[0].active_range)]",
                                     "visible": "afe_id == 1"
                                   },
                                   {
                                     "objID": "1d12d7e7-d2e2-4d2f-c9ca-e342bda4e0f8",
                                     "type": "field",
-                                    "field": "ain2",
-                                    "min": "-[1, 5][Math.min(1, ain2_active_range)]",
-                                    "max": "[1, 5][Math.min(1, ain2_active_range)]",
+                                    "field": "ain[1].value",
+                                    "min": "-[1, 5][Math.min(1, ain[1].active_range)]",
+                                    "max": "[1, 5][Math.min(1, ain[1].active_range)]",
                                     "visible": "afe_id == 1"
                                   },
                                   {
                                     "objID": "fd055c6c-09b2-430b-beb8-644d65057fb6",
                                     "type": "field",
-                                    "field": "ain3",
-                                    "min": "-[2.4, 48, 240][Math.min(2, ain3_active_range)]",
-                                    "max": "[2.4, 48, 240][Math.min(2, ain3_active_range)]",
+                                    "field": "ain[2].value",
+                                    "min": "-[2.4, 48, 240][Math.min(2, ain[2].active_range)]",
+                                    "max": "[2.4, 48, 240][Math.min(2, ain[2].active_range)]",
                                     "visible": "afe_id == 1"
                                   },
                                   {
                                     "objID": "e1544f8d-08e6-463a-b8e3-835d520c852b",
                                     "type": "field",
-                                    "field": "ain4",
-                                    "min": "-[0.024, 1, 5][Math.min(2, ain4_active_range)]",
-                                    "max": "[0.024, 1, 5][Math.min(2, ain4_active_range)]",
+                                    "field": "ain[3].value",
+                                    "min": "-[0.024, 1, 5][Math.min(2, ain[3].active_range)]",
+                                    "max": "[0.024, 1, 5][Math.min(2, ain[3].active_range)]",
                                     "visible": "afe_id == 1"
                                   }
                                 ],
@@ -13682,7 +12324,7 @@
                                   "height": 105,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)])",
+                                  "data": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)])",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "ae4e9f6a-08a5-454d-f65e-005d23a55da4",
@@ -13721,13 +12363,13 @@
                                           "height": 49,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                          "data": "Flow.index(0) == 0 ? (aout[0].mode == 0 ? aout[0].current : aout[0].voltage) : Flow.index(0) == 1 ? (aout[1].mode == 0 ? aout[1].current : aout[1].voltage) : Flow.index(0) == 2 ? aout[2].voltage : aout[3].voltage",
                                           "variant": "current",
                                           "variantRules": [
                                             {
                                               "objID": "84c3c5ca-2800-40fb-ada1-55f76ca5c51c",
                                               "variant": "voltage",
-                                              "condition": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] != 0"
+                                              "condition": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] != 0"
                                             }
                                           ],
                                           "style": {
@@ -13742,11 +12384,11 @@
                                           "timeline": [],
                                           "eventHandlers": [],
                                           "inputType": "number",
-                                          "min": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_min, aout2_i_min][Flow.index(0)] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Flow.index(0)]",
-                                          "max": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_max, aout2_i_max][Flow.index(0)] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Flow.index(0)]",
-                                          "precision": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
-                                          "unit": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
-                                          "info": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
+                                          "min": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_min, aout[1].i_min][Flow.index(0)] : [aout[0].u_min, aout[1].u_min, aout[2].u_min, aout[3].u_min][Flow.index(0)]",
+                                          "max": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_max, aout[1].i_max][Flow.index(0)] : [aout[0].u_max, aout[1].u_max, aout[2].u_max, aout[3].u_max][Flow.index(0)]",
+                                          "precision": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
+                                          "unit": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
+                                          "info": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
                                           "labelStyle": {
                                             "isStateStyle": false,
                                             "objID": "5aa82aa8-f379-1244-c9f6-238c5839b4a7",
@@ -13801,7 +12443,7 @@
                                               "height": 52,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "$index == 0 ? aout1_output_range : aout2_output_range",
+                                              "data": "$index == 0 ? aout[0].output_range : aout[1].output_range",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "b60535f0-9fc2-421b-b55b-3eddf5dc7713",
@@ -13981,7 +12623,7 @@
                                               "height": 49,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                              "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[8].waveform, funcgen[9].waveform, funcgen[10].waveform, funcgen[11].waveform][Flow.index(0)]])",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "0c9d2949-6041-4095-c233-39dbad222344",
@@ -14006,7 +12648,7 @@
                                           "height": 52,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "(trigger_state != 0 && [aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)] == 3 ? 1 : 0)",
+                                          "data": "(trigger_state != 0 && [funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)] == 3 ? 1 : 0)",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "13ebe6f1-9ae8-4d95-8f5d-8cf309e0ddc7",
@@ -14179,12 +12821,12 @@
                                   "height": 42,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                                  "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm[0].state, pwm[1].state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
                                   "variantRules": [
                                     {
                                       "objID": "f42bbfb1-c6a4-4a96-9946-da9649098459",
                                       "variant": "on",
-                                      "condition": "[pwm1_state, pwm2_state][Flow.index(0)] != 0"
+                                      "condition": "[pwm[0].state, pwm[1].state][Flow.index(0)] != 0"
                                     }
                                   ],
                                   "style": {
@@ -14252,7 +12894,7 @@
                                   "height": 82,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
+                                  "data": "Flow.index(0) == 0 ? pwm[0].duty : pwm[1].duty",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "ef3612e1-6909-46dc-bcc7-a146990d3bd6",
@@ -14683,7 +13325,7 @@
                               "height": 63,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([dout1_trigger_mode, dout2_trigger_mode, dout3_trigger_mode, dout4_trigger_mode, dout5_trigger_mode, dout6_trigger_mode, dout7_trigger_mode, dout8_trigger_mode][Flow.index(0)])",
+                              "data": "([funcgen[0].trigger_mode, funcgen[1].trigger_mode, funcgen[2].trigger_mode, funcgen[3].trigger_mode, funcgen[4].trigger_mode, funcgen[5].trigger_mode, funcgen[6].trigger_mode, funcgen[7].trigger_mode][Flow.index(0)])",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "77611a62-d3d6-4ea9-bb76-967193cbaba9",
@@ -14930,7 +13572,7 @@
                                           "height": 61,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[0].waveform, funcgen[1].waveform, funcgen[2].waveform, funcgen[3].waveform, funcgen[4].waveform, funcgen[5].waveform, funcgen[6].waveform, funcgen[7].waveform][Flow.index(0)]])",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "a3d99da3-6e94-421e-cebf-b70632e15740",
@@ -15066,7 +13708,7 @@
                                   "height": 63,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "(afe_id != 1 || [ain1_active_range, ain2_active_range, ain3_active_range, ain4_active_range][Flow.index(0)] == 255 ? 1 : 0)",
+                                  "data": "(afe_id != 1 || [ain[0].active_range, ain[1].active_range, ain[2].active_range, ain[3].active_range][Flow.index(0)] == 255 ? 1 : 0)",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "5df38bd1-e705-41f0-8735-da77abeb802b",
@@ -15125,7 +13767,7 @@
                                               "height": 60,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][Flow.index(0)]",
                                               "variant": "voltage",
                                               "style": {
                                                 "isStateStyle": false,
@@ -15166,7 +13808,7 @@
                                               "height": 60,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "[ain1, ain2, ain3, ain4][Flow.index(0)]",
+                                              "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][Flow.index(0)]",
                                               "variant": "current",
                                               "style": {
                                                 "isStateStyle": false,
@@ -15209,7 +13851,7 @@
                                           "height": 60,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "$index == 0 ? ain1_range : $index == 1 ? ain2_range : $index == 2 ? ain3_range : ain4_range",
+                                          "data": "$index == 0 ? ain[0].range : $index == 1 ? ain[1].range : $index == 2 ? ain[2].range : ain[3].range",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "abd5c7ee-2937-42a0-b81f-5511a38e5959",
@@ -15367,7 +14009,7 @@
                               "height": 63,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)])",
+                              "data": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)])",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "cb37587f-9a6f-4a49-c009-b0a495edb7b4",
@@ -15406,13 +14048,13 @@
                                       "height": 60,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                      "data": "Flow.index(0) == 0 ? (aout[0].mode == 0 ? aout[0].current : aout[0].voltage) : Flow.index(0) == 1 ? (aout[1].mode == 0 ? aout[1].current : aout[1].voltage) : Flow.index(0) == 2 ? aout[2].voltage : aout[3].voltage",
                                       "variant": "current",
                                       "variantRules": [
                                         {
                                           "objID": "1ecb944b-c2ad-4298-a5cb-24bf55113caf",
                                           "variant": "voltage",
-                                          "condition": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] != 0"
+                                          "condition": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] != 0"
                                         }
                                       ],
                                       "style": {
@@ -15427,11 +14069,11 @@
                                       "timeline": [],
                                       "eventHandlers": [],
                                       "inputType": "number",
-                                      "min": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_min, aout2_i_min][Flow.index(0)] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Flow.index(0)]",
-                                      "max": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_max, aout2_i_max][Flow.index(0)] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Flow.index(0)]",
-                                      "precision": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
-                                      "unit": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
-                                      "info": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
+                                      "min": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_min, aout[1].i_min][Flow.index(0)] : [aout[0].u_min, aout[1].u_min, aout[2].u_min, aout[3].u_min][Flow.index(0)]",
+                                      "max": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_max, aout[1].i_max][Flow.index(0)] : [aout[0].u_max, aout[1].u_max, aout[2].u_max, aout[3].u_max][Flow.index(0)]",
+                                      "precision": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
+                                      "unit": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
+                                      "info": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
                                       "labelStyle": {
                                         "isStateStyle": false,
                                         "objID": "6d0929a7-f554-5f2f-8755-2f656be585bf",
@@ -15486,7 +14128,7 @@
                                           "height": 60,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "$index == 0 ? aout1_output_range : aout2_output_range",
+                                          "data": "$index == 0 ? aout[0].output_range : aout[1].output_range",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "cde4b058-2474-455a-9dde-adc4ef6d1d39",
@@ -15658,7 +14300,7 @@
                                           "height": 60,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[8].waveform, funcgen[9].waveform, funcgen[10].waveform, funcgen[11].waveform][Flow.index(0)]])",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "93cf09a1-328f-406f-b953-730fc59fbad1",
@@ -15683,7 +14325,7 @@
                                       "height": 60,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "(trigger_state != 0 && [aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)] == 3 ? 1 : 0)",
+                                      "data": "(trigger_state != 0 && [funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)] == 3 ? 1 : 0)",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "2031405a-5c7e-48b2-b116-0df9f41b94f9",
@@ -15830,12 +14472,12 @@
                               "height": 51,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                              "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm[0].state, pwm[1].state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
                               "variantRules": [
                                 {
                                   "objID": "645ddf62-a638-4ad6-9d08-01d574e0f27d",
                                   "variant": "on",
-                                  "condition": "[pwm1_state, pwm2_state][Flow.index(0)] != 0"
+                                  "condition": "[pwm[0].state, pwm[1].state][Flow.index(0)] != 0"
                                 }
                               ],
                               "style": {
@@ -15904,7 +14546,7 @@
                               "height": 51,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
+                              "data": "Flow.index(0) == 0 ? pwm[0].duty : pwm[1].duty",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "9f6ec97d-b335-4171-8d66-3ffd4a813929",
@@ -16802,7 +15444,7 @@
                               "height": 104,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([dout1_trigger_mode, dout2_trigger_mode, dout3_trigger_mode, dout4_trigger_mode, dout5_trigger_mode, dout6_trigger_mode, dout7_trigger_mode, dout8_trigger_mode][Flow.index(0)])",
+                              "data": "([funcgen[0].trigger_mode, funcgen[1].trigger_mode, funcgen[2].trigger_mode, funcgen[3].trigger_mode, funcgen[4].trigger_mode, funcgen[5].trigger_mode, funcgen[6].trigger_mode, funcgen[7].trigger_mode][Flow.index(0)])",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "a89a45a7-4129-4c70-a168-0c9b3941454c",
@@ -17049,7 +15691,7 @@
                                           "height": 104,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[dout1_func_waveform, dout2_func_waveform, dout3_func_waveform, dout4_func_waveform, dout5_func_waveform, dout6_func_waveform, dout7_func_waveform, dout8_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[0].waveform, funcgen[1].waveform, funcgen[2].waveform, funcgen[3].waveform, funcgen[4].waveform, funcgen[5].waveform, funcgen[6].waveform, funcgen[7].waveform][Flow.index(0)]])",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "9790409b-8452-464f-e8e7-acda4cf8b56f",
@@ -17228,7 +15870,7 @@
                                         "height": 56,
                                         "customInputs": [],
                                         "customOutputs": [],
-                                        "data": "((((ain_efficiency_formula == 0 ? (ain3 * ain4) / (ain1 * ain2) : (ain1 * ain2) / (ain3 * ain4)) * 100) != ((ain_efficiency_formula == 0 ? (ain3 * ain4) / (ain1 * ain2) : (ain1 * ain2) / (ain3 * ain4)) * 100) || (ain1 * ain2) == 0 || (ain3 * ain4) == 0 ? \"-\" : String.format(\"%.1f\", ((ain_efficiency_formula == 0 ? (ain3 * ain4) / (ain1 * ain2) : (ain1 * ain2) / (ain3 * ain4)) * 100))))",
+                                        "data": "((((ain_efficiency_formula == 0 ? (ain[2].value * ain[3].value) / (ain[0].value * ain[1].value) : (ain[0].value * ain[1].value) / (ain[2].value * ain[3].value)) * 100) != ((ain_efficiency_formula == 0 ? (ain[2].value * ain[3].value) / (ain[0].value * ain[1].value) : (ain[0].value * ain[1].value) / (ain[2].value * ain[3].value)) * 100) || (ain[0].value * ain[1].value) == 0 || (ain[2].value * ain[3].value) == 0 ? \"-\" : String.format(\"%.1f\", ((ain_efficiency_formula == 0 ? (ain[2].value * ain[3].value) / (ain[0].value * ain[1].value) : (ain[0].value * ain[1].value) / (ain[2].value * ain[3].value)) * 100))))",
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "dbda8ba4-03f5-4a98-a120-86cce8f946f6",
@@ -17357,7 +15999,7 @@
                                       "height": 148,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "(afe_id != 1 || [ain1_active_range, ain2_active_range, ain3_active_range, ain4_active_range][Flow.index(0)] == 255 ? 1 : 0)",
+                                      "data": "(afe_id != 1 || [ain[0].active_range, ain[1].active_range, ain[2].active_range, ain[3].active_range][Flow.index(0)] == 255 ? 1 : 0)",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "7df57292-5c8f-481b-89c1-121b03772d99",
@@ -17490,7 +16132,7 @@
                                               "height": 70,
                                               "customInputs": [],
                                               "customOutputs": [],
-                                              "data": "$index == 0 ? ain1_range : $index == 1 ? ain2_range : $index == 2 ? ain3_range : ain4_range",
+                                              "data": "$index == 0 ? ain[0].range : $index == 1 ? ain[1].range : $index == 2 ? ain[2].range : ain[3].range",
                                               "style": {
                                                 "isStateStyle": false,
                                                 "objID": "e081183a-e52c-40a5-dc2a-4d40fbe4a186",
@@ -17531,7 +16173,7 @@
                                                   "height": 74,
                                                   "customInputs": [],
                                                   "customOutputs": [],
-                                                  "data": "[ain1, ain2, ain3, ain4][$index]",
+                                                  "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][$index]",
                                                   "variant": "voltage",
                                                   "style": {
                                                     "isStateStyle": false,
@@ -17571,7 +16213,7 @@
                                                   "height": 74,
                                                   "customInputs": [],
                                                   "customOutputs": [],
-                                                  "data": "[ain1, ain2, ain3, ain4][$index]",
+                                                  "data": "[ain[0].value, ain[1].value, ain[2].value, ain[3].value][$index]",
                                                   "variant": "current",
                                                   "style": {
                                                     "isStateStyle": false,
@@ -17762,7 +16404,7 @@
                                       "height": 74,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "Flow.index(0) == 0 ? (((ain1 * ain2) != (ain1 * ain2) ? \"-\" : String.format(\"%.2f\", (ain1 * ain2)) + \" W\")) : (((ain3 * ain4) != (ain3 * ain4) ? \"-\" : String.format(\"%.2f\", (ain3 * ain4)) + \" W\"))",
+                                      "data": "Flow.index(0) == 0 ? (((ain[0].value * ain[1].value) != (ain[0].value * ain[1].value) ? \"-\" : String.format(\"%.2f\", (ain[0].value * ain[1].value)) + \" W\")) : (((ain[2].value * ain[3].value) != (ain[2].value * ain[3].value) ? \"-\" : String.format(\"%.2f\", (ain[2].value * ain[3].value)) + \" W\"))",
                                       "variant": "power",
                                       "style": {
                                         "isStateStyle": false,
@@ -17874,33 +16516,33 @@
                               {
                                 "objID": "d6fb7187-9a82-4955-b025-f1ae98c847f4",
                                 "type": "field",
-                                "field": "ain1",
-                                "min": "-[50, 450][Math.min(1, ain1_active_range)]",
-                                "max": "[50, 450][Math.min(1, ain1_active_range)]",
+                                "field": "ain[0].value",
+                                "min": "-[50, 450][Math.min(1, ain[0].active_range)]",
+                                "max": "[50, 450][Math.min(1, ain[0].active_range)]",
                                 "visible": "afe_id == 1"
                               },
                               {
                                 "objID": "b69384a1-5e0f-405d-9f72-fd308604da0c",
                                 "type": "field",
-                                "field": "ain2",
-                                "min": "-[1, 5][Math.min(1, ain2_active_range)]",
-                                "max": "[1, 5][Math.min(1, ain2_active_range)]",
+                                "field": "ain[1].value",
+                                "min": "-[1, 5][Math.min(1, ain[1].active_range)]",
+                                "max": "[1, 5][Math.min(1, ain[1].active_range)]",
                                 "visible": "afe_id == 1"
                               },
                               {
                                 "objID": "6aad8a23-b129-441b-b3f3-29c45b726cd4",
                                 "type": "field",
-                                "field": "ain3",
-                                "min": "-[2.4, 48, 240][Math.min(2, ain3_active_range)]",
-                                "max": "[2.4, 48, 240][Math.min(2, ain3_active_range)]",
+                                "field": "ain[2].value",
+                                "min": "-[2.4, 48, 240][Math.min(2, ain[2].active_range)]",
+                                "max": "[2.4, 48, 240][Math.min(2, ain[2].active_range)]",
                                 "visible": "afe_id == 1"
                               },
                               {
                                 "objID": "ac282a3c-3c91-4a1f-bddb-dffdb20a9238",
                                 "type": "field",
-                                "field": "ain4",
-                                "min": "-[0.024, 1, 5][Math.min(2, ain4_active_range)]",
-                                "max": "[0.024, 1, 5][Math.min(2, ain4_active_range)]",
+                                "field": "ain[3].value",
+                                "min": "-[0.024, 1, 5][Math.min(2, ain[3].active_range)]",
+                                "max": "[0.024, 1, 5][Math.min(2, ain[3].active_range)]",
                                 "visible": "afe_id == 1"
                               }
                             ],
@@ -17955,7 +16597,7 @@
                                 "height": 40,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "ain1",
+                                "data": "ain[0].value",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "e3c118a4-c9d9-4b1a-afb7-1ae5db2f54d4",
@@ -18010,7 +16652,7 @@
                                 "height": 40,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "ain2",
+                                "data": "ain[1].value",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "ad63a745-2697-44f7-9459-b9dd2019284f",
@@ -18065,7 +16707,7 @@
                                 "height": 40,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "ain3",
+                                "data": "ain[2].value",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "f8a809d1-61d4-466f-888d-d0e40aef5118",
@@ -18120,7 +16762,7 @@
                                 "height": 40,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "ain4",
+                                "data": "ain[3].value",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "ec8d8198-6f36-4d75-96a8-028130b20e39",
@@ -19793,7 +18435,7 @@
                               "height": 70,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)])",
+                              "data": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)])",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "dc0c88c7-2eb6-4fd7-86c7-b791f9939622",
@@ -19832,13 +18474,13 @@
                                       "height": 70,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "Flow.index(0) == 0 ? (aout1_mode == 0 ? aout1_current : aout1_voltage) : Flow.index(0) == 1 ? (aout2_mode == 0 ? aout2_current : aout2_voltage) : Flow.index(0) == 2 ? aout3_voltage : aout4_voltage",
+                                      "data": "Flow.index(0) == 0 ? (aout[0].mode == 0 ? aout[0].current : aout[0].voltage) : Flow.index(0) == 1 ? (aout[1].mode == 0 ? aout[1].current : aout[1].voltage) : Flow.index(0) == 2 ? aout[2].voltage : aout[3].voltage",
                                       "variant": "current",
                                       "variantRules": [
                                         {
                                           "objID": "617564c6-c034-4615-88ad-0524108d912c",
                                           "variant": "voltage",
-                                          "condition": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] != 0"
+                                          "condition": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] != 0"
                                         }
                                       ],
                                       "style": {
@@ -19853,11 +18495,11 @@
                                       "timeline": [],
                                       "eventHandlers": [],
                                       "inputType": "number",
-                                      "min": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_min, aout2_i_min][Flow.index(0)] : [aout1_u_min, aout2_u_min, aout3_u_min, aout4_u_min][Flow.index(0)]",
-                                      "max": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? [aout1_i_max, aout2_i_max][Flow.index(0)] : [aout1_u_max, aout2_u_max, aout3_u_max, aout4_u_max][Flow.index(0)]",
-                                      "precision": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
-                                      "unit": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
-                                      "info": "[aout1_mode, aout2_mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
+                                      "min": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_min, aout[1].i_min][Flow.index(0)] : [aout[0].u_min, aout[1].u_min, aout[2].u_min, aout[3].u_min][Flow.index(0)]",
+                                      "max": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? [aout[0].i_max, aout[1].i_max][Flow.index(0)] : [aout[0].u_max, aout[1].u_max, aout[2].u_max, aout[3].u_max][Flow.index(0)]",
+                                      "precision": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? 0.00001 : 0.001",
+                                      "unit": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"A\" : \"V\"",
+                                      "info": "[aout[0].mode, aout[1].mode, 1, 1][Flow.index(0)] == 0 ? \"Current\" : \"Voltage\"",
                                       "labelStyle": {
                                         "isStateStyle": false,
                                         "objID": "519161f8-be00-4439-9e9c-e23d6a9a5caa",
@@ -19912,7 +18554,7 @@
                                           "height": 70,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "$index == 0 ? aout1_output_range : aout2_output_range",
+                                          "data": "$index == 0 ? aout[0].output_range : aout[1].output_range",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "24edcfe6-c329-43bc-a623-39cb39eef9ce",
@@ -20084,7 +18726,7 @@
                                           "height": 70,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[aout1_func_waveform, aout2_func_waveform, aout3_func_waveform, aout4_func_waveform][Flow.index(0)]])",
+                                          "data": "([\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][[funcgen[8].waveform, funcgen[9].waveform, funcgen[10].waveform, funcgen[11].waveform][Flow.index(0)]])",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "209f8d66-ea97-40a5-ba18-0974e49a8b05",
@@ -20109,7 +18751,7 @@
                                       "height": 70,
                                       "customInputs": [],
                                       "customOutputs": [],
-                                      "data": "(trigger_state != 0 && [aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][Flow.index(0)] == 3 ? 1 : 0)",
+                                      "data": "(trigger_state != 0 && [funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][Flow.index(0)] == 3 ? 1 : 0)",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "82602a6a-507d-49c8-cc53-512400e79b26",
@@ -20304,12 +18946,12 @@
                               "height": 97,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                              "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm[0].state, pwm[1].state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
                               "variantRules": [
                                 {
                                   "objID": "9deac97c-fe04-4179-ae9e-56d1fc5b73db",
                                   "variant": "on",
-                                  "condition": "[pwm1_state, pwm2_state][Flow.index(0)] != 0"
+                                  "condition": "[pwm[0].state, pwm[1].state][Flow.index(0)] != 0"
                                 }
                               ],
                               "style": {
@@ -20377,7 +19019,7 @@
                               "height": 98,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "Flow.index(0) == 0 ? pwm1_duty : pwm2_duty",
+                              "data": "Flow.index(0) == 0 ? pwm[0].duty : pwm[1].duty",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "ed99fd32-8f6b-4656-acc3-3ccbcc39aada",
@@ -20529,7 +19171,7 @@
                                   "height": 84,
                                   "customInputs": [],
                                   "customOutputs": [],
-                                  "data": "(afe_id != 1 || [ain1_active_range, ain2_active_range, ain3_active_range, ain4_active_range][Flow.index(0)] == 255 ? 1 : 0)",
+                                  "data": "(afe_id != 1 || [ain[0].active_range, ain[1].active_range, ain[2].active_range, ain[3].active_range][Flow.index(0)] == 255 ? 1 : 0)",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "5ba01fed-4570-4958-d9a6-54732dad252a",
@@ -21293,7 +19935,7 @@
                                     "height": 84,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "data": "(afe_id != 1 || [ain1_active_range, ain2_active_range, ain3_active_range, ain4_active_range][Flow.index(0)] == 255 ? 1 : 0)",
+                                    "data": "(afe_id != 1 || [ain[0].active_range, ain[1].active_range, ain[2].active_range, ain[3].active_range][Flow.index(0)] == 255 ? 1 : 0)",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "e3d3efd2-1953-4c12-8122-12574022de9e",
@@ -22143,7 +20785,7 @@
                                 "height": 64,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "(afe_id != 1 || [ain1_active_range, ain2_active_range, ain3_active_range, ain4_active_range][Flow.index(0)] == 255 ? 1 : 0)",
+                                "data": "(afe_id != 1 || [ain[0].active_range, ain[1].active_range, ain[2].active_range, ain[3].active_range][Flow.index(0)] == 255 ? 1 : 0)",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "5fd4f268-3beb-43fd-a189-ee0eb49769af",
@@ -22567,7 +21209,7 @@
                                 "height": 64,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm1_state, pwm2_state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
+                                "data": "(slot_channel_labels[10 + Flow.index(0)] + ([pwm[0].state, pwm[1].state][Flow.index(0)] != 0 ? \"\" : \" (off)\"))",
                                 "preset": "Choice row",
                                 "style": {
                                   "isStateStyle": false,
@@ -24873,7 +23515,7 @@
                                 "height": 40,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "([dout1_trigger_mode, dout2_trigger_mode, dout3_trigger_mode, dout4_trigger_mode, dout5_trigger_mode, dout6_trigger_mode, dout7_trigger_mode, dout8_trigger_mode][Flow.index(0)])",
+                                "data": "([funcgen[0].trigger_mode, funcgen[1].trigger_mode, funcgen[2].trigger_mode, funcgen[3].trigger_mode, funcgen[4].trigger_mode, funcgen[5].trigger_mode, funcgen[6].trigger_mode, funcgen[7].trigger_mode][Flow.index(0)])",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "020cef58-412b-4891-a060-e0a01bdcfefd",
@@ -25230,7 +23872,7 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "variable": "(dout1_trigger_mode == 3 ? 1 : 0) + (dout2_trigger_mode == 3 ? 2 : 0) + (dout3_trigger_mode == 3 ? 4 : 0) + (dout4_trigger_mode == 3 ? 8 : 0) + (dout5_trigger_mode == 3 ? 16 : 0) + (dout6_trigger_mode == 3 ? 32 : 0) + (dout7_trigger_mode == 3 ? 64 : 0) + (dout8_trigger_mode == 3 ? 128 : 0)"
+          "variable": "(funcgen[0].trigger_mode == 3 ? 1 : 0) + (funcgen[1].trigger_mode == 3 ? 2 : 0) + (funcgen[2].trigger_mode == 3 ? 4 : 0) + (funcgen[3].trigger_mode == 3 ? 8 : 0) + (funcgen[4].trigger_mode == 3 ? 16 : 0) + (funcgen[5].trigger_mode == 3 ? 32 : 0) + (funcgen[6].trigger_mode == 3 ? 64 : 0) + (funcgen[7].trigger_mode == 3 ? 128 : 0)"
         },
         {
           "objID": "9a5512bf-d3d4-4e22-ae4d-dc76ec0dc739",
@@ -25245,7 +23887,7 @@
             {
               "objID": "b1592798-3530-49f2-b4d9-246b064c290b",
               "variable": "dout_trigger_mode_index",
-              "value": "[dout1_trigger_mode == 3 ? 1 : 0, dout2_trigger_mode == 3 ? 1 : 0, dout3_trigger_mode == 3 ? 1 : 0, dout4_trigger_mode == 3 ? 1 : 0, dout5_trigger_mode == 3 ? 1 : 0, dout6_trigger_mode == 3 ? 1 : 0, dout7_trigger_mode == 3 ? 1 : 0, dout8_trigger_mode == 3 ? 1 : 0]"
+              "value": "[funcgen[0].trigger_mode == 3 ? 1 : 0, funcgen[1].trigger_mode == 3 ? 1 : 0, funcgen[2].trigger_mode == 3 ? 1 : 0, funcgen[3].trigger_mode == 3 ? 1 : 0, funcgen[4].trigger_mode == 3 ? 1 : 0, funcgen[5].trigger_mode == 3 ? 1 : 0, funcgen[6].trigger_mode == 3 ? 1 : 0, funcgen[7].trigger_mode == 3 ? 1 : 0]"
             }
           ]
         }
@@ -25605,7 +24247,7 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "((sel_ch == 0 ? (ain1_range == 0 ? \"Auto range\" : [\"±50 V\", \"±450 V\"][ain1_range - 1]) : sel_ch == 1 ? (ain2_range == 0 ? \"Auto range\" : [\"±1 A\", \"±5 A\"][ain2_range - 1]) : sel_ch == 2 ? (ain3_range == 0 ? \"Auto range\" : [\"±2.4 V\", \"±48 V\", \"±240 V\"][ain3_range - 1]) : (ain4_range == 0 ? \"Auto range\" : [\"±24 mA\", \"±1 A\", \"±5 A\"][ain4_range - 1])))",
+                              "data": "((sel_ch == 0 ? (ain[0].range == 0 ? \"Auto range\" : [\"±50 V\", \"±450 V\"][ain[0].range - 1]) : sel_ch == 1 ? (ain[1].range == 0 ? \"Auto range\" : [\"±1 A\", \"±5 A\"][ain[1].range - 1]) : sel_ch == 2 ? (ain[2].range == 0 ? \"Auto range\" : [\"±2.4 V\", \"±48 V\", \"±240 V\"][ain[2].range - 1]) : (ain[3].range == 0 ? \"Auto range\" : [\"±24 mA\", \"±1 A\", \"±5 A\"][ain[3].range - 1])))",
                               "preset": "Info row",
                               "style": {
                                 "isStateStyle": false,
@@ -25645,7 +24287,7 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "sel_ch == 0 ? ain1_range : sel_ch == 1 ? ain2_range : sel_ch == 2 ? ain3_range : ain4_range",
+                              "data": "sel_ch == 0 ? ain[0].range : sel_ch == 1 ? ain[1].range : sel_ch == 2 ? ain[2].range : ain[3].range",
                               "preset": "Dropdown row",
                               "style": {
                                 "isStateStyle": false,
@@ -25679,7 +24321,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "sel_ch == 0 ? ain1_nplc : sel_ch == 1 ? ain2_nplc : sel_ch == 2 ? ain3_nplc : ain4_nplc",
+                          "data": "sel_ch == 0 ? ain[0].nplc : sel_ch == 1 ? ain[1].nplc : sel_ch == 2 ? ain[2].nplc : ain[3].nplc",
                           "preset": "Value row",
                           "style": {
                             "isStateStyle": false,
@@ -25725,7 +24367,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "(String.format(\"%g\", [ain1_nplc, ain2_nplc, ain3_nplc, ain4_nplc][sel_ch] * 1000 / ain_line_frequency) + \" ms\")",
+                          "data": "(String.format(\"%g\", [ain[0].nplc, ain[1].nplc, ain[2].nplc, ain[3].nplc][sel_ch] * 1000 / ain_line_frequency) + \" ms\")",
                           "preset": "Info row",
                           "style": {
                             "isStateStyle": false,
@@ -25778,7 +24420,7 @@
                   "height": 98,
                   "customInputs": [],
                   "customOutputs": [],
-                  "visible": "[ain1_range, ain2_range, ain3_range, ain4_range][sel_ch] != 0",
+                  "visible": "[ain[0].range, ain[1].range, ain[2].range, ain[3].range][sel_ch] != 0",
                   "style": {
                     "isStateStyle": false,
                     "objID": "868798c4-08eb-4424-93c1-d1f8c3575f04",
@@ -26187,7 +24829,7 @@
                   "height": 163,
                   "customInputs": [],
                   "customOutputs": [],
-                  "visible": "[aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][sel_ch] == 0",
+                  "visible": "[funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][sel_ch] == 0",
                   "style": {
                     "isStateStyle": false,
                     "objID": "0cb02a93-6b72-4bae-a720-ca20add8c9cd",
@@ -26249,7 +24891,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "sel_ch == 0 ? aout1_output_enabled : aout2_output_enabled",
+                          "data": "sel_ch == 0 ? aout[0].output_enabled : aout[1].output_enabled",
                           "style": {
                             "isStateStyle": false,
                             "objID": "21f84c5b-56ce-4cfa-8b5f-9a75cbe36e47",
@@ -26285,7 +24927,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "sel_ch == 0 ? aout1_output_range : aout2_output_range",
+                          "data": "sel_ch == 0 ? aout[0].output_range : aout[1].output_range",
                           "preset": "Dropdown row",
                           "style": {
                             "isStateStyle": false,
@@ -26330,7 +24972,7 @@
                   "height": 98,
                   "customInputs": [],
                   "customOutputs": [],
-                  "visible": "[aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][sel_ch] == 3",
+                  "visible": "[funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][sel_ch] == 3",
                   "style": {
                     "isStateStyle": false,
                     "objID": "ccc5c880-41c6-4c70-afb5-2d1241e9dba6",
@@ -26639,7 +25281,7 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "variable": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][sel_ch] == 3 ? 1 : 0)"
+          "variable": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][sel_ch] == 3 ? 1 : 0)"
         },
         {
           "objID": "817548c1-c6c0-4b5e-9728-37514ad5ff44",
@@ -26654,7 +25296,7 @@
             {
               "objID": "6cd10258-29c1-4761-ad36-38f72eef10bf",
               "variable": "aout_trigger_mode_index",
-              "value": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][sel_ch] == 3 ? 1 : 0)"
+              "value": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][sel_ch] == 3 ? 1 : 0)"
             }
           ]
         }
@@ -26887,7 +25529,7 @@
                   "height": 98,
                   "customInputs": [],
                   "customOutputs": [],
-                  "visible": "[aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][sel_ch] == 3",
+                  "visible": "[funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][sel_ch] == 3",
                   "style": {
                     "isStateStyle": false,
                     "objID": "f88d0ae4-822d-43aa-94d6-6a6f6dcfadc8",
@@ -27196,7 +25838,7 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "variable": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][sel_ch] == 3 ? 1 : 0)"
+          "variable": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][sel_ch] == 3 ? 1 : 0)"
         },
         {
           "objID": "c46a601a-5261-458d-bf69-fd597fb79b45",
@@ -27211,7 +25853,7 @@
             {
               "objID": "d83f99d1-1623-4c0c-bf8d-f98254d6a310",
               "variable": "aout_trigger_mode_index",
-              "value": "([aout1_trigger_mode, aout2_trigger_mode, aout3_trigger_mode, aout4_trigger_mode][sel_ch] == 3 ? 1 : 0)"
+              "value": "([funcgen[8].trigger_mode, funcgen[9].trigger_mode, funcgen[10].trigger_mode, funcgen[11].trigger_mode][sel_ch] == 3 ? 1 : 0)"
             }
           ]
         }

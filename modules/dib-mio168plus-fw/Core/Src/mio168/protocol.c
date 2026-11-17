@@ -16,71 +16,20 @@
 // "SCPI transport" in docs/module_protocol.md), the handlers are in scpi.c,
 // the status registers in the runtime.
 
-// function generator fields: 7 per resource (DOUT1..8, then AOUT1..4), in
-// the same order as the bb3_waveform_params_t members after the trigger mode
-#define FUNC_FIELDS 7
-#define FIRST_FUNC_FIELD MODULE_FIELD_DOUT1_TRIGGER_MODE
-#define LAST_FUNC_FIELD (FIRST_FUNC_FIELD + FUNCGEN_NUM_RESOURCES * FUNC_FIELDS - 1)
+// The field groups of the module (generated module_fields.h): the function
+// generator of each resource (DOUT1..8, then AOUT1..4, as the funcgen.c
+// resources), the analog inputs, the analog outputs (AOUT3/4 don't use the
+// fields of the DAC7760, the project has them as output fields) and the PWM
+// channels.
+_Static_assert(MODULE_FIELD_FUNCGEN_COUNT == FUNCGEN_NUM_RESOURCES, "funcgen fields");
+_Static_assert(MODULE_FIELD_AIN_COUNT == AIN_NUM_CHANNELS, "ain fields");
+_Static_assert(MODULE_FIELD_AOUT_COUNT == AOUT_NUM_CHANNELS, "aout fields");
+_Static_assert(MODULE_FIELD_PWM_COUNT == PWM_NUM_CHANNELS, "pwm fields");
 
-_Static_assert(MODULE_FIELD_DOUT2_TRIGGER_MODE == MODULE_FIELD_DOUT1_TRIGGER_MODE + FUNC_FIELDS, "DOUT function generator fields");
-_Static_assert(MODULE_FIELD_AOUT1_TRIGGER_MODE == MODULE_FIELD_DOUT1_TRIGGER_MODE + FUNCGEN_RESOURCE_AOUT1 * FUNC_FIELDS, "AOUT function generator fields");
-_Static_assert(MODULE_FIELD_AOUT4_FUNC_DUTY == LAST_FUNC_FIELD, "function generator fields");
-
-// AIN fields, 4 per channel
-#define AIN_FIELDS 4
-_Static_assert(MODULE_FIELD_AIN2 == MODULE_FIELD_AIN1 + AIN_FIELDS && MODULE_FIELD_AIN4_NPLC == MODULE_FIELD_AIN1 + 4 * AIN_FIELDS - 1, "AIN fields");
-
-// analog output settings fields
-typedef enum {
-    AOUT_FIELD_MODE,
-    AOUT_FIELD_VOLTAGE_RANGE,
-    AOUT_FIELD_CURRENT_RANGE,
-    AOUT_FIELD_VOLTAGE,
-    AOUT_FIELD_CURRENT,
-    AOUT_FIELD_OUTPUT_ENABLED,
-    AOUT_FIELD_OUTPUT_RANGE
-} aout_field_t;
-
-typedef struct {
-    uint16_t index;
-    uint8_t aout;
-    uint8_t field; // aout_field_t
-} aout_field_info_t;
-
-// AOUT_FIELD_OUTPUT_RANGE: the mode, the range and the output enabled of
-// AOUT1/2 in one field (the option of the GUI dropdown), 0 .. 3 voltage
-// ranges, 4 .. 6 current ranges, AOUT_OUTPUT_RANGE_OFF output disabled
+// AOUT output_range: the mode, the range and the output enabled of AOUT1/2 in
+// one field (the option of the GUI dropdown), 0 .. 3 voltage ranges, 4 .. 6
+// current ranges, AOUT_OUTPUT_RANGE_OFF output disabled
 #define AOUT_OUTPUT_RANGE_OFF (AOUT_NUM_VOLTAGE_RANGES + AOUT_NUM_CURRENT_RANGES)
-
-#define AOUT7760_FIELDS(n, aout) \
-    { MODULE_FIELD_AOUT##n##_MODE, aout, AOUT_FIELD_MODE }, \
-    { MODULE_FIELD_AOUT##n##_VOLTAGE_RANGE, aout, AOUT_FIELD_VOLTAGE_RANGE }, \
-    { MODULE_FIELD_AOUT##n##_CURRENT_RANGE, aout, AOUT_FIELD_CURRENT_RANGE }, \
-    { MODULE_FIELD_AOUT##n##_CURRENT, aout, AOUT_FIELD_CURRENT }, \
-    { MODULE_FIELD_AOUT##n##_OUTPUT_ENABLED, aout, AOUT_FIELD_OUTPUT_ENABLED }, \
-    { MODULE_FIELD_AOUT##n##_OUTPUT_RANGE, aout, AOUT_FIELD_OUTPUT_RANGE }
-
-#define AOUT_FIELDS(n, aout) \
-    { MODULE_FIELD_AOUT##n##_VOLTAGE, aout, AOUT_FIELD_VOLTAGE }
-
-// the input fields of the analog outputs
-static const aout_field_info_t aout_fields[] = {
-    AOUT7760_FIELDS(1, 0),
-    AOUT7760_FIELDS(2, 1),
-    AOUT_FIELDS(1, 0),
-    AOUT_FIELDS(2, 1),
-    AOUT_FIELDS(3, 2),
-    AOUT_FIELDS(4, 3)
-};
-
-static const aout_field_info_t *find_aout_field(uint16_t index) {
-    for (size_t i = 0; i < sizeof(aout_fields) / sizeof(aout_fields[0]); i++) {
-        if (aout_fields[i].index == index) {
-            return &aout_fields[i];
-        }
-    }
-    return NULL;
-}
 
 static int32_t get_aout_output_range(uint8_t aout) {
     if (!aout_is_output_enabled(aout)) {
@@ -102,49 +51,49 @@ static int32_t get_aout_output_range(uint8_t aout) {
 // stored have no case: yt_view_rate, and acan_efficiency_formula, which
 // update_fields reads.
 
-static bool on_func_field(uint16_t index, bb3_field_value_t *value) {
-    uint8_t resource = (uint8_t)((index - FIRST_FUNC_FIELD) / FUNC_FIELDS);
+// field: MODULE_FUNCGEN_..., the position in the element of the resource
+static bool on_func_field(uint8_t resource, uint16_t field, bb3_field_value_t *value) {
     const bb3_waveform_params_t *params = funcgen_get_params(resource);
     int32_t i = value->i32;
 
-    switch ((index - FIRST_FUNC_FIELD) % FUNC_FIELDS) {
-    case 0:
+    switch (field) {
+    case MODULE_FUNCGEN_TRIGGER_MODE:
         if ((i == BB3_TRIGGER_MODE_FIXED || i == BB3_TRIGGER_MODE_FUNCGEN) && i != funcgen_get_trigger_mode(resource)) {
             funcgen_set_trigger_mode(resource, (bb3_trigger_mode_t)i);
         }
         value->i32 = funcgen_get_trigger_mode(resource);
         break;
-    case 1:
+    case MODULE_FUNCGEN_WAVEFORM:
         if (i >= BB3_WAVEFORM_DC && i <= BB3_WAVEFORM_SAWTOOTH && i != params->waveform) {
             funcgen_set_waveform(resource, (bb3_waveform_shape_t)i);
         }
         value->i32 = params->waveform;
         break;
-    case 2:
+    case MODULE_FUNCGEN_FREQUENCY:
         if (value->f != params->frequency) {
             funcgen_set_frequency(resource, value->f);
         }
         value->f = params->frequency;
         break;
-    case 3:
+    case MODULE_FUNCGEN_PHASE_SHIFT:
         if (value->f != params->phase_shift) {
             funcgen_set_phase_shift(resource, value->f);
         }
         value->f = params->phase_shift;
         break;
-    case 4:
+    case MODULE_FUNCGEN_AMPLITUDE:
         if (value->f != params->amplitude) {
             funcgen_set_amplitude(resource, value->f);
         }
         value->f = params->amplitude;
         break;
-    case 5:
+    case MODULE_FUNCGEN_OFFSET:
         if (value->f != params->offset) {
             funcgen_set_offset(resource, value->f);
         }
         value->f = params->offset;
         break;
-    case 6:
+    case MODULE_FUNCGEN_DUTY:
         if (value->f != params->duty) {
             funcgen_set_duty(resource, value->f);
         }
@@ -154,10 +103,9 @@ static bool on_func_field(uint16_t index, bb3_field_value_t *value) {
     return true;
 }
 
-static bool on_ain_field(uint16_t index, bb3_field_value_t *value) {
-    uint8_t ain = (uint8_t)((index - MODULE_FIELD_AIN1) / AIN_FIELDS);
-    uint16_t ain_index = (uint16_t)(index - ain * AIN_FIELDS);
-    if (ain_index == MODULE_FIELD_AIN1_RANGE) {
+// field: MODULE_AIN_...
+static bool on_ain_field(uint8_t ain, uint16_t field, bb3_field_value_t *value) {
+    if (field == MODULE_AIN_RANGE) {
         int32_t i = value->i32;
         // also the same setting if the range is not set (a failed switch, the
         // setting reads as auto), to set it again
@@ -165,7 +113,7 @@ static bool on_ain_field(uint16_t index, bb3_field_value_t *value) {
             ain_set_range_setting(ain, i);
         }
         value->i32 = ain_get_range_setting(ain);
-    } else if (ain_index == MODULE_FIELD_AIN1_NPLC) {
+    } else if (field == MODULE_AIN_NPLC) {
         if (fabsf(value->f - ain_get_nplc(ain)) > 1E-6f) {
             ain_set_nplc(ain, value->f);
         }
@@ -174,66 +122,63 @@ static bool on_ain_field(uint16_t index, bb3_field_value_t *value) {
     return true;
 }
 
-static bool on_aout_field(const aout_field_info_t *info, bb3_field_value_t *value) {
-    uint8_t aout = info->aout;
+// field: MODULE_AOUT_..., an input field (AOUT3/4 have only the voltage)
+static bool on_aout_field(uint8_t aout, uint16_t field, bb3_field_value_t *value) {
     int32_t i = value->i32;
     float min, max;
 
-    switch (info->field) {
-    case AOUT_FIELD_MODE:
+    switch (field) {
+    case MODULE_AOUT_MODE:
         if (i == AOUT_MODE_CURRENT || i == AOUT_MODE_VOLTAGE) {
             funcgen_set_aout_mode(aout, (uint8_t)i);
         }
         value->i32 = aout_get_mode(aout);
         break;
-    case AOUT_FIELD_VOLTAGE_RANGE:
+    case MODULE_AOUT_VOLTAGE_RANGE:
         if (i >= 0 && i < AOUT_NUM_VOLTAGE_RANGES && i != aout_get_voltage_range(aout)) {
             aout_set_voltage_range(aout, (uint8_t)i);
         }
         value->i32 = aout_get_voltage_range(aout);
         break;
-    case AOUT_FIELD_CURRENT_RANGE:
+    case MODULE_AOUT_CURRENT_RANGE:
         if (i >= 0 && i < AOUT_NUM_CURRENT_RANGES && i != aout_get_current_range(aout)) {
             aout_set_current_range(aout, (uint8_t)i);
         }
         value->i32 = aout_get_current_range(aout);
         break;
-    case AOUT_FIELD_VOLTAGE:
+    case MODULE_AOUT_VOLTAGE:
         aout_get_voltage_limits(aout, &min, &max);
         if (value->f >= min && value->f <= max && value->f != aout_get_voltage(aout)) {
             aout_set_voltage(aout, value->f);
         }
         value->f = aout_get_voltage(aout);
         break;
-    case AOUT_FIELD_CURRENT:
+    case MODULE_AOUT_CURRENT:
         aout_get_current_limits(aout, &min, &max);
         if (value->f >= min && value->f <= max && value->f != aout_get_current(aout)) {
             aout_set_current(aout, value->f);
         }
         value->f = aout_get_current(aout);
         break;
-    case AOUT_FIELD_OUTPUT_ENABLED:
+    case MODULE_AOUT_OUTPUT_ENABLED:
         if (value->b != aout_is_output_enabled(aout)) {
             aout_set_output_enabled(aout, value->b);
         }
         value->b = aout_is_output_enabled(aout);
         break;
-    case AOUT_FIELD_OUTPUT_RANGE:
+    case MODULE_AOUT_OUTPUT_RANGE:
         // as the separate fields, in their order: mode, range, output enabled
         if (i >= 0 && i <= AOUT_OUTPUT_RANGE_OFF && i != get_aout_output_range(aout)) {
-            aout_field_info_t field = { info->index, aout, AOUT_FIELD_MODE };
             bb3_field_value_t part;
             if (i < AOUT_OUTPUT_RANGE_OFF) {
                 bool voltage = i < AOUT_NUM_VOLTAGE_RANGES;
                 part.i32 = voltage ? AOUT_MODE_VOLTAGE : AOUT_MODE_CURRENT;
-                on_aout_field(&field, &part);
-                field.field = voltage ? AOUT_FIELD_VOLTAGE_RANGE : AOUT_FIELD_CURRENT_RANGE;
+                on_aout_field(aout, MODULE_AOUT_MODE, &part);
                 part.i32 = voltage ? i : i - AOUT_NUM_VOLTAGE_RANGES;
-                on_aout_field(&field, &part);
+                on_aout_field(aout, voltage ? MODULE_AOUT_VOLTAGE_RANGE : MODULE_AOUT_CURRENT_RANGE, &part);
             }
-            field.field = AOUT_FIELD_OUTPUT_ENABLED;
             part.b = i != AOUT_OUTPUT_RANGE_OFF;
-            on_aout_field(&field, &part);
+            on_aout_field(aout, MODULE_AOUT_OUTPUT_ENABLED, &part);
         }
         value->i32 = get_aout_output_range(aout);
         break;
@@ -242,17 +187,37 @@ static bool on_aout_field(const aout_field_info_t *info, bb3_field_value_t *valu
 }
 
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
-    if (index >= FIRST_FUNC_FIELD && index <= LAST_FUNC_FIELD) {
-        return on_func_field(index, value);
+    // a field of a group: the element and the position of the field in it
+    if (index >= MODULE_FIELD_FUNCGEN_FIRST && index <= MODULE_FIELD_FUNCGEN_LAST) {
+        uint16_t offset = index - MODULE_FIELD_FUNCGEN_FIRST;
+        return on_func_field((uint8_t)(offset / MODULE_FUNCGEN_NUM_FIELDS), offset % MODULE_FUNCGEN_NUM_FIELDS, value);
     }
 
-    if (index >= MODULE_FIELD_AIN1 && index <= MODULE_FIELD_AIN4_NPLC) {
-        return on_ain_field(index, value);
+    if (index >= MODULE_FIELD_AIN_FIRST && index <= MODULE_FIELD_AIN_LAST) {
+        uint16_t offset = index - MODULE_FIELD_AIN_FIRST;
+        return on_ain_field((uint8_t)(offset / MODULE_AIN_NUM_FIELDS), offset % MODULE_AIN_NUM_FIELDS, value);
     }
 
-    const aout_field_info_t *aout_field = find_aout_field(index);
-    if (aout_field) {
-        return on_aout_field(aout_field, value);
+    if (index >= MODULE_FIELD_AOUT_FIRST && index <= MODULE_FIELD_AOUT_LAST) {
+        uint16_t offset = index - MODULE_FIELD_AOUT_FIRST;
+        return on_aout_field((uint8_t)(offset / MODULE_AOUT_NUM_FIELDS), offset % MODULE_AOUT_NUM_FIELDS, value);
+    }
+
+    if (index >= MODULE_FIELD_PWM_FIRST && index <= MODULE_FIELD_PWM_LAST) {
+        uint16_t offset = index - MODULE_FIELD_PWM_FIRST;
+        uint8_t pwm = (uint8_t)(offset / MODULE_PWM_NUM_FIELDS);
+        if (offset % MODULE_PWM_NUM_FIELDS == MODULE_PWM_DUTY) {
+            if (value->f != pwm_get_duty(pwm)) {
+                pwm_set_duty(pwm, value->f);
+            }
+            value->f = pwm_get_duty(pwm);
+        } else {
+            if (value->b != pwm_get_state(pwm)) {
+                pwm_set_state(pwm, value->b);
+            }
+            value->b = pwm_get_state(pwm);
+        }
+        return true;
     }
 
     switch (index) {
@@ -306,24 +271,6 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         }
         value->f = pwm_get_frequency();
         return true;
-    case MODULE_FIELD_PWM1_DUTY:
-    case MODULE_FIELD_PWM2_DUTY: {
-        uint8_t pwm = index == MODULE_FIELD_PWM1_DUTY ? 0 : 1;
-        if (value->f != pwm_get_duty(pwm)) {
-            pwm_set_duty(pwm, value->f);
-        }
-        value->f = pwm_get_duty(pwm);
-        return true;
-    }
-    case MODULE_FIELD_PWM1_STATE:
-    case MODULE_FIELD_PWM2_STATE: {
-        uint8_t pwm = index == MODULE_FIELD_PWM1_STATE ? 0 : 1;
-        if (value->b != pwm_get_state(pwm)) {
-            pwm_set_state(pwm, value->b);
-        }
-        value->b = pwm_get_state(pwm);
-        return true;
-    }
     case MODULE_FIELD_BIAS_ENABLED:
         if (value->b != pwm_is_bias_enabled()) {
             pwm_set_bias(value->b);
@@ -361,61 +308,6 @@ static int32_t get_cal_bits(bool enabled) {
     return bits;
 }
 
-// the function generator fields of the resource, 7 consecutive fields from
-// MODULE_FIELD_<resource>_TRIGGER_MODE
-static void update_func_fields(uint8_t resource) {
-    const bb3_waveform_params_t *params = funcgen_get_params(resource);
-
-    // the 7 fields are consecutive members of module_fields_t, the same layout
-    // for every resource (see the static asserts)
-    uint8_t *base = (uint8_t *)&module_fields + module_field_defs[FIRST_FUNC_FIELD + resource * FUNC_FIELDS].offset;
-    int32_t i;
-    float f;
-    i = funcgen_get_trigger_mode(resource);
-    memcpy(base + 0 * sizeof(int32_t), &i, sizeof(i));
-    i = params->waveform;
-    memcpy(base + 1 * sizeof(int32_t), &i, sizeof(i));
-    f = params->frequency;
-    memcpy(base + 2 * sizeof(float), &f, sizeof(f));
-    f = params->phase_shift;
-    memcpy(base + 3 * sizeof(float), &f, sizeof(f));
-    f = params->amplitude;
-    memcpy(base + 4 * sizeof(float), &f, sizeof(f));
-    f = params->offset;
-    memcpy(base + 5 * sizeof(float), &f, sizeof(f));
-    f = params->duty;
-    memcpy(base + 6 * sizeof(float), &f, sizeof(f));
-}
-
-_Static_assert(offsetof(module_fields_t, dout1_func_duty) == offsetof(module_fields_t, dout1_trigger_mode) + 6 * sizeof(int32_t), "function generator field members");
-_Static_assert(offsetof(module_fields_t, aout4_func_duty) == offsetof(module_fields_t, aout4_trigger_mode) + 6 * sizeof(int32_t), "function generator field members");
-
-static void update_ain_fields(uint8_t ain, float *value, int32_t *range, int32_t *active_range, float *nplc) {
-    *value = ain_get_value(ain);
-    *range = ain_get_range_setting(ain);
-    *active_range = ain_get_range(ain);
-    *nplc = ain_get_nplc(ain);
-}
-
-static void update_aout7760_fields(uint8_t aout, int32_t *mode, int32_t *voltage_range, int32_t *current_range, float *current, bool *output_enabled, int32_t *output_range, float *i_min, float *i_max) {
-    *mode = aout_get_mode(aout);
-    *voltage_range = aout_get_voltage_range(aout);
-    *current_range = aout_get_current_range(aout);
-    *current = aout_reported_value(aout, AOUT_MODE_CURRENT);
-    *output_enabled = aout_is_output_enabled(aout);
-    *output_range = get_aout_output_range(aout);
-    aout_get_current_limits(aout, i_min, i_max);
-}
-
-static void update_aout_fields(uint8_t aout, float *voltage, float *u_min, float *u_max, float *func_freq_max, float *func_amp_min, float *func_amp_max) {
-    *voltage = aout_reported_value(aout, AOUT_MODE_VOLTAGE);
-    aout_get_voltage_limits(aout, u_min, u_max);
-    // the limits of the function generator (funcgen.c)
-    float min, def;
-    funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_FREQUENCY, &min, func_freq_max, &def);
-    funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_AMPLITUDE, func_amp_min, func_amp_max, &def);
-}
-
 static void update_fields(void) {
     module_fields_t *f = &module_fields;
 
@@ -430,7 +322,15 @@ static void update_fields(void) {
     f->dout = dout_get_output_state();
 
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
-        update_func_fields(resource);
+        const bb3_waveform_params_t *params = funcgen_get_params(resource);
+        module_funcgen_t *func = &f->funcgen[resource];
+        func->trigger_mode = funcgen_get_trigger_mode(resource);
+        func->waveform = params->waveform;
+        func->frequency = params->frequency;
+        func->phase_shift = params->phase_shift;
+        func->amplitude = params->amplitude;
+        func->offset = params->offset;
+        func->duty = params->duty;
     }
     float freq_min, freq_def;
     funcgen_get_limits(FUNCGEN_RESOURCE_DOUT1, FUNCGEN_PARAMETER_FREQUENCY, &freq_min, &f->dout_func_freq_max, &freq_def);
@@ -443,10 +343,13 @@ static void update_fields(void) {
     }
     f->funcgen_running = running;
 
-    update_ain_fields(0, &f->ain1, &f->ain1_range, &f->ain1_active_range, &f->ain1_nplc);
-    update_ain_fields(1, &f->ain2, &f->ain2_range, &f->ain2_active_range, &f->ain2_nplc);
-    update_ain_fields(2, &f->ain3, &f->ain3_range, &f->ain3_active_range, &f->ain3_nplc);
-    update_ain_fields(3, &f->ain4, &f->ain4_range, &f->ain4_active_range, &f->ain4_nplc);
+    for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
+        module_ain_t *a = &f->ain[ain];
+        a->value = ain_get_value(ain);
+        a->range = ain_get_range_setting(ain);
+        a->active_range = ain_get_range(ain);
+        a->nplc = ain_get_nplc(ain);
+    }
 
     f->ain_line_frequency = (int32_t)ain_get_line_frequency();
     int32_t overflow = 0;
@@ -479,18 +382,32 @@ static void update_fields(void) {
     float efficiency;
     f->acan_efficiency = acan_get_efficiency(module_fields.acan_efficiency_formula ? ACAN_EFFICIENCY_DCAC : ACAN_EFFICIENCY_ACDC, &efficiency) ? efficiency : NAN;
 
-    update_aout7760_fields(0, &f->aout1_mode, &f->aout1_voltage_range, &f->aout1_current_range, &f->aout1_current, &f->aout1_output_enabled, &f->aout1_output_range, &f->aout1_i_min, &f->aout1_i_max);
-    update_aout7760_fields(1, &f->aout2_mode, &f->aout2_voltage_range, &f->aout2_current_range, &f->aout2_current, &f->aout2_output_enabled, &f->aout2_output_range, &f->aout2_i_min, &f->aout2_i_max);
-    update_aout_fields(0, &f->aout1_voltage, &f->aout1_u_min, &f->aout1_u_max, &f->aout1_func_freq_max, &f->aout1_func_amp_min, &f->aout1_func_amp_max);
-    update_aout_fields(1, &f->aout2_voltage, &f->aout2_u_min, &f->aout2_u_max, &f->aout2_func_freq_max, &f->aout2_func_amp_min, &f->aout2_func_amp_max);
-    update_aout_fields(2, &f->aout3_voltage, &f->aout3_u_min, &f->aout3_u_max, &f->aout3_func_freq_max, &f->aout3_func_amp_min, &f->aout3_func_amp_max);
-    update_aout_fields(3, &f->aout4_voltage, &f->aout4_u_min, &f->aout4_u_max, &f->aout4_func_freq_max, &f->aout4_func_amp_min, &f->aout4_func_amp_max);
+    for (uint8_t aout = 0; aout < AOUT_NUM_CHANNELS; aout++) {
+        module_aout_t *a = &f->aout[aout];
+        if (aout_is_dac7760(aout)) {
+            a->mode = aout_get_mode(aout);
+            a->voltage_range = aout_get_voltage_range(aout);
+            a->current_range = aout_get_current_range(aout);
+            a->current = aout_reported_value(aout, AOUT_MODE_CURRENT);
+            a->output_enabled = aout_is_output_enabled(aout);
+            a->output_range = get_aout_output_range(aout);
+            aout_get_current_limits(aout, &a->i_min, &a->i_max);
+        } else {
+            a->mode = AOUT_MODE_VOLTAGE;
+        }
+        a->voltage = aout_reported_value(aout, AOUT_MODE_VOLTAGE);
+        aout_get_voltage_limits(aout, &a->u_min, &a->u_max);
+        // the limits of the function generator (funcgen.c)
+        float min, def;
+        funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_FREQUENCY, &min, &a->func_freq_max, &def);
+        funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_AMPLITUDE, &a->func_amp_min, &a->func_amp_max, &def);
+    }
 
     f->pwm_frequency = pwm_get_frequency();
-    f->pwm1_duty = pwm_get_duty(0);
-    f->pwm2_duty = pwm_get_duty(1);
-    f->pwm1_state = pwm_get_state(0);
-    f->pwm2_state = pwm_get_state(1);
+    for (uint8_t pwm = 0; pwm < PWM_NUM_CHANNELS; pwm++) {
+        f->pwm[pwm].duty = pwm_get_duty(pwm);
+        f->pwm[pwm].state = pwm_get_state(pwm);
+    }
     f->bias_enabled = pwm_is_bias_enabled();
 
     f->cal_valid = get_cal_bits(false);
