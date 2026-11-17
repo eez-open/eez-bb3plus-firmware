@@ -27,6 +27,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { REPO_ROOT, test } from "../lib/bb3test.mjs";
+import { moduleProjectFields } from "../lib/module-project.mjs";
 
 const slots = { 1: "dcp405plus", 2: "dcp405plus", 3: "mio168plus", 4: "demo-psu" };
 const options = { slots, simOnly: true, timeout: 180000 };
@@ -233,7 +234,7 @@ const MODULE_PROJECTS = {
 // writes it
 function fieldColor(slot, label) {
     const project = MODULE_PROJECTS[slots[slot]];
-    const field = project.variables.globalVariables.find(v => v.bb3ModuleFieldSampled && (v.bb3ModuleFieldLabel == label || (v.bb3ModuleFieldBits && label.startsWith(v.bb3ModuleFieldLabel))));
+    const field = moduleProjectFields(project).find(v => v.bb3ModuleFieldSampled && (v.bb3ModuleFieldLabel == label || (v.bb3ModuleFieldBits && label.startsWith(v.bb3ModuleFieldLabel))));
     assert.ok(field, `slot ${slot}: ${label}`);
     const color = project.colors.find(c => c.name == field.bb3ModuleFieldColor);
     assert.ok(color, field.bb3ModuleFieldColor);

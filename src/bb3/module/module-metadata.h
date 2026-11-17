@@ -29,6 +29,11 @@
 namespace eez {
 namespace modules {
 
+// The longest module field name, without the ending zero: EEZ Studio checks
+// it, and the profiles keep the names of this length. A field of a field
+// group is named by its path, e.g. funcgen[11].phase_shift.
+static constexpr size_t MODULE_FIELD_NAME_MAX_LENGTH = 99;
+
 struct ModuleFieldMetadata {
     uint16_t valueType; // bb3_field_type_t
     uint8_t direction; // bb3_field_direction_t

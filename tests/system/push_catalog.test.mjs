@@ -71,10 +71,10 @@ const SAMPLED_FIELDS = {
     },
     2: {
         din: { label: "DIN", bits: 8, color: "din", channel: 0 },
-        ain1: { label: "AIN1", bits: 0, color: "ain1", channel: 2 },
-        ain2: { label: "AIN2", bits: 0, color: "ain2", channel: 3 },
-        ain3: { label: "AIN3", bits: 0, color: "ain3", channel: 4 },
-        ain4: { label: "AIN4", bits: 0, color: "ain4", channel: 5 }
+        "ain[0].value": { label: "AIN1", bits: 0, color: "ain1", channel: 2 },
+        "ain[1].value": { label: "AIN2", bits: 0, color: "ain2", channel: 3 },
+        "ain[2].value": { label: "AIN3", bits: 0, color: "ain3", channel: 4 },
+        "ain[3].value": { label: "AIN4", bits: 0, color: "ain4", channel: 5 }
     },
     3: {
         u_mon: { label: "U", bits: 0, color: "voltage", channel: 0 },
@@ -158,9 +158,9 @@ test("push catalog: the default labels and colors of the slots, channels and pin
         // the other channels: the label from the channel type, the color of
         // the slot
         assert.equal(field(mio, "din").channelLabel, "DIN");
-        assert.equal(field(mio, "ain1").channelLabel, "AIN1");
-        assert.equal(field(mio, "ain4").channelLabel, "AIN4");
-        assert.equal(field(mio, "ain1").channelColor, mio.slotColor);
+        assert.equal(field(mio, "ain[0].value").channelLabel, "AIN1");
+        assert.equal(field(mio, "ain[3].value").channelLabel, "AIN4");
+        assert.equal(field(mio, "ain[0].value").channelColor, mio.slotColor);
         assert.equal(field(demo, "din").channelColor, demo.slotColor);
         assert.match(mio.slotColor, /^Dark=#[0-9A-F]{6};Light=#[0-9A-F]{6};Legacy=#[0-9A-F]{6}$/);
 
@@ -179,11 +179,11 @@ test("push catalog: sent again with the values when a label or a color changes",
 
         catalog = await catalogAfter(push, 2, () => bb3.write("SYST:SLOT:COL 2,3"));
         assert.equal(catalog.slotColor, userColor(3));
-        assert.equal(field(catalog, "ain2").channelColor, userColor(3));
+        assert.equal(field(catalog, "ain[1].value").channelColor, userColor(3));
 
         catalog = await catalogAfter(push, 2, () => bb3.write('SYST:CHAN:LAB (@203),"Temp"'));
-        assert.equal(field(catalog, "ain1").channelLabel, "Temp");
-        assert.equal(field(catalog, "ain2").channelLabel, "AIN2");
+        assert.equal(field(catalog, "ain[0].value").channelLabel, "Temp");
+        assert.equal(field(catalog, "ain[1].value").channelLabel, "AIN2");
 
         catalog = await catalogAfter(push, 2, () => bb3.write('SYST:CHAN:PIN:LAB (@201),2,"Stop"'));
         assert.deepEqual(field(catalog, "din").pinLabels.slice(0, 3), ["DIN1", "Stop", "DIN3"]);

@@ -35,8 +35,6 @@ import { REPO_ROOT, test } from "../lib/bb3test.mjs";
 
 const WAVEFORM_SINE = 2; // bb3_waveform_shape_t
 
-const outputs = (prefix, count) => Array.from({ length: count }, (_, i) => `${prefix}${i + 1}`);
-
 const MODULES = {
     dcp405plus: {
         fields: path.join(REPO_ROOT, "..", "dib-dcp405plus-fw", "Core", "Src", "dcp405", "module_fields.c"),
@@ -53,13 +51,16 @@ const MODULES = {
         skip: {
             acan_reset: "a command, the module sets it back to 0"
         },
-        // the offset of a function generator: not with the DC waveform (an
-        // AOUT starts with it, a DOUT with the square), and the waveform stays
-        // within the range of the output (DOUT 0 to 1)
-        setup: Object.fromEntries([
-            ...outputs("dout", 8).map(dout => [`${dout}_func_offset`, { [`${dout}_func_amplitude`]: 0.5 }]),
-            ...outputs("aout", 4).map(aout => [`${aout}_func_offset`, { [`${aout}_func_waveform`]: WAVEFORM_SINE }])
-        ])
+        // the offset of a function generator (DOUT1..8, then AOUT1..4): not
+        // with the DC waveform (an AOUT starts with it, a DOUT with the
+        // square), and the waveform stays within the range of the output
+        // (DOUT 0 to 1)
+        setup: Object.fromEntries(
+            Array.from({ length: 12 }, (_, i) => [
+                `funcgen[${i}].offset`,
+                i < 8 ? { [`funcgen[${i}].amplitude`]: 0.5 } : { [`funcgen[${i}].waveform`]: WAVEFORM_SINE }
+            ])
+        )
     },
     "demo-psu": {
         fields: path.join(REPO_ROOT, "eez-bb3plus-module-interface", "examples", "module-demo-psu", "src", "module_fields.c"),
@@ -88,10 +89,11 @@ const INTEGER_RANGES = {
 //     /* <name> */ { BB3_FIELD_TYPE_<type>, BB3_FIELD_DIRECTION_<direction>, <flags>,
 //         sizeof(<type>), offsetof(module_fields_t, <member>), <update period>,
 //         { <min> }, { <max> } },
-// with min and max as "0" or ".<member> = <value>".
+// with min and max as "0" or ".<member> = <value>"; the offset of a field in
+// an array (funcgen[0].frequency) is cast to uint16_t.
 function readFieldDefs(file) {
     const text = fs.readFileSync(file, "utf8");
-    const entry = /\/\* (\S+) \*\/ \{ BB3_FIELD_TYPE_(\w+), BB3_FIELD_DIRECTION_(\w+), ([^,]+), sizeof\([^)]*\), offsetof\([^)]*\), \d+, \{ ([^}]*) \}, \{ ([^}]*) \} \},/g;
+    const entry = /\/\* (\S+) \*\/ \{ BB3_FIELD_TYPE_(\w+), BB3_FIELD_DIRECTION_(\w+), ([^,]+), sizeof\([^)]*\), (?:\(uint16_t\))?offsetof\([^)]*\), \d+, \{ ([^}]*) \}, \{ ([^}]*) \} \},/g;
     const limit = (text, flag, flags) => {
         if (!flags.includes(flag)) {
             return undefined;

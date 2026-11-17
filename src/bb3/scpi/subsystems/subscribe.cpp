@@ -23,6 +23,7 @@
 #include <string.h>
 
 #include <bb3/debug_log.h>
+#include <bb3/module/module-metadata.h>
 #include <bb3/push/push.h>
 #include <bb3/scpi/params.h>
 #include <bb3/scpi/scpi.h>
@@ -114,7 +115,7 @@ static bool getSampledFieldParams(scpi_t *context, int &slotIndex, char *fieldNa
 // SUBScribe:SAMPles <slot>, <field name>, <period>
 scpi_result_t scpi_cmd_subscribeSamples(scpi_t *context) {
     int slotIndex;
-    char fieldName[64];
+    char fieldName[modules::MODULE_FIELD_NAME_MAX_LENGTH + 1];
     if (!getSampledFieldParams(context, slotIndex, fieldName, sizeof(fieldName))) {
         return SCPI_RES_ERR;
     }
@@ -139,7 +140,7 @@ scpi_result_t scpi_cmd_subscribeSamples(scpi_t *context) {
 // SUBScribe:SAMPles? <slot>, <field name>
 scpi_result_t scpi_cmd_subscribeSamplesQ(scpi_t *context) {
     int slotIndex;
-    char fieldName[64];
+    char fieldName[modules::MODULE_FIELD_NAME_MAX_LENGTH + 1];
     if (!getSampledFieldParams(context, slotIndex, fieldName, sizeof(fieldName))) {
         return SCPI_RES_ERR;
     }

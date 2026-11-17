@@ -59,7 +59,7 @@ static bool getModuleFieldParams(scpi_t *context, Module *&module, int &fieldInd
     if (!SCPI_ParamCharacters(context, &name, &nameLength, true)) {
         return false;
     }
-    char fieldName[64];
+    char fieldName[modules::MODULE_FIELD_NAME_MAX_LENGTH + 1];
     if (nameLength >= sizeof(fieldName)) {
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return false;

@@ -170,10 +170,10 @@ test("push samples: a bit field gets the reading in the middle of the block", op
 test("push samples: every reading when the module doesn't read faster, a new generation when n changes", options, async bb3 => {
     const push = await connect(bb3);
     try {
-        const field = await fieldIndex(push, 2, "ain1");
+        const field = await fieldIndex(push, 2, "ain[0].value");
 
         // 10 kSPS from 16 kSPS readings: every reading
-        await push.command('SUBS:SAMP 2,"ain1",0.0001');
+        await push.command('SUBS:SAMP 2,"ain[0].value",0.0001');
         await sleep(500);
         let from = push.frames.length;
         await sleep(300);
@@ -183,7 +183,7 @@ test("push samples: every reading when the module doesn't read faster, a new gen
         const first = frames.at(-1).generation;
 
         // 1 kSPS: 16 readings, a new generation
-        await push.command('SUBS:SAMP 2,"ain1",0.001');
+        await push.command('SUBS:SAMP 2,"ain[0].value",0.001');
         await sleep(300);
         from = push.frames.length;
         await sleep(300);
@@ -194,7 +194,7 @@ test("push samples: every reading when the module doesn't read faster, a new gen
         assert.notEqual(second, first);
 
         // a period with the same n: the same generation, the sample numbers go on
-        await push.command('SUBS:SAMP 2,"ain1",0.00105');
+        await push.command('SUBS:SAMP 2,"ain[0].value",0.00105');
         await sleep(300);
         from = push.frames.length;
         await sleep(300);
@@ -206,8 +206,8 @@ test("push samples: every reading when the module doesn't read faster, a new gen
         }
 
         // a new subscription after the end of one: a new generation
-        await push.command('SUBS:SAMP 2,"ain1",0');
-        await push.command('SUBS:SAMP 2,"ain1",0.001');
+        await push.command('SUBS:SAMP 2,"ain[0].value",0');
+        await push.command('SUBS:SAMP 2,"ain[0].value",0.001');
         await sleep(300);
         from = push.frames.length;
         await sleep(300);
