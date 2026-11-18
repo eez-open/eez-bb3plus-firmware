@@ -727,18 +727,6 @@ void deleteFile() {
     }
 }
 
-void onEncoder(int counter) {
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    counter = -counter;
-#endif
-    counter *= getFilesPositionIncrement();
-    int32_t newPosition = getFilesStartPosition() + counter;
-    if (newPosition < 0) {
-        newPosition = 0;
-    }
-    setFilesStartPosition(newPosition);
-}
-
 void openFileManager() {
     g_fileBrowserMode = false;
     loadDirectory();

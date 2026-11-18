@@ -68,8 +68,6 @@ void deleteFile();
 void openImageFile(const char *filePath, int pageId);
 void openImageFile();
 
-void onEncoder(int counter);
-
 void openFileManager();
 
 class FileBrowserPage : public SetPage {

@@ -591,13 +591,6 @@ public:
 		}
 	}
 
-    void onEncoder(int counter)  {
-#if defined(EEZ_PLATFORM_SIMULATOR)
-		counter = -counter;
-#endif
-		setScrollPosition(m_scrollPosition + counter);
-	}
-
 	// a bit for each resource, by the index in getResource
 	uint64_t m_checkedResources;
 

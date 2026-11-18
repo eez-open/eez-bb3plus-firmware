@@ -1469,10 +1469,23 @@ void onEncoder(int counter, bool clicked) {
             ((DeviceNumericKeypad *)getActiveKeypad())->onEncoder(counter);
         }
 #endif
-        else if (activePageId == PAGE_ID_FILE_MANAGER || activePageId == PAGE_ID_FILE_BROWSER) {
-            file_manager::onEncoder(counter);
-        } else if (activePage) {
-            activePage->onEncoder(counter);
+        else {
+            if (activePage) {
+                activePage->onEncoder(counter);
+            }
+
+            // on a page without a field the encoder scrolls the list of the
+            // page (not of the page under a toast or a popup)
+            if (!encoderEnabled && !g_deviceAppContext.isActivePageInternal()) {
+#if defined(EEZ_PLATFORM_SIMULATOR)
+                // the mouse wheel turned toward the user (the encoder turned
+                // counterclockwise) scrolls toward the end, as in other programs
+                scrollPageList(&g_deviceAppContext, -counter);
+#else
+                // clockwise toward the end
+                scrollPageList(&g_deviceAppContext, counter);
+#endif
+            }
         }
     }
 

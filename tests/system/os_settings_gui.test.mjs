@@ -310,6 +310,36 @@ settingsTest("time zone", {}, async (bb3, { taken, request }) => {
     assert.deepEqual(await request(3), { action: "set_time_zone", time_zone: "UTC" });
 });
 
+// The encoder scrolls the list of a page without a field: in the simulator a
+// negative count (the mouse wheel turned toward the user) toward the end.
+async function turn(bb3, detents) {
+    await bb3.write(`SIMU:ENC ${detents}`);
+    await sleep(500);
+}
+
+settingsTest("time zone, scrolled with the encoder", {}, async (bb3, { request }) => {
+    await touch(bb3, SETTINGS_DATE_TIME);
+    await touch(bb3, TIME_ZONE);
+    await request(0);
+    await sleep(2000);
+    await touch(bb3, zone(3));
+    // by lines of two places (the position is in the data of the grid)
+    await turn(bb3, -3);
+    await turn(bb3, 1);
+    await touch(bb3, zone(1));
+    assert.deepEqual(await request(1), { action: "set_time_zone", time_zone: "Europe/City_05" });
+});
+
+settingsTest("host name, scrolled with the encoder", {}, async (bb3, { request }) => {
+    await touch(bb3, SETTINGS_ETHERNET);
+    // a scrolling container, stops at the end
+    await turn(bb3, -20);
+    await touch(bb3, HOST_NAME);
+    await enterText(bb3, "2");
+    await touch(bb3, STATUS_SET);
+    assert.deepEqual(await request(0), { action: "set_host_name", host_name: "bb3plus2" });
+});
+
 test("only shown without the service", { slots: {}, simOnly: true }, async bb3 => {
     await openMainMenu(bb3);
     await touch(bb3, MENU_SETTINGS);

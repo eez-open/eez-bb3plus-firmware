@@ -31,9 +31,5 @@ void EventQueuePage::pageAlloc() {
 	event_queue::markAsRead();
 }
 
-void EventQueuePage::onEncoder(int counter) {
-	event_queue::onEncoder(counter);
-}
-
 }
 } // namespace gui

@@ -134,13 +134,6 @@ public:
         }
 	}
 
-    void onEncoder(int counter) {
-#if defined(EEZ_PLATFORM_SIMULATOR)
-        counter = -counter;
-#endif
-        setScrollPosition(g_scrollPosition + counter);
-    }
-
     // what can be logged on all the channels (the list of the page)
     static int getNumLoggableItems() {
         int count = 0;

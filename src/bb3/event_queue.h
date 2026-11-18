@@ -183,8 +183,6 @@ void pushModuleEvent(int eventType, const char *text);
 void markAsRead();
 void moveToTop();
 
-void onEncoder(int counter);
-
 } // namespace event_queue
 
 } // namespace eez

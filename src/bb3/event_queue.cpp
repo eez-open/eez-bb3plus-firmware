@@ -354,17 +354,6 @@ void moveToTop() {
     setDisplayFromPosition(0);
 }
 
-void onEncoder(int counter) {
-#if defined(EEZ_PLATFORM_SIMULATOR)
-    counter = -counter;
-#endif
-    int32_t position = g_displayFromPosition + counter;
-    if (position < 0) {
-        position = 0;
-    }
-    setDisplayFromPosition(position);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 static bool getEventFromWriteQueue(QueueEvent *queueEvent) {
