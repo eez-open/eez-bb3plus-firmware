@@ -31,40 +31,40 @@ enum ModuleFieldIndex {
     MODULE_FIELD_RPROG = 0, // input-output, persistent, boolean
     MODULE_FIELD_IPROG = 1, // input-output, persistent, boolean
     MODULE_FIELD_CURRENT_RANGE_SELECTION = 2, // input-output, persistent, integer, 0 .. 2
-    // 3 p.limit: input-output, persistent, float [watt]
-    // 4 p.mon: output, float [watt], every 20 ms
-    // 5 p.max: output, float [watt]
-    // 6 i.limit: input-output, persistent, float [amper]
-    // 7 i.limit_in_use: input-output, float [amper]
-    // 8 i.set: input-output, persistent, float [amper]
-    // 9 i.step: input-output, persistent, float [amper]
-    // 10 i.trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 11 i.trigger_level: input-output, persistent, float [amper]
-    // 12 i.ramp_duration: input-output, persistent, float [second], 0 .. 10
-    // 13 i.funcgen.waveform: input-output, persistent, integer, 1 .. 8
-    // 14 i.funcgen.frequency: input-output, persistent, float [hertz], 0.01 .. 200
-    // 15 i.funcgen.phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 16 i.funcgen.amplitude: input-output, persistent, float [amper]
-    // 17 i.funcgen.offset: input-output, persistent, float [amper]
-    // 18 i.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
-    // 19 i.funcgen.freq_max: output, float [hertz]
-    // 20 i.mon: output, float [amper], every 20 ms, sampled up to 128000 S/s
-    // 21 i.max_limit: output, float [amper]
-    // 22 u.limit: input-output, persistent, float [volt]
-    // 23 u.set: input-output, persistent, float [volt]
-    // 24 u.step: input-output, persistent, float [volt]
-    // 25 u.trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 26 u.trigger_level: input-output, persistent, float [volt]
-    // 27 u.ramp_duration: input-output, persistent, float [second], 0 .. 10
-    // 28 u.funcgen.waveform: input-output, persistent, integer, 1 .. 8
-    // 29 u.funcgen.frequency: input-output, persistent, float [hertz], 0.01 .. 200
-    // 30 u.funcgen.phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 31 u.funcgen.amplitude: input-output, persistent, float [volt]
-    // 32 u.funcgen.offset: input-output, persistent, float [volt]
-    // 33 u.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
-    // 34 u.funcgen.freq_max: output, float [hertz]
-    // 35 u.mon: output, float [volt], every 20 ms, sampled up to 128000 S/s
-    // 36 u.max: output, float [volt]
+    // 3 u.limit: input-output, persistent, float [volt]
+    // 4 u.set: input-output, persistent, float [volt]
+    // 5 u.step: input-output, persistent, float [volt]
+    // 6 u.trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 7 u.trigger_level: input-output, persistent, float [volt]
+    // 8 u.ramp_duration: input-output, persistent, float [second], 0 .. 10
+    // 9 u.funcgen.waveform: input-output, persistent, integer, 1 .. 8
+    // 10 u.funcgen.frequency: input-output, persistent, float [hertz], 0.01 .. 200
+    // 11 u.funcgen.phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 12 u.funcgen.amplitude: input-output, persistent, float [volt]
+    // 13 u.funcgen.offset: input-output, persistent, float [volt]
+    // 14 u.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
+    // 15 u.funcgen.freq_max: output, float [hertz]
+    // 16 u.mon: output, float [volt], every 20 ms, sampled up to 128000 S/s
+    // 17 u.max: output, float [volt]
+    // 18 i.limit: input-output, persistent, float [amper]
+    // 19 i.limit_in_use: input-output, float [amper]
+    // 20 i.set: input-output, persistent, float [amper]
+    // 21 i.step: input-output, persistent, float [amper]
+    // 22 i.trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 23 i.trigger_level: input-output, persistent, float [amper]
+    // 24 i.ramp_duration: input-output, persistent, float [second], 0 .. 10
+    // 25 i.funcgen.waveform: input-output, persistent, integer, 1 .. 8
+    // 26 i.funcgen.frequency: input-output, persistent, float [hertz], 0.01 .. 200
+    // 27 i.funcgen.phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 28 i.funcgen.amplitude: input-output, persistent, float [amper]
+    // 29 i.funcgen.offset: input-output, persistent, float [amper]
+    // 30 i.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
+    // 31 i.funcgen.freq_max: output, float [hertz]
+    // 32 i.mon: output, float [amper], every 20 ms, sampled up to 128000 S/s
+    // 33 i.max_limit: output, float [amper]
+    // 34 p.limit: input-output, persistent, float [watt]
+    // 35 p.mon: output, float [watt], every 20 ms
+    // 36 p.max: output, float [watt]
     // 37 ovp.state: input-output, persistent, boolean
     // 38 ovp.type: input-output, persistent, integer, 0 .. 1
     // 39 ovp.level: input-output, persistent, float [volt]
@@ -124,17 +124,6 @@ enum ModuleFieldIndex {
 // group is the index of the element plus the position), a member that is an
 // array or a structure has a macro with the positions of the fields in it.
 
-// structure p
-typedef struct {
-    float limit;
-    float mon;
-    float max;
-} module_p_t;
-#define MODULE_P_LIMIT 0
-#define MODULE_P_MON 1
-#define MODULE_P_MAX 2
-#define MODULE_P_NUM_FIELDS 3
-
 // structure funcgen
 typedef struct {
     int32_t waveform;
@@ -153,6 +142,29 @@ typedef struct {
 #define MODULE_FUNCGEN_DUTY 5
 #define MODULE_FUNCGEN_FREQ_MAX 6
 #define MODULE_FUNCGEN_NUM_FIELDS 7
+
+// structure u
+typedef struct {
+    float limit;
+    float set;
+    float step;
+    int32_t trigger_mode;
+    float trigger_level;
+    float ramp_duration;
+    module_funcgen_t funcgen;
+    float mon;
+    float max;
+} module_u_t;
+#define MODULE_U_LIMIT 0
+#define MODULE_U_SET 1
+#define MODULE_U_STEP 2
+#define MODULE_U_TRIGGER_MODE 3
+#define MODULE_U_TRIGGER_LEVEL 4
+#define MODULE_U_RAMP_DURATION 5
+#define MODULE_U_FUNCGEN(field) (6 + (field))
+#define MODULE_U_MON 13
+#define MODULE_U_MAX 14
+#define MODULE_U_NUM_FIELDS 15
 
 // structure i
 typedef struct {
@@ -179,28 +191,16 @@ typedef struct {
 #define MODULE_I_MAX_LIMIT 15
 #define MODULE_I_NUM_FIELDS 16
 
-// structure u
+// structure p
 typedef struct {
     float limit;
-    float set;
-    float step;
-    int32_t trigger_mode;
-    float trigger_level;
-    float ramp_duration;
-    module_funcgen_t funcgen;
     float mon;
     float max;
-} module_u_t;
-#define MODULE_U_LIMIT 0
-#define MODULE_U_SET 1
-#define MODULE_U_STEP 2
-#define MODULE_U_TRIGGER_MODE 3
-#define MODULE_U_TRIGGER_LEVEL 4
-#define MODULE_U_RAMP_DURATION 5
-#define MODULE_U_FUNCGEN(field) (6 + (field))
-#define MODULE_U_MON 13
-#define MODULE_U_MAX 14
-#define MODULE_U_NUM_FIELDS 15
+} module_p_t;
+#define MODULE_P_LIMIT 0
+#define MODULE_P_MON 1
+#define MODULE_P_MAX 2
+#define MODULE_P_NUM_FIELDS 3
 
 // structure ovp
 typedef struct {
@@ -310,20 +310,20 @@ typedef struct {
 // elements of an array and the index macro of the fields, e.g.
 // MODULE_FIELD_<GROUP>(i, MODULE_<STRUCTURE>_<MEMBER>).
 
-// p: struct:p
-#define MODULE_FIELD_P_FIRST 3
-#define MODULE_FIELD_P(field) (MODULE_FIELD_P_FIRST + (field))
-#define MODULE_FIELD_P_LAST 5
+// u: struct:u
+#define MODULE_FIELD_U_FIRST 3
+#define MODULE_FIELD_U(field) (MODULE_FIELD_U_FIRST + (field))
+#define MODULE_FIELD_U_LAST 17
 
 // i: struct:i
-#define MODULE_FIELD_I_FIRST 6
+#define MODULE_FIELD_I_FIRST 18
 #define MODULE_FIELD_I(field) (MODULE_FIELD_I_FIRST + (field))
-#define MODULE_FIELD_I_LAST 21
+#define MODULE_FIELD_I_LAST 33
 
-// u: struct:u
-#define MODULE_FIELD_U_FIRST 22
-#define MODULE_FIELD_U(field) (MODULE_FIELD_U_FIRST + (field))
-#define MODULE_FIELD_U_LAST 36
+// p: struct:p
+#define MODULE_FIELD_P_FIRST 34
+#define MODULE_FIELD_P(field) (MODULE_FIELD_P_FIRST + (field))
+#define MODULE_FIELD_P_LAST 36
 
 // ovp: struct:ovp
 #define MODULE_FIELD_OVP_FIRST 37
@@ -360,9 +360,9 @@ typedef struct {
     bool rprog;
     bool iprog;
     int32_t current_range_selection;
-    module_p_t p;
-    module_i_t i;
     module_u_t u;
+    module_i_t i;
+    module_p_t p;
     module_ovp_t ovp;
     module_ocp_t ocp;
     module_opp_t opp;

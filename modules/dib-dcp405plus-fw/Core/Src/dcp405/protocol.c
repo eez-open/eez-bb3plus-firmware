@@ -77,10 +77,6 @@ static uint32_t status_flags(void) {
 // which writes the fields one by one. The current range is refused here too
 // while a transient mode runs (tr_is_current_range_locked): a profile recall
 // aborts the trigger before it writes the fields.
-//
-// A profile recall writes the fields in the order of their indexes, so the
-// groups are p, i, u in the project: the limits come before the set values
-// (p.limit and i.limit before u.set, see apply_current_limit in channel.c).
 
 // The function generator parameters of the resource (u.funcgen, i.funcgen,
 // the position of the member in the structure funcgen), set directly, the

@@ -142,10 +142,10 @@
         "bb3ModuleFieldMax": 2
       },
       {
-        "objID": "c206ea80-afb7-43f4-bebf-feb416e4610e",
-        "name": "p",
+        "objID": "40412524-7365-4460-8f8c-08b8dd4c801e",
+        "name": "u",
         "tags": "source",
-        "type": "struct:p",
+        "type": "struct:u",
         "native": false,
         "bb3ModuleField": true
       },
@@ -192,10 +192,10 @@
         ]
       },
       {
-        "objID": "40412524-7365-4460-8f8c-08b8dd4c801e",
-        "name": "u",
+        "objID": "c206ea80-afb7-43f4-bebf-feb416e4610e",
+        "name": "p",
         "tags": "source",
-        "type": "struct:u",
+        "type": "struct:p",
         "native": false,
         "bb3ModuleField": true
       },
