@@ -760,7 +760,7 @@ void acan_on_sample(const float instant[AIN_NUM_CHANNELS]);
 bool acan_get_results(acan_results_t *results);
 
 // efficiency formulas, same values as the AcEfficiencyFormula enum in the
-// SCPI section of the project (and the field acan_efficiency_formula)
+// SCPI section of the project (and the field acan.efficiency_formula)
 #define ACAN_EFFICIENCY_ACDC 0 // AC active power / DC power
 #define ACAN_EFFICIENCY_DCAC 1 // DC power / AC active power
 

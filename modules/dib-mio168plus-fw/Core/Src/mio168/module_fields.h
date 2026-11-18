@@ -138,21 +138,21 @@ enum ModuleFieldIndex {
     MODULE_FIELD_AIN_OVERFLOW = 107, // output, integer
     MODULE_FIELD_AFE_ID = 108, // output, integer
     MODULE_FIELD_AIN_EFFICIENCY_FORMULA = 109, // input-output, persistent, boolean
-    MODULE_FIELD_ACAN_ENABLED = 110, // input-output, boolean
-    MODULE_FIELD_ACAN_PAIR = 111, // input-output, persistent, integer, 0 .. 1
-    MODULE_FIELD_ACAN_RESET = 112, // input-output, boolean
-    MODULE_FIELD_ACAN_EFFICIENCY_FORMULA = 113, // input-output, persistent, boolean
-    MODULE_FIELD_ACAN_VALID = 114, // output, boolean
-    MODULE_FIELD_ACAN_VOLTAGE_RMS = 115, // output, float [volt], every 100 ms
-    MODULE_FIELD_ACAN_CURRENT_RMS = 116, // output, float [amper], every 100 ms
-    MODULE_FIELD_ACAN_ACTIVE_POWER = 117, // output, float [watt], every 100 ms
-    MODULE_FIELD_ACAN_REACTIVE_POWER = 118, // output, float, every 100 ms
-    MODULE_FIELD_ACAN_APPARENT_POWER = 119, // output, float, every 100 ms
-    MODULE_FIELD_ACAN_POWER_FACTOR = 120, // output, float, every 100 ms
-    MODULE_FIELD_ACAN_CHARGE_AH = 121, // output, float, every 100 ms
-    MODULE_FIELD_ACAN_ENERGY_WH = 122, // output, float, every 100 ms
-    MODULE_FIELD_ACAN_RUNNING_TIME = 123, // output, float [second], every 100 ms
-    MODULE_FIELD_ACAN_EFFICIENCY = 124, // output, float [percent], every 100 ms
+    // 110 acan.enabled: input-output, boolean
+    // 111 acan.pair: input-output, persistent, integer, 0 .. 1
+    // 112 acan.reset: input-output, boolean
+    // 113 acan.efficiency_formula: input-output, persistent, boolean
+    // 114 acan.valid: output, boolean
+    // 115 acan.voltage_rms: output, float [volt], every 100 ms
+    // 116 acan.current_rms: output, float [amper], every 100 ms
+    // 117 acan.active_power: output, float [watt], every 100 ms
+    // 118 acan.reactive_power: output, float, every 100 ms
+    // 119 acan.apparent_power: output, float, every 100 ms
+    // 120 acan.power_factor: output, float, every 100 ms
+    // 121 acan.charge_ah: output, float, every 100 ms
+    // 122 acan.energy_wh: output, float, every 100 ms
+    // 123 acan.running_time: output, float [second], every 100 ms
+    // 124 acan.efficiency: output, float [percent], every 100 ms
     // 125 aout[0].mode: input-output, persistent, integer, 0 .. 1
     // 126 aout[0].voltage_range: input-output, persistent, integer, 0 .. 3
     // 127 aout[0].current_range: input-output, persistent, integer, 0 .. 2
@@ -260,6 +260,41 @@ typedef struct {
 #define MODULE_AIN_NPLC 3
 #define MODULE_AIN_NUM_FIELDS 4
 
+// structure acan
+typedef struct {
+    bool enabled;
+    int32_t pair;
+    bool reset;
+    bool efficiency_formula;
+    bool valid;
+    float voltage_rms;
+    float current_rms;
+    float active_power;
+    float reactive_power;
+    float apparent_power;
+    float power_factor;
+    float charge_ah;
+    float energy_wh;
+    float running_time;
+    float efficiency;
+} module_acan_t;
+#define MODULE_ACAN_ENABLED 0
+#define MODULE_ACAN_PAIR 1
+#define MODULE_ACAN_RESET 2
+#define MODULE_ACAN_EFFICIENCY_FORMULA 3
+#define MODULE_ACAN_VALID 4
+#define MODULE_ACAN_VOLTAGE_RMS 5
+#define MODULE_ACAN_CURRENT_RMS 6
+#define MODULE_ACAN_ACTIVE_POWER 7
+#define MODULE_ACAN_REACTIVE_POWER 8
+#define MODULE_ACAN_APPARENT_POWER 9
+#define MODULE_ACAN_POWER_FACTOR 10
+#define MODULE_ACAN_CHARGE_AH 11
+#define MODULE_ACAN_ENERGY_WH 12
+#define MODULE_ACAN_RUNNING_TIME 13
+#define MODULE_ACAN_EFFICIENCY 14
+#define MODULE_ACAN_NUM_FIELDS 15
+
 // structure aout
 typedef struct {
     int32_t mode;
@@ -318,6 +353,11 @@ typedef struct {
 #define MODULE_FIELD_AIN(i, field) (MODULE_FIELD_AIN_FIRST + (i) * MODULE_AIN_NUM_FIELDS + (field))
 #define MODULE_FIELD_AIN_LAST 105
 
+// acan: struct:acan
+#define MODULE_FIELD_ACAN_FIRST 110
+#define MODULE_FIELD_ACAN(field) (MODULE_FIELD_ACAN_FIRST + (field))
+#define MODULE_FIELD_ACAN_LAST 124
+
 // aout: array:struct:aout
 #define MODULE_FIELD_AOUT_FIRST 125
 #define MODULE_FIELD_AOUT_COUNT 4
@@ -343,21 +383,7 @@ typedef struct {
     int32_t ain_overflow;
     int32_t afe_id;
     bool ain_efficiency_formula;
-    bool acan_enabled;
-    int32_t acan_pair;
-    bool acan_reset;
-    bool acan_efficiency_formula;
-    bool acan_valid;
-    float acan_voltage_rms;
-    float acan_current_rms;
-    float acan_active_power;
-    float acan_reactive_power;
-    float acan_apparent_power;
-    float acan_power_factor;
-    float acan_charge_ah;
-    float acan_energy_wh;
-    float acan_running_time;
-    float acan_efficiency;
+    module_acan_t acan;
     module_aout_t aout[MODULE_FIELD_AOUT_COUNT];
     float pwm_frequency;
     module_pwm_t pwm[MODULE_FIELD_PWM_COUNT];

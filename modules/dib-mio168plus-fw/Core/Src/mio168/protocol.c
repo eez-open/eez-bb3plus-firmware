@@ -48,7 +48,7 @@ static int32_t get_aout_output_range(uint8_t aout) {
 // applied, the limits that depend on the module state are here. The value
 // stored in the field is the one the module took (the runtime sends it back
 // to BB3+ if it differs from the received one). The fields that are only
-// stored have no case: yt_view_rate, and acan_efficiency_formula, which
+// stored have no case: yt_view_rate, and acan.efficiency_formula, which
 // update_fields reads.
 
 // field: MODULE_FUNCGEN_..., the position in the element of the resource
@@ -246,19 +246,19 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         }
         value->i32 = (int32_t)ain_get_line_frequency();
         return true;
-    case MODULE_FIELD_ACAN_ENABLED:
+    case MODULE_FIELD_ACAN(MODULE_ACAN_ENABLED):
         if (ain_is_afe_present() && value->b != acan_is_enabled()) {
             acan_set_enabled(value->b);
         }
         value->b = acan_is_enabled();
         return true;
-    case MODULE_FIELD_ACAN_PAIR:
+    case MODULE_FIELD_ACAN(MODULE_ACAN_PAIR):
         if (ain_is_afe_present() && value->i32 != acan_get_pair()) {
             acan_set_pair((uint8_t)value->i32);
         }
         value->i32 = acan_get_pair();
         return true;
-    case MODULE_FIELD_ACAN_RESET:
+    case MODULE_FIELD_ACAN(MODULE_ACAN_RESET):
         // a command: the field stays false
         if (value->b) {
             acan_reset();
@@ -367,20 +367,20 @@ static void update_fields(void) {
     if (!acan_is_enabled() || !acan_get_results(&acan)) {
         memset(&acan, 0, sizeof(acan));
     }
-    f->acan_enabled = acan_is_enabled();
-    f->acan_pair = acan_get_pair();
-    f->acan_valid = acan.valid;
-    f->acan_voltage_rms = acan.valid ? acan.voltage_rms : NAN;
-    f->acan_current_rms = acan.valid ? acan.current_rms : NAN;
-    f->acan_active_power = acan.valid ? acan.active_power : NAN;
-    f->acan_reactive_power = acan.valid ? acan.reactive_power : NAN;
-    f->acan_apparent_power = acan.valid ? acan.apparent_power : NAN;
-    f->acan_power_factor = acan.valid ? acan.power_factor : NAN;
-    f->acan_charge_ah = acan.valid ? acan.charge_ah : NAN;
-    f->acan_energy_wh = acan.valid ? acan.energy_wh : NAN;
-    f->acan_running_time = acan.valid ? acan.running_time : 0;
+    f->acan.enabled = acan_is_enabled();
+    f->acan.pair = acan_get_pair();
+    f->acan.valid = acan.valid;
+    f->acan.voltage_rms = acan.valid ? acan.voltage_rms : NAN;
+    f->acan.current_rms = acan.valid ? acan.current_rms : NAN;
+    f->acan.active_power = acan.valid ? acan.active_power : NAN;
+    f->acan.reactive_power = acan.valid ? acan.reactive_power : NAN;
+    f->acan.apparent_power = acan.valid ? acan.apparent_power : NAN;
+    f->acan.power_factor = acan.valid ? acan.power_factor : NAN;
+    f->acan.charge_ah = acan.valid ? acan.charge_ah : NAN;
+    f->acan.energy_wh = acan.valid ? acan.energy_wh : NAN;
+    f->acan.running_time = acan.valid ? acan.running_time : 0;
     float efficiency;
-    f->acan_efficiency = acan_get_efficiency(module_fields.acan_efficiency_formula ? ACAN_EFFICIENCY_DCAC : ACAN_EFFICIENCY_ACDC, &efficiency) ? efficiency : NAN;
+    f->acan.efficiency = acan_get_efficiency(module_fields.acan.efficiency_formula ? ACAN_EFFICIENCY_DCAC : ACAN_EFFICIENCY_ACDC, &efficiency) ? efficiency : NAN;
 
     for (uint8_t aout = 0; aout < AOUT_NUM_CHANNELS; aout++) {
         module_aout_t *a = &f->aout[aout];
@@ -389,12 +389,13 @@ static void update_fields(void) {
             a->voltage_range = aout_get_voltage_range(aout);
             a->current_range = aout_get_current_range(aout);
             a->current = aout_reported_value(aout, AOUT_MODE_CURRENT);
-            a->output_enabled = aout_is_output_enabled(aout);
             a->output_range = get_aout_output_range(aout);
             aout_get_current_limits(aout, &a->i_min, &a->i_max);
         } else {
             a->mode = AOUT_MODE_VOLTAGE;
         }
+        // AOUT3, AOUT4 have no output enable, always on (aout_init)
+        a->output_enabled = aout_is_output_enabled(aout);
         a->voltage = aout_reported_value(aout, AOUT_MODE_VOLTAGE);
         aout_get_voltage_limits(aout, &a->u_min, &a->u_max);
         // the limits of the function generator (funcgen.c)
