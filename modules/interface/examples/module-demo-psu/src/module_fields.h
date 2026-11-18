@@ -25,67 +25,168 @@
 #define MODULE_INFO_NAME "Demo PSU"
 #define MODULE_INFO_BRAND "Envox"
 
-// index of each field, its tag on the wire is BB3_MODULE_FIELD_TAG(index)
+// index of each field, its tag on the wire is BB3_MODULE_FIELD_TAG(index); the fields of a group are
+// in the comments, see the index macro of the group
 enum ModuleFieldIndex {
-    MODULE_FIELD_U_SET = 0, // input-output, persistent, float [volt], 0 .. 40
-    MODULE_FIELD_I_SET = 1, // input-output, persistent, float [amper], 0 .. 5
-    MODULE_FIELD_OUTPUT_ENABLE = 2, // input-output, boolean
-    MODULE_FIELD_OVP_STATE = 3, // input-output, persistent, boolean
-    MODULE_FIELD_OVP_LEVEL = 4, // input-output, persistent, float [volt], 0 .. 40
-    MODULE_FIELD_OCP_STATE = 5, // input-output, persistent, boolean
-    MODULE_FIELD_CLEAR_PROTECTION = 6, // input-output, boolean
-    MODULE_FIELD_LOAD_R = 7, // input-output, persistent, float [ohm], 1 .. 1000
-    MODULE_FIELD_TRIGGER_MODE = 8, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_LIST_STOP = 9, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_YT_RATE = 10, // input-output, persistent, float [second], 0.001 .. 300
-    MODULE_FIELD_STATE = 11, // output, integer
-    MODULE_FIELD_U_MON = 12, // output, float [volt], every 20 ms, sampled up to 10000 S/s
-    MODULE_FIELD_I_MON = 13, // output, float [amper], every 20 ms, sampled up to 10000 S/s
-    MODULE_FIELD_P_MON = 14, // output, float [watt], every 20 ms
-    MODULE_FIELD_TEMPERATURE = 15, // output, float [celsius], every 500 ms
-    MODULE_FIELD_DIN = 16, // output, integer, sampled up to 1000 S/s
-    MODULE_FIELD_LINK_U_SET = 17, // input-output, float [volt]
-    MODULE_FIELD_LINK_I_SET = 18, // input-output, float [amper]
-    MODULE_FIELD_LINK_OUTPUT = 19, // input-output, boolean
-    MODULE_FIELD_LINK_I_MON = 20, // input-output, float [amper]
-    MODULE_FIELD_FUNC_WAVEFORM = 21, // input-output, persistent, integer, 1 .. 8
-    MODULE_FIELD_FUNC_FREQUENCY = 22, // input-output, persistent, float [hertz], 0.01 .. 1000
-    MODULE_FIELD_FUNC_PHASE_SHIFT = 23, // input-output, persistent, float [degree], 0 .. 360
-    MODULE_FIELD_FUNC_AMPLITUDE = 24, // input-output, persistent, float [volt]
-    MODULE_FIELD_FUNC_OFFSET = 25, // input-output, persistent, float [volt]
-    MODULE_FIELD_FUNC_DUTY = 26, // input-output, persistent, float [percent], 0 .. 100
+    // 0 u.set: input-output, persistent, float [volt], 0 .. 40
+    // 1 u.funcgen.waveform: input-output, persistent, integer, 1 .. 8
+    // 2 u.funcgen.frequency: input-output, persistent, float [hertz], 0.01 .. 1000
+    // 3 u.funcgen.phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 4 u.funcgen.amplitude: input-output, persistent, float [volt]
+    // 5 u.funcgen.offset: input-output, persistent, float [volt]
+    // 6 u.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
+    // 7 u.mon: output, float [volt], every 20 ms, sampled up to 10000 S/s
+    // 8 i.set: input-output, persistent, float [amper], 0 .. 5
+    // 9 i.mon: output, float [amper], every 20 ms, sampled up to 10000 S/s
+    MODULE_FIELD_OUTPUT_ENABLE = 10, // input-output, boolean
+    // 11 ovp.state: input-output, persistent, boolean
+    // 12 ovp.level: input-output, persistent, float [volt], 0 .. 40
+    // 13 ocp.state: input-output, persistent, boolean
+    MODULE_FIELD_CLEAR_PROTECTION = 14, // input-output, boolean
+    MODULE_FIELD_LOAD_R = 15, // input-output, persistent, float [ohm], 1 .. 1000
+    MODULE_FIELD_TRIGGER_MODE = 16, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_LIST_STOP = 17, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_YT_RATE = 18, // input-output, persistent, float [second], 0.001 .. 300
+    MODULE_FIELD_STATE = 19, // output, integer
+    // 20 p.mon: output, float [watt], every 20 ms
+    MODULE_FIELD_TEMPERATURE = 21, // output, float [celsius], every 500 ms
+    MODULE_FIELD_DIN = 22, // output, integer, sampled up to 1000 S/s
+    // 23 link.u_set: input-output, float [volt]
+    // 24 link.i_set: input-output, float [amper]
+    // 25 link.output: input-output, boolean
+    // 26 link.i_mon: input-output, float [amper]
 };
 
 #define MODULE_NUM_FIELDS 27
 
+// The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
+// position of the member in one element (the field index of a field in a
+// group is the index of the element plus the position), a member that is an
+// array or a structure has a macro with the positions of the fields in it.
+
+// structure funcgen
+typedef struct {
+    int32_t waveform;
+    float frequency;
+    float phase_shift;
+    float amplitude;
+    float offset;
+    float duty;
+} module_funcgen_t;
+#define MODULE_FUNCGEN_WAVEFORM 0
+#define MODULE_FUNCGEN_FREQUENCY 1
+#define MODULE_FUNCGEN_PHASE_SHIFT 2
+#define MODULE_FUNCGEN_AMPLITUDE 3
+#define MODULE_FUNCGEN_OFFSET 4
+#define MODULE_FUNCGEN_DUTY 5
+#define MODULE_FUNCGEN_NUM_FIELDS 6
+
+// structure u
+typedef struct {
+    float set;
+    module_funcgen_t funcgen;
+    float mon;
+} module_u_t;
+#define MODULE_U_SET 0
+#define MODULE_U_FUNCGEN(field) (1 + (field))
+#define MODULE_U_MON 7
+#define MODULE_U_NUM_FIELDS 8
+
+// structure i
+typedef struct {
+    float set;
+    float mon;
+} module_i_t;
+#define MODULE_I_SET 0
+#define MODULE_I_MON 1
+#define MODULE_I_NUM_FIELDS 2
+
+// structure ovp
+typedef struct {
+    bool state;
+    float level;
+} module_ovp_t;
+#define MODULE_OVP_STATE 0
+#define MODULE_OVP_LEVEL 1
+#define MODULE_OVP_NUM_FIELDS 2
+
+// structure ocp
+typedef struct {
+    bool state;
+} module_ocp_t;
+#define MODULE_OCP_STATE 0
+#define MODULE_OCP_NUM_FIELDS 1
+
+// structure p
+typedef struct {
+    float mon;
+} module_p_t;
+#define MODULE_P_MON 0
+#define MODULE_P_NUM_FIELDS 1
+
+// structure link
 typedef struct {
     float u_set;
     float i_set;
+    bool output;
+    float i_mon;
+} module_link_t;
+#define MODULE_LINK_U_SET 0
+#define MODULE_LINK_I_SET 1
+#define MODULE_LINK_OUTPUT 2
+#define MODULE_LINK_I_MON 3
+#define MODULE_LINK_NUM_FIELDS 4
+
+// The groups: the index of the first and the last field, the number of
+// elements of an array and the index macro of the fields, e.g.
+// MODULE_FIELD_<GROUP>(i, MODULE_<STRUCTURE>_<MEMBER>).
+
+// u: struct:u
+#define MODULE_FIELD_U_FIRST 0
+#define MODULE_FIELD_U(field) (MODULE_FIELD_U_FIRST + (field))
+#define MODULE_FIELD_U_LAST 7
+
+// i: struct:i
+#define MODULE_FIELD_I_FIRST 8
+#define MODULE_FIELD_I(field) (MODULE_FIELD_I_FIRST + (field))
+#define MODULE_FIELD_I_LAST 9
+
+// ovp: struct:ovp
+#define MODULE_FIELD_OVP_FIRST 11
+#define MODULE_FIELD_OVP(field) (MODULE_FIELD_OVP_FIRST + (field))
+#define MODULE_FIELD_OVP_LAST 12
+
+// ocp: struct:ocp
+#define MODULE_FIELD_OCP_FIRST 13
+#define MODULE_FIELD_OCP(field) (MODULE_FIELD_OCP_FIRST + (field))
+#define MODULE_FIELD_OCP_LAST 13
+
+// p: struct:p
+#define MODULE_FIELD_P_FIRST 20
+#define MODULE_FIELD_P(field) (MODULE_FIELD_P_FIRST + (field))
+#define MODULE_FIELD_P_LAST 20
+
+// link: struct:link
+#define MODULE_FIELD_LINK_FIRST 23
+#define MODULE_FIELD_LINK(field) (MODULE_FIELD_LINK_FIRST + (field))
+#define MODULE_FIELD_LINK_LAST 26
+
+typedef struct {
+    module_u_t u;
+    module_i_t i;
     bool output_enable;
-    bool ovp_state;
-    float ovp_level;
-    bool ocp_state;
+    module_ovp_t ovp;
+    module_ocp_t ocp;
     bool clear_protection;
     float load_r;
     int32_t trigger_mode;
     int32_t list_stop;
     float yt_rate;
     int32_t state;
-    float u_mon;
-    float i_mon;
-    float p_mon;
+    module_p_t p;
     float temperature;
     int32_t din;
-    float link_u_set;
-    float link_i_set;
-    bool link_output;
-    float link_i_mon;
-    int32_t func_waveform;
-    float func_frequency;
-    float func_phase_shift;
-    float func_amplitude;
-    float func_offset;
-    float func_duty;
+    module_link_t link;
 } module_fields_t;
 
 // The field values. The module writes the output fields (and the

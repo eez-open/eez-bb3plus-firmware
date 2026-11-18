@@ -436,9 +436,9 @@ one member with the same name (a group is a struct or an array, see
 [Field groups](#field-groups)). Studio generates this from your variables:
 
 ```c
-enum ModuleFieldIndex { MODULE_FIELD_CH_U_SET = 0, ... };  // the field indexes
-typedef struct { float ch_u_set; ... } module_fields_t;
-extern module_fields_t module_fields;                      // the values
+enum ModuleFieldIndex { ..., MODULE_FIELD_OUTPUT_ENABLE, ... };  // the field indexes
+typedef struct { ...; bool output_enable; ... } module_fields_t;
+extern module_fields_t module_fields;                            // the values
 ```
 
 ### Field properties
@@ -481,10 +481,16 @@ size**. A member can be another BB3 field structure or an array too.
 
 Studio makes one module field of each scalar in the group, with consecutive
 indexes. Its name is its path: `funcgen[3].frequency`, `ain[1].value`,
-`link.u_set`. Pages and flows use the fields by these names, with numbers as
-the indexes (`aout[2].voltage`); so do the profiles and the BB3+ SCPI commands
-that take a field name (`DEBUg:MODule:FIELd`, `SUBScribe:SAMPles`). A name has
-at most 99 characters.
+`link.u_set`. The profiles and the BB3+ SCPI commands that take a field name
+(`DEBUg:MODule:FIELd`, `SUBScribe:SAMPles`) use these names, with numbers as
+the indexes. A name has at most 99 characters.
+
+Pages and flows use the fields by their paths too. An index can be a number
+(`aout[2].voltage`) or an expression: `ain[$index].value` in a list,
+`funcgen[8 + sel_ch].frequency`. With a number, Studio checks the index and
+the expression reads one field. With an expression, BB3+ checks the index when
+it evaluates the expression: an index outside the array is a flow error of the
+module, see [GUI pages](#gui-pages).
 
 A property that differs between the elements, such as the unit, the label, the
 channel or the color of a sampled field, is set per field in the group
@@ -537,8 +543,23 @@ if (index >= MODULE_FIELD_FUNCGEN_FIRST && index <= MODULE_FIELD_FUNCGEN_LAST) {
 ```
 
 and `update_fields` writes the members: `module_fields.funcgen[i].frequency = ...`.
-The MIO168+ (`protocol.c`: `funcgen`, `ain`, `aout`, `pwm`) and the DCP405+
-(`coupling.c`: `link`) have groups.
+
+A structure can be a member of more than one group: in the DCP405+ the voltage
+and the current each have a function generator, `u.funcgen` and `i.funcgen`, of
+the one structure `funcgen`. A function for the structure then takes the position
+of the member, and `on_field_set` gives it the fields of each group:
+
+```c
+#define U_FUNCGEN_FIRST MODULE_FIELD_U(MODULE_U_FUNCGEN(0))
+if (index >= U_FUNCGEN_FIRST && index < U_FUNCGEN_FIRST + MODULE_FUNCGEN_NUM_FIELDS) {
+    return on_funcgen_field(CH_RESOURCE_U, index - U_FUNCGEN_FIRST, value);
+}
+```
+
+All the example modules have groups: the Demo PSU (`u` with `u.funcgen`, `i`,
+`p`, `ovp`, `ocp`, `link`), the MIO168+ (`funcgen`, `ain`, `aout`, `pwm`, `acan`)
+and the DCP405+ (`u` and `i` with their `funcgen`, `p`, `ovp`, `ocp`, `opp`,
+`otp`, `dv`, `link`).
 
 ### Receiving a field from BB3+
 
@@ -556,7 +577,7 @@ Your function decides what happens to the value:
 ```c
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     switch (index) {
-    case MODULE_FIELD_CH_U_SET:
+    case MODULE_FIELD_U(MODULE_U_SET):
         if (ch_is_rprog(CH_RESOURCE_U)) {
             return false;       // refused: the field keeps its old value
         }
@@ -565,7 +586,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         value->f = ch.u_set;    // store the value the channel actually took
         return true;
 
-    case MODULE_FIELD_CH_CLEAR_PROTECTION:
+    case MODULE_FIELD_CLEAR_PROTECTION:
         // a field used as a command: the GUI sets it, and it goes back to false
         if (value->b) {
             ch_clear_protection();
@@ -945,24 +966,24 @@ with a sync request is applied by both at the same pulse:
 
 ```c
 // leader, when the set values changed
-module_fields.link_u_set = ch.u_set;
-module_fields.link_i_set = ch.i_set / 2; // parallel: half each
+module_fields.link.u_set = ch.u_set;
+module_fields.link.i_set = ch.i_set / 2; // parallel: half each
 bb3_request_sync();
 
 // follower, on_field_set of a link field: due at the next pulse
-case MODULE_FIELD_LINK_U_SET:
+case MODULE_FIELD_LINK(MODULE_LINK_U_SET):
     bb3_sync_action_request(&link_sync);
     return true;
 
 // follower, main loop
 if (bb3_sync_action_take(&link_sync)) {
-    ch.u_set = module_fields.link_u_set;
+    ch.u_set = module_fields.link.u_set;
     ...
 }
 ```
 
-The demo PSU supports parallel this way (`channel.c`, the fields `link_u_set`,
-`link_i_set`, `link_output` from the leader and `link_i_mon` from the follower).
+The demo PSU supports parallel this way (`channel.c`, the fields `link.u_set`,
+`link.i_set`, `link.output` from the leader and `link.i_mon` from the follower).
 
 **The trigger in a pair.** BB3+ sends `INITiate` and `*TRG` to both modules, so both
 start at the same pulse and run the transient themselves. Mark the transient fields

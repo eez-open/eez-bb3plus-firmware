@@ -8,18 +8,18 @@
 // The hardware takes READINGS_PER_SECOND readings per second. One stream of
 // each kind:
 //
-//   u_mon, i_mon  BB3_STREAM_KIND_RAW: the raw ADC reading with its transform
+//   u.mon, i.mon  BB3_STREAM_KIND_RAW: the raw ADC reading with its transform
 //                 (10000 samples per second)
 //   din           BB3_STREAM_KIND_BITS: the digital input pins at the reading
 //
-// p_mon is not streamed. The YT graph draws the power as the product of u_mon
-// and i_mon, and data logging computes it the same way.
+// p.mon is not streamed. The YT graph draws the power as the product of u.mon
+// and i.mon, and data logging computes it the same way.
 
 static bb3_stream_state_t stream_states[DEMO_NUM_STREAMS];
 
 static const bb3_stream_def_t stream_defs[DEMO_NUM_STREAMS] = {
-    { MODULE_FIELD_U_MON, BB3_STREAM_KIND_RAW, READING_U },
-    { MODULE_FIELD_I_MON, BB3_STREAM_KIND_RAW, READING_I },
+    { MODULE_FIELD_U(MODULE_U_MON), BB3_STREAM_KIND_RAW, READING_U },
+    { MODULE_FIELD_I(MODULE_I_MON), BB3_STREAM_KIND_RAW, READING_I },
     { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
 };
 
@@ -75,9 +75,9 @@ void streams_tick(void) {
 
     i = ch_get_i_mon(i);
 
-    module_fields.u_mon = u;
-    module_fields.i_mon = i;
-    module_fields.p_mon = u * i;
+    module_fields.u.mon = u;
+    module_fields.i.mon = i;
+    module_fields.p.mon = u * i;
     module_fields.din = hw_read_din();
 
     measure_start = taken;

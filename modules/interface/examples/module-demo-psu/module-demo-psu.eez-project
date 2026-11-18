@@ -84,36 +84,20 @@
     "objID": "c6c71e16-53e1-217f-d03b-cef56c6b037a",
     "globalVariables": [
       {
-        "objID": "1e487f93-ae3d-56f1-8bcc-a47cfebcb8de",
-        "name": "u_set",
+        "objID": "4ad339f8-09a0-4ff4-b525-92f7bc9bd8e6",
+        "name": "u",
         "tags": "source",
-        "description": "Set voltage",
-        "type": "float",
-        "defaultValue": "5",
-        "persistent": true,
+        "type": "struct:u",
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt",
-        "bb3ModuleFieldTrackingRole": "u_set",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 40
+        "bb3ModuleField": true
       },
       {
-        "objID": "67940b66-2069-55bd-920b-3d823dc8af26",
-        "name": "i_set",
+        "objID": "4ca52e58-2e89-4f94-a7e3-2f7d1504bead",
+        "name": "i",
         "tags": "source",
-        "description": "Set current",
-        "type": "float",
-        "defaultValue": "1",
-        "persistent": true,
+        "type": "struct:i",
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "amper",
-        "bb3ModuleFieldTrackingRole": "i_set",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 5
+        "bb3ModuleField": true
       },
       {
         "objID": "2ba0ab2e-45c6-5f35-a9b6-84d16207469e",
@@ -129,46 +113,20 @@
         "bb3ModuleFieldTrackingRole": "output_enable"
       },
       {
-        "objID": "5351c1ba-bf5d-5a66-92f0-00675bd3dba2",
-        "name": "ovp_state",
+        "objID": "f739e04e-6d0f-49c3-bb69-dc8f112e557c",
+        "name": "ovp",
         "tags": "protection",
-        "description": "Over-voltage protection is enabled",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": true,
+        "type": "struct:ovp",
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldTrackingRole": "ovp_state"
+        "bb3ModuleField": true
       },
       {
-        "objID": "443f28c1-1ddd-56a0-81cf-7580b36b5023",
-        "name": "ovp_level",
+        "objID": "491290fc-9e9f-48d9-8e91-1808a4b5944e",
+        "name": "ocp",
         "tags": "protection",
-        "description": "Over-voltage protection level",
-        "type": "float",
-        "defaultValue": "42",
-        "persistent": true,
+        "type": "struct:ocp",
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt",
-        "bb3ModuleFieldTrackingRole": "ovp_level",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 40
-      },
-      {
-        "objID": "756bc71e-b9dd-5143-bd37-353f55f6fd3a",
-        "name": "ocp_state",
-        "tags": "protection",
-        "description": "Over-current protection is enabled",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldTrackingRole": "ocp_state"
+        "bb3ModuleField": true
       },
       {
         "objID": "7d48119e-7e02-5d08-9508-12d74de97e89",
@@ -255,56 +213,12 @@
         "bb3ModuleFieldDirection": "output"
       },
       {
-        "objID": "3bebba81-6136-5505-9be8-5804e7c9eb0a",
-        "name": "u_mon",
+        "objID": "e7b40efb-74c2-4648-bcc0-55a9afaeb35a",
+        "name": "p",
         "tags": "measure",
-        "description": "Measured voltage",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
+        "type": "struct:p",
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "volt",
-        "bb3ModuleFieldSampled": true,
-        "bb3ModuleFieldMaxSampleRate": 10000,
-        "bb3ModuleFieldLabel": "U",
-        "bb3ModuleFieldColor": "voltage",
-        "bb3ModuleFieldChannel": 0,
-        "bb3ModuleFieldUpdatePeriod": 20
-      },
-      {
-        "objID": "3d449a17-ff4a-56bd-8f00-2d4ffc286ebb",
-        "name": "i_mon",
-        "tags": "measure",
-        "description": "Measured current",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "amper",
-        "bb3ModuleFieldSampled": true,
-        "bb3ModuleFieldMaxSampleRate": 10000,
-        "bb3ModuleFieldLabel": "I",
-        "bb3ModuleFieldColor": "current",
-        "bb3ModuleFieldChannel": 0,
-        "bb3ModuleFieldUpdatePeriod": 20
-      },
-      {
-        "objID": "eec8c8ca-5a4a-5155-88be-1b93945d78f8",
-        "name": "p_mon",
-        "tags": "measure",
-        "description": "Measured power",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "watt",
-        "bb3ModuleFieldUpdatePeriod": 20
+        "bb3ModuleField": true
       },
       {
         "objID": "4f2aa6d0-a664-5d7d-bd7d-677e7930e0ad",
@@ -339,153 +253,295 @@
         "bb3ModuleFieldChannel": 1
       },
       {
-        "objID": "b78a5621-faf9-4eb7-9211-7be08db93106",
-        "name": "link_u_set",
+        "objID": "a82d4a4b-0a2c-4dc0-8d9d-0773adccdb13",
+        "name": "link",
         "tags": "coupling",
-        "description": "Parallel coupling, leader to follower: the voltage",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
+        "type": "struct:link",
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt",
-        "bb3ModuleFieldLink": "leader"
-      },
-      {
-        "objID": "5ee796c9-5c0b-4ae9-8af8-f2656fbdc5d1",
-        "name": "link_i_set",
-        "tags": "coupling",
-        "description": "Parallel coupling, leader to follower: the current share",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "amper",
-        "bb3ModuleFieldLink": "leader"
-      },
-      {
-        "objID": "0ea86ead-ff19-4a92-803c-cb8411dd31c4",
-        "name": "link_output",
-        "tags": "coupling",
-        "description": "Parallel coupling, leader to follower: the output",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldLink": "leader"
-      },
-      {
-        "objID": "1dc818ff-612d-455f-a608-90bda935d7f0",
-        "name": "link_i_mon",
-        "tags": "coupling",
-        "description": "Parallel coupling, follower to leader: the measured current",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "amper",
-        "bb3ModuleFieldLink": "follower"
-      },
-      {
-        "objID": "d0b4a8a6-3ffe-4172-810c-a1210195c92f",
-        "name": "func_waveform",
-        "tags": "funcgen",
-        "description": "Function generator of the voltage (VOLTage:FUNCtion:SHAPe): bb3_waveform_shape_t, 1 DC ... 8 sawtooth",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldTrackingRole": "u_func_waveform",
-        "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 8
-      },
-      {
-        "objID": "6bfecf36-5662-4a97-90b9-c7ed81c19bcf",
-        "name": "func_frequency",
-        "tags": "funcgen",
-        "description": "Function generator of the voltage: the frequency",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "hertz",
-        "bb3ModuleFieldTrackingRole": "u_func_frequency",
-        "bb3ModuleFieldMin": 0.01,
-        "bb3ModuleFieldMax": 1000
-      },
-      {
-        "objID": "3645251b-fad7-419c-8f93-59e13ffd3a62",
-        "name": "func_phase_shift",
-        "tags": "funcgen",
-        "description": "Function generator of the voltage: the phase shift",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "degree",
-        "bb3ModuleFieldTrackingRole": "u_func_phase_shift",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 360
-      },
-      {
-        "objID": "b3174b35-4d9f-4095-a26c-b57800d1fc19",
-        "name": "func_amplitude",
-        "tags": "funcgen",
-        "description": "Function generator of the voltage: the amplitude",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt",
-        "bb3ModuleFieldTrackingRole": "u_func_amplitude"
-      },
-      {
-        "objID": "063cdd5c-8412-49ce-af67-06c365ebfcdd",
-        "name": "func_offset",
-        "tags": "funcgen",
-        "description": "Function generator of the voltage: the offset",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "volt",
-        "bb3ModuleFieldTrackingRole": "u_func_offset"
-      },
-      {
-        "objID": "680424c8-195c-4658-80b0-ff4376d617da",
-        "name": "func_duty",
-        "tags": "funcgen",
-        "description": "Function generator of the voltage: the duty cycle of the pulse",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldUnit": "percent",
-        "bb3ModuleFieldTrackingRole": "u_func_duty",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 100
+        "bb3ModuleField": true
       }
     ],
-    "structures": [],
+    "structures": [
+      {
+        "objID": "9f6f889c-019b-4ffa-a1c8-a4dacfbb4a9a",
+        "name": "funcgen",
+        "tags": "funcgen",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "f66935cb-faff-47fb-911b-8f2ab337e1b6",
+            "name": "waveform",
+            "description": "Function generator of the voltage (VOLTage:FUNCtion:SHAPe): bb3_waveform_shape_t, 1 DC ... 8 sawtooth",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldTrackingRole": "u_func_waveform",
+            "bb3ModuleFieldMin": 1,
+            "bb3ModuleFieldMax": 8
+          },
+          {
+            "objID": "d232f15c-b34e-4fa4-b144-8a592b78948d",
+            "name": "frequency",
+            "description": "Function generator of the voltage: the frequency",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "hertz",
+            "bb3ModuleFieldTrackingRole": "u_func_frequency",
+            "bb3ModuleFieldMin": 0.01,
+            "bb3ModuleFieldMax": 1000
+          },
+          {
+            "objID": "c64045e8-3004-40d3-9b98-379a9ac8234a",
+            "name": "phase_shift",
+            "description": "Function generator of the voltage: the phase shift",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "degree",
+            "bb3ModuleFieldTrackingRole": "u_func_phase_shift",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 360
+          },
+          {
+            "objID": "c2c55ff7-33de-4234-8657-767f30fb65c5",
+            "name": "amplitude",
+            "description": "Function generator of the voltage: the amplitude",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "volt",
+            "bb3ModuleFieldTrackingRole": "u_func_amplitude"
+          },
+          {
+            "objID": "f1464e80-786f-4a44-b275-d77eec1bc5b6",
+            "name": "offset",
+            "description": "Function generator of the voltage: the offset",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "volt",
+            "bb3ModuleFieldTrackingRole": "u_func_offset"
+          },
+          {
+            "objID": "f444bb75-b012-4080-b76c-17e21fd38a5a",
+            "name": "duty",
+            "description": "Function generator of the voltage: the duty cycle of the pulse",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "percent",
+            "bb3ModuleFieldTrackingRole": "u_func_duty",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 100
+          }
+        ]
+      },
+      {
+        "objID": "855fa9b8-1c97-4408-bc22-7c6f01e009c6",
+        "name": "u",
+        "tags": "source",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "dbbdee39-3994-4882-adc3-1f16514c4f64",
+            "name": "set",
+            "description": "Set voltage",
+            "type": "float",
+            "defaultValue": "5",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "volt",
+            "bb3ModuleFieldTrackingRole": "u_set",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 40
+          },
+          {
+            "objID": "4c27c839-ecea-44e8-8293-22f38ed4b976",
+            "name": "funcgen",
+            "type": "struct:funcgen"
+          },
+          {
+            "objID": "3235751d-5acb-46e3-82d9-3451e81c299b",
+            "name": "mon",
+            "description": "Measured voltage",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "volt",
+            "bb3ModuleFieldSampled": true,
+            "bb3ModuleFieldMaxSampleRate": 10000,
+            "bb3ModuleFieldLabel": "U",
+            "bb3ModuleFieldColor": "voltage",
+            "bb3ModuleFieldChannel": 0,
+            "bb3ModuleFieldUpdatePeriod": 20
+          }
+        ]
+      },
+      {
+        "objID": "cfbfb472-9ba9-4135-a708-93093c2df642",
+        "name": "i",
+        "tags": "source",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "abb497dd-2ba3-462f-a6f0-b4ed368c2cb6",
+            "name": "set",
+            "description": "Set current",
+            "type": "float",
+            "defaultValue": "1",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "amper",
+            "bb3ModuleFieldTrackingRole": "i_set",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 5
+          },
+          {
+            "objID": "82dc56ef-9862-43c7-8199-b9885d84e6cf",
+            "name": "mon",
+            "description": "Measured current",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "amper",
+            "bb3ModuleFieldSampled": true,
+            "bb3ModuleFieldMaxSampleRate": 10000,
+            "bb3ModuleFieldLabel": "I",
+            "bb3ModuleFieldColor": "current",
+            "bb3ModuleFieldChannel": 0,
+            "bb3ModuleFieldUpdatePeriod": 20
+          }
+        ]
+      },
+      {
+        "objID": "5e88d2e1-4051-4602-835e-ca0229fd9edf",
+        "name": "p",
+        "tags": "measure",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "f0636d03-5370-4591-8994-7b9826eb2c20",
+            "name": "mon",
+            "description": "Measured power",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "watt",
+            "bb3ModuleFieldUpdatePeriod": 20
+          }
+        ]
+      },
+      {
+        "objID": "6a629fd2-4006-4136-8f18-2d66eb206edf",
+        "name": "ovp",
+        "tags": "protection",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "06164a64-10d1-4971-99b1-44d13f16f8b3",
+            "name": "state",
+            "description": "Over-voltage protection is enabled",
+            "type": "boolean",
+            "defaultValue": "false",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldTrackingRole": "ovp_state"
+          },
+          {
+            "objID": "24979c6a-2bf0-4b28-be7e-ff4821432c81",
+            "name": "level",
+            "description": "Over-voltage protection level",
+            "type": "float",
+            "defaultValue": "42",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "volt",
+            "bb3ModuleFieldTrackingRole": "ovp_level",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 40
+          }
+        ]
+      },
+      {
+        "objID": "f7fde66b-fd28-44ea-a92d-6b9738cf04b0",
+        "name": "ocp",
+        "tags": "protection",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "d3e53f3b-a2fe-4ab7-aed8-4260db0fd0ee",
+            "name": "state",
+            "description": "Over-current protection is enabled",
+            "type": "boolean",
+            "defaultValue": "false",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldTrackingRole": "ocp_state"
+          }
+        ]
+      },
+      {
+        "objID": "0420cf58-61c8-47ed-81bb-afb667ea05dc",
+        "name": "link",
+        "tags": "coupling",
+        "bb3ModuleFieldStructure": true,
+        "fields": [
+          {
+            "objID": "f50e9ab2-46e5-4f9e-b31a-1294e4ec2584",
+            "name": "u_set",
+            "description": "Parallel coupling, leader to follower: the voltage",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "volt",
+            "bb3ModuleFieldLink": "leader"
+          },
+          {
+            "objID": "7d4db87f-512c-403c-b1d5-63217978f874",
+            "name": "i_set",
+            "description": "Parallel coupling, leader to follower: the current share",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "amper",
+            "bb3ModuleFieldLink": "leader"
+          },
+          {
+            "objID": "e585cd05-c7c1-4744-af29-d8538967b096",
+            "name": "output",
+            "description": "Parallel coupling, leader to follower: the output",
+            "type": "boolean",
+            "defaultValue": "false",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldLink": "leader"
+          },
+          {
+            "objID": "2f5647c2-057a-4d7b-81cb-c08a8c070570",
+            "name": "i_mon",
+            "description": "Parallel coupling, follower to leader: the measured current",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldUnit": "amper",
+            "bb3ModuleFieldLink": "follower"
+          }
+        ]
+      }
+    ],
     "enums": [
       {
         "objID": "80ede414-3248-557f-8851-44e197ea70b1",
@@ -929,7 +985,7 @@
                       "height": 74,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "u_mon",
+                      "data": "u.mon",
                       "style": {
                         "isStateStyle": false,
                         "objID": "97e36e81-b54a-5249-bd5a-33c54c7d9e49",
@@ -964,7 +1020,7 @@
                       "height": 74,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "i_mon",
+                      "data": "i.mon",
                       "style": {
                         "isStateStyle": false,
                         "objID": "2bb0dbac-034f-5b2b-8fb3-c5fc4db02bd1",
@@ -1023,7 +1079,7 @@
                     {
                       "objID": "a405eef1-5f50-54ad-8cd9-5a763077e7a6",
                       "type": "field",
-                      "field": "u_mon",
+                      "field": "u.mon",
                       "min": "0",
                       "max": "40",
                       "visible": "true"
@@ -1031,7 +1087,7 @@
                     {
                       "objID": "b30bc049-6a36-5701-be56-fd5c38482e91",
                       "type": "field",
-                      "field": "i_mon",
+                      "field": "i.mon",
                       "min": "0",
                       "max": "5",
                       "visible": "true"
@@ -1072,7 +1128,7 @@
               "height": 52,
               "customInputs": [],
               "customOutputs": [],
-              "data": "u_set",
+              "data": "u.set",
               "style": {
                 "isStateStyle": false,
                 "objID": "58108e1c-5caf-56ff-817c-6b2591f93ecc",
@@ -1126,7 +1182,7 @@
               "height": 52,
               "customInputs": [],
               "customOutputs": [],
-              "data": "i_set",
+              "data": "i.set",
               "style": {
                 "isStateStyle": false,
                 "objID": "81d4a8a1-1970-5363-a7ed-5090afab1cb5",
@@ -1465,7 +1521,7 @@
                       "height": 70,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "u_mon",
+                      "data": "u.mon",
                       "style": {
                         "isStateStyle": false,
                         "objID": "d7fa39aa-10c3-47a5-93df-786ddc1ab513",
@@ -1500,7 +1556,7 @@
                       "height": 70,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "i_mon",
+                      "data": "i.mon",
                       "style": {
                         "isStateStyle": false,
                         "objID": "5c60983b-b141-4b70-a21f-f9a63503b532",
@@ -1559,7 +1615,7 @@
                     {
                       "objID": "94ea638f-ac79-4ead-b542-bd2684d47a25",
                       "type": "field",
-                      "field": "u_mon",
+                      "field": "u.mon",
                       "min": "0",
                       "max": "40",
                       "visible": "true"
@@ -1567,7 +1623,7 @@
                     {
                       "objID": "9be1a725-f7dc-4646-bdb7-0fa9da1e8123",
                       "type": "field",
-                      "field": "i_mon",
+                      "field": "i.mon",
                       "min": "0",
                       "max": "5",
                       "visible": "true"
@@ -1608,7 +1664,7 @@
               "height": 44,
               "customInputs": [],
               "customOutputs": [],
-              "data": "u_set",
+              "data": "u.set",
               "style": {
                 "isStateStyle": false,
                 "objID": "1daa1b10-34ac-43fb-86e3-ddd5a21ab3f9",
@@ -1662,7 +1718,7 @@
               "height": 44,
               "customInputs": [],
               "customOutputs": [],
-              "data": "i_set",
+              "data": "i.set",
               "style": {
                 "isStateStyle": false,
                 "objID": "5ea12ba2-0528-48e4-bb68-daee22bc7731",
@@ -2060,7 +2116,7 @@
                       "height": 134,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "u_mon",
+                      "data": "u.mon",
                       "style": {
                         "isStateStyle": false,
                         "objID": "0d1d5330-69ad-48e0-a134-97cd72cf8f75",
@@ -2095,7 +2151,7 @@
                       "height": 134,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "i_mon",
+                      "data": "i.mon",
                       "style": {
                         "isStateStyle": false,
                         "objID": "9a17b1ed-469c-4fcd-9f17-8730e4e67516",
@@ -2155,7 +2211,7 @@
                     {
                       "objID": "44b0905d-7106-4bbe-91df-ea606dba52d0",
                       "type": "field",
-                      "field": "u_mon",
+                      "field": "u.mon",
                       "min": "0",
                       "max": "40",
                       "visible": "true"
@@ -2163,7 +2219,7 @@
                     {
                       "objID": "e7d48300-8280-4694-a576-7d7003e25573",
                       "type": "field",
-                      "field": "i_mon",
+                      "field": "i.mon",
                       "min": "0",
                       "max": "5",
                       "visible": "true"
@@ -2204,7 +2260,7 @@
               "height": 48,
               "customInputs": [],
               "customOutputs": [],
-              "data": "u_set",
+              "data": "u.set",
               "style": {
                 "isStateStyle": false,
                 "objID": "85959f3a-f7bb-4294-b131-21339de30d1d",
@@ -2258,7 +2314,7 @@
               "height": 48,
               "customInputs": [],
               "customOutputs": [],
-              "data": "i_set",
+              "data": "i.set",
               "style": {
                 "isStateStyle": false,
                 "objID": "e3c47263-f07d-4634-ac0b-857b983cf6a1",
@@ -2549,7 +2605,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ovp_state",
+                          "data": "ovp.state",
                           "style": {
                             "isStateStyle": false,
                             "objID": "5b6a263a-a703-4dbb-afd6-095988f55f92",
@@ -2585,7 +2641,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ovp_level",
+                          "data": "ovp.level",
                           "preset": "Value row",
                           "style": {
                             "isStateStyle": false,
@@ -2631,7 +2687,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "ocp_state",
+                          "data": "ocp.state",
                           "style": {
                             "isStateStyle": false,
                             "objID": "eadb182d-2279-4eaa-9b67-e735ab9fba19",

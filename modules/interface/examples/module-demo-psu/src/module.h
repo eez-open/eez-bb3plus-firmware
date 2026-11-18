@@ -14,7 +14,7 @@
 #define CHANNEL_DIN 1
 #define DEMO_NUM_CHANNELS 2
 
-// Sampled fields streamed to BB3+ (u_mon, i_mon, din in streams.c)
+// Sampled fields streamed to BB3+ (u.mon, i.mon, din in streams.c)
 #define DEMO_NUM_STREAMS 3
 
 // What the power channel can do. The ranges of the fields in the project are

@@ -170,15 +170,15 @@ static int result_measurement(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t
 }
 
 int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
-    return result_measurement(req, chanlist, module_fields.u_mon);
+    return result_measurement(req, chanlist, module_fields.u.mon);
 }
 
 int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
-    return result_measurement(req, chanlist, module_fields.i_mon);
+    return result_measurement(req, chanlist, module_fields.i.mon);
 }
 
 int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
-    return result_measurement(req, chanlist, module_fields.p_mon);
+    return result_measurement(req, chanlist, module_fields.p.mon);
 }
 
 int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {

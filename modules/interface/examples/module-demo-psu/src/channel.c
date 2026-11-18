@@ -58,7 +58,7 @@ void ch_output_enable_on_sync(bool enable) {
     // the follower switches at the same pulse: the command has "Apply on sync",
     // and the sync goes to both modules of the pair
     if (coupling_role == BB3_COUPLING_ROLE_LEADER) {
-        module_fields.link_output = enable;
+        module_fields.link.output = enable;
     }
 }
 
@@ -78,8 +78,8 @@ void ch_all_outputs_off(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Parallel coupling, the example of the link fields (link_u_set, link_i_set,
-// link_output: leader to follower, link_i_mon: follower to leader). BB3+ copies
+// Parallel coupling, the example of the link fields (link.u_set, link.i_set,
+// link.output: leader to follower, link.i_mon: follower to leader). BB3+ copies
 // a link field the module changes to the other module of the pair and sends a
 // sync requested by one of them to both. So the leader writes the follower's
 // share and requests a sync, and the follower applies it at the pulse. The
@@ -102,7 +102,7 @@ void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     bb3_sync_action_cancel(&link_sync);
     coupling_role = role;
     link_sent = false;
-    module_fields.link_output = false;
+    module_fields.link.output = false;
 }
 
 bool ch_is_follower(void) {
@@ -115,9 +115,9 @@ float ch_get_i_set_share(void) {
 
 float ch_get_i_mon(float own) {
     if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER) {
-        module_fields.link_i_mon = own;
+        module_fields.link.i_mon = own;
     }
-    return coupling_role == BB3_COUPLING_ROLE_LEADER ? own + module_fields.link_i_mon : own;
+    return coupling_role == BB3_COUPLING_ROLE_LEADER ? own + module_fields.link.i_mon : own;
 }
 
 void ch_on_link_field(void) {
@@ -133,21 +133,21 @@ static void coupling_tick(void) {
             link_sent = true;
             link_sent_u_set = ch.u_set;
             link_sent_i_set = i_share;
-            module_fields.link_u_set = ch.u_set;
-            module_fields.link_i_set = i_share;
+            module_fields.link.u_set = ch.u_set;
+            module_fields.link.i_set = i_share;
             bb3_request_sync();
         }
         // the output changed from the page or by a trip (OUTPut sets
-        // link_output when it is requested, see ch_output_enable_on_sync)
+        // link.output when it is requested, see ch_output_enable_on_sync)
         bool output = ch_is_output_enabled();
-        if (module_fields.link_output != output) {
-            module_fields.link_output = output;
+        if (module_fields.link.output != output) {
+            module_fields.link.output = output;
             bb3_request_sync();
         }
     } else if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER && bb3_sync_action_take(&link_sync)) {
-        ch.u_set = module_fields.link_u_set;
-        ch.i_set = module_fields.link_i_set;
-        ch_output_enable(module_fields.link_output);
+        ch.u_set = module_fields.link.u_set;
+        ch.i_set = module_fields.link.i_set;
+        ch_output_enable(module_fields.link.output);
     }
 }
 
@@ -217,7 +217,7 @@ static void trip(bool *tripped, uint16_t ques_bit, const char *text) {
 }
 
 static void check_protections(bool cc) {
-    if (ch.ovp_enabled && module_fields.u_mon > ch.ovp_level && !ch.ovp_tripped) {
+    if (ch.ovp_enabled && module_fields.u.mon > ch.ovp_level && !ch.ovp_tripped) {
         trip(&ch.ovp_tripped, BB3_QUES_OVP, "OVP tripped");
     }
 
