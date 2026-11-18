@@ -22,14 +22,19 @@
 // widget, though their data (native) has no min, max and precision. Before,
 // a turn on Host set a number into the string data (crash) and a turn on
 // Port set it to 0 for good (min = max = 0).
+//
+// The lists in the encoder focus chain (DCP405+ trigger settings): the
+// presses go through the number fields, then to the scrolling container, then
+// back to the first field; a turn scrolls the container with the focus and
+// changes no field.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { test } from "../lib/bb3test.mjs";
-import { MENU_SETTINGS, openMainMenu, touch } from "../lib/gui.mjs";
+import { assertNear, test } from "../lib/bb3test.mjs";
+import { MENU_MODULE_SETTINGS, MENU_SETTINGS, enterOnKeypad, openMainMenu, touch } from "../lib/gui.mjs";
 
 // display coordinates: the MQTT tile of the settings, the MQTT switch and the
 // Set button of the page bar
@@ -100,5 +105,42 @@ test("MQTT settings: the encoder changes Port and Period, not the text fields", 
 
     // the simulator is still there
     assert.ok((await bb3.query("*IDN?")).length > 0);
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+// display coordinates: the Trigger tile of the DCP405+ settings; the Voltage
+// row of the trigger settings scrolled to the end (Trigger mode there before)
+const DCP_TRIGGER = [493, 80];
+const VOLTAGE_SCROLLED = [400, 54];
+
+test("DCP405+ trigger settings: the presses go through the fields, then to the list", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    // the fields of the step: voltage, voltage ramp, current, current ramp, output delay
+    await bb3.write("VOLT:MODE STEP");
+    await bb3.write("CURR:MODE STEP");
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_MODULE_SETTINGS[1]);
+    await touch(bb3, DCP_TRIGGER);
+
+    // past the five fields: the scrolling container, a turn scrolls it to the
+    // end (in the simulator a negative count) and changes no field
+    for (let i = 0; i < 5; i++) {
+        await click(bb3);
+    }
+    await turn(bb3, -2);
+    assertNear(await bb3.queryFloat("VOLT:TRIG?"), 0);
+    assertNear(await bb3.queryFloat("CURR:TRIG?"), 0);
+    assertNear(await bb3.queryFloat("OUTP:DEL:DUR?"), 0);
+
+    // after the list the first field again
+    await click(bb3);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("VOLT:TRIG?"), 0.005);
+
+    // the container stayed scrolled: the focused Voltage field is up there, a
+    // touch on it opens the keypad (in mV for 5 mV)
+    await touch(bb3, VOLTAGE_SCROLLED);
+    await enterOnKeypad(bb3, "100");
+    assertNear(await bb3.queryFloat("VOLT:TRIG?"), 0.1);
     assert.deepEqual(await bb3.errors(), []);
 });

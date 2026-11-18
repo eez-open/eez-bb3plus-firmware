@@ -53,6 +53,8 @@ void showErrorMessage(const Value &value);
 void scpiErrorMessage(int16_t err, int powerChannelIndex = -1);
 
 bool isEncoderEnabledInActivePage();
+// the encoder focus is on a list (it scrolls the list), not on a field
+bool isFocusOnList();
 
 void lockFrontPanel();
 void unlockFrontPanel();

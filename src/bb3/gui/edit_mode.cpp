@@ -596,7 +596,7 @@ float getEncoderValue(float value, int counter, float min, float max) {
 }
 
 void switchToNextEncoderMode() {
-    if (gui::isEncoderEnabledInActivePage()) {
+    if (gui::isEncoderEnabledInActivePage() && !gui::isFocusOnList()) {
 		StepValues stepValues;
 		getStepValues(stepValues);
 

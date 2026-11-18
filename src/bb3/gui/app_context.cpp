@@ -497,9 +497,17 @@ void DeviceAppContext::onBeforeShowPage(int pageId) {
     }
 }
 
+// Outside of a list a widget with the data of the focused field is focused too.
+// A widget without data (a scrolling Container with the focus) is only the
+// focused widget itself.
 bool DeviceAppContext::isFocusWidget(const WidgetCursor &widgetCursor) {
-    auto action = getWidgetAction(widgetCursor);        
-    return (widgetCursor.cursor == -1 || widgetCursor == g_focusCursor) && widgetCursor.widget->data == g_focusDataId && action != ACTION_ID_EDIT_NO_FOCUS && isEncoderEnabledInActivePage();
+    if (widgetCursor.widget->data != g_focusDataId || !isEncoderEnabledInActivePage()) {
+        return false;
+    }
+    if (widgetCursor != g_focusCursor && (widgetCursor.cursor != -1 || g_focusDataId == DATA_ID_NONE)) {
+        return false;
+    }
+    return getWidgetAction(widgetCursor) != ACTION_ID_EDIT_NO_FOCUS;
 }
 
 bool DeviceAppContext::isAutoRepeatAction(int action) {
@@ -1147,17 +1155,29 @@ bool getFocusedEditValue(const WidgetCursor &widgetCursor, int16_t dataId, Value
 static bool g_isEncoderEnabledInActivePage;
 uint32_t g_focusEditValueChangedTime;
 
-static bool isEncoderEnabledForWidget(const WidgetCursor &widgetCursor) {
+// a field the encoder changes
+static bool isEncoderFieldWidget(const WidgetCursor &widgetCursor) {
     // the encoder changes numbers only: a text Input is edited on the keypad
     if (widgetCursor.widget->type == WIDGET_TYPE_INPUT && !(((const InputWidget *)widgetCursor.widget)->flags & INPUT_WIDGET_TYPE_NUMBER)) {
         return false;
     }
 
-    auto action = getWidgetAction(widgetCursor);        
+    auto action = getWidgetAction(widgetCursor);
     return (
-        g_deviceAppContext.isWidgetActionEnabled(widgetCursor) && 
+        g_deviceAppContext.isWidgetActionEnabled(widgetCursor) &&
         (action == ACTION_ID_EDIT || action == ACTION_ID_EDIT_VALUE || action == ACTION_ID_SCROLL)
     ) || widgetCursor.widget->type == WIDGET_TYPE_INPUT && widgetCursor.widget->action == ACTION_ID_NONE;
+}
+
+// a List, Grid or scrolling Container that can scroll: the encoder scrolls it
+static bool isEncoderListWidget(const WidgetCursor &widgetCursor) {
+    return isTouchScrollableList(widgetCursor) && !isEncoderFieldWidget(widgetCursor);
+}
+
+// The widgets that take the encoder focus: the fields, then the lists (the
+// first field gets the focus when a page is shown).
+static bool isEncoderEnabledForWidget(const WidgetCursor &widgetCursor) {
+    return isEncoderFieldWidget(widgetCursor) || isEncoderListWidget(widgetCursor);
 }
 
 static bool g_focusCursorIsEnabled;
@@ -1169,10 +1189,38 @@ static void isEnabledFocusCursorStep() {
     if (isEncoderEnabledForWidget(widgetCursor)) {
         if (g_focusCursor == widgetCursor && g_focusDataId == widgetCursor.widget->data) {
             g_focusCursorIsEnabled = true;
-            auto action = getWidgetAction(widgetCursor);        
+            auto action = getWidgetAction(widgetCursor);
             g_focusCursorAction = action;
         }
     }
+}
+
+static int g_scrollFocusLines;
+static bool g_focusIsList;
+
+static void scrollFocusListStep() {
+    const WidgetCursor& widgetCursor = g_widgetCursor;
+
+    if (g_focusCursor == widgetCursor && g_focusDataId == widgetCursor.widget->data && isEncoderListWidget(widgetCursor)) {
+        g_focusIsList = true;
+        if (g_scrollFocusLines != 0) {
+            scrollList(widgetCursor, g_scrollFocusLines);
+        }
+    }
+}
+
+// The focused widget is a list: scrolls it by lines (0: doesn't move it).
+static bool scrollFocusList(int lines) {
+    g_scrollFocusLines = lines;
+    g_focusIsList = false;
+    g_findEnclosingScrollLists.count = 0;
+    g_findClipRect = Rect();
+    forEachWidget(scrollFocusListStep);
+    return g_focusIsList;
+}
+
+bool isFocusOnList() {
+    return isEncoderEnabledInActivePage() && scrollFocusList(0);
 }
 
 // the focused widget (g_focusCursor, g_focusDataId) is on the page and the
@@ -1332,14 +1380,16 @@ void goBack() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static int g_findNextFocusCursorState = 0; 
+static int g_findNextFocusCursorState = 0;
 static WidgetCursor g_nextFocusCursor = 0;
 static uint16_t g_nextFocusDataId = DATA_ID_NONE;
+// the second pass: the lists after the fields
+static bool g_findNextFocusList;
 
 void findNextFocusCursor() {
     const WidgetCursor& widgetCursor = g_widgetCursor;
 
-    if (isEncoderEnabledForWidget(widgetCursor)) {
+    if (g_findNextFocusList ? isEncoderListWidget(widgetCursor) : isEncoderFieldWidget(widgetCursor)) {
         if (g_findNextFocusCursorState == 0) {
             g_nextFocusCursor = widgetCursor;
             g_nextFocusDataId = widgetCursor.widget->data;
@@ -1363,9 +1413,16 @@ void findNextFocusCursor() {
 // frame, so it can be scrolled away by touch)
 static bool g_scrollFocusIntoView;
 
+// the focus chain: the fields, then the lists, each in the order of the page
 static void moveToNextFocusCursor() {
     g_findNextFocusCursorState = 0;
+    g_findNextFocusList = false;
     forEachWidget(findNextFocusCursor);
+    if (g_findNextFocusCursorState != 3) {
+        g_findNextFocusList = true;
+        forEachWidget(findNextFocusCursor);
+        g_findNextFocusList = false;
+    }
     if (g_findNextFocusCursorState > 0) {
         if (g_focusCursor != g_nextFocusCursor || g_focusDataId != g_nextFocusDataId) {
             g_scrollFocusIntoView = true;
@@ -1420,8 +1477,27 @@ void onEncoder(int counter, bool clicked) {
 #endif
 
         bool encoderEnabled = isEncoderEnabledInActivePage();
-        Value value;
+
+        // The focused list scrolls (not under a toast or a popup), it is never
+        // edited as a value.
+        bool focusIsList = false;
         if (encoderEnabled) {
+            int lines = 0;
+            if (!g_deviceAppContext.isActivePageInternal()) {
+#if defined(EEZ_PLATFORM_SIMULATOR)
+                // the mouse wheel turned toward the user (the encoder turned
+                // counterclockwise) scrolls toward the end, as in other programs
+                lines = -counter;
+#else
+                // clockwise toward the end
+                lines = counter;
+#endif
+            }
+            focusIsList = scrollFocusList(lines);
+        }
+
+        Value value;
+        if (encoderEnabled && !focusIsList) {
             if (persist_conf::devConf.encoderConfirmationMode && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
                 value = g_focusEditValue;
             } else {
@@ -1430,7 +1506,7 @@ void onEncoder(int counter, bool clicked) {
         }
         // the encoder changes a number only (a string set as a number would be
         // read as a pointer by the data)
-        if (encoderEnabled && (value.isFloat() || value.isDouble() || value.isInt32OrLess())) {
+        if (encoderEnabled && !focusIsList && (value.isFloat() || value.isDouble() || value.isInt32OrLess())) {
             g_scrollFocusIntoView = true;
 
             float min = getMin(g_focusCursor, g_focusDataId).toFloat();
@@ -1469,23 +1545,8 @@ void onEncoder(int counter, bool clicked) {
             ((DeviceNumericKeypad *)getActiveKeypad())->onEncoder(counter);
         }
 #endif
-        else {
-            if (activePage) {
-                activePage->onEncoder(counter);
-            }
-
-            // on a page without a field the encoder scrolls the list of the
-            // page (not of the page under a toast or a popup)
-            if (!encoderEnabled && !g_deviceAppContext.isActivePageInternal()) {
-#if defined(EEZ_PLATFORM_SIMULATOR)
-                // the mouse wheel turned toward the user (the encoder turned
-                // counterclockwise) scrolls toward the end, as in other programs
-                scrollPageList(&g_deviceAppContext, -counter);
-#else
-                // clockwise toward the end
-                scrollPageList(&g_deviceAppContext, counter);
-#endif
-            }
+        else if (activePage) {
+            activePage->onEncoder(counter);
         }
     }
 

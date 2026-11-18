@@ -1567,11 +1567,13 @@
       "isStateStyle": false,
       "objID": "9f1bec50-e989-203f-7476-84c63ba2fba7",
       "name": "ui_screen_focused",
+      "tags": "design",
+      "description": "the List, Grid or scrolling Container with the encoder focus: its scroll indicator (twice as thick) or the page dot of its position in this color",
       "useStyle": "ui_screen",
       "state": "focused",
       "conditionalStyles": [],
       "childStyles": [],
-      "backgroundColor": "surface_high"
+      "color": "focus"
     },
     {
       "isStateStyle": false,
