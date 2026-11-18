@@ -65,6 +65,10 @@
     SCPI_COMMAND("DISPlay[:WINdow]:DIALog:DATA", scpi_cmd_displayWindowDialogData) \
     SCPI_COMMAND("DISPlay[:WINdow]:DIALog:CLOSe", scpi_cmd_displayWindowDialogClose) \
     SCPI_COMMAND("DISPlay[:WINdow]:ERRor", scpi_cmd_displayWindowError) \
+    SCPI_COMMAND("DISPlay:TOUCh", scpi_cmd_displayTouch) \
+    SCPI_COMMAND("DISPlay:ENCoder", scpi_cmd_displayEncoder) \
+    SCPI_COMMAND("DISPlay:ENCoder:SWITch", scpi_cmd_displayEncoderSwitch) \
+    SCPI_COMMAND("DISPlay:SWITch", scpi_cmd_displaySwitch) \
     SCPI_COMMAND("INITiate:CONTinuous", scpi_cmd_initiateContinuous) \
     SCPI_COMMAND("INITiate:CONTinuous?", scpi_cmd_initiateContinuousQ) \
     SCPI_COMMAND("INITiate:DLOG", scpi_cmd_initiateDlog) \
@@ -358,6 +362,8 @@
     SCPI_COMMAND("SUBScribe:FIELds?", scpi_cmd_subscribeFieldsQ) \
     SCPI_COMMAND("SUBScribe:SAMPles", scpi_cmd_subscribeSamples) \
     SCPI_COMMAND("SUBScribe:SAMPles?", scpi_cmd_subscribeSamplesQ) \
+    SCPI_COMMAND("SUBScribe:DISPlay", scpi_cmd_subscribeDisplay) \
+    SCPI_COMMAND("SUBScribe:DISPlay?", scpi_cmd_subscribeDisplayQ) \
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
     SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibfault) \
     SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibfaultQ) \
@@ -427,6 +433,10 @@
     SCPI_COMMAND("DISPlay[:WINdow]:DIALog:DATA", scpi_cmd_displayWindowDialogData) \
     SCPI_COMMAND("DISPlay[:WINdow]:DIALog:CLOSe", scpi_cmd_displayWindowDialogClose) \
     SCPI_COMMAND("DISPlay[:WINdow]:ERRor", scpi_cmd_displayWindowError) \
+    SCPI_COMMAND("DISPlay:TOUCh", scpi_cmd_displayTouch) \
+    SCPI_COMMAND("DISPlay:ENCoder", scpi_cmd_displayEncoder) \
+    SCPI_COMMAND("DISPlay:ENCoder:SWITch", scpi_cmd_displayEncoderSwitch) \
+    SCPI_COMMAND("DISPlay:SWITch", scpi_cmd_displaySwitch) \
     SCPI_COMMAND("INITiate:CONTinuous", scpi_cmd_initiateContinuous) \
     SCPI_COMMAND("INITiate:CONTinuous?", scpi_cmd_initiateContinuousQ) \
     SCPI_COMMAND("INITiate:DLOG", scpi_cmd_initiateDlog) \
@@ -720,6 +730,8 @@
     SCPI_COMMAND("SUBScribe:FIELds?", scpi_cmd_subscribeFieldsQ) \
     SCPI_COMMAND("SUBScribe:SAMPles", scpi_cmd_subscribeSamples) \
     SCPI_COMMAND("SUBScribe:SAMPles?", scpi_cmd_subscribeSamplesQ) \
+    SCPI_COMMAND("SUBScribe:DISPlay", scpi_cmd_subscribeDisplay) \
+    SCPI_COMMAND("SUBScribe:DISPlay?", scpi_cmd_subscribeDisplayQ) \
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
     SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibfault) \
     SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibfaultQ) \

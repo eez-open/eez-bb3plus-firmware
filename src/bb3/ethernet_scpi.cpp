@@ -27,6 +27,7 @@
 #include <bb3/serial_scpi.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/push/push.h>
+#include <bb3/gui/remote_input.h>
 
 #include <bb3/platform/ethernet.h>
 
@@ -152,6 +153,8 @@ void onClientDisconnected(int client) {
         return;
     }
     g_isClientConnected[client] = false;
+    // what it pressed on the display, the encoder or the user switches
+    gui::remote_input::onConnectionClosed(&g_scpiContexts[client]);
     // SYSTem:REMote of a client ends with the last one
     if (!isConnected()) {
         onRemoteClientDisconnected();

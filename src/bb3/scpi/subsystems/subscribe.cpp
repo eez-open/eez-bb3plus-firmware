@@ -156,6 +156,37 @@ scpi_result_t scpi_cmd_subscribeSamplesQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// SUBScribe:DISPlay <fps>
+scpi_result_t scpi_cmd_subscribeDisplay(scpi_t *context) {
+    int32_t fps;
+    if (!SCPI_ParamInt32(context, &fps, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (fps < 0 || fps > push::MAX_DISPLAY_FPS) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
+    if (!push::subscribeDisplay(context, fps)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_PUSH_PORT_ONLY);
+        return SCPI_RES_ERR;
+    }
+
+    return SCPI_RES_OK;
+}
+
+// SUBScribe:DISPlay?
+scpi_result_t scpi_cmd_subscribeDisplayQ(scpi_t *context) {
+    int fps;
+    if (!push::getDisplaySubscription(context, fps)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_PUSH_PORT_ONLY);
+        return SCPI_RES_ERR;
+    }
+
+    SCPI_ResultInt32(context, fps);
+    return SCPI_RES_OK;
+}
+
 // SUBScribe:CLEar
 scpi_result_t scpi_cmd_subscribeClear(scpi_t *context) {
     if (!push::clearSubscriptions(context)) {

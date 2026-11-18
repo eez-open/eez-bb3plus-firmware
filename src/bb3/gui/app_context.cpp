@@ -64,6 +64,8 @@
 #include <eez/gui/scrolling.h>
 #include <eez/gui/widgets/input.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
+#include <bb3/push/display_stream.h>
+#include <bb3/gui/remote_input.h>
 #include <bb3/labels-and-colors/labels-and-colors-gui.h>
 #include <bb3/tracking/tracking-gui.h>
 
@@ -101,7 +103,8 @@ namespace gui {
 
 DeviceAppContext g_deviceAppContext;
 
-// the user switches on the LCD board (platform::g_userSwitchPressed)
+// the user switches on the LCD board (platform::g_userSwitchPressed) and of a
+// remote GUI (remote_input)
 static const int NUM_USER_SWITCHES = 4;
 static platform::Button g_userSwitches[NUM_USER_SWITCHES];
 
@@ -261,8 +264,9 @@ bool DeviceAppContext::isTransitionalPageShown(int activePageId, uint32_t tickCo
     return false;
 }
 
-// The user switches on the LCD board. User switch 4 with the encoder button
-// pressed stops the script, a long press selects the user switch action.
+// The user switches on the LCD board and of a remote GUI. User switch 4 with
+// the encoder button pressed stops the script, a long press selects the user
+// switch action.
 void DeviceAppContext::tickUserSwitches() {
     static void (*const CLICK_ACTIONS[NUM_USER_SWITCHES])() = {
         action_user_switch1_clicked,
@@ -273,7 +277,7 @@ void DeviceAppContext::tickUserSwitches() {
 
     for (int i = 0; i < NUM_USER_SWITCHES; i++) {
         platform::Button &userSwitch = g_userSwitches[i];
-        userSwitch.tick(platform::g_userSwitchPressed[i]);
+        userSwitch.tick(platform::g_userSwitchPressed[i] || remote_input::readUserSwitch(i));
 
         if (i == NUM_USER_SWITCHES - 1) {
             if (userSwitch.isPressed() && platform::encoder::isButtonPressed()) {
@@ -1847,6 +1851,7 @@ void initHooks() {
     g_hooks.turnOffDisplayTick = display::turnOffDisplayTickHook;
     g_hooks.toastMessagePageOnEncoder = toastMessagePageOnEncoderHook;
     g_hooks.onGuiQueueMessage = onGuiQueueMessageHook;
+    g_hooks.onDisplayFrame = push::onDisplayFrame;
 }
 
 } // gui

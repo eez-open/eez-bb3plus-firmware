@@ -396,7 +396,8 @@ enum DataEnum {
     DATA_ID_TIME_ZONE_ITEMS = 360,
     DATA_ID_TIME_ZONE_ITEM_LABEL = 361,
     DATA_ID_TIME_ZONE_ITEM_SELECTED = 362,
-    DATA_ID_TIME_ZONE_TITLE = 363
+    DATA_ID_TIME_ZONE_TITLE = 363,
+    DATA_ID_REMOTE_DISPLAY_STATE = 364
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -763,6 +764,7 @@ void data_time_zone_items(DataOperationEnum operation, const WidgetCursor &curso
 void data_time_zone_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_time_zone_item_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_time_zone_title(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_remote_display_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -1549,7 +1551,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[440273];
+extern const uint8_t assets[440498];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1918,8 +1920,9 @@ enum DataEnum {
     DATA_ID_TIME_ZONE_ITEM_LABEL = 361,
     DATA_ID_TIME_ZONE_ITEM_SELECTED = 362,
     DATA_ID_TIME_ZONE_TITLE = 363,
-    DATA_ID_MAIN_APP_VIEW = 364,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 365
+    DATA_ID_REMOTE_DISPLAY_STATE = 364,
+    DATA_ID_MAIN_APP_VIEW = 365,
+    DATA_ID_FRONT_PANEL_SLOT_VIEW = 366
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2286,6 +2289,7 @@ void data_time_zone_items(DataOperationEnum operation, const WidgetCursor &curso
 void data_time_zone_item_label(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_time_zone_item_selected(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_time_zone_title(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_remote_display_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
@@ -3094,7 +3098,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[469279];
+extern const uint8_t assets[469443];
 
 #endif
 

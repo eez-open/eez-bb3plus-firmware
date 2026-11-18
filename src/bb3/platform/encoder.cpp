@@ -43,9 +43,12 @@ namespace encoder {
 static std::atomic<int> g_counter;
 static std::atomic<float> g_speed;
 
-// a click (the middle mouse button, SIMUlator:ENCoder) until the GUI thread
-// reads it; the simulator writes the mouse state in every frame
-static std::atomic<bool> g_simulatorClicked;
+// a click (the middle mouse button, SIMUlator:ENCoder, the switch of a remote
+// GUI) until the GUI thread reads it; the simulator writes the mouse state in
+// every frame
+static std::atomic<bool> g_clicked;
+// the switch of a remote GUI (setRemoteButtonState)
+static std::atomic<bool> g_remoteButtonPressed;
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 static bool g_hardwareButtonPressed;
 static bool g_hardwareClicked;
@@ -71,8 +74,14 @@ float getSpeed() {
 void write(int counter, bool clicked) {
 	addCounter(counter);
 	if (clicked) {
-		g_simulatorClicked = true;
+		g_clicked = true;
 	}
+}
+
+void setRemoteButtonState(bool pressed) {
+    if (!g_remoteButtonPressed.exchange(pressed) && pressed) {
+        g_clicked = true;
+    }
 }
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
@@ -91,6 +100,10 @@ void setButtonState(bool pressed) {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool isButtonPressed() {
+    if (g_remoteButtonPressed) {
+        return true;
+    }
+
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     return g_hardwareButtonPressed;
 #endif
@@ -101,7 +114,7 @@ bool isButtonPressed() {
 }
 
 static bool isButtonClicked() {
-    bool clicked = g_simulatorClicked.exchange(false);
+    bool clicked = g_clicked.exchange(false);
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     clicked = clicked || g_hardwareClicked;
     g_hardwareClicked = false;

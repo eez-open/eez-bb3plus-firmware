@@ -40,6 +40,10 @@ float getSpeed();
 void write(int counter, bool clicked);
 void setButtonState(bool pressed);
 
+// the switch of a remote GUI (DISPlay:ENCoder:SWITch), any thread: pressed
+// with the switch on the front panel, its press is a click
+void setRemoteButtonState(bool pressed);
+
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 void write(int counter);
 #endif

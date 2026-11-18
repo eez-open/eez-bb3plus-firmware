@@ -36,6 +36,7 @@
 #include <bb3/libs/image/jpeg.h>
 
 #include <bb3/gui/document.h>
+#include <bb3/gui/remote_input.h>
 
 namespace eez {
 namespace scpi {
@@ -46,6 +47,9 @@ static const int NUM_VIEWS = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN + 1;
 
 // the most characters of the texts of the DISPlay:WINDow:DIALog commands
 static const size_t MAX_DIALOG_TEXT_LENGTH = 128;
+
+// DISPlay:ENCoder: the most steps of one turn, either way
+static const int32_t MAX_ENCODER_STEPS = 100;
 
 scpi_result_t scpi_cmd_displayBrightness(scpi_t *context) {
     int32_t param;
@@ -592,6 +596,88 @@ scpi_result_t scpi_cmd_displayWindowError(scpi_t *context) {
     message[valueTextLen] = 0;
     
     gui::g_deviceAppContext.errorMessage(message);
+
+    return SCPI_RES_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The input of a remote GUI (gui/remote_input.h)
+
+// DISPlay:TOUCh <x>, <y>, <pressed>
+scpi_result_t scpi_cmd_displayTouch(scpi_t *context) {
+    int32_t x;
+    if (!SCPI_ParamInt32(context, &x, true)) {
+        return SCPI_RES_ERR;
+    }
+    int32_t y;
+    if (!SCPI_ParamInt32(context, &y, true)) {
+        return SCPI_RES_ERR;
+    }
+    bool pressed;
+    if (!SCPI_ParamBool(context, &pressed, true)) {
+        return SCPI_RES_ERR;
+    }
+    int width = gui::remote_input::getDisplayWidth();
+    int height = gui::remote_input::getDisplayHeight();
+    if (width == 0 || height == 0) {
+        // the GUI doesn't show the display yet (the start)
+        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
+        return SCPI_RES_ERR;
+    }
+    if (x < 0 || x >= width || y < 0 || y >= height) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
+    gui::remote_input::touch(context, x, y, pressed);
+
+    return SCPI_RES_OK;
+}
+
+// DISPlay:ENCoder <steps>
+scpi_result_t scpi_cmd_displayEncoder(scpi_t *context) {
+    int32_t steps;
+    if (!SCPI_ParamInt32(context, &steps, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (steps < -MAX_ENCODER_STEPS || steps > MAX_ENCODER_STEPS) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
+    gui::remote_input::turnEncoder(steps);
+
+    return SCPI_RES_OK;
+}
+
+// DISPlay:ENCoder:SWITch <pressed>
+scpi_result_t scpi_cmd_displayEncoderSwitch(scpi_t *context) {
+    bool pressed;
+    if (!SCPI_ParamBool(context, &pressed, true)) {
+        return SCPI_RES_ERR;
+    }
+
+    gui::remote_input::setEncoderSwitch(context, pressed);
+
+    return SCPI_RES_OK;
+}
+
+// DISPlay:SWITch <n>, <pressed>
+scpi_result_t scpi_cmd_displaySwitch(scpi_t *context) {
+    int32_t n;
+    if (!SCPI_ParamInt32(context, &n, true)) {
+        return SCPI_RES_ERR;
+    }
+    bool pressed;
+    if (!SCPI_ParamBool(context, &pressed, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (n < 1 || n > gui::remote_input::NUM_USER_SWITCHES) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
+    gui::remote_input::setUserSwitch(context, n - 1, pressed);
 
     return SCPI_RES_OK;
 }

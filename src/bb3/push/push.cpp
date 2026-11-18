@@ -65,6 +65,8 @@
 #include <bb3/module/module.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/push/push.h>
+#include <bb3/push/display_stream.h>
+#include <bb3/gui/remote_input.h>
 #include <bb3/platform/platform.h>
 
 namespace eez {
@@ -191,6 +193,10 @@ struct Client {
     // catalogs and all the values again (a new subscription)
     int fieldsInterval = 0;
     bool fieldsRestart = false;
+    // SUBScribe:DISPlay frames per second (0: none) and the request to send
+    // all of the display (a new subscription)
+    int displayFps = 0;
+    bool displayRestart = false;
 
     // push thread
     SocketHandle socket = INVALID_SOCKET_HANDLE;
@@ -198,6 +204,8 @@ struct Client {
     size_t sendingOffset = 0;
     SlotFields slotFields[NUM_SLOTS];
     std::chrono::steady_clock::time_point fieldsSentTime;
+    DisplayStream display;
+    std::chrono::steady_clock::time_point displaySentTime;
 };
 
 static Client *g_clients[MAX_CLIENTS];
@@ -539,6 +547,8 @@ void onClientConnected(int clientIndex) {
 
 void onClientDisconnected(int clientIndex) {
     // the input of the client sent before this message is done
+    gui::remote_input::onConnectionClosed(&g_clients[clientIndex]->context);
+
     std::lock_guard<std::mutex> lock(g_mutex);
     g_clients[clientIndex]->state = CLIENT_FREE;
 }
@@ -757,13 +767,50 @@ void onModuleReloaded(int slotIndex) {
     }
 }
 
+// The number of the connections with the display subscription goes to
+// display_stream, under g_mutex so that the last count is the one set.
+static void updateDisplaySubscription(bool newSubscriber) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    int numSubscribers = 0;
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        if (g_clients[i]->state == CLIENT_OPEN && g_clients[i]->displayFps > 0) {
+            numSubscribers++;
+        }
+    }
+    setDisplaySubscribers(numSubscribers, newSubscriber);
+}
+
+bool subscribeDisplay(scpi_t *context, int fps) {
+    Client *client = findClient(context);
+    if (!client) {
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        client->displayFps = fps;
+        client->displayRestart = fps > 0;
+    }
+    updateDisplaySubscription(fps > 0);
+    return true;
+}
+
+bool getDisplaySubscription(scpi_t *context, int &fps) {
+    Client *client = findClient(context);
+    if (!client) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(g_mutex);
+    fps = client->displayFps;
+    return true;
+}
+
 bool clearSubscriptions(scpi_t *context) {
     Client *client = findClient(context);
     if (!client) {
         return false;
     }
     clearSampleSubscriptions(*client);
-    return subscribeLog(context, debug_log::LEVEL_OFF) && subscribeFields(context, 0);
+    return subscribeLog(context, debug_log::LEVEL_OFF) && subscribeFields(context, 0) && subscribeDisplay(context, 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -990,6 +1037,39 @@ static void sendFields(Client &client) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Display (push thread)
+
+// The newest frame of the display for a client with the display
+// subscription, called when its sending buffer was empty: the frame before was
+// taken by the socket, so a slow client gets fewer frames, never a backlog.
+static void sendDisplay(Client &client) {
+    int fps;
+    bool restart;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        fps = client.displayFps;
+        restart = client.displayRestart;
+        client.displayRestart = false;
+    }
+    if (fps == 0) {
+        return;
+    }
+
+    auto now = std::chrono::steady_clock::now();
+    if (restart) {
+        client.display.reset();
+    } else if (now - client.displaySentTime < std::chrono::microseconds(1000000 / fps)) {
+        return;
+    }
+
+    std::string payload;
+    if (client.display.makeFrame(payload)) {
+        appendFrame(client.sending, FRAME_DISPLAY, payload.data(), payload.size());
+        client.displaySentTime = now;
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Sockets (push thread)
 
 #ifdef _WIN32
@@ -1075,6 +1155,7 @@ static void closeClient(Client &client, const char *reason) {
     for (int i = 0; i < NUM_SLOTS; i++) {
         client.slotFields[i] = SlotFields();
     }
+    client.display.reset();
 
     {
         std::lock_guard<std::mutex> lock(g_mutex);
@@ -1086,9 +1167,12 @@ static void closeClient(Client &client, const char *reason) {
         client.droppedLogRecords = 0;
         client.fieldsInterval = 0;
         client.fieldsRestart = false;
+        client.displayFps = 0;
+        client.displayRestart = false;
     }
 
     updateLogSubscription();
+    updateDisplaySubscription(false);
     clearSampleSubscriptions(client);
     sendMessageToScpiThread(SCPI_MESSAGE_PUSH_CLIENT_DISCONNECTED, client.index);
 
@@ -1219,15 +1303,19 @@ static void threadMain() {
             continue;
         }
 
-        // the module fields, then the queued frames go to the sending buffers
+        // the module fields, then the queued frames and the display go to the
+        // sending buffers
         for (int i = 0; i < MAX_CLIENTS; i++) {
             Client &client = *g_clients[i];
             if (client.socket != INVALID_SOCKET_HANDLE) {
                 sendFields(client);
             }
             if (client.socket != INVALID_SOCKET_HANDLE && client.sending.empty()) {
-                std::lock_guard<std::mutex> lock(g_mutex);
-                client.sending.swap(client.queue);
+                {
+                    std::lock_guard<std::mutex> lock(g_mutex);
+                    client.sending.swap(client.queue);
+                }
+                sendDisplay(client);
             }
         }
 
@@ -1336,6 +1424,14 @@ int subscribeSamples(scpi_t *context, int slotIndex, const char *fieldName, floa
 
 int getSamplesSubscription(scpi_t *context, int slotIndex, const char *fieldName, float &period) {
     return SCPI_ERROR_PUSH_PORT_ONLY;
+}
+
+bool subscribeDisplay(scpi_t *context, int fps) {
+    return false;
+}
+
+bool getDisplaySubscription(scpi_t *context, int &fps) {
+    return false;
 }
 
 bool clearSubscriptions(scpi_t *context) {

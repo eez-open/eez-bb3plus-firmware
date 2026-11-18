@@ -20,10 +20,10 @@
 // No dependencies, so a client can include it.
 //
 // Push port: TCP port PUSH_PORT, for the clients that want the data BB3+
-// sends by itself: the debug log, the module fields and the samples of the
-// sampled module fields. Up to MAX_CLIENTS connections at the same time, each
-// with its own SCPI context and its own subscriptions, which end with the
-// connection. The port is open while the Ethernet is enabled.
+// sends by itself: the debug log, the module fields, the samples of the
+// sampled module fields and the display. Up to MAX_CLIENTS connections at the
+// same time, each with its own SCPI context and its own subscriptions, which
+// end with the connection. The port is open while the Ethernet is enabled.
 //
 // Client to BB3+: SCPI command lines, as on the SCPI port.
 //
@@ -112,6 +112,19 @@
 //                        before the first FRAME_SAMPLES of a subscription and
 //                        before the samples whose range is not the one sent
 //                        last (e.g. the module switched the range of an input)
+//     FRAME_DISPLAY      a frame of the display: u16 width, u16 height (of
+//                        the display, 800 x 480; the simulator sends only its
+//                        display, not the front panel around it), u32 frame
+//                        (the number of the frame, it grows with every new
+//                        frame), u8 flags (DISPLAY_FLAG_...), u16 count, count
+//                        x { u16 x, u16 y, u16 w, u16 h, u8 encoding
+//                        (DISPLAY_ENCODING_...), u32 size, size bytes of the
+//                        data }: the rectangles of the display that differ
+//                        from the frame sent before, all of the display in the
+//                        first frame of a subscription. The client keeps the
+//                        image of the display and copies the rectangles into
+//                        it. A frame can have no rectangle (only the flags
+//                        changed).
 //
 // The subscription commands (SUBScribe) are accepted only on a push port
 // connection (SCPI_ERROR_PUSH_PORT_ONLY on the other contexts):
@@ -146,6 +159,13 @@
 //                            is reloaded (a new catalog comes)
 //     SUBScribe:SAMPles? <slot>, <field>  the period of the subscription, 0 if
 //                            none
+//     SUBScribe:DISPlay <fps>  the display as FRAME_DISPLAY, at most fps (1 -
+//                            MAX_DISPLAY_FPS) frames per second, 0: none; the
+//                            first frame is all of the display, then the parts
+//                            that changed. BB3+ sends the newest frame, and only
+//                            when the connection has taken the frame before: a
+//                            slow connection gets fewer frames, never old ones.
+//     SUBScribe:DISPlay?     the fps of this connection
 //     SUBScribe:CLEar        all the subscriptions of this connection end
 //
 // The SCPI frames are always queued. A debug log record is dropped (and
@@ -172,7 +192,8 @@ enum FrameType {
     FRAME_FIELD_CATALOG = 5,
     FRAME_FIELD_VALUES = 6,
     FRAME_SAMPLES = 7,
-    FRAME_SAMPLES_RANGE = 8
+    FRAME_SAMPLES_RANGE = 8,
+    FRAME_DISPLAY = 9
 };
 
 // SUBScribe:FIELds interval limits, milliseconds
@@ -189,6 +210,26 @@ static const int SAMPLES_HEADER_SIZE = 16;
 
 // FRAME_SAMPLES_RANGE: the payload
 static const int SAMPLES_RANGE_SIZE = 11;
+
+// SUBScribe:DISPlay: the most frames per second
+static const int MAX_DISPLAY_FPS = 60;
+
+// FRAME_DISPLAY: the header before the rectangles, the header of a rectangle
+// before its data
+static const int DISPLAY_HEADER_SIZE = 11;
+static const int DISPLAY_RECT_HEADER_SIZE = 13;
+
+// FRAME_DISPLAY: flags
+static const uint8_t DISPLAY_FLAG_ON = 1 << 0;
+
+// FRAME_DISPLAY: encodings of a rectangle, BB3+ sends the shorter
+enum DisplayEncoding {
+    // w * h pixels of 3 bytes (R, G, B), row by row
+    DISPLAY_ENCODING_RAW = 0,
+    // a QOI image (https://qoiformat.org) of w x h pixels, 3 channels: the
+    // whole file, with the header and the end marker
+    DISPLAY_ENCODING_QOI = 1
+};
 
 } // namespace push
 } // namespace eez

@@ -54,5 +54,9 @@ void onModuleReloaded(int slotIndex);
 int subscribeSamples(scpi_t *context, int slotIndex, const char *fieldName, float period);
 int getSamplesSubscription(scpi_t *context, int slotIndex, const char *fieldName, float &period);
 
+// SUBScribe:DISPlay, false if the context is not of a push port connection
+bool subscribeDisplay(scpi_t *context, int fps);
+bool getDisplaySubscription(scpi_t *context, int &fps);
+
 } // namespace push
 } // namespace eez

@@ -3063,6 +3063,15 @@
         "type": "string",
         "defaultValue": "\"Time zone\"",
         "native": true
+      },
+      {
+        "objID": "57939232-4c4c-40fd-b1cd-8ddf743321a3",
+        "name": "remote_display_state",
+        "tags": "display",
+        "description": "the icon of the notifications bar: 0 no remote display, 1 a client shows the display (SUBScribe:DISPlay), 2 remote input in the last 3 s",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
       }
     ],
     "structures": [
@@ -8916,6 +8925,89 @@
                           "style": {
                             "isStateStyle": false,
                             "objID": "c50bda41-cf5e-4d41-3aad-067fee1f00a4",
+                            "useStyle": "ui_bar_icon",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        }
+                      ]
+                    },
+                    {
+                      "objID": "9a41ee6e-7902-4e39-a91f-7b294099f59b",
+                      "type": "Select",
+                      "left": 640,
+                      "top": 0,
+                      "width": 40,
+                      "height": 39,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "remote_display_state",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "8953f063-a2bc-4743-be63-2fdb08b78da1",
+                        "useStyle": "ui_screen",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "widgets": [
+                        {
+                          "objID": "e8efafab-c3d8-4d86-b7a4-84f3d16da32f",
+                          "type": "Spacer",
+                          "left": 0,
+                          "top": 0,
+                          "width": 40,
+                          "height": 39,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "8bd93ef3-79e2-4c66-ac40-543b4b85ac90",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": []
+                        },
+                        {
+                          "objID": "239546c2-95c4-484b-af8a-5b5d6c944eee",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 40,
+                          "height": 39,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"|\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "49154f56-e65f-495e-9e46-505e5e6c9de6",
+                            "useStyle": "ui_bar_icon",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "12b2f2af-6463-45e3-a7ce-34455b270209",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 40,
+                          "height": 39,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"|\"",
+                          "variant": "on",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "94b1f867-6b74-4e05-82a2-6fffea6920e0",
                             "useStyle": "ui_bar_icon",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -59587,6 +59679,174 @@
               "objID": "4eca9b30-7c17-e592-ae26-42a85d945d9d",
               "kind": "auto"
             }
+          },
+          {
+            "objID": "445ca012-7bf8-49d9-922e-44030a28e059",
+            "name": "DISPlay:TOUCh",
+            "tags": "display",
+            "description": "Touches the display as a finger on the touch screen, for a remote GUI (EEZ Studio) and the GUI tests: pressed at the position, moved while pressed, released. BB3+ reads the states in their order, one per display frame, so a quick tap is not lost; moves that come faster are merged. The touch screen of BB3+ comes first while it is pressed. Error -200 before the GUI shows the display (at the start). What a connection pressed is released when the connection closes, as if the finger was lifted.",
+            "parameters": [
+              {
+                "objID": "1b709fb8-65a0-427e-8d79-45982c578738",
+                "name": "x",
+                "type": [
+                  {
+                    "objID": "a9b91cd4-d823-4b50-a765-0e954755db0d",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "X in display pixels, 0 to 799 (error -222 outside of the display)."
+              },
+              {
+                "objID": "522dfb3a-8336-4ecf-bf75-54cb4949f574",
+                "name": "y",
+                "type": [
+                  {
+                    "objID": "1ae8e736-46b2-41ba-84e5-f339e764832e",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Y in display pixels, 0 to 479 (error -222 outside of the display)."
+              },
+              {
+                "objID": "e488b7ed-c5a8-40b9-9f79-dd264648d641",
+                "name": "pressed",
+                "type": [
+                  {
+                    "objID": "f47ad64e-996c-4619-979d-a26319536424",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`ON` or `1`: pressed at the position, or moved there while pressed. `OFF` or `0`: released at the position."
+              }
+            ],
+            "response": {
+              "objID": "aa46ef6f-55d7-4752-9f57-a3f06ec32f54",
+              "type": [
+                {
+                  "objID": "6fed40ce-94eb-4f55-9d4f-060e03a6a54d"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "06ed596e-d3d7-4386-accb-de4577007798",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "f7128cde-76e7-486e-85b4-c8c621c43bdc",
+            "name": "DISPlay:ENCoder",
+            "tags": "display, encoder",
+            "description": "Turns the encoder as the encoder on the front panel, for a remote GUI (EEZ Studio) and the GUI tests. The speed of the turns counts as on the front panel (encoder auto mode).",
+            "parameters": [
+              {
+                "objID": "eded9d61-06be-4e7e-9a9d-2ad235a8091e",
+                "name": "steps",
+                "type": [
+                  {
+                    "objID": "4eaa03cc-1773-4a9e-9662-242e15cec488",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "Steps, -100 to 100 (error -222). Positive is clockwise."
+              }
+            ],
+            "response": {
+              "objID": "9a84d2f9-687c-44e9-a836-e53f88f8db60",
+              "type": [
+                {
+                  "objID": "d15cc1eb-392f-4bb0-82d3-dd61bfeb004c"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "259244b7-32d1-4882-a274-a6539f5be7a4",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "ca176e6c-a128-4422-90c0-025c2f2cfc5c",
+            "name": "DISPlay:ENCoder:SWITch",
+            "tags": "display, encoder",
+            "description": "Presses or releases the switch of the encoder as the switch on the front panel, for a remote GUI (EEZ Studio) and the GUI tests: the press is a click. What a connection pressed is released when the connection closes, as if the finger was lifted.",
+            "parameters": [
+              {
+                "objID": "ad8312c3-2f15-428a-b6b9-a7181b6b24ea",
+                "name": "pressed",
+                "type": [
+                  {
+                    "objID": "3f4aec3d-3aff-42d9-9826-d01e6513c27b",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`ON` or `1`: the switch is pressed. `OFF` or `0`: it is released."
+              }
+            ],
+            "response": {
+              "objID": "1cb22d05-4e1a-49dd-a0bb-1eedd55a6677",
+              "type": [
+                {
+                  "objID": "b9f62319-3ca3-41d9-9996-5cf2a1a74d19"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "a2f72480-56a3-4215-938d-f7b74dc3ddc2",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "ede1e333-35a8-43e9-9853-8d489773c3e4",
+            "name": "DISPlay:SWITch",
+            "tags": "display, user-switch",
+            "description": "Presses or releases a user switch as the user switches on the front panel, for a remote GUI (EEZ Studio) and the GUI tests: a press and a release is a click, a press of more than 1 s a long press, user switch 4 with the encoder switch pressed stops the script. A press is not lost if the release comes before BB3+ reads the switch. What a connection pressed is released when the connection closes, as if the finger was lifted.",
+            "parameters": [
+              {
+                "objID": "7ac03c82-58c2-4d8e-abf6-9d7eb3dbf0fb",
+                "name": "n",
+                "type": [
+                  {
+                    "objID": "ad7cb1e1-20f7-49ea-abde-3a5b28c1b797",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "User switch, 1 to 4 (error -222)."
+              },
+              {
+                "objID": "436f551b-4240-4ac3-9539-f1a1fc3e7dee",
+                "name": "pressed",
+                "type": [
+                  {
+                    "objID": "38a998e1-5f72-482c-afb6-8f57ef4c2b98",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`ON` or `1`: the user switch is pressed. `OFF` or `0`: it is released."
+              }
+            ],
+            "response": {
+              "objID": "36fc9d94-19f5-442c-adfa-9b850631d2e6",
+              "type": [
+                {
+                  "objID": "d4e9c95a-247a-436d-8f28-f3f048e1f7b7"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "ac9d2913-bd58-4e40-aceb-03de997a81c8",
+              "kind": "auto"
+            }
           }
         ]
       },
@@ -69099,10 +69359,64 @@
             }
           },
           {
+            "objID": "aab94a00-eddc-40af-9923-8ba2e22bc54c",
+            "name": "SUBScribe:DISPlay",
+            "tags": "subscribe",
+            "description": "Sends the display to this connection: first the whole display, then the parts that changed, at most fps frames per second. A frame is sent only after the connection has taken the frame before, so a slow connection gets fewer frames, never old ones. The simulator sends only its display (800 x 480), not the front panel around it. Only on a push port connection (TCP port 5026), otherwise error 773.",
+            "parameters": [
+              {
+                "objID": "ef785d61-4caa-4b57-9251-392e9e205a8a",
+                "name": "fps",
+                "type": [
+                  {
+                    "objID": "1f45919d-5d27-4e6a-a810-792658155226",
+                    "type": "nr1"
+                  }
+                ],
+                "description": "Frames per second, 1 to 60 (error -222 outside of this range). `0`: the subscription ends."
+              }
+            ],
+            "response": {
+              "objID": "0641a37c-9ed1-4238-8a57-7d3f113ad809",
+              "type": [
+                {
+                  "objID": "2299dbf0-10bd-4cad-a669-598e0bfd6e30"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "e3fd8f2f-783f-4221-86ae-2641a799339b",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "7b69666a-3f9d-460c-8608-fe30926513bb",
+            "name": "SUBScribe:DISPlay?",
+            "tags": "subscribe",
+            "description": "The display frames per second of this connection. Only on a push port connection (TCP port 5026), otherwise error 773.",
+            "parameters": [],
+            "response": {
+              "objID": "46522a30-cdd3-4c21-8ee5-8c8d63233417",
+              "type": [
+                {
+                  "objID": "b1d35290-746d-41cc-bed0-0cb7ff929fd6",
+                  "type": "nr1"
+                }
+              ],
+              "items": [],
+              "description": "Frames per second. `0`: no subscription."
+            },
+            "addressing": {
+              "objID": "b1d16d1d-045b-4bbc-8fb8-c88321d72223",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "52b8e3c5-7987-4e9c-864f-7eec85dd475d",
             "name": "SUBScribe:CLEar",
             "tags": "subscribe",
-            "description": "Ends all the subscriptions of this connection: the debug log, the module fields and the samples. Only on a push port connection (TCP port 5026), otherwise error 773.",
+            "description": "Ends all the subscriptions of this connection: the debug log, the module fields, the samples and the display. Only on a push port connection (TCP port 5026), otherwise error 773.",
             "parameters": [],
             "response": {
               "objID": "48a9ded0-36f6-4cb7-9a02-128569c17a34",
