@@ -110,6 +110,83 @@
     "objID": "c6c71e16-53e1-217f-d03b-cef56c6b037a",
     "globalVariables": [
       {
+        "objID": "064915e9-4f28-4aeb-d8bb-0a06b706e104",
+        "name": "AIN_RANGES",
+        "tags": "ain",
+        "type": "array:array:string",
+        "size": null,
+        "defaultValue": "[\n  [\"Auto range\", \"±50 V\", \"±450 V\"],\n  [\"Auto range\", \"±1 A\", \"±5 A\"],\n  [\"Auto range\", \"±2.4 V\", \"±48 V\", \"±240 V\"],\n  [\"Auto range\", \"±24 mA\", \"±1 A\", \"±5 A\"]\n]",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "d38ecbec-0cf4-4f2f-aa0d-27ebf92f54a9",
+        "name": "AOUT_RANGES",
+        "tags": "aout",
+        "type": "array:string",
+        "size": null,
+        "defaultValue": "[\"0-5 V\", \"0-10 V\", \"±5 V\", \"±10 V\", \"4-20 mA\", \"0-20 mA\", \"0-24 mA\", \"OFF\"]",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "62f3907b-024a-4bc4-bc90-a14c29dac6ee",
+        "name": "AOUT_RANGES_LONG",
+        "tags": "aout",
+        "type": "array:string",
+        "size": null,
+        "defaultValue": "[\"0 V - 5 V\", \"0 V - 10 V\", \"±5 V\", \"±10 V\", \"4 mA - 20 mA\", \"0 mA - 20 mA\", \"0 mA - 24 mA\", \"OFF\"]",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "5acdbf71-5ba9-49fa-8dba-d8c4a4e4e7c5",
+        "name": "TRIGGER_MODES",
+        "tags": "trigger",
+        "type": "array:string",
+        "size": null,
+        "defaultValue": "[\"Fixed\", \"Function generator\"]",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "4b16eafd-1ab4-4b84-8c89-c1cf3b23d0cf",
+        "name": "sel_ch",
+        "tags": "slot-view",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "d36d00f4-d2ab-434b-8a12-ef763c97fc5b",
+        "name": "dout_trigger_mode_index",
+        "tags": "dout, trigger",
+        "type": "array:integer",
+        "size": null,
+        "defaultValue": "[0, 0, 0, 0, 0, 0, 0, 0]",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "360706bf-9373-407f-bb0b-b276bde6c2c4",
+        "name": "aout_trigger_mode_index",
+        "tags": "aout, trigger",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false
+      },
+      {
+        "objID": "f4a4a0d6-8497-4aee-a07f-cebd531b4c00",
+        "name": "channel_refresh_rate",
+        "tags": "slot-view",
+        "type": "integer",
+        "defaultValue": "250",
+        "persistent": false,
+        "native": false
+      },
+      {
         "objID": "90c71f68-ca76-4b2f-91a5-bed9f87ec1ad",
         "name": "din",
         "tags": "din",
@@ -479,15 +556,6 @@
         "native": false
       },
       {
-        "objID": "4b16eafd-1ab4-4b84-8c89-c1cf3b23d0cf",
-        "name": "sel_ch",
-        "tags": "slot-view",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false
-      },
-      {
         "objID": "21e115fb-b468-4a7d-a94a-1080e7e714d7",
         "name": "yt_view_rate",
         "tags": "yt-view",
@@ -499,74 +567,6 @@
         "bb3ModuleFieldDirection": "input-output",
         "bb3ModuleFieldMin": 0.001,
         "bb3ModuleFieldMax": 300
-      },
-      {
-        "objID": "064915e9-4f28-4aeb-d8bb-0a06b706e104",
-        "name": "AIN_RANGES",
-        "tags": "ain",
-        "type": "array:array:string",
-        "size": null,
-        "defaultValue": "[\n  [\"Auto range\", \"±50 V\", \"±450 V\"],\n  [\"Auto range\", \"±1 A\", \"±5 A\"],\n  [\"Auto range\", \"±2.4 V\", \"±48 V\", \"±240 V\"],\n  [\"Auto range\", \"±24 mA\", \"±1 A\", \"±5 A\"]\n]",
-        "persistent": false,
-        "native": false
-      },
-      {
-        "objID": "d38ecbec-0cf4-4f2f-aa0d-27ebf92f54a9",
-        "name": "AOUT_RANGES",
-        "tags": "aout",
-        "type": "array:string",
-        "size": null,
-        "defaultValue": "[\"0-5 V\", \"0-10 V\", \"±5 V\", \"±10 V\", \"4-20 mA\", \"0-20 mA\", \"0-24 mA\", \"OFF\"]",
-        "persistent": false,
-        "native": false
-      },
-      {
-        "objID": "62f3907b-024a-4bc4-bc90-a14c29dac6ee",
-        "name": "AOUT_RANGES_LONG",
-        "tags": "aout",
-        "type": "array:string",
-        "size": null,
-        "defaultValue": "[\"0 V - 5 V\", \"0 V - 10 V\", \"±5 V\", \"±10 V\", \"4 mA - 20 mA\", \"0 mA - 20 mA\", \"0 mA - 24 mA\", \"OFF\"]",
-        "persistent": false,
-        "native": false
-      },
-      {
-        "objID": "d36d00f4-d2ab-434b-8a12-ef763c97fc5b",
-        "name": "dout_trigger_mode_index",
-        "tags": "dout, trigger",
-        "type": "array:integer",
-        "size": null,
-        "defaultValue": "[0, 0, 0, 0, 0, 0, 0, 0]",
-        "persistent": false,
-        "native": false
-      },
-      {
-        "objID": "360706bf-9373-407f-bb0b-b276bde6c2c4",
-        "name": "aout_trigger_mode_index",
-        "tags": "aout, trigger",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false
-      },
-      {
-        "objID": "5acdbf71-5ba9-49fa-8dba-d8c4a4e4e7c5",
-        "name": "TRIGGER_MODES",
-        "tags": "trigger",
-        "type": "array:string",
-        "size": null,
-        "defaultValue": "[\"Fixed\", \"Function generator\"]",
-        "persistent": false,
-        "native": false
-      },
-      {
-        "objID": "f4a4a0d6-8497-4aee-a07f-cebd531b4c00",
-        "name": "channel_refresh_rate",
-        "tags": "slot-view",
-        "type": "integer",
-        "defaultValue": "250",
-        "persistent": false,
-        "native": false
       }
     ],
     "structures": [
@@ -1040,8 +1040,8 @@
         {
           "objID": "60538ae1-88eb-4e75-9d5d-3a98f38d64bc",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -160,
+          "top": -27,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1050,8 +1050,8 @@
         {
           "objID": "cb6f6a85-eaad-467e-8121-3a608c417b59",
           "type": "ShowPageActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": 40,
+          "top": -27,
           "width": 120,
           "height": 54,
           "customInputs": [],
@@ -1081,8 +1081,8 @@
         {
           "objID": "24bb6575-4593-4796-8bdc-c3a443e4161f",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -163,
+          "top": -27,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1091,8 +1091,8 @@
         {
           "objID": "473c22de-fcea-48cd-9cad-0fb356501745",
           "type": "ShowPageActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": 37,
+          "top": -27,
           "width": 127,
           "height": 54,
           "customInputs": [],
@@ -1122,8 +1122,8 @@
         {
           "objID": "4d1817a7-d571-45b6-b04a-ef8df80d9145",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -147,
+          "top": -27,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1132,8 +1132,8 @@
         {
           "objID": "c9ac411f-29fc-4ac3-bb29-8a6d04445353",
           "type": "ShowPageActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": 53,
+          "top": -27,
           "width": 95,
           "height": 54,
           "customInputs": [],
@@ -1163,8 +1163,8 @@
         {
           "objID": "674f5755-ceca-4687-bf4d-dd9bd7669cfc",
           "type": "InputActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -335,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1175,8 +1175,8 @@
         {
           "objID": "bce4af43-1b11-421d-9a20-92bf6949feeb",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": -135,
+          "top": -28,
           "width": 213,
           "height": 57,
           "customInputs": [
@@ -1198,8 +1198,8 @@
         {
           "objID": "2f50da98-6eaa-4a50-86fd-6a4dadf8a5ff",
           "type": "ShowPageActionComponent",
-          "left": 550,
-          "top": 0,
+          "left": 215,
+          "top": -28,
           "width": 120,
           "height": 54,
           "customInputs": [],
@@ -1243,8 +1243,8 @@
         {
           "objID": "3380ae2a-ea40-435b-8ba3-8804355455a3",
           "type": "InputActionComponent",
-          "left": -610,
-          "top": -30,
+          "left": -426,
+          "top": -42,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1255,8 +1255,8 @@
         {
           "objID": "0f05a124-463b-48de-bdf8-1a0ff1e3971d",
           "type": "SetVariableActionComponent",
-          "left": -410,
-          "top": -30,
+          "left": -226,
+          "top": -42,
           "width": 213,
           "height": 57,
           "customInputs": [
@@ -1278,8 +1278,8 @@
         {
           "objID": "e1ede934-f390-41f3-87a9-46be180b022a",
           "type": "SwitchActionComponent",
-          "left": -60,
-          "top": -30,
+          "left": 43,
+          "top": -42,
           "width": 141,
           "height": 73,
           "customInputs": [],
@@ -1302,8 +1302,8 @@
         {
           "objID": "b29c77ac-75af-43f7-a5b1-68352eec9887",
           "type": "ShowPageActionComponent",
-          "left": 290,
-          "top": -30,
+          "left": 251,
+          "top": -69,
           "width": 176,
           "height": 54,
           "customInputs": [],
@@ -1313,8 +1313,8 @@
         {
           "objID": "ff5f8441-7861-48e2-9668-a575c4a867f0",
           "type": "ShowPageActionComponent",
-          "left": 290,
-          "top": 130,
+          "left": 251,
+          "top": 15,
           "width": 176,
           "height": 54,
           "customInputs": [],
@@ -1372,8 +1372,8 @@
         {
           "objID": "b1e4aac3-beec-47a8-8737-81291435eecc",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -227,
+          "top": -12,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1382,8 +1382,8 @@
         {
           "objID": "b36458f4-0a94-4705-b635-674dd72d32db",
           "type": "CallActionActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": -27,
+          "top": -12,
           "width": 254,
           "height": 24,
           "customInputs": [],
@@ -1417,8 +1417,8 @@
         {
           "objID": "da3d3eaa-d309-4eb7-a17f-d3bbae1eb09f",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -227,
+          "top": -12,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1427,8 +1427,8 @@
         {
           "objID": "efcea5b0-2aa1-4017-b9c6-7a09f50e5063",
           "type": "CallActionActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": -27,
+          "top": -12,
           "width": 254,
           "height": 24,
           "customInputs": [],
@@ -1462,8 +1462,8 @@
         {
           "objID": "4455fe6e-cb67-4759-be6e-adcc370149a6",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -228,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1472,8 +1472,8 @@
         {
           "objID": "164a3921-3464-4a55-983d-82de70f6977a",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": -28,
+          "top": -28,
           "width": 257,
           "height": 57,
           "customInputs": [],
@@ -1509,8 +1509,8 @@
         {
           "objID": "8b83231e-ca25-40d7-b980-ffec0aaba0bf",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -228,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1519,8 +1519,8 @@
         {
           "objID": "ea681565-5adc-49fd-a7fe-4b312a122232",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": -28,
+          "top": -28,
           "width": 257,
           "height": 57,
           "customInputs": [],
@@ -1556,8 +1556,8 @@
         {
           "objID": "b333bb59-79ea-4e43-adee-05672257be7c",
           "type": "InputActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -243,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1568,9 +1568,9 @@
         {
           "objID": "a3d47bbe-e2ce-450e-8067-8e04328d143a",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
-          "width": 299,
+          "left": -43,
+          "top": -28,
+          "width": 286,
           "height": 57,
           "customInputs": [
             {
@@ -1618,8 +1618,8 @@
         {
           "objID": "259663b9-bc68-4f6f-b4a3-b3d869bd776f",
           "type": "InputActionComponent",
-          "left": -796,
-          "top": -276,
+          "left": -254,
+          "top": -70,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1630,8 +1630,8 @@
         {
           "objID": "e77e997b-7697-4c23-9e46-3191c57d4abe",
           "type": "SetVariableActionComponent",
-          "left": -596,
-          "top": -276,
+          "left": -54,
+          "top": -70,
           "width": 213,
           "height": 57,
           "customInputs": [
@@ -1653,9 +1653,9 @@
         {
           "objID": "0a7a90c0-3ca5-4f49-80c0-50dd781b2b6b",
           "type": "SetVariableActionComponent",
-          "left": -246,
-          "top": -276,
-          "width": 368,
+          "left": -254,
+          "top": 13,
+          "width": 509,
           "height": 57,
           "customInputs": [],
           "customOutputs": [],
@@ -1704,8 +1704,8 @@
         {
           "objID": "1fcf78c7-4cf4-4fd1-a6d2-6791555cdaf3",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -308,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1714,8 +1714,8 @@
         {
           "objID": "a48029e6-4103-4ed0-a5e4-a3757f1cdb06",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": -108,
+          "top": -28,
           "width": 417,
           "height": 57,
           "customInputs": [],
@@ -1751,8 +1751,8 @@
         {
           "objID": "2b70baed-b966-4053-971e-d7f75fd8ba96",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -247,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1761,8 +1761,8 @@
         {
           "objID": "8aae9b7c-f0e2-43c5-bee0-7de2a8472637",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": -47,
+          "top": -28,
           "width": 294,
           "height": 57,
           "customInputs": [],
@@ -1798,8 +1798,8 @@
         {
           "objID": "e186acda-3105-4ab5-abaa-444bac35a110",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -228,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1808,8 +1808,8 @@
         {
           "objID": "708e4743-9c83-4f99-8b65-a394a083e07e",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": -28,
+          "top": -28,
           "width": 257,
           "height": 57,
           "customInputs": [],
@@ -1845,8 +1845,8 @@
         {
           "objID": "fa3c9d58-5ff4-4c32-b43f-3485d2da7e1d",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -314,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1855,8 +1855,8 @@
         {
           "objID": "14fddf2e-cdbc-476d-be7d-87f5fd4a3529",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
+          "left": -114,
+          "top": -28,
           "width": 429,
           "height": 57,
           "customInputs": [],
@@ -1892,8 +1892,8 @@
         {
           "objID": "6a4277c6-cdd8-45aa-8931-84e23dc8a065",
           "type": "InputActionComponent",
-          "left": -466,
-          "top": -52,
+          "left": -472,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1904,8 +1904,8 @@
         {
           "objID": "ee8d5868-251d-40c2-a50f-74b631a6add8",
           "type": "SetVariableActionComponent",
-          "left": -266,
-          "top": -52,
+          "left": -272,
+          "top": -28,
           "width": 213,
           "height": 57,
           "customInputs": [
@@ -1927,9 +1927,9 @@
         {
           "objID": "6abf60b7-cd8c-4cbd-a0f6-b1e7090ee249",
           "type": "SetVariableActionComponent",
-          "left": 84,
-          "top": -52,
-          "width": 392,
+          "left": -6,
+          "top": -28,
+          "width": 478,
           "height": 57,
           "customInputs": [],
           "customOutputs": [],
@@ -1978,8 +1978,8 @@
         {
           "objID": "5d4810ad-bca3-4495-8c50-ad46937eccae",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -342,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -1988,9 +1988,9 @@
         {
           "objID": "5b7b7a03-6bc1-407f-a5f5-0ec3a562860d",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
-          "width": 368,
+          "left": -142,
+          "top": -28,
+          "width": 484,
           "height": 57,
           "customInputs": [],
           "customOutputs": [],
@@ -2025,8 +2025,8 @@
         {
           "objID": "73c1d0ac-0652-49ee-b219-f8fa9d612a21",
           "type": "InputActionComponent",
-          "left": -438,
-          "top": -65,
+          "left": -408,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -2037,8 +2037,8 @@
         {
           "objID": "fca4de9a-fc29-4735-9e32-dc141a3b9aa0",
           "type": "SetVariableActionComponent",
-          "left": -238,
-          "top": -65,
+          "left": -208,
+          "top": -28,
           "width": 213,
           "height": 57,
           "customInputs": [
@@ -2060,9 +2060,9 @@
         {
           "objID": "a93ff315-1b19-4fa6-a679-8c67903c9be3",
           "type": "SetVariableActionComponent",
-          "left": 112,
-          "top": -65,
-          "width": 269,
+          "left": 54,
+          "top": -28,
+          "width": 355,
           "height": 57,
           "customInputs": [],
           "customOutputs": [],
@@ -2111,8 +2111,8 @@
         {
           "objID": "b85c8f51-e2b0-4de6-abfd-70bc4e953d43",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -354,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -2121,9 +2121,9 @@
         {
           "objID": "cd5b1259-a991-4eb6-a3f5-98ec00faefbd",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
-          "width": 165,
+          "left": -154,
+          "top": -28,
+          "width": 245,
           "height": 57,
           "customInputs": [],
           "customOutputs": [],
@@ -2138,9 +2138,9 @@
         {
           "objID": "d086e454-2d1f-4eae-827d-235b05b85620",
           "type": "CallActionActionComponent",
-          "left": 550,
-          "top": 0,
-          "width": 87,
+          "left": 196,
+          "top": -28,
+          "width": 158,
           "height": 24,
           "customInputs": [],
           "customOutputs": [],
@@ -2180,8 +2180,8 @@
         {
           "objID": "06f86c56-5caa-4ee2-b1e3-cce037a3db28",
           "type": "StartActionComponent",
-          "left": 0,
-          "top": 0,
+          "left": -354,
+          "top": -28,
           "width": 87,
           "height": 24,
           "customInputs": [],
@@ -2190,9 +2190,9 @@
         {
           "objID": "98050d4e-090e-4bd3-85de-1e722599e23c",
           "type": "SetVariableActionComponent",
-          "left": 200,
-          "top": 0,
-          "width": 165,
+          "left": -154,
+          "top": -28,
+          "width": 245,
           "height": 57,
           "customInputs": [],
           "customOutputs": [],
@@ -2207,9 +2207,9 @@
         {
           "objID": "bd995308-164e-43db-9516-702ffb972ca0",
           "type": "CallActionActionComponent",
-          "left": 550,
-          "top": 0,
-          "width": 87,
+          "left": 196,
+          "top": -28,
+          "width": 158,
           "height": 24,
           "customInputs": [],
           "customOutputs": [],
