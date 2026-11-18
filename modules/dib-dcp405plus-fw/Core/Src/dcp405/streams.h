@@ -3,7 +3,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // Sample streams of the sampled module fields: U and I of the power channel
-// (ch_u_mon, ch_i_mon), the shared module implementation in
+// (u.mon, i.mon), the shared module implementation in
 // eez-bb3plus-module-interface/bb3-module.c, see bb3-module.h and "Field
 // sample streams" in docs/module_protocol.md.
 //

@@ -126,7 +126,7 @@ const ch_rating_t *ch_rating(void);
 #define CH_OVP_TYPE_SW 0
 #define CH_OVP_TYPE_HW 1
 
-// ch_status field (the module GUI pages): the channel state flags
+// status field (the module GUI pages): the channel state flags
 #define CH_STATUS_OUTPUT_ENABLED    (1U << 0)
 #define CH_STATUS_CV                (1U << 1)
 #define CH_STATUS_CC                (1U << 2)
@@ -241,7 +241,7 @@ typedef struct {
 ////////////////////////////////////////////////////////////////////////////////
 // Measured value: last (one measurement window), calibrated and rounded to the
 // resolution, and averaged (moving average of the last values). avg is the
-// value of the fields ch_u_mon and ch_i_mon (BB3+ shows it), the field sample
+// value of the fields u.mon and i.mon (BB3+ shows it), the field sample
 // streams of these fields send the raw readings.
 
 #define CH_MON_AVERAGING_VALUES 10
@@ -268,7 +268,7 @@ typedef struct {
 #define CH_DISPLAY_VALUE_SCALE_MAX 1
 #define CH_DISPLAY_VALUE_SCALE_CUSTOM 2
 
-// (the settings are the fields ch_dv1_*, ch_dv2_* and ch_yt_view_rate,
+// (the settings are the fields dv and yt_view_rate,
 // see module_fields.h)
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -419,7 +419,7 @@ void ch_push_event(bb3_event_type_t type, const char *text);
 
 // Returns 0 or the SCPI error, e.g. tripped protection (BB3 testOutputEnable
 // without the trigger). For the module itself (the trigger, the calibration)
-// and the field ch_output_enable: the page's flow action
+// and the field output_enable: the page's flow action
 // channel_toggle_output handles the trigger before it sets the field, as BB3
 // doChannelToggleOutput.
 int ch_output_enable(bool enable);

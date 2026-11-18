@@ -17,7 +17,7 @@
 // (update_fields). The rest (state, events, trigger, lists) is SCPI, see
 // scpi.c and the status registers in the runtime.
 
-// the default of the field ch_yt_view_rate (the YT view of the module pages)
+// the default of the field yt_view_rate (the YT view of the module pages)
 #define YT_VIEW_RATE_DEFAULT 0.1f
 
 static float clamp(float value, float min, float max) {
@@ -40,7 +40,7 @@ static float reported_set_value(uint8_t resource) {
     return resource == CH_RESOURCE_U ? ch.u_set : ch.i_set;
 }
 
-// ch_status, for the module GUI pages
+// status, for the module GUI pages
 static uint32_t status_flags(void) {
     return
         (ch.output_enabled ? CH_STATUS_OUTPUT_ENABLED : 0) |
@@ -67,8 +67,8 @@ static uint32_t status_flags(void) {
 // pages and the profiles). The declared ranges are already applied, the
 // limits that depend on the channel state are here. The value stored in the
 // field is the one the channel took (the runtime sends it back to BB3+ if it
-// differs from the received one). The display view fields (ch_dv*,
-// ch_yt_view_rate) are only stored, they have no case.
+// differs from the received one). The display view fields (dv,
+// yt_view_rate) are only stored, they have no case.
 //
 // The field path doesn't make all the checks of the SCPI commands: for U and
 // I the power limit and the trigger state (308) are checked by the module
@@ -77,34 +77,33 @@ static uint32_t status_flags(void) {
 // which writes the fields one by one. The current range is refused here too
 // while a transient mode runs (tr_is_current_range_locked): a profile recall
 // aborts the trigger before it writes the fields.
+//
+// A profile recall writes the fields in the order of their indexes, so the
+// groups are p, i, u in the project: the limits come before the set values
+// (p.limit and i.limit before u.set, see apply_current_limit in channel.c).
 
-// The function generator parameters of the resource, set directly, the
+// The function generator parameters of the resource (u.funcgen, i.funcgen,
+// the position of the member in the structure funcgen), set directly, the
 // waveform values are checked by INITiate.
-static bool on_funcgen_field(uint8_t resource, uint16_t index, bb3_field_value_t *value) {
+static bool on_funcgen_field(uint8_t resource, uint16_t member, bb3_field_value_t *value) {
     bb3_waveform_params_t *params = &ch.funcgen[resource];
-    switch (index) {
-    case MODULE_FIELD_CH_U_FUNC_WAVEFORM:
-    case MODULE_FIELD_CH_I_FUNC_WAVEFORM:
+    switch (member) {
+    case MODULE_FUNCGEN_WAVEFORM:
         params->waveform = (bb3_waveform_shape_t)value->i32;
         break;
-    case MODULE_FIELD_CH_U_FUNC_FREQUENCY:
-    case MODULE_FIELD_CH_I_FUNC_FREQUENCY:
+    case MODULE_FUNCGEN_FREQUENCY:
         params->frequency = value->f;
         break;
-    case MODULE_FIELD_CH_U_FUNC_PHASE_SHIFT:
-    case MODULE_FIELD_CH_I_FUNC_PHASE_SHIFT:
+    case MODULE_FUNCGEN_PHASE_SHIFT:
         params->phase_shift = value->f;
         break;
-    case MODULE_FIELD_CH_U_FUNC_AMPLITUDE:
-    case MODULE_FIELD_CH_I_FUNC_AMPLITUDE:
+    case MODULE_FUNCGEN_AMPLITUDE:
         params->amplitude = value->f;
         break;
-    case MODULE_FIELD_CH_U_FUNC_OFFSET:
-    case MODULE_FIELD_CH_I_FUNC_OFFSET:
+    case MODULE_FUNCGEN_OFFSET:
         params->offset = value->f;
         break;
-    case MODULE_FIELD_CH_U_FUNC_DUTY:
-    case MODULE_FIELD_CH_I_FUNC_DUTY:
+    case MODULE_FUNCGEN_DUTY:
         params->duty = value->f;
         break;
     }
@@ -112,128 +111,137 @@ static bool on_funcgen_field(uint8_t resource, uint16_t index, bb3_field_value_t
     return true;
 }
 
+#define U_FUNCGEN_FIRST MODULE_FIELD_U(MODULE_U_FUNCGEN(0))
+#define I_FUNCGEN_FIRST MODULE_FIELD_I(MODULE_I_FUNCGEN(0))
+
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     if (index >= MODULE_FIELD_LINK_FIRST && index <= MODULE_FIELD_LINK_LAST) {
         return cpl_on_link_field(index, value);
     }
+    if (index >= U_FUNCGEN_FIRST && index < U_FUNCGEN_FIRST + MODULE_FUNCGEN_NUM_FIELDS) {
+        return on_funcgen_field(CH_RESOURCE_U, index - U_FUNCGEN_FIRST, value);
+    }
+    if (index >= I_FUNCGEN_FIRST && index < I_FUNCGEN_FIRST + MODULE_FUNCGEN_NUM_FIELDS) {
+        return on_funcgen_field(CH_RESOURCE_I, index - I_FUNCGEN_FIRST, value);
+    }
 
     switch (index) {
-    case MODULE_FIELD_CH_U_SET:
+    case MODULE_FIELD_U(MODULE_U_SET):
         if (ch_is_rprog(CH_RESOURCE_U)) {
             return false;
         }
         ch_set_voltage(clamp(value->f, ch_rating()->U_MIN, ch.u_limit));
         value->f = ch.u_set;
         return true;
-    case MODULE_FIELD_CH_I_SET:
+    case MODULE_FIELD_I(MODULE_I_SET):
         if (ch_is_rprog(CH_RESOURCE_I)) {
             return false;
         }
         ch_set_current(clamp(value->f, ch_rating()->I_MIN, ch.i_limit));
         value->f = ch.i_set;
         return true;
-    case MODULE_FIELD_CH_U_STEP:
+    case MODULE_FIELD_U(MODULE_U_STEP):
         ch_set_voltage_step(clamp(value->f, ch_params.U_MIN_STEP, ch_params.U_MAX_STEP));
         value->f = ch.u_step;
         return true;
-    case MODULE_FIELD_CH_I_STEP:
+    case MODULE_FIELD_I(MODULE_I_STEP):
         ch_set_current_step(clamp(value->f, ch_params.I_MIN_STEP, ch_params.I_MAX_STEP));
         value->f = ch.i_step;
         return true;
-    case MODULE_FIELD_CH_U_LIMIT:
+    case MODULE_FIELD_U(MODULE_U_LIMIT):
         ch_set_voltage_limit(clamp(value->f, ch_rating()->U_MIN, ch_rating()->U_MAX));
         value->f = ch.u_limit;
         return true;
     // the limit the user set, saved in the profile: a recall can set it above
     // the max of the range selection (50 mA with the low range)
-    case MODULE_FIELD_CH_I_LIMIT:
+    case MODULE_FIELD_I(MODULE_I_LIMIT):
         ch_set_current_limit(clamp(value->f, ch_rating()->I_MIN, ch_rating()->I_MAX));
         value->f = ch.i_limit_user;
         return true;
     // the GUI shows and edits the limit in use, setting it sets the user's
     // limit
-    case MODULE_FIELD_CH_I_LIMIT_IN_USE:
+    case MODULE_FIELD_I(MODULE_I_LIMIT_IN_USE):
         ch_set_current_limit(clamp(value->f, ch_rating()->I_MIN, ch_get_max_current_limit()));
         value->f = ch.i_limit;
         return true;
-    case MODULE_FIELD_CH_P_LIMIT:
+    case MODULE_FIELD_P(MODULE_P_LIMIT):
         if (ch.rprog != CH_RPROG_OFF) {
             return false;
         }
         ch_set_power_limit(clamp(value->f, 0, ch_rating()->PTOT));
         value->f = ch.p_limit;
         return true;
-    case MODULE_FIELD_CH_OVP_STATE:
+    case MODULE_FIELD_OVP(MODULE_OVP_STATE):
         ch_set_ovp_state(value->b);
         value->b = ch.ovp.state;
         return true;
-    case MODULE_FIELD_CH_OVP_TYPE:
+    case MODULE_FIELD_OVP(MODULE_OVP_TYPE):
         ch_set_ovp_type(value->i32 ? CH_OVP_TYPE_HW : CH_OVP_TYPE_SW);
         value->i32 = ch.ovp_type;
         return true;
-    case MODULE_FIELD_CH_OVP_LEVEL:
+    case MODULE_FIELD_OVP(MODULE_OVP_LEVEL):
         ch_set_ovp_level(clamp(value->f, ch.u_set, ch_rating()->U_MAX));
         value->f = ch.ovp.level;
         return true;
-    case MODULE_FIELD_CH_OVP_DELAY:
+    case MODULE_FIELD_OVP(MODULE_OVP_DELAY):
         ch_set_ovp_delay(clamp(value->f, ch_params.OVP_MIN_DELAY, ch_params.OVP_MAX_DELAY));
         value->f = ch.ovp.delay;
         return true;
-    case MODULE_FIELD_CH_OCP_STATE:
+    case MODULE_FIELD_OCP(MODULE_OCP_STATE):
         ch_set_ocp_state(value->b);
         value->b = ch.ocp.state;
         return true;
-    case MODULE_FIELD_CH_OCP_DELAY:
+    case MODULE_FIELD_OCP(MODULE_OCP_DELAY):
         ch_set_ocp_delay(clamp(value->f, ch_params.OCP_MIN_DELAY, ch_params.OCP_MAX_DELAY));
         value->f = ch.ocp.delay;
         return true;
-    case MODULE_FIELD_CH_OPP_STATE:
+    case MODULE_FIELD_OPP(MODULE_OPP_STATE):
         ch_set_opp_state(value->b);
         value->b = ch.opp.state;
         return true;
-    case MODULE_FIELD_CH_OPP_LEVEL:
+    case MODULE_FIELD_OPP(MODULE_OPP_LEVEL):
         ch_set_opp_level(clamp(value->f, ch_rating()->OPP_MIN_LEVEL, ch_rating()->PTOT));
         value->f = ch.opp.level;
         return true;
-    case MODULE_FIELD_CH_OPP_DELAY:
+    case MODULE_FIELD_OPP(MODULE_OPP_DELAY):
         ch_set_opp_delay(clamp(value->f, ch_params.OPP_MIN_DELAY, ch_params.OPP_MAX_DELAY));
         value->f = ch.opp.delay;
         return true;
-    case MODULE_FIELD_CH_OTP_STATE:
+    case MODULE_FIELD_OTP(MODULE_OTP_STATE):
         ch_set_otp_state(value->b);
         value->b = ch.otp.state;
         return true;
-    case MODULE_FIELD_CH_OTP_LEVEL:
+    case MODULE_FIELD_OTP(MODULE_OTP_LEVEL):
         ch_set_otp_level(clamp(value->f, CH_OTP_MIN_LEVEL, CH_OTP_MAX_LEVEL));
         value->f = ch.otp.level;
         return true;
-    case MODULE_FIELD_CH_OTP_DELAY:
+    case MODULE_FIELD_OTP(MODULE_OTP_DELAY):
         ch_set_otp_delay(clamp(value->f, CH_OTP_MIN_DELAY, CH_OTP_MAX_DELAY));
         value->f = ch.otp.delay;
         return true;
-    case MODULE_FIELD_CH_OUTPUT_ENABLE:
+    case MODULE_FIELD_OUTPUT_ENABLE:
         // not changed on error (e.g. tripped protection), BB3+ gets the
         // state back
         ch_output_enable(value->b);
         value->b = ch.output_enabled;
         return true;
-    case MODULE_FIELD_CH_RSENSE:
+    case MODULE_FIELD_RSENSE:
         ch_set_remote_sense(value->b);
         value->b = ch.rsense_enabled;
         return true;
     // not changed on error (the other one is on), BB3+ gets the state back
-    case MODULE_FIELD_CH_RPROG:
+    case MODULE_FIELD_RPROG:
         ch_set_remote_programming(CH_RESOURCE_U, value->b);
         value->b = ch_is_rprog(CH_RESOURCE_U);
         return true;
-    case MODULE_FIELD_CH_IPROG:
+    case MODULE_FIELD_IPROG:
         ch_set_remote_programming(CH_RESOURCE_I, value->b);
         value->b = ch_is_rprog(CH_RESOURCE_I);
         return true;
-    case MODULE_FIELD_CH_CURRENT_RANGE_SELECTION:
+    case MODULE_FIELD_CURRENT_RANGE_SELECTION:
         // remote programming of the current: one of the fixed ranges, the
         // input is scaled to it. Only a profile recall changes it (after
-        // ch_iprog), the page shows it read-only and SCPI refuses it.
+        // iprog), the page shows it read-only and SCPI refuses it.
         if (ch_is_rprog(CH_RESOURCE_I) && value->i32 == CH_CURRENT_RANGE_SELECTION_USE_BOTH) {
             return false;
         }
@@ -243,13 +251,13 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         ch_set_current_range_selection_mode((uint8_t)value->i32);
         value->i32 = ch.current_range_selection_mode;
         return true;
-    case MODULE_FIELD_CH_CAL_ENABLED:
+    case MODULE_FIELD_CAL_ENABLED:
         if (value->b != ch.cal_enabled) {
             cal_set_state(value->b);
         }
         value->b = ch.cal_enabled;
         return true;
-    case MODULE_FIELD_CH_CLEAR_PROTECTION:
+    case MODULE_FIELD_CLEAR_PROTECTION:
         // a command: the field stays 0
         if (value->b) {
             ch_clear_protection();
@@ -259,55 +267,41 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     // transient settings, the trigger modes can be changed only while the
     // trigger is idle (error 308 in the SCPI commands, see "Trigger" in
     // docs/module_protocol.md)
-    case MODULE_FIELD_CH_U_TRIGGER_MODE:
+    case MODULE_FIELD_U(MODULE_U_TRIGGER_MODE):
         tr_set_trigger_mode(CH_RESOURCE_U, (bb3_trigger_mode_t)value->i32);
         value->i32 = ch.trigger_mode[CH_RESOURCE_U];
         return true;
-    case MODULE_FIELD_CH_I_TRIGGER_MODE:
+    case MODULE_FIELD_I(MODULE_I_TRIGGER_MODE):
         tr_set_trigger_mode(CH_RESOURCE_I, (bb3_trigger_mode_t)value->i32);
         value->i32 = ch.trigger_mode[CH_RESOURCE_I];
         return true;
-    case MODULE_FIELD_CH_U_TRIGGER_LEVEL:
+    case MODULE_FIELD_U(MODULE_U_TRIGGER_LEVEL):
         ch.trigger_level[CH_RESOURCE_U] = value->f = clamp(value->f, ch_rating()->U_MIN, ch_rating()->U_MAX);
         return true;
-    case MODULE_FIELD_CH_I_TRIGGER_LEVEL:
+    case MODULE_FIELD_I(MODULE_I_TRIGGER_LEVEL):
         ch.trigger_level[CH_RESOURCE_I] = value->f = clamp(value->f, ch_rating()->I_MIN, ch_rating()->I_MAX);
         return true;
-    case MODULE_FIELD_CH_U_RAMP_DURATION:
+    case MODULE_FIELD_U(MODULE_U_RAMP_DURATION):
         ch.ramp_duration[CH_RESOURCE_U] = value->f;
         return true;
-    case MODULE_FIELD_CH_I_RAMP_DURATION:
+    case MODULE_FIELD_I(MODULE_I_RAMP_DURATION):
         ch.ramp_duration[CH_RESOURCE_I] = value->f;
         return true;
-    case MODULE_FIELD_CH_OUTPUT_DELAY:
+    case MODULE_FIELD_OUTPUT_DELAY:
         ch.output_delay = value->f;
         return true;
-    case MODULE_FIELD_CH_TRIGGER_OUTPUT_STATE:
+    case MODULE_FIELD_TRIGGER_OUTPUT_STATE:
         ch.trigger_output_state = value->b;
         return true;
-    case MODULE_FIELD_CH_TRIGGER_ON_LIST_STOP:
+    case MODULE_FIELD_TRIGGER_ON_LIST_STOP:
         // as TRIGger:SEQuence:EXIT:CONDition
         if (bb3_trigger_is_locked()) {
             return false;
         }
         ch.trigger_on_list_stop = (bb3_list_stop_t)value->i32;
         return true;
-    case MODULE_FIELD_CH_U_FUNC_WAVEFORM:
-    case MODULE_FIELD_CH_U_FUNC_FREQUENCY:
-    case MODULE_FIELD_CH_U_FUNC_PHASE_SHIFT:
-    case MODULE_FIELD_CH_U_FUNC_AMPLITUDE:
-    case MODULE_FIELD_CH_U_FUNC_OFFSET:
-    case MODULE_FIELD_CH_U_FUNC_DUTY:
-        return on_funcgen_field(CH_RESOURCE_U, index, value);
-    case MODULE_FIELD_CH_I_FUNC_WAVEFORM:
-    case MODULE_FIELD_CH_I_FUNC_FREQUENCY:
-    case MODULE_FIELD_CH_I_FUNC_PHASE_SHIFT:
-    case MODULE_FIELD_CH_I_FUNC_AMPLITUDE:
-    case MODULE_FIELD_CH_I_FUNC_OFFSET:
-    case MODULE_FIELD_CH_I_FUNC_DUTY:
-        return on_funcgen_field(CH_RESOURCE_I, index, value);
-    case MODULE_FIELD_CH_DV1_RANGE:
-    case MODULE_FIELD_CH_DV2_RANGE:
+    case MODULE_FIELD_DV(0, MODULE_DV_RANGE):
+    case MODULE_FIELD_DV(1, MODULE_DV_RANGE):
         return value->f > 0;
     default:
         return true;
@@ -318,71 +312,70 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 // The channel state in the fields, before the runtime compares them with the
 // values sent to BB3+
 
+static void update_funcgen_fields(module_funcgen_t *fields, uint8_t resource) {
+    const bb3_waveform_params_t *params = &ch.funcgen[resource];
+    fields->waveform = params->waveform;
+    fields->frequency = params->frequency;
+    fields->phase_shift = params->phase_shift;
+    fields->amplitude = params->amplitude;
+    fields->offset = params->offset;
+    fields->duty = params->duty;
+    // the frequency limit of the BB3+ function generator page
+    fields->freq_max = tr_get_frequency_max();
+}
+
 static void update_fields(void) {
-    module_fields.ch_u_set = reported_set_value(CH_RESOURCE_U);
-    module_fields.ch_i_set = reported_set_value(CH_RESOURCE_I);
-    module_fields.ch_u_step = ch.u_step;
-    module_fields.ch_i_step = ch.i_step;
-    module_fields.ch_u_limit = ch.u_limit;
-    module_fields.ch_i_limit = ch.i_limit_user;
-    module_fields.ch_i_limit_in_use = ch.i_limit;
-    module_fields.ch_p_limit = ch.p_limit;
-    module_fields.ch_ovp_state = ch.ovp.state;
-    module_fields.ch_ovp_type = ch.ovp_type;
-    module_fields.ch_ovp_level = ch.ovp.level;
-    module_fields.ch_ovp_delay = ch.ovp.delay;
-    module_fields.ch_ocp_state = ch.ocp.state;
-    module_fields.ch_ocp_delay = ch.ocp.delay;
-    module_fields.ch_opp_state = ch.opp.state;
-    module_fields.ch_opp_level = ch.opp.level;
-    module_fields.ch_opp_delay = ch.opp.delay;
-    module_fields.ch_otp_state = ch.otp.state;
-    module_fields.ch_otp_level = ch.otp.level;
-    module_fields.ch_otp_delay = ch.otp.delay;
-    module_fields.ch_output_enable = ch.output_enabled;
-    module_fields.ch_rsense = ch.rsense_enabled;
-    module_fields.ch_rprog = ch_is_rprog(CH_RESOURCE_U);
-    module_fields.ch_iprog = ch_is_rprog(CH_RESOURCE_I);
-    module_fields.ch_current_range_selection = ch.current_range_selection_mode;
-    module_fields.ch_cal_enabled = ch.cal_enabled;
+    module_fields.u.set = reported_set_value(CH_RESOURCE_U);
+    module_fields.i.set = reported_set_value(CH_RESOURCE_I);
+    module_fields.u.step = ch.u_step;
+    module_fields.i.step = ch.i_step;
+    module_fields.u.limit = ch.u_limit;
+    module_fields.i.limit = ch.i_limit_user;
+    module_fields.i.limit_in_use = ch.i_limit;
+    module_fields.p.limit = ch.p_limit;
+    module_fields.ovp.state = ch.ovp.state;
+    module_fields.ovp.type = ch.ovp_type;
+    module_fields.ovp.level = ch.ovp.level;
+    module_fields.ovp.delay = ch.ovp.delay;
+    module_fields.ocp.state = ch.ocp.state;
+    module_fields.ocp.delay = ch.ocp.delay;
+    module_fields.opp.state = ch.opp.state;
+    module_fields.opp.level = ch.opp.level;
+    module_fields.opp.delay = ch.opp.delay;
+    module_fields.otp.state = ch.otp.state;
+    module_fields.otp.level = ch.otp.level;
+    module_fields.otp.delay = ch.otp.delay;
+    module_fields.output_enable = ch.output_enabled;
+    module_fields.rsense = ch.rsense_enabled;
+    module_fields.rprog = ch_is_rprog(CH_RESOURCE_U);
+    module_fields.iprog = ch_is_rprog(CH_RESOURCE_I);
+    module_fields.current_range_selection = ch.current_range_selection_mode;
+    module_fields.cal_enabled = ch.cal_enabled;
 
-    module_fields.ch_u_trigger_mode = ch.trigger_mode[CH_RESOURCE_U];
-    module_fields.ch_i_trigger_mode = ch.trigger_mode[CH_RESOURCE_I];
-    module_fields.ch_u_trigger_level = ch.trigger_level[CH_RESOURCE_U];
-    module_fields.ch_i_trigger_level = ch.trigger_level[CH_RESOURCE_I];
-    module_fields.ch_u_ramp_duration = ch.ramp_duration[CH_RESOURCE_U];
-    module_fields.ch_i_ramp_duration = ch.ramp_duration[CH_RESOURCE_I];
-    module_fields.ch_output_delay = ch.output_delay;
-    module_fields.ch_trigger_output_state = ch.trigger_output_state;
-    module_fields.ch_trigger_on_list_stop = ch.trigger_on_list_stop;
+    module_fields.u.trigger_mode = ch.trigger_mode[CH_RESOURCE_U];
+    module_fields.i.trigger_mode = ch.trigger_mode[CH_RESOURCE_I];
+    module_fields.u.trigger_level = ch.trigger_level[CH_RESOURCE_U];
+    module_fields.i.trigger_level = ch.trigger_level[CH_RESOURCE_I];
+    module_fields.u.ramp_duration = ch.ramp_duration[CH_RESOURCE_U];
+    module_fields.i.ramp_duration = ch.ramp_duration[CH_RESOURCE_I];
+    module_fields.output_delay = ch.output_delay;
+    module_fields.trigger_output_state = ch.trigger_output_state;
+    module_fields.trigger_on_list_stop = ch.trigger_on_list_stop;
 
-    module_fields.ch_u_func_waveform = ch.funcgen[CH_RESOURCE_U].waveform;
-    module_fields.ch_u_func_frequency = ch.funcgen[CH_RESOURCE_U].frequency;
-    module_fields.ch_u_func_phase_shift = ch.funcgen[CH_RESOURCE_U].phase_shift;
-    module_fields.ch_u_func_amplitude = ch.funcgen[CH_RESOURCE_U].amplitude;
-    module_fields.ch_u_func_offset = ch.funcgen[CH_RESOURCE_U].offset;
-    module_fields.ch_u_func_duty = ch.funcgen[CH_RESOURCE_U].duty;
-    module_fields.ch_i_func_waveform = ch.funcgen[CH_RESOURCE_I].waveform;
-    module_fields.ch_i_func_frequency = ch.funcgen[CH_RESOURCE_I].frequency;
-    module_fields.ch_i_func_phase_shift = ch.funcgen[CH_RESOURCE_I].phase_shift;
-    module_fields.ch_i_func_amplitude = ch.funcgen[CH_RESOURCE_I].amplitude;
-    module_fields.ch_i_func_offset = ch.funcgen[CH_RESOURCE_I].offset;
-    module_fields.ch_i_func_duty = ch.funcgen[CH_RESOURCE_I].duty;
+    update_funcgen_fields(&module_fields.u.funcgen, CH_RESOURCE_U);
+    update_funcgen_fields(&module_fields.i.funcgen, CH_RESOURCE_I);
 
     // output fields
-    module_fields.ch_status = (int32_t)status_flags();
+    module_fields.status = (int32_t)status_flags();
     // the coupled channel on the leader of a coupling
-    module_fields.ch_u_mon = cpl_u_mon(ch.u_mon.avg);
-    module_fields.ch_i_mon = cpl_i_mon(ch.i_mon.avg);
-    module_fields.ch_p_mon = module_fields.ch_u_mon * module_fields.ch_i_mon;
-    module_fields.ch_temperature = ch.temperature;
-    module_fields.ch_i_max_limit = ch_get_max_current_limit();
+    module_fields.u.mon = cpl_u_mon(ch.u_mon.avg);
+    module_fields.i.mon = cpl_i_mon(ch.i_mon.avg);
+    module_fields.p.mon = module_fields.u.mon * module_fields.i.mon;
+    module_fields.temperature = ch.temperature;
+    module_fields.i.max_limit = ch_get_max_current_limit();
     // the ranges of the page inputs: the coupled channel on the leader
-    module_fields.ch_u_max = ch_rating()->U_MAX;
-    module_fields.ch_p_max = ch_rating()->PTOT;
-    // function generator frequency limit (BB3+ function generator page)
-    module_fields.ch_u_func_freq_max = tr_get_frequency_max();
-    module_fields.ch_i_func_freq_max = tr_get_frequency_max();
+    module_fields.u.max = ch_rating()->U_MAX;
+    module_fields.p.max = ch_rating()->PTOT;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -427,11 +420,11 @@ void protocol_init(void) {
 
     // the display view settings of the module pages, only stored (not changed
     // by *RST)
-    module_fields.ch_dv1_type = CH_DISPLAY_VALUE_VOLTAGE;
-    module_fields.ch_dv1_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
-    module_fields.ch_dv1_range = ch_params.U_MAX;
-    module_fields.ch_dv2_type = CH_DISPLAY_VALUE_CURRENT;
-    module_fields.ch_dv2_scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
-    module_fields.ch_dv2_range = ch_params.I_MAX;
-    module_fields.ch_yt_view_rate = YT_VIEW_RATE_DEFAULT;
+    module_fields.dv[0].type = CH_DISPLAY_VALUE_VOLTAGE;
+    module_fields.dv[0].scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
+    module_fields.dv[0].range = ch_params.U_MAX;
+    module_fields.dv[1].type = CH_DISPLAY_VALUE_CURRENT;
+    module_fields.dv[1].scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
+    module_fields.dv[1].range = ch_params.I_MAX;
+    module_fields.yt_view_rate = YT_VIEW_RATE_DEFAULT;
 }

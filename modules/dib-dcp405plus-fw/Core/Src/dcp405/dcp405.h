@@ -18,7 +18,7 @@
 #include "../ADS131A04/ADS131A04.h"
 #endif
 
-// sampled fields ch_u_mon and ch_i_mon (streams.c)
+// sampled fields u.mon and i.mon (streams.c)
 #define DCP405_NUM_STREAMS 2
 // DCP405+ has one module channel (the power channel)
 #define DCP405_NUM_CHANNELS 1

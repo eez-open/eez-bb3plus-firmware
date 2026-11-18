@@ -28,71 +28,71 @@
 // index of each field, its tag on the wire is BB3_MODULE_FIELD_TAG(index); the fields of a group are
 // in the comments, see the index macro of the group
 enum ModuleFieldIndex {
-    MODULE_FIELD_CH_RPROG = 0, // input-output, persistent, boolean
-    MODULE_FIELD_CH_IPROG = 1, // input-output, persistent, boolean
-    MODULE_FIELD_CH_CURRENT_RANGE_SELECTION = 2, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_U_LIMIT = 3, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_I_LIMIT = 4, // input-output, persistent, float [amper]
-    MODULE_FIELD_CH_I_LIMIT_IN_USE = 5, // input-output, float [amper]
-    MODULE_FIELD_CH_P_LIMIT = 6, // input-output, persistent, float [watt]
-    MODULE_FIELD_CH_U_SET = 7, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_I_SET = 8, // input-output, persistent, float [amper]
-    MODULE_FIELD_CH_U_STEP = 9, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_I_STEP = 10, // input-output, persistent, float [amper]
-    MODULE_FIELD_CH_OVP_STATE = 11, // input-output, persistent, boolean
-    MODULE_FIELD_CH_OVP_TYPE = 12, // input-output, persistent, integer, 0 .. 1
-    MODULE_FIELD_CH_OVP_LEVEL = 13, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_OVP_DELAY = 14, // input-output, persistent, float [second]
-    MODULE_FIELD_CH_OCP_STATE = 15, // input-output, persistent, boolean
-    MODULE_FIELD_CH_OCP_DELAY = 16, // input-output, persistent, float [second]
-    MODULE_FIELD_CH_OPP_STATE = 17, // input-output, persistent, boolean
-    MODULE_FIELD_CH_OPP_LEVEL = 18, // input-output, persistent, float [watt]
-    MODULE_FIELD_CH_OPP_DELAY = 19, // input-output, persistent, float [second]
-    MODULE_FIELD_CH_OTP_STATE = 20, // input-output, persistent, boolean
-    MODULE_FIELD_CH_OTP_LEVEL = 21, // input-output, persistent, float [celsius], 0 .. 100
-    MODULE_FIELD_CH_OTP_DELAY = 22, // input-output, persistent, float [second], 0 .. 300
-    MODULE_FIELD_CH_RSENSE = 23, // input-output, persistent, boolean
-    MODULE_FIELD_CH_CAL_ENABLED = 24, // input-output, boolean
-    MODULE_FIELD_CH_CLEAR_PROTECTION = 25, // input-output, boolean
-    MODULE_FIELD_CH_U_TRIGGER_MODE = 26, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_CH_I_TRIGGER_MODE = 27, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_CH_U_TRIGGER_LEVEL = 28, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_I_TRIGGER_LEVEL = 29, // input-output, persistent, float [amper]
-    MODULE_FIELD_CH_U_RAMP_DURATION = 30, // input-output, persistent, float [second], 0 .. 10
-    MODULE_FIELD_CH_I_RAMP_DURATION = 31, // input-output, persistent, float [second], 0 .. 10
-    MODULE_FIELD_CH_OUTPUT_DELAY = 32, // input-output, persistent, float [second], 0 .. 10
-    MODULE_FIELD_CH_TRIGGER_OUTPUT_STATE = 33, // input-output, persistent, boolean
-    MODULE_FIELD_CH_TRIGGER_ON_LIST_STOP = 34, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_CH_U_FUNC_WAVEFORM = 35, // input-output, persistent, integer, 1 .. 8
-    MODULE_FIELD_CH_U_FUNC_FREQUENCY = 36, // input-output, persistent, float [hertz], 0.01 .. 200
-    MODULE_FIELD_CH_U_FUNC_PHASE_SHIFT = 37, // input-output, persistent, float [degree], 0 .. 360
-    MODULE_FIELD_CH_U_FUNC_AMPLITUDE = 38, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_U_FUNC_OFFSET = 39, // input-output, persistent, float [volt]
-    MODULE_FIELD_CH_U_FUNC_DUTY = 40, // input-output, persistent, float [percent], 0 .. 100
-    MODULE_FIELD_CH_I_FUNC_WAVEFORM = 41, // input-output, persistent, integer, 1 .. 8
-    MODULE_FIELD_CH_I_FUNC_FREQUENCY = 42, // input-output, persistent, float [hertz], 0.01 .. 200
-    MODULE_FIELD_CH_I_FUNC_PHASE_SHIFT = 43, // input-output, persistent, float [degree], 0 .. 360
-    MODULE_FIELD_CH_I_FUNC_AMPLITUDE = 44, // input-output, persistent, float [amper]
-    MODULE_FIELD_CH_I_FUNC_OFFSET = 45, // input-output, persistent, float [amper]
-    MODULE_FIELD_CH_I_FUNC_DUTY = 46, // input-output, persistent, float [percent], 0 .. 100
-    MODULE_FIELD_CH_DV1_TYPE = 47, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_DV1_SCALE = 48, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_DV1_RANGE = 49, // input-output, persistent, float
-    MODULE_FIELD_CH_DV2_TYPE = 50, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_DV2_SCALE = 51, // input-output, persistent, integer, 0 .. 2
-    MODULE_FIELD_CH_DV2_RANGE = 52, // input-output, persistent, float
-    MODULE_FIELD_CH_YT_VIEW_RATE = 53, // input-output, persistent, float, 0.001 .. 300
-    MODULE_FIELD_CH_OUTPUT_ENABLE = 54, // input-output, boolean
-    MODULE_FIELD_CH_STATUS = 55, // output, integer
-    MODULE_FIELD_CH_U_MON = 56, // output, float [volt], every 20 ms, sampled up to 128000 S/s
-    MODULE_FIELD_CH_I_MON = 57, // output, float [amper], every 20 ms, sampled up to 128000 S/s
-    MODULE_FIELD_CH_P_MON = 58, // output, float [watt], every 20 ms
-    MODULE_FIELD_CH_TEMPERATURE = 59, // output, float [celsius], every 20 ms
-    MODULE_FIELD_CH_I_MAX_LIMIT = 60, // output, float [amper]
-    MODULE_FIELD_CH_U_MAX = 61, // output, float [volt]
-    MODULE_FIELD_CH_P_MAX = 62, // output, float [watt]
-    MODULE_FIELD_CH_U_FUNC_FREQ_MAX = 63, // output, float [hertz]
-    MODULE_FIELD_CH_I_FUNC_FREQ_MAX = 64, // output, float [hertz]
+    MODULE_FIELD_RPROG = 0, // input-output, persistent, boolean
+    MODULE_FIELD_IPROG = 1, // input-output, persistent, boolean
+    MODULE_FIELD_CURRENT_RANGE_SELECTION = 2, // input-output, persistent, integer, 0 .. 2
+    // 3 p.limit: input-output, persistent, float [watt]
+    // 4 p.mon: output, float [watt], every 20 ms
+    // 5 p.max: output, float [watt]
+    // 6 i.limit: input-output, persistent, float [amper]
+    // 7 i.limit_in_use: input-output, float [amper]
+    // 8 i.set: input-output, persistent, float [amper]
+    // 9 i.step: input-output, persistent, float [amper]
+    // 10 i.trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 11 i.trigger_level: input-output, persistent, float [amper]
+    // 12 i.ramp_duration: input-output, persistent, float [second], 0 .. 10
+    // 13 i.funcgen.waveform: input-output, persistent, integer, 1 .. 8
+    // 14 i.funcgen.frequency: input-output, persistent, float [hertz], 0.01 .. 200
+    // 15 i.funcgen.phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 16 i.funcgen.amplitude: input-output, persistent, float [amper]
+    // 17 i.funcgen.offset: input-output, persistent, float [amper]
+    // 18 i.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
+    // 19 i.funcgen.freq_max: output, float [hertz]
+    // 20 i.mon: output, float [amper], every 20 ms, sampled up to 128000 S/s
+    // 21 i.max_limit: output, float [amper]
+    // 22 u.limit: input-output, persistent, float [volt]
+    // 23 u.set: input-output, persistent, float [volt]
+    // 24 u.step: input-output, persistent, float [volt]
+    // 25 u.trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 26 u.trigger_level: input-output, persistent, float [volt]
+    // 27 u.ramp_duration: input-output, persistent, float [second], 0 .. 10
+    // 28 u.funcgen.waveform: input-output, persistent, integer, 1 .. 8
+    // 29 u.funcgen.frequency: input-output, persistent, float [hertz], 0.01 .. 200
+    // 30 u.funcgen.phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 31 u.funcgen.amplitude: input-output, persistent, float [volt]
+    // 32 u.funcgen.offset: input-output, persistent, float [volt]
+    // 33 u.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
+    // 34 u.funcgen.freq_max: output, float [hertz]
+    // 35 u.mon: output, float [volt], every 20 ms, sampled up to 128000 S/s
+    // 36 u.max: output, float [volt]
+    // 37 ovp.state: input-output, persistent, boolean
+    // 38 ovp.type: input-output, persistent, integer, 0 .. 1
+    // 39 ovp.level: input-output, persistent, float [volt]
+    // 40 ovp.delay: input-output, persistent, float [second]
+    // 41 ocp.state: input-output, persistent, boolean
+    // 42 ocp.delay: input-output, persistent, float [second]
+    // 43 opp.state: input-output, persistent, boolean
+    // 44 opp.level: input-output, persistent, float [watt]
+    // 45 opp.delay: input-output, persistent, float [second]
+    // 46 otp.state: input-output, persistent, boolean
+    // 47 otp.level: input-output, persistent, float [celsius], 0 .. 100
+    // 48 otp.delay: input-output, persistent, float [second], 0 .. 300
+    MODULE_FIELD_RSENSE = 49, // input-output, persistent, boolean
+    MODULE_FIELD_CAL_ENABLED = 50, // input-output, boolean
+    MODULE_FIELD_CLEAR_PROTECTION = 51, // input-output, boolean
+    MODULE_FIELD_OUTPUT_DELAY = 52, // input-output, persistent, float [second], 0 .. 10
+    MODULE_FIELD_TRIGGER_OUTPUT_STATE = 53, // input-output, persistent, boolean
+    MODULE_FIELD_TRIGGER_ON_LIST_STOP = 54, // input-output, persistent, integer, 0 .. 3
+    // 55 dv[0].type: input-output, persistent, integer, 0 .. 2
+    // 56 dv[0].scale: input-output, persistent, integer, 0 .. 2
+    // 57 dv[0].range: input-output, persistent, float
+    // 58 dv[1].type: input-output, persistent, integer, 0 .. 2
+    // 59 dv[1].scale: input-output, persistent, integer, 0 .. 2
+    // 60 dv[1].range: input-output, persistent, float
+    MODULE_FIELD_YT_VIEW_RATE = 61, // input-output, persistent, float, 0.001 .. 300
+    MODULE_FIELD_OUTPUT_ENABLE = 62, // input-output, boolean
+    MODULE_FIELD_STATUS = 63, // output, integer
+    MODULE_FIELD_TEMPERATURE = 64, // output, float [celsius], every 20 ms
     // 65 link.u_set: input-output, float [volt]
     // 66 link.i_set: input-output, float [amper]
     // 67 link.output: input-output, boolean
@@ -123,6 +123,139 @@ enum ModuleFieldIndex {
 // position of the member in one element (the field index of a field in a
 // group is the index of the element plus the position), a member that is an
 // array or a structure has a macro with the positions of the fields in it.
+
+// structure p
+typedef struct {
+    float limit;
+    float mon;
+    float max;
+} module_p_t;
+#define MODULE_P_LIMIT 0
+#define MODULE_P_MON 1
+#define MODULE_P_MAX 2
+#define MODULE_P_NUM_FIELDS 3
+
+// structure funcgen
+typedef struct {
+    int32_t waveform;
+    float frequency;
+    float phase_shift;
+    float amplitude;
+    float offset;
+    float duty;
+    float freq_max;
+} module_funcgen_t;
+#define MODULE_FUNCGEN_WAVEFORM 0
+#define MODULE_FUNCGEN_FREQUENCY 1
+#define MODULE_FUNCGEN_PHASE_SHIFT 2
+#define MODULE_FUNCGEN_AMPLITUDE 3
+#define MODULE_FUNCGEN_OFFSET 4
+#define MODULE_FUNCGEN_DUTY 5
+#define MODULE_FUNCGEN_FREQ_MAX 6
+#define MODULE_FUNCGEN_NUM_FIELDS 7
+
+// structure i
+typedef struct {
+    float limit;
+    float limit_in_use;
+    float set;
+    float step;
+    int32_t trigger_mode;
+    float trigger_level;
+    float ramp_duration;
+    module_funcgen_t funcgen;
+    float mon;
+    float max_limit;
+} module_i_t;
+#define MODULE_I_LIMIT 0
+#define MODULE_I_LIMIT_IN_USE 1
+#define MODULE_I_SET 2
+#define MODULE_I_STEP 3
+#define MODULE_I_TRIGGER_MODE 4
+#define MODULE_I_TRIGGER_LEVEL 5
+#define MODULE_I_RAMP_DURATION 6
+#define MODULE_I_FUNCGEN(field) (7 + (field))
+#define MODULE_I_MON 14
+#define MODULE_I_MAX_LIMIT 15
+#define MODULE_I_NUM_FIELDS 16
+
+// structure u
+typedef struct {
+    float limit;
+    float set;
+    float step;
+    int32_t trigger_mode;
+    float trigger_level;
+    float ramp_duration;
+    module_funcgen_t funcgen;
+    float mon;
+    float max;
+} module_u_t;
+#define MODULE_U_LIMIT 0
+#define MODULE_U_SET 1
+#define MODULE_U_STEP 2
+#define MODULE_U_TRIGGER_MODE 3
+#define MODULE_U_TRIGGER_LEVEL 4
+#define MODULE_U_RAMP_DURATION 5
+#define MODULE_U_FUNCGEN(field) (6 + (field))
+#define MODULE_U_MON 13
+#define MODULE_U_MAX 14
+#define MODULE_U_NUM_FIELDS 15
+
+// structure ovp
+typedef struct {
+    bool state;
+    int32_t type;
+    float level;
+    float delay;
+} module_ovp_t;
+#define MODULE_OVP_STATE 0
+#define MODULE_OVP_TYPE 1
+#define MODULE_OVP_LEVEL 2
+#define MODULE_OVP_DELAY 3
+#define MODULE_OVP_NUM_FIELDS 4
+
+// structure ocp
+typedef struct {
+    bool state;
+    float delay;
+} module_ocp_t;
+#define MODULE_OCP_STATE 0
+#define MODULE_OCP_DELAY 1
+#define MODULE_OCP_NUM_FIELDS 2
+
+// structure opp
+typedef struct {
+    bool state;
+    float level;
+    float delay;
+} module_opp_t;
+#define MODULE_OPP_STATE 0
+#define MODULE_OPP_LEVEL 1
+#define MODULE_OPP_DELAY 2
+#define MODULE_OPP_NUM_FIELDS 3
+
+// structure otp
+typedef struct {
+    bool state;
+    float level;
+    float delay;
+} module_otp_t;
+#define MODULE_OTP_STATE 0
+#define MODULE_OTP_LEVEL 1
+#define MODULE_OTP_DELAY 2
+#define MODULE_OTP_NUM_FIELDS 3
+
+// structure dv
+typedef struct {
+    int32_t type;
+    int32_t scale;
+    float range;
+} module_dv_t;
+#define MODULE_DV_TYPE 0
+#define MODULE_DV_SCALE 1
+#define MODULE_DV_RANGE 2
+#define MODULE_DV_NUM_FIELDS 3
 
 // structure link
 typedef struct {
@@ -177,77 +310,74 @@ typedef struct {
 // elements of an array and the index macro of the fields, e.g.
 // MODULE_FIELD_<GROUP>(i, MODULE_<STRUCTURE>_<MEMBER>).
 
+// p: struct:p
+#define MODULE_FIELD_P_FIRST 3
+#define MODULE_FIELD_P(field) (MODULE_FIELD_P_FIRST + (field))
+#define MODULE_FIELD_P_LAST 5
+
+// i: struct:i
+#define MODULE_FIELD_I_FIRST 6
+#define MODULE_FIELD_I(field) (MODULE_FIELD_I_FIRST + (field))
+#define MODULE_FIELD_I_LAST 21
+
+// u: struct:u
+#define MODULE_FIELD_U_FIRST 22
+#define MODULE_FIELD_U(field) (MODULE_FIELD_U_FIRST + (field))
+#define MODULE_FIELD_U_LAST 36
+
+// ovp: struct:ovp
+#define MODULE_FIELD_OVP_FIRST 37
+#define MODULE_FIELD_OVP(field) (MODULE_FIELD_OVP_FIRST + (field))
+#define MODULE_FIELD_OVP_LAST 40
+
+// ocp: struct:ocp
+#define MODULE_FIELD_OCP_FIRST 41
+#define MODULE_FIELD_OCP(field) (MODULE_FIELD_OCP_FIRST + (field))
+#define MODULE_FIELD_OCP_LAST 42
+
+// opp: struct:opp
+#define MODULE_FIELD_OPP_FIRST 43
+#define MODULE_FIELD_OPP(field) (MODULE_FIELD_OPP_FIRST + (field))
+#define MODULE_FIELD_OPP_LAST 45
+
+// otp: struct:otp
+#define MODULE_FIELD_OTP_FIRST 46
+#define MODULE_FIELD_OTP(field) (MODULE_FIELD_OTP_FIRST + (field))
+#define MODULE_FIELD_OTP_LAST 48
+
+// dv: array:struct:dv
+#define MODULE_FIELD_DV_FIRST 55
+#define MODULE_FIELD_DV_COUNT 2
+#define MODULE_FIELD_DV(i, field) (MODULE_FIELD_DV_FIRST + (i) * MODULE_DV_NUM_FIELDS + (field))
+#define MODULE_FIELD_DV_LAST 60
+
 // link: struct:link
 #define MODULE_FIELD_LINK_FIRST 65
 #define MODULE_FIELD_LINK(field) (MODULE_FIELD_LINK_FIRST + (field))
 #define MODULE_FIELD_LINK_LAST 86
 
 typedef struct {
-    bool ch_rprog;
-    bool ch_iprog;
-    int32_t ch_current_range_selection;
-    float ch_u_limit;
-    float ch_i_limit;
-    float ch_i_limit_in_use;
-    float ch_p_limit;
-    float ch_u_set;
-    float ch_i_set;
-    float ch_u_step;
-    float ch_i_step;
-    bool ch_ovp_state;
-    int32_t ch_ovp_type;
-    float ch_ovp_level;
-    float ch_ovp_delay;
-    bool ch_ocp_state;
-    float ch_ocp_delay;
-    bool ch_opp_state;
-    float ch_opp_level;
-    float ch_opp_delay;
-    bool ch_otp_state;
-    float ch_otp_level;
-    float ch_otp_delay;
-    bool ch_rsense;
-    bool ch_cal_enabled;
-    bool ch_clear_protection;
-    int32_t ch_u_trigger_mode;
-    int32_t ch_i_trigger_mode;
-    float ch_u_trigger_level;
-    float ch_i_trigger_level;
-    float ch_u_ramp_duration;
-    float ch_i_ramp_duration;
-    float ch_output_delay;
-    bool ch_trigger_output_state;
-    int32_t ch_trigger_on_list_stop;
-    int32_t ch_u_func_waveform;
-    float ch_u_func_frequency;
-    float ch_u_func_phase_shift;
-    float ch_u_func_amplitude;
-    float ch_u_func_offset;
-    float ch_u_func_duty;
-    int32_t ch_i_func_waveform;
-    float ch_i_func_frequency;
-    float ch_i_func_phase_shift;
-    float ch_i_func_amplitude;
-    float ch_i_func_offset;
-    float ch_i_func_duty;
-    int32_t ch_dv1_type;
-    int32_t ch_dv1_scale;
-    float ch_dv1_range;
-    int32_t ch_dv2_type;
-    int32_t ch_dv2_scale;
-    float ch_dv2_range;
-    float ch_yt_view_rate;
-    bool ch_output_enable;
-    int32_t ch_status;
-    float ch_u_mon;
-    float ch_i_mon;
-    float ch_p_mon;
-    float ch_temperature;
-    float ch_i_max_limit;
-    float ch_u_max;
-    float ch_p_max;
-    float ch_u_func_freq_max;
-    float ch_i_func_freq_max;
+    bool rprog;
+    bool iprog;
+    int32_t current_range_selection;
+    module_p_t p;
+    module_i_t i;
+    module_u_t u;
+    module_ovp_t ovp;
+    module_ocp_t ocp;
+    module_opp_t opp;
+    module_otp_t otp;
+    bool rsense;
+    bool cal_enabled;
+    bool clear_protection;
+    float output_delay;
+    bool trigger_output_state;
+    int32_t trigger_on_list_stop;
+    module_dv_t dv[MODULE_FIELD_DV_COUNT];
+    float yt_view_rate;
+    bool output_enable;
+    int32_t status;
+    float temperature;
     module_link_t link;
 } module_fields_t;
 
