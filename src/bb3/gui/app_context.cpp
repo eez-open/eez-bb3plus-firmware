@@ -123,9 +123,14 @@ bool g_setFocusCursor = false;
 WidgetCursor g_focusCursorToSet;
 int16_t g_focusDataIdToSet;
 
+// The focus a list got because the page has no field: the encoder scrolls it,
+// but it isn't shown (isFocusWidget) until the encoder press moves the focus to
+// another widget.
+static bool g_focusHidden;
+
 void onEncoder(int counter, bool clicked);
 
-static void moveToNextFocusCursor();
+static void moveToNextFocusCursor(bool byPress);
 static void scrollFocusIntoView();
 static void testIsEncoderEnabledInActivePage();
 
@@ -369,6 +374,7 @@ void DeviceAppContext::tickFocus() {
 		g_focusCursor = g_focusCursorToSet;
 		g_focusDataId = g_focusDataIdToSet;
 		g_focusEditValue = Value();
+		g_focusHidden = false;
 	}
 
     if (g_widgetStateStructureChanged) {
@@ -501,7 +507,7 @@ void DeviceAppContext::onBeforeShowPage(int pageId) {
 // A widget without data (a scrolling Container with the focus) is only the
 // focused widget itself.
 bool DeviceAppContext::isFocusWidget(const WidgetCursor &widgetCursor) {
-    if (widgetCursor.widget->data != g_focusDataId || !isEncoderEnabledInActivePage()) {
+    if (g_focusHidden || widgetCursor.widget->data != g_focusDataId || !isEncoderEnabledInActivePage()) {
         return false;
     }
     if (widgetCursor != g_focusCursor && (widgetCursor.cursor != -1 || g_focusDataId == DATA_ID_NONE)) {
@@ -1248,7 +1254,7 @@ static void testIsEncoderEnabledInActivePage() {
     forEachWidget(isEncoderEnabledInActivePageCheckWidget);
 	
 	if (!isFocusCursorEnabled()) {
-		moveToNextFocusCursor();
+		moveToNextFocusCursor(false);
 	}
 }
 
@@ -1383,6 +1389,7 @@ void goBack() {
 static int g_findNextFocusCursorState = 0;
 static WidgetCursor g_nextFocusCursor = 0;
 static uint16_t g_nextFocusDataId = DATA_ID_NONE;
+static bool g_nextFocusIsList;
 // the second pass: the lists after the fields
 static bool g_findNextFocusList;
 
@@ -1393,6 +1400,7 @@ void findNextFocusCursor() {
         if (g_findNextFocusCursorState == 0) {
             g_nextFocusCursor = widgetCursor;
             g_nextFocusDataId = widgetCursor.widget->data;
+            g_nextFocusIsList = g_findNextFocusList;
             g_findNextFocusCursorState = 1;
         }
 
@@ -1403,6 +1411,7 @@ void findNextFocusCursor() {
         } else if (g_findNextFocusCursorState == 2) {
             g_nextFocusCursor = widgetCursor;
             g_nextFocusDataId = widgetCursor.widget->data;
+            g_nextFocusIsList = g_findNextFocusList;
             g_findNextFocusCursorState = 3;
         }
     }
@@ -1413,8 +1422,11 @@ void findNextFocusCursor() {
 // frame, so it can be scrolled away by touch)
 static bool g_scrollFocusIntoView;
 
-// the focus chain: the fields, then the lists, each in the order of the page
-static void moveToNextFocusCursor() {
+// The focus chain: the fields, then the lists, each in the order of the page.
+// byPress: the encoder press moves the focus; otherwise the focus goes to the
+// first widget of the chain (the focused widget isn't on the page), hidden if
+// that is a list (a page without a field).
+static void moveToNextFocusCursor(bool byPress) {
     g_findNextFocusCursorState = 0;
     g_findNextFocusList = false;
     forEachWidget(findNextFocusCursor);
@@ -1424,11 +1436,17 @@ static void moveToNextFocusCursor() {
         g_findNextFocusList = false;
     }
     if (g_findNextFocusCursorState > 0) {
-        if (g_focusCursor != g_nextFocusCursor || g_focusDataId != g_nextFocusDataId) {
+        bool moved = g_focusCursor != g_nextFocusCursor || g_focusDataId != g_nextFocusDataId;
+        if (moved) {
             g_scrollFocusIntoView = true;
         }
         g_focusCursor = g_nextFocusCursor;
         g_focusDataId = g_nextFocusDataId;
+        if (!byPress) {
+            g_focusHidden = g_nextFocusIsList;
+        } else if (moved) {
+            g_focusHidden = false;
+        }
     }
 }
 
@@ -1559,7 +1577,7 @@ void onEncoder(int counter, bool clicked) {
                 set(g_focusCursor, g_focusDataId, g_focusEditValue);
                 g_focusEditValue = Value();
             } else {
-                moveToNextFocusCursor();
+                moveToNextFocusCursor(true);
             }
 
             sound::playClick();

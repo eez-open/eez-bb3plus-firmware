@@ -26,7 +26,10 @@
 // The lists in the encoder focus chain (DCP405+ trigger settings): the
 // presses go through the number fields, then to the scrolling container, then
 // back to the first field; a turn scrolls the container with the focus and
-// changes no field.
+// changes no field. The focused container shows its scroll indicator twice as
+// thick (6 px instead of 3 px, read from the display over the push port). On
+// a page with only a list (Ethernet settings) the list scrolls with the
+// encoder without showing the focus.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -35,6 +38,49 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
 import { MENU_MODULE_SETTINGS, MENU_SETTINGS, enterOnKeypad, openMainMenu, touch } from "../lib/gui.mjs";
+import { DisplayImage, PushClient } from "../lib/push.mjs";
+
+// The display image over the push port, once it hasn't changed for 500 ms.
+async function displayImage(push) {
+    let count = -1;
+    let changedAt = Date.now();
+    for (const start = Date.now(); Date.now() - start < 10000; ) {
+        const frames = push.displayFrames();
+        if (frames.length !== count) {
+            count = frames.length;
+            changedAt = Date.now();
+        } else if (count > 0 && Date.now() - changedAt >= 500) {
+            const image = new DisplayImage();
+            for (const frame of frames) {
+                image.apply(frame);
+            }
+            return image;
+        }
+        await sleep(50);
+    }
+    assert.fail("the display keeps changing");
+}
+
+const pixel = (image, x, y) => image.pixels.readUIntBE((y * image.width + x) * 3, 3);
+
+// The scroll indicator at the right edge of a list as wide as the display:
+// its first row and its thickness there (the pixels from x = 788 on that
+// differ from the background at x = 790 when the indicator is thin).
+function scrollIndicator(image) {
+    for (let y = 0; y < image.height; y++) {
+        const background = pixel(image, 788, y);
+        if (pixel(image, 796, y) !== background) {
+            let thickness = 0;
+            for (let x = 788; x < 800; x++) {
+                if (pixel(image, x, y + 4) !== background) {
+                    thickness++;
+                }
+            }
+            return { top: y, thickness };
+        }
+    }
+    return { top: -1, thickness: 0 };
+}
 
 // display coordinates: the MQTT tile of the settings, the MQTT switch and the
 // Set button of the page bar
@@ -114,6 +160,8 @@ const DCP_TRIGGER = [493, 80];
 const VOLTAGE_SCROLLED = [400, 54];
 
 test("DCP405+ trigger settings: the presses go through the fields, then to the list", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    await push.command("SUBS:DISP 30");
     await bb3.write("INST:SEL CH1");
     // the fields of the step: voltage, voltage ramp, current, current ramp, output delay
     await bb3.write("VOLT:MODE STEP");
@@ -121,12 +169,17 @@ test("DCP405+ trigger settings: the presses go through the fields, then to the l
     await openMainMenu(bb3);
     await touch(bb3, MENU_MODULE_SETTINGS[1]);
     await touch(bb3, DCP_TRIGGER);
+    // the first field has the focus: the indicator of the container is thin
+    assert.equal(scrollIndicator(await displayImage(push)).thickness, 3);
 
-    // past the five fields: the scrolling container, a turn scrolls it to the
-    // end (in the simulator a negative count) and changes no field
+    // past the five fields: the scrolling container (its indicator twice as
+    // thick), a turn scrolls it to the end (in the simulator a negative count)
+    // and changes no field
     for (let i = 0; i < 5; i++) {
         await click(bb3);
     }
+    assert.equal(scrollIndicator(await displayImage(push)).thickness, 6);
+    push.close();
     await turn(bb3, -2);
     assertNear(await bb3.queryFloat("VOLT:TRIG?"), 0);
     assertNear(await bb3.queryFloat("CURR:TRIG?"), 0);
@@ -142,5 +195,30 @@ test("DCP405+ trigger settings: the presses go through the fields, then to the l
     await touch(bb3, VOLTAGE_SCROLLED);
     await enterOnKeypad(bb3, "100");
     assertNear(await bb3.queryFloat("VOLT:TRIG?"), 0.1);
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+// display coordinates: the Ethernet tile of the settings
+const SETTINGS_ETHERNET = [498, 59];
+
+test("Ethernet settings: the only list scrolls with the encoder, its focus isn't shown", { slots: {}, simOnly: true }, async bb3 => {
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    await push.command("SUBS:DISP 30");
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SETTINGS);
+    await touch(bb3, SETTINGS_ETHERNET);
+    const start = scrollIndicator(await displayImage(push));
+    assert.equal(start.thickness, 3);
+
+    // a turn scrolls the container (the indicator goes down), still thin
+    await turn(bb3, -1);
+    const scrolled = scrollIndicator(await displayImage(push));
+    assert.ok(scrolled.top > start.top, `indicator at ${scrolled.top}, before ${start.top}`);
+    assert.equal(scrolled.thickness, 3);
+
+    // a press has no other widget to move the focus to
+    await click(bb3);
+    assert.equal(scrollIndicator(await displayImage(push)).thickness, 3);
+    push.close();
     assert.deepEqual(await bb3.errors(), []);
 });
