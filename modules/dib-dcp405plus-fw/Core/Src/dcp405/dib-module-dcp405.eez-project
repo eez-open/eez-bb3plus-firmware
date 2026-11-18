@@ -24460,7 +24460,7 @@
     "moduleBrand": "Envox",
     "moduleType": "999A",
     "moduleRevision": "0001",
-    "firmwareVersion": "0010",
+    "firmwareVersion": "0011",
     "scpiMaxMessageSize": 1024,
     "ytRateField": "yt_view_rate",
     "couplingCommonGround": true,
