@@ -33,7 +33,7 @@ const options = { slots: { 1: "dcp405plus" }, simOnly: true };
 
 const SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER = 308;
 
-// ch_current_range_selection
+// current_range_selection
 const RANGE_HIGH = 1;
 const RANGE_LOW = 2;
 
@@ -61,8 +61,8 @@ async function assertRangeLocked(bb3, range, selection) {
     await bb3.expectError("SENS:CURR:RANG BEST", SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     assertNear(await bb3.queryFloat("SENS:CURR:RANG?"), range, { abs: 1e-6 });
 
-    await setFieldAsPage(bb3, "ch_current_range_selection", selection == RANGE_LOW ? RANGE_HIGH : RANGE_LOW);
-    assert.equal(await field(bb3, "ch_current_range_selection"), selection);
+    await setFieldAsPage(bb3, "current_range_selection", selection == RANGE_LOW ? RANGE_HIGH : RANGE_LOW);
+    assert.equal(await field(bb3, "current_range_selection"), selection);
 }
 
 // DC 25 mA into 1 ohm: CC, far from the 10 V

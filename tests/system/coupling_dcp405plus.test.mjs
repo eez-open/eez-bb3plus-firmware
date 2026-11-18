@@ -104,7 +104,7 @@ test("dcp405+ pair: what the leader and the follower refuse", options, async bb3
     await bb3.write("INST:SEL CH2");
     await bb3.expectError("VOLT 5", 312);
     const before = await bb3.queryFloat("VOLT?");
-    await bb3.write('DEBU:MOD:FIEL 2,"ch_u_set",7');
+    await bb3.write('DEBU:MOD:FIEL 2,"u.set",7');
     await sleep(100);
     assertNear(await bb3.queryFloat("VOLT?"), before, { abs: 1e-3 });
     // the leader: the current range, remote sense in series

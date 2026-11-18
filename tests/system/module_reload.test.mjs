@@ -164,8 +164,8 @@ test("module reload: the push port gets the catalog again, the sample subscripti
     const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
     try {
         await push.command("SUBS:FIEL 100");
-        await push.command('SUBS:SAMP 1,"ch_u_mon",0.1');
-        await push.command('SUBS:SAMP 2,"u_mon",0.1');
+        await push.command('SUBS:SAMP 1,"u.mon",0.1');
+        await push.command('SUBS:SAMP 2,"u.mon",0.1');
         await sleep(500);
         const before = push.catalogs(1).length;
         assert.ok(before >= 1);
@@ -176,13 +176,13 @@ test("module reload: the push port gets the catalog again, the sample subscripti
         const after = push.catalogs(1);
         assert.ok(after.length > before, `${after.length} catalogs`);
         assert.equal(after.at(-1).state, "ok");
-        assert.ok(after.at(-1).fields.some(field => field.name === "ch_u_mon"));
+        assert.ok(after.at(-1).fields.some(field => field.name === "u.mon"));
 
         // read on the SCPI connection: the subscriptions are of the push
         // connection, its output comes as frames
         const frames = push.frames.length;
-        await push.command('SUBS:SAMP? 1,"ch_u_mon"');
-        await push.command('SUBS:SAMP? 2,"u_mon"');
+        await push.command('SUBS:SAMP? 1,"u.mon"');
+        await push.command('SUBS:SAMP? 2,"u.mon"');
         assert.deepEqual(push.outputs(frames).map(Number), [0, 0.1]);
     } finally {
         push.close();

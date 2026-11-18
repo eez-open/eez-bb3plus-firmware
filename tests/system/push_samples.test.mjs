@@ -113,9 +113,9 @@ test("push samples: 100 SPS from 1 kSPS readings are the averages of 10 readings
     const averaging = await connect(bb3);
     const all = await connect(bb3);
     try {
-        const field = await fieldIndex(averaging, 1, "ch_u_mon");
-        await averaging.command('SUBS:SAMP 1,"ch_u_mon",0.01');
-        await all.command(`SUBS:SAMP 1,"ch_u_mon",${1 / DCP405PLUS_RATE}`);
+        const field = await fieldIndex(averaging, 1, "u.mon");
+        await averaging.command('SUBS:SAMP 1,"u.mon",0.01');
+        await all.command(`SUBS:SAMP 1,"u.mon",${1 / DCP405PLUS_RATE}`);
         await sleep(500);
         const from = averaging.frames.length;
         const allFrom = all.frames.length;

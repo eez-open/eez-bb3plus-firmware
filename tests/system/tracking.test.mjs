@@ -123,16 +123,16 @@ test("tracking: ALL", options, async bb3 => {
 
 test("tracking: a field set by a module page goes to the group", options, async bb3 => {
     await bb3.write("OUTP:TRAC (@101,201)");
-    await setFieldAsPage(bb3, 1, "ch_u_set", 6);
+    await setFieldAsPage(bb3, 1, "u.set", 6);
     assertNear(await channelValue(bb3, 2, "VOLT?"), 6, { abs: 1e-3 });
 
     // refused: remote programming
     await bb3.write("INST:SEL CH2");
     const before = await bb3.query("VOLT:PROG?");
-    await setFieldAsPage(bb3, 2, "ch_rprog", 1);
+    await setFieldAsPage(bb3, 2, "rprog", 1);
     assert.equal(await bb3.query("VOLT:PROG?"), before);
     await bb3.write("OUTP:TRAC OFF");
-    await setFieldAsPage(bb3, 2, "ch_rprog", 1);
+    await setFieldAsPage(bb3, 2, "rprog", 1);
     assert.notEqual(await bb3.query("VOLT:PROG?"), before);
 });
 
@@ -237,7 +237,7 @@ test("tracking: entering takes the function generator of the first channel", opt
 
 test("tracking: a page sets the exit condition of the group", options, async bb3 => {
     await bb3.write("OUTP:TRAC (@101,201)");
-    await setFieldAsPage(bb3, 1, "ch_trigger_on_list_stop", 2);
+    await setFieldAsPage(bb3, 1, "trigger_on_list_stop", 2);
     await bb3.write("INST:SEL CH2");
     assert.equal(await bb3.query("TRIG:EXIT:COND?"), "LAST");
 });

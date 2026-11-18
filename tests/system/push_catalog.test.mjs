@@ -66,8 +66,8 @@ const userColor = color => colorPerTheme(`channel${color}`);
 // (color: a module color)
 const SAMPLED_FIELDS = {
     1: {
-        ch_u_mon: { label: "U", bits: 0, color: "voltage", channel: 0 },
-        ch_i_mon: { label: "I", bits: 0, color: "current", channel: 0 }
+        "u.mon": { label: "U", bits: 0, color: "voltage", channel: 0 },
+        "i.mon": { label: "I", bits: 0, color: "current", channel: 0 }
     },
     2: {
         din: { label: "DIN", bits: 8, color: "din", channel: 0 },
@@ -77,8 +77,8 @@ const SAMPLED_FIELDS = {
         "ain[3].value": { label: "AIN4", bits: 0, color: "ain4", channel: 5 }
     },
     3: {
-        u_mon: { label: "U", bits: 0, color: "voltage", channel: 0 },
-        i_mon: { label: "I", bits: 0, color: "current", channel: 0 },
+        "u.mon": { label: "U", bits: 0, color: "voltage", channel: 0 },
+        "i.mon": { label: "I", bits: 0, color: "current", channel: 0 },
         din: { label: "DIN", bits: 4, color: "din", channel: 1 }
     }
 };
@@ -150,10 +150,10 @@ test("push catalog: the default labels and colors of the slots, channels and pin
         assert.equal(demo.slotLabel, `${demo.moduleName} #3`);
 
         // a power channel: CHn, its color is the one of CHn
-        assert.equal(field(dcp, "ch_u_mon").channelLabel, "Ch1");
-        assert.equal(field(dcp, "ch_u_mon").channelColor, userColor(1));
-        assert.equal(field(demo, "u_mon").channelLabel, "Ch2");
-        assert.equal(field(demo, "u_mon").channelColor, userColor(2));
+        assert.equal(field(dcp, "u.mon").channelLabel, "Ch1");
+        assert.equal(field(dcp, "u.mon").channelColor, userColor(1));
+        assert.equal(field(demo, "u.mon").channelLabel, "Ch2");
+        assert.equal(field(demo, "u.mon").channelColor, userColor(2));
 
         // the other channels: the label from the channel type, the color of
         // the slot
@@ -189,14 +189,14 @@ test("push catalog: sent again with the values when a label or a color changes",
         assert.deepEqual(field(catalog, "din").pinLabels.slice(0, 3), ["DIN1", "Stop", "DIN3"]);
 
         catalog = await catalogAfter(push, 1, () => bb3.write("SYST:CHAN:COL (@101),5"));
-        assert.equal(field(catalog, "ch_i_mon").channelColor, userColor(5));
+        assert.equal(field(catalog, "i.mon").channelColor, userColor(5));
 
         catalog = await catalogAfter(push, 1, () => bb3.write('SYST:CHAN:LAB (@101),"Main"'));
-        assert.equal(field(catalog, "ch_u_mon").channelLabel, "Main");
+        assert.equal(field(catalog, "u.mon").channelLabel, "Main");
 
         // the label and the color of the fields come from the module
-        assert.equal(field(catalog, "ch_u_mon").label, "U");
-        assert.equal(field(catalog, "ch_u_mon").color, moduleColorPerTheme(1, "voltage"));
+        assert.equal(field(catalog, "u.mon").label, "U");
+        assert.equal(field(catalog, "u.mon").color, moduleColorPerTheme(1, "voltage"));
     } finally {
         push.close();
     }

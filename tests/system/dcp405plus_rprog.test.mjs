@@ -246,26 +246,26 @@ test("dcp405+ remote programming: INITiate is refused, a run is aborted", option
 
 test("dcp405+ remote programming: never both, the field of the other one is refused", options, async bb3 => {
     await bb3.write("INST CH1");
-    await setFieldAsPage(bb3, "ch_rprog", 1);
+    await setFieldAsPage(bb3, "rprog", 1);
     assert.equal(await bb3.queryInt("VOLT:PROG?"), 1);
-    await setFieldAsPage(bb3, "ch_iprog", 1);
+    await setFieldAsPage(bb3, "iprog", 1);
     assert.equal(await bb3.queryInt("CURR:PROG?"), 0);
     // off for the other one changes nothing
-    await setFieldAsPage(bb3, "ch_iprog", 0);
+    await setFieldAsPage(bb3, "iprog", 0);
     assert.equal(await bb3.queryInt("VOLT:PROG?"), 1);
 
-    await setFieldAsPage(bb3, "ch_rprog", 0);
-    await setFieldAsPage(bb3, "ch_iprog", 1);
+    await setFieldAsPage(bb3, "rprog", 0);
+    await setFieldAsPage(bb3, "iprog", 1);
     assert.equal(await bb3.queryInt("CURR:PROG?"), 1);
     assert.equal(await bb3.queryInt("VOLT:PROG?"), 0);
 
     // the set current is refused, the range only to another fixed one (a
     // profile recall), BEST is refused
-    await setFieldAsPage(bb3, "ch_i_set", 1);
+    await setFieldAsPage(bb3, "i.set", 1);
     assertNear(await bb3.queryFloat("CURR?"), 5);
-    await setFieldAsPage(bb3, "ch_current_range_selection", 0);
+    await setFieldAsPage(bb3, "current_range_selection", 0);
     assertNear(await bb3.queryFloat("SENS:CURR:RANG?"), 5);
-    await setFieldAsPage(bb3, "ch_current_range_selection", 2);
+    await setFieldAsPage(bb3, "current_range_selection", 2);
     assertNear(await bb3.queryFloat("SENS:CURR:RANG?"), 0.05);
     assertNear(await bb3.queryFloat("CURR?"), 0.05);
 });

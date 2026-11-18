@@ -25151,7 +25151,7 @@
                                 "height": 1,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "visible": "Flow.index(0) < 5",
+                                "visible": "$index < 5",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "532bed40-2c12-4ced-8e12-9864bfe5c57e",
@@ -35737,7 +35737,7 @@
                                 "height": 1,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "visible": "Flow.index(0) < 4",
+                                "visible": "$index < 4",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "dc65774a-86ec-4c0d-9794-b903867fc81e",
@@ -41189,7 +41189,7 @@
                             "height": 42,
                             "customInputs": [],
                             "customOutputs": [],
-                            "data": "(list_page * 5 + $index) + 1",
+                            "data": "list_page * 5 + $index + 1",
                             "style": {
                               "isStateStyle": false,
                               "objID": "d0c5a45e-44e4-4ba8-f1ea-8ac9423cc0e3",
@@ -41224,7 +41224,7 @@
                             "height": 42,
                             "customInputs": [],
                             "customOutputs": [],
-                            "data": "(list_page * 5 + $index) <= Array.length(list_dwell) ? 1 : 0",
+                            "data": "list_page * 5 + $index <= Array.length(list_dwell) ? 1 : 0",
                             "style": {
                               "isStateStyle": false,
                               "objID": "2337228b-5077-4c93-ee25-b139b0ffae95",
@@ -41293,7 +41293,7 @@
                                     "height": 42,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "data": "(list_page * 5 + $index) < Array.length(list_dwell) ? String.format(\"%g\", list_dwell[(list_page * 5 + $index)]) + \" s\" : \"\"",
+                                    "data": "list_page * 5 + $index < Array.length(list_dwell) ? String.format(\"%g\", list_dwell[list_page * 5 + $index]) + \" s\" : \"\"",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "eb4f0d84-24d0-4c34-81e8-15d565397da6",
@@ -41335,7 +41335,7 @@
                                     "height": 42,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "data": "(list_page * 5 + $index) < Array.length(list_dwell) ? String.format(\"%g\", list_dwell[(list_page * 5 + $index)]) + \" s\" : \"\"",
+                                    "data": "list_page * 5 + $index < Array.length(list_dwell) ? String.format(\"%g\", list_dwell[list_page * 5 + $index]) + \" s\" : \"\"",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "da7cf51e-7e51-400f-d85e-0c797588efe8",
@@ -41381,7 +41381,7 @@
                             "height": 42,
                             "customInputs": [],
                             "customOutputs": [],
-                            "data": "(list_page * 5 + $index) <= Array.length(list_voltage) ? 1 : 0",
+                            "data": "list_page * 5 + $index <= Array.length(list_voltage) ? 1 : 0",
                             "style": {
                               "isStateStyle": false,
                               "objID": "ca0b6bc7-72f2-4a3c-eb63-3146c611c281",
@@ -41450,7 +41450,7 @@
                                     "height": 42,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "data": "(list_page * 5 + $index) < Array.length(list_voltage) ? String.format(\"%g\", list_voltage[(list_page * 5 + $index)]) + \" V\" : \"\"",
+                                    "data": "list_page * 5 + $index < Array.length(list_voltage) ? String.format(\"%g\", list_voltage[list_page * 5 + $index]) + \" V\" : \"\"",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "0d4c4607-1acb-44dc-a2c4-12b5f3cc9686",
@@ -41492,7 +41492,7 @@
                                     "height": 42,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "data": "(list_page * 5 + $index) < Array.length(list_voltage) ? String.format(\"%g\", list_voltage[(list_page * 5 + $index)]) + \" V\" : \"\"",
+                                    "data": "list_page * 5 + $index < Array.length(list_voltage) ? String.format(\"%g\", list_voltage[list_page * 5 + $index]) + \" V\" : \"\"",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "0e1c1512-8b34-43c0-da02-0c3c0ef0250d",
@@ -41538,7 +41538,7 @@
                             "height": 42,
                             "customInputs": [],
                             "customOutputs": [],
-                            "data": "(list_page * 5 + $index) <= Array.length(list_current) ? 1 : 0",
+                            "data": "list_page * 5 + $index <= Array.length(list_current) ? 1 : 0",
                             "style": {
                               "isStateStyle": false,
                               "objID": "70fea45d-e881-4ca5-961b-62bf05ead852",
@@ -41607,7 +41607,7 @@
                                     "height": 42,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "data": "(list_page * 5 + $index) < Array.length(list_current) ? String.format(\"%g\", list_current[(list_page * 5 + $index)]) + \" A\" : \"\"",
+                                    "data": "list_page * 5 + $index < Array.length(list_current) ? String.format(\"%g\", list_current[list_page * 5 + $index]) + \" A\" : \"\"",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "513ee318-ea4c-4c61-eedb-07a83f4a9924",
@@ -41649,7 +41649,7 @@
                                     "height": 42,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "data": "(list_page * 5 + $index) < Array.length(list_current) ? String.format(\"%g\", list_current[(list_page * 5 + $index)]) + \" A\" : \"\"",
+                                    "data": "list_page * 5 + $index < Array.length(list_current) ? String.format(\"%g\", list_current[list_page * 5 + $index]) + \" A\" : \"\"",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "18fbad69-ed23-4e12-b17d-75ac5805187b",
@@ -41840,7 +41840,7 @@
                       "height": 49,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(ch_trigger_on_list_stop) == 0 ? \"Output OFF\" : (ch_trigger_on_list_stop) == 1 ? \"Set to first step\" : (ch_trigger_on_list_stop) == 2 ? \"Set to last step\" : \"Standby\"",
+                      "data": "ch_trigger_on_list_stop == 0 ? \"Output OFF\" : ch_trigger_on_list_stop == 1 ? \"Set to first step\" : ch_trigger_on_list_stop == 2 ? \"Set to last step\" : \"Standby\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "2f8f7765-fcfb-4a48-a035-20ae5fe66a8b",
@@ -42620,7 +42620,7 @@
               "userData": 0
             }
           ],
-          "enabled": "Math.floor(list_cursor / 3) < Array.length((list_cursor % 3 == 0 ? list_dwell : list_cursor % 3 == 1 ? list_voltage : list_current))"
+          "enabled": "Math.floor(list_cursor / 3) < Array.length(list_cursor % 3 == 0 ? list_dwell : list_cursor % 3 == 1 ? list_voltage : list_current)"
         },
         {
           "objID": "95e6802a-dcaf-4101-e98b-696d32f73f9d",
@@ -51508,7 +51508,7 @@
                             "height": 1,
                             "customInputs": [],
                             "customOutputs": [],
-                            "visible": "Flow.index(0) < tracking_channel_count - 1",
+                            "visible": "$index < tracking_channel_count - 1",
                             "style": {
                               "isStateStyle": false,
                               "objID": "63a69a85-4d03-4270-a8da-cf9b70be49fc",
@@ -52478,7 +52478,7 @@
                                     "height": 1,
                                     "customInputs": [],
                                     "customOutputs": [],
-                                    "visible": "Flow.index(0) < 4",
+                                    "visible": "$index < 4",
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "85da4c5d-7861-4f41-a911-1a81aa67c1ce",

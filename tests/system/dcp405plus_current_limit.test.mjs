@@ -19,8 +19,8 @@
 // The DCP405+ current limit and the 50 mA range: the low range lowers the
 // limit in use to 50 mA, the limit the user set (GUI, SCPI) is kept and is in
 // use again after BEST or 5 A. The profile saves the limit the user set
-// (field ch_i_limit), the GUI and SCPI show the limit in use (field
-// ch_i_limit_in_use, CURRent:LIMit?). The set current stays lowered.
+// (field i.limit), the GUI and SCPI show the limit in use (field
+// i.limit_in_use, CURRent:LIMit?). The set current stays lowered.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -52,8 +52,8 @@ async function field(bb3, name, slot = 1) {
 async function limits(bb3) {
     return {
         scpi: await bb3.queryFloat("CURR:LIM?"),
-        inUse: await field(bb3, "ch_i_limit_in_use"),
-        user: await field(bb3, "ch_i_limit")
+        inUse: await field(bb3, "i.limit_in_use"),
+        user: await field(bb3, "i.limit")
     };
 }
 
@@ -138,17 +138,17 @@ test("dcp405+ current limit: 50 mA on the keypad in the 50 mA range", options, a
 
 test("dcp405+ current limit: the GUI sets the limit in use", options, async bb3 => {
     await bb3.write("INST CH1");
-    await setFieldAsPage(bb3, "ch_i_limit_in_use", 3);
+    await setFieldAsPage(bb3, "i.limit_in_use", 3);
     assertLimits(await limits(bb3), 3, 3);
 
     await bb3.write("SENS:CURR:RANG 0.05");
     assertLimits(await limits(bb3), 0.05, 3);
 
-    await setFieldAsPage(bb3, "ch_i_limit_in_use", 0.03);
+    await setFieldAsPage(bb3, "i.limit_in_use", 0.03);
     assertLimits(await limits(bb3), 0.03, 0.03);
 
-    // the page allows at most ch_i_max_limit, the module clamps to it
-    await setFieldAsPage(bb3, "ch_i_limit_in_use", 1);
+    // the page allows at most i.max_limit, the module clamps to it
+    await setFieldAsPage(bb3, "i.limit_in_use", 1);
     assertLimits(await limits(bb3), 0.05, 0.05);
     await bb3.write("SENS:CURR:RANG 5");
     assertLimits(await limits(bb3), 0.05, 0.05);
@@ -163,12 +163,12 @@ test("dcp405+ current limit: the profile saves the user's limit", options, async
 
     const file = path.join(bb3.sim.stateDir, "storage", "Profiles", "1.profile");
     let text = "";
-    for (let i = 0; i < 50 && !/\bch_i_limit=/.test(text); i++) {
+    for (let i = 0; i < 50 && !/\ti\.limit=/.test(text); i++) {
         await sleep(100);
         text = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : "";
     }
-    assert.match(text, /\tch_i_limit=3\n/);
-    assert.doesNotMatch(text, /ch_i_limit_in_use/);
+    assert.match(text, /\ti\.limit=3\n/);
+    assert.doesNotMatch(text, /i\.limit_in_use/);
 
     await bb3.write("*RST");
     assertLimits(await limits(bb3), 5, 5);
@@ -199,7 +199,7 @@ test("dcp405+ current limit: back after a list in the 50 mA range", options, asy
     await bb3.write("*TRG");
     await sleep(500);
     assertNear(await bb3.queryFloat("CURR:LIM?"), 0.05, { abs: 1e-6 });
-    assertNear(await field(bb3, "ch_i_limit"), 3, { abs: 1e-6 });
+    assertNear(await field(bb3, "i.limit"), 3, { abs: 1e-6 });
 
     await sleep(2500);
     assert.equal(await bb3.queryStr("SENS:CURR:RANG?"), "BEST");
@@ -208,9 +208,9 @@ test("dcp405+ current limit: back after a list in the 50 mA range", options, asy
 
 test("dcp405+ current limit: tracking copies the limit the GUI sets", { slots: { 1: "dcp405plus", 2: "dcp405plus" }, simOnly: true }, async bb3 => {
     await bb3.write("OUTP:TRAC (@101,201)");
-    await setFieldAsPage(bb3, "ch_i_limit_in_use", 2.5, 1);
+    await setFieldAsPage(bb3, "i.limit_in_use", 2.5, 1);
     for (const slot of [1, 2]) {
-        assertNear(await field(bb3, "ch_i_limit_in_use", slot), 2.5, { abs: 1e-6 });
-        assertNear(await field(bb3, "ch_i_limit", slot), 2.5, { abs: 1e-6 });
+        assertNear(await field(bb3, "i.limit_in_use", slot), 2.5, { abs: 1e-6 });
+        assertNear(await field(bb3, "i.limit", slot), 2.5, { abs: 1e-6 });
     }
 });
