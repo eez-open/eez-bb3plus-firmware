@@ -38,8 +38,7 @@ include_directories(
 )
 
 ################################################################################
-# Sources: BB3+ (src/bb3), the EEZ Framework and the CM5 platform (this folder,
-# without the test programs in its subfolders)
+# Sources: BB3+ (src/bb3), the EEZ Framework and the CM5 platform (this folder)
 
 file(GLOB_RECURSE src_bb3
     ../bb3/*.cpp

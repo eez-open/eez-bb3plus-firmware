@@ -195,9 +195,6 @@ while it is disabled.
 - PWM on DOUT2: there is no PWM driver, the function is refused with error
   -241.
 
-The test programs used to bring the port up (UART through the PIO overlay,
-RS485 bit-banged in Python and C) are in [io-ports-test](io-ports-test).
-
 ## TFT LCD
 
 1) Add to `cmdline.txt`: `video=HDMI-A-2:800x480MR@60D`.
@@ -502,8 +499,7 @@ The page System update (Settings, System information, System update) uploads a
 `.hex` or `.bin` firmware file from the `Updates` folder of the storage
 (`~/.bb3_plus/storage/Updates`) to SYSMCU or to the module in a slot. The code
 is `src/bb3/system_update` (the steps), `firmware_upload.cpp` (the module
-bootloader) and `sysmcu.cpp` (SYSMCU), the same protocols as the standalone
-program in `dib-fw-upload-test`.
+bootloader) and `sysmcu.cpp` (SYSMCU).
 
 - A module is reset into its STM32 system bootloader through SYSMCU (RESET and
   BOOT0). If a USB DFU device (`0483:DF11`) appears within 5 s, the firmware

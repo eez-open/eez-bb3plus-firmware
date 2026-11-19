@@ -20,10 +20,8 @@
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)
 
-// Firmware upload to a DIB module MCU through its STM32 system bootloader,
-// the same as the standalone program dib-fw-upload-test/dib-fw-upload.c
-// (without the UART interface). The module is reset into the bootloader
-// through SYSMCU (RESET and BOOT0 pins, sysmcu_dibAction), then programmed
+// Firmware upload to a DIB module MCU through its STM32 system bootloader.
+// The module is reset into the bootloader through SYSMCU (RESET and BOOT0 pins, sysmcu_dibAction), then programmed
 // over USB DFU (DfuSe, ST AN3156) if a DFU device appears, otherwise over
 // the DIB SPI (ST AN4286). The DCP405+ (STM32H503) has its SPI on pins the
 // system bootloader doesn't use, it is reached over USB.
