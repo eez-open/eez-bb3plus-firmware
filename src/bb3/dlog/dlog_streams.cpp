@@ -19,8 +19,9 @@
 // The rows of a recording from the field sample streams of the modules.
 //
 // All the columns are read from the field sample streams (see "Field sample
-// streams" in module_protocol.md): a column is a sampled field of a module, or
-// one bit of a bit field (e.g. a digital input pin). A module sends
+// streams" in module_protocol.md): a column is a sampled field of a module (or
+// of BB3+ itself, bb3_fields.h), or one bit of a bit field (e.g. a digital
+// input pin). A module sends
 // every reading of a field, at a rate it picks from the period BB3+ asks for
 // (the dlog period, or shorter if the YT history of the slot needs it), and
 // BB3+ makes the rows: a row is the average of the readings in it, or the
@@ -30,7 +31,9 @@
 // of them have the readings for it. The modules read on their own clocks, so
 // with more than one module a sync pulse every second tells where each stream
 // is, and the readings of the other streams are mapped to the rows of the
-// reference stream (the fastest one, see chooseReferenceStream).
+// reference stream (the fastest one, see chooseReferenceStream). BB3+ itself
+// counts as a module here: its sampler has its own clock too, and it finds
+// the pulses in its readings.
 //
 // Threads: everything here runs in the background thread, except the
 // FieldStreamSink callbacks of DlogStream (the control thread, while it
@@ -49,6 +52,7 @@
 
 #include <bb3/dlog/dlog_streams.h>
 #include <bb3/dlog/dlog_record.h>
+#include <bb3/bb3_fields.h>
 #include <bb3/debug_log.h>
 #include <bb3/event_queue.h>
 #include <bb3/module/module.h>
@@ -93,6 +97,7 @@ static const int MAX_STREAMS = MAX_NUM_OF_Y_AXES;
 static const int NUM_SYNC_POINTS = 8;
 
 struct DlogStream : public modules::FieldStreamSink {
+    // DlogItem::SLOT_BB3: a field of BB3+ itself
     uint8_t slotIndex;
     int fieldIndex;
     // bit field: a row gets the reading at its middle, never an average
@@ -393,7 +398,9 @@ static StreamState g_streamState = STREAM_IDLE;
 
 static DlogStream g_streams[MAX_STREAMS];
 static int g_numStreams;
+// the slots of the streams (and BB3+ itself), the count of them
 static bool g_streamSlots[NUM_SLOTS];
+static bool g_streamBb3;
 static int g_numStreamModules;
 
 // the columns: the stream (index in g_streams) of each column and the bit of a
@@ -418,6 +425,9 @@ static uint32_t g_lastSyncTime;
 static bool g_samplesLostReported;
 
 static modules::FieldStreams &getFieldStreams(const DlogStream &stream) {
+    if (stream.slotIndex == DlogItem::SLOT_BB3) {
+        return bb3_fields::getFieldStreams();
+    }
     return modules::getModule(stream.slotIndex)->fieldStreams;
 }
 
@@ -444,8 +454,9 @@ static int findOrAddStream(int slotIndex, int fieldIndex) {
     }
     stream.reset(slotIndex, fieldIndex);
 
-    if (!g_streamSlots[slotIndex]) {
-        g_streamSlots[slotIndex] = true;
+    bool &slot = slotIndex == DlogItem::SLOT_BB3 ? g_streamBb3 : g_streamSlots[slotIndex];
+    if (!slot) {
+        slot = true;
         g_numStreamModules++;
     }
 
@@ -493,6 +504,7 @@ bool init(const Parameters &parameters) {
     for (int i = 0; i < NUM_SLOTS; i++) {
         g_streamSlots[i] = false;
     }
+    g_streamBb3 = false;
 
     g_numColumns = parameters.numDlogItems;
     for (int i = 0; i < parameters.numDlogItems; i++) {
@@ -550,6 +562,8 @@ void startInControlThread() {
         }
     }
 
+    // the modules in the slots get SYNC, the sampler of BB3+ itself sees the
+    // pulse (no slot of its own, the pulse is there also without modules)
     bool slots[NUM_SLOTS];
     memcpy(slots, g_streamSlots, sizeof(slots));
     modules::startSyncNow(slots);
@@ -774,7 +788,8 @@ Result tick() {
         return RESULT_RECORDING;
     }
 
-    // with more modules each on its own clock
+    // with more modules each on its own clock (with BB3+ itself one module at
+    // least, the pulse is for them all)
     if (g_numStreamModules > 1 && now - g_lastSyncTime >= STREAM_SYNC_INTERVAL_MS) {
         modules::requestSync(g_streamSlots);
         g_lastSyncTime = now;

@@ -53,6 +53,7 @@
 #include <eez/core/sound.h>
 #include <bb3/storage/file.h>
 
+#include <bb3/bb3_fields.h>
 #include <bb3/datetime.h>
 #include <bb3/dlog/dlog_bookmarks.h>
 #include <bb3/dlog/dlog_record.h>
@@ -130,6 +131,24 @@ static storage::File g_file;
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The parts of the name and the colors of a column of BB3+ itself, as the
+// Studio export writes them: no slot (FIELD_ID_Y_SLOT counts the slots from
+// 1), the labels and the color of bb3_fields.h.
+static void initBb3YAxisNames(const DlogItem &dlogItem, const modules::FieldStream &stream, dlog_file::YAxis &yAxis) {
+    stringCopy(yAxis.module, sizeof(yAxis.module), bb3_fields::getName());
+    yAxis.slot = 0;
+    yAxis.channel = stream.channelIndex + 1;
+    stringCopy(yAxis.slotLabel, sizeof(yAxis.slotLabel), bb3_fields::getLabel());
+    stringCopy(yAxis.channelLabel, sizeof(yAxis.channelLabel), bb3_fields::getChannelLabel(stream.channelIndex));
+    yAxis.pinLabel[0] = 0;
+    if (dlogItem.bit != DlogItem::BIT_NONE) {
+        stringCopy(yAxis.pinLabel, sizeof(yAxis.pinLabel), bb3_fields::getPinLabel(dlogItem.fieldIndex, dlogItem.bit + 1));
+    }
+    std::string color = bb3_fields::getColorPerTheme();
+    stringCopy(yAxis.color, sizeof(yAxis.color), color.c_str());
+    stringCopy(yAxis.channelColor, sizeof(yAxis.channelColor), color.c_str());
+}
+
 // The Y axis of the column of the item: the unit and the full range of the
 // field (a bit column 0 - 1), the label, and the parts of the name and the
 // colors of the column (see FIELD_ID_Y_MODULE in dlog_file.h).
@@ -141,13 +160,11 @@ static void initYAxis(const DlogItem &dlogItem, dlog_file::YAxis &yAxis) {
     yAxis.range.min = 0;
     yAxis.range.max = 1;
 
-    auto module = modules::getModule(dlogItem.slotIndex);
+    auto fieldStreams = getSlotStreams(dlogItem.slotIndex);
     auto stream = getItemStream(dlogItem);
-    if (!module || !stream) {
+    if (!fieldStreams || !stream) {
         return;
     }
-
-    ChannelAddress channelAddress(dlogItem.slotIndex, stream->channelIndex);
 
     if (dlogItem.bit != DlogItem::BIT_NONE) {
         yAxis.dataType = dlog_file::DATA_TYPE_BIT;
@@ -157,13 +174,21 @@ static void initYAxis(const DlogItem &dlogItem, dlog_file::YAxis &yAxis) {
         // range is known, else 0 - 1
         float rangeMin;
         float rangeMax;
-        if (module->fieldStreams.getFullRange(dlogItem.fieldIndex, rangeMin, rangeMax) && rangeMin < rangeMax) {
+        if (fieldStreams->getFullRange(dlogItem.fieldIndex, rangeMin, rangeMax) && rangeMin < rangeMax) {
             yAxis.range.min = rangeMin;
             yAxis.range.max = rangeMax;
         }
     }
 
     getItemLabel(dlogItem, yAxis.label, sizeof(yAxis.label));
+
+    if (dlogItem.slotIndex == DlogItem::SLOT_BB3) {
+        initBb3YAxisNames(dlogItem, *stream, yAxis);
+        return;
+    }
+
+    auto module = modules::getModule(dlogItem.slotIndex);
+    ChannelAddress channelAddress(dlogItem.slotIndex, stream->channelIndex);
 
     stringCopy(yAxis.module, sizeof(yAxis.module), module->moduleName);
     yAxis.slot = dlogItem.slotIndex + 1;

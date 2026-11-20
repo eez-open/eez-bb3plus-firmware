@@ -73,20 +73,51 @@ static StreamsOwner g_streamsOwner;
 static modules::FieldStream g_streams[1];
 static modules::FieldStreams g_fieldStreams;
 
-// the stream of din the sampler takes: its generation and period (0: stopped)
+// The stream of din the sampler takes: its generation and period (0:
+// stopped). A stream of the data logging (BB3_FIELD_STREAM_FLAG_START_ON_SYNC)
+// starts at the next sync pulse, as the module streams do: until then it is
+// armed and its readings are dropped, then its first sample is the reading in
+// progress at the pulse (g_dinFirstReading, the number of the sampler).
 static uint8_t g_dinGeneration;
 static float g_dinPeriod;
+static bool g_dinArmed;
+static uint32_t g_dinFirstReading;
+
+// the last reading taken from the sampler since its start
+static bool g_dinLastReadingValid;
+static uint8_t g_dinLastReading;
+static uint32_t g_dinLastReadingSeq;
 
 void StreamsOwner::requestFieldStream(uint16_t fieldIndex, uint8_t generation, uint8_t flags, float period) {
-    // the data logging doesn't read the fields of BB3+ yet, a stream starts
-    // at once (no BB3_FIELD_STREAM_FLAG_START_ON_SYNC)
-    (void)flags;
     if (fieldIndex != DIN_FIELD_INDEX) {
         return;
     }
     g_dinGeneration = generation;
     g_dinPeriod = platform::startDinSampler(period);
-    DebugLog(debug_log::LEVEL_MODULE, "din", "sampler: generation %d, period %g s (asked for %g s)", (int)generation, (double)g_dinPeriod, (double)period);
+    g_dinArmed = (flags & BB3_FIELD_STREAM_FLAG_START_ON_SYNC) != 0;
+    g_dinFirstReading = 0;
+    g_dinLastReadingValid = false;
+    DebugLog(debug_log::LEVEL_MODULE, "din", "sampler: generation %d, period %g s (asked for %g s)%s", (int)generation,
+        (double)g_dinPeriod, (double)period, g_dinArmed ? ", starts at the next sync pulse" : "");
+}
+
+// The positions of the sync pulses the sampler found: the first one starts an
+// armed stream, all go to the data logging (FieldStreams::addSync).
+static void readSyncPositions() {
+    uint32_t syncSeq;
+    uint32_t reading;
+    float fraction;
+    while (platform::readDinSamplerSync(syncSeq, reading, fraction)) {
+        if (g_dinArmed) {
+            g_dinArmed = false;
+            g_dinFirstReading = reading;
+            g_fieldStreams.addSync(DIN_FIELD_INDEX, g_dinGeneration, syncSeq, 0, fraction, true);
+            DebugLog(debug_log::LEVEL_MODULE, "din", "sampler: generation %d started at the sync pulse %u (reading %u)",
+                (int)g_dinGeneration, (unsigned)syncSeq, (unsigned)reading);
+        } else if ((int32_t)(reading - g_dinFirstReading) >= 0) {
+            g_fieldStreams.addSync(DIN_FIELD_INDEX, g_dinGeneration, syncSeq, reading - g_dinFirstReading, fraction, false);
+        }
+    }
 }
 
 void init() {
@@ -140,17 +171,47 @@ void tick() {
 
     if (g_dinPeriod > 0) {
         static uint8_t readings[CHUNK_SIZE];
-        static float values[CHUNK_SIZE];
+        // the readings of a chunk, and the reading before it
+        static float values[CHUNK_SIZE + 1];
         uint32_t count;
         do {
             uint32_t seq;
             count = platform::readDinSampler(readings, CHUNK_SIZE, seq);
-            for (uint32_t i = 0; i < count; i++) {
-                values[i] = readings[i];
+            // the pulses in these readings, before they are taken: the start
+            // of an armed stream can be among them
+            bool wasArmed = g_dinArmed;
+            readSyncPositions();
+
+            // the readings of the generation: none while it is armed
+            uint32_t numValues = 0;
+            uint32_t valuesSeq = seq;
+            if (!g_dinArmed) {
+                // the first sample can be the last reading of the chunk
+                // before, if the edge of the pulse is between the chunks
+                // (CM5)
+                if (wasArmed && g_dinLastReadingValid && g_dinLastReadingSeq == g_dinFirstReading && seq == g_dinLastReadingSeq + 1) {
+                    values[numValues++] = g_dinLastReading;
+                    valuesSeq = g_dinLastReadingSeq;
+                }
+                int32_t skip = (int32_t)(g_dinFirstReading - seq);
+                uint32_t first = skip <= 0 ? 0 : (uint32_t)skip < count ? (uint32_t)skip : count;
+                if (numValues == 0) {
+                    valuesSeq = seq + first;
+                }
+                for (uint32_t i = first; i < count; i++) {
+                    values[numValues++] = readings[i];
+                }
             }
             uint32_t lostSamples = 0;
+            if (numValues > 0) {
+                g_fieldStreams.addSamples(DIN_FIELD_INDEX, g_dinGeneration, valuesSeq - g_dinFirstReading, g_dinPeriod,
+                    values, numValues, true, 0, 255, lostSamples);
+            }
+
             if (count > 0) {
-                g_fieldStreams.addSamples(DIN_FIELD_INDEX, g_dinGeneration, seq, g_dinPeriod, values, count, true, 0, 255, lostSamples);
+                g_dinLastReading = readings[count - 1];
+                g_dinLastReadingSeq = seq + count - 1;
+                g_dinLastReadingValid = true;
             }
         } while (count == CHUNK_SIZE);
     }

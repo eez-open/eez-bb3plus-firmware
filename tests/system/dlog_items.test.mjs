@@ -128,8 +128,8 @@ test("dlog items: the catalog", options, async bb3 => {
     assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT? (@301,402)"), catalogAnswer(["301", "402"]));
     // the DOUT channel (302) has nothing to log
     assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT? (@302)"), '""');
-    // all the channels
-    assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT?"), catalogAnswer(Object.keys(CATALOG)));
+    // all the channels, the inputs of BB3+ itself first (dlog_bb3_fields.test.mjs)
+    assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT?"), `"DIN1",(@0),"DIN2",(@0),"DIN3",(@0),${catalogAnswer(Object.keys(CATALOG))}`);
 });
 
 ////////////////////////////////////////////////////////////////////////////////

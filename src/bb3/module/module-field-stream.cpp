@@ -496,8 +496,6 @@ void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
     memcpy(&syncSeq, value, sizeof(syncSeq));
     uint8_t count = value[4];
 
-    std::lock_guard<std::mutex> lock(mutex);
-
     const uint8_t *entry = value + BB3_FIELD_SYNC_HEADER_SIZE;
     for (uint8_t i = 0; i < count; i++, entry += BB3_FIELD_SYNC_ENTRY_SIZE) {
         uint16_t fieldIndex;
@@ -508,11 +506,15 @@ void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
         uint8_t flags = entry[3];
         memcpy(&seq, entry + 4, sizeof(seq));
         memcpy(&fraction, entry + 8, sizeof(fraction));
+        addSync(fieldIndex, generation, syncSeq, seq, fraction, (flags & BB3_FIELD_SYNC_FLAG_STARTED) != 0);
+    }
+}
 
-        FieldStream *stream = findStream(fieldIndex);
-        if (stream && stream->dlogSink && generation == stream->dlogGeneration) {
-            stream->dlogSink->onFieldSync(syncSeq, seq, fraction, (flags & BB3_FIELD_SYNC_FLAG_STARTED) != 0);
-        }
+void FieldStreams::addSync(uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq, float fraction, bool started) {
+    std::lock_guard<std::mutex> lock(mutex);
+    FieldStream *stream = findStream(fieldIndex);
+    if (stream && stream->dlogSink && generation == stream->dlogGeneration) {
+        stream->dlogSink->onFieldSync(syncSeq, seq, fraction, started);
     }
 }
 

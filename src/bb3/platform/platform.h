@@ -85,13 +85,25 @@ int getDinSamplerInputs(uint8_t pins[NUM_DIN_SAMPLER_INPUTS]);
 float getDinSamplerMaxRate();
 // Starts it again with the period (seconds, not shorter than 1 / the max
 // rate), from reading 0. Returns the period it samples at (its clock rounds
-// it), 0 if it can't. The period 0 stops it.
+// it, the CM5 samples at least every 250 us for the sync pulses), 0 if it
+// can't. The period 0 stops it.
 float startDinSampler(float period);
 // The readings it took since the last call, at most maxCount. seq is the
 // number of the first, the readings before it that were not taken are lost
 // (it couldn't keep up). Returns the count, 0 if there is none or it is
 // stopped.
 uint32_t readDinSampler(uint8_t *readings, uint32_t maxCount, uint32_t &seq);
+// The sync pulse of the modules (DIB_SYNC) for the SYNC field syncSeq has just
+// risen (module.cpp).
+void onDinSamplerSyncPulse(uint32_t syncSeq);
+// Where the readings were at a sync pulse since the start: the reading in
+// progress at the pulse (seq) and the part of its period before the pulse.
+// One pulse per call, in their order, false if no more is known. A pulse
+// whose position can't be found (its readings were lost) is left out. CM5:
+// DIB_SYNC is sampled with the inputs, the position is known when the readings
+// of the pulse are read (readDinSampler). Simulator: from the time of the
+// pulse.
+bool readDinSamplerSync(uint32_t &syncSeq, uint32_t &seq, float &fraction);
 
 // The UART of the IO port: DIN1 is RX, DOUT1 is TX (uart.h). CM5: bit-banged
 // on the GPIOs, the received bytes go to uart::onReceived from a thread of the

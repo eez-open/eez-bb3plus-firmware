@@ -44,6 +44,9 @@ static const float DURATION_DEFAULT = 60.0f;
 struct DlogItem {
     // the whole field
     static const uint8_t BIT_NONE = 0xFF;
+    // slotIndex of the fields of BB3+ itself (bb3_fields.h, the push port slot
+    // 0), also in a ChannelAddress (its channel 0 has them): SCPI (@0)
+    static const uint8_t SLOT_BB3 = 0xFF;
 
     uint8_t slotIndex;
     // the bit of a bit field (0 is the first pin), BIT_NONE for the other
@@ -89,9 +92,13 @@ struct Parameters : public dlog_file::Parameters {
 // bit item), or the slot is the follower of a coupling (the leader logs the
 // coupled channel).
 modules::FieldStream *getItemStream(const DlogItem &item);
+// The field streams of the slot (DlogItem::SLOT_BB3: of BB3+ itself), nullptr
+// if nothing can be logged in it.
+modules::FieldStreams *getSlotStreams(int slotIndex);
 
-// What can be logged on a channel: every sampled field of the module channel,
-// a bit field gives an item per bit. In the order of the fields.
+// What can be logged on a channel: every sampled field of the module channel
+// (of BB3+ itself on the channel 0 of DlogItem::SLOT_BB3), a bit field gives
+// an item per bit. In the order of the fields.
 int getNumLoggableItems(ChannelAddress channelAddress);
 bool getLoggableItem(ChannelAddress channelAddress, int index, DlogItem &item);
 // The item of the channel with the label (compared without case), false if

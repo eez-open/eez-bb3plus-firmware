@@ -50,7 +50,9 @@ the old BB3 firmware wrote).
 
 The columns of a recording from the modules have the parts of their names
 and their colors (FIELD_ID_Y_MODULE .. FIELD_ID_Y_CHANNEL_COLOR); the viewer
-makes the name it shows from them. A recording logged with
+makes the name it shows from them. A column of BB3+ itself (the inputs
+DIN1 - DIN3) has all of them but FIELD_ID_Y_SLOT, its module and slot label
+are "BB3+". A recording logged with
 SENSe:DLOG:TRACe[:DATA] has none of them. A color is the color of each theme
 of BB3+, by the theme name: "Dark=#F8B440;Light=#A05C00;Legacy=#F8C858".
 
@@ -127,7 +129,7 @@ enum Fields {
     FIELD_ID_Y_TRANSFORM_OFFSET = 37, // default is 0.0
     FIELD_ID_Y_TRANSFORM_SCALE = 38, // default is 1.0
     FIELD_ID_Y_MODULE = 39, // string, the module name: "DCP405+"
-    FIELD_ID_Y_SLOT = 40, // U8, the slot, from 1
+    FIELD_ID_Y_SLOT = 40, // U8, the slot, from 1 (none for a column of BB3+ itself)
     FIELD_ID_Y_CHANNEL = 41, // U8, the module channel, from 1 (with the slot: (@scc))
     FIELD_ID_Y_SLOT_LABEL = 42, // string, the user's slot label (or its default) at the start
     FIELD_ID_Y_CHANNEL_LABEL = 43, // string, the user's channel label (or its default) at the start
@@ -204,10 +206,10 @@ struct YAxis {
     double transformOffset;
     double transformScale;
 
-    // the parts of the name and the colors of a column from a module (empty,
-    // 0 for the other columns)
+    // the parts of the name and the colors of a column from a module or BB3+
+    // itself (empty, 0 for the other columns)
     char module[MAX_LABEL_LENGTH + 1] = {0};
-    // from 1
+    // from 1, 0 for BB3+ itself
     uint8_t slot = 0;
     uint8_t channel = 0;
     char slotLabel[MAX_LABEL_LENGTH + 1] = {0};

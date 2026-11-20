@@ -61957,7 +61957,7 @@
             "objID": "6d762143-ed23-4076-bcaa-5a739c0f228c",
             "name": "SENSe:DLOG:ITEM#",
             "tags": "dlog",
-            "description": "Sets item n of the data logging, n from 1 to the item count + 1: the item replaces item n, or is appended with n = the item count + 1. The items are the columns of the recording, in their order, up to 32. An item is a sampled field of a module, addressed by its label and its channel, e.g. `\"U\",(@101)`, `\"AIN1\",(@303)` or `\"DIN3\",(@301)`; a bit field has an item for each bit. `SENSe:DLOG:ITEM:CATalog?` lists the items. Error -114 for another n, -224 if the channel has no item with the label or the item is another item of the list already, 752 while the data logging is initiated or running. `*RST`: no items.",
+            "description": "Sets item n of the data logging, n from 1 to the item count + 1: the item replaces item n, or is appended with n = the item count + 1. The items are the columns of the recording, in their order, up to 32. An item is a sampled field of a module, addressed by its label and its channel, e.g. `\"U\",(@101)`, `\"AIN1\",(@303)` or `\"DIN3\",(@301)`; a bit field has an item for each bit. The digital inputs of BB3+ itself, where BB3+ can sample them, are on the channel `(@0)`: `\"DIN1\",(@0)`. `SENSe:DLOG:ITEM:CATalog?` lists the items. Error -114 for another n, -224 if the channel has no item with the label or the item is another item of the list already, 752 while the data logging is initiated or running. `*RST`: no items.",
             "parameters": [
               {
                 "objID": "dcbde649-cf12-4010-8647-f53d9ae39cee",
@@ -61981,7 +61981,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel."
+                "description": "One channel, e.g. `(@101)`; `CH1` to `CH6` as an alias of a power channel; `(@0)` for BB3+ itself."
               }
             ],
             "response": {
@@ -62086,7 +62086,7 @@
             "objID": "be8d0f1d-0796-4b62-a856-ba515d204409",
             "name": "SENSe:DLOG:ITEM:CATalog?",
             "tags": "dlog",
-            "description": "The items that can be logged on the channels: every sampled field of the started modules, a bit field with an item for each bit. The module that follows another one in a coupling has none: the leader logs the coupled channel.",
+            "description": "The items that can be logged on the channels: every sampled field of the started modules and of BB3+ itself (the channel `(@0)`, first), a bit field with an item for each bit. The module that follows another one in a coupling has none: the leader logs the coupled channel.",
             "parameters": [
               {
                 "objID": "10b8258f-b47a-4d93-b962-b1c813097744",
@@ -62098,7 +62098,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "One or more channels, e.g. `(@101,303)`. Without it all the channels."
+                "description": "One or more channels, e.g. `(@101,303)`, or `(@0)` alone. Without it all the channels."
               }
             ],
             "response": {
@@ -69263,7 +69263,7 @@
             "objID": "453752c8-615b-4dbc-a011-b603224066ce",
             "name": "SUBScribe:SAMPles",
             "tags": "subscribe",
-            "description": "Sends the samples of a sampled module field of the module in the slot to this connection, one per period: the average of the module readings in the period (the most readings that fit in it, every reading if the module doesn't read faster), for a bit field the reading in the middle of the period. The module reads the field at least every period, up to its maximum sample rate; BB3+ itself (the slot 0) reads its field only while a subscription needs it. The shortest period of all the subscriptions, the YT history and the data logging is used; while data logging records, its period stays. Up to 32 fields per connection (error -223). Only on a push port connection (TCP port 5026), otherwise error 773.",
+            "description": "Sends the samples of a sampled module field of the module in the slot to this connection, one per period: the average of the module readings in the period (the most readings that fit in it, every reading if the module doesn't read faster), for a bit field the reading in the middle of the period. The module reads the field at least every period, up to its maximum sample rate; BB3+ itself (the slot 0) reads its field only while a subscription or the data logging needs it. The shortest period of all the subscriptions, the YT history and the data logging is used; while data logging records, its period stays. Up to 32 fields per connection (error -223). Only on a push port connection (TCP port 5026), otherwise error 773.",
             "parameters": [
               {
                 "objID": "4cb6b264-55f1-483e-8f01-27414c9d22ba",

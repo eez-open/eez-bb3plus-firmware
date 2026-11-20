@@ -23,8 +23,10 @@
 // digital inputs the platform can sample (platform.h getDinSamplerInputs), a
 // sampled bit field as the din of MIO168+. Its stream (FieldStreams without
 // the YT history) runs only for the push port subscriptions
-// (SUBScribe:SAMPles 0,"din",<period>), the platform sampler takes the
-// readings. BB3+ has no fields without a sampler (CM5 for now).
+// (SUBScribe:SAMPles 0,"din",<period>) and the data logging (the items
+// "DIN1",(@0) ..., dlog_parameters.h), the platform sampler takes the
+// readings and finds the sync pulses in them. BB3+ has no fields without a
+// sampler (CM5 for now).
 
 #include <stdint.h>
 

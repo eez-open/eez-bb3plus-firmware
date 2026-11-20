@@ -105,8 +105,41 @@ scpi_result_t scpi_cmd_initiateDlogTrace(scpi_t *context) {
 // What is logged: SENSe:DLOG:ITEM...
 //
 // An item is addressed by the label of the module and its channel, e.g.
-// "U",(@101), "AIN1",(@303) or "DIN3",(@301). The items are the columns of
-// the recording, in their order.
+// "U",(@101), "AIN1",(@303) or "DIN3",(@301). The fields of BB3+ itself (the
+// push port slot 0) are on the channel (@0): "DIN1",(@0). The items are the
+// columns of the recording, in their order.
+
+using dlog_record::DlogItem;
+
+static const ChannelAddress BB3_CHANNEL(DlogItem::SLOT_BB3, 0);
+
+// The channels of an item or of the catalog: module channels (@scc[,...]),
+// or (@0) alone, the channel of BB3+ itself.
+static bool getItemChannelList(scpi_t *context, scpi_parameter_t &parameter, ChannelList &channelList) {
+    if (parameter.type == SCPI_TOKEN_PROGRAM_EXPRESSION) {
+        bool isRange;
+        int32_t valueFrom;
+        int32_t valueTo;
+        scpi_expr_result_t result = SCPI_ExprNumericListEntryInt(context, &parameter, 0, &isRange, &valueFrom, &valueTo);
+        if (result == SCPI_EXPR_ERROR) {
+            // libscpi pushed the error
+            return false;
+        }
+        if (result == SCPI_EXPR_OK && !isRange && valueFrom == 0) {
+            result = SCPI_ExprNumericListEntryInt(context, &parameter, 1, &isRange, &valueFrom, &valueTo);
+            if (result == SCPI_EXPR_OK) {
+                SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+            }
+            if (result != SCPI_EXPR_NO_MORE) {
+                return false;
+            }
+            channelList.numChannels = 1;
+            channelList.channels[0] = BB3_CHANNEL;
+            return true;
+        }
+    }
+    return getChannelListFromParam(context, parameter, channelList, true);
+}
 
 // The item index (n - 1) of SENSe:DLOG:ITEM<n>, n from 1 to maxN.
 static bool getItemIndex(scpi_t *context, int maxN, int &itemIndex) {
@@ -120,10 +153,14 @@ static bool getItemIndex(scpi_t *context, int maxN, int &itemIndex) {
     return true;
 }
 
-// (@scc) of the channel
+// (@scc) of the channel, (@0) of BB3+ itself
 static void resultChannel(scpi_t *context, ChannelAddress channelAddress) {
     char text[20];
-    snprintf(text, sizeof(text), "(@%d%02d)", channelAddress.slotIndex + 1, channelAddress.channelIndex + 1);
+    if (channelAddress.slotIndex == DlogItem::SLOT_BB3) {
+        stringCopy(text, sizeof(text), "(@0)");
+    } else {
+        snprintf(text, sizeof(text), "(@%d%02d)", channelAddress.slotIndex + 1, channelAddress.channelIndex + 1);
+    }
     SCPI_ResultCharacters(context, text, strlen(text));
 }
 
@@ -141,7 +178,7 @@ static void resultItem(scpi_t *context, const dlog_record::DlogItem &item) {
     }
 }
 
-// SENSe:DLOG:ITEM<n> "<label>",(@scc): sets item n, n from 1 to the item
+// SENSe:DLOG:ITEM<n> "<label>",(@scc|@0): sets item n, n from 1 to the item
 // count + 1 (replaces or appends)
 scpi_result_t scpi_cmd_senseDlogItem(scpi_t *context) {
     if (!checkIdle(context)) {
@@ -159,8 +196,12 @@ scpi_result_t scpi_cmd_senseDlogItem(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
+    scpi_parameter_t parameter;
+    if (!SCPI_Parameter(context, &parameter, TRUE)) {
+        return SCPI_RES_ERR;
+    }
     ChannelList channelList;
-    if (!getChannelListParam(context, channelList, true, true)) {
+    if (!getItemChannelList(context, parameter, channelList)) {
         return SCPI_RES_ERR;
     }
     if (channelList.numChannels != 1) {
@@ -226,19 +267,21 @@ scpi_result_t scpi_cmd_senseDlogItemClear(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// SENSe:DLOG:ITEM:CATalog? [(@scc[,...])]: "<label>",(@scc) of each item that
-// can be logged on the channels, without the parameter on all the channels
+// SENSe:DLOG:ITEM:CATalog? [(@scc[,...])|(@0)]: "<label>",(@scc) of each item
+// that can be logged on the channels, without the parameter on all the
+// channels (BB3+ itself first)
 scpi_result_t scpi_cmd_senseDlogItemCatalogQ(scpi_t *context) {
     ChannelList channelList;
     scpi_parameter_t parameter;
     if (SCPI_Parameter(context, &parameter, FALSE)) {
-        if (!getChannelListFromParam(context, parameter, channelList, true)) {
+        if (!getItemChannelList(context, parameter, channelList)) {
             return SCPI_RES_ERR;
         }
     } else if (SCPI_ParamErrorOccurred(context)) {
         return SCPI_RES_ERR;
     } else {
         channelList.numChannels = 0;
+        channelList.channels[channelList.numChannels++] = BB3_CHANNEL;
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
             int numChannels = (int)g_slots[slotIndex]->numChannels;
             for (int channelIndex = 0; channelIndex < numChannels && channelList.numChannels < MAX_NUM_CH_IN_CH_LIST; channelIndex++) {

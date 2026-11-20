@@ -149,8 +149,8 @@ While `bb3-plus` runs, the six lines have the consumer `bb3-plus-io`.
 
 ### Sampling the inputs
 
-The field `din` of BB3+ itself (push slot 0, the Studio Scope) has the input levels
-sampled at a fixed period by the RP1 PIO, with DMA (`src/cm5/din_sampler.cpp`, piolib
+The field `din` of BB3+ itself (push slot 0, the Studio Scope, the data logging items
+`"DIN1",(@0)` ...) has the input levels sampled at a fixed period by the RP1 PIO, with DMA (`src/cm5/din_sampler.cpp`, piolib
 built in from `src/cm5/piolib`). A reading has one bit per sampled input, the raw level
 (the polarity of the pin isn't applied).
 
@@ -164,15 +164,21 @@ sampled:
 | not known | DIN1 (GPIO2) | DIN2, DIN3 |
 
 The pins stay GPIO: the PIO reads their pads, the line requests above don't change. The
-same state machine samples DIB_SYNC (GPIO27), for the sync positions of the data logging
-(not used yet).
+same state machine samples DIB_SYNC (GPIO27): a rising edge in the readings is where they
+were at a sync pulse of the modules, so the data logging lines the inputs up with the
+module streams as it lines up the modules with each other.
 
-- Rate: 1 MSPS down to 763 S/s, the period a multiple of 20 ns (4 PIO cycles at 200 MHz
-  times an integer divider). A longer period runs at a whole fraction of it, BB3+ takes
-  blocks of readings (the one in the middle of each).
-- Only while a push subscription asks for `din` (`SUBScribe:SAMPles 0,"din",<period>`),
-  at the shortest period asked for. Each start loads the program, claims a state
-  machine and the DMA; a stop gives them back.
+- Rate: 1 MSPS down to 4 kSPS, the period a multiple of 20 ns (4 PIO cycles at 200 MHz
+  times an integer divider). A longer period is sampled at 250 us, so a sync pulse (at
+  least 1 ms) is in 4 readings at least; the data logging and the push port take the
+  reading in the middle of each of their periods.
+- Only while a push subscription (`SUBScribe:SAMPles 0,"din",<period>`) or the data
+  logging asks for `din`, at the shortest period asked for. Each start loads the
+  program, claims a state machine and the DMA; a stop gives them back.
+- A sync pulse is matched to its edge by the time (within 50 ms): the time of a reading
+  is known from the DMA reads that waited for their buffer. Measured with the pulses of
+  a data logging of two modules: the position of each pulse within 0.1 ms of the time
+  the level was polled at 1 MSPS, within half a reading at 4 kSPS.
 - A lost reading is counted exactly (a word counter in the samples), the readings after
   it keep their numbers. A loss longer than the counter (131 ms at 1 MSPS) is measured
   from the time.

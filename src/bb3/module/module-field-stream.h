@@ -220,11 +220,18 @@ struct FieldStreams {
     // FIELD_SYNC received from the module (control thread).
     void onSyncReceived(const uint8_t *value, uint32_t valueLength);
 
+    // The position of a stream at the sync pulse syncSeq as FIELD_SYNC has it
+    // (control thread): the sample seq of the generation in progress at the
+    // pulse, the part of its period before the pulse, started if the stream
+    // started at it.
+    void addSync(uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq, float fraction, bool started);
+
     // Data logging (control thread): (re)starts the stream of the field at the
-    // Sync pulse after the next SYNC field
-    // (BB3_FIELD_STREAM_FLAG_START_ON_SYNC), with the period, or shorter
-    // if the YT history needs it, and the samples go to the sink too. Returns
-    // the period asked for, 0 if the field is not sampled.
+    // sync pulse after the next SYNC field
+    // (BB3_FIELD_STREAM_FLAG_START_ON_SYNC; BB3+ itself: the next pulse), with
+    // the period, or shorter if the YT history needs it, and the samples go
+    // to the sink too. Returns the period asked for, 0 if the field is not
+    // sampled.
     float startDlog(int fieldIndex, FieldStreamSink *sink, float period);
     // The period startDlog would ask for, 0 if the field is not sampled.
     float getDlogPeriod(int fieldIndex, float period);

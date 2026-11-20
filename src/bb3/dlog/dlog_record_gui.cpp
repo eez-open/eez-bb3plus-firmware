@@ -24,6 +24,7 @@
 #include <string.h>
 #include <stdio.h>
 
+#include <bb3/bb3_fields.h>
 #include <bb3/module/module.h>
 #include <bb3/system.h>
 #include <bb3/hmi.h>
@@ -134,9 +135,10 @@ public:
         }
 	}
 
-    // what can be logged on all the channels (the list of the page)
+    // what can be logged on all the channels (the list of the page), BB3+
+    // itself first
     static int getNumLoggableItems() {
-        int count = 0;
+        int count = dlog_record::getNumLoggableItems(ChannelAddress{DlogItem::SLOT_BB3, 0});
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
             int numChannels = (int)g_slots[slotIndex]->numChannels;
             for (int channelIndex = 0; channelIndex < numChannels; channelIndex++) {
@@ -148,6 +150,13 @@ public:
 
     // the item of the list row, by slot and channel
     static bool findItem(int rowIndex, ChannelAddress &channelAddress, DlogItem &item) {
+        channelAddress = ChannelAddress{DlogItem::SLOT_BB3, 0};
+        int numBb3Items = dlog_record::getNumLoggableItems(channelAddress);
+        if (rowIndex < numBb3Items) {
+            return getLoggableItem(channelAddress, rowIndex, item);
+        }
+        rowIndex -= numBb3Items;
+
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
             int numChannels = (int)g_slots[slotIndex]->numChannels;
             for (int channelIndex = 0; channelIndex < numChannels; channelIndex++) {
@@ -304,7 +313,8 @@ void data_dlog_items(DataOperationEnum operation, const WidgetCursor &widgetCurs
     } else if (operation == DATA_OPERATION_SELECT) {
         ChannelAddress channelAddress;
         DlogItem item;
-        if (DlogParamsPage::findItem(cursor, channelAddress, item)) {
+        // a row of BB3+ itself has no slot to select
+        if (DlogParamsPage::findItem(cursor, channelAddress, item) && channelAddress.slotIndex != DlogItem::SLOT_BB3) {
             // the slot and the channel for DATA_OPERATION_DESELECT
             value.type = VALUE_TYPE_UINT32;
             value.pairOfUint16Value.first = channelAddress.slotIndex;
@@ -363,9 +373,14 @@ void data_dlog_item_channel(DataOperationEnum operation, const WidgetCursor &wid
         ChannelAddress channelAddress;
         DlogItem item;
         if (DlogParamsPage::findItem(widgetCursor.cursor, channelAddress, item)) {
-            // "<slot number><channel number, 2 digits>", e.g. 101
+            // "<slot number><channel number, 2 digits>", e.g. 101, "BB3+" for
+            // BB3+ itself
             static char text[16];
-            snprintf(text, sizeof(text), "%d%02d", channelAddress.slotIndex + 1, channelAddress.channelIndex + 1);
+            if (channelAddress.slotIndex == DlogItem::SLOT_BB3) {
+                stringCopy(text, sizeof(text), bb3_fields::getLabel());
+            } else {
+                snprintf(text, sizeof(text), "%d%02d", channelAddress.slotIndex + 1, channelAddress.channelIndex + 1);
+            }
             value = text;
         }
     }
@@ -380,7 +395,8 @@ void data_dlog_item_label(DataOperationEnum operation, const WidgetCursor &widge
         if (DlogParamsPage::findItem(widgetCursor.cursor, channelAddress, item)) {
             char itemLabel[ITEM_LABEL_SIZE];
             getItemLabel(item, itemLabel, sizeof(itemLabel));
-            const char *channelLabel = labels_and_colors::getChannelLabelOrDefault(channelAddress);
+            const char *channelLabel = channelAddress.slotIndex == DlogItem::SLOT_BB3 ?
+                bb3_fields::getChannelLabel(channelAddress.channelIndex) : labels_and_colors::getChannelLabelOrDefault(channelAddress);
             size_t channelLabelLength = strlen(channelLabel);
             static char text[64];
             if (channelLabelLength == 0 || strncicmp(itemLabel, channelLabel, (int)channelLabelLength) == 0) {

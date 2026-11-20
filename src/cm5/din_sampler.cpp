@@ -47,6 +47,12 @@
 // samples, so a slow rate doesn't wait long for a full one. The decoded
 // samples go to a ring buffer, readDinSampler takes them in the control
 // thread.
+//
+// The sync pulses: DIB_SYNC is in every sample, a rising edge is where the
+// readings were at a pulse (readDinSamplerSync). It is matched to the pulse
+// (onDinSamplerSyncPulse) by its time: the time of a reading is known from
+// the reads that waited for their buffer (the last sample of the buffer was
+// taken as the read ended).
 
 #include <math.h>
 #include <pthread.h>
@@ -100,9 +106,20 @@ static const uint64_t READINGS_PER_COUNTER_WRAP = 2ull << COUNTER_BITS;
 // records a DCP405+ at 128 kSPS (2 MSPS loses a few words a second).
 static const float MAX_RATE = 1e6f;
 
-// the integer clock divider (no fraction: a fractional divider makes the
-// sample periods unequal)
-static const uint32_t MAX_DIVIDER = 65535;
+// A sync pulse (at least 1 ms, module.cpp) is in 4 readings at least, so a
+// longer period is sampled at this one (the readers take the readings they
+// need: the data logging the reading in the middle of a row, the push port
+// the one in the middle of its period). The clock divider is then at most
+// 12500 (the integer divider: a fraction makes the sample periods unequal).
+static const double MAX_PERIOD = 250e-6;
+
+// bit 0 of a sample is DIB_SYNC (GPIO27, IN_BASE)
+static const uint8_t SYNC_SAMPLE_BIT = 1;
+// a rising edge belongs to the pulse whose time is within this of the time
+// of its reading
+static const double SYNC_TIME_TOLERANCE = 0.05;
+// the pulses waiting for their edge, the positions not read yet
+static const uint32_t MAX_SYNCS = 16;
 
 // DMA: the buffers queued ahead (the most the kernel takes), the time of the
 // samples of a buffer, the size of a buffer (a multiple of the largest DMA
@@ -167,12 +184,27 @@ static Run g_runs[MAX_RUNS];
 static uint32_t g_firstRun;
 static uint32_t g_numRuns;
 
+// The time of the readings: the reading g_anchorSeq would be taken at
+// g_anchorTime (the reading after the last one of a read that waited for its
+// buffer, and the time the read ended).
+static bool g_haveAnchor;
+static uint64_t g_anchorSeq;
+static double g_anchorTime;
+
 static void clearRing() {
     std::lock_guard<std::mutex> lock(g_ringMutex);
     g_ringRead = 0;
     g_ringWrite = 0;
     g_firstRun = 0;
     g_numRuns = 0;
+    g_haveAnchor = false;
+}
+
+static void setTimeAnchor(uint64_t seq, double time) {
+    std::lock_guard<std::mutex> lock(g_ringMutex);
+    g_haveAnchor = true;
+    g_anchorSeq = seq;
+    g_anchorTime = time;
 }
 
 // with g_ringMutex locked
@@ -364,6 +396,7 @@ struct Decoder {
             haveAnchor = true;
             anchorSeq = seq;
             anchorTime = time;
+            setTimeAnchor(seq, time);
         }
 
         if (lostReadings > 0 && time - lossLogTime >= LOSS_LOG_PERIOD) {
@@ -564,6 +597,113 @@ static bool runSampler() {
     return true;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// the sync pulses (control thread)
+
+template <typename T>
+struct SyncQueue {
+    T items[MAX_SYNCS];
+    uint32_t first = 0;
+    uint32_t count = 0;
+
+    void clear() {
+        count = 0;
+    }
+    T &front() {
+        return items[first];
+    }
+    void pop() {
+        first = (first + 1) % MAX_SYNCS;
+        count--;
+    }
+    // the oldest is dropped when it is full
+    void push(const T &item) {
+        if (count == MAX_SYNCS) {
+            pop();
+        }
+        items[(first + count) % MAX_SYNCS] = item;
+        count++;
+    }
+};
+
+struct SyncPulse {
+    uint32_t syncSeq;
+    double time;
+};
+
+struct SyncPosition {
+    uint32_t syncSeq;
+    uint32_t seq;
+    float fraction;
+};
+
+static SyncQueue<SyncPulse> g_syncPulses;
+static SyncQueue<SyncPosition> g_syncPositions;
+
+// DIB_SYNC in the last reading read, if there was one since the start
+static bool g_syncLevelKnown;
+static bool g_syncLevel;
+static uint64_t g_syncLevelSeq;
+
+static void clearSync() {
+    g_syncPulses.clear();
+    g_syncPositions.clear();
+    g_syncLevelKnown = false;
+}
+
+// the time of the reading position (with g_ringMutex locked)
+static double getReadingTime(double position) {
+    if (g_haveAnchor) {
+        return g_anchorTime - ((double)g_anchorSeq - position) * g_period;
+    }
+    return g_startTime + position * g_period;
+}
+
+// A rising edge of DIB_SYNC between the readings low and high: the position
+// of the pulse is between them (the middle of the gap if readings were lost).
+// The pulses before it without an edge are dropped (their readings were
+// lost).
+static void onSyncEdge(uint64_t low, uint64_t high) {
+    double position = ((double)low + (double)high) / 2;
+    double time = getReadingTime(position);
+    while (g_syncPulses.count > 0 && g_syncPulses.front().time < time - SYNC_TIME_TOLERANCE) {
+        g_syncPulses.pop();
+    }
+    if (g_syncPulses.count == 0 || g_syncPulses.front().time > time + SYNC_TIME_TOLERANCE) {
+        return;
+    }
+    double reading = floor(position);
+    g_syncPositions.push(SyncPosition{ g_syncPulses.front().syncSeq, (uint32_t)(uint64_t)reading, (float)(position - reading) });
+    g_syncPulses.pop();
+}
+
+// The readings read from seq on (the raw samples): the rising edges of
+// DIB_SYNC, then the pulses that should have had an edge by the last one
+// are dropped.
+static void findSyncEdges(uint64_t seq, uint32_t position, uint32_t count) {
+    for (uint32_t i = 0; i < count; i++) {
+        bool level = (g_ring[position] & SYNC_SAMPLE_BIT) != 0;
+        if (level && g_syncLevelKnown && !g_syncLevel) {
+            onSyncEdge(g_syncLevelSeq, seq + i);
+        }
+        g_syncLevelKnown = true;
+        g_syncLevel = level;
+        g_syncLevelSeq = seq + i;
+        if (++position == RING_SIZE) {
+            position = 0;
+        }
+    }
+
+    if (count > 0) {
+        double time = getReadingTime((double)g_syncLevelSeq);
+        while (g_syncPulses.count > 0 && g_syncPulses.front().time < time - SYNC_TIME_TOLERANCE) {
+            g_syncPulses.pop();
+        }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
 // No samples (no words, or none with consecutive counters) since the start:
 // the sampler starts again. A start whose DMA got no words was seen once on
 // the kernel 6.18.50 (its read didn't end), the next start worked.
@@ -573,6 +713,7 @@ static void checkSamples() {
     }
     stopSampler();
     clearRing();
+    clearSync();
     if (g_stuck) {
         return;
     }
@@ -648,28 +789,21 @@ float getDinSamplerMaxRate() {
 float startDinSampler(float period) {
     stopSampler();
     clearRing();
+    clearSync();
 
     if (g_numInputs == 0 || g_stuck || !(period > 0)) {
         return 0;
     }
 
-    // the divider of the period; a longer period than the longest divider
-    // takes is divided into a whole number of readings (FieldStreams takes
-    // blocks of them)
     // clk_sys of the RP1 (clock_get_hz of piolib)
     double clock = 200e6;
-    double divider = period * clock / CYCLES_PER_SAMPLE;
+    double samplePeriod = period < MAX_PERIOD ? period : MAX_PERIOD;
+    double divider = floor(samplePeriod * clock / CYCLES_PER_SAMPLE + 0.5);
     double minDivider = ceil(clock / (CYCLES_PER_SAMPLE * MAX_RATE));
     if (!(divider >= minDivider)) {
         divider = minDivider;
     }
-    if (divider > MAX_DIVIDER) {
-        divider /= ceil(divider / MAX_DIVIDER);
-    }
-    g_divider = (uint32_t)floor(divider + 0.5);
-    if (g_divider > MAX_DIVIDER) {
-        g_divider = MAX_DIVIDER;
-    }
+    g_divider = (uint32_t)divider;
     g_period = g_divider * CYCLES_PER_SAMPLE / clock;
 
     double bufferBytes = 1 / g_period / 2 * BUFFER_TIME * sizeof(uint32_t);
@@ -698,6 +832,7 @@ uint32_t readDinSampler(uint8_t *readings, uint32_t maxCount, uint32_t &seq) {
     seq = (uint32_t)run.seq;
 
     uint32_t position = (uint32_t)(g_ringRead % RING_SIZE);
+    findSyncEdges(run.seq, position, count);
     for (uint32_t i = 0; i < count; i++) {
         readings[i] = g_readingOfSample[g_ring[position]];
         if (++position == RING_SIZE) {
@@ -713,6 +848,24 @@ uint32_t readDinSampler(uint8_t *readings, uint32_t maxCount, uint32_t &seq) {
         g_numRuns--;
     }
     return count;
+}
+
+void onDinSamplerSyncPulse(uint32_t syncSeq) {
+    if (g_thread) {
+        g_syncPulses.push(SyncPulse{ syncSeq, nowSeconds() });
+    }
+}
+
+bool readDinSamplerSync(uint32_t &syncSeq, uint32_t &seq, float &fraction) {
+    if (g_syncPositions.count == 0) {
+        return false;
+    }
+    const SyncPosition &position = g_syncPositions.front();
+    syncSeq = position.syncSeq;
+    seq = position.seq;
+    fraction = position.fraction;
+    g_syncPositions.pop();
+    return true;
 }
 
 } // namespace platform

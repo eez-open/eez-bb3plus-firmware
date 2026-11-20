@@ -134,12 +134,14 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
             writeDoubleFieldWithIndex(FIELD_ID_Y_TRANSFORM_SCALE, parameters.yAxes[yAxisIndex].transformScale, yAxisIndex + 1);
         }
 
-        // the parts of the name and the colors of a column from a module, the
-        // default Y axis has none of them
+        // the parts of the name and the colors of a column from a module (or
+        // BB3+ itself: no slot), the default Y axis has none of them
         const YAxis &yAxis = parameters.yAxes[yAxisIndex];
-        if (yAxis.slot) {
+        if (*yAxis.module) {
             writeStringFieldWithIndex(FIELD_ID_Y_MODULE, yAxis.module, yAxisIndex + 1);
-            writeUint8FieldWithIndex(FIELD_ID_Y_SLOT, yAxis.slot, yAxisIndex + 1);
+            if (yAxis.slot) {
+                writeUint8FieldWithIndex(FIELD_ID_Y_SLOT, yAxis.slot, yAxisIndex + 1);
+            }
             writeUint8FieldWithIndex(FIELD_ID_Y_CHANNEL, yAxis.channel, yAxisIndex + 1);
             writeStringFieldWithIndex(FIELD_ID_Y_SLOT_LABEL, yAxis.slotLabel, yAxisIndex + 1);
             writeStringFieldWithIndex(FIELD_ID_Y_CHANNEL_LABEL, yAxis.channelLabel, yAxisIndex + 1);

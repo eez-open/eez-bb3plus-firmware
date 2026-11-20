@@ -20,6 +20,7 @@
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -172,15 +173,27 @@ bool isPinAvailable(int pin) {
 // The DIN sampler: the readings are made when they are read, each from the
 // pin states at that moment or from the test counter at the time of the
 // reading. A backlog longer than DIN_SAMPLER_MAX_BACKLOG (the control thread
-// was held up) is lost.
+// was held up) is lost. The position of a sync pulse is from its time, on the
+// clock of the readings.
 static const float DIN_SAMPLER_MAX_RATE = 1000000.0f;
 static const double DIN_SAMPLER_MAX_BACKLOG = 0.25;
+// the positions of the sync pulses not read yet
+static const uint32_t DIN_SAMPLER_MAX_SYNCS = 16;
 
 static bool g_dinSamplerRunning;
 static double g_dinSamplerPeriod;
 static std::chrono::steady_clock::time_point g_dinSamplerStartTime;
 static uint64_t g_dinSamplerNextSeq;
 static double g_testDinHz = -1;
+
+struct DinSamplerSync {
+    uint32_t syncSeq;
+    uint32_t seq;
+    float fraction;
+};
+static DinSamplerSync g_dinSamplerSyncs[DIN_SAMPLER_MAX_SYNCS];
+static uint32_t g_dinSamplerFirstSync;
+static uint32_t g_dinSamplerNumSyncs;
 
 // seconds since the first call
 static double getDinSamplerTime(std::chrono::steady_clock::time_point time) {
@@ -216,6 +229,7 @@ float startDinSampler(float period) {
     g_dinSamplerStartTime = std::chrono::steady_clock::now();
     getDinSamplerTime(g_dinSamplerStartTime);
     g_dinSamplerNextSeq = 0;
+    g_dinSamplerNumSyncs = 0;
     return period;
 }
 
@@ -250,6 +264,36 @@ uint32_t readDinSampler(uint8_t *readings, uint32_t maxCount, uint32_t &seq) {
     }
     g_dinSamplerNextSeq = next + count;
     return (uint32_t)count;
+}
+
+void onDinSamplerSyncPulse(uint32_t syncSeq) {
+    if (!g_dinSamplerRunning) {
+        return;
+    }
+    double position = std::chrono::duration<double>(std::chrono::steady_clock::now() - g_dinSamplerStartTime).count() / g_dinSamplerPeriod;
+    double reading = floor(position);
+    if (g_dinSamplerNumSyncs == DIN_SAMPLER_MAX_SYNCS) {
+        g_dinSamplerFirstSync = (g_dinSamplerFirstSync + 1) % DIN_SAMPLER_MAX_SYNCS;
+        g_dinSamplerNumSyncs--;
+    }
+    DinSamplerSync &sync = g_dinSamplerSyncs[(g_dinSamplerFirstSync + g_dinSamplerNumSyncs) % DIN_SAMPLER_MAX_SYNCS];
+    sync.syncSeq = syncSeq;
+    sync.seq = (uint32_t)(uint64_t)reading;
+    sync.fraction = (float)(position - reading);
+    g_dinSamplerNumSyncs++;
+}
+
+bool readDinSamplerSync(uint32_t &syncSeq, uint32_t &seq, float &fraction) {
+    if (!g_dinSamplerRunning || g_dinSamplerNumSyncs == 0) {
+        return false;
+    }
+    const DinSamplerSync &sync = g_dinSamplerSyncs[g_dinSamplerFirstSync];
+    syncSeq = sync.syncSeq;
+    seq = sync.seq;
+    fraction = sync.fraction;
+    g_dinSamplerFirstSync = (g_dinSamplerFirstSync + 1) % DIN_SAMPLER_MAX_SYNCS;
+    g_dinSamplerNumSyncs--;
+    return true;
 }
 
 // the UART: SIMulator:UART receives, SIMulator:UART? returns what was sent

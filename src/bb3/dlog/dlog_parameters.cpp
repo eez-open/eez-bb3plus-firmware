@@ -24,6 +24,7 @@
 #include <eez/core/util.h>
 
 #include <bb3/dlog/dlog_parameters.h>
+#include <bb3/bb3_fields.h>
 #include <bb3/coupling/coupling.h>
 #include <bb3/scpi/scpi.h>
 
@@ -36,14 +37,11 @@ namespace dlog_record {
 // What can be logged
 
 modules::FieldStream *getItemStream(const DlogItem &item) {
-    if (item.slotIndex >= NUM_SLOTS || coupling::isFollower(item.slotIndex)) {
+    auto fieldStreams = getSlotStreams(item.slotIndex);
+    if (!fieldStreams) {
         return nullptr;
     }
-    auto module = modules::getModule(item.slotIndex);
-    if (!module || !module->isStarted()) {
-        return nullptr;
-    }
-    auto stream = module->fieldStreams.findStream(item.fieldIndex);
+    auto stream = fieldStreams->findStream(item.fieldIndex);
     if (!stream) {
         return nullptr;
     }
@@ -53,9 +51,10 @@ modules::FieldStream *getItemStream(const DlogItem &item) {
     return stream;
 }
 
-// The streams of the module in the slot, nullptr if nothing can be logged in
-// it.
-static modules::FieldStreams *getSlotStreams(int slotIndex) {
+modules::FieldStreams *getSlotStreams(int slotIndex) {
+    if (slotIndex == DlogItem::SLOT_BB3) {
+        return bb3_fields::getNumFields() > 0 ? &bb3_fields::getFieldStreams() : nullptr;
+    }
     if (slotIndex < 0 || slotIndex >= NUM_SLOTS || coupling::isFollower(slotIndex)) {
         return nullptr;
     }

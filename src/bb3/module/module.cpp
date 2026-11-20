@@ -33,6 +33,7 @@
 #include <bb3/hmi.h>
 #include <bb3/profile.h>
 #include <bb3/persist_conf.h>
+#include <bb3/platform/platform.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/power_channels.h>
@@ -2107,8 +2108,9 @@ static void setSyncPulse(bool value) {
 #endif
 
     // the modules without the sync line (simulator), the line is shared
-    // by all the modules
+    // by all the modules; the DIN sampler of BB3+ itself (bb3_fields.h)
     if (value) {
+        platform::onDinSamplerSyncPulse(g_syncSeq);
         for (int i = 0; i < NUM_SLOTS; i++) {
             Module *module = getModule(i);
             if (module && module->comm.bridge && module->comm.bridge->sync_pulse && module->comm.bridgeContext) {
