@@ -76,7 +76,6 @@ static const char *GPIO_CHIP = "/dev/gpiochip0";
 // only the pins are used that are the same in all revisions. (r1B1 is as r1B2,
 // SYSMCU can't tell them apart. r1B3 is the manufactured one, tag mb_r1b3 of
 // eez-bb3plus.)
-static const unsigned NO_GPIO = 0xFFFFFFFF;
 static const unsigned PIN_OFFSETS_R1B2[NUM_IO_PINS] = { 2, 1, 35, 3, 16, 34 };
 static const unsigned PIN_OFFSETS_R1B3[NUM_IO_PINS] = { 2, 34, 1, 3, 16, 0 };
 static const unsigned PIN_OFFSETS_R1B4[NUM_IO_PINS] = { 2, 34, 1, 3, 16, 0 };
@@ -473,6 +472,13 @@ void io_port_init() {
                 err == EBUSY && (pin == DIN1 || pin == DOUT1) ? " (remove dtoverlay=rp1-pio-uart from config.txt)" : "");
         }
     }
+}
+
+unsigned io_port_getGpio(int pin) {
+    if (pin < 0 || pin >= NUM_IO_PINS) {
+        return NO_GPIO;
+    }
+    return PIN_OFFSETS[pin];
 }
 
 bool isPinAvailable(int pin) {

@@ -147,6 +147,59 @@ gpioinfo -c gpiochip0 | grep -E '"GPIO(0|2|3|16|34|35)"'
 
 While `bb3-plus` runs, the six lines have the consumer `bb3-plus-io`.
 
+### Sampling the inputs
+
+The field `din` of BB3+ itself (push slot 0, the Studio Scope) has the input levels
+sampled at a fixed period by the RP1 PIO, with DMA (`src/cm5/din_sampler.cpp`, piolib
+built in from `src/cm5/piolib`). A reading has one bit per sampled input, the raw level
+(the polarity of the pin isn't applied).
+
+The PIO function exists on GPIO0 - GPIO27 only, so an input on GPIO34 or GPIO35 isn't
+sampled:
+
+| Mainboard | Sampled | Not sampled |
+|---|---|---|
+| r1B1, r1B2 | DIN1 (GPIO2), DIN2 (GPIO1) | DIN3 (GPIO35) |
+| r1B3, r1B4 | DIN1 (GPIO2), DIN3 (GPIO1) | DIN2 (GPIO34) |
+| not known | DIN1 (GPIO2) | DIN2, DIN3 |
+
+The pins stay GPIO: the PIO reads their pads, the line requests above don't change. The
+same state machine samples DIB_SYNC (GPIO27), for the sync positions of the data logging
+(not used yet).
+
+- Rate: 1 MSPS down to 763 S/s, the period a multiple of 20 ns (4 PIO cycles at 200 MHz
+  times an integer divider). A longer period runs at a whole fraction of it, BB3+ takes
+  blocks of readings (the one in the middle of each).
+- Only while a push subscription asks for `din` (`SUBScribe:SAMPles 0,"din",<period>`),
+  at the shortest period asked for. Each start loads the program, claims a state
+  machine and the DMA; a stop gives them back.
+- A lost reading is counted exactly (a word counter in the samples), the readings after
+  it keep their numbers. A loss longer than the counter (131 ms at 1 MSPS) is measured
+  from the time.
+
+Requirements: `/dev/pio0` (the `rp1_pio` driver of the Raspberry Pi kernel), read/write
+for the `bb3-plus` process (`crw-rw---- root gpio`). Without it BB3+ logs `DIN sampler:
+cannot open the RP1 PIO (/dev/pio0): ..., BB3+ has no field din` and has no fields.
+
+Measured on the reference unit (r1B2, kernel 6.18.50, 2026-12-02) with the sampler in a
+test program next to the running bb3-plus:
+
+| | Readings lost | CPU of the test program |
+|---|---|---|
+| 1 MSPS, 10 s | 0 | 1.0 % of a core |
+| 1 MSPS, 60 s while bb3-plus records DCP405+ U, I at 128 kSPS | 20 in 4 gaps (at most 8 in a row) | 1.2 % |
+| 500 kSPS to 763 S/s, 3 s each | 0 | 0.2 - 0.7 % |
+
+A start takes about 1 ms, a stop up to one DMA buffer (about 20 ms of samples). The debug
+log (category `din`, level 3) has the starts (state machine, program address, divider,
+rate, DMA buffers) and the losses, at most one line a second.
+
+On the kernel 6.18.50 a signal or a stop (SIGSTOP, gdb) during a DMA read ends it with
+ETIMEDOUT, which piolib treats as a fatal "Error communicating with RP1". In bb3-plus it
+is an error in the log and the sampler goes on (`src/cm5/piolib/README.md`); the sampler
+thread takes no signals but its own wake signal. The first read after another PIO user
+can return a stale DMA burst (8 copies of one word), which the sampler skips.
+
 ### UART
 
 The UART on DIN1 (RX) and DOUT1 (TX) is bit-banged, the RP1 PIO UART is not

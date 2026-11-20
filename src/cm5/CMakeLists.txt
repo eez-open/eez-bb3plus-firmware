@@ -70,6 +70,21 @@ list(APPEND src_files "${SYSMCU_CORE}/Src/coupling_relays.c")
 set_source_files_properties("${SYSMCU_CORE}/Src/coupling_relays.c" PROPERTIES INCLUDE_DIRECTORIES "${SYSMCU_CORE}/Inc")
 source_group("sysmcu" FILES "${SYSMCU_CORE}/Src/coupling_relays.c")
 
+# piolib (RP1 PIO, BSD-3-Clause, piolib/README.md): the DIN sampler. Its
+# pio_panic exits the process: renamed in piolib.c, so pio_rp1.c calls the one
+# of din_sampler.cpp, which logs the error and returns.
+set(PIOLIB "${CMAKE_CURRENT_SOURCE_DIR}/piolib")
+set(src_piolib "${PIOLIB}/piolib.c" "${PIOLIB}/pio_rp1.c" "${PIOLIB}/library_piochips.c")
+list(APPEND src_files ${src_piolib})
+set_source_files_properties(${src_piolib} PROPERTIES
+    COMPILE_DEFINITIONS LIBRARY_BUILD=1
+    COMPILE_OPTIONS "-O2"
+    INCLUDE_DIRECTORIES "${PIOLIB}/include")
+set_source_files_properties("${PIOLIB}/piolib.c" PROPERTIES
+    COMPILE_DEFINITIONS "LIBRARY_BUILD=1;pio_panic=piolib_exit_panic")
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/din_sampler.cpp" PROPERTIES INCLUDE_DIRECTORIES "${PIOLIB}/include")
+source_group("piolib" FILES ${src_piolib})
+
 ################################################################################
 
 add_executable(${PROJECT_NAME} ${src_files} ${header_eez})

@@ -73,9 +73,11 @@ static const int NUM_DIN_SAMPLER_INPUTS = 3;
 // of BB3+ itself (bb3_fields.h): readings of the inputs at a fixed period,
 // numbered from 0 at the start, a reading has one bit per sampled input (bit 0
 // the first, 1 is high, the polarity of the pin is not applied). From the
-// control thread. CM5: none yet. Simulator: the states set with SIMulator:PIN1
-// .. PIN3, or a binary counter incremented BB3PLUS_TEST_DIN_HZ times a second
-// (the environment variable, for the tests).
+// control thread. CM5: the RP1 PIO (src/cm5/din_sampler.cpp), the inputs on
+// the GPIOs it reaches (not DIN3 of r1B2, not DIN2 of r1B3). Simulator: the
+// states set with SIMulator:PIN1 .. PIN3, or a binary counter incremented
+// BB3PLUS_TEST_DIN_HZ times a second (the environment variable, for the
+// tests).
 // The inputs it samples (DIN1 ..) in the order of the bits, returns their
 // count, 0 if there is no sampler.
 int getDinSamplerInputs(uint8_t pins[NUM_DIN_SAMPLER_INPUTS]);

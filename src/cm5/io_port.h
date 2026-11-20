@@ -24,9 +24,15 @@
 namespace eez {
 namespace platform {
 
+static const unsigned NO_GPIO = 0xFFFFFFFF;
+
 // Requests the GPIO lines of the pins, the outputs low. A pin whose line
 // can't be requested is unavailable (isPinAvailable), the error is logged.
 void io_port_init();
+
+// The RP1 GPIO of a pin (io_pins.h) on this mainboard, NO_GPIO if the pin
+// isn't used (the revision of the mainboard isn't known); after io_port_init.
+unsigned io_port_getGpio(int pin);
 
 } // namespace platform
 } // namespace eez
