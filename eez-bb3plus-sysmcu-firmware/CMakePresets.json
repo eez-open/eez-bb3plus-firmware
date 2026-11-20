@@ -1,0 +1,18 @@
+{
+    "version": 3,
+    "configurePresets": [
+        {
+            "name": "firmware",
+            "displayName": "Firmware (arm-none-eabi-gcc)",
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/firmware",
+            "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake"
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "firmware",
+            "configurePreset": "firmware"
+        }
+    ]
+}
