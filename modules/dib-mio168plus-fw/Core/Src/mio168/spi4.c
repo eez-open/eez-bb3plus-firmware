@@ -1,10 +1,17 @@
-#include "afe3.h"
+#include "mio168.h"
+
+////////////////////////////////////////////////////////////////////////////////
+// SPI4 bus, the devices are selected through the chip select decoder (cs.c):
+// the IO expanders PCAL9714 (DIN IOEXP, AFE3 IOEXP, SPI mode 0) and the
+// switches TLE7500x (DOUT, AFE3 relay driver, SPI mode 1) at 2.8 MHz, the
+// DACs (DAC7760 mode 0, DAC7563 mode 1) at 11.25 MHz (spi4_transfer_ex).
 
 extern SPI_HandleTypeDef hspi4;
 
 #define SPI_TIMEOUT 10
 
-// 90 MHz (APB2) / 32 = 2.8 MHz, IOEXP and relay driver are both up to 5 MHz
+// 90 MHz (APB2) / 32 = 2.8 MHz, the IO expanders and the switches are up to
+// 5 MHz
 #define SPI4_BAUDRATE_PRESCALER SPI_BAUDRATEPRESCALER_32
 
 static bool spi4_configured;
@@ -42,13 +49,24 @@ static void spi4_configure(uint32_t clk_phase, uint32_t prescaler) {
     spi4_prescaler = prescaler;
 }
 
-HAL_StatusTypeDef afe3_spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size) {
-    return afe3_spi4_transfer_ex(cs_code, clk_phase, SPI4_BAUDRATE_PRESCALER, tx, rx, size);
+HAL_StatusTypeDef spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size) {
+    return spi4_transfer_ex(cs_code, clk_phase, SPI4_BAUDRATE_PRESCALER, tx, rx, size);
 }
 
-HAL_StatusTypeDef afe3_spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size) {
-    io_lock();
+static HAL_StatusTypeDef transfer(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size);
 
+HAL_StatusTypeDef spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size) {
+    io_lock();
+    HAL_StatusTypeDef status = transfer(cs_code, clk_phase, prescaler, tx, rx, size);
+    io_unlock();
+    return status;
+}
+
+HAL_StatusTypeDef spi4_transfer_unlocked(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size) {
+    return transfer(cs_code, clk_phase, SPI4_BAUDRATE_PRESCALER, tx, rx, size);
+}
+
+static HAL_StatusTypeDef transfer(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size) {
     spi4_configure(clk_phase, prescaler);
 
     cs_set_code(cs_code);
@@ -64,8 +82,6 @@ HAL_StatusTypeDef afe3_spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uin
     delay_us(1);
     cs_set_code(CS_CODE_NONE);
     delay_us(1);
-
-    io_unlock();
 
     return status;
 }

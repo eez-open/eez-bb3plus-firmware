@@ -1,35 +1,54 @@
 #include "mio168.h"
 
-#include <memory.h>
+#include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// SPI2 comm with the master, see "SPI comm protocol with the master" in
-// mio168.h. Frame content is built and handled in mio168.c.
+// SPI2 link with BB3+, see "SPI link with BB3+" in mio168.h. The frames are
+// built and handled by the module runtime (bb3_link_build_frame and
+// bb3_link_on_frame_received in bb3-module.c).
+//
+// This file is the reference for the SPI link of a new module: the order
+// "SPI" in docs/module_protocol.md describes (handle the received frame,
+// build the next one, start the transfer), with the CSA check. DCP405+ spi.c
+// is double-buffered for throughput, its comment says how it differs.
 
-// Bumped once per completed SPI2 transfer with the master, used by
-// update_measurements() to report the real measured transfer rate.
-static volatile uint32_t spi2_transfer_count;
+typedef enum {
+    SPI_STATE_IDLE,     // start the next transfer
+    SPI_STATE_BUSY,     // a transfer is in flight
+    SPI_STATE_RECEIVED, // the last transfer is complete
+    SPI_STATE_ERROR     // the last transfer failed, or didn't start
+} spi_state_t;
+
+// set by the main loop (spi_tick) and the SPI2 callbacks
+static volatile spi_state_t spi_state;
+
+static uint8_t spi_tx_frame[SPI_FRAME_SIZE];
+static uint8_t spi_rx_frame[SPI_FRAME_SIZE];
+
+// the state of the link in the runtime (bb3-module.h)
+static bb3_link_t spi_link;
+static uint8_t spi_field_versions[MODULE_NUM_FIELDS];
+static bb3_stream_link_state_t spi_stream_states[MIO168_NUM_STREAMS];
 
 void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     if (hspi == &hspi2) {
-        spi2_transfer_count++;
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
-        global_vars.spi_done = 2;
+        spi_state = SPI_STATE_RECEIVED;
     }
 }
 
 void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
     if (hspi == &hspi2) {
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
-        global_vars.spi_done = 3;
+        spi_state = SPI_STATE_ERROR;
     }
 }
 
 // Starts the next transfer, returns false if it can't be started now.
 static bool spi_start_transfer(void) {
-    // Master is in the middle of a transfer (e.g. the previous one ended with
-    // an error before the master finished it), wait until it ends, otherwise
-    // the frames would be misaligned.
+    // The SPI master (BB3+) is in the middle of a transfer (e.g. the previous
+    // one ended with an error before the master finished it), wait until it
+    // ends, otherwise the frames would be misaligned.
     if (HAL_GPIO_ReadPin(DIB_CSA_GPIO_Port, DIB_CSA_Pin) == GPIO_PIN_RESET) {
         return false;
     }
@@ -41,9 +60,9 @@ static bool spi_start_transfer(void) {
     __HAL_SPI_DISABLE(&hspi2);
     __HAL_SPI_CLEAR_OVRFLAG(&hspi2);
 
-    global_vars.spi_done = 0;
-    if (HAL_SPI_TransmitReceive_DMA(&hspi2, global_vars.spi_tx_frame, global_vars.spi_rx_frame, FRAME_SIZE) != HAL_OK) {
-        global_vars.spi_done = 3;
+    spi_state = SPI_STATE_BUSY;
+    if (HAL_SPI_TransmitReceive_DMA(&hspi2, spi_tx_frame, spi_rx_frame, SPI_FRAME_SIZE) != HAL_OK) {
+        spi_state = SPI_STATE_ERROR;
         HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
         return false;
     }
@@ -53,26 +72,27 @@ static bool spi_start_transfer(void) {
 }
 
 void spi_init(void) {
+    bb3_link_init(&spi_link, spi_field_versions, MODULE_NUM_FIELDS, spi_stream_states, MIO168_NUM_STREAMS);
     // busy until the first transfer is started
     HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
-    global_vars.spi_done = 1;
+    spi_state = SPI_STATE_IDLE;
 }
 
 void spi_tick(void) {
     static bool frame_ready;
 
-    if (global_vars.spi_done) {
-        if (global_vars.spi_done == 2) {
-            on_frame_received(&global_vars.spi_link, global_vars.spi_rx_frame, FRAME_SIZE);
-            global_vars.spi_done = 1;
+    if (spi_state != SPI_STATE_BUSY) {
+        if (spi_state == SPI_STATE_RECEIVED) {
+            bb3_link_on_frame_received(&spi_link, spi_rx_frame, SPI_FRAME_SIZE);
+            spi_state = SPI_STATE_IDLE;
         }
 
         // Build the next frame (once, the transfer start can be retried): the
         // rest of the frame after the fields is zero filled
-        // (BB3P_FIELD_TAG_NONE).
+        // (BB3_FIELD_TAG_NONE).
         if (!frame_ready) {
-            memset(global_vars.spi_tx_frame, 0, FRAME_SIZE);
-            build_frame(&global_vars.spi_link, global_vars.spi_tx_frame, FRAME_SIZE);
+            memset(spi_tx_frame, 0, SPI_FRAME_SIZE);
+            bb3_link_build_frame(&spi_link, spi_tx_frame, SPI_FRAME_SIZE);
             frame_ready = true;
         }
 
@@ -80,8 +100,4 @@ void spi_tick(void) {
             frame_ready = false;
         }
     }
-}
-
-uint32_t spi_get_transfer_count(void) {
-    return spi2_transfer_count;
 }

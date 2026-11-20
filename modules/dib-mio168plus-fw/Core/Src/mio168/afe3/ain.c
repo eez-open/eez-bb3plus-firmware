@@ -1,19 +1,16 @@
 #include <math.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "afe3.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Analog inputs AIN1 .. AIN4 of AFE3+: ranges (AFE outputs and ADC PGA gain),
-// moving average and auto range. ADC samples come from the ADC driver
-// (afe3/adc.c) through ain_on_samples().
+// moving average and auto range. The AIN samples come from readings.c
+// (readings_tick) through ain_on_samples().
 
-float ain1_value = NAN;
-float ain2_value = NAN;
-float ain3_value = NAN;
-float ain4_value = NAN;
-
-static float *const ain_values[AIN_NUM_CHANNELS] = { &ain1_value, &ain2_value, &ain3_value, &ain4_value };
+// the measured values (ain_get_value)
+static float ain_values[AIN_NUM_CHANNELS] = { NAN, NAN, NAN, NAN };
 
 static uint8_t afe_id = AFE_ID_UNKNOWN;
 
@@ -25,6 +22,7 @@ static uint32_t line_frequency = 50;
 // full_scale / gain. Values are not calibrated.
 
 typedef struct {
+    float nominal; // the range as the pages show it, e.g. 50 for +-50 V
     float full_scale;
     uint8_t gain; // ADC PGA gain
     uint8_t ioexp_outputs;
@@ -32,6 +30,7 @@ typedef struct {
 } range_t;
 
 typedef struct {
+    bool is_current; // measures current, else voltage
     // IOEXP and relay driver outputs used by this channel
     uint8_t ioexp_mask;
     uint8_t relay_mask;
@@ -39,10 +38,12 @@ typedef struct {
     // the current path is never interrupted)
     bool make_before_break;
     uint8_t num_ranges;
-    range_t ranges[3];
+    range_t ranges[AIN_MAX_NUM_RANGES];
 } channel_ranges_t;
 
 /*
+The ranges (nominal), the AFE outputs and the ADC PGA gains:
+
 AIN1
     +-50V  USEL#1=0                                     gain x1
     +-450V USEL#1=1                                     gain x1
@@ -68,48 +69,52 @@ final yet (to be checked with the hardware).
 static const channel_ranges_t channel_ranges[AIN_NUM_CHANNELS] = {
     // AIN1
     {
+        false,
         AFE3_IOEXP_USEL_1,
         0,
         false,
-        2,
+        AIN1_NUM_RANGES,
         {
-            { 66.655f, 1, 0,                 0 },
-            { 580.94f, 1, AFE3_IOEXP_USEL_1, 0 },
+            { 50.0f,  66.655f, 1, 0,                 0 },
+            { 450.0f, 580.94f, 1, AFE3_IOEXP_USEL_1, 0 },
         }
     },
     // AIN2
     {
+        true,
         0,
         AFE3_RELAY_ISEL5_2 | AFE3_RELAY_ISEL_2,
         true,
-        2,
+        AIN2_NUM_RANGES,
         {
-            { 1.4634f, 1, 0, AFE3_RELAY_ISEL_2 },
-            { 13.303f, 2, 0, AFE3_RELAY_ISEL5_2 },
+            { 1.0f, 1.4634f, 1, 0, AFE3_RELAY_ISEL_2 },
+            { 5.0f, 13.303f, 2, 0, AFE3_RELAY_ISEL5_2 },
         }
     },
     // AIN3
     {
+        false,
         AFE3_IOEXP_USEL1_3 | AFE3_IOEXP_USEL20_3 | AFE3_IOEXP_USEL100_3,
         0,
         false,
-        3,
+        AIN3_NUM_RANGES,
         {
-            { 2.4f,   1, AFE3_IOEXP_USEL1_3,   0 },
-            { 48.0f,  1, AFE3_IOEXP_USEL20_3,  0 },
-            { 240.0f, 1, AFE3_IOEXP_USEL100_3, 0 },
+            { 2.4f,   2.4f,   1, AFE3_IOEXP_USEL1_3,   0 },
+            { 48.0f,  48.0f,  1, AFE3_IOEXP_USEL20_3,  0 },
+            { 240.0f, 240.0f, 1, AFE3_IOEXP_USEL100_3, 0 },
         }
     },
     // AIN4
     {
+        true,
         AFE3_IOEXP_ISEL_LOW_4 | AFE3_IOEXP_ISEL_MID_4,
         AFE3_RELAY_ISEL5_4 | AFE3_RELAY_ISEL_4,
         true,
-        3,
+        AIN4_NUM_RANGES,
         {
-            { 0.07272f, 1,  AFE3_IOEXP_ISEL_LOW_4, AFE3_RELAY_ISEL_4 },
-            { 12.0f,    2,  AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL_4 },
-            { 240.0f,   12, AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL5_4 },
+            { 0.024f, 0.07272f, 1,  AFE3_IOEXP_ISEL_LOW_4, AFE3_RELAY_ISEL_4 },
+            { 1.0f,   12.0f,    2,  AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL_4 },
+            { 5.0f,   240.0f,   12, AFE3_IOEXP_ISEL_MID_4, AFE3_RELAY_ISEL5_4 },
         }
     },
 };
@@ -122,6 +127,21 @@ static const channel_ranges_t channel_ranges[AIN_NUM_CHANNELS] = {
 // settling)
 #define RANGE_SETTLE_SAMPLES 5
 
+// The ranges of each channel with the ADC readings (readings.c) they apply to,
+// the newest last: the field sample streams convert the readings later than
+// they are taken. The readings taken while the range switches and settles are
+// stored as not valid (readings_invalidate_begin, readings_invalidate_end).
+#define RANGE_HISTORY_SIZE 4
+
+typedef struct {
+    // first reading of the switch to the range
+    uint32_t begin;
+    uint8_t range;
+} range_history_t;
+
+static range_history_t range_history[AIN_NUM_CHANNELS][RANGE_HISTORY_SIZE];
+static uint8_t range_history_count[AIN_NUM_CHANNELS];
+
 // Auto range: the next higher range is selected when AUTO_RANGE_UP_SAMPLES
 // samples in a row are above AUTO_RANGE_UP_THRESHOLD of the full scale, the
 // next lower range when AUTO_RANGE_DOWN_SAMPLES samples in a row are below
@@ -131,7 +151,6 @@ static const channel_ranges_t channel_ranges[AIN_NUM_CHANNELS] = {
 #define AUTO_RANGE_DOWN_THRESHOLD 0.8f
 #define AUTO_RANGE_DOWN_SAMPLES 50
 
-#define ADC_FULL_SCALE (1 << 23)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Moving average of the last size ADC values of each channel
@@ -173,7 +192,6 @@ static int32_t moving_average_add(moving_average_t *average, int32_t value) {
 typedef struct {
     uint8_t range; // AIN_RANGE_NOT_SET until set
     bool auto_range;
-    uint32_t settle_samples;
     uint32_t auto_up_count;
     uint32_t auto_down_count;
     float nplc;
@@ -193,6 +211,68 @@ static float raw_to_value(uint8_t channel, int32_t raw) {
     return raw * get_full_scale(channel, ain[channel].range) / (float)ADC_FULL_SCALE;
 }
 
+// The readings from begin are in the range.
+static void range_history_push(uint8_t channel, uint32_t begin, uint8_t range) {
+    range_history_t *history = range_history[channel];
+    if (range_history_count[channel] == RANGE_HISTORY_SIZE) {
+        memmove(history, history + 1, (RANGE_HISTORY_SIZE - 1) * sizeof(range_history_t));
+        range_history_count[channel]--;
+    }
+    history[range_history_count[channel]].begin = begin;
+    history[range_history_count[channel]].range = range;
+    range_history_count[channel]++;
+}
+
+// The history entry of the reading and the next one, NULL if none.
+static const range_history_t *range_history_find(uint8_t channel, uint32_t seq, const range_history_t **next) {
+    *next = NULL;
+    int i = range_history_count[channel] - 1;
+    while (i >= 0 && (int32_t)(seq - range_history[channel][i].begin) < 0) {
+        *next = &range_history[channel][i];
+        i--;
+    }
+    return i >= 0 ? &range_history[channel][i] : NULL;
+}
+
+// The readings from the first one not processed yet (readings_tick) are not
+// valid from now, until the range settles after the switch.
+static void range_switch_begin(uint8_t channel, uint8_t range) {
+    uint32_t begin = readings_get_processed_seq();
+    range_history_push(channel, begin, range);
+    readings_invalidate_begin(channel, begin);
+}
+
+// The switch ends with the range of the channel, AIN_RANGE_NOT_SET if it
+// failed (the readings from the switch on are not converted then). The next
+// readings are not valid either, the range settles.
+static void range_switch_end(uint8_t channel, uint8_t range) {
+    range_history[channel][range_history_count[channel] - 1].range = range;
+    ain[channel].range = range;
+    readings_invalidate_end(channel, RANGE_SETTLE_SAMPLES * readings_get_window_readings());
+}
+
+bool ain_get_transform(uint8_t channel, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end) {
+    if (channel >= AIN_NUM_CHANNELS) {
+        return false;
+    }
+    const range_history_t *next;
+    const range_history_t *entry = range_history_find(channel, seq, &next);
+    uint8_t range = entry ? entry->range : ain[channel].range;
+    if (range == AIN_RANGE_NOT_SET) {
+        return false;
+    }
+    *has_end = next != NULL;
+    if (next) {
+        *end_seq = next->begin;
+    }
+    // the calibration is linear
+    float value_0 = cal_ain_value(channel, range, 0);
+    float value_1 = cal_ain_value(channel, range, 1);
+    *offset = value_0;
+    *scale = (value_1 - value_0) * get_full_scale(channel, range) / (float)ADC_FULL_SCALE;
+    return true;
+}
+
 static bool set_afe_outputs(uint8_t ioexp_outputs, uint8_t relay_outputs) {
     bool ok = true;
     if (ioexp_outputs != afe3_ioexp_get_outputs()) {
@@ -204,8 +284,9 @@ static bool set_afe_outputs(uint8_t ioexp_outputs, uint8_t relay_outputs) {
     return ok;
 }
 
-// Switches the AFE outputs and the ADC gain to the range.
-static bool select_range(uint8_t channel, uint8_t range) {
+// Switches the AFE outputs and the ADC gain to the range, false if a write
+// failed.
+static bool set_range_outputs(uint8_t channel, uint8_t range) {
     const channel_ranges_t *ranges = &channel_ranges[channel];
     const range_t *new_range = &ranges->ranges[range];
 
@@ -221,24 +302,26 @@ static bool select_range(uint8_t channel, uint8_t range) {
         HAL_Delay(RELAY_SWITCH_TIME_MS);
     }
 
-    if (!set_afe_outputs(ioexp_outputs, relay_outputs)) {
-        return false;
-    }
+    return set_afe_outputs(ioexp_outputs, relay_outputs) && adc_set_gain(channel, new_range->gain);
+}
 
-    if (!adc_set_gain(channel, new_range->gain)) {
-        return false;
-    }
+// Switches the channel to the range. If that fails, the AFE and the ADC can be
+// switched in part, so the range is not known: AIN_RANGE_NOT_SET, as when the
+// first switch in ain_init fails. The channel has no values until its range is
+// set again.
+static bool select_range(uint8_t channel, uint8_t range) {
+    range_switch_begin(channel, range);
+    bool ok = set_range_outputs(channel, range);
+    range_switch_end(channel, ok ? range : AIN_RANGE_NOT_SET);
 
     ain_t *a = &ain[channel];
-    a->range = range;
 
     // values measured in the old range are not valid anymore
     moving_average_reset(&a->average);
-    a->settle_samples = RANGE_SETTLE_SAMPLES;
     a->auto_up_count = 0;
     a->auto_down_count = 0;
 
-    return true;
+    return ok;
 }
 
 // Returns true if the range was changed (the sample is dropped).
@@ -274,7 +357,7 @@ bool ain_init(void) {
         ain[i].range = AIN_RANGE_NOT_SET;
         ain[i].auto_range = false;
         ain_set_average_size(i, AIN_AVERAGE_DEFAULT_SIZE);
-        *ain_values[i] = NAN;
+        ain_values[i] = NAN;
     }
 
     uint8_t inputs;
@@ -325,16 +408,24 @@ bool ain_restore(void) {
             ioexp_outputs |= channel_ranges[i].ranges[ain[i].range].ioexp_outputs;
             relay_outputs |= channel_ranges[i].ranges[ain[i].range].relay_outputs;
             moving_average_reset(&ain[i].average);
-            ain[i].settle_samples = RANGE_SETTLE_SAMPLES;
+            range_switch_begin(i, ain[i].range);
         }
     }
     ok &= set_afe_outputs(ioexp_outputs, relay_outputs);
 
+    // the ranges are not known if a write failed (select_range)
+    for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
+        if (ain[i].range != AIN_RANGE_NOT_SET) {
+            range_switch_end(i, ok ? ain[i].range : AIN_RANGE_NOT_SET);
+        }
+    }
+
     return ok;
 }
 
-void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS]) {
-    // calibrated value of this sample, for the AC analysis
+void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NUM_CHANNELS]) {
+    // the calibrated values of the sample for the AC analysis, NAN if not
+    // valid
     float instant[AIN_NUM_CHANNELS];
 
     for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
@@ -342,12 +433,12 @@ void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS]) {
         instant[i] = NAN;
 
         if (a->range == AIN_RANGE_NOT_SET) {
-            *ain_values[i] = NAN;
+            ain_values[i] = NAN;
             continue;
         }
 
-        if (a->settle_samples > 0) {
-            a->settle_samples--;
+        // e.g. the range switches and settles
+        if (!valid[i]) {
             continue;
         }
 
@@ -356,14 +447,14 @@ void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS]) {
         }
 
         instant[i] = cal_ain_value(i, a->range, raw_to_value(i, raw[i]));
-        *ain_values[i] = cal_ain_value(i, a->range, raw_to_value(i, moving_average_add(&a->average, raw[i])));
+        ain_values[i] = cal_ain_value(i, a->range, raw_to_value(i, moving_average_add(&a->average, raw[i])));
     }
 
     acan_on_sample(instant);
 }
 
 float ain_get_value(uint8_t channel) {
-    return channel < AIN_NUM_CHANNELS ? *ain_values[channel] : NAN;
+    return channel < AIN_NUM_CHANNELS ? ain_values[channel] : NAN;
 }
 
 bool ain_set_range(uint8_t channel, uint8_t range) {
@@ -393,6 +484,22 @@ bool ain_set_range(uint8_t channel, uint8_t range) {
     return select_range(channel, range);
 }
 
+bool ain_is_range_setting(uint8_t channel, int32_t setting) {
+    return channel < AIN_NUM_CHANNELS && setting >= 0 && setting <= channel_ranges[channel].num_ranges;
+}
+
+uint8_t ain_get_range_setting(uint8_t channel) {
+    uint8_t range = ain_get_range(channel);
+    return ain_is_auto_range(channel) || range == AIN_RANGE_NOT_SET ? 0 : (uint8_t)(range + 1);
+}
+
+bool ain_set_range_setting(uint8_t channel, int32_t setting) {
+    if (!ain_is_range_setting(channel, setting)) {
+        return false;
+    }
+    return ain_set_range(channel, setting == 0 ? AIN_RANGE_AUTO : (uint8_t)(setting - 1));
+}
+
 uint8_t ain_get_range(uint8_t channel) {
     return channel < AIN_NUM_CHANNELS ? ain[channel].range : AIN_RANGE_NOT_SET;
 }
@@ -403,6 +510,17 @@ bool ain_is_auto_range(uint8_t channel) {
 
 uint8_t ain_get_num_ranges(uint8_t channel) {
     return channel < AIN_NUM_CHANNELS ? channel_ranges[channel].num_ranges : 0;
+}
+
+bool ain_is_current(uint8_t channel) {
+    return channel < AIN_NUM_CHANNELS && channel_ranges[channel].is_current;
+}
+
+float ain_get_nominal_range(uint8_t channel, uint8_t range) {
+    if (channel >= AIN_NUM_CHANNELS || range >= channel_ranges[channel].num_ranges) {
+        return NAN;
+    }
+    return channel_ranges[channel].ranges[range].nominal;
 }
 
 float ain_get_full_scale(uint8_t channel, uint8_t range) {

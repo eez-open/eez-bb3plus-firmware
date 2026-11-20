@@ -1,21 +1,21 @@
 #include "mio168.h"
 
-// Function generator sample timer: TIM7 (basic timer, APB1 timer clock 90 MHz,
-// same as TIM4 see PWM_TIMER_CLOCK) update interrupt at FUNCGEN_SAMPLE_RATE.
-// Not configured in CubeMX, so the registers are set here.
+// Function generator sample timer: TIM7 (basic timer, APB1_TIMER_CLOCK)
+// update interrupt at FUNCGEN_SAMPLE_RATE. Not configured in CubeMX, so the
+// registers are set here.
 
-#define TIM7_CLOCK 90000000U
-
-// below the SPI2 (BB3+ link) DMA and USB interrupts, so they are not delayed
-// by the sample computation
-#define TIM7_IRQ_PRIORITY 5
+// the same as the ADC interrupts (DRDY, SPI3 DMA): they share the chip select
+// decoder, so they must not preempt each other. Above the SPI2 (BB3+ link) and
+// USB interrupts, which would delay the ADC reading (at 64 kSPS the reading
+// has to end before the next conversion updates the data).
+#define TIM7_IRQ_PRIORITY 0
 
 void funcgen_tim7_init(void) {
     __HAL_RCC_TIM7_CLK_ENABLE();
 
     TIM7->CR1 = TIM_CR1_ARPE;
     TIM7->PSC = 0;
-    TIM7->ARR = TIM7_CLOCK / FUNCGEN_SAMPLE_RATE - 1;
+    TIM7->ARR = APB1_TIMER_CLOCK / FUNCGEN_SAMPLE_RATE - 1;
     TIM7->EGR = TIM_EGR_UG;
     TIM7->SR = 0;
     TIM7->DIER = TIM_DIER_UIE;

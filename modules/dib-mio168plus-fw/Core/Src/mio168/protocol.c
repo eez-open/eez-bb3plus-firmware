@@ -1,171 +1,486 @@
 #include "mio168.h"
 
+#include <math.h>
 #include <string.h>
 
-#include "assets.h"
-#include "dib_scpi.h"
-
-#define FIELD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
+#include "module_assets.h"
+#include "module_scpi.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
-// Frame content, common to all links with the master (SPI2 in spi.c and USB
-// CDC in usb.c). A frame contains fields (u16 tag, u32 length, data), see
-// mio168.h.
+// Comm protocol with BB3+: the frames and the module fields are handled by the
+// shared runtime (bb3-module.c), this file provides what is specific to the
+// module: the fields received from BB3+ are applied to the module
+// (on_field_set) and the module state is copied to the fields (update_fields).
+// The rest (status, trigger) is SCPI: the runtime receives the commands (see
+// "SCPI transport" in docs/module_protocol.md), the handlers are in scpi.c,
+// the status registers in the runtime.
 
-void on_frame_received(mio168_link_t *link, const uint8_t *frame, uint32_t frame_size) {
-    uint32_t pos = 0;
-    while (pos + FIELD_HEADER_SIZE <= frame_size) {
-        uint16_t tag;
-        uint32_t length;
-        memcpy(&tag, frame + pos, sizeof(tag));
-        memcpy(&length, frame + pos + sizeof(tag), sizeof(length));
+// The field groups of the module (generated module_fields.h): the function
+// generator of each resource (DOUT1..8, then AOUT1..4, as the funcgen.c
+// resources), the analog inputs, the analog outputs (AOUT3/4 don't use the
+// fields of the DAC7760, the project has them as output fields) and the PWM
+// channels.
+_Static_assert(MODULE_FIELD_FUNCGEN_COUNT == FUNCGEN_NUM_RESOURCES, "funcgen fields");
+_Static_assert(MODULE_FIELD_AIN_COUNT == AIN_NUM_CHANNELS, "ain fields");
+_Static_assert(MODULE_FIELD_AOUT_COUNT == AOUT_NUM_CHANNELS, "aout fields");
+_Static_assert(MODULE_FIELD_PWM_COUNT == PWM_NUM_CHANNELS, "pwm fields");
 
-        if (tag == BB3P_FIELD_TAG_NONE) {
-            break;
+// AOUT output_range: the mode, the range and the output enabled of AOUT1/2 in
+// one field (the option of the GUI dropdown), 0 .. 3 voltage ranges, 4 .. 6
+// current ranges, AOUT_OUTPUT_RANGE_OFF output disabled
+#define AOUT_OUTPUT_RANGE_OFF (AOUT_NUM_VOLTAGE_RANGES + AOUT_NUM_CURRENT_RANGES)
+
+static int32_t get_aout_output_range(uint8_t aout) {
+    if (!aout_is_output_enabled(aout)) {
+        return AOUT_OUTPUT_RANGE_OFF;
+    }
+    return aout_get_mode(aout) == AOUT_MODE_VOLTAGE ?
+        aout_get_voltage_range(aout) :
+        AOUT_NUM_VOLTAGE_RANGES + aout_get_current_range(aout);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Fields received from BB3+ (the input-output fields, e.g. from the module
+// GUI pages). The rules the SCPI commands follow are in the logic modules
+// (e.g. the bias interlock in pwm.c, the range setting in afe3/ain.c, the
+// source mode in funcgen.c), both use them. The declared ranges are already
+// applied, the limits that depend on the module state are here. The value
+// stored in the field is the one the module took (the runtime sends it back
+// to BB3+ if it differs from the received one). The fields that are only
+// stored have no case: yt_view_rate, and acan.efficiency_formula, which
+// update_fields reads.
+
+// field: MODULE_FUNCGEN_..., the position in the element of the resource
+static bool on_func_field(uint8_t resource, uint16_t field, bb3_field_value_t *value) {
+    const bb3_waveform_params_t *params = funcgen_get_params(resource);
+    int32_t i = value->i32;
+
+    switch (field) {
+    case MODULE_FUNCGEN_TRIGGER_MODE:
+        if ((i == BB3_TRIGGER_MODE_FIXED || i == BB3_TRIGGER_MODE_FUNCGEN) && i != funcgen_get_trigger_mode(resource)) {
+            funcgen_set_trigger_mode(resource, (bb3_trigger_mode_t)i);
         }
-
-        pos += FIELD_HEADER_SIZE;
-
-        if (length > frame_size - pos) {
-            break;
+        value->i32 = funcgen_get_trigger_mode(resource);
+        break;
+    case MODULE_FUNCGEN_WAVEFORM:
+        if (i >= BB3_WAVEFORM_DC && i <= BB3_WAVEFORM_SAWTOOTH && i != params->waveform) {
+            funcgen_set_waveform(resource, (bb3_waveform_shape_t)i);
         }
-
-        if (dib_scpi_on_field(tag, frame + pos, length)) {
-            // SCPI request chunk, executed in dib_scpi_poll()
-        } else if (tag == BB3P_FIELD_TAG_ASSETS) {
-            // Assets request, the assets are sent over the same link starting
-            // in the next frame. (Re)start from the beginning even if already
-            // sending.
-            link->assets_sending = true;
-            link->assets_pos = 0;
-        } else if (tag == BB3P_FIELD_TAG_DIB_SYNC) {
-            // All the fields received before DIB_SYNC are already processed,
-            // so DIB_SYNC_ACK is sent in the next frame. The master sends DIB
-            // SYNC pulse after DIB_SYNC_ACK.
-            if (length == sizeof(uint32_t)) {
-                memcpy(&link->dib_sync_seq, frame + pos, sizeof(uint32_t));
-                link->dib_sync_ack_pending = true;
-            }
-        } else if (tag == BB3P_FIELD_TAG_DATETIME) {
-            if (length == sizeof(uint32_t)) {
-                uint32_t now;
-                memcpy(&now, frame + pos, sizeof(now));
-                datetime_set(now);
-            }
-        } else if (tag == BB3P_FIELD_TAG_TRIGGER_STATE) {
-            if (length == sizeof(uint8_t)) {
-                funcgen_set_trigger_state(frame[pos]);
-            }
-        } else if (
-            tag >= BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE &&
-            tag <= BB3P_CUSTOM_FIELD_TAG_AIN4_RANGE &&
-            length == sizeof(int32_t)
-        ) {
-            int32_t value;
-            memcpy(&value, frame + pos, sizeof(int32_t));
-            ain_set_range(tag - BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE, (uint8_t)value);
+        value->i32 = params->waveform;
+        break;
+    case MODULE_FUNCGEN_FREQUENCY:
+        if (value->f != params->frequency) {
+            funcgen_set_frequency(resource, value->f);
         }
+        value->f = params->frequency;
+        break;
+    case MODULE_FUNCGEN_PHASE_SHIFT:
+        if (value->f != params->phase_shift) {
+            funcgen_set_phase_shift(resource, value->f);
+        }
+        value->f = params->phase_shift;
+        break;
+    case MODULE_FUNCGEN_AMPLITUDE:
+        if (value->f != params->amplitude) {
+            funcgen_set_amplitude(resource, value->f);
+        }
+        value->f = params->amplitude;
+        break;
+    case MODULE_FUNCGEN_OFFSET:
+        if (value->f != params->offset) {
+            funcgen_set_offset(resource, value->f);
+        }
+        value->f = params->offset;
+        break;
+    case MODULE_FUNCGEN_DUTY:
+        if (value->f != params->duty) {
+            funcgen_set_duty(resource, value->f);
+        }
+        value->f = params->duty;
+        break;
+    }
+    return true;
+}
 
-        pos += length;
+// field: MODULE_AIN_...
+static bool on_ain_field(uint8_t ain, uint16_t field, bb3_field_value_t *value) {
+    if (field == MODULE_AIN_RANGE) {
+        int32_t i = value->i32;
+        // also the same setting if the range is not set (a failed switch, the
+        // setting reads as auto), to set it again
+        if (ain_is_range_setting(ain, i) && (i != ain_get_range_setting(ain) || ain_get_range(ain) == AIN_RANGE_NOT_SET)) {
+            ain_set_range_setting(ain, i);
+        }
+        value->i32 = ain_get_range_setting(ain);
+    } else if (field == MODULE_AIN_NPLC) {
+        if (fabsf(value->f - ain_get_nplc(ain)) > 1E-6f) {
+            ain_set_nplc(ain, value->f);
+        }
+        value->f = ain_get_nplc(ain);
+    }
+    return true;
+}
+
+// field: MODULE_AOUT_..., an input field (AOUT3/4 have only the voltage)
+static bool on_aout_field(uint8_t aout, uint16_t field, bb3_field_value_t *value) {
+    int32_t i = value->i32;
+    float min, max;
+
+    switch (field) {
+    case MODULE_AOUT_MODE:
+        if (i == AOUT_MODE_CURRENT || i == AOUT_MODE_VOLTAGE) {
+            funcgen_set_aout_mode(aout, (uint8_t)i);
+        }
+        value->i32 = aout_get_mode(aout);
+        break;
+    case MODULE_AOUT_VOLTAGE_RANGE:
+        if (i >= 0 && i < AOUT_NUM_VOLTAGE_RANGES && i != aout_get_voltage_range(aout)) {
+            aout_set_voltage_range(aout, (uint8_t)i);
+        }
+        value->i32 = aout_get_voltage_range(aout);
+        break;
+    case MODULE_AOUT_CURRENT_RANGE:
+        if (i >= 0 && i < AOUT_NUM_CURRENT_RANGES && i != aout_get_current_range(aout)) {
+            aout_set_current_range(aout, (uint8_t)i);
+        }
+        value->i32 = aout_get_current_range(aout);
+        break;
+    case MODULE_AOUT_VOLTAGE:
+        aout_get_voltage_limits(aout, &min, &max);
+        if (value->f >= min && value->f <= max && value->f != aout_get_voltage(aout)) {
+            aout_set_voltage(aout, value->f);
+        }
+        value->f = aout_get_voltage(aout);
+        break;
+    case MODULE_AOUT_CURRENT:
+        aout_get_current_limits(aout, &min, &max);
+        if (value->f >= min && value->f <= max && value->f != aout_get_current(aout)) {
+            aout_set_current(aout, value->f);
+        }
+        value->f = aout_get_current(aout);
+        break;
+    case MODULE_AOUT_OUTPUT_ENABLED:
+        if (value->b != aout_is_output_enabled(aout)) {
+            aout_set_output_enabled(aout, value->b);
+        }
+        value->b = aout_is_output_enabled(aout);
+        break;
+    case MODULE_AOUT_OUTPUT_RANGE:
+        // as the separate fields, in their order: mode, range, output enabled
+        if (i >= 0 && i <= AOUT_OUTPUT_RANGE_OFF && i != get_aout_output_range(aout)) {
+            bb3_field_value_t part;
+            if (i < AOUT_OUTPUT_RANGE_OFF) {
+                bool voltage = i < AOUT_NUM_VOLTAGE_RANGES;
+                part.i32 = voltage ? AOUT_MODE_VOLTAGE : AOUT_MODE_CURRENT;
+                on_aout_field(aout, MODULE_AOUT_MODE, &part);
+                part.i32 = voltage ? i : i - AOUT_NUM_VOLTAGE_RANGES;
+                on_aout_field(aout, voltage ? MODULE_AOUT_VOLTAGE_RANGE : MODULE_AOUT_CURRENT_RANGE, &part);
+            }
+            part.b = i != AOUT_OUTPUT_RANGE_OFF;
+            on_aout_field(aout, MODULE_AOUT_OUTPUT_ENABLED, &part);
+        }
+        value->i32 = get_aout_output_range(aout);
+        break;
+    }
+    return true;
+}
+
+static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
+    // a field of a group: the element and the position of the field in it
+    if (index >= MODULE_FIELD_FUNCGEN_FIRST && index <= MODULE_FIELD_FUNCGEN_LAST) {
+        uint16_t offset = index - MODULE_FIELD_FUNCGEN_FIRST;
+        return on_func_field((uint8_t)(offset / MODULE_FUNCGEN_NUM_FIELDS), offset % MODULE_FUNCGEN_NUM_FIELDS, value);
+    }
+
+    if (index >= MODULE_FIELD_AIN_FIRST && index <= MODULE_FIELD_AIN_LAST) {
+        uint16_t offset = index - MODULE_FIELD_AIN_FIRST;
+        return on_ain_field((uint8_t)(offset / MODULE_AIN_NUM_FIELDS), offset % MODULE_AIN_NUM_FIELDS, value);
+    }
+
+    if (index >= MODULE_FIELD_AOUT_FIRST && index <= MODULE_FIELD_AOUT_LAST) {
+        uint16_t offset = index - MODULE_FIELD_AOUT_FIRST;
+        return on_aout_field((uint8_t)(offset / MODULE_AOUT_NUM_FIELDS), offset % MODULE_AOUT_NUM_FIELDS, value);
+    }
+
+    if (index >= MODULE_FIELD_PWM_FIRST && index <= MODULE_FIELD_PWM_LAST) {
+        uint16_t offset = index - MODULE_FIELD_PWM_FIRST;
+        uint8_t pwm = (uint8_t)(offset / MODULE_PWM_NUM_FIELDS);
+        if (offset % MODULE_PWM_NUM_FIELDS == MODULE_PWM_DUTY) {
+            if (value->f != pwm_get_duty(pwm)) {
+                pwm_set_duty(pwm, value->f);
+            }
+            value->f = pwm_get_duty(pwm);
+        } else {
+            if (value->b != pwm_get_state(pwm)) {
+                pwm_set_state(pwm, value->b);
+            }
+            value->b = pwm_get_state(pwm);
+        }
+        return true;
+    }
+
+    switch (index) {
+    case MODULE_FIELD_DIN_RANGE:
+        ioexp1_set_output(IOEXP1_LEVEL_DIN, value->b);
+        value->b = ioexp1_get_output(IOEXP1_LEVEL_DIN);
+        return true;
+    case MODULE_FIELD_DIN_SPEED:
+        ioexp1_set_output(IOEXP1_SLOW_DIN, value->b);
+        value->b = ioexp1_get_output(IOEXP1_SLOW_DIN);
+        return true;
+    case MODULE_FIELD_DOUT: {
+        // the field has the function generator state of the pins it drives
+        // (dout_get_output_state), their fixed state is kept
+        uint8_t mask = funcgen_get_dout_mask();
+        uint8_t state = (uint8_t)(((uint8_t)value->i32 & ~mask) | (dout_get_fixed_state() & mask));
+        if (state != dout_get_fixed_state()) {
+            dout_set_fixed_state(state);
+        }
+        value->i32 = dout_get_output_state();
+        return true;
+    }
+    case MODULE_FIELD_AIN_LINE_FREQUENCY:
+        if ((uint32_t)value->i32 != ain_get_line_frequency()) {
+            ain_set_line_frequency((uint32_t)value->i32);
+        }
+        value->i32 = (int32_t)ain_get_line_frequency();
+        return true;
+    case MODULE_FIELD_ACAN(MODULE_ACAN_ENABLED):
+        if (ain_is_afe_present() && value->b != acan_is_enabled()) {
+            acan_set_enabled(value->b);
+        }
+        value->b = acan_is_enabled();
+        return true;
+    case MODULE_FIELD_ACAN(MODULE_ACAN_PAIR):
+        if (ain_is_afe_present() && value->i32 != acan_get_pair()) {
+            acan_set_pair((uint8_t)value->i32);
+        }
+        value->i32 = acan_get_pair();
+        return true;
+    case MODULE_FIELD_ACAN(MODULE_ACAN_RESET):
+        // a command: the field stays false
+        if (value->b) {
+            acan_reset();
+        }
+        value->b = false;
+        return true;
+    case MODULE_FIELD_PWM_FREQUENCY:
+        if (value->f != pwm_get_frequency()) {
+            pwm_set_frequency(value->f);
+        }
+        value->f = pwm_get_frequency();
+        return true;
+    case MODULE_FIELD_BIAS_ENABLED:
+        if (value->b != pwm_is_bias_enabled()) {
+            pwm_set_bias(value->b);
+        }
+        value->b = pwm_is_bias_enabled();
+        return true;
+    default:
+        return true;
     }
 }
 
-// Frame being built by build_frame()
-typedef struct {
-    uint8_t *buffer;
-    uint32_t size;
-    uint32_t pos;
-} frame_writer_t;
+////////////////////////////////////////////////////////////////////////////////
+// The module state in the fields, before the runtime compares them with the
+// values sent to BB3+
 
-// Puts the next part of the assets field (tag, length, data) in the frame.
-// The field starts at the beginning of the first frame and can span multiple
-// frames, frames carrying the assets contain nothing else.
-static void put_assets(frame_writer_t *writer, mio168_link_t *link) {
-    uint8_t *frame = writer->buffer;
-    uint32_t pos = 0;
-
-    if (link->assets_pos == 0) {
-        uint16_t tag = BB3P_FIELD_TAG_ASSETS;
-        uint32_t length = sizeof(assets);
-        memcpy(frame, &tag, sizeof(tag));
-        memcpy(frame + sizeof(tag), &length, sizeof(length));
-        pos = FIELD_HEADER_SIZE;
+// Set value reported to BB3+: the value written by the function generator
+// while it runs (the waveform is in the units of the source mode)
+static float aout_reported_value(uint8_t aout, uint8_t mode) {
+    float value;
+    uint8_t aout_mode = aout_is_dac7760(aout) ? aout_get_mode(aout) : AOUT_MODE_VOLTAGE;
+    if (aout_mode == mode && funcgen_get_value(FUNCGEN_RESOURCE_AOUT1 + aout, &value)) {
+        return value;
     }
-
-    uint32_t n = sizeof(assets) - link->assets_pos;
-    if (n > writer->size - pos) {
-        n = writer->size - pos;
-    }
-    memcpy(frame + pos, assets + link->assets_pos, n);
-    link->assets_pos += n;
-
-    if (link->assets_pos == sizeof(assets)) {
-        link->assets_sending = false;
-    }
-
-    writer->pos = pos + n;
+    return mode == AOUT_MODE_VOLTAGE ? aout_get_voltage(aout) : aout_get_current(aout);
 }
 
-// Puts field (tag, length, value) in the frame, the field is dropped if it
-// doesn't fit.
-static void put_field(frame_writer_t *writer, uint16_t tag, const void *value, uint32_t value_length) {
-    if (writer->pos + FIELD_HEADER_SIZE + value_length > writer->size) {
-        return;
+static int32_t get_cal_bits(bool enabled) {
+    int32_t bits = 0;
+    for (uint8_t channel = CHANNEL_AIN1; channel < CHANNEL_AOUT1 + AOUT_NUM_CHANNELS; channel++) {
+        const cal_conf_t *conf = cal_get_channel_conf(channel, NULL);
+        if (conf && (enabled ? conf->enabled : conf->valid)) {
+            bits |= 1 << channel;
+        }
     }
-
-    uint8_t *p = writer->buffer + writer->pos;
-    memcpy(p, &tag, sizeof(tag));
-    p += sizeof(tag);
-    memcpy(p, &value_length, sizeof(value_length));
-    p += sizeof(value_length);
-    memcpy(p, value, value_length);
-
-    writer->pos += FIELD_HEADER_SIZE + value_length;
+    return bits;
 }
 
-// Puts module state fields in the frame.
-static void put_state(frame_writer_t *writer, mio168_link_t *link) {
-    // transfer rate of the link this frame is sent over
-    put_field(writer, BB3P_FIELD_TAG_DIAG_SPI_TRANSFER_RATE, &link->transfer_rate, sizeof(link->transfer_rate));
+static void update_fields(void) {
+    module_fields_t *f = &module_fields;
 
-    uint8_t trigger_flags = funcgen_is_armed() ? BB3P_TRIGGER_ARMED : 0;
-    put_field(writer, BB3P_FIELD_TAG_TRIGGER_MODULE_FLAGS, &trigger_flags, sizeof(trigger_flags));
-
-    put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN1, &ain1_value, sizeof(ain1_value));
-    put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN2, &ain2_value, sizeof(ain2_value));
-    put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN3, &ain3_value, sizeof(ain3_value));
-    put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN4, &ain4_value, sizeof(ain4_value));
-
-    for (int i = 0; i < 4; i++) {
-        int32_t range = ain_get_range(i);
-        put_field(writer, BB3P_CUSTOM_FIELD_TAG_AIN1_RANGE + i, &range, sizeof(range));
-    }
-
+    // read once per window by the ADC interrupt (readings.c)
     uint8_t din;
-    read_din(&din);
-    int32_t din_value = din;
-    put_field(writer, BB3P_CUSTOM_FIELD_TAG_DIN, &din_value, sizeof(din_value));
+    if (din_read(&din)) {
+        f->din = din;
+    }
+    f->din_range = ioexp1_get_output(IOEXP1_LEVEL_DIN);
+    f->din_speed = ioexp1_get_output(IOEXP1_SLOW_DIN);
+    // with the pins driven by the function generator
+    f->dout = dout_get_output_state();
+
+    for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
+        const bb3_waveform_params_t *params = funcgen_get_params(resource);
+        module_funcgen_t *func = &f->funcgen[resource];
+        func->trigger_mode = funcgen_get_trigger_mode(resource);
+        func->waveform = params->waveform;
+        func->frequency = params->frequency;
+        func->phase_shift = params->phase_shift;
+        func->amplitude = params->amplitude;
+        func->offset = params->offset;
+        func->duty = params->duty;
+    }
+    float freq_min, freq_def;
+    funcgen_get_limits(FUNCGEN_RESOURCE_DOUT1, FUNCGEN_PARAMETER_FREQUENCY, &freq_min, &f->dout_func_freq_max, &freq_def);
+
+    int32_t running = 0;
+    for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
+        if (funcgen_is_running(resource)) {
+            running |= 1 << resource;
+        }
+    }
+    f->funcgen_running = running;
+
+    for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
+        module_ain_t *a = &f->ain[ain];
+        a->value = ain_get_value(ain);
+        a->range = ain_get_range_setting(ain);
+        a->active_range = ain_get_range(ain);
+        a->nplc = ain_get_nplc(ain);
+    }
+
+    f->ain_line_frequency = (int32_t)ain_get_line_frequency();
+    int32_t overflow = 0;
+    for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
+        uint8_t range = ain_get_range(ain);
+        if (range != AIN_RANGE_NOT_SET && fabsf(ain_get_value(ain)) >= ain_get_full_scale(ain, range)) {
+            overflow |= 1 << ain;
+        }
+    }
+    f->ain_overflow = overflow;
+    f->afe_id = ain_get_afe_id();
+
+    // AC analysis
+    acan_results_t acan;
+    if (!acan_is_enabled() || !acan_get_results(&acan)) {
+        memset(&acan, 0, sizeof(acan));
+    }
+    f->acan.enabled = acan_is_enabled();
+    f->acan.pair = acan_get_pair();
+    f->acan.valid = acan.valid;
+    f->acan.voltage_rms = acan.valid ? acan.voltage_rms : NAN;
+    f->acan.current_rms = acan.valid ? acan.current_rms : NAN;
+    f->acan.active_power = acan.valid ? acan.active_power : NAN;
+    f->acan.reactive_power = acan.valid ? acan.reactive_power : NAN;
+    f->acan.apparent_power = acan.valid ? acan.apparent_power : NAN;
+    f->acan.power_factor = acan.valid ? acan.power_factor : NAN;
+    f->acan.charge_ah = acan.valid ? acan.charge_ah : NAN;
+    f->acan.energy_wh = acan.valid ? acan.energy_wh : NAN;
+    f->acan.running_time = acan.valid ? acan.running_time : 0;
+    float efficiency;
+    f->acan.efficiency = acan_get_efficiency(module_fields.acan.efficiency_formula ? ACAN_EFFICIENCY_DCAC : ACAN_EFFICIENCY_ACDC, &efficiency) ? efficiency : NAN;
+
+    for (uint8_t aout = 0; aout < AOUT_NUM_CHANNELS; aout++) {
+        module_aout_t *a = &f->aout[aout];
+        if (aout_is_dac7760(aout)) {
+            a->mode = aout_get_mode(aout);
+            a->voltage_range = aout_get_voltage_range(aout);
+            a->current_range = aout_get_current_range(aout);
+            a->current = aout_reported_value(aout, AOUT_MODE_CURRENT);
+            a->output_range = get_aout_output_range(aout);
+            aout_get_current_limits(aout, &a->i_min, &a->i_max);
+        } else {
+            a->mode = AOUT_MODE_VOLTAGE;
+        }
+        // AOUT3, AOUT4 have no output enable, always on (aout_init)
+        a->output_enabled = aout_is_output_enabled(aout);
+        a->voltage = aout_reported_value(aout, AOUT_MODE_VOLTAGE);
+        aout_get_voltage_limits(aout, &a->u_min, &a->u_max);
+        // the limits of the function generator (funcgen.c)
+        float min, def;
+        funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_FREQUENCY, &min, &a->func_freq_max, &def);
+        funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_AMPLITUDE, &a->func_amp_min, &a->func_amp_max, &def);
+    }
+
+    f->pwm_frequency = pwm_get_frequency();
+    for (uint8_t pwm = 0; pwm < PWM_NUM_CHANNELS; pwm++) {
+        f->pwm[pwm].duty = pwm_get_duty(pwm);
+        f->pwm[pwm].state = pwm_get_state(pwm);
+    }
+    f->bias_enabled = pwm_is_bias_enabled();
+
+    f->cal_valid = get_cal_bits(false);
+    f->cal_enabled = get_cal_bits(true);
+    f->cal_channel = cal_is_active() ? cal_get_channel() + 1 : 0;
 }
 
-uint32_t build_frame(mio168_link_t *link, uint8_t *frame, uint32_t frame_size) {
-    frame_writer_t writer = { frame, frame_size, 0 };
+////////////////////////////////////////////////////////////////////////////////
 
-    // Frames carrying the assets contain nothing else (see put_assets), so
-    // DIB_SYNC_ACK waits for the frame after the assets. It goes first so it
-    // always fits.
-    if (link->dib_sync_ack_pending && !link->assets_sending) {
-        put_field(&writer, BB3P_FIELD_TAG_DIB_SYNC_ACK, &link->dib_sync_seq, sizeof(link->dib_sync_seq));
-        link->dib_sync_ack_pending = false;
-    }
+// BB3+ inhibit: the outputs are off while inhibited, also the ones the
+// function generator drives (it keeps running), and as set again after
+static void on_inhibit(bool inhibited) {
+    aout_set_inhibited(inhibited);
+    dout_set_inhibited(inhibited);
+    pwm_set_inhibited(inhibited);
+}
 
-    if (link->assets_sending) {
-        put_assets(&writer, link);
-    } else {
-        // SCPI response before the state fields, which are sent in every
-        // frame anyway
-        writer.pos += dib_scpi_put_response(writer.buffer + writer.pos, writer.size - writer.pos);
-        put_state(&writer, link);
+// BB3+ needs all the outputs off (power down, over-temperature): the function
+// generator stops, AOUT1, AOUT2 are disabled, AOUT3, AOUT4 set to 0 V, the
+// digital outputs low, PWM and bias off
+static void on_all_outputs_off(void) {
+    bb3_trigger_abort();
+    for (uint8_t aout = 0; aout < AOUT_NUM_CHANNELS; aout++) {
+        if (aout_is_dac7760(aout)) {
+            aout_set_output_enabled(aout, false);
+        } else {
+            aout_set_voltage(aout, 0);
+        }
     }
-    return writer.pos;
+    dout_set_fixed_state(0);
+    for (uint8_t pwm = 0; pwm < PWM_NUM_CHANNELS; pwm++) {
+        pwm_set_state(pwm, false);
+    }
+    pwm_set_bias(false);
+}
+
+static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
+
+static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
+static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static bb3_channel_status_t status_channels[MIO168_NUM_CHANNELS];
+static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
+
+static const bb3_callbacks_t callbacks = {
+    .tick_ms = HAL_GetTick,
+    .on_field_set = on_field_set,
+    .update_fields = update_fields,
+    .on_inhibit = on_inhibit,
+    .on_all_outputs_off = on_all_outputs_off,
+};
+
+void protocol_init(void) {
+    const bb3_config_t config = {
+        .callbacks = &callbacks,
+        .firmware_info = &firmware_info,
+        .assets = assets,
+        .assets_size = sizeof(assets),
+        BB3_FIELDS_CONFIG(fields_storage),
+        // comparing all the fields takes too long for every frame
+        .fields_scan_period_ms = 5,
+    };
+    bb3_init(&config);
+
+    const bb3_scpi_config_t scpi_config = {
+        .dispatch = module_scpi_dispatch,
+        .request_buf = scpi_request_buf,
+        .response_buf = scpi_response_buf,
+        .max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
+    };
+    bb3_scpi_init(&scpi_config);
+
+    bb3_status_init(status_channels, MIO168_NUM_CHANNELS, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
+    streams_init();
 }
