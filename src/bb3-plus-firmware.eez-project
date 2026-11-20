@@ -62013,7 +62013,7 @@
                 }
               ],
               "items": [],
-              "description": "The label and the channel of the item, e.g. `\"U\",(@101)`."
+              "description": "The label and the channel of the item, e.g. `\"U\",(@101)`, or `\"DIN1\",(@0)` for BB3+ itself."
             },
             "addressing": {
               "objID": "11174933-3c9a-42d0-abec-1d2ffc079a44",
