@@ -10,9 +10,9 @@
 #   emcmake cmake -S . -B build "-DBB3_WEB_MODULES=<folder>;<folder>"
 
 set(BB3_WEB_MODULES
-    "${CMAKE_CURRENT_LIST_DIR}/../../../dib-dcp405plus-fw/simulator"
-    "${CMAKE_CURRENT_LIST_DIR}/../../../dib-mio168plus-fw/simulator"
-    "${CMAKE_CURRENT_LIST_DIR}/../../eez-bb3plus-module-interface/examples/module-demo-psu"
+    "${CMAKE_CURRENT_LIST_DIR}/../../modules/dib-dcp405plus-fw/simulator"
+    "${CMAKE_CURRENT_LIST_DIR}/../../modules/dib-mio168plus-fw/simulator"
+    "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-demo-psu"
     CACHE STRING "The folders of the simulator builds of the modules of the web simulator")
 
 # The CMakeLists.txt of a module makes a shared library (add_library(module-<name>

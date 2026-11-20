@@ -225,9 +225,9 @@ function readColumns(file) {
 const readProject = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), "utf8"));
 const master = readProject(REPO_ROOT, "src", "bb3-plus-shared.eez-project");
 const MODULE_PROJECTS = {
-    dcp405plus: readProject(REPO_ROOT, "..", "dib-dcp405plus-fw", "Core", "Src", "dcp405", "dib-module-dcp405.eez-project"),
-    mio168plus: readProject(REPO_ROOT, "..", "dib-mio168plus-fw", "Core", "Src", "mio168", "dib-module-mio168.eez-project"),
-    "demo-psu": readProject(REPO_ROOT, "eez-bb3plus-module-interface", "examples", "module-demo-psu", "module-demo-psu.eez-project")
+    dcp405plus: readProject(REPO_ROOT, "modules", "dib-dcp405plus-fw", "Core", "Src", "dcp405", "dib-module-dcp405.eez-project"),
+    mio168plus: readProject(REPO_ROOT, "modules", "dib-mio168plus-fw", "Core", "Src", "mio168", "dib-module-mio168.eez-project"),
+    "demo-psu": readProject(REPO_ROOT, "modules", "module-demo-psu", "module-demo-psu.eez-project")
 };
 
 // the field color of the item of the module in the slot, per theme, as BB3+

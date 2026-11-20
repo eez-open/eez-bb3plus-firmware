@@ -75,7 +75,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ../eez-framework/src
     ../eez-framework/src/eez/libs/libscpi/inc
     ../bb3/libs/mqtt
-    ../../eez-bb3plus-module-interface
+    ../../modules/interface
     # the repository, for the files shared with SYSMCU
     ../..
 )

@@ -18,7 +18,7 @@
 
 // The firmware update over SCPI (SYSTem:UPDate, SYSTem:DEVeloper), the check of
 // the description in the firmware files, and bb3-flash.mjs of
-// eez-bb3plus-module-interface. The simulator's upload only goes through the
+// modules/interface. The simulator's upload only goes through the
 // steps (platform/simulator/firmware_upload.cpp).
 
 import assert from "node:assert/strict";
@@ -30,7 +30,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { REPO_ROOT, Scpi, assertNear, test } from "../lib/bb3test.mjs";
 import { DCP405PLUS, METADATA_VERSION, MIO168PLUS, SYSMCU, hexFile, moduleFile, sysmcuFile } from "../lib/firmware.mjs";
 
-const BB3_FLASH = path.join(REPO_ROOT, "eez-bb3plus-module-interface", "tools", "bb3-flash.mjs");
+const BB3_FLASH = path.join(REPO_ROOT, "modules", "interface", "tools", "bb3-flash.mjs");
 
 const UPDATE_TIMEOUT_MS = 30000;
 

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The Demo PSU (eez-bb3plus-module-interface/examples/module-demo-psu) follows
+// The Demo PSU (modules/module-demo-psu) follows
 // the rules of the DCP405+: the function generator offset, the trigger modes,
 // the OVP level range, OUTPut while the trigger is initiated, SIMUlator:LOAD.
 

@@ -34,7 +34,8 @@
                 "${workspaceFolder}/src/eez-framework/src/eez/platform/simulator",
                 "${workspaceFolder}/src/bb3/libs/mqtt",
                 "${workspaceFolder}/src/simulator/win32",
-                "${workspaceFolder}/eez-bb3plus-module-interface",
+                "${workspaceFolder}/modules/interface",
+                "${workspaceFolder}",
                 "${workspaceFolder}/src/simulator/build/win64/_deps/sdl2-src/include"
 
             ],

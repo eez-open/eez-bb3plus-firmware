@@ -57,8 +57,8 @@ apply the change. The settings, the files of the storage and the EEPROM contents
 
 `modules.cmake` builds the modules. Each one is the folder of the simulator build of a module: the `CMakeLists.txt`
 that makes the module library (`module-<name>.dll`, `.so`) for the desktop simulator. The same file is used here,
-without changes, to make `module-<name>.wasm`. The default list is DCP405+ and MIO168+ (the repositories next to
-this one) and the demo PSU example. Another list is given with `BB3_WEB_MODULES`:
+without changes, to make `module-<name>.wasm`. The default list is DCP405+, MIO168+ and the demo PSU example, all in
+`modules`. Another list is given with `BB3_WEB_MODULES`:
 
 ```
 emcmake cmake -S . -B build "-DBB3_WEB_MODULES=/path/to/module-a/simulator;/path/to/module-b/simulator"

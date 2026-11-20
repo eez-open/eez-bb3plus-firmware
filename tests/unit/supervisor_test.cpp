@@ -17,7 +17,7 @@
  */
 
 // Unit tests of the SYSMCU supervisor (Core/Src/supervisor.c of
-// eez-bb3plus-sysmcu-firmware, taken from its checkout next to this one): the
+// eez-bb3plus-sysmcu-firmware in this repository): the
 // power off sequence and the reset of the modules when the host is lost.
 
 #include <stdint.h>

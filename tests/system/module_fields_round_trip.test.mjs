@@ -37,7 +37,7 @@ const WAVEFORM_SINE = 2; // bb3_waveform_shape_t
 
 const MODULES = {
     dcp405plus: {
-        fields: path.join(REPO_ROOT, "..", "dib-dcp405plus-fw", "Core", "Src", "dcp405", "module_fields.c"),
+        fields: path.join(REPO_ROOT, "modules", "dib-dcp405plus-fw", "Core", "Src", "dcp405", "module_fields.c"),
         // the fields the module doesn't keep, and why
         skip: {
             clear_protection: "a command, the module sets it back to 0",
@@ -47,7 +47,7 @@ const MODULES = {
         setup: {}
     },
     mio168plus: {
-        fields: path.join(REPO_ROOT, "..", "dib-mio168plus-fw", "Core", "Src", "mio168", "module_fields.c"),
+        fields: path.join(REPO_ROOT, "modules", "dib-mio168plus-fw", "Core", "Src", "mio168", "module_fields.c"),
         skip: {
             "acan.reset": "a command, the module sets it back to 0"
         },
@@ -63,7 +63,7 @@ const MODULES = {
         )
     },
     "demo-psu": {
-        fields: path.join(REPO_ROOT, "eez-bb3plus-module-interface", "examples", "module-demo-psu", "src", "module_fields.c"),
+        fields: path.join(REPO_ROOT, "modules", "module-demo-psu", "src", "module_fields.c"),
         skip: {
             clear_protection: "a command, the module sets it back to 0"
         },

@@ -18,25 +18,22 @@
  */
 
 // Builds the BB3+ simulator and the module simulators the system tests use, with the
-// commands of .vscode/tasks.json. The modules of other repositories are in the folders
-// next to this one. See README.md.
+// commands of .vscode/tasks.json. See README.md.
 //
 //     node tests/build.mjs
 
 import { spawnSync } from "node:child_process";
-import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const NEXT_TO = path.dirname(REPO);
 
 const MODULES = [
-    path.join(NEXT_TO, "dib-dcp405plus-fw/simulator"),
-    path.join(NEXT_TO, "dib-mio168plus-fw/simulator"),
-    path.join(REPO, "eez-bb3plus-module-interface/examples/module-demo-psu"),
-    path.join(REPO, "eez-bb3plus-module-interface/examples/module-custom1"),
+    path.join(REPO, "modules/dib-dcp405plus-fw/simulator"),
+    path.join(REPO, "modules/dib-mio168plus-fw/simulator"),
+    path.join(REPO, "modules/module-demo-psu"),
+    path.join(REPO, "modules/module-custom1"),
 ];
 
 const jobs = String(os.availableParallelism());
@@ -46,13 +43,6 @@ function run(folder, ...args) {
     const result = spawnSync("cmake", args, { cwd: folder, stdio: "inherit" });
     if (result.status !== 0) {
         console.error(result.error?.message ?? `cmake failed (${result.status})`);
-        process.exit(1);
-    }
-}
-
-for (const folder of MODULES) {
-    if (!fs.existsSync(folder)) {
-        console.error(`${folder} not found, the module repositories must be next to this one`);
         process.exit(1);
     }
 }
