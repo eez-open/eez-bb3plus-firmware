@@ -20,11 +20,13 @@
 // Builds the firmwares of SYSMCU and of our modules in a Docker container, and the
 // package bb3-plus-firmware. See packaging/README.md.
 //
-//     node packaging/firmware.mjs [--worktree] [--version VERSION] [--out FOLDER] [NAME ...]
+//     node packaging/firmware.mjs [--worktree] [--build-id ID] [--version VERSION] [--out FOLDER] [NAME ...]
 //
 // The repositories and their commits are in firmware.json. They are taken from the
 // folders next to this repository, or cloned. --worktree: the files in those folders as
-// they are, for tests. With names only these firmwares are built, no package.
+// they are, for tests. --build-id: this build id in every image instead of the commit, so
+// images built from different commits can be compared. With names only these firmwares
+// are built, no package.
 
 import fs from "node:fs";
 import os from "node:os";
@@ -44,6 +46,7 @@ const { values: options, positionals: names } = parseArgs({
     allowPositionals: true,
     options: {
         worktree: { type: "boolean", default: false },
+        "build-id": { type: "string" },
         version: { type: "string" },
         out: { type: "string", default: path.join(HERE, "out") },
     },
@@ -60,6 +63,10 @@ for (const name of names) {
 // a release must be the same when it is built again
 const version = names.length === 0 ? getPackageVersion(options.version) : null;
 if (options.version) {
+    if (options["build-id"]) {
+        console.error("a release has the commits as build ids, not --build-id");
+        process.exit(1);
+    }
     for (const [name, { ref }] of Object.entries(config)) {
         if (options.worktree || !/^([0-9a-f]{40}|v\d+\.\d+)$/.test(ref)) {
             console.error(`${name}: a release needs a commit or a tag in firmware.json, not ${options.worktree ? "the work tree" : ref}`);
@@ -116,7 +123,8 @@ const interfaceFolder = "eez-bb3plus-module-interface";
 const selected = Object.entries(config).filter(([name]) => names.length === 0 || names.includes(name));
 const builds = {};
 for (const [name, firmware] of selected) {
-    builds[name] = packSources(name, firmware);
+    const commit = packSources(name, firmware);
+    builds[name] = options["build-id"] ?? commit;
 }
 
 run("docker", ["build", "-q", "-t", IMAGE, "-f", path.join(HERE, "firmware.Dockerfile"), HERE], { stdio: ["ignore", "ignore", "inherit"] });

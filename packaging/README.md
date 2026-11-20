@@ -244,8 +244,12 @@ STM32CubeIDE) and makes the package `bb3-plus-firmware`:
 node packaging/firmware.mjs                  # the commits in firmware.json
 node packaging/firmware.mjs --worktree       # the files in the folders next to this one
 node packaging/firmware.mjs --worktree mio168plus     # only this firmware, no package
+node packaging/firmware.mjs --worktree --build-id test sysmcu  # build id "test", not the commit
 node packaging/firmware.mjs --version 0.1.3+fw1       # a release
 ```
+
+`--build-id` puts the same build id in every image, so images built from different commits
+can be compared byte for byte. A release refuses it.
 
 The repositories and their commits are in [firmware.json](firmware.json), the module
 interface is the submodule of this repository. They are taken from the folders next to this
