@@ -12,11 +12,11 @@ file(GLOB_RECURSE src_files
 
 add_library(${PROJECT_NAME} SHARED
     ${src_files}
-    ../../bb3-module.c
+    ../interface/bb3-module.c
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
-    ../..
+    ../interface
 )
 
 # Ensure consistent output name without extra 'lib' prefix on Unix, so the built
@@ -38,11 +38,11 @@ endif()
 # Copy the library next to the BB3+ simulator executable, where the simulator
 # loads module-* libraries from.
 if(WIN32)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/win64/$<CONFIG>")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/simulator/build/win64/$<CONFIG>")
 elseif(APPLE)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/macos")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/simulator/build/macos")
 elseif(UNIX)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/linux")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/simulator/build/linux")
 endif()
 
 if(SIMULATOR_DIR)

@@ -1,15 +1,34 @@
 # Writes the header with BB3_FIRMWARE_BUILD, see stm32-firmware.cmake:
-#   cmake -DHEADER=... -DSOURCE_DIR=... -DFIRMWARE_BUILD=... -P firmware-build.cmake
+#   cmake -DHEADER=... -DFOLDERS=<folder>|<folder>... -DFIRMWARE_BUILD=... -P firmware-build.cmake
+#
+# Without FIRMWARE_BUILD: the last commit that changed one of the folders (each folder is
+# asked in its own repository), with "-dirty" and the time if files in them are changed.
 
 if(NOT FIRMWARE_BUILD)
-    execute_process(COMMAND git -C "${SOURCE_DIR}" rev-parse --short=7 HEAD
-        OUTPUT_VARIABLE COMMIT OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE RESULT)
+    string(REPLACE "|" ";" FOLDERS "${FOLDERS}")
+    set(COMMIT "")
+    set(COMMIT_TIME 0)
+    set(CHANGES "")
+    foreach(FOLDER ${FOLDERS})
+        execute_process(COMMAND git -C "${FOLDER}" log -1 --abbrev=7 "--format=%ct %h" -- .
+            OUTPUT_VARIABLE LAST OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET RESULT_VARIABLE RESULT)
+        if(RESULT EQUAL 0 AND LAST)
+            string(REPLACE " " ";" LAST "${LAST}")
+            list(GET LAST 0 TIME)
+            list(GET LAST 1 HASH)
+            if(TIME GREATER COMMIT_TIME)
+                set(COMMIT_TIME ${TIME})
+                set(COMMIT ${HASH})
+            endif()
+            execute_process(COMMAND git -C "${FOLDER}" status --porcelain --untracked-files=no -- .
+                OUTPUT_VARIABLE FOLDER_CHANGES OUTPUT_STRIP_TRAILING_WHITESPACE)
+            string(APPEND CHANGES "${FOLDER_CHANGES}")
+        endif()
+    endforeach()
     string(TIMESTAMP NOW "%Y-%m-%d %H:%M")
-    if(NOT RESULT EQUAL 0)
+    if(NOT COMMIT)
         set(FIRMWARE_BUILD "${NOW}")
     else()
-        execute_process(COMMAND git -C "${SOURCE_DIR}" status --porcelain --untracked-files=no
-            OUTPUT_VARIABLE CHANGES OUTPUT_STRIP_TRAILING_WHITESPACE)
         set(FIRMWARE_BUILD "${COMMIT}")
         if(CHANGES)
             string(APPEND FIRMWARE_BUILD "-dirty ${NOW}")

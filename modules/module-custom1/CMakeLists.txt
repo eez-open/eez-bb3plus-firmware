@@ -12,14 +12,14 @@ file(GLOB_RECURSE src_files
 
 add_library(${PROJECT_NAME} SHARED 
     ${src_files}
-    ../../bb3-module.c
+    ../interface/bb3-module.c
 )
 
 target_include_directories(${PROJECT_NAME} PRIVATE
-    ../..
+    ../interface
 )
 
-source_group(TREE "../../../..")
+source_group(TREE "../../..")
 
 if(EMSCRIPTEN)
     set_target_properties(${PROJECT_NAME} PROPERTIES SUFFIX ".wasm")
@@ -46,11 +46,11 @@ endif()
 # Copy the library next to the BB3+ simulator executable, where the simulator
 # loads module-* libraries from.
 if(WIN32)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/win64/$<CONFIG>")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/simulator/build/win64/$<CONFIG>")
 elseif(APPLE)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/macos")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/simulator/build/macos")
 elseif(UNIX AND NOT EMSCRIPTEN)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/linux")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../src/simulator/build/linux")
 endif()
 
 if(SIMULATOR_DIR)

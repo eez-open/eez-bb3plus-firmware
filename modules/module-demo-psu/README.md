@@ -8,13 +8,13 @@ streams, YT graphs and data logging. The end of this file lists what it leaves o
 It runs in the BB3+ simulator, so you don't need any hardware. The hardware is
 simulated in one file, `src/hardware_sim.c`.
 
-Read [module_firmware.md](../../docs/module_firmware.md) first. This example is the
+Read [module_firmware.md](../interface/docs/module_firmware.md) first. This example is the
 working code for that guide.
 
 ## Build and run
 
 You need the tools from
-[Try the example](../../docs/module_firmware.md#try-the-example). Build from the
+[Try the example](../interface/docs/module_firmware.md#try-the-example). Build from the
 `eez-bb3plus-cm5-firmware` folder:
 
 ```
@@ -22,7 +22,7 @@ cd src/simulator
 cmake --preset win64
 cmake --build --preset win64-debug
 
-cd ../../eez-bb3plus-module-interface/examples/module-demo-psu
+cd ../../modules/module-demo-psu
 cmake -S . -B build/win64 -A x64
 cmake --build build/win64 --config Debug
 ```
@@ -178,11 +178,11 @@ The three `SIMUlator` commands show the kinds of addressing:
 
 - **The real links.** There is no SPI or USB code, because it depends on your board.
   Start from `spi.c` of a reference module, see
-  [Step 8](../../docs/module_firmware.md#step-8-connect-the-link).
+  [Step 8](../interface/docs/module_firmware.md#step-8-connect-the-link).
 - **`SYNC_REQUEST`.** You need it only if your hardware latches the output at the
-  sync pulse. See [Callbacks](../../docs/module_firmware.md#callbacks).
+  sync pulse. See [Callbacks](../interface/docs/module_firmware.md#callbacks).
 - **Changing the reading rate at run time.** See
-  [Change the ADC rate](../../docs/module_firmware.md#change-the-adc-rate).
+  [Change the ADC rate](../interface/docs/module_firmware.md#change-the-adc-rate).
 - **The function generator on the current, or on digital pins.** It works the same
   way as on the voltage. Report another resource in
   `SYSTem:CHANnel:FUNCtion[:CATalog]?` and add its commands.
@@ -195,10 +195,10 @@ The three `SIMUlator` commands show the kinds of addressing:
 1. Replace `hardware_sim.c` with your drivers for the functions in `hardware.h`.
 2. Call `output_tick` from a timer interrupt, `READINGS_PER_SECOND` times per second.
 3. Write `main`: call `module_init` once, then call `module_tick` and your link code
-   in a loop. See [Step 7](../../docs/module_firmware.md#step-7-write-the-main-loop).
+   in a loop. See [Step 7](../interface/docs/module_firmware.md#step-7-write-the-main-loop).
 4. At the rising edge of the sync line, do what `sync_pulse` does.
 5. Remove the `SIMUlator` commands, `sim_ambient_temperature` and the `load_r`
    field.
 
 Your board also needs the 10 kΩ pull-down on BOOT0, see
-[Step 9](../../docs/module_firmware.md#step-9-run-it).
+[Step 9](../interface/docs/module_firmware.md#step-9-run-it).
