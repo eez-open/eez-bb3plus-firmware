@@ -241,22 +241,26 @@ description in the image tells what it is for, there are no manifests. See
 STM32CubeIDE) and makes the package `bb3-plus-firmware`:
 
 ```sh
-node packaging/firmware.mjs                  # the commits in firmware.json
-node packaging/firmware.mjs --worktree       # the files in the folders next to this one
+node packaging/firmware.mjs                  # the commit HEAD
+node packaging/firmware.mjs --worktree       # the files as they are
 node packaging/firmware.mjs --worktree mio168plus     # only this firmware, no package
 node packaging/firmware.mjs --worktree --build-id test sysmcu  # build id "test", not the commit
 node packaging/firmware.mjs --version 0.1.3+fw1       # a release
 ```
 
-`--build-id` puts the same build id in every image, so images built from different commits
-can be compared byte for byte. A release refuses it.
+The firmwares are folders of this repository: `eez-bb3plus-sysmcu-firmware`,
+`modules/dib-dcp405plus-fw` and `modules/dib-mio168plus-fw`, with the module interface in
+`modules/interface` (the list is in `firmware.mjs`). The build in the description of an
+image is the last commit that changed its folder or the interface (for SYSMCU only
+`modules/interface/cmake`), so a firmware whose sources didn't change is the same image in
+the next package. With `--worktree` and changed files it is the commit, `-dirty` and the
+time. `--build-id` puts the same build id in every image, so images built from different
+commits can be compared byte for byte.
 
-The repositories and their commits are in [firmware.json](firmware.json), the module
-interface is the submodule of this repository. They are taken from the folders next to this
-one, or cloned. The images (`.bin`, `.hex`, `.elf`) are in `out/firmware`. It checks that each
-image has a description, for the right target, with the layout of the module assets that
-this BB3+ knows. A release needs commits or tags in `firmware.json`, so it can be built again.
-A change of only the firmwares is a release with the same version and `+fw1`, `+fw2`.
+The images (`.bin`, `.hex`, `.elf`) are in `out/firmware`. It checks that each image has a
+description, for the right target, with the layout of the module assets that this BB3+
+knows. A release is built from the commit, so it refuses `--worktree` and `--build-id`. A
+change of only the firmwares is a release with the same version and `+fw1`, `+fw2`.
 
 ## Release
 
@@ -268,14 +272,9 @@ A change of only the firmwares is a release with the same version and `+fw1`, `+
 | Release | The tag `v<version>`, e.g. `v0.1.3` | Tests, packages (on arm64), firmwares, a draft release with the files |
 | Development build | By hand, from a branch | Packages (on arm64) and firmwares with the version of a build, without the tests. They replace the files of the pre-release `dev` |
 
-The firmware repositories have a workflow Firmware (by hand, and for a tag), which builds the
-firmware with the same compiler. While the repositories are private the secret
-`BB3_READ_TOKEN` is needed, a token that can read them.
-
 Steps of a release:
 
-1. Module firmwares: the version in the `.eez-project`, for SYSMCU in `version.h`. Their
-   commits in `firmware.json`.
+1. Module firmwares: the version in the `.eez-project`, for SYSMCU in `version.h`.
 2. The tag. The workflow tests and builds.
 3. `repo.mjs add` (the suite `testing`), install on the reference unit, `node tests/run.mjs
    --target hw`. The released images are the ones to be tested, not those of CubeIDE.

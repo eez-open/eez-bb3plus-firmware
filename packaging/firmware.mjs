@@ -22,11 +22,11 @@
 //
 //     node packaging/firmware.mjs [--worktree] [--build-id ID] [--version VERSION] [--out FOLDER] [NAME ...]
 //
-// The repositories and their commits are in firmware.json. They are taken from the
-// folders next to this repository, or cloned. --worktree: the files in those folders as
-// they are, for tests. --build-id: this build id in every image instead of the commit, so
-// images built from different commits can be compared. With names only these firmwares
-// are built, no package.
+// The firmwares are folders of this repository (FIRMWARES). They are built from the
+// commit HEAD; --worktree: from the files as they are, for tests. The build in an image
+// is the last commit that changed its sources; --build-id: this build id in every image
+// instead, so images built from different commits can be compared. With names only these
+// firmwares are built, no package.
 
 import fs from "node:fs";
 import os from "node:os";
@@ -34,7 +34,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-import { findFirmwareInfo } from "../eez-bb3plus-module-interface/tools/firmware-info.mjs";
+import { findFirmwareInfo } from "../modules/interface/tools/firmware-info.mjs";
 import { REPO, getPackageVersion, git, listFiles, run } from "./version.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -52,27 +52,38 @@ const { values: options, positionals: names } = parseArgs({
     },
 });
 
-const config = JSON.parse(fs.readFileSync(path.join(HERE, "firmware.json"), "utf8"));
+// target: the one in the description of the image; folder: the CMake project, the image
+// is named after it; sources: the folders the image is built from, for the build
+const FIRMWARES = {
+    sysmcu: {
+        target: "sysmcu",
+        folder: "eez-bb3plus-sysmcu-firmware",
+        sources: ["eez-bb3plus-sysmcu-firmware", "modules/interface/cmake"],
+    },
+    dcp405plus: {
+        target: "module",
+        folder: "modules/dib-dcp405plus-fw",
+        sources: ["modules/dib-dcp405plus-fw", "modules/interface"],
+    },
+    mio168plus: {
+        target: "module",
+        folder: "modules/dib-mio168plus-fw",
+        sources: ["modules/dib-mio168plus-fw", "modules/interface"],
+    },
+};
+
 for (const name of names) {
-    if (!config[name]) {
-        console.error(`unknown firmware ${name}, known: ${Object.keys(config).join(", ")}`);
+    if (!FIRMWARES[name]) {
+        console.error(`unknown firmware ${name}, known: ${Object.keys(FIRMWARES).join(", ")}`);
         process.exit(2);
     }
 }
 
-// a release must be the same when it is built again
+// a release must be the same when it is built again: from a commit, with its build
 const version = names.length === 0 ? getPackageVersion(options.version) : null;
-if (options.version) {
-    if (options["build-id"]) {
-        console.error("a release has the commits as build ids, not --build-id");
-        process.exit(1);
-    }
-    for (const [name, { ref }] of Object.entries(config)) {
-        if (options.worktree || !/^([0-9a-f]{40}|v\d+\.\d+)$/.test(ref)) {
-            console.error(`${name}: a release needs a commit or a tag in firmware.json, not ${options.worktree ? "the work tree" : ref}`);
-            process.exit(1);
-        }
-    }
+if (options.version && (options.worktree || options["build-id"])) {
+    console.error(`a release is built from the commit, not with ${options.worktree ? "--worktree" : "--build-id"}`);
+    process.exit(1);
 }
 
 // the layout of the module assets that this BB3+ knows
@@ -83,69 +94,54 @@ const METADATA_VERSION = parseInt(
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "bb3-plus-firmware-"));
 process.on("exit", () => fs.rmSync(work, { recursive: true, force: true }));
 
-// Packs the sources into work/<name>.tar. Returns what tells the build apart.
-function packSources(name, { repo, folder, ref }) {
-    const local = path.join(path.dirname(REPO), folder);
-    const tar = path.join(work, `${name}.tar`);
-
-    if (options.worktree) {
-        const list = path.join(work, `${name}.list`);
-        fs.writeFileSync(list, listFiles(local).join("\n") + "\n");
-        run("tar", ["-C", local, "-cf", path.basename(tar), "-T", path.basename(list), ...[]], { cwd: work, shell: false });
-        const commit = git(local, "rev-parse", "--short=7", "HEAD").trim();
-        const changed = git(local, "status", "--porcelain", "--untracked-files=no").trim() !== "";
-        return changed ? `${commit}-dirty ${new Date().toISOString().slice(0, 16).replace("T", " ")}` : commit;
+// The build of a firmware: the last commit that changed its sources, and with
+// --worktree "-dirty" and the time if files in them are changed.
+function getBuild({ sources }) {
+    const commit = git(REPO, "log", "-1", "--abbrev=7", "--format=%h", "HEAD", "--", ...sources).trim();
+    if (!options.worktree) {
+        return commit;
     }
-
-    let source = local;
-    if (!fs.existsSync(path.join(local, ".git"))) {
-        source = path.join(work, folder);
-        run("git", ["clone", "-q", "--filter=blob:none", "--no-checkout", repo, source], { stdio: "inherit" });
-    }
-    git(source, "archive", "--format=tar", "-o", tar, ref);
-    return git(source, "rev-parse", "--short=7", `${ref}^{commit}`).trim();
+    const changed = git(REPO, "status", "--porcelain", "--untracked-files=no", "--", ...sources).trim() !== "";
+    return changed ? `${commit}-dirty ${new Date().toISOString().slice(0, 16).replace("T", " ")}` : commit;
 }
 
-// The module interface of this repository (the submodule), for all modules.
-const interfaceFolder = "eez-bb3plus-module-interface";
-{
-    const folder = path.join(REPO, interfaceFolder);
-    const tar = path.join(work, "interface.tar");
-    if (options.worktree) {
-        fs.writeFileSync(path.join(work, "interface.list"), listFiles(folder).join("\n") + "\n");
-        run("tar", ["-C", folder, "-cf", "interface.tar", "-T", "interface.list"], { cwd: work });
-    } else {
-        const commit = git(REPO, "ls-tree", "HEAD", interfaceFolder).split(/\s+/)[2];
-        git(folder, "archive", "--format=tar", "-o", tar, commit);
-    }
-}
-
-const selected = Object.entries(config).filter(([name]) => names.length === 0 || names.includes(name));
+const selected = Object.entries(FIRMWARES).filter(([name]) => names.length === 0 || names.includes(name));
 const builds = {};
 for (const [name, firmware] of selected) {
-    const commit = packSources(name, firmware);
-    builds[name] = options["build-id"] ?? commit;
+    builds[name] = options["build-id"] ?? getBuild(firmware);
+}
+
+// The sources of the selected firmwares, in work/sources.tar with the folders as in
+// this repository.
+const sources = [...new Set(selected.flatMap(([, firmware]) => firmware.sources))];
+if (options.worktree) {
+    const files = [...new Set(sources.flatMap(folder => listFiles(REPO, folder)))];
+    fs.writeFileSync(path.join(work, "sources.list"), files.join("\n") + "\n");
+    // names without a drive letter: GNU tar takes "C:..." for a remote archive
+    run("tar", ["-C", REPO, "-cf", "sources.tar", "-T", "sources.list"], { cwd: work });
+} else {
+    git(REPO, "archive", "--format=tar", "-o", path.join(work, "sources.tar"), "HEAD", "--", ...sources);
 }
 
 run("docker", ["build", "-q", "-t", IMAGE, "-f", path.join(HERE, "firmware.Dockerfile"), HERE], { stdio: ["ignore", "ignore", "inherit"] });
 
-// the layout of the folders as on a PC of a developer: the interface is in the BB3+ folder
+const ROOT = "/build/eez-bb3plus-cm5-firmware";
 const script = `
 set -e
-mkdir -p /build/eez-bb3plus-cm5-firmware/${interfaceFolder}
-tar -C /build/eez-bb3plus-cm5-firmware/${interfaceFolder} -xf /work/interface.tar
+mkdir -p ${ROOT}
+tar -C ${ROOT} -xf /work/sources.tar
 ${selected
-    .map(
-        ([name, { folder }]) => `
-mkdir -p /build/${folder} /work/out/${name}
-cd /build/${folder}
-tar -xf /work/${name}.tar
+    .map(([name, { folder }]) => {
+        const image = path.posix.basename(folder);
+        return `
+mkdir -p /work/out/${name}
+cd ${ROOT}/${folder}
 cmake --preset firmware -DFIRMWARE_BUILD="${builds[name]}" > /tmp/log || { cat /tmp/log; exit 1; }
 cmake --build --preset firmware > /tmp/log || { cat /tmp/log; exit 1; }
 grep 'warning:' /tmp/log || true
 tail -n 1 /tmp/log
-cp build/firmware/${folder}.bin build/firmware/${folder}.elf build/firmware/${folder}.hex /work/out/${name}/`
-    )
+cp build/firmware/${image}.bin build/firmware/${image}.elf build/firmware/${image}.hex /work/out/${name}/`;
+    })
     .join("\n")}
 chmod -R a+rwX /work/out
 `;
@@ -160,7 +156,8 @@ const packageFiles = [];
 const lines = [];
 for (const [name, { folder, target }] of selected) {
     const built = path.join(work, "out", name);
-    const image = fs.readFileSync(path.join(built, `${folder}.bin`));
+    const imageName = path.posix.basename(folder);
+    const image = fs.readFileSync(path.join(built, `${imageName}.bin`));
     const info = findFirmwareInfo(image);
     const problems = [];
     if (!info) {
@@ -188,7 +185,7 @@ for (const [name, { folder, target }] of selected) {
     fs.rmSync(destination, { recursive: true, force: true });
     fs.mkdirSync(destination, { recursive: true });
     for (const ext of ["bin", "hex", "elf"]) {
-        fs.copyFileSync(path.join(built, `${folder}.${ext}`), path.join(destination, `${name}-${info.version}.${ext}`));
+        fs.copyFileSync(path.join(built, `${imageName}.${ext}`), path.join(destination, `${name}-${info.version}.${ext}`));
     }
     packageFiles.push([name, `${name}-${info.version}.bin`]);
     lines.push(`${info.brand} ${info.name} ${info.version} (${info.build}), ${image.length} bytes`);

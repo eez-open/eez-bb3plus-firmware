@@ -1,11 +1,9 @@
 # A development build, started by hand from a branch: the packages of BB3+ and of the
-# firmwares (the commits in packaging/firmware.json) with the version of the build, e.g.
-# 0.1.0+git20261123133000.a9874e5 after the release 0.1.0. Without the tests (the workflow
-# Tests). The files replace those of the pre-release "dev", so the newest build is always:
+# firmwares with the version of the build, e.g. 0.1.0+git20261123133000.a9874e5 after the
+# release 0.1.0. Without the tests (the workflow Tests). The files replace those of the
+# pre-release "dev", so the newest build is always:
 #
 #     gh release download dev -R eez-open/eez-bb3plus-cm5-firmware --clobber -p '*.deb'
-#
-# The secret BB3_READ_TOKEN is as in tests.yml.
 name: Development build
 
 on:
@@ -28,7 +26,6 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
-          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
           # the tags: the version is based on the last release
           fetch-depth: 0
       - uses: actions/setup-node@v7
@@ -48,15 +45,12 @@ jobs:
       - uses: actions/checkout@v7
         with:
           submodules: recursive
-          token: ${{ secrets.BB3_READ_TOKEN || github.token }}
+          # the tags for the version, the history for the build of each firmware (the
+          # last commit of its folders)
           fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # firmware.mjs clones the repositories of firmware.json
-      - run: git config --global url."https://x-access-token:${TOKEN}@github.com/eez-open/".insteadOf "https://github.com/eez-open/"
-        env:
-          TOKEN: ${{ secrets.BB3_READ_TOKEN || github.token }}
       - run: node packaging/firmware.mjs
       - uses: actions/upload-artifact@v7
         with:

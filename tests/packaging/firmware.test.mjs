@@ -16,9 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The firmwares and their package (packaging/firmware.mjs) from the work trees of the
-// repositories next to this one. Needs Docker, skipped without it or without the
-// repositories.
+// The firmwares and their package (packaging/firmware.mjs) from the work tree. Needs
+// Docker, skipped without it.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -31,11 +30,14 @@ import { fileURLToPath } from "node:url";
 import { findFirmwareInfo } from "../../modules/interface/tools/firmware-info.mjs";
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
-const CONFIG = JSON.parse(fs.readFileSync(path.join(REPO, "packaging/firmware.json"), "utf8"));
+// the firmwares of firmware.mjs: target and name in the description
+const FIRMWARES = {
+    sysmcu: { target: "sysmcu", name: "SYSMCU" },
+    dcp405plus: { target: "module", name: "DCP405+" },
+    mio168plus: { target: "module", name: "MIO168+" },
+};
 
-const hasDocker = spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0;
-const missing = Object.values(CONFIG).filter(({ folder }) => !fs.existsSync(path.join(path.dirname(REPO), folder, "CMakeLists.txt")));
-const skip = !hasDocker ? "needs Docker" : missing.length > 0 ? `needs ${missing.map(m => m.folder).join(", ")}` : false;
+const skip = spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0 ? false : "needs Docker";
 
 function run(...args) {
     return spawnSync(process.execPath, [path.join(REPO, "packaging/firmware.mjs"), ...args], { encoding: "utf8" });
@@ -47,14 +49,13 @@ test("the firmwares and the package", { skip }, t => {
     const result = run("--worktree", "--out", out);
     assert.equal(result.status, 0, result.stdout + result.stderr);
 
-    const names = { sysmcu: "SYSMCU", dcp405plus: "DCP405+", mio168plus: "MIO168+" };
     const expected = [];
-    for (const [name, { target }] of Object.entries(CONFIG)) {
+    for (const [name, { target, name: moduleName }] of Object.entries(FIRMWARES)) {
         const files = fs.readdirSync(path.join(out, "firmware", name));
         const bin = files.find(file => file.endsWith(".bin"));
         const info = findFirmwareInfo(fs.readFileSync(path.join(out, "firmware", name, bin)));
         assert.equal(info.target, target);
-        assert.equal(info.name, names[name]);
+        assert.equal(info.name, moduleName);
         assert.equal(bin, `${name}-${info.version}.bin`);
         assert.match(info.build, /^[0-9a-f]{7}(-dirty .*)?$/);
         assert.deepEqual(files.sort(), ["bin", "elf", "hex"].map(ext => `${name}-${info.version}.${ext}`));
@@ -70,7 +71,19 @@ test("the firmwares and the package", { skip }, t => {
     assert.match(list.stdout, /Package: bb3-plus-firmware\nArchitecture: all/);
 });
 
-test("a release has the version of the program and fixed commits", () => {
+test("from the commit, the build is the last commit of the sources of the firmware", { skip }, t => {
+    const out = fs.mkdtempSync(path.join(os.tmpdir(), "bb3-plus-firmware-test-"));
+    t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+    const result = run("--out", out, "sysmcu");
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+
+    const git = spawnSync("git", ["-C", REPO, "log", "-1", "--abbrev=7", "--format=%h", "HEAD", "--", "eez-bb3plus-sysmcu-firmware", "modules/interface/cmake"], { encoding: "utf8" });
+    const files = fs.readdirSync(path.join(out, "firmware", "sysmcu"));
+    const info = findFirmwareInfo(fs.readFileSync(path.join(out, "firmware", "sysmcu", files.find(file => file.endsWith(".bin")))));
+    assert.equal(info.build, git.stdout.trim());
+});
+
+test("a release has the version of the program and is built from the commit", () => {
     let result = run("--version", "9.9.0");
     assert.equal(result.status, 1);
     assert.match(result.stderr, /doesn't begin with the version of the program/);
@@ -78,7 +91,11 @@ test("a release has the version of the program and fixed commits", () => {
     const program = fs.readFileSync(path.join(REPO, "src/version.cmake"), "utf8").match(/BB3_VERSION (\S+)\)/)[1];
     result = run("--worktree", "--version", `${program}.0`);
     assert.equal(result.status, 1);
-    assert.match(result.stderr, /a release needs a commit or a tag/);
+    assert.match(result.stderr, /a release is built from the commit, not with --worktree/);
+
+    result = run("--build-id", "x", "--version", `${program}.0`);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /a release is built from the commit, not with --build-id/);
 });
 
 test("unknown firmware", () => {
