@@ -173,6 +173,9 @@ bool adc_get_reading(uint32_t seq, int32_t *u_mon, int32_t *i_mon);
 // call
 bool adc_read_mon(float *u_mon, float *i_mon);
 #ifndef DCP405_SIMULATOR
+// the position of the DIB_SYNC pulse in the readings, called from its
+// interrupt (hw_mon_sync_position)
+uint32_t adc_get_sync_position(float *fraction);
 uint32_t adc_get_rate(void);
 bool adc_rate_switch_begin(uint32_t sps, uint32_t *reading);
 void adc_rate_switch_end(void);

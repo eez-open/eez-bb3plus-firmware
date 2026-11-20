@@ -201,17 +201,21 @@ static void adc_store_invalid_reading(uint32_t seq) {
     put_i24(reading + 3, 0);
 }
 
+// The frames at the new rate that would have come from the last frame before
+// the rate change (adc_resync_cycles) to the frame of the DRDY at
+// frame_cycles, without that frame.
+static uint32_t adc_frames_lost(uint32_t frame_cycles) {
+    uint32_t elapsed = frame_cycles - adc_resync_cycles;
+    uint32_t frames = (uint32_t)(((uint64_t)elapsed * adc_rate + SystemCoreClock / 2) / SystemCoreClock);
+    return frames > 0 ? frames - 1 : 0;
+}
+
 // The first frame after a rate change: the frames at the new rate that would
 // have come since the last frame before the change are lost (invalid).
 static void adc_resync(void) {
     adc_resync_pending = false;
 
-    uint32_t elapsed = adc_frame_cycles - adc_resync_cycles;
-    uint32_t lost = (uint32_t)(((uint64_t)elapsed * adc_rate + SystemCoreClock / 2) / SystemCoreClock);
-    if (lost > 0) {
-        // this frame
-        lost--;
-    }
+    uint32_t lost = adc_frames_lost(adc_frame_cycles);
 
     // only the ones still in the ring
     uint32_t n = lost < ADC_READING_RING_SIZE ? lost : ADC_READING_RING_SIZE;
@@ -428,6 +432,33 @@ bool adc_read_mon(float *u_mon, float *i_mon) {
 // rate measurement.
 uint32_t adc_get_readings_taken(void) {
     return adc_write_seq;
+}
+
+// The DIB_SYNC interrupt (hw_mon_sync_position): the number of the conversion
+// in progress (the number its frame gets) and the part of it done since the
+// DRDY at its start. The capture interrupts have the same priority, neither
+// runs meanwhile.
+uint32_t adc_get_sync_position(float *fraction) {
+    uint32_t now = DWT->CYCCNT;
+    uint32_t reading = adc_write_seq;
+
+    if (adc_capture_busy) {
+        // the frame of the last DRDY is on the wire, it gets the number
+        // adc_write_seq, after a rate change the lost frames come first (see
+        // adc_resync)
+        reading += 1 + (adc_resync_pending ? adc_frames_lost(adc_frame_cycles) : 0);
+    } else if (adc_resync_pending) {
+        // no frame at the new rate yet: the conversions at the new rate count
+        // from the last frame before the change, as adc_resync counts them
+        uint64_t done = (uint64_t)(now - adc_resync_cycles) * adc_rate;
+        *fraction = (float)(done % SystemCoreClock) / SystemCoreClock;
+        return reading + (uint32_t)(done / SystemCoreClock);
+    }
+
+    float done = (float)(now - adc_frame_cycles) * adc_rate / SystemCoreClock;
+    // e.g. the DRDY interrupt is pending, the conversion has just ended
+    *fraction = done < 0.999f ? done : 0.999f;
+    return reading;
 }
 
 // Counters since the start: DRDY while the previous frame was still on the

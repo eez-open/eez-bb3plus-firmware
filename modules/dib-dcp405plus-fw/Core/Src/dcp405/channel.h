@@ -764,7 +764,9 @@ void hw_mon_rate_switch_end(void);
 // Raw ADC readings of U_mon and I_mon, signed, CH_MON_RAW_MAX is the full
 // scale, numbered from 0 (wraps around), for the field sample streams
 // (streams.c): the number of readings taken so far, the oldest reading still
-// kept and one reading, false if it is not taken yet or not kept any more.
+// kept, the position of the sync pulse (the reading in progress and the part
+// of it done, from the sync interrupt) and one reading, false if it is not
+// taken yet or not kept any more.
 #define CH_MON_RAW_MAX ((1 << 23) - 1)
 uint32_t hw_mon_readings_taken(void);
 uint32_t hw_mon_oldest_reading(void);

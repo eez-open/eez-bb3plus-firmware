@@ -181,8 +181,7 @@ uint32_t hw_mon_oldest_reading(void) {
 }
 
 uint32_t hw_mon_sync_position(float *fraction) {
-    *fraction = 0;
-    return adc_get_readings_taken();
+    return adc_get_sync_position(fraction);
 }
 
 bool hw_get_mon_reading(uint32_t reading, int32_t *u_raw, int32_t *i_raw) {
