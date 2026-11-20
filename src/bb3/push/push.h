@@ -33,6 +33,10 @@ void init();
 // Opens or closes the port, with the Ethernet.
 void setEnabled(bool enabled);
 
+// Control thread tick: the sync pulses for the times of the samples
+// (FRAME_SAMPLES_TIME) while there are sample subscriptions of the modules.
+void tick();
+
 // SCPI thread messages, clientIndex is the parameter of the message
 void onClientConnected(int clientIndex);
 void onClientDisconnected(int clientIndex);

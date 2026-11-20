@@ -664,14 +664,17 @@ static double getReadingTime(double position) {
 // The pulses before it without an edge are dropped (their readings were
 // lost).
 static void onSyncEdge(uint64_t low, uint64_t high) {
-    double position = ((double)low + (double)high) / 2;
-    double time = getReadingTime(position);
+    double middle = ((double)low + (double)high) / 2;
+    double time = getReadingTime(middle);
     while (g_syncPulses.count > 0 && g_syncPulses.front().time < time - SYNC_TIME_TOLERANCE) {
         g_syncPulses.pop();
     }
     if (g_syncPulses.count == 0 || g_syncPulses.front().time > time + SYNC_TIME_TOLERANCE) {
         return;
     }
+    // a reading is taken in the middle of its period (the reading n spans the
+    // positions n to n + 1, platform.h)
+    double position = middle + 0.5;
     double reading = floor(position);
     g_syncPositions.push(SyncPosition{ g_syncPulses.front().syncSeq, (uint32_t)(uint64_t)reading, (float)(position - reading) });
     g_syncPulses.pop();

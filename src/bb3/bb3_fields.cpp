@@ -187,8 +187,9 @@ void tick() {
             uint32_t valuesSeq = seq;
             if (!g_dinArmed) {
                 // the first sample can be the last reading of the chunk
-                // before, if the edge of the pulse is between the chunks
-                // (CM5)
+                // before: the reading in progress at the pulse was taken
+                // and read before it (simulator, a reading is taken in the
+                // middle of its period)
                 if (wasArmed && g_dinLastReadingValid && g_dinLastReadingSeq == g_dinFirstReading && seq == g_dinLastReadingSeq + 1) {
                     values[numValues++] = g_dinLastReading;
                     valuesSeq = g_dinLastReadingSeq;

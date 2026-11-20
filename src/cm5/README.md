@@ -165,8 +165,10 @@ sampled:
 
 The pins stay GPIO: the PIO reads their pads, the line requests above don't change. The
 same state machine samples DIB_SYNC (GPIO27): a rising edge in the readings is where they
-were at a sync pulse of the modules, so the data logging lines the inputs up with the
-module streams as it lines up the modules with each other.
+were at a sync pulse of the modules, so the data logging and the times of the push port
+samples (`FRAME_SAMPLES_TIME`) line the inputs up with the module streams as they line up
+the modules with each other. A reading counts as taken in the middle of its period, as
+the average of a module reading is.
 
 - Rate: 1 MSPS down to 4 kSPS, the period a multiple of 20 ns (4 PIO cycles at 200 MHz
   times an integer divider). A longer period is sampled at 250 us, so a sync pulse (at

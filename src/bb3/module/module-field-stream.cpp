@@ -39,9 +39,14 @@ namespace modules {
 static const double PERIOD_TOLERANCE = 1e-4;
 
 static PushSamplesHandler g_pushSamplesHandler;
+static PushSyncHandler g_pushSyncHandler;
 
 void setPushSamplesHandler(PushSamplesHandler handler) {
     g_pushSamplesHandler = handler;
+}
+
+void setPushSyncHandler(PushSyncHandler handler) {
+    g_pushSyncHandler = handler;
 }
 
 void FieldStream::clearYtHistory() {
@@ -513,8 +518,14 @@ void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
 void FieldStreams::addSync(uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq, float fraction, bool started) {
     std::lock_guard<std::mutex> lock(mutex);
     FieldStream *stream = findStream(fieldIndex);
-    if (stream && stream->dlogSink && generation == stream->dlogGeneration) {
+    if (!stream) {
+        return;
+    }
+    if (stream->dlogSink && generation == stream->dlogGeneration) {
         stream->dlogSink->onFieldSync(syncSeq, seq, fraction, started);
+    }
+    if (stream->pushPeriod > 0 && generation == stream->generation && g_pushSyncHandler) {
+        g_pushSyncHandler(slotIndex, fieldIndex, generation, syncSeq, seq, fraction);
     }
 }
 

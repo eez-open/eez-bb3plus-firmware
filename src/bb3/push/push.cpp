@@ -148,6 +148,8 @@ struct SampleSubscription {
     uint32_t factor = 1;
     // of the FRAME_SAMPLES sent, from Client::nextGeneration at the start
     uint8_t generation = 0;
+    // a FRAME_SAMPLES_TIME of the generation was sent
+    bool timeSent = false;
     // the number of the next reading, the u32 seq extended to 64 bits
     uint64_t nextReading = 0;
     // the block in progress: the sum and the number of its readings, of a
@@ -389,6 +391,7 @@ static void averageSamples(Client &client, SampleSubscription &subscription, uin
         subscription.streamPeriod = period;
         subscription.factor = factor;
         subscription.generation = client.nextGeneration++;
+        subscription.timeSent = false;
         subscription.nextReading = seq;
         subscription.blockOpen = false;
     }
@@ -459,6 +462,112 @@ static void onFieldSamples(int slotIndex, uint16_t fieldIndex, uint8_t generatio
         if (subscription) {
             averageSamples(client, *subscription, generation, seq, period, values, count, bits, rangeMin, rangeMax);
         }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Times of the samples (FRAME_SAMPLES_TIME, control thread)
+
+// While there are sample subscriptions of the modules, a sync pulse this
+// often; sooner (but not more often than SAMPLES_TIME_FIRST_MS, at most
+// SAMPLES_TIME_MAX_FIRST times in a row) while a subscription has no time of
+// its generation yet.
+static const uint32_t SAMPLES_TIME_INTERVAL_MS = 1000;
+static const uint32_t SAMPLES_TIME_FIRST_MS = 100;
+static const int SAMPLES_TIME_MAX_FIRST = 5;
+
+static std::chrono::steady_clock::time_point g_samplesTimeRequestTime;
+static int g_samplesTimeFirstRequests;
+
+// modules::PushSyncHandler: the position of a stream with a subscription at
+// a sync pulse, in the control thread with the FieldStreams mutex locked (the
+// lock order of onFieldSamples).
+static void onFieldSync(int slotIndex, uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq,
+                        float fraction) {
+    double time;
+    if (!modules::getSyncPulseTime(syncSeq, time)) {
+        return;
+    }
+
+    std::lock_guard<std::mutex> lock(g_mutex);
+    for (int i = 0; i < MAX_CLIENTS; i++) {
+        Client &client = *g_clients[i];
+        if (client.state != CLIENT_OPEN) {
+            continue;
+        }
+        SampleSubscription *subscription = findSampleSubscription(client, slotIndex, fieldIndex);
+        if (!subscription || !subscription->started || subscription->streamGeneration != generation ||
+            client.queue.size() >= MAX_QUEUE_SIZE) {
+            continue;
+        }
+
+        // the reading in the numbers of the averaging, then in its samples
+        // (sample k is the block of the readings k * factor to (k + 1) *
+        // factor - 1)
+        uint64_t reading = subscription->nextReading + (int64_t)(int32_t)(seq - (uint32_t)subscription->nextReading);
+        double sample = ((double)reading + fraction) / subscription->factor;
+
+        std::string &queue = client.queue;
+        putU32(queue, (uint32_t)(1 + SAMPLES_TIME_SIZE));
+        queue += (char)FRAME_SAMPLES_TIME;
+        queue += (char)(slotIndex + 1);
+        putU16(queue, fieldIndex);
+        queue += (char)subscription->generation;
+        // little endian doubles, as BB3+ itself
+        queue.append((const char *)&time, sizeof(time));
+        queue.append((const char *)&sample, sizeof(sample));
+        subscription->timeSent = true;
+    }
+}
+
+void tick() {
+    bool anyModule = false;
+    bool first = false;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        for (int i = 0; i < MAX_CLIENTS; i++) {
+            Client &client = *g_clients[i];
+            if (client.state != CLIENT_OPEN) {
+                continue;
+            }
+            for (size_t j = 0; j < client.samples.size(); j++) {
+                const SampleSubscription &subscription = client.samples[j];
+                if (subscription.slotIndex >= 0) {
+                    anyModule = true;
+                }
+                if (subscription.started && !subscription.timeSent) {
+                    first = true;
+                }
+            }
+        }
+    }
+
+    // only BB3+ itself: one source, nothing to line up with
+    if (!anyModule) {
+        g_samplesTimeFirstRequests = 0;
+        return;
+    }
+    if (!first) {
+        g_samplesTimeFirstRequests = 0;
+    }
+
+    auto now = std::chrono::steady_clock::now();
+    auto elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - g_samplesTimeRequestTime).count();
+    if (elapsed >= SAMPLES_TIME_INTERVAL_MS ||
+        (first && g_samplesTimeFirstRequests < SAMPLES_TIME_MAX_FIRST && elapsed >= SAMPLES_TIME_FIRST_MS)) {
+        if (first) {
+            g_samplesTimeFirstRequests++;
+        }
+        // all the started modules, not only the ones with subscriptions: then
+        // every stream has its position at every pulse (the data logging
+        // maps its streams by the pulses its reference stream has)
+        bool slots[NUM_SLOTS];
+        for (int i = 0; i < NUM_SLOTS; i++) {
+            Module *module = modules::getModule(i);
+            slots[i] = module && module->isStarted();
+        }
+        modules::requestSync(slots);
+        g_samplesTimeRequestTime = now;
     }
 }
 
@@ -1494,6 +1603,7 @@ void init() {
         g_clients[i] = new Client(i);
     }
     modules::setPushSamplesHandler(onFieldSamples);
+    modules::setPushSyncHandler(onFieldSync);
     // runs until the shutdown, like the debug log thread it is not joined
     std::thread(threadMain).detach();
 }
@@ -1508,6 +1618,9 @@ void init() {
 }
 
 void setEnabled(bool enabled) {
+}
+
+void tick() {
 }
 
 void onClientConnected(int clientIndex) {

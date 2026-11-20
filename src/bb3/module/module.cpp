@@ -2102,6 +2102,15 @@ static SyncState g_syncState = SYNC_IDLE;
 static bool g_syncSlots[NUM_SLOTS];
 static uint32_t g_syncStateTime;
 
+// the times of the last pulses (getSyncPulseTime), by the sequence number
+struct SyncPulseTime {
+    bool valid;
+    uint32_t syncSeq;
+    double time;
+};
+static const uint32_t NUM_SYNC_PULSE_TIMES = 64;
+static SyncPulseTime g_syncPulseTimes[NUM_SYNC_PULSE_TIMES];
+
 static void setSyncPulse(bool value) {
 #if defined(EEZ_PLATFORM_CM5_RASPI)
     writeDibSync(value);
@@ -2110,6 +2119,11 @@ static void setSyncPulse(bool value) {
     // the modules without the sync line (simulator), the line is shared
     // by all the modules; the DIN sampler of BB3+ itself (bb3_fields.h)
     if (value) {
+        SyncPulseTime &pulseTime = g_syncPulseTimes[g_syncSeq % NUM_SYNC_PULSE_TIMES];
+        pulseTime.valid = true;
+        pulseTime.syncSeq = g_syncSeq;
+        pulseTime.time = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+
         platform::onDinSamplerSyncPulse(g_syncSeq);
         for (int i = 0; i < NUM_SLOTS; i++) {
             Module *module = getModule(i);
@@ -2282,6 +2296,15 @@ void requestSync(const bool *slots) {
             module->syncRequestSeq++;
         }
     }
+}
+
+bool getSyncPulseTime(uint32_t syncSeq, double &time) {
+    const SyncPulseTime &pulseTime = g_syncPulseTimes[syncSeq % NUM_SYNC_PULSE_TIMES];
+    if (!pulseTime.valid || pulseTime.syncSeq != syncSeq) {
+        return false;
+    }
+    time = pulseTime.time;
+    return true;
 }
 
 bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {

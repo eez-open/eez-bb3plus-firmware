@@ -447,6 +447,10 @@ void requestSync(const bool *slots);
 // Waits until the sync requested so far to the modules in the slots is done
 // (its pulse), false on timeout. Not from the control thread.
 bool waitSync(const bool *slots, uint32_t timeoutMs);
+// The time the sync pulse syncSeq rose (seconds of std::chrono::steady_clock,
+// the BB3+ time of the push port), false if it is not one of the last
+// pulses. Control thread.
+bool getSyncPulseTime(uint32_t syncSeq, double &time);
 
 // Transport for the SCPI commands forwarded to the module in the slot,
 // nullptr if the module can't receive them now (no module, slot in error).

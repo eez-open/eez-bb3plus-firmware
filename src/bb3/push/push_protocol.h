@@ -124,6 +124,28 @@
 //                        before the first FRAME_SAMPLES of a subscription and
 //                        before the samples whose range is not the one sent
 //                        last (e.g. the module switched the range of an input)
+//     FRAME_SAMPLES_TIME the time of a position in the samples of a
+//                        subscription: u8 slot (0 - 5), u16 field index, u8
+//                        generation (of the FRAME_SAMPLES), f64 time
+//                        (seconds of the BB3+ time, a monotonic clock from an
+//                        arbitrary point, the same for all the slots), f64
+//                        sample (the position: sample k spans k to k + 1, the
+//                        numbers of FRAME_SAMPLES, not wrapped at 2^32). The
+//                        position is where the stream was at a sync pulse,
+//                        the time is when BB3+ made the pulse. Each module
+//                        samples on its own clock, so a client places the
+//                        samples of all the slots by these times, not by when
+//                        they arrive: the middle of sample k (k + 0.5) on a
+//                        line through the times of the subscription (its
+//                        slope is the period on the BB3+ clock), and the BB3+
+//                        time with one offset for all the slots on the time
+//                        axis of the client. A module reading spans its
+//                        period (the stream position of FIELD_SYNC), the
+//                        average of a block is at its middle; a reading of
+//                        BB3+ itself is taken in the middle of its period. A
+//                        time can come before the first FRAME_SAMPLES of its
+//                        generation; none comes while there are no sync
+//                        pulses (see SUBScribe:SAMPles)
 //     FRAME_DISPLAY      a frame of the display: u16 width, u16 height (of
 //                        the display, 800 x 480; the simulator sends only its
 //                        display, not the front panel around it), u32 frame
@@ -171,7 +193,14 @@
 //                            is reloaded (a new catalog comes). The slot 0
 //                            (BB3+ itself) reads a field only while a
 //                            subscription needs it, at the shortest period
-//                            of them (up to the max sample rate).
+//                            of them (up to the max sample rate). While there
+//                            are subscriptions of the modules, BB3+ makes a
+//                            sync pulse every second (sooner while a
+//                            subscription has no FRAME_SAMPLES_TIME of its
+//                            generation yet), the SYNC field goes to all the
+//                            started modules; the data logging makes its own
+//                            pulses too. Each pulse gives the
+//                            FRAME_SAMPLES_TIME of each subscription.
 //     SUBScribe:SAMPles? <slot>, <field>  the period of the subscription, 0 if
 //                            none
 //     SUBScribe:DISPlay <fps>  the display as FRAME_DISPLAY, at most fps (1 -
@@ -208,7 +237,8 @@ enum FrameType {
     FRAME_FIELD_VALUES = 6,
     FRAME_SAMPLES = 7,
     FRAME_SAMPLES_RANGE = 8,
-    FRAME_DISPLAY = 9
+    FRAME_DISPLAY = 9,
+    FRAME_SAMPLES_TIME = 10
 };
 
 // SUBScribe:FIELds interval limits, milliseconds
@@ -225,6 +255,9 @@ static const int SAMPLES_HEADER_SIZE = 16;
 
 // FRAME_SAMPLES_RANGE: the payload
 static const int SAMPLES_RANGE_SIZE = 11;
+
+// FRAME_SAMPLES_TIME: the payload
+static const int SAMPLES_TIME_SIZE = 20;
 
 // SUBScribe:DISPlay: the most frames per second
 static const int MAX_DISPLAY_FPS = 60;

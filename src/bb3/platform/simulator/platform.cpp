@@ -270,7 +270,9 @@ void onDinSamplerSyncPulse(uint32_t syncSeq) {
     if (!g_dinSamplerRunning) {
         return;
     }
-    double position = std::chrono::duration<double>(std::chrono::steady_clock::now() - g_dinSamplerStartTime).count() / g_dinSamplerPeriod;
+    // the reading n is taken at n * period from the start, in the middle of
+    // its period (the positions n to n + 1)
+    double position = std::chrono::duration<double>(std::chrono::steady_clock::now() - g_dinSamplerStartTime).count() / g_dinSamplerPeriod + 0.5;
     double reading = floor(position);
     if (g_dinSamplerNumSyncs == DIN_SAMPLER_MAX_SYNCS) {
         g_dinSamplerFirstSync = (g_dinSamplerFirstSync + 1) % DIN_SAMPLER_MAX_SYNCS;

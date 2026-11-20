@@ -97,7 +97,9 @@ uint32_t readDinSampler(uint8_t *readings, uint32_t maxCount, uint32_t &seq);
 // risen (module.cpp).
 void onDinSamplerSyncPulse(uint32_t syncSeq);
 // Where the readings were at a sync pulse since the start: the reading in
-// progress at the pulse (seq) and the part of its period before the pulse.
+// progress at the pulse (seq) and the part of its period before the pulse,
+// as FIELD_SYNC of a module has it. A reading is taken in the middle of its
+// period: the reading n spans the positions n to n + 1, taken at n + 0.5.
 // One pulse per call, in their order, false if no more is known. A pulse
 // whose position can't be found (its readings were lost) is left out. CM5:
 // DIB_SYNC is sampled with the inputs, the position is known when the readings

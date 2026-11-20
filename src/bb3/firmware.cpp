@@ -808,6 +808,7 @@ void tick() {
     }
     modules::tick();
     bb3_fields::tick();
+    push::tick();
     power_channels::tick();
     function_generator::tick();
 

@@ -59,6 +59,13 @@ typedef void (*PushSamplesHandler)(int slotIndex, uint16_t fieldIndex, uint8_t g
                                    const float *values, uint32_t count, bool bits, float rangeMin, float rangeMax);
 void setPushSamplesHandler(PushSamplesHandler handler);
 
+// Gets the position of a stream with a push port subscription at the sync
+// pulse syncSeq (FieldStreamSink::onFieldSync), in the control thread with
+// the FieldStreams mutex locked.
+typedef void (*PushSyncHandler)(int slotIndex, uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq,
+                                float fraction);
+void setPushSyncHandler(PushSyncHandler handler);
+
 // Sample stream of one sampled module field (BB3_FIELD_FLAG_SAMPLED, see
 // "Field sample streams" in docs/module_protocol.md) and the YT history built
 // from it.
@@ -223,7 +230,7 @@ struct FieldStreams {
     // The position of a stream at the sync pulse syncSeq as FIELD_SYNC has it
     // (control thread): the sample seq of the generation in progress at the
     // pulse, the part of its period before the pulse, started if the stream
-    // started at it.
+    // started at it. To the data logging sink and the push port.
     void addSync(uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq, float fraction, bool started);
 
     // Data logging (control thread): (re)starts the stream of the field at the
