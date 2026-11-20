@@ -1,0 +1,217 @@
+#include "module.h"
+#include "module_assets.h"
+
+#include <math.h>
+
+////////////////////////////////////////////////////////////////////////////////
+// The connection between the module and the runtime. A value that the GUI pages
+// change comes to on_field_set(), and update_fields() copies the module state
+// back to the fields. The runtime sends only what changed.
+
+bb3_link_t module_link;
+
+static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
+static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
+static uint8_t link_field_versions[MODULE_NUM_FIELDS];
+static bb3_stream_link_state_t link_stream_states[DEMO_NUM_STREAMS];
+static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static bb3_channel_status_t status_channels[DEMO_NUM_CHANNELS];
+static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
+
+// A function generator field, u.funcgen (BB3+ sets them, e.g. when the
+// channel enters a tracking group), by the position of the member in the
+// structure funcgen: one parameter changes in a copy, as the SCPI commands do,
+// refused if the waveform would leave the output range.
+static bool on_funcgen_field(uint16_t member, bb3_field_value_t *value) {
+    bb3_waveform_params_t params = trg.funcgen;
+    switch (member) {
+    case MODULE_FUNCGEN_WAVEFORM:
+        bb3_waveform_set_shape(&params, (bb3_waveform_shape_t)value->i32);
+        break;
+    case MODULE_FUNCGEN_FREQUENCY:
+        params.frequency = value->f;
+        break;
+    case MODULE_FUNCGEN_PHASE_SHIFT:
+        params.phase_shift = value->f;
+        break;
+    case MODULE_FUNCGEN_AMPLITUDE:
+        params.amplitude = value->f;
+        break;
+    case MODULE_FUNCGEN_OFFSET:
+        params.offset = value->f;
+        break;
+    case MODULE_FUNCGEN_DUTY:
+        params.duty = value->f;
+        break;
+    }
+    return trigger_set_funcgen(&params) == 0;
+}
+
+#define U_FUNCGEN_FIRST MODULE_FIELD_U(MODULE_U_FUNCGEN(0))
+
+// The runtime already applied the ranges declared in the project. The value this
+// function leaves in *value is stored, and BB3+ gets it if it differs from the
+// value BB3+ sent.
+static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
+    // the follower of a coupling is driven by the leader, its page can't
+    // change it
+    if (ch_is_follower() && (index == MODULE_FIELD_U(MODULE_U_SET) || index == MODULE_FIELD_I(MODULE_I_SET) || index == MODULE_FIELD_OUTPUT_ENABLE)) {
+        return false;
+    }
+
+    // the fields of a structure in a group: by the position of the member
+    if (index >= U_FUNCGEN_FIRST && index < U_FUNCGEN_FIRST + MODULE_FUNCGEN_NUM_FIELDS) {
+        return on_funcgen_field(index - U_FUNCGEN_FIRST, value);
+    }
+
+    switch (index) {
+    case MODULE_FIELD_LINK(MODULE_LINK_U_SET):
+    case MODULE_FIELD_LINK(MODULE_LINK_I_SET):
+    case MODULE_FIELD_LINK(MODULE_LINK_OUTPUT):
+        // stored, the follower applies them at the next pulse
+        ch_on_link_field();
+        return true;
+
+    case MODULE_FIELD_U(MODULE_U_SET):
+        // The power limit depends on the module state, so the project can't
+        // declare it. update_fields() sends the other value if it had to change.
+        ch_set_voltage(value->f);
+        return true;
+
+    case MODULE_FIELD_I(MODULE_I_SET):
+        ch_set_current(value->f);
+        return true;
+
+    case MODULE_FIELD_OUTPUT_ENABLE:
+        ch_output_enable(value->b);
+        value->b = ch.output_enabled; // stays false if a protection is tripped
+        return true;
+
+    case MODULE_FIELD_OVP(MODULE_OVP_STATE):
+        ch.ovp_enabled = value->b;
+        return true;
+
+    case MODULE_FIELD_OVP(MODULE_OVP_LEVEL):
+        ch_set_ovp_level(value->f);
+        value->f = ch.ovp_level;
+        return true;
+
+    case MODULE_FIELD_OCP(MODULE_OCP_STATE):
+        ch.ocp_enabled = value->b;
+        return true;
+
+    case MODULE_FIELD_CLEAR_PROTECTION:
+        // a field used as a command: the GUI sets it, and it goes back to false
+        if (value->b) {
+            ch_clear_protection();
+        }
+        value->b = false;
+        return true;
+
+    case MODULE_FIELD_TRIGGER_MODE:
+        if (bb3_trigger_is_locked()) {
+            return false; // refused: the field keeps its old value
+        }
+        // the page has one trigger mode for the channel
+        trg.u_mode = (bb3_trigger_mode_t)value->i32;
+        trg.i_mode = (bb3_trigger_mode_t)value->i32;
+        return true;
+
+    case MODULE_FIELD_LIST_STOP:
+        if (bb3_trigger_is_locked()) {
+            return false;
+        }
+        trg.list_stop = (bb3_list_stop_t)value->i32;
+        return true;
+
+    default:
+        // load_r and yt_rate: the runtime stores them, and that is all they need
+        return true;
+    }
+}
+
+// The values of the field state, for the pages
+#define STATE_OFF 0
+#define STATE_CV 1
+#define STATE_CC 2
+#define STATE_OVP_TRIPPED 3
+#define STATE_OCP_TRIPPED 4
+
+static int32_t get_state(void) {
+    if (ch.ovp_tripped) {
+        return STATE_OVP_TRIPPED;
+    }
+    if (ch.ocp_tripped) {
+        return STATE_OCP_TRIPPED;
+    }
+    if (!ch.output_enabled || ch.inhibited) {
+        return STATE_OFF;
+    }
+    return hw_is_cc() ? STATE_CC : STATE_CV;
+}
+
+static void update_fields(void) {
+    module_fields.u.set = ch.u_set;
+    module_fields.i.set = ch.i_set;
+    module_fields.output_enable = ch.output_enabled;
+    module_fields.ovp.state = ch.ovp_enabled;
+    module_fields.ovp.level = ch.ovp_level;
+    module_fields.ocp.state = ch.ocp_enabled;
+    module_fields.trigger_mode = trigger_get_mode();
+    module_fields.list_stop = trg.list_stop;
+    module_fields.u.funcgen.waveform = trg.funcgen.waveform;
+    module_fields.u.funcgen.frequency = trg.funcgen.frequency;
+    module_fields.u.funcgen.phase_shift = trg.funcgen.phase_shift;
+    module_fields.u.funcgen.amplitude = trg.funcgen.amplitude;
+    module_fields.u.funcgen.offset = trg.funcgen.offset;
+    module_fields.u.funcgen.duty = trg.funcgen.duty;
+    module_fields.state = get_state();
+    // one decimal is enough for the pages, and the field changes less often
+    module_fields.temperature = roundf(hw_read_temperature() * 10.0f) / 10.0f;
+    // u.mon, i.mon, p.mon and din are set in streams.c
+}
+
+static const bb3_callbacks_t callbacks = {
+    .tick_ms = hw_tick_ms,
+    .on_field_set = on_field_set,
+    .update_fields = update_fields,
+    .on_inhibit = ch_set_inhibited,
+    .on_all_outputs_off = ch_all_outputs_off,
+    .on_coupling = ch_set_coupling_role,
+};
+
+////////////////////////////////////////////////////////////////////////////////
+// What main() does on a real board
+
+void module_init(void) {
+    const bb3_config_t config = {
+        .callbacks = &callbacks,
+        .firmware_info = &firmware_info,
+        .assets = assets,
+        .assets_size = sizeof(assets),
+        BB3_FIELDS_CONFIG(fields_storage),
+    };
+    bb3_init(&config);
+    bb3_link_init(&module_link, link_field_versions, MODULE_NUM_FIELDS, link_stream_states, DEMO_NUM_STREAMS);
+
+    const bb3_scpi_config_t scpi_config = {
+        .dispatch = module_scpi_dispatch,
+        .request_buf = scpi_request_buf,
+        .response_buf = scpi_response_buf,
+        .max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
+    };
+    bb3_scpi_init(&scpi_config);
+
+    bb3_status_init(status_channels, DEMO_NUM_CHANNELS, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
+    streams_init();
+    trigger_init();
+    ch_init();
+}
+
+void module_tick(void) {
+    streams_tick();
+    bb3_tick();
+    ch_tick();
+    trigger_tick();
+}

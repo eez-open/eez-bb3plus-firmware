@@ -1,0 +1,271 @@
+#include "module.h"
+
+////////////////////////////////////////////////////////////////////////////////
+// The power channel: the set values, the output and the protections.
+//
+// The module handles everything time critical on its own, here the OVP and the
+// OCP. It only tells BB3+ what happened, through the status bits and the events.
+
+// How long the channel can stay in constant current before the OCP trips
+#define OCP_DELAY_MS 100
+
+channel_t ch;
+
+// OUTPut[:STATe] waits for the sync pulse, ch_tick() applies the change
+static bb3_sync_action_t output_sync;
+static bool output_sync_value;
+
+// parallel coupling, see below
+static bb3_coupling_role_t coupling_role;
+
+static uint32_t cc_start_ms;
+static bool cc_active;
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The hardware output is off while BB3+ inhibits the outputs, but the output
+// stays enabled, so it comes back on after that.
+static void apply_output(void) {
+    hw_set_output(ch.output_enabled && !ch.inhibited);
+
+    // BB3+ learns that the output is off only from this bit
+    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_OE_OFF, !ch.output_enabled);
+}
+
+bool ch_output_enable(bool enable) {
+    if (enable && ch_is_tripped()) {
+        return false;
+    }
+
+    if (enable != ch.output_enabled) {
+        ch.output_enabled = enable;
+        apply_output();
+
+        if (!enable) {
+            trigger_on_output_disabled();
+        }
+    }
+
+    return true;
+}
+
+// The runtime takes care of the sync: the change is due at the pulse that
+// follows the next SYNC field. A module that switches the output in hardware
+// at the pulse would do it in its sync interrupt instead.
+void ch_output_enable_on_sync(bool enable) {
+    output_sync_value = enable;
+    bb3_sync_action_request(&output_sync);
+    // the follower switches at the same pulse: the command has "Apply on sync",
+    // and the sync goes to both modules of the pair
+    if (coupling_role == BB3_COUPLING_ROLE_LEADER) {
+        module_fields.link.output = enable;
+    }
+}
+
+// OUTPut? right after OUTPut has to see the new state
+bool ch_is_output_enabled(void) {
+    return bb3_sync_action_is_requested(&output_sync) ? output_sync_value : ch.output_enabled;
+}
+
+void ch_set_inhibited(bool inhibited) {
+    ch.inhibited = inhibited;
+    apply_output();
+}
+
+void ch_all_outputs_off(void) {
+    bb3_sync_action_cancel(&output_sync);
+    ch_output_enable(false);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Parallel coupling, the example of the link fields (link.u_set, link.i_set,
+// link.output: leader to follower, link.i_mon: follower to leader). BB3+ copies
+// a link field the module changes to the other module of the pair and sends a
+// sync requested by one of them to both. So the leader writes the follower's
+// share and requests a sync, and the follower applies it at the pulse. The
+// leader applies its own share at once here, the DCP405+ does it at the same
+// pulse.
+
+// leader: the share sent to the follower last
+static bool link_sent;
+static float link_sent_u_set;
+static float link_sent_i_set;
+
+// follower: the share received, due at the pulse
+static bb3_sync_action_t link_sync;
+
+void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
+    // the demo supports only parallel (its metadata)
+    (void)type;
+    // the mainboard relays switch only while the output is off
+    ch_all_outputs_off();
+    bb3_sync_action_cancel(&link_sync);
+    coupling_role = role;
+    link_sent = false;
+    module_fields.link.output = false;
+}
+
+bool ch_is_follower(void) {
+    return coupling_role == BB3_COUPLING_ROLE_FOLLOWER;
+}
+
+float ch_get_i_set_share(void) {
+    return coupling_role == BB3_COUPLING_ROLE_LEADER ? ch.i_set / 2 : ch.i_set;
+}
+
+float ch_get_i_mon(float own) {
+    if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER) {
+        module_fields.link.i_mon = own;
+    }
+    return coupling_role == BB3_COUPLING_ROLE_LEADER ? own + module_fields.link.i_mon : own;
+}
+
+void ch_on_link_field(void) {
+    if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER) {
+        bb3_sync_action_request(&link_sync);
+    }
+}
+
+static void coupling_tick(void) {
+    if (coupling_role == BB3_COUPLING_ROLE_LEADER) {
+        float i_share = ch.i_set / 2;
+        if (!link_sent || link_sent_u_set != ch.u_set || link_sent_i_set != i_share) {
+            link_sent = true;
+            link_sent_u_set = ch.u_set;
+            link_sent_i_set = i_share;
+            module_fields.link.u_set = ch.u_set;
+            module_fields.link.i_set = i_share;
+            bb3_request_sync();
+        }
+        // the output changed from the page or by a trip (OUTPut sets
+        // link.output when it is requested, see ch_output_enable_on_sync)
+        bool output = ch_is_output_enabled();
+        if (module_fields.link.output != output) {
+            module_fields.link.output = output;
+            bb3_request_sync();
+        }
+    } else if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER && bb3_sync_action_take(&link_sync)) {
+        ch.u_set = module_fields.link.u_set;
+        ch.i_set = module_fields.link.i_set;
+        ch_output_enable(module_fields.link.output);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The power limit depends on both of the set values, so the fields can't declare
+// it in the project.
+
+float ch_get_max_voltage(void) {
+    if (ch.i_set * U_MAX <= P_MAX) {
+        return U_MAX;
+    }
+    return P_MAX / ch.i_set;
+}
+
+float ch_get_max_current(void) {
+    if (ch.u_set * I_MAX <= P_MAX) {
+        return I_MAX;
+    }
+    return P_MAX / ch.u_set;
+}
+
+// A profile sends the two values one after the other. So each one has to go
+// through as it is, whatever the other value is at that moment, and the pair
+// ends up as it was saved.
+void ch_set_voltage(float voltage) {
+    ch.u_set = voltage;
+    if (ch.i_set > ch_get_max_current()) {
+        ch.i_set = ch_get_max_current();
+    }
+    if (ch.ovp_level < ch.u_set) {
+        ch.ovp_level = ch.u_set;
+    }
+}
+
+void ch_set_current(float current) {
+    ch.i_set = current;
+    if (ch.u_set > ch_get_max_voltage()) {
+        ch.u_set = ch_get_max_voltage();
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Protections
+
+void ch_set_ovp_level(float level) {
+    ch.ovp_level = level < ch.u_set ? ch.u_set : level > U_MAX ? U_MAX : level;
+}
+
+bool ch_is_tripped(void) {
+    return ch.ovp_tripped || ch.ocp_tripped;
+}
+
+void ch_clear_protection(void) {
+    ch.ovp_tripped = false;
+    ch.ocp_tripped = false;
+    bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_OVP | BB3_QUES_OCP, false);
+}
+
+static void trip(bool *tripped, uint16_t ques_bit, const char *text) {
+    *tripped = true;
+    ch_output_enable(false);
+
+    bb3_status_set_ques(CHANNEL_POWER, ques_bit, true);
+
+    // BB3+ puts this in the event log and shows it, with the channel name added
+    bb3_status_push_event(BB3_EVENT_TYPE_ERROR, CHANNEL_POWER, text);
+}
+
+static void check_protections(bool cc) {
+    if (ch.ovp_enabled && module_fields.u.mon > ch.ovp_level && !ch.ovp_tripped) {
+        trip(&ch.ovp_tripped, BB3_QUES_OVP, "OVP tripped");
+    }
+
+    uint32_t now = hw_tick_ms();
+    if (!cc || !ch.ocp_enabled) {
+        cc_active = false;
+    } else if (!cc_active) {
+        cc_active = true;
+        cc_start_ms = now;
+    } else if (now - cc_start_ms >= OCP_DELAY_MS && !ch.ocp_tripped) {
+        trip(&ch.ocp_tripped, BB3_QUES_OCP, "OCP tripped");
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+void ch_tick(void) {
+    if (bb3_sync_action_take(&output_sync)) {
+        ch_output_enable(output_sync_value);
+    }
+
+    coupling_tick();
+
+    bool output_on = ch.output_enabled && !ch.inhibited;
+    bool cc = output_on && hw_is_cc();
+    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_CC, cc);
+    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_CV, output_on && !cc);
+
+    check_protections(cc);
+}
+
+// *RST and the start of the module
+void ch_reset(void) {
+    bb3_sync_action_cancel(&output_sync);
+    ch_output_enable(false);
+    ch_clear_protection();
+
+    ch.u_set = U_DEF;
+    ch.i_set = I_DEF;
+    ch.ovp_enabled = false;
+    ch.ovp_level = U_MAX;
+    ch.ocp_enabled = false;
+
+    trigger_reset();
+}
+
+void ch_init(void) {
+    // the output starts disabled, the status has to say so
+    apply_output();
+    ch_reset();
+}
