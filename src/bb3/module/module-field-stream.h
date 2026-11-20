@@ -27,7 +27,6 @@
 namespace eez {
 namespace modules {
 
-struct Module;
 struct Metadata;
 
 // Gets the samples of a field stream for the data logging
@@ -93,9 +92,10 @@ struct FieldStream {
     float rangeMin;
     float rangeMax;
 
-    // The last FIELD_STREAM sent to the module: its generation (1 to 255,
-    // the next after 255 is 1) and period. requestedPeriod 0: not sent yet or
-    // to be sent again, queueFields sends it (resetSentState, stopDlog).
+    // The last stream asked for (FieldStreamsOwner::requestFieldStream): its
+    // generation (1 to 255, the next after 255 is 1) and period, 0 if the
+    // stream is stopped. requestedPeriod NAN: not asked for yet or to be
+    // asked for again, queueFields does it (resetSentState, stopDlog).
     uint8_t generation;
     float requestedPeriod;
 
@@ -138,16 +138,40 @@ struct FieldStream {
     void addSample(float value, float ytPeriod, uint32_t count = 1);
 };
 
-// Field sample streams of a module: requests the samples of all the sampled
-// fields at the period the module YT history needs, or the data logging
-// (startDlog), and keeps the YT history of each field.
+// What the field streams are of: a module (Module, the streams of its
+// sampled fields over the module link) or BB3+ itself (bb3_fields.h, its
+// readings are taken in the process).
+struct FieldStreamsOwner {
+    // The value of the field of the owner as a float (the YT rate field), NAN
+    // if it is not a number.
+    virtual float getFieldStreamsFieldValue(int fieldIndex) = 0;
+
+    // Starts the stream of the field again with the generation, the period
+    // (seconds) and the BB3_FIELD_STREAM_FLAG_... flags, the period 0 stops
+    // it (only a stream without the YT history, FieldStreams::hasYtHistory).
+    // A module gets FIELD_STREAM.
+    virtual void requestFieldStream(uint16_t fieldIndex, uint8_t generation, uint8_t flags, float period) = 0;
+};
+
+// Field sample streams of a module (or of BB3+ itself): requests the samples
+// of all the sampled fields at the period the module YT history needs, or the
+// data logging (startDlog), and keeps the YT history of each field.
 struct FieldStreams {
     // seconds per YT history value: from the module YT rate field
     // (Metadata::ytRateField), clamped to these limits
     static constexpr float YT_PERIOD_MIN = 0.001f;
     static constexpr float YT_PERIOD_MAX = 300.0f;
 
-    Module *module = nullptr;
+    FieldStreamsOwner *owner = nullptr;
+    // of the reports and the push port: the slot of the module (0 ..
+    // NUM_SLOTS - 1), -1 for BB3+ itself (the push port slot 0)
+    int slotIndex = -1;
+
+    // The streams make the YT histories (a module): every stream runs, at
+    // least at the YT period, a bit field at its max sample rate. False (BB3+
+    // itself): a stream runs only for the push port and the data logging, at
+    // the period they ask for, and is stopped when nothing needs it.
+    bool hasYtHistory = true;
 
     FieldStream *streams = nullptr;
     unsigned numStreams = 0;
@@ -165,7 +189,12 @@ struct FieldStreams {
     // histories and no data logging or push subscriptions. Returns the streams
     // it replaced (a reload, Module::reload), nullptr the first time: the
     // caller frees them once no thread can use them any more.
-    FieldStream *init(Module *module_, const Metadata *metadata);
+    FieldStream *init(FieldStreamsOwner *owner_, int slotIndex_, const Metadata *metadata);
+
+    // The streams of BB3+ itself (bb3_fields.h), without the YT history, once
+    // at boot: the fieldIndex, channelIndex, unit, maxSampleRate, label,
+    // color and numBits of each are set, the rest is set here.
+    void initStreams(FieldStreamsOwner *owner_, FieldStream *streams_, unsigned numStreams_);
 
     // Sends the FIELD_STREAMs again (with a new generation), after resync.
     void resetSentState();
@@ -178,6 +207,15 @@ struct FieldStreams {
     // FIELD_SAMPLES received from the module (control thread). Returns the number
     // of samples, adds the number of lost samples to lostSamples.
     uint32_t onSamplesReceived(const uint8_t *value, uint32_t valueLength, uint32_t &lostSamples);
+
+    // Readings of a stream as FIELD_SAMPLES has them, already decoded
+    // (control thread): count values from the sequence number seq of the
+    // generation, taken at the period. bits: the values are the pin states (a
+    // bit field). rangeMin and rangeMax: see FieldStream::rangeMin. Returns
+    // the number of samples taken (0 if not of the current generation), adds
+    // the number of lost samples (the gap before seq) to lostSamples.
+    uint32_t addSamples(uint16_t fieldIndex, uint8_t generation, uint32_t seq, float period, const float *values,
+                        uint32_t count, bool bits, float rangeMin, float rangeMax, uint32_t &lostSamples);
 
     // FIELD_SYNC received from the module (control thread).
     void onSyncReceived(const uint8_t *value, uint32_t valueLength);
@@ -209,9 +247,9 @@ struct FieldStreams {
     float getMaxSampleRate();
 
 private:
-    static float limitPeriod(const FieldStream &stream, float period);
+    float limitPeriod(const FieldStream &stream, float period);
     void restart(FieldStream &stream, float period);
-    void queueStreamField(const FieldStream &stream, uint8_t flags);
+    void requestStream(const FieldStream &stream, uint8_t flags);
 
 public:
 

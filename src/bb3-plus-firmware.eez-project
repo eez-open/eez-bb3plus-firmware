@@ -69263,7 +69263,7 @@
             "objID": "453752c8-615b-4dbc-a011-b603224066ce",
             "name": "SUBScribe:SAMPles",
             "tags": "subscribe",
-            "description": "Sends the samples of a sampled module field of the module in the slot to this connection, one per period: the average of the module readings in the period (the most readings that fit in it, every reading if the module doesn't read faster), for a bit field the reading in the middle of the period. The module reads the field at least every period, up to its maximum sample rate. The shortest period of all the subscriptions, the YT history and the data logging is used; while data logging records, its period stays. Up to 32 fields per connection (error -223). Only on a push port connection (TCP port 5026), otherwise error 773.",
+            "description": "Sends the samples of a sampled module field of the module in the slot to this connection, one per period: the average of the module readings in the period (the most readings that fit in it, every reading if the module doesn't read faster), for a bit field the reading in the middle of the period. The module reads the field at least every period, up to its maximum sample rate; BB3+ itself (the slot 0) reads its field only while a subscription needs it. The shortest period of all the subscriptions, the YT history and the data logging is used; while data logging records, its period stays. Up to 32 fields per connection (error -223). Only on a push port connection (TCP port 5026), otherwise error 773.",
             "parameters": [
               {
                 "objID": "4cb6b264-55f1-483e-8f01-27414c9d22ba",
@@ -69274,7 +69274,7 @@
                     "type": "nr1"
                   }
                 ],
-                "description": "Slot number, 1 to 5 (error -222). Error -241 if no module is started in the slot."
+                "description": "Slot number, 0 to 5 (error -222): 0 is BB3+ itself (its field `din`, the digital inputs, where BB3+ can sample them), 1 to 5 the module in the slot. Error -241 if no module is started in the slot (if BB3+ has no fields, for 0)."
               },
               {
                 "objID": "a38dfacf-f4c7-4253-9c11-5aea768f9cf5",
@@ -69285,7 +69285,7 @@
                     "type": "quoted-string"
                   }
                 ],
-                "description": "Name of the sampled module field. Error -224 if the module has no sampled field of this name."
+                "description": "Name of the sampled module field (`din` for the slot 0). Error -224 if the module (BB3+ for the slot 0) has no sampled field of this name."
               },
               {
                 "objID": "62dd8708-4c21-4e11-8c0c-66ef8b75e4bf",
@@ -69328,7 +69328,7 @@
                     "type": "nr1"
                   }
                 ],
-                "description": "Slot number, 1 to 5 (error -222). Error -241 if no module is started in the slot."
+                "description": "Slot number, 0 to 5 (error -222): 0 is BB3+ itself (its field `din`, the digital inputs, where BB3+ can sample them), 1 to 5 the module in the slot. Error -241 if no module is started in the slot (if BB3+ has no fields, for 0)."
               },
               {
                 "objID": "2086b240-eb61-4588-ad2e-242cc9773f3b",
@@ -69339,7 +69339,7 @@
                     "type": "quoted-string"
                   }
                 ],
-                "description": "Name of the sampled module field. Error -224 if the module has no sampled field of this name."
+                "description": "Name of the sampled module field (`din` for the slot 0). Error -224 if the module (BB3+ for the slot 0) has no sampled field of this name."
               }
             ],
             "response": {

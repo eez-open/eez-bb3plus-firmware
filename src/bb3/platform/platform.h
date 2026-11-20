@@ -67,6 +67,30 @@ void writePin(int pin, int state);
 // overlay has them; always true in the simulator.
 bool isPinAvailable(int pin);
 
+static const int NUM_DIN_SAMPLER_INPUTS = 3;
+
+// The sampler of the digital inputs (DIN1 .. DIN3), the stream of the field din
+// of BB3+ itself (bb3_fields.h): readings of the inputs at a fixed period,
+// numbered from 0 at the start, a reading has one bit per sampled input (bit 0
+// the first, 1 is high, the polarity of the pin is not applied). From the
+// control thread. CM5: none yet. Simulator: the states set with SIMulator:PIN1
+// .. PIN3, or a binary counter incremented BB3PLUS_TEST_DIN_HZ times a second
+// (the environment variable, for the tests).
+// The inputs it samples (DIN1 ..) in the order of the bits, returns their
+// count, 0 if there is no sampler.
+int getDinSamplerInputs(uint8_t pins[NUM_DIN_SAMPLER_INPUTS]);
+// readings per second it can take
+float getDinSamplerMaxRate();
+// Starts it again with the period (seconds, not shorter than 1 / the max
+// rate), from reading 0. Returns the period it samples at (its clock rounds
+// it), 0 if it can't. The period 0 stops it.
+float startDinSampler(float period);
+// The readings it took since the last call, at most maxCount. seq is the
+// number of the first, the readings before it that were not taken are lost
+// (it couldn't keep up). Returns the count, 0 if there is none or it is
+// stopped.
+uint32_t readDinSampler(uint8_t *readings, uint32_t maxCount, uint32_t &seq);
+
 // The UART of the IO port: DIN1 is RX, DOUT1 is TX (uart.h). CM5: bit-banged
 // on the GPIOs, the received bytes go to uart::onReceived from a thread of the
 // platform. Simulator: the received bytes come from SIMulator:UART, the

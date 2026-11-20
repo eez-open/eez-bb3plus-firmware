@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include <chrono>
 #include <mutex>
 #include <string>
 
@@ -166,6 +167,89 @@ void writePin(int pin, int state) {
 
 bool isPinAvailable(int pin) {
     return pin >= 0 && pin < NUM_IO_PINS;
+}
+
+// The DIN sampler: the readings are made when they are read, each from the
+// pin states at that moment or from the test counter at the time of the
+// reading. A backlog longer than DIN_SAMPLER_MAX_BACKLOG (the control thread
+// was held up) is lost.
+static const float DIN_SAMPLER_MAX_RATE = 1000000.0f;
+static const double DIN_SAMPLER_MAX_BACKLOG = 0.25;
+
+static bool g_dinSamplerRunning;
+static double g_dinSamplerPeriod;
+static std::chrono::steady_clock::time_point g_dinSamplerStartTime;
+static uint64_t g_dinSamplerNextSeq;
+static double g_testDinHz = -1;
+
+// seconds since the first call
+static double getDinSamplerTime(std::chrono::steady_clock::time_point time) {
+    static std::chrono::steady_clock::time_point epoch = std::chrono::steady_clock::now();
+    return std::chrono::duration<double>(time - epoch).count();
+}
+
+int getDinSamplerInputs(uint8_t pins[NUM_DIN_SAMPLER_INPUTS]) {
+    pins[0] = DIN1;
+    pins[1] = DIN2;
+    pins[2] = DIN3;
+    return 3;
+}
+
+float getDinSamplerMaxRate() {
+    return DIN_SAMPLER_MAX_RATE;
+}
+
+float startDinSampler(float period) {
+    if (g_testDinHz < 0) {
+        const char *value = getenv("BB3PLUS_TEST_DIN_HZ");
+        g_testDinHz = value ? atof(value) : 0;
+    }
+    if (!(period > 0)) {
+        g_dinSamplerRunning = false;
+        return 0;
+    }
+    if (period < 1.0f / DIN_SAMPLER_MAX_RATE) {
+        period = 1.0f / DIN_SAMPLER_MAX_RATE;
+    }
+    g_dinSamplerRunning = true;
+    g_dinSamplerPeriod = period;
+    g_dinSamplerStartTime = std::chrono::steady_clock::now();
+    getDinSamplerTime(g_dinSamplerStartTime);
+    g_dinSamplerNextSeq = 0;
+    return period;
+}
+
+uint32_t readDinSampler(uint8_t *readings, uint32_t maxCount, uint32_t &seq) {
+    if (!g_dinSamplerRunning) {
+        return 0;
+    }
+
+    double elapsed = std::chrono::duration<double>(std::chrono::steady_clock::now() - g_dinSamplerStartTime).count();
+    // the readings taken by now: 0 .. taken - 1
+    uint64_t taken = (uint64_t)(elapsed / g_dinSamplerPeriod) + 1;
+    uint64_t maxBacklog = (uint64_t)(DIN_SAMPLER_MAX_BACKLOG / g_dinSamplerPeriod) + 1;
+    uint64_t next = g_dinSamplerNextSeq;
+    if (taken - next > maxBacklog) {
+        next = taken - maxBacklog;
+    }
+    uint64_t count = taken - next;
+    if (count > maxCount) {
+        count = maxCount;
+    }
+
+    seq = (uint32_t)next;
+    if (g_testDinHz > 0) {
+        double startTime = getDinSamplerTime(g_dinSamplerStartTime);
+        for (uint32_t i = 0; i < count; i++) {
+            double time = startTime + (double)(next + i) * g_dinSamplerPeriod;
+            readings[i] = (uint8_t)((uint64_t)(time * g_testDinHz) & 0x07);
+        }
+    } else {
+        uint8_t reading = (uint8_t)((g_pins[DIN1] ? 1 : 0) | (g_pins[DIN2] ? 2 : 0) | (g_pins[DIN3] ? 4 : 0));
+        memset(readings, reading, (size_t)count);
+    }
+    g_dinSamplerNextSeq = next + count;
+    return (uint32_t)count;
 }
 
 // the UART: SIMulator:UART receives, SIMulator:UART? returns what was sent

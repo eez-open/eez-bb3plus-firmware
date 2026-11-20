@@ -25,6 +25,11 @@
 // same time, each with its own SCPI context and its own subscriptions, which
 // end with the connection. The port is open while the Ethernet is enabled.
 //
+// Slots: 1 - 5 are the modules, 0 is BB3+ itself (bb3/bb3_fields.h): its own
+// fields, as the module fields are, e.g. "din", the digital inputs DIN1 -
+// DIN3 as a sampled bit field. The slot 0 is there only if BB3+ has fields
+// (the CM5 has none yet).
+//
 // Client to BB3+: SCPI command lines, as on the SCPI port.
 //
 // BB3+ to client: frames, little endian:
@@ -46,7 +51,7 @@
 //                        fast enough, since the last FRAME_DROPPED: u32
 //                        number of debug log records, u32 number of samples;
 //                        it comes before the next record or samples sent
-//     FRAME_FIELD_CATALOG  the module in a slot and its module fields, JSON:
+//     FRAME_FIELD_CATALOG  the module in a slot (or BB3+) and its fields, JSON:
 //
 //         {"slot":1,"state":"ok","moduleType":10405,"moduleName":"DCP405+",
 //          "moduleBrand":"Envox","firmwareVersion":"1.0","serialNumber":"..",
@@ -57,7 +62,7 @@
 //          "label":"U","bits":0,"color":"Dark=#..;..","channelLabel":"Ch1",
 //          "channelColor":"Dark=#..;.."},...]}
 //
-//                        slot 1 - 5; state "empty" (no module), "not started"
+//                        slot 0 - 5; state "empty" (no module), "not started"
 //                        (the module didn't answer, e.g. it has no
 //                        firmware), "ok" or "error" (the slot is in error);
 //                        the module and its fields only in "ok" and "error";
@@ -76,13 +81,20 @@
 //                        fields), the user's label of its channel (or its
 //                        default) and the color BB3+ draws the channel with,
 //                        and a bit field has pinLabels, the user's label (or
-//                        its default) of each pin, the first is bit 0
+//                        its default) of each pin, the first is bit 0.
+//                        The slot 0 has the state "ok", no moduleType,
+//                        "moduleName":"BB3+", the BB3+ brand, firmware
+//                        version and serial number, "slotLabel":"BB3+" and
+//                        one color for the slot, its fields and channels;
+//                        the din field has the label "DIN", the channel
+//                        label "DIN" and the pin labels of the inputs it
+//                        samples ("DIN1", ...), one bit per input
 //     FRAME_FIELD_VALUES the values of the module fields of a slot: u8 slot
-//                        (1 - 5), u16 count, count x { u16 field index, u8
+//                        (0 - 5), u16 count, count x { u16 field index, u8
 //                        size, size bytes of the value (the field type,
 //                        little endian) }
 //     FRAME_SAMPLES      samples of a sampled module field at the period of
-//                        the subscription: u8 slot (1 - 5), u16 field index,
+//                        the subscription: u8 slot (0 - 5), u16 field index,
 //                        u8 generation, u32 sample (the number of the first),
 //                        f32 period (seconds per sample), u32 count, f32
 //                        values[count] (little endian). BB3+ takes the
@@ -108,7 +120,7 @@
 //     FRAME_SAMPLES_RANGE  the full range of the values of a sampled module
 //                        field, what its stream can carry with the range and
 //                        the calibration of the module in use: u8 slot
-//                        (1 - 5), u16 field index, f32 min, f32 max; it comes
+//                        (0 - 5), u16 field index, f32 min, f32 max; it comes
 //                        before the first FRAME_SAMPLES of a subscription and
 //                        before the samples whose range is not the one sent
 //                        last (e.g. the module switched the range of an input)
@@ -156,7 +168,10 @@
 //                            period stays); 0: the subscription ends; up to
 //                            MAX_SAMPLE_SUBSCRIPTIONS fields per connection;
 //                            the subscriptions of a slot end when its module
-//                            is reloaded (a new catalog comes)
+//                            is reloaded (a new catalog comes). The slot 0
+//                            (BB3+ itself) reads a field only while a
+//                            subscription needs it, at the shortest period
+//                            of them (up to the max sample rate).
 //     SUBScribe:SAMPles? <slot>, <field>  the period of the subscription, 0 if
 //                            none
 //     SUBScribe:DISPlay <fps>  the display as FRAME_DISPLAY, at most fps (1 -

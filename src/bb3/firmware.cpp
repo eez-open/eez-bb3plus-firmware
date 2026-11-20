@@ -44,6 +44,7 @@
 #include <bb3/persist_conf.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
+#include <bb3/bb3_fields.h>
 #include <bb3/io_pins.h>
 #include <bb3/profile.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
@@ -107,6 +108,8 @@ void boot() {
     event_queue::init();
 
     platform::init();
+
+    bb3_fields::init();
 
     // after persist_conf::init: the total time is stored in the configuration
     ontime::g_systemCounter.init();
@@ -804,6 +807,7 @@ void tick() {
         g_slots[i]->tick();
     }
     modules::tick();
+    bb3_fields::tick();
     power_channels::tick();
     function_generator::tick();
 

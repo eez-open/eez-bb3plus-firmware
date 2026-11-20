@@ -50,7 +50,8 @@ bool clearSubscriptions(scpi_t *context);
 void onModuleReloaded(int slotIndex);
 
 // SUBScribe:SAMPles, 0 or the SCPI error (SCPI_ERROR_PUSH_PORT_ONLY if the
-// context is not of a push port connection)
+// context is not of a push port connection); slotIndex -1 is BB3+ itself
+// (the push port slot 0, bb3_fields.h)
 int subscribeSamples(scpi_t *context, int slotIndex, const char *fieldName, float period);
 int getSamplesSubscription(scpi_t *context, int slotIndex, const char *fieldName, float &period);
 

@@ -301,7 +301,7 @@ void Module::start() {
 
         labels_and_colors::onModuleChannelsCreated(slotIndex);
 
-        fieldStreams.init(this, metadata);
+        fieldStreams.init(this, slotIndex, metadata);
 
         moduleAssets->reserved = slotIndex;
 
@@ -790,7 +790,7 @@ void Module::reload() {
         assets = newAssets;
     }
 
-    retired.streams = fieldStreams.init(this, metadata);
+    retired.streams = fieldStreams.init(this, slotIndex, metadata);
 
     retired.profileVariables = profileVariables;
     profileVariables = nullptr;
@@ -1673,6 +1673,20 @@ Value Module::getModuleField(int fieldIndex) {
 
 Value Module::getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw) {
     return rawToValue(moduleField->valueType, moduleField->unit, moduleField->resolution, raw);
+}
+
+float Module::getFieldStreamsFieldValue(int fieldIndex) {
+    return getModuleField(fieldIndex).toFloat();
+}
+
+void Module::requestFieldStream(uint16_t fieldIndex, uint8_t generation, uint8_t flags, float period) {
+    // u16 field index, u8 generation, u8 flags, f32 period
+    uint8_t value[8];
+    memcpy(value, &fieldIndex, sizeof(uint16_t));
+    value[2] = generation;
+    value[3] = flags;
+    memcpy(value + 4, &period, sizeof(float));
+    comm.queueField(BB3_FIELD_TAG_FIELD_STREAM, value, sizeof(value));
 }
 
 void Module::setModuleField(int fieldIndex, const Value &sourceValue) {

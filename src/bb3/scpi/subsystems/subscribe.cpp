@@ -93,11 +93,18 @@ scpi_result_t scpi_cmd_subscribeFieldsQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// <slot>, <field name> of SUBScribe:SAMPles
+// <slot>, <field name> of SUBScribe:SAMPles: the slot 0 is BB3+ itself
+// (slotIndex -1, bb3_fields.h), 1 .. NUM_SLOTS a module
 static bool getSampledFieldParams(scpi_t *context, int &slotIndex, char *fieldName, size_t fieldNameSize) {
-    if (!getSlotParam(context, slotIndex)) {
+    int32_t slot;
+    if (!SCPI_ParamInt32(context, &slot, true)) {
         return false;
     }
+    if (slot < 0 || slot > NUM_SLOTS) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return false;
+    }
+    slotIndex = slot - 1;
     const char *name;
     size_t nameLength;
     if (!SCPI_ParamCharacters(context, &name, &nameLength, true)) {

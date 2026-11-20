@@ -101,8 +101,25 @@ void FieldStream::addSample(float value, float ytPeriod, uint32_t count) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-FieldStream *FieldStreams::init(Module *module_, const Metadata *metadata) {
-    module = module_;
+// the state of a new stream: not asked for yet, no data logging or push
+// subscriptions, empty YT history
+static void resetStream(FieldStream &stream) {
+    stream.rangeMin = NAN;
+    stream.rangeMax = NAN;
+    stream.generation = 0;
+    stream.requestedPeriod = NAN;
+    stream.receiving = false;
+    stream.period = 0;
+    stream.nextSeq = 0;
+    stream.dlogSink = nullptr;
+    stream.dlogGeneration = 0;
+    stream.pushPeriod = 0;
+    stream.clearYtHistory();
+}
+
+FieldStream *FieldStreams::init(FieldStreamsOwner *owner_, int slotIndex_, const Metadata *metadata) {
+    owner = owner_;
+    slotIndex = slotIndex_;
 
     unsigned count = 0;
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
@@ -117,7 +134,7 @@ FieldStream *FieldStreams::init(Module *module_, const Metadata *metadata) {
     if (count > 0) {
         newStreams = (FieldStream *)alloc(count * sizeof(FieldStream), 0x6f1d42b9);
         if (!newStreams) {
-            modules::reportModuleError(module->slotIndex, "memory allocation failed for the field streams");
+            modules::reportModuleError(slotIndex, "memory allocation failed for the field streams");
             count = 0;
         }
     }
@@ -136,19 +153,9 @@ FieldStream *FieldStreams::init(Module *module_, const Metadata *metadata) {
             stream.color = moduleField->color;
             stream.numBits = moduleField->valueType != VALUE_TYPE_INT32 ? 0 :
                 moduleField->bits >= 1 && moduleField->bits <= 8 ? moduleField->bits : 8;
-            stream.rangeMin = NAN;
-            stream.rangeMax = NAN;
-            stream.generation = 0;
-            stream.requestedPeriod = 0;
-            stream.receiving = false;
-            stream.period = 0;
-            stream.nextSeq = 0;
-            stream.dlogSink = nullptr;
-            stream.dlogGeneration = 0;
-            stream.pushPeriod = 0;
-            stream.clearYtHistory();
+            resetStream(stream);
             if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
-                debug_log::message(debug_log::LEVEL_MODULE, "module", nullptr, module->slotIndex, "sampled field %s, max sample rate %g S/s, bits %d", (const char *)moduleField->name, moduleField->maxSampleRate, (int)stream.numBits);
+                debug_log::message(debug_log::LEVEL_MODULE, "module", nullptr, slotIndex, "sampled field %s, max sample rate %g S/s, bits %d", (const char *)moduleField->name, moduleField->maxSampleRate, (int)stream.numBits);
             }
         }
     }
@@ -167,7 +174,7 @@ FieldStream *FieldStreams::init(Module *module_, const Metadata *metadata) {
         }
     }
     if (ytRateField && *ytRateField && newYtRateFieldIndex == -1) {
-        modules::reportModuleError(module->slotIndex, "YT rate field %s not found", ytRateField);
+        modules::reportModuleError(slotIndex, "YT rate field %s not found", ytRateField);
     }
 
     // the count is 0 while the array is replaced, for a thread that reads
@@ -182,9 +189,21 @@ FieldStream *FieldStreams::init(Module *module_, const Metadata *metadata) {
     return oldStreams;
 }
 
+void FieldStreams::initStreams(FieldStreamsOwner *owner_, FieldStream *streams_, unsigned numStreams_) {
+    owner = owner_;
+    slotIndex = -1;
+    hasYtHistory = false;
+    for (unsigned i = 0; i < numStreams_; i++) {
+        resetStream(streams_[i]);
+    }
+    std::lock_guard<std::mutex> lock(mutex);
+    streams = streams_;
+    numStreams = numStreams_;
+}
+
 void FieldStreams::resetSentState() {
     for (unsigned i = 0; i < numStreams; i++) {
-        streams[i].requestedPeriod = 0;
+        streams[i].requestedPeriod = NAN;
     }
 }
 
@@ -193,22 +212,24 @@ void FieldStreams::queueFields() {
         return;
     }
 
-    float period = YT_PERIOD_MIN;
-    if (ytRateFieldIndex != -1) {
-        period = module->getModuleField(ytRateFieldIndex).toFloat();
-        // also NAN
-        if (!(period >= YT_PERIOD_MIN)) {
-            period = YT_PERIOD_MIN;
-        } else if (period > YT_PERIOD_MAX) {
-            period = YT_PERIOD_MAX;
+    if (hasYtHistory) {
+        float period = YT_PERIOD_MIN;
+        if (ytRateFieldIndex != -1) {
+            period = owner->getFieldStreamsFieldValue(ytRateFieldIndex);
+            // also NAN
+            if (!(period >= YT_PERIOD_MIN)) {
+                period = YT_PERIOD_MIN;
+            } else if (period > YT_PERIOD_MAX) {
+                period = YT_PERIOD_MAX;
+            }
         }
-    }
 
-    if (period != ytPeriod) {
-        std::lock_guard<std::mutex> lock(mutex);
-        ytPeriod = period;
-        for (unsigned i = 0; i < numStreams; i++) {
-            streams[i].clearYtHistory();
+        if (period != ytPeriod) {
+            std::lock_guard<std::mutex> lock(mutex);
+            ytPeriod = period;
+            for (unsigned i = 0; i < numStreams; i++) {
+                streams[i].clearYtHistory();
+            }
         }
     }
 
@@ -216,21 +237,22 @@ void FieldStreams::queueFields() {
         FieldStream &stream = streams[i];
 
         // while the data logging reads the stream, its period doesn't change
-        // (the YT history follows it), unless it must be sent again
-        if (stream.dlogSink && stream.requestedPeriod != 0) {
+        // (the YT history follows it), unless it must be asked for again
+        if (stream.dlogSink && !isnan(stream.requestedPeriod)) {
             continue;
         }
 
-        // a push port subscription can need it faster than the YT history
-        float period = ytPeriod;
+        // a push port subscription can need it faster than the YT history,
+        // without the YT history only the subscription (0: stopped)
+        float period = hasYtHistory ? ytPeriod : 0;
         {
             std::lock_guard<std::mutex> lock(mutex);
-            if (stream.pushPeriod > 0 && stream.pushPeriod < period) {
+            if (stream.pushPeriod > 0 && (period == 0 || stream.pushPeriod < period)) {
                 period = stream.pushPeriod;
             }
         }
 
-        float streamPeriod = limitPeriod(stream, period);
+        float streamPeriod = period > 0 ? limitPeriod(stream, period) : 0;
         if (streamPeriod == stream.requestedPeriod) {
             continue;
         }
@@ -247,14 +269,14 @@ void FieldStreams::queueFields() {
             lostSink->onFieldStreamLost();
         }
 
-        queueStreamField(stream, 0);
+        requestStream(stream, 0);
     }
 }
 
-// not faster than the field can be sampled, the bit fields always at the
-// max sample rate (the YT history shows each change)
+// not faster than the field can be sampled, the bit fields with the YT
+// history always at the max sample rate (the YT history shows each change)
 float FieldStreams::limitPeriod(const FieldStream &stream, float period) {
-    if (stream.maxSampleRate > 0 && (stream.numBits > 0 || period < 1.0f / stream.maxSampleRate)) {
+    if (stream.maxSampleRate > 0 && ((hasYtHistory && stream.numBits > 0) || period < 1.0f / stream.maxSampleRate)) {
         return 1.0f / stream.maxSampleRate;
     }
     return period;
@@ -269,14 +291,8 @@ void FieldStreams::restart(FieldStream &stream, float period) {
     stream.resetYtValue();
 }
 
-void FieldStreams::queueStreamField(const FieldStream &stream, uint8_t flags) {
-    // u16 field index, u8 generation, u8 flags, f32 period
-    uint8_t value[8];
-    memcpy(value, &stream.fieldIndex, sizeof(uint16_t));
-    value[2] = stream.generation;
-    value[3] = flags;
-    memcpy(value + 4, &stream.requestedPeriod, sizeof(float));
-    module->comm.queueField(BB3_FIELD_TAG_FIELD_STREAM, value, sizeof(value));
+void FieldStreams::requestStream(const FieldStream &stream, uint8_t flags) {
+    owner->requestFieldStream(stream.fieldIndex, stream.generation, flags, stream.requestedPeriod);
 }
 
 float FieldStreams::getDlogPeriod(int fieldIndex, float period) {
@@ -308,7 +324,7 @@ float FieldStreams::startDlog(int fieldIndex, FieldStreamSink *sink, float perio
         stream->dlogGeneration = stream->generation;
     }
 
-    queueStreamField(*stream, BB3_FIELD_STREAM_FLAG_START_ON_SYNC);
+    requestStream(*stream, BB3_FIELD_STREAM_FLAG_START_ON_SYNC);
 
     return streamPeriod;
 }
@@ -330,14 +346,14 @@ void FieldStreams::stopDlog(int fieldIndex) {
         stream->dlogSink = nullptr;
         if (!stream->receiving) {
             // it didn't start (no sync), queueFields starts it again
-            stream->requestedPeriod = 0;
+            stream->requestedPeriod = NAN;
         }
     }
 }
 
 uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLength, uint32_t &lostSamples) {
     if (valueLength < BB3_FIELD_SAMPLES_HEADER_SIZE) {
-        modules::reportModuleError(module->slotIndex, "invalid field samples length %u", (unsigned)valueLength);
+        modules::reportModuleError(slotIndex, "invalid field samples length %u", (unsigned)valueLength);
         return 0;
     }
 
@@ -372,17 +388,56 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         samplesLength -= BB3_FIELD_SAMPLES_TRANSFORM_SIZE;
         sampleSize = format == BB3_SAMPLE_FORMAT_INT16 ? 2 : 3;
     } else {
-        modules::reportModuleError(module->slotIndex, "unknown field samples format %d", (int)format);
+        modules::reportModuleError(slotIndex, "unknown field samples format %d", (int)format);
         return 0;
     }
 
-    if ((uint32_t)count * sampleSize > samplesLength) {
-        modules::reportModuleError(module->slotIndex, "invalid field samples length %u, count %u", (unsigned)valueLength, (unsigned)count);
+    // A chunk fits in one frame, so it has at most as many samples as the
+    // largest frame has bytes (1 byte per sample of a bits chunk): 4 KB
+    // frames of the USB and the local bridge.
+    static const uint32_t MAX_CHUNK_SAMPLES = 4096;
+    if ((uint32_t)count * sampleSize > samplesLength || count > MAX_CHUNK_SAMPLES) {
+        modules::reportModuleError(slotIndex, "invalid field samples length %u, count %u", (unsigned)valueLength, (unsigned)count);
         return 0;
     }
 
+    // control thread only
+    static float g_values[MAX_CHUNK_SAMPLES];
+    for (uint32_t i = 0; i < count; i++) {
+        if (format == BB3_SAMPLE_FORMAT_UINT8) {
+            g_values[i] = samples[0];
+        } else if (format == BB3_SAMPLE_FORMAT_INT16) {
+            int16_t raw;
+            memcpy(&raw, samples, sizeof(int16_t));
+            g_values[i] = offset + scale * raw;
+        } else {
+            // sign extended i24, little endian
+            int32_t raw = (int32_t)((uint32_t)samples[0] << 8 | (uint32_t)samples[1] << 16 | (uint32_t)samples[2] << 24) >> 8;
+            g_values[i] = offset + scale * raw;
+        }
+        samples += sampleSize;
+    }
+
+    // the full range: the limits of the raw format through the transform
+    float rangeMin = 0;
+    float rangeMax = 255;
+    if (format != BB3_SAMPLE_FORMAT_UINT8) {
+        float rawMin = format == BB3_SAMPLE_FORMAT_INT16 ? -32768.0f : -8388608.0f;
+        float rawMax = format == BB3_SAMPLE_FORMAT_INT16 ? 32767.0f : 8388607.0f;
+        float a = offset + scale * rawMin;
+        float b = offset + scale * rawMax;
+        rangeMin = a < b ? a : b;
+        rangeMax = a < b ? b : a;
+    }
+
+    return addSamples(fieldIndex, generation, seq, period, g_values, count, format == BB3_SAMPLE_FORMAT_UINT8,
+                      rangeMin, rangeMax, lostSamples);
+}
+
+uint32_t FieldStreams::addSamples(uint16_t fieldIndex, uint8_t generation, uint32_t seq, float period, const float *values,
+                                  uint32_t count, bool bits, float rangeMin, float rangeMax, uint32_t &lostSamples) {
     FieldStream *stream = findStream(fieldIndex);
-    if (!stream || generation != stream->generation || !(period > 0) || ytPeriod <= 0) {
+    if (!stream || generation != stream->generation || !(period > 0) || (hasYtHistory && ytPeriod <= 0)) {
         return 0;
     }
 
@@ -401,62 +456,29 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
             lostSamples += numLost;
             // the time of the lost (or invalid) samples, the YT values
             // without a valid sample are NAN
-            stream->addSample(NAN, ytPeriod, numLost);
+            if (hasYtHistory) {
+                stream->addSample(NAN, ytPeriod, numLost);
+            }
         }
         stream->nextSeq = seq;
     }
 
-    // Samples for the data logging and the push port. A chunk fits in one
-    // frame, so it has at most as many samples as the largest frame has
-    // bytes (1 byte per sample of a bits chunk): 4 KB frames of the USB and
-    // the local bridge.
-    static const uint32_t MAX_CHUNK_SAMPLES = 4096;
-    static float g_values[MAX_CHUNK_SAMPLES];
-    bool dlog = stream->dlogSink && generation == stream->dlogGeneration && count <= MAX_CHUNK_SAMPLES;
-    bool push = stream->pushPeriod > 0 && g_pushSamplesHandler && count <= MAX_CHUNK_SAMPLES;
-
-    for (uint32_t i = 0; i < count; i++) {
-        float sample;
-        if (format == BB3_SAMPLE_FORMAT_UINT8) {
-            sample = samples[0];
-        } else if (format == BB3_SAMPLE_FORMAT_INT16) {
-            int16_t raw;
-            memcpy(&raw, samples, sizeof(int16_t));
-            sample = offset + scale * raw;
-        } else {
-            // sign extended i24, little endian
-            int32_t raw = (int32_t)((uint32_t)samples[0] << 8 | (uint32_t)samples[1] << 16 | (uint32_t)samples[2] << 24) >> 8;
-            sample = offset + scale * raw;
-        }
-        samples += sampleSize;
-
-        stream->addSample(sample, ytPeriod);
-
-        if (dlog || push) {
-            g_values[i] = sample;
+    if (hasYtHistory) {
+        for (uint32_t i = 0; i < count; i++) {
+            stream->addSample(values[i], ytPeriod);
         }
     }
 
     stream->nextSeq = seq + count;
 
-    // the full range: the limits of the raw format through the transform
-    stream->rangeMin = 0;
-    stream->rangeMax = 255;
-    if (format != BB3_SAMPLE_FORMAT_UINT8) {
-        float rawMin = format == BB3_SAMPLE_FORMAT_INT16 ? -32768.0f : -8388608.0f;
-        float rawMax = format == BB3_SAMPLE_FORMAT_INT16 ? 32767.0f : 8388607.0f;
-        float a = offset + scale * rawMin;
-        float b = offset + scale * rawMax;
-        stream->rangeMin = a < b ? a : b;
-        stream->rangeMax = a < b ? b : a;
-    }
+    stream->rangeMin = rangeMin;
+    stream->rangeMax = rangeMax;
 
-    if (dlog) {
-        stream->dlogSink->onFieldSamples(seq, g_values, count, period);
+    if (stream->dlogSink && generation == stream->dlogGeneration) {
+        stream->dlogSink->onFieldSamples(seq, values, count, period);
     }
-    if (push) {
-        g_pushSamplesHandler(module->slotIndex, fieldIndex, generation, seq, period, g_values, count,
-                             format == BB3_SAMPLE_FORMAT_UINT8, stream->rangeMin, stream->rangeMax);
+    if (stream->pushPeriod > 0 && g_pushSamplesHandler) {
+        g_pushSamplesHandler(slotIndex, fieldIndex, generation, seq, period, values, count, bits, rangeMin, rangeMax);
     }
 
     return count;
@@ -466,7 +488,7 @@ void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
     // u32 seq, u8 count, u8 reserved[3], count x (u16 field index, u8
     // generation, u8 flags, u32 seq, f32 fraction)
     if (valueLength < BB3_FIELD_SYNC_HEADER_SIZE || valueLength != BB3_FIELD_SYNC_HEADER_SIZE + value[4] * BB3_FIELD_SYNC_ENTRY_SIZE) {
-        modules::reportModuleError(module->slotIndex, "invalid field sync length %u", (unsigned)valueLength);
+        modules::reportModuleError(slotIndex, "invalid field sync length %u", (unsigned)valueLength);
         return;
     }
 

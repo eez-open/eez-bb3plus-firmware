@@ -59,7 +59,9 @@
 #endif
 
 #include <bb3/firmware.h>
+#include <bb3/bb3_fields.h>
 #include <bb3/debug_log.h>
+#include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/module/module.h>
@@ -202,7 +204,9 @@ struct Client {
     SocketHandle socket = INVALID_SOCKET_HANDLE;
     std::string sending;
     size_t sendingOffset = 0;
-    SlotFields slotFields[NUM_SLOTS];
+    // by the slot of the push port: 0 is BB3+ itself, 1 .. NUM_SLOTS the
+    // modules
+    SlotFields slotFields[NUM_SLOTS + 1];
     std::chrono::steady_clock::time_point fieldsSentTime;
     DisplayStream display;
     std::chrono::steady_clock::time_point displaySentTime;
@@ -638,6 +642,16 @@ bool getFieldsSubscription(scpi_t *context, int &interval) {
     return true;
 }
 
+// The field streams of the started module in the slot, of BB3+ itself for -1
+// (if it has fields), nullptr if none.
+static modules::FieldStreams *getFieldStreams(int slotIndex) {
+    if (slotIndex == -1) {
+        return bb3_fields::getNumFields() > 0 ? &bb3_fields::getFieldStreams() : nullptr;
+    }
+    Module *module = g_slots[slotIndex];
+    return module && module->isStarted() ? &module->fieldStreams : nullptr;
+}
+
 // The period of the field stream: the shortest of the subscriptions of all
 // the clients, 0 if none. Not with g_mutex locked (see onFieldSamples).
 static void updatePushPeriod(int slotIndex, int fieldIndex) {
@@ -659,21 +673,21 @@ static void updatePushPeriod(int slotIndex, int fieldIndex) {
         }
     }
 
-    Module *module = g_slots[slotIndex];
-    if (module && module->isStarted()) {
-        module->fieldStreams.setPushPeriod(fieldIndex, period);
+    modules::FieldStreams *fieldStreams = getFieldStreams(slotIndex);
+    if (fieldStreams) {
+        fieldStreams->setPushPeriod(fieldIndex, period);
     }
 }
 
-// the index of the sampled field of the module in the slot, 0 or the SCPI
-// error
+// the index of the sampled field of the module in the slot (of BB3+ itself
+// for -1), 0 or the SCPI error
 static int findSampledField(int slotIndex, const char *fieldName, int &fieldIndex) {
-    Module *module = g_slots[slotIndex];
-    if (!module || !module->isStarted()) {
+    modules::FieldStreams *fieldStreams = getFieldStreams(slotIndex);
+    if (!fieldStreams) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
-    fieldIndex = module->findModuleField(fieldName);
-    if (fieldIndex < 0 || !module->fieldStreams.findStream(fieldIndex)) {
+    fieldIndex = slotIndex == -1 ? bb3_fields::findField(fieldName) : g_slots[slotIndex]->findModuleField(fieldName);
+    if (fieldIndex < 0 || !fieldStreams->findStream(fieldIndex)) {
         return SCPI_ERROR_ILLEGAL_PARAMETER_VALUE;
     }
     return 0;
@@ -850,39 +864,87 @@ static void appendJsonString(std::string &json, const char *text) {
     json += '"';
 }
 
-// the names and colors of a sampled field in the catalog: its own (from the
-// module) and the user's labels and color of its channel
-static void appendSampledFieldCatalog(std::string &json, int slotIndex, Assets *assets, const ModuleFieldMetadata *field) {
-    char text[32];
-    ChannelAddress channelAddress{slotIndex, field->channel};
+// the start of a field in the catalog, what all the fields have
+static void appendFieldCatalog(std::string &json, uint32_t index, const char *name, unsigned type, unsigned direction,
+                               unsigned flags, unsigned size, unsigned unit, float maxSampleRate, unsigned channel) {
+    char text[64];
+    snprintf(text, sizeof(text), "{\"index\":%u,\"name\":", (unsigned)index);
+    json += text;
+    appendJsonString(json, name);
+    snprintf(text, sizeof(text), ",\"type\":%u,\"direction\":%u,\"flags\":%u,\"size\":%u", type, direction, flags, size);
+    json += text;
+    snprintf(text, sizeof(text), ",\"unit\":%u,\"maxSampleRate\":%g", unit, (double)maxSampleRate);
+    json += text;
+    snprintf(text, sizeof(text), ",\"channel\":%u", channel);
+    json += text;
+}
 
+// the names and colors of a sampled field in the catalog: its own and the
+// ones of its channel, the label of each pin of a bit field (bit 0 first)
+static void appendSampledFieldCatalog(std::string &json, const char *label, unsigned bits, const std::string &color,
+                                      const char *channelLabel, const std::string &channelColor,
+                                      const std::vector<std::string> &pinLabels) {
+    char text[32];
     json += ",\"label\":";
-    appendJsonString(json, (const char *)field->label);
-    snprintf(text, sizeof(text), ",\"bits\":%u", (unsigned)field->bits);
+    appendJsonString(json, label);
+    snprintf(text, sizeof(text), ",\"bits\":%u", bits);
     json += text;
     json += ",\"color\":";
-    appendJsonString(json, labels_and_colors::getColorPerTheme(assets, field->color).c_str());
+    appendJsonString(json, color.c_str());
     json += ",\"channelLabel\":";
-    appendJsonString(json, labels_and_colors::getChannelLabelOrDefault(channelAddress));
+    appendJsonString(json, channelLabel);
     json += ",\"channelColor\":";
-    appendJsonString(json, labels_and_colors::getChannelColorPerTheme(channelAddress).c_str());
+    appendJsonString(json, channelColor.c_str());
 
-    if (field->bits > 0) {
-        // the user's label of each pin (the bit 0 is the pin 1), or its
-        // default, empty if the channel has no such pin
+    if (bits > 0) {
         json += ",\"pinLabels\":[";
-        for (int pin = 1; pin <= field->bits; pin++) {
-            if (pin > 1) {
+        for (size_t i = 0; i < pinLabels.size(); i++) {
+            if (i > 0) {
                 json += ',';
             }
-            const char *label = "";
-            if (labels_and_colors::getChannelPinLabel(channelAddress, pin, label) != 0 || !*label) {
-                label = labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin);
-            }
-            appendJsonString(json, label);
+            appendJsonString(json, pinLabels[i].c_str());
         }
         json += ']';
     }
+}
+
+// a sampled module field: its own names and color (from the module) and the
+// user's labels and color of its channel
+static void appendModuleSampledFieldCatalog(std::string &json, int slotIndex, Assets *assets, const ModuleFieldMetadata *field) {
+    ChannelAddress channelAddress{slotIndex, field->channel};
+
+    // the user's label of each pin (the bit 0 is the pin 1), or its default,
+    // empty if the channel has no such pin
+    std::vector<std::string> pinLabels;
+    for (int pin = 1; pin <= field->bits; pin++) {
+        const char *label = "";
+        if (labels_and_colors::getChannelPinLabel(channelAddress, pin, label) != 0 || !*label) {
+            label = labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin);
+        }
+        pinLabels.push_back(label ? label : "");
+    }
+
+    appendSampledFieldCatalog(json, (const char *)field->label, field->bits,
+                              labels_and_colors::getColorPerTheme(assets, field->color),
+                              labels_and_colors::getChannelLabelOrDefault(channelAddress),
+                              labels_and_colors::getChannelColorPerTheme(channelAddress), pinLabels);
+}
+
+// what the slot has: the module, or BB3+ itself in the slot 0
+static void appendCatalogSource(std::string &json, const char *moduleName, const char *moduleBrand, const char *firmwareVersion,
+                                const char *serialNumber, const char *slotLabel, const std::string &slotColor) {
+    json += ",\"moduleName\":";
+    appendJsonString(json, moduleName);
+    json += ",\"moduleBrand\":";
+    appendJsonString(json, moduleBrand);
+    json += ",\"firmwareVersion\":";
+    appendJsonString(json, firmwareVersion);
+    json += ",\"serialNumber\":";
+    appendJsonString(json, serialNumber);
+    json += ",\"slotLabel\":";
+    appendJsonString(json, slotLabel);
+    json += ",\"slotColor\":";
+    appendJsonString(json, slotColor.c_str());
 }
 
 static void appendCatalogFrame(std::string &frames, int slotIndex, Module *module, const char *state) {
@@ -899,19 +961,11 @@ static void appendCatalogFrame(std::string &frames, int slotIndex, Module *modul
     if (metadata) {
         snprintf(text, sizeof(text), ",\"moduleType\":%u", (unsigned)module->moduleType);
         json += text;
-        json += ",\"moduleName\":";
-        appendJsonString(json, module->moduleName);
-        json += ",\"moduleBrand\":";
-        appendJsonString(json, module->moduleBrand);
-        snprintf(text, sizeof(text), "%d.%d", module->firmwareMajorVersion, module->firmwareMinorVersion);
-        json += ",\"firmwareVersion\":";
-        appendJsonString(json, text);
-        json += ",\"serialNumber\":";
-        appendJsonString(json, module->serialNumber);
-        json += ",\"slotLabel\":";
-        appendJsonString(json, labels_and_colors::getSlotLabelOrDefault(slotIndex));
-        json += ",\"slotColor\":";
-        appendJsonString(json, labels_and_colors::getSlotColorPerTheme(slotIndex).c_str());
+        char firmwareVersion[32];
+        snprintf(firmwareVersion, sizeof(firmwareVersion), "%d.%d", module->firmwareMajorVersion, module->firmwareMinorVersion);
+        appendCatalogSource(json, module->moduleName, module->moduleBrand, firmwareVersion, module->serialNumber,
+                            labels_and_colors::getSlotLabelOrDefault(slotIndex),
+                            labels_and_colors::getSlotColorPerTheme(slotIndex));
 
         json += ",\"fields\":[";
         for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
@@ -919,18 +973,10 @@ static void appendCatalogFrame(std::string &frames, int slotIndex, Module *modul
             if (i > 0) {
                 json += ',';
             }
-            snprintf(text, sizeof(text), "{\"index\":%u,\"name\":", (unsigned)i);
-            json += text;
-            appendJsonString(json, (const char *)field->name);
-            snprintf(text, sizeof(text), ",\"type\":%u,\"direction\":%u,\"flags\":%u,\"size\":%u",
-                     (unsigned)field->valueType, (unsigned)field->direction, (unsigned)field->flags, (unsigned)field->size);
-            json += text;
-            snprintf(text, sizeof(text), ",\"unit\":%u,\"maxSampleRate\":%g", (unsigned)field->unit, (double)field->maxSampleRate);
-            json += text;
-            snprintf(text, sizeof(text), ",\"channel\":%u", (unsigned)field->channel);
-            json += text;
+            appendFieldCatalog(json, i, (const char *)field->name, field->valueType, field->direction, field->flags,
+                               field->size, field->unit, field->maxSampleRate, field->channel);
             if (field->flags & BB3_FIELD_FLAG_SAMPLED) {
-                appendSampledFieldCatalog(json, slotIndex, assets, field);
+                appendModuleSampledFieldCatalog(json, slotIndex, assets, field);
             }
             json += '}';
         }
@@ -941,9 +987,74 @@ static void appendCatalogFrame(std::string &frames, int slotIndex, Module *modul
     appendFrame(frames, FRAME_FIELD_CATALOG, json.data(), json.size());
 }
 
-// the values that differ from sent (all if sent is empty), sent becomes
-// the current buffer
-static void appendChangedValues(std::string &frames, int slotIndex, Module *module, std::vector<uint8_t> &sent) {
+// the catalog of the slot 0, BB3+ itself (bb3_fields.h)
+static void appendBb3CatalogFrame(std::string &frames) {
+    std::string json = "{\"slot\":0,\"state\":\"ok\"";
+    std::string color = bb3_fields::getColorPerTheme();
+    appendCatalogSource(json, bb3_fields::getName(), bb3_fields::getBrand(), FIRMWARE_VERSION_STRING, getSerialNumber(),
+                        bb3_fields::getLabel(), color);
+
+    json += ",\"fields\":[";
+    for (uint32_t i = 0; i < bb3_fields::getNumFields(); i++) {
+        const bb3_fields::Field &field = bb3_fields::getField(i);
+        if (i > 0) {
+            json += ',';
+        }
+        appendFieldCatalog(json, i, field.name, field.type, field.direction, field.flags, field.size, field.unit,
+                           field.maxSampleRate, field.channel);
+        if (field.flags & BB3_FIELD_FLAG_SAMPLED) {
+            std::vector<std::string> pinLabels;
+            for (int pin = 1; pin <= field.bits; pin++) {
+                pinLabels.push_back(bb3_fields::getPinLabel(i, pin));
+            }
+            appendSampledFieldCatalog(json, field.label, field.bits, color, bb3_fields::getChannelLabel(field.channel),
+                                      color, pinLabels);
+        }
+        json += '}';
+    }
+    json += "]}";
+    appendFrame(frames, FRAME_FIELD_CATALOG, json.data(), json.size());
+}
+
+// where a field is in the values buffer
+struct FieldLayout {
+    uint32_t offset;
+    uint32_t size;
+};
+
+// the values of the fields of the slot (push port slot number) that differ
+// from sent (all if sent is empty), sent becomes current
+static void appendChangedValues(std::string &frames, int slot, const std::vector<FieldLayout> &layout,
+                                std::vector<uint8_t> &current, std::vector<uint8_t> &sent) {
+    std::string payload;
+    payload += (char)slot;
+    putU16(payload, 0); // count, set below
+    uint16_t count = 0;
+    for (size_t i = 0; i < layout.size() && count < UINT16_MAX; i++) {
+        const FieldLayout &field = layout[i];
+        if (field.size > 255 || field.offset + field.size > current.size()) {
+            continue;
+        }
+        const uint8_t *value = current.data() + field.offset;
+        if (sent.size() == current.size() && memcmp(sent.data() + field.offset, value, field.size) == 0) {
+            continue;
+        }
+        putU16(payload, (uint16_t)i);
+        payload += (char)field.size;
+        payload.append((const char *)value, field.size);
+        count++;
+    }
+
+    sent.swap(current);
+
+    if (count > 0) {
+        payload[1] = (char)(count & 0xFF);
+        payload[2] = (char)(count >> 8);
+        appendFrame(frames, FRAME_FIELD_VALUES, payload.data(), payload.size());
+    }
+}
+
+static void appendModuleChangedValues(std::string &frames, int slotIndex, Module *module, std::vector<uint8_t> &sent) {
     Metadata *metadata = module->getMetadata();
     if (!metadata || !module->moduleFields) {
         return;
@@ -955,32 +1066,26 @@ static void appendChangedValues(std::string &frames, int slotIndex, Module *modu
         current.assign(module->moduleFields, module->moduleFields + module->moduleFieldsSize);
     }
 
-    std::string payload;
-    payload += (char)(slotIndex + 1);
-    putU16(payload, 0); // count, set below
-    uint16_t count = 0;
-    for (uint32_t i = 0; i < metadata->moduleFields.count && count < UINT16_MAX; i++) {
-        ModuleFieldMetadata *field = metadata->moduleFields[i];
-        if (field->size > 255 || field->offset + field->size > current.size()) {
-            continue;
-        }
-        const uint8_t *value = current.data() + field->offset;
-        if (sent.size() == current.size() && memcmp(sent.data() + field->offset, value, field->size) == 0) {
-            continue;
-        }
-        putU16(payload, (uint16_t)i);
-        payload += (char)field->size;
-        payload.append((const char *)value, field->size);
-        count++;
+    std::vector<FieldLayout> layout(metadata->moduleFields.count);
+    for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
+        layout[i].offset = metadata->moduleFields[i]->offset;
+        layout[i].size = metadata->moduleFields[i]->size;
     }
 
-    sent.swap(current);
+    appendChangedValues(frames, slotIndex + 1, layout, current, sent);
+}
 
-    if (count > 0) {
-        payload[1] = (char)(count & 0xFF);
-        payload[2] = (char)(count >> 8);
-        appendFrame(frames, FRAME_FIELD_VALUES, payload.data(), payload.size());
+static void appendBb3ChangedValues(std::string &frames, std::vector<uint8_t> &sent) {
+    std::vector<uint8_t> current;
+    bb3_fields::getValues(current);
+
+    std::vector<FieldLayout> layout(bb3_fields::getNumFields());
+    for (uint32_t i = 0; i < layout.size(); i++) {
+        layout[i].offset = bb3_fields::getField(i).offset;
+        layout[i].size = bb3_fields::getField(i).size;
     }
+
+    appendChangedValues(frames, 0, layout, current, sent);
 }
 
 // the catalogs and the values a client with the fields subscription gets now
@@ -999,7 +1104,7 @@ static void sendFields(Client &client) {
 
     auto now = std::chrono::steady_clock::now();
     if (restart) {
-        for (int i = 0; i < NUM_SLOTS; i++) {
+        for (int i = 0; i <= NUM_SLOTS; i++) {
             client.slotFields[i] = SlotFields();
         }
     } else if (now - client.fieldsSentTime < std::chrono::milliseconds(interval)) {
@@ -1008,12 +1113,24 @@ static void sendFields(Client &client) {
     client.fieldsSentTime = now;
 
     std::string frames;
+
+    // the slot 0, BB3+ itself, only if it has fields; they never change
+    if (bb3_fields::getNumFields() > 0) {
+        SlotFields &slotFields = client.slotFields[0];
+        if (!slotFields.catalogSent) {
+            appendBb3CatalogFrame(frames);
+            slotFields.catalogSent = true;
+            slotFields.state = "ok";
+        }
+        appendBb3ChangedValues(frames, slotFields.values);
+    }
+
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         Module *module = g_slots[slotIndex];
         const char *state = getSlotState(module);
         uint32_t startCount = module ? (uint32_t)module->startCount : 0;
         uint32_t labelsChangeCount = labels_and_colors::getChangeCount(slotIndex);
-        SlotFields &slotFields = client.slotFields[slotIndex];
+        SlotFields &slotFields = client.slotFields[slotIndex + 1];
         if (!slotFields.catalogSent || strcmp(slotFields.state, state) != 0 || slotFields.startCount != startCount ||
             slotFields.labelsChangeCount != labelsChangeCount) {
             appendCatalogFrame(frames, slotIndex, module, state);
@@ -1024,7 +1141,7 @@ static void sendFields(Client &client) {
             slotFields.values.clear();
         }
         if (module && module->isStarted()) {
-            appendChangedValues(frames, slotIndex, module, slotFields.values);
+            appendModuleChangedValues(frames, slotIndex, module, slotFields.values);
         }
     }
 
@@ -1152,7 +1269,7 @@ static void closeClient(Client &client, const char *reason) {
     client.socket = INVALID_SOCKET_HANDLE;
     client.sending.clear();
     client.sendingOffset = 0;
-    for (int i = 0; i < NUM_SLOTS; i++) {
+    for (int i = 0; i <= NUM_SLOTS; i++) {
         client.slotFields[i] = SlotFields();
     }
     client.display.reset();

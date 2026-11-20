@@ -115,7 +115,7 @@ void onModulesReset();
 /// is never started and has no channels.
 struct ScpiResult;
 
-struct Module {
+struct Module : FieldStreamsOwner {
     // MODULE_TYPE_NONE, MODULE_TYPE_UNKNOWN or the type from the module metadata
     uint16_t moduleType = MODULE_TYPE_NONE;
     const char *moduleName = "None";
@@ -389,6 +389,10 @@ struct Module {
     int findPage(const char *name, int fallbackPageId);
     Value getModuleField(int fieldIndex);
     void setModuleField(int fieldIndex, const Value &sourceValue);
+
+    // FieldStreamsOwner: the module field, FIELD_STREAM to the module
+    float getFieldStreamsFieldValue(int fieldIndex) override;
+    void requestFieldStream(uint16_t fieldIndex, uint8_t generation, uint8_t flags, float period) override;
     // the value of the field from its raw bytes (of the field type)
     Value getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw);
     void onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueLength);
