@@ -1,0 +1,80 @@
+#include "dcp405.h"
+#include "channel.h"
+
+////////////////////////////////////////////////////////////////////////////////
+// DAC on SPI3 (spi3.c): the codes of the U and I outputs
+
+// the command bytes that write the DAC output of U and of I
+#define DAC_CMD_U 0x24
+#define DAC_CMD_I 0x10
+
+static void dac_write(uint8_t command, uint16_t value) {
+    uint8_t data[3] = { command, (uint8_t)(value >> 8), (uint8_t)(value & 0xFF) };
+    HAL_GPIO_WritePin(DAC_CS_GPIO_Port, DAC_CS_Pin, GPIO_PIN_RESET);
+    HAL_SPI_Transmit(&hspi3, data, sizeof(data), SPI_TIMEOUT);
+    HAL_GPIO_WritePin(DAC_CS_GPIO_Port, DAC_CS_Pin, GPIO_PIN_SET);
+}
+
+static void dac_write_u(uint16_t value) {
+    dac_write(DAC_CMD_U, value);
+    global_vars.u_dac = value;
+}
+
+static void dac_write_i(uint16_t value) {
+    dac_write(DAC_CMD_I, value);
+    global_vars.i_dac = value;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// DAC output execution (FIXED / RAMP / WAVEFORM), driven by TIM6 every
+// DAC_TICK_PERIOD_SEC. The values are computed in dac_output.c, dac_tick() only
+// writes them to the DAC.
+
+// TIM6 period-elapsed callback (every DAC_TICK_PERIOD_SEC, see
+// HAL_TIM_PeriodElapsedCallback).
+static void dac_tick(void) {
+    uint16_t new_u_dac, new_i_dac;
+    dac_compute_values(&new_u_dac, &new_i_dac);
+
+    if (new_u_dac == global_vars.u_dac && new_i_dac == global_vars.i_dac) {
+        return;
+    }
+
+    spi3_select_dac();
+
+    if (new_u_dac != global_vars.u_dac) {
+        dac_write_u(new_u_dac);
+    }
+    if (new_i_dac != global_vars.i_dac) {
+        dac_write_i(new_i_dac);
+    }
+}
+
+void hw_write_i_dac_now(void) {
+    DAC_COMMAND_LOCK();
+    uint16_t value = dac_get_value(CH_RESOURCE_I);
+    if (value != global_vars.i_dac) {
+        spi3_select_dac();
+        dac_write_i(value);
+    }
+    DAC_COMMAND_UNLOCK();
+}
+
+void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
+    if (htim->Instance == TIM6) {
+        dac_tick();
+    }
+}
+
+void dac_init(void) {
+    spi3_select_dac();
+    dac_write_i(0);
+    dac_write_u(0);
+}
+
+// The DACs start as FIXED 0 in dac_output.c, matching the
+// dac_write_u(0)/dac_write_i(0) in dac_init(), so starting the timer won't
+// cause a spurious first DAC write.
+void dac_start(void) {
+    HAL_TIM_Base_Start_IT(&htim6);
+}

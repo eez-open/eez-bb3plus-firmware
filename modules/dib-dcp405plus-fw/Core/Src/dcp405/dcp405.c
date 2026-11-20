@@ -1,0 +1,102 @@
+#include "dcp405.h"
+
+#include "channel.h"
+
+dcp405_global_vars_t global_vars;
+
+////////////////////////////////////////////////////////////////////////////////
+// Measurements for DIAG:INFO:ADC? and DIAG:INFO:CPU?
+
+// main loop iterations (dcp405_tick), for the CPU load
+static uint32_t main_loop_count;
+
+// Updates the measured rates (the power channel measurement is in channel.c).
+static void update_measurements(void) {
+    // The ADC readings (DIAG:INFO:ADC?) and the USB frames (DIAG:INFO:CPU?)
+    // per second, over 1 s windows so the reported values don't jitter.
+    // Between updates they hold the rate of the previous window.
+    static uint32_t rate_last_tick;
+    static uint32_t rate_last_readings;
+    static uint32_t rate_last_usb_count;
+
+    // CPU load (DWT cycle counter, wraps after 17 s at 250 MHz)
+    static uint32_t last_adc_isr_cycles;
+    static uint32_t last_usb_isr_cycles;
+    static uint32_t last_usb_build_cycles;
+    static uint32_t last_loops;
+
+    uint32_t tick = HAL_GetTick();
+    uint32_t elapsed = tick - rate_last_tick;
+    if (elapsed >= 1000) {
+        uint32_t readings = adc_get_readings_taken();
+        uint32_t usb_count = usb_get_frame_count();
+
+        global_vars.measured_reading_rate = (readings - rate_last_readings) * 1000U / elapsed;
+        global_vars.diag.usb_frames_per_second = (usb_count - rate_last_usb_count) * 1000U / elapsed;
+
+        rate_last_tick = tick;
+        rate_last_readings = readings;
+        rate_last_usb_count = usb_count;
+
+        uint32_t adc_isr_cycles, usb_isr_cycles, usb_build_cycles;
+        adc_get_diag(&global_vars.diag.adc_busy, &global_vars.diag.adc_errors, &global_vars.diag.adc_stalls, &adc_isr_cycles);
+        usb_get_cycles(&usb_isr_cycles, &usb_build_cycles);
+
+        uint64_t cycles = (uint64_t)elapsed * (SystemCoreClock / 1000U);
+        global_vars.diag.adc_isr = (uint16_t)((uint64_t)(adc_isr_cycles - last_adc_isr_cycles) * 1000U / cycles);
+        global_vars.diag.usb_isr = (uint16_t)((uint64_t)(usb_isr_cycles - last_usb_isr_cycles) * 1000U / cycles);
+        global_vars.diag.usb_build = (uint16_t)((uint64_t)(usb_build_cycles - last_usb_build_cycles) * 1000U / cycles);
+        global_vars.diag.loops_per_second = (main_loop_count - last_loops) * 1000U / elapsed;
+
+        last_adc_isr_cycles = adc_isr_cycles;
+        last_usb_isr_cycles = usb_isr_cycles;
+        last_usb_build_cycles = usb_build_cycles;
+        last_loops = main_loop_count;
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Init and the main loop
+
+void dcp405_init(void) {
+    // DWT cycle counter for the CPU load (update_measurements) and hw_tick_us
+    DCB->DEMCR |= DCB_DEMCR_TRCENA_Msk;
+    DWT->CYCCNT = 0;
+    DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
+
+    ioexp_init();
+
+    adc_init(CH_MON_READING_RATE_DEFAULT);
+
+    hw_set_output_enable(false);
+
+    dac_init();
+
+    protocol_init();
+    spi_init();
+    usb_init();
+
+    dac_start();
+
+    ch_init();
+}
+
+void dcp405_tick(void) {
+    main_loop_count++;
+
+    ioexp_tick();
+
+    hw_tick();
+
+    adc_tick();
+
+    update_measurements();
+
+    bb3_tick();
+
+    ch_tick();
+
+    spi_tick();
+
+    usb_tick();
+}
