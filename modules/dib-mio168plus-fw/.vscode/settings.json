@@ -1,3 +1,3 @@
 {
-    "cmake.sourceDirectory": "C:/Work/eez/dib-mio168plus-fw/simulator"
+    "cmake.sourceDirectory": "${workspaceFolder}/simulator"
 }

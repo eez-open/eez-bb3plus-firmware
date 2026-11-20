@@ -7,7 +7,7 @@ project(${PROJECT_NAME} C)
 set(CMAKE_C_STANDARD 11)
 
 set(FW_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../Core/Src/mio168")
-set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface")
+set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../interface")
 
 # Only the part of the firmware that doesn't depend on the STM32 HAL: the comm
 # protocol with BB3+, the assets, the SCPI commands and the logic of the inputs
@@ -64,11 +64,11 @@ endif()
 # Copy the library next to the BB3+ simulator executable, where the simulator
 # loads module-* libraries from.
 if(WIN32)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/src/simulator/build/win64/$<CONFIG>")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/win64/$<CONFIG>")
 elseif(APPLE)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/src/simulator/build/macos")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/macos")
 elseif(UNIX AND NOT EMSCRIPTEN)
-    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-cm5-firmware/src/simulator/build/linux")
+    set(SIMULATOR_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../src/simulator/build/linux")
 endif()
 
 if(SIMULATOR_DIR)

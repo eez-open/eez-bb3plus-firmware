@@ -33,7 +33,7 @@
 		<link>
 			<name>Core/Src/mio168/bb3-module.c</name>
 			<type>1</type>
-			<locationURI>PARENT-1-PROJECT_LOC/eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface/bb3-module.c</locationURI>
+			<locationURI>PARENT-1-PROJECT_LOC/interface/bb3-module.c</locationURI>
 		</link>
 	</linkedResources>
 </projectDescription>

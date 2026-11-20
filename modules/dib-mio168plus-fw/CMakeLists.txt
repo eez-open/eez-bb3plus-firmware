@@ -9,8 +9,8 @@ cmake_minimum_required(VERSION 3.22)
 
 project(dib-mio168plus-fw C ASM)
 
-set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface" CACHE PATH
-    "The folder of eez-bb3plus-module-interface")
+set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../interface" CACHE PATH
+    "The folder of the module interface")
 
 include("${BB3_INTERFACE_DIR}/cmake/stm32-firmware.cmake")
 

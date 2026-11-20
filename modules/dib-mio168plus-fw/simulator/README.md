@@ -61,7 +61,7 @@ Output: `build/linux/module-mio168plus.so` or `build/macos/module-mio168plus.dyl
 
 The simulator loads every `module-*.dll|so|dylib` found next to its
 executable. The build copies the library there (`build/win64/<config>`,
-`build/linux` or `build/macos` of `eez-bb3plus-cm5-firmware/eez/src/simulator`).
+`build/linux` or `build/macos` of `src/simulator` at the top of the repository).
 
 Note: `module-bridge-local.cpp` exchanges 256 byte frames, while the real SPI link
 uses 1024 byte frames (`FRAME_SIZE` in `mio168.h`). The protocol handles any

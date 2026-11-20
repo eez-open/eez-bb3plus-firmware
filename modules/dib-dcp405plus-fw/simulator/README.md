@@ -78,7 +78,7 @@ Linux / macOS:
     cmake --build build/linux      # build/macos on macOS
 
 The build copies the library next to the BB3+ simulator executable
-(`eez-bb3plus-cm5-firmware/eez/src/simulator/build/win64/<config>`,
+(`src/simulator/build/win64/<config>` at the top of the repository,
 `build/linux` or `build/macos`), where the simulator loads
 `module-*.dll|so|dylib` from.
 

@@ -19,7 +19,7 @@
                 "${workspaceFolder}/Drivers/CMSIS/Include",
                 "${workspaceFolder}/USB/Core/Inc",
                 "${workspaceFolder}/USB/Class/CDC/Inc",
-                "${workspaceFolder}/../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface"
+                "${workspaceFolder}/../interface"
             ],
             "defines": [
                 "DEBUG",
@@ -31,7 +31,7 @@
                     "${workspaceFolder}/Core",
                     "${workspaceFolder}/Drivers",
                     "${workspaceFolder}/USB",
-                    "${workspaceFolder}/../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface"
+                    "${workspaceFolder}/../interface"
                 ],
                 "limitSymbolsToIncludedHeaders": true
             },
@@ -42,7 +42,7 @@
             "compilerPath": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe",
             "intelliSenseMode": "windows-msvc-x64",
             "includePath": [
-                "${workspaceFolder}/../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface"
+                "${workspaceFolder}/../interface"
             ],
             "defines": [
                 "WIN32",
@@ -54,7 +54,7 @@
                 "path": [
                     "${workspaceFolder}/simulator/src",
                     "${workspaceFolder}/Core/Src/dcp405",
-                    "${workspaceFolder}/../eez-bb3plus-cm5-firmware/eez-bb3plus-module-interface"
+                    "${workspaceFolder}/../interface"
                 ],
                 "limitSymbolsToIncludedHeaders": true
             },
