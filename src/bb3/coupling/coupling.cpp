@@ -25,7 +25,7 @@
 #include <bb3-module.h>
 
 #include <bb3/coupling/coupling.h>
-#include <bb3/coupling/coupling_relays.h>
+#include <eez-bb3plus-sysmcu-firmware/Core/Inc/coupling_relays.h>
 
 #include <bb3/event_queue.h>
 #include <bb3/firmware.h>

@@ -48,7 +48,7 @@
 #include <bb3/debug_log.h>
 
 #include "command_line.h"
-#include "sysmcu_protocol.h"
+#include <eez-bb3plus-sysmcu-firmware/Core/Inc/sysmcu_protocol.h>
 #include "sysmcu_spi.h"
 
 #define SPI_DEVICE "/dev/spidev3.0"

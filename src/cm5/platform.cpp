@@ -40,8 +40,8 @@
 #include "io_port.h"
 #include "ioexp.h"
 #include "sysmcu_spi.h"
-#include "sysmcu_protocol.h"
-#include <bb3/coupling/coupling_relays.h>
+#include <eez-bb3plus-sysmcu-firmware/Core/Inc/sysmcu_protocol.h>
+#include <eez-bb3plus-sysmcu-firmware/Core/Inc/coupling_relays.h>
 #include <bb3/sysmcu.h>
 #include <bb3/system.h>
 #include <bb3/temp_sensor.h>

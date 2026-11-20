@@ -8,7 +8,7 @@ cmake_minimum_required(VERSION 3.22)
 
 project(eez-bb3plus-sysmcu-firmware C ASM)
 
-include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/stm32-firmware.cmake")
+include("${CMAKE_CURRENT_SOURCE_DIR}/../modules/interface/cmake/stm32-firmware.cmake")
 
 stm32_add_firmware(eez-bb3plus-sysmcu-firmware
     CPU cortex-m0plus

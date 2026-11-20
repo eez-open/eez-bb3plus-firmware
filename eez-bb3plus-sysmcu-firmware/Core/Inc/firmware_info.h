@@ -22,7 +22,7 @@
 #include <stdint.h>
 
 // The description of the firmware in its image, the same as bb3_firmware_info_t
-// of eez-bb3plus-module-interface (bb3-module.h): BB3+ finds it by the magic and
+// of the module interface (modules/interface/bb3-module.h): BB3+ finds it by the magic and
 // knows what a firmware file is before it is uploaded.
 typedef struct {
 	uint8_t magic[16];

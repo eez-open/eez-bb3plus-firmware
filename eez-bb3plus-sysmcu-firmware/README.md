@@ -11,12 +11,12 @@ The same firmware (application and bootloader) runs on SYSMCU R1B1, R1B2 and R1B
 Flash is split into bootloader (2 KB @ 0x08000000), application (30 KB @ 0x08000800) and staging area (32 KB @ 0x08008000), see `Core/Inc/fw_layout.h`.
 
 - Bootloader: `Bootloader/`, build with `make` (needs `arm-none-eabi-gcc` and `make` in PATH, both come with STM32CubeIDE). Flash `Bootloader/build/bootloader.hex` once over SWD; the application can't start without it.
-- Application: built with CMake (`cmake --preset firmware`, `cmake --build --preset firmware`, the result is in `build/firmware`; needs CMake, Ninja and `arm-none-eabi-gcc`, see `cmake/arm-none-eabi.cmake`) or by STM32CubeIDE, it is linked at 0x08000800. With the compiler of CubeIDE both images are the same; the releases are built with the compiler of Arm. Debugging from CubeIDE works as usual as long as the bootloader is in flash (don't use full chip erase).
+- Application: built with CMake (`cmake --preset firmware`, `cmake --build --preset firmware`, the result is in `build/firmware`; needs CMake, Ninja and `arm-none-eabi-gcc`, see `modules/interface/cmake/arm-none-eabi.cmake` at the top of the repository) or by STM32CubeIDE, it is linked at 0x08000800. With the compiler of CubeIDE both images are the same; the releases are built with the compiler of Arm. Debugging from CubeIDE works as usual as long as the bootloader is in flash (don't use full chip erase).
 - Update over SPI: send the application `.bin` using the firmware commands described in `Core/Inc/sysmcu_protocol.h`. After `APPLY` SYSMCU resets and the bootloader installs the new image. If power is lost during install, it is repeated on next boot.
 
 ### Writing the master
 
-Copy `Core/Inc/sysmcu_protocol.h` to the master project; it is the single source of the frame layouts.
+`Core/Inc/sysmcu_protocol.h` is the single source of the frame layouts. BB3+ includes it from this folder, another master copies it.
 
 **Transport (all frames)**
 
@@ -35,7 +35,7 @@ Copy `Core/Inc/sysmcu_protocol.h` to the master project; it is the single source
 - Power off: `SYSMCU_STATUS_POWER_OFF` in `status` asks the master to switch the outputs off and to power off the CM5. The master answers with `SYSMCU_HOST_POWER_OFF` in `host_flags`, or sends it by itself to start a power off. SYSMCU cuts the power when the CM5 is off (its power LED output changes, learned while the master runs; not on R1B2), after 30 s in any case.
 - Standby: the hardware holds the power while the power switch is ON (R1B3) or the button is pressed or its test jumper inserted (R1B1, R1B2). If the CM5 is off then, SYSMCU switches the AC power of the modules off (2 beeps) and waits: it cuts the power as soon as it can, an encoder press starts the instrument again.
 - Watchdog: with `SYSMCU_HOST_WATCHDOG` in `host_flags` of every frame, SYSMCU resets the modules when no frame came for 5 s, and counts it in `host_lost_count`. The master must not set it while it starts, and clears it when it shuts down.
-- The decisions are in `supervisor.h`/`supervisor.c`, portable C. Their unit tests are in `tests/unit/supervisor_test.cpp` of `eez-bb3plus-cm5-firmware` (`node tests/run.mjs unit`), with both repositories checked out next to each other.
+- The decisions are in `supervisor.h`/`supervisor.c`, portable C. Their unit tests are in `tests/unit/supervisor_test.cpp` at the top of the repository (`node tests/run.mjs unit`).
 - Temperature: `temperature` is the temperature of the SYSMCU chip (the internal sensor of the STM32G071, with its factory calibration) in 0.01 °C, valid with `SYSMCU_STATUS_TEMPERATURE_VALID`. It is the temperature of the mainboard near SYSMCU, not of the air.
 
 The image has a description (`Core/Src/firmware_info.c`), which BB3+ shows and checks before an upload.
@@ -77,12 +77,13 @@ fw_cmd(APPLY, 0, 0, NULL, 0);
 
 ### Ownership and License
 
-The contributors are listed in CONTRIB.TXT. This project uses the GPL v3 license, see LICENSE.
-EEZ BB3+ SYSMCU firmware uses the [C4.1 (Collective Code Construction Contract)](http://rfc.zeromq.org/spec:22) process for contributions.
-To report an issue, use the [EEZ BB3+ SYSMCU firmware issue](https://github.com/eez-open/eez-bb3plus-sysmcu-firmware/issues) tracker.
+This folder is part of eez-bb3plus-cm5-firmware. The contributors are listed in
+[CONTRIB.TXT](../CONTRIB.TXT). This project uses the GPL v3 license, see
+[LICENSE](../LICENSE). To report an issue, use the
+[EEZ BB3+ CM5 firmware issue](https://github.com/eez-open/eez-bb3plus-cm5-firmware/issues) tracker.
 
 ---
 
 This work is financed by [NLnet](https://nlnet.nl/project/BB3-CM5/) foundation
 
-![nlnet](Images/nlnet-logo.png)
+![nlnet](../images/nlnet-logo.png)

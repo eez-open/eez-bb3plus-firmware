@@ -21,7 +21,7 @@
 #include <stdint.h>
 
 #include <bb3-module.h>
-#include <bb3/coupling/coupling_relays.h>
+#include <eez-bb3plus-sysmcu-firmware/Core/Inc/coupling_relays.h>
 
 // The simulated mainboard: the power outputs of the slots with the coupling
 // relays, and the ~DIB_FAULT line. The module libraries get it as

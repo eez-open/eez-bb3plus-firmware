@@ -64,6 +64,8 @@ include_directories(
     ../eez-framework/src/eez/libs/libscpi/inc
     ../bb3/libs/mqtt
     ../../eez-bb3plus-module-interface
+    # the repository, for the files shared with SYSMCU
+    ../..
 )
 
 if(WIN32)
@@ -89,6 +91,12 @@ list (APPEND src_files ${src_eez})
 list (APPEND header_files ${header_eez})
 
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/.." PREFIX "eez" FILES ${src_files} ${header_eez})
+
+# shared with SYSMCU: the coupling relay rules
+set(SYSMCU_CORE "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-sysmcu-firmware/Core")
+list(APPEND src_files "${SYSMCU_CORE}/Src/coupling_relays.c")
+set_source_files_properties("${SYSMCU_CORE}/Src/coupling_relays.c" PROPERTIES INCLUDE_DIRECTORIES "${SYSMCU_CORE}/Inc")
+source_group("sysmcu" FILES "${SYSMCU_CORE}/Src/coupling_relays.c")
 
 ################################################################################
 

@@ -22,10 +22,9 @@
  * switching from one combination to another through "all off" with a dead
  * time.
  *
- * Portable C without dependencies: SYSMCU drives the relays with it, and the
- * CM5 firmware has a copy (src/bb3/coupling/coupling_relays.*) for the
- * simulator and its own checks. Copy this file and coupling_relays.c to the
- * master project, as sysmcu_protocol.h.
+ * Portable C without dependencies: SYSMCU drives the relays with it, and BB3+
+ * compiles this file and coupling_relays.c for the simulator and its own
+ * checks.
  */
 
 #ifndef COUPLING_RELAYS_H

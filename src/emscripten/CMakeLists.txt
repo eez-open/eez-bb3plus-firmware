@@ -49,6 +49,11 @@ list(APPEND src_files
     web-page.cpp
 )
 
+# shared with SYSMCU: the coupling relay rules
+set(SYSMCU_CORE "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-sysmcu-firmware/Core")
+list(APPEND src_files "${SYSMCU_CORE}/Src/coupling_relays.c")
+set_source_files_properties("${SYSMCU_CORE}/Src/coupling_relays.c" PROPERTIES INCLUDE_DIRECTORIES "${SYSMCU_CORE}/Inc")
+
 add_executable(${PROJECT_NAME} ${src_files})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${WEB_DIR}")
@@ -71,6 +76,8 @@ target_include_directories(${PROJECT_NAME} PRIVATE
     ../eez-framework/src/eez/libs/libscpi/inc
     ../bb3/libs/mqtt
     ../../eez-bb3plus-module-interface
+    # the repository, for the files shared with SYSMCU
+    ../..
 )
 
 # FreeType and HarfBuzz of the vector fonts (EEZ_OPTION_GUI_VECTOR_FONTS)

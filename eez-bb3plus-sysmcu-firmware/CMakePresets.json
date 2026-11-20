@@ -6,7 +6,7 @@
             "displayName": "Firmware (arm-none-eabi-gcc)",
             "generator": "Ninja",
             "binaryDir": "${sourceDir}/build/firmware",
-            "toolchainFile": "${sourceDir}/cmake/arm-none-eabi.cmake"
+            "toolchainFile": "${sourceDir}/../modules/interface/cmake/arm-none-eabi.cmake"
         }
     ],
     "buildPresets": [

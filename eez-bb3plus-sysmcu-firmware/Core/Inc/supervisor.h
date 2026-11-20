@@ -20,8 +20,8 @@
  * Supervision of the host (BB3+ on the CM5): the power off sequence, and the
  * reset of the modules when the host is lost. Only the decisions, portable C
  * without dependencies: main.c reads the pins and does the actions, and the
- * unit tests of BB3+ (tests/unit/supervisor_test.cpp in
- * eez-bb3plus-cm5-firmware) run it on a PC.
+ * unit tests of BB3+ (tests/unit/supervisor_test.cpp at the top of the
+ * repository) run it on a PC.
  *
  * Power off, requested with the power switch (or button):
  *
