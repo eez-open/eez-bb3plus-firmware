@@ -113,9 +113,11 @@ static uint32_t data_size(void) {
     return STATUS_SIZE + AIN_NUM_CHANNELS * rate_def->sample_size;
 }
 
-// CONFIG1: DAISY_IN 1, CLK_EN 1 (internal oscillator), DR
+// CONFIG1: DAISY_IN 1, CLK_EN 0, DR. The CLKSEL pin selects the clock (JP1 on
+// the AFE board: +3V3, the internal oscillator). CLK_EN 1 would drive the
+// oscillator out on the CLK pin, which JP2 ties to GND.
 static uint8_t config1_value(const rate_def_t *def) {
-    return (uint8_t)(0b11110000 | def->dr);
+    return (uint8_t)(0b11010000 | def->dr);
 }
 
 // in RDATAC mode (the RDATAC command was sent): the SDATAC command is needed
