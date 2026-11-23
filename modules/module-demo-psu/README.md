@@ -203,3 +203,8 @@ The three `SIMUlator` commands show the kinds of addressing:
 
 Your board also needs the 10 kΩ pull-down on BOOT0, see
 [Step 9](../interface/docs/module_firmware.md#step-9-run-it).
+
+## License
+
+The Demo PSU is under the MIT license, see [LICENSE](LICENSE). A module made from a
+copy of it can have any license.

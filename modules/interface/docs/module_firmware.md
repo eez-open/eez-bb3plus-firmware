@@ -7,6 +7,14 @@ EEZ Studio generates code from the module project, and a shared runtime handles 
 the communication with BB3+. The module firmware contains only the code that is
 specific to the hardware.
 
+The interface (`modules/interface`) and the example modules
+(`modules/module-demo-psu` and `modules/module-custom1`) are under the MIT license.
+The files that Studio generates from your project belong to you: the license of
+Studio does not apply to them.
+Your firmware can have any license, and you don't have to publish its source. BB3+
+and the firmware of the DCP405+ and the MIO168+ are under the GPL v3: code copied
+from them stays under the GPL.
+
 The guide is organized as follows:
 
 1. [How a module works](#how-a-module-works) explains the concepts.
