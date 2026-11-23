@@ -256,8 +256,7 @@ int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *head
     bool channelInLocalChannel =
         addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_PARAM ||
         addressingKind == BB3_SCPI_ADDRESSING_POWER_CHANNEL_SUFFIX ||
-        addressingKind == BB3_SCPI_ADDRESSING_SELECTED ||
-        addressingKind == BB3_SCPI_ADDRESSING_INTERNAL;
+        addressingKind == BB3_SCPI_ADDRESSING_SELECTED;
 
     ScpiWireWriter w{ request };
 
@@ -353,7 +352,7 @@ int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *head
 // name of the enum member with the value, from the response item metadata,
 // nullptr if none
 const char *getChoiceName(const Metadata *metadata, const ScpiCommandMetadata *meta, size_t itemIndex, int32_t value) {
-    if (meta->response.count == 0) {
+    if (!metadata || !meta || meta->response.count == 0) {
         return nullptr;
     }
     // the last response item can be a list, it is used for the rest
@@ -371,7 +370,8 @@ const char *getChoiceName(const Metadata *metadata, const ScpiCommandMetadata *m
 }
 
 // Response body: the first module error or the items (a choice gets the name
-// of its enum member in the text). Returns 0 or the SCPI error.
+// of its enum member in the text, no metadata for a runtime command). Returns
+// 0 or the SCPI error.
 int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, const std::vector<uint8_t> &response, ScpiResult *result) {
     ScpiWireReader r{ response.data(), response.data() + response.size() };
 
@@ -470,6 +470,41 @@ int decodeResponse(const Metadata *metadata, const ScpiCommandMetadata *meta, co
     }
 
     return 0;
+}
+
+struct RuntimeCommandInfo {
+    const char *header; // for the debug log
+    bool applyOnSync;
+};
+
+const uint32_t RUNTIME_COMMAND_TIMEOUT_MS = 1000;
+
+// nullptr if it is not a runtime command
+const RuntimeCommandInfo *getRuntimeCommandInfo(bb3_runtime_command_t runtimeCommand) {
+    static const RuntimeCommandInfo infos[] = {
+        { "SYST:CHAN:CAT?", false }, // BB3_RUNTIME_COMMAND_CHANNEL_CATALOG
+        { "SYST:SNO?", false },      // BB3_RUNTIME_COMMAND_SNO
+        { "*STB?", false },          // BB3_RUNTIME_COMMAND_STB
+        { "STAT:INST:ISUM?", false },// BB3_RUNTIME_COMMAND_ISUMMARY
+        { "SYST:EVEN?", false },     // BB3_RUNTIME_COMMAND_EVENT_NEXT
+        { "INIT", false },           // BB3_RUNTIME_COMMAND_INITIATE
+        { "*TRG", true },            // BB3_RUNTIME_COMMAND_TRG
+        { "ABOR", false },           // BB3_RUNTIME_COMMAND_ABORT
+        { "TRIG:STAT?", false },     // BB3_RUNTIME_COMMAND_TRIGGER_STATE
+        { "*RST", false },           // BB3_RUNTIME_COMMAND_RST
+    };
+    static_assert(sizeof(infos) / sizeof(infos[0]) == BB3_RUNTIME_COMMAND_RST - BB3_RUNTIME_COMMAND_FIRST + 1, "a runtime command without info");
+    unsigned index = (unsigned)runtimeCommand - BB3_RUNTIME_COMMAND_FIRST;
+    return index < sizeof(infos) / sizeof(infos[0]) ? &infos[index] : nullptr;
+}
+
+// Request body of a runtime command: no channel, suffixes or parameters.
+void encodeRuntimeRequest(bb3_runtime_command_t runtimeCommand, std::vector<uint8_t> &request) {
+    ScpiWireWriter w{ request };
+    w.u16((uint16_t)runtimeCommand);
+    w.u8(BB3_SCPI_NO_CHANNEL);
+    w.u8(0); // suffixes
+    w.u8(0); // parameters
 }
 
 } // namespace
@@ -662,6 +697,24 @@ int ScpiClient::queryInt(const char *header, std::initializer_list<ScpiArg> args
     return result.getInt(0, value) ? 0 : SCPI_ERROR_HARDWARE_ERROR;
 }
 
+int ScpiClient::command(bb3_runtime_command_t runtimeCommand) const {
+    return execute(runtimeCommand, nullptr);
+}
+
+int ScpiClient::query(bb3_runtime_command_t runtimeCommand, ScpiResult &result) const {
+    result.items.clear();
+    return execute(runtimeCommand, &result);
+}
+
+int ScpiClient::queryInt(bb3_runtime_command_t runtimeCommand, int &value) const {
+    ScpiResult result;
+    int err = query(runtimeCommand, result);
+    if (err) {
+        return err;
+    }
+    return result.getInt(0, value) ? 0 : SCPI_ERROR_HARDWARE_ERROR;
+}
+
 int ScpiClient::execute(const char *header, ScpiArgs args, ScpiResult *result) const {
     if (isControlThread()) {
         // the control thread exchanges the frames, it can't wait for the response
@@ -674,11 +727,6 @@ int ScpiClient::execute(const char *header, ScpiArgs args, ScpiResult *result) c
         return SCPI_ERROR_HARDWARE_MISSING;
     }
 
-    ModuleScpiTransport *transport = getScpiTransport(slotIndex);
-    if (!transport) {
-        return SCPI_ERROR_HARDWARE_MISSING;
-    }
-
     const Metadata *metadata = getSlotMetadata(slotIndex);
     const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
 
@@ -688,9 +736,34 @@ int ScpiClient::execute(const char *header, ScpiArgs args, ScpiResult *result) c
         return err;
     }
 
+    return transact(header, request, meta->timeoutMs, (meta->flags & SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0, meta, result);
+}
+
+int ScpiClient::execute(bb3_runtime_command_t runtimeCommand, ScpiResult *result) const {
+    const RuntimeCommandInfo *info = getRuntimeCommandInfo(runtimeCommand);
+    if (!info) {
+        return SCPI_ERROR_HARDWARE_MISSING;
+    }
+
+    if (isControlThread()) {
+        modules::reportModuleError(slotIndex, "ScpiClient: %s called from the control thread", info->header);
+        return SCPI_ERROR_EXECUTION_ERROR;
+    }
+
+    std::vector<uint8_t> request;
+    encodeRuntimeRequest(runtimeCommand, request);
+
+    return transact(info->header, request, RUNTIME_COMMAND_TIMEOUT_MS, info->applyOnSync, nullptr, result);
+}
+
+int ScpiClient::transact(const char *header, const std::vector<uint8_t> &request, uint32_t timeoutMs, bool applyOnSync, const ScpiCommandMetadata *meta, ScpiResult *result) const {
+    ModuleScpiTransport *transport = getScpiTransport(slotIndex);
+    if (!transport) {
+        return SCPI_ERROR_HARDWARE_MISSING;
+    }
+
     // the target module applies the command on the sync sent after it,
     // together with the other commands sent while a group is open
-    bool applyOnSync = (meta->flags & SCPI_COMMAND_FLAG_APPLY_ON_SYNC) != 0;
     if (applyOnSync) {
         beginSyncGroup();
     }
@@ -698,7 +771,7 @@ int ScpiClient::execute(const char *header, ScpiArgs args, ScpiResult *result) c
     uint64_t startTimeUs = DebugLogEnabled(debug_log::LEVEL_MODULE) ? debug_log::getTimeUs() : 0;
 
     std::vector<uint8_t> response;
-    auto transactResult = transport->transact(request, meta->timeoutMs, response);
+    auto transactResult = transport->transact(request, timeoutMs, response);
 
     if (applyOnSync) {
         bool slots[NUM_SLOTS] = {};
@@ -706,8 +779,9 @@ int ScpiClient::execute(const char *header, ScpiArgs args, ScpiResult *result) c
         endSyncGroup(slots);
     }
 
+    int err;
     if (transactResult == ModuleScpiTransport::RESULT_OK) {
-        err = decodeResponse(metadata, meta, response, result);
+        err = decodeResponse(meta ? getSlotMetadata(slotIndex) : nullptr, meta, response, result);
     } else if (transactResult == ModuleScpiTransport::RESULT_TOO_LARGE) {
         err = SCPI_ERROR_TOO_MUCH_DATA;
     } else if (transactResult == ModuleScpiTransport::RESULT_TIMEOUT) {
@@ -725,7 +799,7 @@ int ScpiClient::execute(const char *header, ScpiArgs args, ScpiResult *result) c
         record.slot(slotIndex);
         record.str("type", "scpi-client");
         record.str("cmd", header);
-        if (channelIndex >= 0) {
+        if (channelIndex >= 0 && meta) {
             record.num("ch", channelIndex);
         }
         record.num("err", err);
@@ -738,25 +812,21 @@ int ScpiClient::execute(const char *header, ScpiArgs args, ScpiResult *result) c
 
 ////////////////////////////////////////////////////////////////////////////////
 
-int queryAtBoot(ModuleComm &comm, const Metadata *metadata, const char *header, ScpiResult &result) {
-    int commandId = findCommand(metadata, header);
-    if (commandId == -1) {
+int queryAtBoot(ModuleComm &comm, bb3_runtime_command_t runtimeCommand, ScpiResult &result) {
+    if (!getRuntimeCommandInfo(runtimeCommand)) {
         return SCPI_ERROR_HARDWARE_MISSING;
     }
-    const ScpiCommandMetadata *meta = metadata->scpiCommands[commandId];
 
     std::vector<uint8_t> request;
-    int err = encodeRequest(metadata, (uint16_t)commandId, header, -1, ScpiArgs(nullptr, 0), request);
-    if (err) {
-        return err;
-    }
+    encodeRuntimeRequest(runtimeCommand, request);
 
     std::vector<uint8_t> response;
-    if (!comm.transactScpiBlocking(request, response, meta->timeoutMs)) {
+    if (!comm.transactScpiBlocking(request, response, RUNTIME_COMMAND_TIMEOUT_MS)) {
         return SCPI_ERROR_HARDWARE_ERROR;
     }
 
-    return decodeResponse(metadata, meta, response, &result);
+    result.items.clear();
+    return decodeResponse(nullptr, nullptr, response, &result);
 }
 
 void onCommandForwarded(int slotIndex) {

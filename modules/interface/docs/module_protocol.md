@@ -18,7 +18,7 @@ The constants are in `bb3-module.h`.
 ## Contents
 
 - [SCPI used by BB3+](#scpi-used-by-bb3)
-  - [Internal commands](#internal-commands)
+  - [Runtime commands](#runtime-commands)
   - [Response types](#response-types)
   - [How to read the examples](#how-to-read-the-examples)
   - [Channels](#channels)
@@ -98,12 +98,20 @@ The module handles everything time critical on its own, such as protections and
 faults. BB3+ only informs the user, through the GUI, the event log and the SCPI
 status, and it does so with a delay.
 
-### Internal commands
+### Runtime commands
 
-Commands marked *internal* below need the addressing **Internal** in Studio. Only
-BB3+ calls them. They are not in the BB3+ command tree, so external applications
-can't reach them. BB3+ often has its own command with the same name (e.g. `*RST`,
-`INITiate`), and it calls your module from there.
+The commands marked *runtime* below are answered by the runtime (`bb3-module.c`).
+Every module has them, and they are not in your Studio project: Studio reports an
+error for a command with one of these names. BB3+ sends them with fixed command
+ids (`bb3_runtime_command_t`, from `BB3_RUNTIME_COMMAND_FIRST`, see
+[Request](#request)). Only BB3+ calls them. They are not in the BB3+ command tree,
+so external applications can't reach them. BB3+ often has its own command with
+the same name (e.g. `*RST`, `INITiate`), and it calls your module from there.
+
+Your module gives the runtime what these commands need: the channel types in
+`bb3_config_t`, the callbacks `reset` and `get_unique_id`, the status and the
+trigger. See [Step 6](module_firmware.md#step-6-connect-the-fields-to-your-code)
+in module_firmware.md.
 
 ### Response types
 
@@ -131,10 +139,10 @@ Most examples have two parts:
 
 | Command | Response |
 |---|---|
-| `SYSTem:CHANnel:CATalog?` (internal) | One `nr1` per module channel: the type of the channel |
+| `SYSTem:CHANnel:CATalog?` (runtime) | One `nr1` per module channel: the type of the channel |
 
-The position in the response is the module channel index. These are the types
-(`bb3_channel_type_t`):
+The position in the response is the module channel index. The runtime returns
+`bb3_config_t.channel_types`. These are the types (`bb3_channel_type_t`):
 
 | Value | Channel type |
 |---|---|
@@ -155,7 +163,7 @@ assets (after a firmware update, or at a resync of a slot in error), BB3+ reads 
 channels again: it loads the new assets only if the channels are the same, otherwise
 BB3+ has to be restarted.
 
-- A module without this command has no channels, e.g. a module with only GUI pages.
+- A module with `num_channels` 0 has no channels, e.g. a module with only GUI pages.
 - An unknown type counts as a failed query. BB3+ reports an error and the module
   has no channels.
 - BB3+ numbers the power channels CH1, CH2 and so on, in the order of the slots.
@@ -180,18 +188,17 @@ channel, and it becomes CH1.
 
 | Command | Response |
 |---|---|
-| `SYSTem:SNO?` (internal) | Quoted string: the serial number of the module |
+| `SYSTem:SNO?` (runtime) | Quoted string: the serial number of the module |
 
 BB3+ reads this when the module starts, right after `SYSTem:CHANnel:CATalog?`. It
 shows the serial number on the slot settings page (data item `slot_serial_info`)
 and returns it for `SYSTem:SLOT:SNO?`.
 
-- A module without this command has no serial number. BB3+ shows "N/A".
-- The serial number has at most `BB3_SERIAL_NUMBER_MAX_LENGTH` (32) characters.
-  BB3+ cuts a longer one.
-- `bb3_scpi_serial_number` returns the unique device ID of the MCU as hexadecimal
-  digits, e.g. 24 digits for the 96-bit ID of an STM32 (`HAL_GetUIDw0` to
-  `HAL_GetUIDw2`).
+- The runtime returns the 96-bit unique device ID from the `get_unique_id`
+  callback as 24 hexadecimal digits, e.g. `HAL_GetUIDw0` to `HAL_GetUIDw2` of an
+  STM32.
+- A module without the `get_unique_id` callback has no serial number. The runtime
+  returns the error -241 (Hardware missing) and BB3+ shows "N/A".
 
 #### Example: the serial number of a slot
 
@@ -207,9 +214,9 @@ with the value it read when the module started, without a call to the module:
 
 | Command | Response |
 |---|---|
-| `*STB?` (internal) | `nr1`, the status byte, see below |
-| `STATus:INSTrument:ISUMmary?` (internal) | 4 × `nr1` for every module channel: QUES condition, QUES event, OPER condition, OPER event |
-| `SYSTem:EVENt[:NEXT]?` (internal) | `nr1` type, `nr1` module channel, quoted string text |
+| `*STB?` (runtime) | `nr1`, the status byte, see below |
+| `STATus:INSTrument:ISUMmary?` (runtime) | 4 × `nr1` for every module channel: QUES condition, QUES event, OPER condition, OPER event |
+| `SYSTem:EVENt[:NEXT]?` (runtime) | `nr1` type, `nr1` module channel, quoted string text |
 
 The runtime implements all of this, see
 [Status and events](module_firmware.md#status-and-events).
@@ -310,7 +317,7 @@ status, which has the same bits, and clears the protection:
 ### Trigger
 
 BB3+ runs the trigger subsystem: `INITiate`, `TRIGger`, `ABORt`, the delay and the
-trigger sources. It drives the modules with four internal commands.
+trigger sources. It drives the modules with four runtime commands.
 
 #### Trigger states
 
@@ -328,10 +335,10 @@ except EXECUTING, so a module can go from FINISHED straight to INITIATED.
 
 | Command | What the module does |
 |---|---|
-| `INITiate[:IMMediate]` (internal) | It checks its channels that are in a non-fixed trigger mode (lists, ramps, function generator). If all is well it goes to INITIATED and waits for the trigger. Otherwise it returns an error, e.g. for a tripped protection or incompatible transient modes. If all the channels are in the fixed mode, it stays IDLE. |
-| `*TRG` (internal, apply on sync) | It starts at the sync pulse that follows the next `SYNC` field. All the modules triggered together start at the same moment. |
-| `ABORt` (internal) | It stops the execution and goes back to IDLE. |
-| `TRIGger:STATe?` (internal) | It returns `nr1`, the state. BB3+ polls this every 10 ms while the execution runs. |
+| `INITiate[:IMMediate]` (runtime) | It checks its channels that are in a non-fixed trigger mode (lists, ramps, function generator). If all is well it goes to INITIATED and waits for the trigger. Otherwise it returns an error, e.g. for a tripped protection or incompatible transient modes. If all the channels are in the fixed mode, it stays IDLE. |
+| `*TRG` (runtime, apply on sync) | It starts at the sync pulse that follows the next `SYNC` field. All the modules triggered together start at the same moment. |
+| `ABORt` (runtime) | It stops the execution and goes back to IDLE. |
+| `TRIGger:STATe?` (runtime) | It returns `nr1`, the state. BB3+ polls this every 10 ms while the execution runs. |
 
 The state is FINISHED when all the module outputs finished. This applies to lists
 and ramps. The function generator runs until `ABORt`.
@@ -439,7 +446,7 @@ error 309 (Cannot initiate while in fixed mode).
 
 | Command | Details |
 |---|---|
-| `*RST` (internal) | The module resets its channels to their default settings. BB3+ sends this at its own `*RST` and at boot. Its `*RST` returns after the modules have reset. BB3+ also sends it when the module flow stops after an error that the flow doesn't catch. A sync follows, so an output that changes only at a sync pulse is off too. Then BB3+ puts the slot in error and stops exchanging frames until the user resyncs the slot. |
+| `*RST` (runtime) | The runtime aborts the trigger, calls the `reset` callback (the module resets its channels to their default settings) and clears the event queue. BB3+ sends this at its own `*RST` and at boot. Its `*RST` returns after the modules have reset. BB3+ also sends it when the module flow stops after an error that the flow doesn't catch. A sync follows, so an output that changes only at a sync pulse is off too. Then BB3+ puts the slot in error and stops exchanging frames until the user resyncs the slot. |
 
 ### Power channels
 
@@ -1230,7 +1237,8 @@ u8  data[]         part of the message
 #### Request
 
 ```
-u16 command_id     index in scpiCommands of the module metadata
+u16 command_id     index in scpiCommands of the module metadata, or a
+                   runtime command (bb3_runtime_command_t)
 u8  local_channel  module channel index, BB3_SCPI_NO_CHANNEL if none
                    (bb3_scpi_command_t.channel)
 u8  num_suffixes   header suffixes that are not used for addressing
@@ -1238,6 +1246,11 @@ i32 suffixes[num_suffixes]
 u8  num_params
     params[num_params]
 ```
+
+The runtime commands have the ids from `BB3_RUNTIME_COMMAND_FIRST` (0xFF00) up,
+see [Runtime commands](#runtime-commands). Their requests have
+`BB3_SCPI_NO_CHANNEL`, no suffixes and no parameters. The runtime answers them
+and doesn't pass them to `module_scpi_dispatch`.
 
 #### Response
 
@@ -1295,7 +1308,6 @@ is `BB3_SCPI_ADDRESSING_...` in the metadata.
 | `SLOT_SUFFIX` | `BB3_SCPI_NO_CHANNEL` | That suffix is not sent. |
 | `SELECTED` | The selected channel | All are sent. |
 | `MODULE` | `BB3_SCPI_NO_CHANNEL` | All are sent. |
-| `INTERNAL` | The module channel, or `BB3_SCPI_NO_CHANNEL` for the module | All are sent. BB3+ calls the command itself, e.g. `*RST`, `INITiate`, `*STB?`. |
 | `BB3` | | Never sent to the module. |
 
 A calibration password parameter is checked by BB3+ and sent as `NONE`.

@@ -229,7 +229,7 @@ void Module::start() {
     int serialNumberErr = SCPI_ERROR_HARDWARE_MISSING;
     startFailed = false;
     if (moduleAssets) {
-        const char *failure = queryAtStart(modules::getMetadata(moduleAssets), catalog, serialNumberResult, serialNumberErr);
+        const char *failure = queryAtStart(catalog, serialNumberResult, serialNumberErr);
         if (failure) {
             // Not started with no channels: its outputs would be shown but
             // every command for them would fail (-224). The slot is in error,
@@ -348,15 +348,13 @@ void Module::start() {
     }
 }
 
-// SYSTem:CHANnel:CATalog? and SYSTem:SNO?, before the module is started.
-// Returns nullptr, or why the module can't be started (the end of the event
-// text "Slot <n>: <module name> ..."). A module without one of the commands
-// has no channels or no serial number (serialNumberErr is not 0).
-const char *Module::queryAtStart(const Metadata *metadata, ScpiResult &catalog, ScpiResult &serialNumberResult, int &serialNumberErr) {
-    int err = queryAtBoot(comm, metadata, "SYST:CHAN:CAT?", catalog);
-    if (err == SCPI_ERROR_HARDWARE_MISSING) {
-        catalog.items.clear();
-    } else if (err) {
+// SYSTem:CHANnel:CATalog? and SYSTem:SNO? (runtime commands), before the
+// module is started. Returns nullptr, or why the module can't be started (the
+// end of the event text "Slot <n>: <module name> ..."). A module without a
+// unique ID has no serial number (serialNumberErr is not 0).
+const char *Module::queryAtStart(ScpiResult &catalog, ScpiResult &serialNumberResult, int &serialNumberErr) {
+    int err = queryAtBoot(comm, BB3_RUNTIME_COMMAND_CHANNEL_CATALOG, catalog);
+    if (err) {
         comm.reportError("error", "SYSTem:CHANnel:CATalog? failed, error %d", err);
         return err == SCPI_ERROR_HARDWARE_ERROR ? "doesn't respond" : "sent no channels";
     }
@@ -372,7 +370,7 @@ const char *Module::queryAtStart(const Metadata *metadata, ScpiResult &catalog, 
     }
 
     // an error answer only leaves the serial number out
-    serialNumberErr = queryAtBoot(comm, metadata, "SYST:SNO?", serialNumberResult);
+    serialNumberErr = queryAtBoot(comm, BB3_RUNTIME_COMMAND_SNO, serialNumberResult);
     if (serialNumberErr && serialNumberErr != SCPI_ERROR_HARDWARE_MISSING) {
         comm.reportError("error", "SYSTem:SNO? failed, error %d", serialNumberErr);
         if (serialNumberErr == SCPI_ERROR_HARDWARE_ERROR) {
@@ -638,8 +636,8 @@ Module::ReloadResult Module::reloadIfAssetsChanged(bool force, uint32_t retryTim
     bool sameModule = metadata->moduleType == MODULE_TYPE_NONE || metadata->moduleType == moduleType;
     if (sameModule) {
         ScpiResult catalog;
-        int err = queryAtBoot(comm, metadata, "SYST:CHAN:CAT?", catalog);
-        if (err && err != SCPI_ERROR_HARDWARE_MISSING) {
+        int err = queryAtBoot(comm, BB3_RUNTIME_COMMAND_CHANNEL_CATALOG, catalog);
+        if (err) {
             free(newAssets);
             return RELOAD_NO_RESPONSE;
         }
@@ -953,7 +951,7 @@ void Module::resetConfiguration() {
 }
 
 void Module::resetModule() {
-    ScpiClient(slotIndex).command("*RST");
+    ScpiClient(slotIndex).command(BB3_RUNTIME_COMMAND_RST);
     client.requestRefresh();
 }
 
@@ -1047,7 +1045,7 @@ void Module::stopFlowAfterError() {
 // Then sync, the DCP405+ applies the output enable at the sync pulse, and
 // tick() puts the slot in error.
 void Module::resetAfterFlowError() {
-    int err = ScpiClient(slotIndex).command("*RST");
+    int err = ScpiClient(slotIndex).command(BB3_RUNTIME_COMMAND_RST);
     if (err) {
         comm.reportError("error", "*RST after the flow error failed, error %d", err);
     }

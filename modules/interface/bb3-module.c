@@ -18,6 +18,10 @@ static const bb3_firmware_info_t *bb3_firmware_info;
 static const uint8_t *bb3_assets;
 static uint32_t bb3_assets_size;
 
+// the module channels (bb3_config_t)
+static const bb3_channel_type_t *bb3_channel_types;
+static uint8_t bb3_num_channels;
+
 // bb3_request_sync called, SYNC_REQUEST not sent yet
 static bool bb3_sync_requested;
 
@@ -76,8 +80,8 @@ static bool bb3_put_field(bb3_writer_t *writer, uint16_t tag, const void *value,
 ////////////////////////////////////////////////////////////////////////////////
 // The link with BB3+: the module fields and the frames
 
-// Optional subsystem hooks, registered by bb3_scpi_init(), bb3_streams_init(),
-// and bb3_trigger_init(). Using function pointers keeps unused subsystems
+// Subsystem hooks, registered by bb3_scpi_init(), bb3_streams_init(), and
+// bb3_trigger_init(). Using function pointers keeps unused subsystems
 // unreferenced so --gc-sections drops them from small MCU images.
 typedef struct {
     bool (*on_field)(uint16_t tag, const uint8_t *value, uint32_t length);
@@ -285,6 +289,9 @@ void bb3_init(const bb3_config_t *config) {
     bb3_firmware_info = config->firmware_info;
     bb3_assets = config->assets;
     bb3_assets_size = config->assets_size;
+
+    bb3_channel_types = config->channel_types;
+    bb3_num_channels = config->channel_types ? config->num_channels : 0;
 
     bb3_fields = (uint8_t *)config->fields;
     bb3_last_fields = (uint8_t *)config->fields_last;
@@ -587,6 +594,14 @@ uint32_t bb3_datetime_now(void) {
 // bb3_scpi_max_message_size bytes.
 #define BB3_SCPI_RESPONSE_HEAD_MAX BB3_SCPI_RESPONSE_HEAD_SIZE(BB3_SCPI_MAX_ERRORS)
 
+// The longest response of a runtime command without the channels,
+// SYSTem:EVENt?: two INT32 items and a STRING (type, u16 length, text). An
+// array of size -1 if BB3_SCPI_RUNTIME_MESSAGE_SIZE is too small (no
+// _Static_assert, the modules may build as C99).
+typedef char bb3_scpi_runtime_message_size_check[
+    BB3_SCPI_RUNTIME_MESSAGE_SIZE(0) >= BB3_SCPI_RESPONSE_HEAD_MAX + 5 + 5 + 3 + BB3_STATUS_EVENT_TEXT_MAX_LENGTH ? 1 : -1
+];
+
 enum {
     BB3_SCPI_STATE_IDLE,
     BB3_SCPI_STATE_RECEIVING,
@@ -621,6 +636,8 @@ static bb3_scpi_req_t bb3_scpi_req;
 static bool bb3_scpi_on_field(uint16_t tag, const uint8_t *value, uint32_t length);
 static void bb3_scpi_put_response(bb3_writer_t *writer);
 static void bb3_scpi_poll(void);
+// the runtime commands, after the status and the trigger below
+static int bb3_runtime_command_execute(bb3_scpi_req_t *req, const bb3_scpi_command_t *command);
 
 static const bb3_scpi_ops_t bb3_scpi_ops_impl = {
     .on_field = bb3_scpi_on_field,
@@ -630,8 +647,8 @@ static const bb3_scpi_ops_t bb3_scpi_ops_impl = {
 
 void bb3_scpi_init(const bb3_scpi_config_t *config) {
     bb3_scpi_state = BB3_SCPI_STATE_IDLE;
-    if (!config || !config->dispatch || !config->request_buf || !config->response_buf ||
-        config->max_message_size <= BB3_SCPI_RESPONSE_HEAD_MAX) {
+    if (!config || !config->request_buf || !config->response_buf ||
+        config->max_message_size < BB3_SCPI_RUNTIME_MESSAGE_SIZE(bb3_num_channels)) {
         bb3_scpi_dispatch = NULL;
         bb3_scpi_request = NULL;
         bb3_scpi_response = NULL;
@@ -819,20 +836,6 @@ bool bb3_scpi_result_raw(bb3_scpi_req_t *req, const char *text, uint16_t length)
 
 bool bb3_scpi_result_block(bb3_scpi_req_t *req, const void *data, uint32_t length) {
     return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_BLOCK, &length, sizeof(length), data, length);
-}
-
-int bb3_scpi_serial_number(bb3_scpi_req_t *req, const uint32_t *words, uint8_t num_words) {
-    char text[BB3_SERIAL_NUMBER_MAX_LENGTH + 1];
-    uint8_t max_words = BB3_SERIAL_NUMBER_MAX_LENGTH / 8;
-    if (num_words > max_words) {
-        num_words = max_words;
-    }
-    text[0] = 0;
-    for (uint8_t i = 0; i < num_words; i++) {
-        snprintf(text + 8 * i, sizeof(text) - 8 * i, "%08lX", (unsigned long)words[i]);
-    }
-    bb3_scpi_result_string(req, text);
-    return BB3_SCPI_OK;
 }
 
 int bb3_scpi_error(bb3_scpi_req_t *req, int16_t error) {
@@ -1134,11 +1137,15 @@ static int bb3_scpi_execute(bb3_scpi_req_t *req) {
         return BB3_SCPI_DECODE_ERROR;
     }
 
+    if (command.id >= BB3_RUNTIME_COMMAND_FIRST) {
+        return bb3_runtime_command_execute(req, &command);
+    }
+
     return bb3_scpi_dispatch ? bb3_scpi_dispatch(req, &command) : BB3_SCPI_UNKNOWN_COMMAND;
 }
 
 static void bb3_scpi_poll(void) {
-    if (!bb3_scpi_dispatch || bb3_scpi_state != BB3_SCPI_STATE_READY) {
+    if (bb3_scpi_state != BB3_SCPI_STATE_READY) {
         return;
     }
 
@@ -1761,14 +1768,9 @@ static uint8_t bb3_status_event_queue_size;
 static uint8_t bb3_status_events_head;
 static uint8_t bb3_status_events_count;
 
-void bb3_status_init(
-    bb3_channel_status_t *channels,
-    uint8_t num_channels,
-    bb3_status_event_t *events,
-    uint8_t event_queue_size
-) {
+void bb3_status_init(bb3_channel_status_t *channels, bb3_status_event_t *events, uint8_t event_queue_size) {
     bb3_channel_status = channels;
-    bb3_status_num_channels = channels ? num_channels : 0;
+    bb3_status_num_channels = channels ? bb3_num_channels : 0;
     if (bb3_channel_status && bb3_status_num_channels > 0) {
         memset(bb3_channel_status, 0, bb3_status_num_channels * sizeof(bb3_channel_status[0]));
     }
@@ -1818,7 +1820,7 @@ void bb3_status_push_event(bb3_event_type_t type, uint8_t channel, const char *t
     bb3_status_events_count++;
 }
 
-uint8_t bb3_status_get_stb(void) {
+static uint8_t bb3_status_get_stb(void) {
     return
         (bb3_status_events_count > 0 ? BB3_STB_EAV : 0) |
         (bb3_status_ques_changed ? BB3_STB_QUES : 0) |
@@ -1849,35 +1851,31 @@ static void bb3_status_read_channel(uint8_t channel, uint16_t *ques_condition, u
     }
 }
 
-bool bb3_status_pop_event(bb3_event_type_t *type, uint8_t *channel, char *text, uint32_t text_size) {
+// The oldest event, removed from the queue, false if there is none.
+static bool bb3_status_pop_event(bb3_status_event_t *event) {
     if (bb3_status_events_count == 0 || bb3_status_event_queue_size == 0) {
         return false;
     }
-    bb3_status_event_t *event = &bb3_status_events[bb3_status_events_head];
-    *type = event->type;
-    *channel = event->channel;
-    if (text_size > 0) {
-        strncpy(text, event->text, text_size - 1);
-        text[text_size - 1] = 0;
-    }
+    *event = bb3_status_events[bb3_status_events_head];
     bb3_status_events_head = (uint8_t)((bb3_status_events_head + 1) % bb3_status_event_queue_size);
     bb3_status_events_count--;
     return true;
 }
 
-void bb3_status_reset(void) {
+// *RST: the event queue is cleared, the conditions follow the channel state.
+static void bb3_status_reset(void) {
     bb3_status_events_head = 0;
     bb3_status_events_count = 0;
 }
 
-// The handlers of the status commands BB3+ polls
+// The runtime commands BB3+ polls the status with
 
-int bb3_status_scpi_stb(bb3_scpi_req_t *req) {
+static int bb3_status_scpi_stb(bb3_scpi_req_t *req) {
     bb3_scpi_result_int32(req, bb3_status_get_stb());
     return BB3_SCPI_OK;
 }
 
-int bb3_status_scpi_isummary(bb3_scpi_req_t *req) {
+static int bb3_status_scpi_isummary(bb3_scpi_req_t *req) {
     for (uint8_t i = 0; i < bb3_status_num_channels; i++) {
         uint16_t ques_condition, ques_event, oper_condition, oper_event;
         bb3_status_read_channel(i, &ques_condition, &ques_event, &oper_condition, &oper_event);
@@ -1889,14 +1887,12 @@ int bb3_status_scpi_isummary(bb3_scpi_req_t *req) {
     return BB3_SCPI_OK;
 }
 
-int bb3_status_scpi_event_next(bb3_scpi_req_t *req) {
-    bb3_event_type_t type = BB3_EVENT_TYPE_NONE;
-    uint8_t channel = BB3_SCPI_NO_CHANNEL;
-    char text[BB3_STATUS_EVENT_TEXT_MAX_LENGTH + 1] = { 0 };
-    bb3_status_pop_event(&type, &channel, text, sizeof(text));
-    bb3_scpi_result_int32(req, type);
-    bb3_scpi_result_int32(req, channel);
-    bb3_scpi_result_string(req, text);
+static int bb3_status_scpi_event_next(bb3_scpi_req_t *req) {
+    bb3_status_event_t event = { BB3_EVENT_TYPE_NONE, BB3_SCPI_NO_CHANNEL, "" };
+    bb3_status_pop_event(&event);
+    bb3_scpi_result_int32(req, event.type);
+    bb3_scpi_result_int32(req, event.channel);
+    bb3_scpi_result_string(req, event.text);
     return BB3_SCPI_OK;
 }
 
@@ -1989,7 +1985,9 @@ void bb3_trigger_abort(void) {
     }
 }
 
-int bb3_trigger_scpi_initiate(bb3_scpi_req_t *req) {
+// The runtime commands of the trigger
+
+static int bb3_trigger_scpi_initiate(bb3_scpi_req_t *req) {
     if (bb3_trigger_state == BB3_TRIGGER_STATE_EXECUTING) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_INIT_IGNORED);
     }
@@ -2010,7 +2008,7 @@ int bb3_trigger_scpi_initiate(bb3_scpi_req_t *req) {
     return BB3_SCPI_OK;
 }
 
-int bb3_trigger_scpi_trg(bb3_scpi_req_t *req) {
+static int bb3_trigger_scpi_trg(bb3_scpi_req_t *req) {
     (void)req;
     if (bb3_trigger_state == BB3_TRIGGER_STATE_INITIATED) {
         bb3_sync_action_request(&bb3_trigger_start_action);
@@ -2018,15 +2016,82 @@ int bb3_trigger_scpi_trg(bb3_scpi_req_t *req) {
     return BB3_SCPI_OK;
 }
 
-int bb3_trigger_scpi_abort(bb3_scpi_req_t *req) {
+static int bb3_trigger_scpi_abort(bb3_scpi_req_t *req) {
     (void)req;
     bb3_trigger_abort();
     return BB3_SCPI_OK;
 }
 
-int bb3_trigger_scpi_state(bb3_scpi_req_t *req) {
+static int bb3_trigger_scpi_state(bb3_scpi_req_t *req) {
     bb3_scpi_result_int32(req, bb3_trigger_state);
     return BB3_SCPI_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The runtime commands, see "Runtime commands" in docs/module_protocol.md
+
+// SYSTem:CHANnel:CATalog?
+static int bb3_runtime_channel_catalog(bb3_scpi_req_t *req) {
+    for (uint8_t i = 0; i < bb3_num_channels; i++) {
+        bb3_scpi_result_int32(req, bb3_channel_types[i]);
+    }
+    return BB3_SCPI_OK;
+}
+
+// SYSTem:SNO?: the three words of the unique device ID as 8 hexadecimal
+// digits each, the first word first
+static int bb3_runtime_sno(bb3_scpi_req_t *req) {
+    if (!bb3_callbacks->get_unique_id) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
+    }
+    uint32_t id[3];
+    bb3_callbacks->get_unique_id(id);
+    char text[3 * 8 + 1];
+    snprintf(text, sizeof(text), "%08lX%08lX%08lX", (unsigned long)id[0], (unsigned long)id[1], (unsigned long)id[2]);
+    bb3_scpi_result_string(req, text);
+    return BB3_SCPI_OK;
+}
+
+// *RST
+static int bb3_runtime_rst(bb3_scpi_req_t *req) {
+    (void)req;
+    bb3_trigger_abort();
+    if (bb3_callbacks->reset) {
+        bb3_callbacks->reset();
+    }
+    bb3_status_reset();
+    return BB3_SCPI_OK;
+}
+
+static int bb3_runtime_command_execute(bb3_scpi_req_t *req, const bb3_scpi_command_t *command) {
+    // none of them has suffixes or parameters
+    if (command->num_suffixes != 0 || command->num_params != 0) {
+        return BB3_SCPI_DECODE_ERROR;
+    }
+
+    switch ((bb3_runtime_command_t)command->id) {
+    case BB3_RUNTIME_COMMAND_CHANNEL_CATALOG:
+        return bb3_runtime_channel_catalog(req);
+    case BB3_RUNTIME_COMMAND_SNO:
+        return bb3_runtime_sno(req);
+    case BB3_RUNTIME_COMMAND_STB:
+        return bb3_status_scpi_stb(req);
+    case BB3_RUNTIME_COMMAND_ISUMMARY:
+        return bb3_status_scpi_isummary(req);
+    case BB3_RUNTIME_COMMAND_EVENT_NEXT:
+        return bb3_status_scpi_event_next(req);
+    case BB3_RUNTIME_COMMAND_INITIATE:
+        return bb3_trigger_scpi_initiate(req);
+    case BB3_RUNTIME_COMMAND_TRG:
+        return bb3_trigger_scpi_trg(req);
+    case BB3_RUNTIME_COMMAND_ABORT:
+        return bb3_trigger_scpi_abort(req);
+    case BB3_RUNTIME_COMMAND_TRIGGER_STATE:
+        return bb3_trigger_scpi_state(req);
+    case BB3_RUNTIME_COMMAND_RST:
+        return bb3_runtime_rst(req);
+    }
+    return BB3_SCPI_UNKNOWN_COMMAND;
 }
 
 ////////////////////////////////////////////////////////////////////////////////

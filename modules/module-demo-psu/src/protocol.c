@@ -11,6 +11,10 @@
 bb3_link_t module_link;
 
 static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
+static const bb3_channel_type_t channel_types[DEMO_NUM_CHANNELS] = {
+    [CHANNEL_POWER] = BB3_CHANNEL_TYPE_POWER,
+    [CHANNEL_DIN] = BB3_CHANNEL_TYPE_DIGITAL_INPUT,
+};
 static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
 static uint8_t link_field_versions[MODULE_NUM_FIELDS];
 static bb3_stream_link_state_t link_stream_states[DEMO_NUM_STREAMS];
@@ -179,6 +183,8 @@ static const bb3_callbacks_t callbacks = {
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
     .on_coupling = ch_set_coupling_role,
+    .reset = ch_reset,
+    .get_unique_id = hw_get_unique_id,
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -191,6 +197,8 @@ void module_init(void) {
         .assets = assets,
         .assets_size = sizeof(assets),
         BB3_FIELDS_CONFIG(fields_storage),
+        .channel_types = channel_types,
+        .num_channels = DEMO_NUM_CHANNELS,
     };
     bb3_init(&config);
     bb3_link_init(&module_link, link_field_versions, MODULE_NUM_FIELDS, link_stream_states, DEMO_NUM_STREAMS);
@@ -203,7 +211,7 @@ void module_init(void) {
     };
     bb3_scpi_init(&scpi_config);
 
-    bb3_status_init(status_channels, DEMO_NUM_CHANNELS, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
+    bb3_status_init(status_channels, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
     streams_init();
     trigger_init();
     ch_init();

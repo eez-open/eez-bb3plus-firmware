@@ -12,9 +12,10 @@
 // shared runtime (bb3-module.c), this file provides what is specific to the
 // module: the fields received from BB3+ are applied to the module
 // (on_field_set) and the module state is copied to the fields (update_fields).
-// The rest (status, trigger) is SCPI: the runtime receives the commands (see
-// "SCPI transport" in docs/module_protocol.md), the handlers are in scpi.c,
-// the status registers in the runtime.
+// The rest is SCPI: the runtime receives the commands (see "SCPI transport" in
+// docs/module_protocol.md), the handlers of the module commands are in scpi.c.
+// The runtime answers the status and trigger commands of BB3+ itself, with the
+// callbacks below and the trigger callbacks of funcgen.c.
 
 // The field groups of the module (generated module_fields.h): the function
 // generator of each resource (DOUT1..8, then AOUT1..4, as the funcgen.c
@@ -445,7 +446,56 @@ static void on_all_outputs_off(void) {
     pwm_set_bias(false);
 }
 
+// *RST: the channels to their default settings, the outputs off (BB3+ also
+// sends it after an uncaught module flow error). The line frequency and the
+// calibration are not channel settings.
+static void reset(void) {
+    // the waveforms stop first, the outputs get their fixed settings
+    funcgen_reset();
+    if (cal_is_active()) {
+        cal_stop();
+    }
+
+    aout_reset();
+    dout_set_fixed_state(0);
+    pwm_reset();
+    // DIN low threshold, no low pass filter
+    ioexp1_set_outputs(ioexp1_get_outputs() & ~(IOEXP1_LEVEL_DIN | IOEXP1_SLOW_DIN));
+
+    for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
+        ain_set_range(ain, AIN_RANGE_AUTO);
+        ain_set_average_size(ain, AIN_AVERAGE_DEFAULT_SIZE);
+    }
+    acan_set_enabled(false);
+    acan_set_pair(ACAN_PAIR_P1);
+}
+
+static void get_unique_id(uint32_t id[3]) {
+    id[0] = HAL_GetUIDw0();
+    id[1] = HAL_GetUIDw1();
+    id[2] = HAL_GetUIDw2();
+}
+
 static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
+
+// in the order of the module channel indexes (mio168.h)
+static const bb3_channel_type_t channel_types[MIO168_NUM_CHANNELS] = {
+    [CHANNEL_DIN] = BB3_CHANNEL_TYPE_DIGITAL_INPUT,
+    [CHANNEL_DOUT] = BB3_CHANNEL_TYPE_DIGITAL_OUTPUT,
+    [CHANNEL_AIN1] = BB3_CHANNEL_TYPE_ANALOG_INPUT,
+    [CHANNEL_AIN1 + 1] = BB3_CHANNEL_TYPE_ANALOG_INPUT,
+    [CHANNEL_AIN1 + 2] = BB3_CHANNEL_TYPE_ANALOG_INPUT,
+    [CHANNEL_AIN1 + 3] = BB3_CHANNEL_TYPE_ANALOG_INPUT,
+    [CHANNEL_AOUT1] = BB3_CHANNEL_TYPE_ANALOG_OUTPUT,
+    [CHANNEL_AOUT1 + 1] = BB3_CHANNEL_TYPE_ANALOG_OUTPUT,
+    [CHANNEL_AOUT1 + 2] = BB3_CHANNEL_TYPE_ANALOG_OUTPUT,
+    [CHANNEL_AOUT1 + 3] = BB3_CHANNEL_TYPE_ANALOG_OUTPUT,
+    [CHANNEL_PWM1] = BB3_CHANNEL_TYPE_PWM_SOURCE,
+    [CHANNEL_PWM1 + 1] = BB3_CHANNEL_TYPE_PWM_SOURCE,
+};
+_Static_assert(CHANNEL_AOUT1 - CHANNEL_AIN1 == AIN_NUM_CHANNELS, "AIN channels");
+_Static_assert(CHANNEL_PWM1 - CHANNEL_AOUT1 == AOUT_NUM_CHANNELS, "AOUT channels");
+_Static_assert(PWM_NUM_CHANNELS == 2, "PWM channels");
 
 static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
 static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
@@ -459,6 +509,8 @@ static const bb3_callbacks_t callbacks = {
     .update_fields = update_fields,
     .on_inhibit = on_inhibit,
     .on_all_outputs_off = on_all_outputs_off,
+    .reset = reset,
+    .get_unique_id = get_unique_id,
 };
 
 void protocol_init(void) {
@@ -468,6 +520,8 @@ void protocol_init(void) {
         .assets = assets,
         .assets_size = sizeof(assets),
         BB3_FIELDS_CONFIG(fields_storage),
+        .channel_types = channel_types,
+        .num_channels = MIO168_NUM_CHANNELS,
         // comparing all the fields takes too long for every frame
         .fields_scan_period_ms = 5,
     };
@@ -481,6 +535,6 @@ void protocol_init(void) {
     };
     bb3_scpi_init(&scpi_config);
 
-    bb3_status_init(status_channels, MIO168_NUM_CHANNELS, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
+    bb3_status_init(status_channels, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
     streams_init();
 }

@@ -3,8 +3,8 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module channels, in the order of the SYSTem:CHANnel:CATalog? response
-// (scpi.c). The channel index is the BB3+ subchannel index, i.e. (@201) is
-// channel 0 of the module in slot 2.
+// (channel_types in protocol.c). The channel index is the BB3+ subchannel
+// index, i.e. (@201) is channel 0 of the module in slot 2.
 
 #define CHANNEL_DIN 0
 #define CHANNEL_DOUT 1

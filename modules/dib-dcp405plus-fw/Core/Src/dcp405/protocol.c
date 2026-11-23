@@ -14,8 +14,9 @@
 // shared runtime (bb3-module.c), this file provides what is specific to the
 // module: the fields received from BB3+ are applied to the channel
 // (on_field_set) and the channel state is copied to the fields
-// (update_fields). The rest (state, events, trigger, lists) is SCPI, see
-// scpi.c and the status registers in the runtime.
+// (update_fields). The rest (state, lists) is SCPI, see scpi.c. The runtime
+// answers the status and trigger commands of BB3+ itself, with the callbacks
+// below and the trigger callbacks of transient.c.
 
 // the default of the field yt_view_rate (the YT view of the module pages)
 #define YT_VIEW_RATE_DEFAULT 0.1f
@@ -378,6 +379,10 @@ static void update_fields(void) {
 
 static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
 
+static const bb3_channel_type_t channel_types[DCP405_NUM_CHANNELS] = {
+    [CHANNEL_POWER] = BB3_CHANNEL_TYPE_POWER,
+};
+
 static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
 static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
 static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
@@ -391,6 +396,8 @@ static const bb3_callbacks_t callbacks = {
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
     .on_coupling = ch_set_coupling_role,
+    .reset = ch_reset,
+    .get_unique_id = hw_get_unique_id,
 };
 
 void protocol_init(void) {
@@ -400,6 +407,8 @@ void protocol_init(void) {
         .assets = assets,
         .assets_size = sizeof(assets),
         BB3_FIELDS_CONFIG(fields_storage),
+        .channel_types = channel_types,
+        .num_channels = DCP405_NUM_CHANNELS,
     };
     bb3_init(&config);
 
@@ -411,7 +420,7 @@ void protocol_init(void) {
     };
     bb3_scpi_init(&scpi_config);
 
-    bb3_status_init(status_channels, DCP405_NUM_CHANNELS, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
+    bb3_status_init(status_channels, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
     streams_init();
 
     // the display view settings of the module pages, only stored (not changed

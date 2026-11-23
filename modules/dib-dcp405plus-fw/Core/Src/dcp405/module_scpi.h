@@ -662,46 +662,6 @@ int scpi_cmd_diagnosticInformationCpuQ(bb3_scpi_req_t *req, const bb3_scpi_chann
 //   chanlist: CHANNEL_LIST, optional (NULL if not given)
 int scpi_cmd_diagnosticInformationRegsQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
 
-// SYSTem:CHANnel:CATalog?
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_systemChannelCatalogQ(bb3_scpi_req_t *req, uint8_t channel);
-
-// SYSTem:SNO?
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_systemSnoQ(bb3_scpi_req_t *req, uint8_t channel);
-
-// *STB?
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_coreStbQ(bb3_scpi_req_t *req, uint8_t channel);
-
-// STATus:INSTrument:ISUMmary?
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_statusInstrumentIsummaryQ(bb3_scpi_req_t *req, uint8_t channel);
-
-// SYSTem:EVENt[:NEXT]?
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_systemEventNextQ(bb3_scpi_req_t *req, uint8_t channel);
-
-// INITiate[:IMMediate]
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_initiateImmediate(bb3_scpi_req_t *req, uint8_t channel);
-
-// *TRG
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_coreTrg(bb3_scpi_req_t *req, uint8_t channel);
-
-// ABORt
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_abort(bb3_scpi_req_t *req, uint8_t channel);
-
-// TRIGger:STATe?
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_triggerStateQ(bb3_scpi_req_t *req, uint8_t channel);
-
-// *RST
-//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-int scpi_cmd_coreRst(bb3_scpi_req_t *req, uint8_t channel);
-
 // SIMUlator:LOAD
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   resistance: NUMBER

@@ -46,6 +46,12 @@
 // channel), the errors are returned (they don't go to any SCPI error queue).
 // The calls wait for the module response, so they can't be made from the control
 // thread (it exchanges the frames with the modules).
+//
+// The runtime commands (bb3_runtime_command_t, e.g. *STB?, INITiate) are not
+// in the module metadata, every module has them:
+//
+//     int stb;
+//     err = ScpiClient(slotIndex).queryInt(BB3_RUNTIME_COMMAND_STB, stb);
 
 namespace eez {
 namespace modules {
@@ -171,22 +177,28 @@ public:
         return queryInt(header, {}, value);
     }
 
+    // The runtime commands, for the module (the channel of the client is not
+    // used).
+    int command(bb3_runtime_command_t runtimeCommand) const;
+    int query(bb3_runtime_command_t runtimeCommand, ScpiResult &result) const;
+    int queryInt(bb3_runtime_command_t runtimeCommand, int &value) const;
+
 private:
     int slotIndex;
     int channelIndex;
 
     int execute(const char *header, ScpiArgs args, ScpiResult *result) const;
+    int execute(bb3_runtime_command_t runtimeCommand, ScpiResult *result) const;
+    int transact(const char *header, const std::vector<uint8_t> &request, uint32_t timeoutMs, bool applyOnSync, const ScpiCommandMetadata *meta, ScpiResult *result) const;
 };
 
-/// A module query in Module::start, before the control thread exchanges the
-/// frames with the module: at boot, and at the resync of a module that never
-/// responded (the control thread runs, but it ignores the module until
+/// A runtime command in Module::start, before the control thread exchanges
+/// the frames with the module: at boot, and at the resync of a module that
+/// never responded (the control thread runs, but it ignores the module until
 /// Module::started is set). The request goes with a blocking exchange
-/// (ModuleComm::transactScpiBlocking). The module metadata is given, the module
-/// assets are not set yet. A module command without parameters and channel,
-/// e.g. SYSTem:CHANnel:CATalog?. Returns 0 or the SCPI error,
-/// SCPI_ERROR_HARDWARE_MISSING if the module doesn't define the command.
-int queryAtBoot(ModuleComm &comm, const Metadata *metadata, const char *header, ScpiResult &result);
+/// (ModuleComm::transactScpiBlocking), e.g. SYSTem:CHANnel:CATalog?. Returns 0
+/// or the SCPI error.
+int queryAtBoot(ModuleComm &comm, bb3_runtime_command_t runtimeCommand, ScpiResult &result);
 
 /// A command forwarded to the module by the BB3+ SCPI parser (the user, a
 /// script, a module flow) changed something in the module: BB3+ refreshes what

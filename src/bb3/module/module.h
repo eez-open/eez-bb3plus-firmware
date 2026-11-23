@@ -284,7 +284,7 @@ struct Module : FieldStreamsOwner {
 
     void boot();
     void start();
-    const char *queryAtStart(const Metadata *metadata, ScpiResult &catalog, ScpiResult &serialNumberResult, int &serialNumberErr);
+    const char *queryAtStart(ScpiResult &catalog, ScpiResult &serialNumberResult, int &serialNumberErr);
     // the identity of the module, from the description of its firmware
     void setIdentity();
     // The Resync button (GUI thread). A started module in error with

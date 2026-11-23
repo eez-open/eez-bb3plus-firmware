@@ -289,7 +289,6 @@ ResolveResult resolveTargets(scpi_t *context, const ScpiRegistryEntry &entry, st
     }
 
     case BB3_SCPI_ADDRESSING_BB3:
-    case BB3_SCPI_ADDRESSING_INTERNAL:
         // not in the command tree (registry.cpp)
         break;
     }

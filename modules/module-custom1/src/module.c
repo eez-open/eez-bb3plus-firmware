@@ -12,6 +12,10 @@
     from them (and module_assets.h / module_assets.c with the module metadata
     and GUI).
 
+    The module has no SCPI commands of its own. It still sets up SCPI: the
+    runtime answers the runtime commands of BB3+ over it (the channels, none
+    here, and the status).
+
     BB3+ calls transmit() for each exchange of frames, so that function does what
     the main loop of a real module does. As over SPI, the module sends the frame
     it built in the previous exchange, before it sees the received one: the reply
@@ -38,6 +42,10 @@ static struct {
     BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
     bb3_link_t link;
     uint8_t link_field_versions[MODULE_NUM_FIELDS];
+
+    // the requests and the responses of the runtime commands, no channels
+    uint8_t scpi_request_buf[BB3_SCPI_RUNTIME_MESSAGE_SIZE(0)];
+    uint8_t scpi_response_buf[BB3_SCPI_RUNTIME_MESSAGE_SIZE(0)];
 } module;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -78,6 +86,13 @@ static void *create_module_context(void) {
     bb3_init(&config);
     bb3_link_init(&module.link, module.link_field_versions, MODULE_NUM_FIELDS, NULL, 0);
 
+    const bb3_scpi_config_t scpi_config = {
+        .request_buf = module.scpi_request_buf,
+        .response_buf = module.scpi_response_buf,
+        .max_message_size = sizeof(module.scpi_request_buf),
+    };
+    bb3_scpi_init(&scpi_config);
+
     return &module;
 }
 
@@ -94,7 +109,9 @@ static int transmit(void *module_context, uint8_t *in_data, uint8_t *out_data, i
         return -1;
     }
 
-    // a module with a main loop would run it here
+    // a module with a main loop would run it here, the runtime executes a
+    // received SCPI request
+    bb3_tick();
 
     // the frame for the next exchange
     bb3_sim_build(&module.exchange, &module.link, data_length);

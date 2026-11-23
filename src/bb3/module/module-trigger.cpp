@@ -48,11 +48,7 @@ int initiateModules(bool &armed, int &errorPowerChannelIndex) {
         power_channels::stopLists(slotIndex);
 
         ScpiClient scpi(slotIndex);
-        if (!scpi.has("INIT")) {
-            continue;
-        }
-
-        int err = scpi.command("INIT");
+        int err = scpi.command(BB3_RUNTIME_COMMAND_INITIATE);
         if (!err) {
             err = power_channels::startLists(slotIndex, errorPowerChannelIndex);
         }
@@ -66,7 +62,7 @@ int initiateModules(bool &armed, int &errorPowerChannelIndex) {
         }
 
         int state;
-        if (!scpi.queryInt("TRIG:STAT?", state) && state == BB3_TRIGGER_STATE_INITIATED) {
+        if (!scpi.queryInt(BB3_RUNTIME_COMMAND_TRIGGER_STATE, state) && state == BB3_TRIGGER_STATE_INITIATED) {
             client.triggerState = (bb3_trigger_state_t)state;
             client.triggerArmed = true;
             armed = true;
@@ -90,7 +86,7 @@ void triggerModules() {
 
         ModuleClient &client = module->client;
         client.triggerArmed = false;
-        if (ScpiClient(slotIndex).command("*TRG")) {
+        if (ScpiClient(slotIndex).command(BB3_RUNTIME_COMMAND_TRG)) {
             continue;
         }
         slots[slotIndex] = true;
@@ -117,9 +113,8 @@ void abortModules() {
         client.triggerArmed = false;
         power_channels::stopLists(slotIndex);
 
-        ScpiClient scpi(slotIndex);
-        if (client.isConnected() && scpi.has("ABOR")) {
-            scpi.command("ABOR");
+        if (client.isConnected()) {
+            ScpiClient(slotIndex).command(BB3_RUNTIME_COMMAND_ABORT);
         }
     }
 }

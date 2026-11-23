@@ -70,17 +70,7 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET_Q = 60, // [SOURce#]:VOLTage:FUNCtion:OFFSet?
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY = 61, // [SOURce#]:VOLTage:FUNCtion:DUTY
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY_Q = 62, // [SOURce#]:VOLTage:FUNCtion:DUTY?
-    MODULE_SCPI_CMD_CORE_STB_Q = 63, // *STB?
-    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 64, // STATus:INSTrument:ISUMmary?
-    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 65, // SYSTem:EVENt[:NEXT]?
-    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 66, // INITiate[:IMMediate]
-    MODULE_SCPI_CMD_CORE_TRG = 67, // *TRG
-    MODULE_SCPI_CMD_ABORT = 68, // ABORt
-    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 69, // TRIGger:STATe?
-    MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 70, // SYSTem:CHANnel:CATalog?
-    MODULE_SCPI_CMD_SYSTEM_SNO_Q = 71, // SYSTem:SNO?
-    MODULE_SCPI_CMD_CORE_RST = 72, // *RST
-    MODULE_SCPI_NUM_COMMANDS = 73
+    MODULE_SCPI_NUM_COMMANDS = 63
 };
 
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
@@ -1154,96 +1144,6 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         }
 
         return scpi_cmd_sourceVoltageFunctionDutyQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
-    }
-
-    case MODULE_SCPI_CMD_CORE_STB_Q: {
-        // *STB?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_coreStbQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q: {
-        // STATus:INSTrument:ISUMmary?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_statusInstrumentIsummaryQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q: {
-        // SYSTem:EVENt[:NEXT]?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_systemEventNextQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_INITIATE_IMMEDIATE: {
-        // INITiate[:IMMediate]
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_initiateImmediate(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_CORE_TRG: {
-        // *TRG
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_coreTrg(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_ABORT: {
-        // ABORt
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_abort(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_TRIGGER_STATE_Q: {
-        // TRIGger:STATe?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_triggerStateQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q: {
-        // SYSTem:CHANnel:CATalog?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_systemChannelCatalogQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_SYSTEM_SNO_Q: {
-        // SYSTem:SNO?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_systemSnoQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_CORE_RST: {
-        // *RST
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_coreRst(req, command->channel);
     }
     }
     (void)req;

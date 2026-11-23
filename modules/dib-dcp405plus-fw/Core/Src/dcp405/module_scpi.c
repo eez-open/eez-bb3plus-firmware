@@ -144,27 +144,17 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_ADC_Q = 134, // DIAGnostic[:INFOrmation]:ADC?
     MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CPU_Q = 135, // DIAGnostic[:INFOrmation]:CPU?
     MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_REGS_Q = 136, // DIAGnostic[:INFOrmation]:REGS?
-    MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q = 137, // SYSTem:CHANnel:CATalog?
-    MODULE_SCPI_CMD_SYSTEM_SNO_Q = 138, // SYSTem:SNO?
-    MODULE_SCPI_CMD_CORE_STB_Q = 139, // *STB?
-    MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q = 140, // STATus:INSTrument:ISUMmary?
-    MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q = 141, // SYSTem:EVENt[:NEXT]?
-    MODULE_SCPI_CMD_INITIATE_IMMEDIATE = 142, // INITiate[:IMMediate]
-    MODULE_SCPI_CMD_CORE_TRG = 143, // *TRG
-    MODULE_SCPI_CMD_ABORT = 144, // ABORt
-    MODULE_SCPI_CMD_TRIGGER_STATE_Q = 145, // TRIGger:STATe?
-    MODULE_SCPI_CMD_CORE_RST = 146, // *RST
-    MODULE_SCPI_CMD_SIMULATOR_LOAD = 147, // SIMUlator:LOAD
-    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 148, // SIMUlator:LOAD?
-    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE = 149, // SIMUlator:TEMPerature
-    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_Q = 150, // SIMUlator:TEMPerature?
-    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD = 151, // SIMUlator:PWRGood
-    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD_Q = 152, // SIMUlator:PWRGood?
-    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE = 153, // SIMUlator:EXTernal:VOLTage
-    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE_Q = 154, // SIMUlator:EXTernal:VOLTage?
-    MODULE_SCPI_CMD_SIMULATOR_VOLTAGE_PROGRAM_EXTERNAL = 155, // SIMUlator:VOLTage:PROGram:EXTernal
-    MODULE_SCPI_CMD_SIMULATOR_VOLTAGE_PROGRAM_EXTERNAL_Q = 156, // SIMUlator:VOLTage:PROGram:EXTernal?
-    MODULE_SCPI_NUM_COMMANDS = 157
+    MODULE_SCPI_CMD_SIMULATOR_LOAD = 137, // SIMUlator:LOAD
+    MODULE_SCPI_CMD_SIMULATOR_LOAD_Q = 138, // SIMUlator:LOAD?
+    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE = 139, // SIMUlator:TEMPerature
+    MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_Q = 140, // SIMUlator:TEMPerature?
+    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD = 141, // SIMUlator:PWRGood
+    MODULE_SCPI_CMD_SIMULATOR_PWRGOOD_Q = 142, // SIMUlator:PWRGood?
+    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE = 143, // SIMUlator:EXTernal:VOLTage
+    MODULE_SCPI_CMD_SIMULATOR_EXTERNAL_VOLTAGE_Q = 144, // SIMUlator:EXTernal:VOLTage?
+    MODULE_SCPI_CMD_SIMULATOR_VOLTAGE_PROGRAM_EXTERNAL = 145, // SIMUlator:VOLTage:PROGram:EXTernal
+    MODULE_SCPI_CMD_SIMULATOR_VOLTAGE_PROGRAM_EXTERNAL_Q = 146, // SIMUlator:VOLTage:PROGram:EXTernal?
+    MODULE_SCPI_NUM_COMMANDS = 147
 };
 
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
@@ -2434,96 +2424,6 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
         }
 
         return scpi_cmd_diagnosticInformationRegsQ(req, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.channel_list);
-    }
-
-    case MODULE_SCPI_CMD_SYSTEM_CHANNEL_CATALOG_Q: {
-        // SYSTem:CHANnel:CATalog?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_systemChannelCatalogQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_SYSTEM_SNO_Q: {
-        // SYSTem:SNO?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_systemSnoQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_CORE_STB_Q: {
-        // *STB?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_coreStbQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_STATUS_INSTRUMENT_ISUMMARY_Q: {
-        // STATus:INSTrument:ISUMmary?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_statusInstrumentIsummaryQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_SYSTEM_EVENT_NEXT_Q: {
-        // SYSTem:EVENt[:NEXT]?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_systemEventNextQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_INITIATE_IMMEDIATE: {
-        // INITiate[:IMMediate]
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_initiateImmediate(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_CORE_TRG: {
-        // *TRG
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_coreTrg(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_ABORT: {
-        // ABORt
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_abort(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_TRIGGER_STATE_Q: {
-        // TRIGger:STATe?
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_triggerStateQ(req, command->channel);
-    }
-
-    case MODULE_SCPI_CMD_CORE_RST: {
-        // *RST
-        if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
-        }
-
-        return scpi_cmd_coreRst(req, command->channel);
     }
 
     case MODULE_SCPI_CMD_SIMULATOR_LOAD: {

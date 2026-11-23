@@ -172,9 +172,8 @@ void ModuleClient::threadMain() {
             });
         }
 
-        if (!getScpiTransport(module->slotIndex) || !ScpiClient(module->slotIndex).has("*STB?")) {
-            // not connected (or the module doesn't have the status commands),
-            // the jobs fail at once, no status
+        if (!getScpiTransport(module->slotIndex)) {
+            // not connected, the jobs fail at once, no status
             connected = false;
             runJobs();
             statusPolledSeq = statusRequestSeq.load();
@@ -248,7 +247,7 @@ void ModuleClient::pollStatus() {
     ScpiClient scpi(module->slotIndex);
 
     int stb;
-    if (scpi.queryInt("*STB?", stb)) {
+    if (scpi.queryInt(BB3_RUNTIME_COMMAND_STB, stb)) {
         return;
     }
 
@@ -260,7 +259,7 @@ void ModuleClient::pollStatus() {
 
     if (firstPoll || (stb & (BB3_STB_QUES | BB3_STB_OPER))) {
         ScpiResult isum;
-        if (!scpi.query("STAT:INST:ISUM?", isum)) {
+        if (!scpi.query(BB3_RUNTIME_COMMAND_ISUMMARY, isum)) {
             std::lock_guard<std::mutex> lock(statusMutex);
             unsigned numChannels = (unsigned)isum.count() / 4;
             if (receivedStatus.size() < numChannels) {
@@ -294,7 +293,7 @@ void ModuleClient::pollStatus() {
             ScpiResult result;
             int type = BB3_EVENT_TYPE_NONE, channel = BB3_SCPI_NO_CHANNEL;
             std::string text;
-            if (scpi.query("SYST:EVEN?", result) || !result.getInt(0, type) || type == BB3_EVENT_TYPE_NONE) {
+            if (scpi.query(BB3_RUNTIME_COMMAND_EVENT_NEXT, result) || !result.getInt(0, type) || type == BB3_EVENT_TYPE_NONE) {
                 break;
             }
             result.getInt(1, channel);
@@ -408,7 +407,7 @@ void ModuleClient::pollTriggerState() {
     triggerPollTime = now;
 
     int state;
-    if (!ScpiClient(module->slotIndex).queryInt("TRIG:STAT?", state)) {
+    if (!ScpiClient(module->slotIndex).queryInt(BB3_RUNTIME_COMMAND_TRIGGER_STATE, state)) {
         triggerState = (bb3_trigger_state_t)state;
         if (state == BB3_TRIGGER_STATE_FINISHED) {
             pollTrigger = false;
