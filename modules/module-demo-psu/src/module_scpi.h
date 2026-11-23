@@ -11,6 +11,34 @@
 
 #define MODULE_SCPI_MAX_MESSAGE_SIZE 1024
 
+// The enums of the SCPI section of the project: a handler gets a CHOICE
+// parameter as the value of the member, and a query gives the value of the
+// member to bb3_scpi_result_choice.
+typedef enum {
+    SCPI_TRIGGER_MODE_FIXED = 0,
+    SCPI_TRIGGER_MODE_LIST = 1,
+    SCPI_TRIGGER_MODE_STEP = 2,
+    SCPI_TRIGGER_MODE_FUNCGEN = 3
+} scpi_trigger_mode_t;
+
+typedef enum {
+    SCPI_LIST_STOP_OFF = 0,
+    SCPI_LIST_STOP_FIRST = 1,
+    SCPI_LIST_STOP_LAST = 2,
+    SCPI_LIST_STOP_STANDBY = 3
+} scpi_list_stop_t;
+
+typedef enum {
+    SCPI_WAVEFORM_DC = 1,
+    SCPI_WAVEFORM_SINE = 2,
+    SCPI_WAVEFORM_HALFRECTIFIED = 3,
+    SCPI_WAVEFORM_FULLRECTIFIED = 4,
+    SCPI_WAVEFORM_TRIANGLE = 5,
+    SCPI_WAVEFORM_SQUARE = 6,
+    SCPI_WAVEFORM_PULSE = 7,
+    SCPI_WAVEFORM_SAWTOOTH = 8
+} scpi_waveform_t;
+
 // Called by bb3_tick (bb3-module.c) for a received command: reads its
 // parameters and calls its handler.
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command);
@@ -143,7 +171,7 @@ int scpi_cmd_simulatorReadingsQ(bb3_scpi_req_t *req);
 
 // [SOURce#]:VOLTage:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   mode: CHOICE
+//   mode: CHOICE (scpi_trigger_mode_t)
 int scpi_cmd_sourceVoltageMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode);
 
 // [SOURce#]:VOLTage:MODE?
@@ -152,7 +180,7 @@ int scpi_cmd_sourceVoltageModeQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // [SOURce#]:CURRent:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   mode: CHOICE
+//   mode: CHOICE (scpi_trigger_mode_t)
 int scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode);
 
 // [SOURce#]:CURRent:MODE?
@@ -219,7 +247,7 @@ int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, bb3_scpi_cha
 int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // TRIGger[:SEQuence]:EXIT:CONDition
-//   condition: CHOICE
+//   condition: CHOICE (scpi_list_stop_t)
 //   chanlist: CHANNEL_LIST, the selected channel if not given
 int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, bb3_scpi_channel_list_t chanlist);
 
@@ -258,7 +286,7 @@ int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, bb3_scpi_channel
 
 // [SOURce#]:VOLTage:FUNCtion:SHAPe
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   shape: CHOICE
+//   shape: CHOICE (scpi_waveform_t)
 int scpi_cmd_sourceVoltageFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape);
 
 // [SOURce#]:VOLTage:FUNCtion:SHAPe?

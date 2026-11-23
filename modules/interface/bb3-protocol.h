@@ -421,8 +421,9 @@ typedef enum {
 } bb3_trigger_state_t;
 
 // BB3+ reads the enums below by the names of their members, not by their
-// values. These are the values of BB3, used for the enums in the SCPI section
-// of all the module projects.
+// values. These are the values of BB3, and the enums in the SCPI section of a
+// module project have them: EEZ Studio doesn't build a module with another
+// member name or value (BB3_STANDARD_ENUMS in scpi-wire.ts).
 
 // VOLTage:MODE, CURRent:MODE (BB3 TriggerMode)
 typedef enum {

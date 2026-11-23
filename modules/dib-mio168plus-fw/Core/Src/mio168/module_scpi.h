@@ -11,6 +11,66 @@
 
 #define MODULE_SCPI_MAX_MESSAGE_SIZE 1024
 
+// The enums of the SCPI section of the project: a handler gets a CHOICE
+// parameter as the value of the member, and a query gives the value of the
+// member to bb3_scpi_result_choice.
+typedef enum {
+    SCPI_SENSE_FUNCTION_VOLTAGE = 0,
+    SCPI_SENSE_FUNCTION_CURRENT = 1
+} scpi_sense_function_t;
+
+typedef enum {
+    SCPI_DIGITAL_RANGE_LOW = 0,
+    SCPI_DIGITAL_RANGE_HIGH = 1
+} scpi_digital_range_t;
+
+typedef enum {
+    SCPI_DIGITAL_SPEED_FAST = 0,
+    SCPI_DIGITAL_SPEED_SLOW = 1
+} scpi_digital_speed_t;
+
+typedef enum {
+    SCPI_SOURCE_MODE_CURRENT = 0,
+    SCPI_SOURCE_MODE_VOLTAGE = 1
+} scpi_source_mode_t;
+
+typedef enum {
+    SCPI_TRIGGER_MODE_FIXED = 0,
+    SCPI_TRIGGER_MODE_FUNCGEN = 3
+} scpi_trigger_mode_t;
+
+typedef enum {
+    SCPI_DIGITAL_TRIGGER_MODE_FIXED = 0,
+    SCPI_DIGITAL_TRIGGER_MODE_FUNCGEN = 3
+} scpi_digital_trigger_mode_t;
+
+typedef enum {
+    SCPI_WAVEFORM_DC = 1,
+    SCPI_WAVEFORM_SINE = 2,
+    SCPI_WAVEFORM_HALFRECTIFIED = 3,
+    SCPI_WAVEFORM_FULLRECTIFIED = 4,
+    SCPI_WAVEFORM_TRIANGLE = 5,
+    SCPI_WAVEFORM_SQUARE = 6,
+    SCPI_WAVEFORM_PULSE = 7,
+    SCPI_WAVEFORM_SAWTOOTH = 8
+} scpi_waveform_t;
+
+typedef enum {
+    SCPI_DIGITAL_WAVEFORM_DC = 1,
+    SCPI_DIGITAL_WAVEFORM_SQUARE = 6,
+    SCPI_DIGITAL_WAVEFORM_PULSE = 7
+} scpi_digital_waveform_t;
+
+typedef enum {
+    SCPI_AC_PAIR_P1 = 0,
+    SCPI_AC_PAIR_P2 = 1
+} scpi_ac_pair_t;
+
+typedef enum {
+    SCPI_AC_EFFICIENCY_ACDC = 0,
+    SCPI_AC_EFFICIENCY_DCAC = 1
+} scpi_ac_efficiency_t;
+
 // Called by bb3_tick (bb3-module.c) for a received command: reads its
 // parameters and calls its handler.
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command);
@@ -40,7 +100,7 @@ int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_
 int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:FUNCtion[:ON]
-//   function: CHOICE
+//   function: CHOICE (scpi_sense_function_t)
 //   chanlist: CHANNEL_LIST, the selected channel if not given
 int scpi_cmd_senseFunctionOn(bb3_scpi_req_t *req, int32_t function, bb3_scpi_channel_list_t chanlist);
 
@@ -102,14 +162,14 @@ int scpi_cmd_senseVoltageDcRangeUpperQ(bb3_scpi_req_t *req, bb3_scpi_channel_lis
 int scpi_cmd_senseCurrentDcRangeUpperQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:DIGital:RANGe
-//   range: CHOICE
+//   range: CHOICE (scpi_digital_range_t)
 int scpi_cmd_senseDigitalRange(bb3_scpi_req_t *req, int32_t range);
 
 // SENSe:DIGital:RANGe?
 int scpi_cmd_senseDigitalRangeQ(bb3_scpi_req_t *req);
 
 // SENSe:DIGital:SPEed
-//   speed: CHOICE
+//   speed: CHOICE (scpi_digital_speed_t)
 int scpi_cmd_senseDigitalSpeed(bb3_scpi_req_t *req, int32_t speed);
 
 // SENSe:DIGital:SPEed?
@@ -136,7 +196,7 @@ int scpi_cmd_senseLfrequency(bb3_scpi_req_t *req, int32_t frequency);
 int scpi_cmd_senseLfrequencyQ(bb3_scpi_req_t *req);
 
 // SOURce:FUNCtion[:ON]
-//   mode: CHOICE
+//   mode: CHOICE (scpi_source_mode_t)
 //   chanlist: CHANNEL_LIST, the selected channel if not given
 int scpi_cmd_sourceFunctionOn(bb3_scpi_req_t *req, int32_t mode, bb3_scpi_channel_list_t chanlist);
 
@@ -220,7 +280,7 @@ int scpi_cmd_sourcePwmDutyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlis
 
 // [SOURce#]:VOLTage:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   mode: CHOICE
+//   mode: CHOICE (scpi_trigger_mode_t)
 int scpi_cmd_sourceVoltageMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode);
 
 // [SOURce#]:VOLTage:MODE?
@@ -229,7 +289,7 @@ int scpi_cmd_sourceVoltageModeQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // [SOURce#]:VOLTage:FUNCtion:SHAPe
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   shape: CHOICE
+//   shape: CHOICE (scpi_waveform_t)
 int scpi_cmd_sourceVoltageFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape);
 
 // [SOURce#]:VOLTage:FUNCtion:SHAPe?
@@ -288,7 +348,7 @@ int scpi_cmd_sourceVoltageFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, co
 
 // [SOURce#]:CURRent:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   mode: CHOICE
+//   mode: CHOICE (scpi_trigger_mode_t)
 int scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode);
 
 // [SOURce#]:CURRent:MODE?
@@ -297,7 +357,7 @@ int scpi_cmd_sourceCurrentModeQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // [SOURce#]:CURRent:FUNCtion:SHAPe
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   shape: CHOICE
+//   shape: CHOICE (scpi_waveform_t)
 int scpi_cmd_sourceCurrentFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape);
 
 // [SOURce#]:CURRent:FUNCtion:SHAPe?
@@ -357,7 +417,7 @@ int scpi_cmd_sourceCurrentFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, co
 // SOURce:DIGital:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   pin: INT32
-//   mode: CHOICE
+//   mode: CHOICE (scpi_digital_trigger_mode_t)
 int scpi_cmd_sourceDigitalMode(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, int32_t mode);
 
 // SOURce:DIGital:MODE?
@@ -368,7 +428,7 @@ int scpi_cmd_sourceDigitalModeQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pi
 // SOURce:DIGital:FUNCtion:SHAPe
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   pin: INT32
-//   shape: CHOICE
+//   shape: CHOICE (scpi_digital_waveform_t)
 int scpi_cmd_sourceDigitalFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, int32_t shape);
 
 // SOURce:DIGital:FUNCtion:SHAPe?
@@ -542,7 +602,7 @@ int scpi_cmd_senseAcanalysisState(bb3_scpi_req_t *req, bool state);
 int scpi_cmd_senseAcanalysisStateQ(bb3_scpi_req_t *req);
 
 // SENSe:ACANalysis:PAIR
-//   pair: CHOICE
+//   pair: CHOICE (scpi_ac_pair_t)
 int scpi_cmd_senseAcanalysisPair(bb3_scpi_req_t *req, int32_t pair);
 
 // SENSe:ACANalysis:PAIR?
@@ -555,7 +615,7 @@ int scpi_cmd_senseAcanalysisReset(bb3_scpi_req_t *req);
 int scpi_cmd_measureAcanalysisQ(bb3_scpi_req_t *req);
 
 // MEASure:ACANalysis:EFFiciency?
-//   formula: CHOICE
+//   formula: CHOICE (scpi_ac_efficiency_t)
 int scpi_cmd_measureAcanalysisEfficiencyQ(bb3_scpi_req_t *req, int32_t formula);
 
 #endif // MODULE_SCPI_H

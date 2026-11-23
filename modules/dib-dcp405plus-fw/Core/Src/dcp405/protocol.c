@@ -42,26 +42,27 @@ static float reported_set_value(uint8_t resource) {
     return resource == CH_RESOURCE_U ? ch.u_set : ch.i_set;
 }
 
-// status, for the module GUI pages
+// The status field, for the module GUI pages: the flags of the enum
+// Channel_status of the project.
 static uint32_t status_flags(void) {
     return
-        (ch.output_enabled ? CH_STATUS_OUTPUT_ENABLED : 0) |
-        (ch.cv_mode ? CH_STATUS_CV : 0) |
-        (ch.cc_mode ? CH_STATUS_CC : 0) |
-        (ch.ovp.tripped ? CH_STATUS_OVP_TRIPPED : 0) |
-        (ch.ocp.tripped ? CH_STATUS_OCP_TRIPPED : 0) |
-        (ch.opp.tripped ? CH_STATUS_OPP_TRIPPED : 0) |
-        (ch.current_range == CH_CURRENT_RANGE_LOW ? CH_STATUS_CURRENT_RANGE_LOW : 0) |
-        (ch.rpol ? CH_STATUS_RPOL : 0) |
-        (ch.power_ok ? CH_STATUS_POWER_OK : 0) |
-        (ch.test_ok ? CH_STATUS_TEST_OK : 0) |
-        (cal_is_active() ? CH_STATUS_CALIBRATING : 0) |
-        (ch_is_voltage_calibration_exists() ? CH_STATUS_U_CAL_EXISTS : 0) |
-        (ch_is_current_calibration_exists(CH_CURRENT_RANGE_HIGH) ? CH_STATUS_I_CAL_EXISTS : 0) |
-        (ch_is_current_calibration_exists(CH_CURRENT_RANGE_LOW) ? CH_STATUS_I_LOW_CAL_EXISTS : 0) |
-        (ch.inhibited ? CH_STATUS_INHIBITED : 0) |
-        (!isnan(ch.temperature) ? CH_STATUS_TEMPERATURE_VALID : 0) |
-        (ch.otp.tripped ? CH_STATUS_OTP_TRIPPED : 0);
+        (ch.output_enabled ? MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED : 0) |
+        (ch.cv_mode ? MODULE_ENUM_CHANNEL_STATUS_CV : 0) |
+        (ch.cc_mode ? MODULE_ENUM_CHANNEL_STATUS_CC : 0) |
+        (ch.ovp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OVP_TRIPPED : 0) |
+        (ch.ocp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OCP_TRIPPED : 0) |
+        (ch.opp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OPP_TRIPPED : 0) |
+        (ch.current_range == CH_CURRENT_RANGE_LOW ? MODULE_ENUM_CHANNEL_STATUS_CURRENT_RANGE_LOW : 0) |
+        (ch.rpol ? MODULE_ENUM_CHANNEL_STATUS_RPOL : 0) |
+        (ch.power_ok ? MODULE_ENUM_CHANNEL_STATUS_POWER_OK : 0) |
+        (ch.test_ok ? MODULE_ENUM_CHANNEL_STATUS_TEST_OK : 0) |
+        (cal_is_active() ? MODULE_ENUM_CHANNEL_STATUS_CALIBRATING : 0) |
+        (ch_is_voltage_calibration_exists() ? MODULE_ENUM_CHANNEL_STATUS_UCAL_EXISTS : 0) |
+        (ch_is_current_calibration_exists(CH_CURRENT_RANGE_HIGH) ? MODULE_ENUM_CHANNEL_STATUS_ICAL_EXISTS : 0) |
+        (ch_is_current_calibration_exists(CH_CURRENT_RANGE_LOW) ? MODULE_ENUM_CHANNEL_STATUS_ILOW_CAL_EXISTS : 0) |
+        (ch.inhibited ? MODULE_ENUM_CHANNEL_STATUS_INHIBITED : 0) |
+        (!isnan(ch.temperature) ? MODULE_ENUM_CHANNEL_STATUS_TEMPERATURE_VALID : 0) |
+        (ch.otp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OTP_TRIPPED : 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

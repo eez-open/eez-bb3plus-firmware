@@ -234,6 +234,11 @@ int scpi_cmd_simulatorReadingsQ(bb3_scpi_req_t *req) {
 
 ////////////////////////////////////////////////////////////////////////////////
 // The trigger settings
+//
+// A CHOICE parameter is the value of a member of its enum (SCPI_... in
+// module_scpi.h). BB3+ sends the commands with the enums TriggerMode, ListStop
+// and Waveform itself, so EEZ Studio checks that their members have the values
+// of bb3_trigger_mode_t, bb3_list_stop_t and bb3_waveform_shape_t.
 
 static int set_trigger_mode(bb3_scpi_req_t *req, bb3_trigger_mode_t *resource_mode, int32_t mode) {
     if (bb3_trigger_is_locked()) {

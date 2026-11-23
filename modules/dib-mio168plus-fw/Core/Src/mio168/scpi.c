@@ -14,17 +14,13 @@
 //
 // Module channels: CHANNEL_DIN, ... in mio168.h.
 
-// values of the enums in the SCPI section of the project
-#define SENSE_FUNCTION_VOLTAGE 0
-#define SENSE_FUNCTION_CURRENT 1
-
-#define DIGITAL_RANGE_LOW 0
-#define DIGITAL_RANGE_HIGH 1
-
-#define DIGITAL_SPEED_FAST 0
-#define DIGITAL_SPEED_SLOW 1
-
-// SourceMode is AOUT_MODE_CURRENT, AOUT_MODE_VOLTAGE
+// The enums of the SCPI section of the project are in module_scpi.h
+// (SCPI_...). The handlers give these three to the module as they are, so
+// their values are the ones of mio168.h. The trigger mode and waveform enums
+// have the values of bb3-protocol.h (EEZ Studio checks them).
+_Static_assert(SCPI_SOURCE_MODE_CURRENT == AOUT_MODE_CURRENT && SCPI_SOURCE_MODE_VOLTAGE == AOUT_MODE_VOLTAGE, "SourceMode");
+_Static_assert(SCPI_AC_PAIR_P1 == ACAN_PAIR_P1 && SCPI_AC_PAIR_P2 == ACAN_PAIR_P2, "AcPair");
+_Static_assert(SCPI_AC_EFFICIENCY_ACDC == ACAN_EFFICIENCY_ACDC && SCPI_AC_EFFICIENCY_DCAC == ACAN_EFFICIENCY_DCAC, "AcEfficiency");
 
 // The commands check all the channels (bb3_scpi_check_channels) before
 // changing anything, so there are no results or changes on error.
@@ -73,20 +69,20 @@ int scpi_cmd_sourceDigitalDataByteQ(bb3_scpi_req_t *req, uint8_t channel) {
 }
 
 int scpi_cmd_senseDigitalRange(bb3_scpi_req_t *req, int32_t range) {
-    return ioexp1_set_output(IOEXP1_LEVEL_DIN, range == DIGITAL_RANGE_HIGH) ? BB3_SCPI_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
+    return ioexp1_set_output(IOEXP1_LEVEL_DIN, range == SCPI_DIGITAL_RANGE_HIGH) ? BB3_SCPI_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
 }
 
 int scpi_cmd_senseDigitalRangeQ(bb3_scpi_req_t *req) {
-    bb3_scpi_result_choice(req, ioexp1_get_output(IOEXP1_LEVEL_DIN) ? DIGITAL_RANGE_HIGH : DIGITAL_RANGE_LOW);
+    bb3_scpi_result_choice(req, ioexp1_get_output(IOEXP1_LEVEL_DIN) ? SCPI_DIGITAL_RANGE_HIGH : SCPI_DIGITAL_RANGE_LOW);
     return BB3_SCPI_OK;
 }
 
 int scpi_cmd_senseDigitalSpeed(bb3_scpi_req_t *req, int32_t speed) {
-    return ioexp1_set_output(IOEXP1_SLOW_DIN, speed == DIGITAL_SPEED_SLOW) ? BB3_SCPI_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
+    return ioexp1_set_output(IOEXP1_SLOW_DIN, speed == SCPI_DIGITAL_SPEED_SLOW) ? BB3_SCPI_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
 }
 
 int scpi_cmd_senseDigitalSpeedQ(bb3_scpi_req_t *req) {
-    bb3_scpi_result_choice(req, ioexp1_get_output(IOEXP1_SLOW_DIN) ? DIGITAL_SPEED_SLOW : DIGITAL_SPEED_FAST);
+    bb3_scpi_result_choice(req, ioexp1_get_output(IOEXP1_SLOW_DIN) ? SCPI_DIGITAL_SPEED_SLOW : SCPI_DIGITAL_SPEED_FAST);
     return BB3_SCPI_OK;
 }
 
@@ -149,7 +145,7 @@ int scpi_cmd_senseLfrequencyQ(bb3_scpi_req_t *req) {
 // Analog inputs
 
 static int get_ain_function(uint8_t ain) {
-    return ain_is_current(ain) ? SENSE_FUNCTION_CURRENT : SENSE_FUNCTION_VOLTAGE;
+    return ain_is_current(ain) ? SCPI_SENSE_FUNCTION_CURRENT : SCPI_SENSE_FUNCTION_VOLTAGE;
 }
 
 // Checks that all the channels in the list are analog inputs, and, if
@@ -188,11 +184,11 @@ static int measure(bb3_scpi_req_t *req, int function, bb3_scpi_channel_list_t ch
 }
 
 int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
-    return measure(req, SENSE_FUNCTION_VOLTAGE, chanlist);
+    return measure(req, SCPI_SENSE_FUNCTION_VOLTAGE, chanlist);
 }
 
 int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
-    return measure(req, SENSE_FUNCTION_CURRENT, chanlist);
+    return measure(req, SCPI_SENSE_FUNCTION_CURRENT, chanlist);
 }
 
 int scpi_cmd_senseFunctionOn(bb3_scpi_req_t *req, int32_t function, bb3_scpi_channel_list_t chanlist) {
@@ -244,19 +240,19 @@ static int get_range(bb3_scpi_req_t *req, int function, bb3_scpi_channel_list_t 
 }
 
 int scpi_cmd_senseVoltageDcRange(bb3_scpi_req_t *req, int32_t range, bb3_scpi_channel_list_t chanlist) {
-    return set_range(req, SENSE_FUNCTION_VOLTAGE, range, chanlist);
+    return set_range(req, SCPI_SENSE_FUNCTION_VOLTAGE, range, chanlist);
 }
 
 int scpi_cmd_senseVoltageDcRangeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
-    return get_range(req, SENSE_FUNCTION_VOLTAGE, chanlist);
+    return get_range(req, SCPI_SENSE_FUNCTION_VOLTAGE, chanlist);
 }
 
 int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, int32_t range, bb3_scpi_channel_list_t chanlist) {
-    return set_range(req, SENSE_FUNCTION_CURRENT, range, chanlist);
+    return set_range(req, SCPI_SENSE_FUNCTION_CURRENT, range, chanlist);
 }
 
 int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
-    return get_range(req, SENSE_FUNCTION_CURRENT, chanlist);
+    return get_range(req, SCPI_SENSE_FUNCTION_CURRENT, chanlist);
 }
 
 // full scale of the range in use, 0 if not set
@@ -273,11 +269,11 @@ static int get_range_upper(bb3_scpi_req_t *req, int function, bb3_scpi_channel_l
 }
 
 int scpi_cmd_senseVoltageDcRangeUpperQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
-    return get_range_upper(req, SENSE_FUNCTION_VOLTAGE, chanlist);
+    return get_range_upper(req, SCPI_SENSE_FUNCTION_VOLTAGE, chanlist);
 }
 
 int scpi_cmd_senseCurrentDcRangeUpperQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
-    return get_range_upper(req, SENSE_FUNCTION_CURRENT, chanlist);
+    return get_range_upper(req, SCPI_SENSE_FUNCTION_CURRENT, chanlist);
 }
 
 int scpi_cmd_senseAverageCount(bb3_scpi_req_t *req, int32_t count, bb3_scpi_channel_list_t chanlist) {

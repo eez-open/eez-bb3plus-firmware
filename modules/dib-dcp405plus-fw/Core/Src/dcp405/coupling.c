@@ -326,13 +326,14 @@ bool cpl_on_coupling_field(uint16_t index, bb3_field_value_t *value) {
     }
 }
 
-#define TRIPPED_BITS (CH_STATUS_OVP_TRIPPED | CH_STATUS_OCP_TRIPPED | CH_STATUS_OPP_TRIPPED | CH_STATUS_OTP_TRIPPED)
+#define TRIPPED_BITS (MODULE_ENUM_CHANNEL_STATUS_OVP_TRIPPED | MODULE_ENUM_CHANNEL_STATUS_OCP_TRIPPED | \
+    MODULE_ENUM_CHANNEL_STATUS_OPP_TRIPPED | MODULE_ENUM_CHANNEL_STATUS_OTP_TRIPPED)
 
 static uint32_t tripped_bits(void) {
-    return (ch.ovp.tripped ? CH_STATUS_OVP_TRIPPED : 0) |
-        (ch.ocp.tripped ? CH_STATUS_OCP_TRIPPED : 0) |
-        (ch.opp.tripped ? CH_STATUS_OPP_TRIPPED : 0) |
-        (ch.otp.tripped ? CH_STATUS_OTP_TRIPPED : 0);
+    return (ch.ovp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OVP_TRIPPED : 0) |
+        (ch.ocp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OCP_TRIPPED : 0) |
+        (ch.opp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OPP_TRIPPED : 0) |
+        (ch.otp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OTP_TRIPPED : 0);
 }
 
 static void end_balancing(void) {
@@ -363,7 +364,7 @@ static void balance(int sinking) {
 static void balancing_tick(void) {
     bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
     uint32_t status = (uint32_t)module_fields.coupling.status;
-    bool active = ch.output_enabled && (status & CH_STATUS_OUTPUT_ENABLED) && !tr_is_running();
+    bool active = ch.output_enabled && (status & MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED) && !tr_is_running();
 
     if (balanced != BALANCED_NONE && (!active || ch.u_set != balanced_u_set || ch.i_set != balanced_i_set)) {
         end_balancing();
@@ -372,7 +373,7 @@ static void balancing_tick(void) {
     // the module that sank leaves CV or CC: the other one gets its value back
     bool mode[2] = {
         series ? ch.cv_mode : ch.cc_mode,
-        (status & (series ? CH_STATUS_CV : CH_STATUS_CC)) != 0
+        (status & (series ? MODULE_ENUM_CHANNEL_STATUS_CV : MODULE_ENUM_CHANNEL_STATUS_CC)) != 0
     };
     for (int m = 0; m < 2; m++) {
         if (mode[m] != sink_mode[m]) {
@@ -411,7 +412,7 @@ static void balancing_tick(void) {
 // its output goes off after it was seen on since the leader's went on (an
 // off from before doesn't count)
 static void follower_output_tick(void) {
-    bool follower_on = ((uint32_t)module_fields.coupling.status & CH_STATUS_OUTPUT_ENABLED) != 0;
+    bool follower_on = ((uint32_t)module_fields.coupling.status & MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED) != 0;
     if (!ch.output_enabled) {
         leader_output_was_on = false;
         return;
@@ -500,9 +501,9 @@ static void follower_tick(void) {
     module_fields.coupling.u_mon = ch.u_mon.avg;
     module_fields.coupling.i_mon = ch.i_mon.avg;
     module_fields.coupling.status = (int32_t)(tripped_bits() |
-        (ch.output_enabled ? CH_STATUS_OUTPUT_ENABLED : 0) |
-        (ch.cv_mode ? CH_STATUS_CV : 0) |
-        (ch.cc_mode ? CH_STATUS_CC : 0));
+        (ch.output_enabled ? MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED : 0) |
+        (ch.cv_mode ? MODULE_ENUM_CHANNEL_STATUS_CV : 0) |
+        (ch.cc_mode ? MODULE_ENUM_CHANNEL_STATUS_CC : 0));
 }
 
 void cpl_tick(void) {

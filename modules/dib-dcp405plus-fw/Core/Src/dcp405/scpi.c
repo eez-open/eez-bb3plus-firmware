@@ -15,15 +15,15 @@
 //
 // DCP405+ has one power channel, module channel 0.
 
-// values of the enums in the SCPI section of the project
-#define INTERNAL_EXTERNAL_INTERNAL 0
-#define INTERNAL_EXTERNAL_EXTERNAL 1
-
-// CurrentRangeSelection is CH_CURRENT_RANGE_SELECTION_..., CurrentRange is
-// CH_CURRENT_RANGE_..., OvpType is CH_OVP_TYPE_...
-
-#define APPLY_VALUE_CURRENT 0
-#define APPLY_VALUE_VOLTAGE 1
+// The enums of the SCPI section of the project are in module_scpi.h
+// (SCPI_...). The handlers give these three to the channel as they are, so
+// their values are the ones of channel.h. TriggerMode, Waveform and ListStop
+// have the values of bb3-protocol.h (EEZ Studio checks them).
+_Static_assert(SCPI_OVP_TYPE_SW == CH_OVP_TYPE_SW && SCPI_OVP_TYPE_HW == CH_OVP_TYPE_HW, "OvpType");
+_Static_assert(SCPI_CURRENT_RANGE_HIGH == CH_CURRENT_RANGE_HIGH && SCPI_CURRENT_RANGE_LOW == CH_CURRENT_RANGE_LOW, "CurrentRange");
+_Static_assert(SCPI_CURRENT_RANGE_SELECTION_BEST == CH_CURRENT_RANGE_SELECTION_USE_BOTH &&
+    SCPI_CURRENT_RANGE_SELECTION_HIGH == CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH &&
+    SCPI_CURRENT_RANGE_SELECTION_LOW == CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW, "CurrentRangeSelection");
 
 // The helpers bb3_scpi_... and bb3_format_g are in the module runtime
 // (bb3-module.h). The module channel of a channel list parameter is checked
@@ -300,10 +300,10 @@ int scpi_cmd_sourceVoltageSenseSource(bb3_scpi_req_t *req, uint8_t channel, int3
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    if (source == INTERNAL_EXTERNAL_EXTERNAL && !cpl_is_remote_sense_allowed()) {
+    if (source == SCPI_INTERNAL_EXTERNAL_EXTERNAL && !cpl_is_remote_sense_allowed()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
     }
-    ch_set_remote_sense(source == INTERNAL_EXTERNAL_EXTERNAL);
+    ch_set_remote_sense(source == SCPI_INTERNAL_EXTERNAL_EXTERNAL);
     return BB3_SCPI_OK;
 }
 
@@ -319,7 +319,7 @@ static int set_program_source(bb3_scpi_req_t *req, uint8_t channel, uint8_t reso
     if (!check_channel(req, channel)) {
         return BB3_SCPI_ERR;
     }
-    return bb3_scpi_check_error(req, ch_set_remote_programming(resource, source == INTERNAL_EXTERNAL_EXTERNAL));
+    return bb3_scpi_check_error(req, ch_set_remote_programming(resource, source == SCPI_INTERNAL_EXTERNAL_EXTERNAL));
 }
 
 static int get_program_source(bb3_scpi_req_t *req, uint8_t channel, uint8_t resource) {
@@ -624,7 +624,7 @@ int scpi_cmd_applyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const
         append_g(buffer, sizeof(buffer), ch_rating()->I_MAX, " A, ");
         append_g(buffer, sizeof(buffer), ch.u_set, ", ");
         append_g(buffer, sizeof(buffer), ch.i_set, "");
-    } else if (*value == APPLY_VALUE_CURRENT) {
+    } else if (*value == SCPI_APPLY_VALUE_CURRENT) {
         append_g(buffer, sizeof(buffer), ch.i_set, "");
     } else {
         append_g(buffer, sizeof(buffer), ch.u_set, "");

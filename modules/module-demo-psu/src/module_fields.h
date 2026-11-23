@@ -170,6 +170,16 @@ typedef struct {
 #define MODULE_FIELD_COUPLING(field) (MODULE_FIELD_COUPLING_FIRST + (field))
 #define MODULE_FIELD_COUPLING_LAST 25
 
+// The enums of the project (Variables): the values of the fields that hold
+// one, the same values the flows of the project use.
+
+typedef enum {
+    MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC = 0,
+    MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_BAR = 1,
+    MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCROLL = 2,
+    MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN = 3
+} module_enum_slot_view_configuration_display_mode_t;
+
 typedef struct {
     module_u_t u;
     module_i_t i;

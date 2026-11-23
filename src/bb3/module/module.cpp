@@ -196,6 +196,43 @@ void Module::boot() {
     start();
 }
 
+// id of the page with the name in the assets of a module, EEZ_PAGE_ID_NONE if
+// none
+static int findPageId(Assets *assets, const char *name) {
+    Metadata *metadata = modules::getMetadata(assets);
+    if (metadata) {
+        for (uint32_t i = 0; i < metadata->pageNames.count; i++) {
+            const char *pageName = metadata->pageNames[i];
+            if (pageName && strcmp(pageName, name) == 0) {
+                return (int)i + 1;
+            }
+        }
+    }
+    return EEZ_PAGE_ID_NONE;
+}
+
+// The pages every module has (BB3_MODULE_REQUIRED_PAGES in EEZ Studio, which
+// doesn't build a module without them), with the end of the event text
+// "Slot <n>: <module name> ..." of a module that lacks the page.
+static const struct {
+    const char *name;
+    const char *failure;
+} REQUIRED_PAGES[] = {
+    { "slot_view_vert", "has no page slot_view_vert" },
+    { "slot_view_horz", "has no page slot_view_horz" },
+    { "slot_settings", "has no page slot_settings" }
+};
+
+// nullptr, or why a module with these assets can't be started
+static const char *findMissingPage(Assets *assets) {
+    for (auto &page : REQUIRED_PAGES) {
+        if (findPageId(assets, page.name) == EEZ_PAGE_ID_NONE) {
+            return page.failure;
+        }
+    }
+    return nullptr;
+}
+
 // For a module that has not responded so far: from boot() (main thread, the
 // other threads are not running yet) and from resync() (GUI thread, while the
 // other threads run). It waits for the module, with the blocking exchanges of
@@ -230,10 +267,14 @@ void Module::start() {
     startFailed = false;
     if (moduleAssets) {
         const char *failure = queryAtStart(catalog, serialNumberResult, serialNumberErr);
+        if (!failure) {
+            failure = findMissingPage(moduleAssets);
+        }
         if (failure) {
             // Not started with no channels: its outputs would be shown but
-            // every command for them would fail (-224). The slot is in error,
-            // Resync starts it again.
+            // every command for them would fail (-224). Not started without a
+            // page BB3+ shows for every module. The slot is in error, Resync
+            // starts it again.
             free(moduleAssets);
             moduleAssets = nullptr;
             startFailed = true;
@@ -631,6 +672,12 @@ Module::ReloadResult Module::reloadIfAssetsChanged(bool force, uint32_t retryTim
         return RELOAD_RESTART_NEEDED;
     }
 
+    // the restart reports the page the new assets lack
+    if (findMissingPage(newAssets)) {
+        free(newAssets);
+        return RELOAD_RESTART_NEEDED;
+    }
+
     // the same type and the same channels: the power channel indexes, the
     // labels and colors and the profiles stay
     Metadata *metadata = modules::getMetadata(newAssets);
@@ -868,30 +915,18 @@ void freeRetiredModuleData() {
     }
 }
 
-int Module::findPage(const char *name, int fallbackPageId) {
+int Module::findPage(const char *name) {
     if (!assets) {
         return EEZ_PAGE_ID_NONE;
     }
 
-    Metadata *metadata = getMetadata();
-    if (metadata) {
-        for (uint32_t i = 0; i < metadata->pageNames.count; i++) {
-            const char *pageName = metadata->pageNames[i];
-            if (pageName && strcmp(pageName, name) == 0) {
-                return getExternalAssetsPageId(assets, (int)i + 1);
-            }
-        }
-    }
-
-    if (fallbackPageId == EEZ_PAGE_ID_NONE) {
-        return EEZ_PAGE_ID_NONE;
-    }
-    return getExternalAssetsPageId(assets, fallbackPageId);
+    int pageId = findPageId(assets, name);
+    return pageId != EEZ_PAGE_ID_NONE ? getExternalAssetsPageId(assets, pageId) : EEZ_PAGE_ID_NONE;
 }
 
 // Module pages: slot_view_vert (vertical layouts), slot_view_horz (horizontal
 // layouts), slot_view_max (max layout, slot_view_vert if not defined) and
-// slot_settings. Without these names, the pages with ids 1, 2 and 3.
+// slot_settings. A started module has the ones of REQUIRED_PAGES.
 int Module::getSlotView() {
     if (moduleType == MODULE_TYPE_NONE) {
         return PAGE_ID_SLOT_NOT_INSTALLED;
@@ -904,27 +939,27 @@ int Module::getSlotView() {
     // the follower of a coupling: the module's slot_view_coupled or "Coupled
     // with CHn"
     if (coupling::isFollower(slotIndex)) {
-        int pageId = findPage("slot_view_coupled", EEZ_PAGE_ID_NONE);
+        int pageId = findPage("slot_view_coupled");
         return pageId != EEZ_PAGE_ID_NONE ? pageId : PAGE_ID_SLOT_COUPLED;
     }
 
     if (persist_conf::getSlotViewConfigurationLayout() == SLOT_VIEW_CONFIGURATION_LAYOUT_MAX) {
-        int pageId = findPage("slot_view_max", EEZ_PAGE_ID_NONE);
+        int pageId = findPage("slot_view_max");
         if (pageId != EEZ_PAGE_ID_NONE) {
             return pageId;
         }
-        return findPage("slot_view_vert", 1);
+        return findPage("slot_view_vert");
     }
 
     if (persist_conf::isVerticalSlotViewConfiguration()) {
-        return findPage("slot_view_vert", 1);
+        return findPage("slot_view_vert");
     }
 
-    return findPage("slot_view_horz", 2);
+    return findPage("slot_view_horz");
 }
 
 int Module::getSlotSettingsPageId() {
-    return findPage("slot_settings", 3);
+    return findPage("slot_settings");
 }
 
 int Module::getLabelsAndColorsPageId() {
@@ -933,7 +968,7 @@ int Module::getLabelsAndColorsPageId() {
     }
 
     if (getTestResult() == TEST_OK) {
-        int pageId = findPage("slot_labels_and_colors", EEZ_PAGE_ID_NONE);
+        int pageId = findPage("slot_labels_and_colors");
         if (pageId != EEZ_PAGE_ID_NONE) {
             return pageId;
         }

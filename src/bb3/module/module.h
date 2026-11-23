@@ -402,9 +402,9 @@ struct Module : FieldStreamsOwner {
     // are not received yet)
     int findModuleField(const char *name);
 
-    // external page id of the module page with the name, if not found of the
-    // page with the fallbackPageId, EEZ_PAGE_ID_NONE if none
-    int findPage(const char *name, int fallbackPageId);
+    // external page id of the module page with the name, EEZ_PAGE_ID_NONE if
+    // the module has no such page
+    int findPage(const char *name);
     Value getModuleField(int fieldIndex);
     void setModuleField(int fieldIndex, const Value &sourceValue);
 

@@ -4,6 +4,8 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "module_fields.h"
+
 ////////////////////////////////////////////////////////////////////////////////
 // Parameters: the DCP405+ ratings and defaults, see channel.h
 
@@ -988,16 +990,16 @@ static void protection_enter(ch_protection_t *protection, uint16_t ques_bit) {
 }
 
 void ch_trip(uint32_t status_bits) {
-    if ((status_bits & CH_STATUS_OVP_TRIPPED) && !ch.ovp.tripped) {
+    if ((status_bits & MODULE_ENUM_CHANNEL_STATUS_OVP_TRIPPED) && !ch.ovp.tripped) {
         protection_enter(&ch.ovp, BB3_QUES_OVP);
     }
-    if ((status_bits & CH_STATUS_OCP_TRIPPED) && !ch.ocp.tripped) {
+    if ((status_bits & MODULE_ENUM_CHANNEL_STATUS_OCP_TRIPPED) && !ch.ocp.tripped) {
         protection_enter(&ch.ocp, BB3_QUES_OCP);
     }
-    if ((status_bits & CH_STATUS_OPP_TRIPPED) && !ch.opp.tripped) {
+    if ((status_bits & MODULE_ENUM_CHANNEL_STATUS_OPP_TRIPPED) && !ch.opp.tripped) {
         protection_enter(&ch.opp, BB3_QUES_OPP);
     }
-    if ((status_bits & CH_STATUS_OTP_TRIPPED) && !ch.otp.tripped) {
+    if ((status_bits & MODULE_ENUM_CHANNEL_STATUS_OTP_TRIPPED) && !ch.otp.tripped) {
         protection_enter(&ch.otp, BB3_QUES_TEMP);
     }
 }

@@ -11,6 +11,60 @@
 
 #define MODULE_SCPI_MAX_MESSAGE_SIZE 1024
 
+// The enums of the SCPI section of the project: a handler gets a CHOICE
+// parameter as the value of the member, and a query gives the value of the
+// member to bb3_scpi_result_choice.
+typedef enum {
+    SCPI_OVP_TYPE_SW = 0,
+    SCPI_OVP_TYPE_HW = 1
+} scpi_ovp_type_t;
+
+typedef enum {
+    SCPI_INTERNAL_EXTERNAL_INTERNAL = 0,
+    SCPI_INTERNAL_EXTERNAL_EXTERNAL = 1
+} scpi_internal_external_t;
+
+typedef enum {
+    SCPI_CURRENT_RANGE_SELECTION_BEST = 0,
+    SCPI_CURRENT_RANGE_SELECTION_HIGH = 1,
+    SCPI_CURRENT_RANGE_SELECTION_LOW = 2
+} scpi_current_range_selection_t;
+
+typedef enum {
+    SCPI_CURRENT_RANGE_HIGH = 0,
+    SCPI_CURRENT_RANGE_LOW = 1
+} scpi_current_range_t;
+
+typedef enum {
+    SCPI_APPLY_VALUE_CURRENT = 0,
+    SCPI_APPLY_VALUE_VOLTAGE = 1
+} scpi_apply_value_t;
+
+typedef enum {
+    SCPI_TRIGGER_MODE_FIXED = 0,
+    SCPI_TRIGGER_MODE_LIST = 1,
+    SCPI_TRIGGER_MODE_STEP = 2,
+    SCPI_TRIGGER_MODE_FUNCGEN = 3
+} scpi_trigger_mode_t;
+
+typedef enum {
+    SCPI_WAVEFORM_DC = 1,
+    SCPI_WAVEFORM_SINE = 2,
+    SCPI_WAVEFORM_HALFRECTIFIED = 3,
+    SCPI_WAVEFORM_FULLRECTIFIED = 4,
+    SCPI_WAVEFORM_TRIANGLE = 5,
+    SCPI_WAVEFORM_SQUARE = 6,
+    SCPI_WAVEFORM_PULSE = 7,
+    SCPI_WAVEFORM_SAWTOOTH = 8
+} scpi_waveform_t;
+
+typedef enum {
+    SCPI_LIST_STOP_OFF = 0,
+    SCPI_LIST_STOP_FIRST = 1,
+    SCPI_LIST_STOP_LAST = 2,
+    SCPI_LIST_STOP_STANDBY = 3
+} scpi_list_stop_t;
+
 // Called by bb3_tick (bb3-module.c) for a received command: reads its
 // parameters and calls its handler.
 int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command);
@@ -90,7 +144,7 @@ int scpi_cmd_sourcePowerLimitQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_s
 
 // [SOURce#]:VOLTage:SENSe[:SOURce]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   source: CHOICE
+//   source: CHOICE (scpi_internal_external_t)
 int scpi_cmd_sourceVoltageSenseSource(bb3_scpi_req_t *req, uint8_t channel, int32_t source);
 
 // [SOURce#]:VOLTage:SENSe[:SOURce]?
@@ -99,7 +153,7 @@ int scpi_cmd_sourceVoltageSenseSourceQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // [SOURce#]:VOLTage:PROGram[:SOURce]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   source: CHOICE
+//   source: CHOICE (scpi_internal_external_t)
 int scpi_cmd_sourceVoltageProgramSource(bb3_scpi_req_t *req, uint8_t channel, int32_t source);
 
 // [SOURce#]:VOLTage:PROGram[:SOURce]?
@@ -108,7 +162,7 @@ int scpi_cmd_sourceVoltageProgramSourceQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // [SOURce#]:CURRent:PROGram[:SOURce]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   source: CHOICE
+//   source: CHOICE (scpi_internal_external_t)
 int scpi_cmd_sourceCurrentProgramSource(bb3_scpi_req_t *req, uint8_t channel, int32_t source);
 
 // [SOURce#]:CURRent:PROGram[:SOURce]?
@@ -149,7 +203,7 @@ int scpi_cmd_sourceVoltageProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channe
 
 // [SOURce#]:VOLTage:PROTection:TYPE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   type: CHOICE
+//   type: CHOICE (scpi_ovp_type_t)
 int scpi_cmd_sourceVoltageProtectionType(bb3_scpi_req_t *req, uint8_t channel, int32_t type);
 
 // [SOURce#]:VOLTage:PROTection:TYPE?
@@ -270,7 +324,7 @@ int scpi_cmd_apply(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, bb3_sc
 
 // APPLy?
 //   chanlist: CHANNEL_LIST
-//   value: CHOICE, optional (NULL if not given)
+//   value: CHOICE (scpi_apply_value_t), optional (NULL if not given)
 int scpi_cmd_applyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const int32_t *value);
 
 // MEASure[:SCALar][:VOLTage][:DC]?
@@ -286,7 +340,7 @@ int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_
 int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:CURRent[:DC]:RANGe
-//   range: one of NUMBER | CHOICE
+//   range: one of NUMBER | CHOICE (scpi_current_range_selection_t)
 //   chanlist: CHANNEL_LIST, the selected channel if not given
 int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *range, bb3_scpi_channel_list_t chanlist);
 
@@ -304,7 +358,7 @@ int scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(bb3_scpi_req_t *req, bb
 
 // [SOURce#]:VOLTage:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   mode: CHOICE
+//   mode: CHOICE (scpi_trigger_mode_t)
 int scpi_cmd_sourceVoltageMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode);
 
 // [SOURce#]:VOLTage:MODE?
@@ -333,7 +387,7 @@ int scpi_cmd_sourceVoltageRampDurationQ(bb3_scpi_req_t *req, uint8_t channel, co
 
 // [SOURce#]:VOLTage:FUNCtion:SHAPe
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   shape: CHOICE
+//   shape: CHOICE (scpi_waveform_t)
 int scpi_cmd_sourceVoltageFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape);
 
 // [SOURce#]:VOLTage:FUNCtion:SHAPe?
@@ -392,7 +446,7 @@ int scpi_cmd_sourceVoltageFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, co
 
 // [SOURce#]:CURRent:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   mode: CHOICE
+//   mode: CHOICE (scpi_trigger_mode_t)
 int scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode);
 
 // [SOURce#]:CURRent:MODE?
@@ -421,7 +475,7 @@ int scpi_cmd_sourceCurrentRampDurationQ(bb3_scpi_req_t *req, uint8_t channel, co
 
 // [SOURce#]:CURRent:FUNCtion:SHAPe
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   shape: CHOICE
+//   shape: CHOICE (scpi_waveform_t)
 int scpi_cmd_sourceCurrentFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape);
 
 // [SOURce#]:CURRent:FUNCtion:SHAPe?
@@ -498,7 +552,7 @@ int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration
 int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const bb3_scpi_number_t *value);
 
 // TRIGger[:SEQuence]:EXIT:CONDition
-//   condition: CHOICE
+//   condition: CHOICE (scpi_list_stop_t)
 //   chanlist: CHANNEL_LIST, the selected channel if not given
 int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, bb3_scpi_channel_list_t chanlist);
 
@@ -568,7 +622,7 @@ int scpi_cmd_calibrationCurrentData(bb3_scpi_req_t *req, uint8_t channel, bb3_sc
 
 // CALibration:CURRent:RANGe
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
-//   range: CHOICE
+//   range: CHOICE (scpi_current_range_t)
 int scpi_cmd_calibrationCurrentRange(bb3_scpi_req_t *req, uint8_t channel, int32_t range);
 
 // CALibration:REMark

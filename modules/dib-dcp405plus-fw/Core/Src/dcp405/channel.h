@@ -126,25 +126,6 @@ const ch_rating_t *ch_rating(void);
 #define CH_OVP_TYPE_SW 0
 #define CH_OVP_TYPE_HW 1
 
-// status field (the module GUI pages): the channel state flags
-#define CH_STATUS_OUTPUT_ENABLED    (1U << 0)
-#define CH_STATUS_CV                (1U << 1)
-#define CH_STATUS_CC                (1U << 2)
-#define CH_STATUS_OVP_TRIPPED       (1U << 3)
-#define CH_STATUS_OCP_TRIPPED       (1U << 4)
-#define CH_STATUS_OPP_TRIPPED       (1U << 5)
-#define CH_STATUS_CURRENT_RANGE_LOW (1U << 6)
-#define CH_STATUS_RPOL              (1U << 7)
-#define CH_STATUS_POWER_OK          (1U << 8)
-#define CH_STATUS_TEST_OK           (1U << 9)
-#define CH_STATUS_CALIBRATING       (1U << 10)
-#define CH_STATUS_U_CAL_EXISTS      (1U << 11)
-#define CH_STATUS_I_CAL_EXISTS      (1U << 12)
-#define CH_STATUS_I_LOW_CAL_EXISTS  (1U << 13)
-#define CH_STATUS_INHIBITED         (1U << 14)
-#define CH_STATUS_TEMPERATURE_VALID (1U << 15)
-#define CH_STATUS_OTP_TRIPPED       (1U << 16)
-
 // SCPI errors of the core and the commands: the codes of bb3-module.h are used
 // as BB3_SCPI_ERROR_..., these are the other BB3 codes the DCP405+ returns
 // (src/bb3/scpi/scpi_user_config.h in eez-bb3plus-cm5-firmware)
@@ -408,8 +389,9 @@ void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
 // dp_tick in channel.c for the other reason it is off
 void ch_set_dp_coupling_off(bool off);
 
-// A protection of the other module of a coupled pair tripped (CH_STATUS_..._TRIPPED
-// bits): the same protection trips here.
+// A protection of the other module of a coupled pair tripped (the ..._TRIPPED
+// bits of the status field, MODULE_ENUM_CHANNEL_STATUS_... in module_fields.h):
+// the same protection trips here.
 void ch_trip(uint32_t status_bits);
 
 // The status bits of the channel (BB3_QUES_..., BB3_OPER_...) for BB3+ are set

@@ -367,6 +367,16 @@ typedef struct {
 #define MODULE_FIELD_PWM(i, field) (MODULE_FIELD_PWM_FIRST + (i) * MODULE_PWM_NUM_FIELDS + (field))
 #define MODULE_FIELD_PWM_LAST 184
 
+// The enums of the project (Variables): the values of the fields that hold
+// one, the same values the flows of the project use.
+
+typedef enum {
+    MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC = 0,
+    MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_BAR = 1,
+    MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCROLL = 2,
+    MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN = 3
+} module_enum_slot_view_configuration_display_mode_t;
+
 typedef struct {
     int32_t din;
     bool din_range;

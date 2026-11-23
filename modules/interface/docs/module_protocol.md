@@ -487,15 +487,21 @@ Three things have to match, or BB3+ misreads the channel without reporting an er
 - **`MIN` and `MAX`.** The queries of the set values need these in the **Special
   values** property of their parameter.
 - **Enum names.** BB3+ reads the enum queries by the short form of the member name,
-  not by its value. In Studio the response type is `discrete`. The members have to
-  be:
+  not by its value, and sends the commands with that name. In Studio the response
+  type of the query and the parameter type of the command are `discrete`. The enum
+  has the members the module supports, out of:
 
-| Query | Short forms of the enum members |
-|---|---|
-| `VOLTage:MODE?`, `CURRent:MODE?` | `FIX`, `LIST`, `STEP`, `FUNC` |
-| `TRIGger:EXIT:CONDition?` | `OFF`, `FIRS`, `LAST`, `STAN` |
+| Command and query | Short forms of the enum members | Values |
+|---|---|---|
+| `VOLTage:MODE`, `CURRent:MODE` | `FIX`, `LIST`, `STEP`, `FUNC` | 0 to 3, `bb3_trigger_mode_t` |
+| `TRIGger:EXIT:CONDition` | `OFF`, `FIRS`, `LAST`, `STAN` | 0 to 3, `bb3_list_stop_t` |
 
 A mode BB3+ can't read counts as `FIX`.
+
+Studio checks the enum names: a project with another member name, or with another
+value than the type in `bb3-protocol.h` has, is an error in the **Checks** panel,
+and Studio doesn't build it. The enums of the
+[function generator](#function-generator) are checked the same way.
 
 #### Example: set and measure the output
 
@@ -694,12 +700,13 @@ For the resources, BB3+ uses these commands, and their queries:
 
 The queries accept `MIN`, `MAX` and `DEF`. The limits depend on the current mode
 and range. The enum names follow the same rule as for the
-[power channels](#power-channels):
+[power channels](#what-has-to-match), and Studio checks them:
 
-| Query | Short forms of the enum members |
-|---|---|
-| `...:FUNCtion:SHAPe?` | `NONE`, `DC`, `SIN`, `HALF`, `FULL`, `TRI`, `SQU`, `PULS`, `SAWT`, `ARB` |
-| `SOURce:FUNCtion?` | `VOLT`, `CURR` |
+| Command and query | Short forms of the enum members | Values |
+|---|---|---|
+| `...:MODE` | `FIX`, `LIST`, `STEP`, `FUNC` | 0 to 3, `bb3_trigger_mode_t` |
+| `...:FUNCtion:SHAPe` | `NONE`, `DC`, `SIN`, `HALF`, `FULL`, `TRI`, `SQU`, `PULS`, `SAWT`, `ARB` | 0 to 9, `bb3_waveform_shape_t` |
+| `SOURce:FUNCtion` | `VOLT`, `CURR` | The module chooses |
 
 #### Waveforms
 
