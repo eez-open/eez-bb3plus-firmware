@@ -29,7 +29,7 @@
 
 #include <vector>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 namespace eez {
 namespace modules {

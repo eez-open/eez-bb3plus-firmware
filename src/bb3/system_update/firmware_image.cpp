@@ -25,7 +25,7 @@
 
 #include <eez/core/util.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/storage/file.h>
 

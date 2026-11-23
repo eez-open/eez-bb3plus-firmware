@@ -24,7 +24,7 @@
 #include <filesystem>
 #include <mutex>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/debug_log.h>
 #include <bb3/firmware.h>

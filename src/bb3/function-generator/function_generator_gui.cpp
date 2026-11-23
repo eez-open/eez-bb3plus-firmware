@@ -32,7 +32,8 @@
 #include <float.h>
 #include <math.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
+#include <bb3-waveform.h>
 
 #include <bb3/function-generator/function_generator.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
@@ -117,8 +118,8 @@ static float g_previewPeriod = PREVIEW_PERIOD_DEF;
 
 ////////////////////////////////////////////////////////////////////////////////
 // The waveforms and their rules are the ones of the modules (bb3_waveform_...
-// in bb3-module.h, compiled in waveform.cpp), so the preview shows what the
-// module outputs once the trigger starts.
+// in bb3-waveform.h), so the preview shows what the module outputs once the
+// trigger starts.
 
 static bb3_waveform_params_t getWaveformParams(const Resource &resource) {
 	bb3_waveform_params_t params;

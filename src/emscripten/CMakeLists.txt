@@ -54,6 +54,9 @@ set(SYSMCU_CORE "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-sysmcu-firmware/C
 list(APPEND src_files "${SYSMCU_CORE}/Src/coupling_relays.c")
 set_source_files_properties("${SYSMCU_CORE}/Src/coupling_relays.c" PROPERTIES INCLUDE_DIRECTORIES "${SYSMCU_CORE}/Inc")
 
+# shared with the modules: the function generator waveforms
+list(APPEND src_files "${CMAKE_CURRENT_SOURCE_DIR}/../../modules/interface/bb3-waveform.c")
+
 add_executable(${PROJECT_NAME} ${src_files})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${WEB_DIR}")

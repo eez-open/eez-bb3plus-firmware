@@ -13,7 +13,7 @@ It has two parts:
   is in the module. This part is needed only to debug the communication, to write
   the link code of a module or to write another runtime.
 
-The constants are in `bb3-module.h`.
+The constants are in `bb3-protocol.h`.
 
 ## Contents
 
@@ -703,8 +703,8 @@ and range. The enum names follow the same rule as for the
 
 #### Waveforms
 
-BB3+ draws the waveforms on its page with the waveform functions of the runtime
-(`bb3_waveform_...` in `bb3-module.h`). The module uses the same functions, so
+BB3+ draws the waveforms on its page with the waveform functions of
+`bb3-waveform.c` (`bb3_waveform_...` in `bb3-waveform.h`). The module uses the same functions, so
 the output is what the page shows:
 
 - The value at a moment depends only on the parameters and the time since the

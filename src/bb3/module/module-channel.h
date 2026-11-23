@@ -19,7 +19,7 @@
 
 #pragma once
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include "module.h"
 

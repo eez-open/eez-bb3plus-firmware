@@ -37,7 +37,8 @@
 
 #include <eez/flow/flow.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
+#include <bb3-module-library.h>
 
 #ifdef _WIN32
 #include <windows.h>

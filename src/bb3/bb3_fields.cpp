@@ -25,7 +25,7 @@
 #include <eez/core/unit.h>
 #include <eez/core/util.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/bb3_fields.h>
 #include <bb3/conf_advanced.h>

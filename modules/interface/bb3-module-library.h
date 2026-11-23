@@ -1,0 +1,128 @@
+/*
+ * EEZ BB3+ Application
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+// A module built as a dynamic library for the BB3+ simulator, module-<name>.dll
+// (.so, .dylib), see "Running in the simulator" in docs/module_firmware.md.
+// BB3+ gets it with bb3_get_module_library. Only for the simulator: the
+// library includes this file with bb3-module-sim.h, BB3+ to load the library.
+
+#ifndef BB3_MODULE_LIBRARY_H
+#define BB3_MODULE_LIBRARY_H
+
+#include <inttypes.h>
+#include <stdbool.h>
+
+#ifdef __EMSCRIPTEN__
+#include <emscripten/emscripten.h>
+#define BB3_DLLEXPORT EMSCRIPTEN_KEEPALIVE
+#elif _WIN32
+#define BB3_DLLEXPORT __declspec(dllexport)
+#else
+#define BB3_DLLEXPORT
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct {
+    // The type in the slot types of the simulator (slot_types.txt), and the
+    // name in the module choice of its front panel.
+    uint16_t module_type;
+    const char *name;
+
+    // The module instance (BB3+ makes one per slot), NULL if it fails.
+    void *(*create_module_context)(void);
+    void (*destroy_module_context)(void *module_context);
+
+    // One frame exchange, data_length bytes each way: in_data is the frame
+    // from BB3+, out_data gets the frame the module built in the previous
+    // exchange (as over SPI, see bb3_sim_receive). Returns 0, or -1 if
+    // data_length is not valid.
+    int (*transmit)(void *module_context, uint8_t *in_data, uint8_t *out_data, int data_length);
+
+    // The sync pulse (rising edge), as there is no sync line in the simulator.
+    // NULL if the module doesn't need it.
+    void (*sync_pulse)(void *module_context);
+} bb3_module_library_t;
+
+BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// The simulated mainboard of the BB3+ simulator: the power outputs of the
+// slots, connected by the coupling relays, and the ~DIB_FAULT line shared by
+// all the slots. BB3+ gives it to a module library that exports
+// bb3_sim_attach_board (bb3-module-sim.h defines it), before
+// create_module_context. A power module then lets the board compute the
+// voltage and current of its power stage, so the outputs of coupled modules
+// work together.
+
+// A power stage as the board sees it: it regulates the voltage at u_set
+// (CV) up to the current i_set (CC), with a small output resistance; it sinks
+// current only with its down programmer, up to i_sink_max. With the output
+// off it doesn't source current: the down programmer still sinks (towards
+// u_set, up to i_sink_max), and a reverse diode conducts a negative voltage.
+typedef struct {
+    bool output_enabled;
+    float u_set;      // V
+    float i_set;      // A
+    float i_sink_max; // A, 0 without the down programmer
+} bb3_sim_power_stage_t;
+
+// The operating point of a power stage.
+typedef struct {
+    float u; // V, power stage output (In+ - In-)
+    float i; // A, out of In+, negative while sinking
+    bool cc; // limited by i_set
+    bool cv; // regulates the voltage at u_set
+} bb3_sim_power_point_t;
+
+typedef struct {
+    // The power stage of the slot changed (call it whenever the DAC values or
+    // the output enable change; an equal stage costs nothing).
+    void (*set_power_stage)(int slot_index, const bb3_sim_power_stage_t *stage);
+
+    // The operating point of the slot's power stage, for the power stages of
+    // all the slots, the loads and the coupling relays.
+    void (*get_power_point)(int slot_index, bb3_sim_power_point_t *point);
+
+    // The resistive load on the terminals of the slot (Out+ to Out-), ohm,
+    // 0 for a short circuit, INFINITY for an open circuit. 10 ohm at the start.
+    void (*set_load)(int slot_index, float ohm);
+    float (*get_load)(int slot_index);
+
+    // ~DIB_FAULT: the slot pulls the line low (true) or releases it (false).
+    void (*set_dib_fault)(int slot_index, bool pull_low);
+
+    // True while the line is low (some slot or the test pulls it).
+    bool (*is_dib_fault_low)(void);
+
+    // True if the line went low since the last call for the slot: the edge
+    // interrupt of the module. Also for a pull by the slot itself, and also
+    // if the line was released again in between.
+    bool (*take_dib_fault_edge)(int slot_index);
+} bb3_sim_board_t;
+
+#define BB3_SIM_ATTACH_BOARD_FUNC_NAME "bb3_sim_attach_board"
+typedef void (*bb3_sim_attach_board_func_t)(const bb3_sim_board_t *board, int slot_index);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif // BB3_MODULE_LIBRARY_H

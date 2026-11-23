@@ -18,7 +18,7 @@
 
 #pragma once
 
-#include <bb3-module.h>
+#include <bb3-module-library.h>
 
 #include "module-bridge.h"
 

@@ -51,7 +51,7 @@
 #include <bb3/module/module-bridge-local.h>
 #include <bb3/platform/platform.h>
 
-#include <bb3-module.h>
+#include <bb3-module-library.h>
 
 // the folder with the module files, filled by the web page (pre.js)
 static const char MODULES_DIR[] = "/modules";

@@ -27,7 +27,7 @@
 #include <string>
 #include <vector>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/module/module.h>
 #include <bb3/function-generator/function_generator.h>

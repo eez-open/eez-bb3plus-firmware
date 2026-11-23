@@ -20,7 +20,7 @@
 
 #include <stdint.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <eez/core/value.h>
 
@@ -29,7 +29,7 @@
 // Tracking (OUTPut:TRACk): two or more power channels, also of different
 // modules, take the same settings. The group is one bit per power channel
 // (CHn, bit n - 1). BB3+ does it with what the modules declare in their
-// metadata (bb3-module.h, "Tracking" in docs/module_firmware.md):
+// metadata (bb3-protocol.h, "Tracking" in docs/module_firmware.md):
 //
 //  - the tracking role of the fields (bb3_tracking_role_t): entering the group
 //    sets every role to the lowest value of the group (setGroup), and a field

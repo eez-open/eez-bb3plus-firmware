@@ -22,7 +22,7 @@
 
 #include <eez/core/os.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/coupling/coupling.h>
 #include <eez-bb3plus-sysmcu-firmware/Core/Inc/coupling_relays.h>

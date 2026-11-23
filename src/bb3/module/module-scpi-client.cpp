@@ -28,7 +28,7 @@
 
 #include <scpi/scpi.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/tasks.h>
 #include <bb3/debug_log.h>

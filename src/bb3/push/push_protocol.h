@@ -68,7 +68,7 @@
 //                        the module and its fields only in "ok" and "error";
 //                        type, direction and flags are bb3_field_type_t,
 //                        bb3_field_direction_t and BB3_FIELD_FLAG_... of
-//                        bb3-module.h, unit is the eez Unit (255: none),
+//                        bb3-protocol.h, unit is the eez Unit (255: none),
 //                        channel the module channel index of a sampled field
 //                        or a field with a tracking role; slotLabel is the
 //                        user's label of the slot or its default; a color is

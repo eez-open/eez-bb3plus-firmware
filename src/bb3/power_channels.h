@@ -20,7 +20,7 @@
 
 #include <eez/core/unit.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/module/module.h>
 

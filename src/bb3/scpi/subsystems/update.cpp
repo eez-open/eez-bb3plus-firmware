@@ -23,7 +23,7 @@
 
 #include <stdio.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/persist_conf.h>
 #include <bb3/platform/platform.h>

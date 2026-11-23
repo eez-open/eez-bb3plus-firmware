@@ -25,7 +25,7 @@
 
 // The firmware files that came with BB3+ or with other packages, and what they
 // are for. There is no list of modules: the description in the image tells which
-// module the firmware is for (bb3_firmware_info_t of bb3-module.h), so a new
+// module the firmware is for (bb3_firmware_info_t of bb3-protocol.h), so a new
 // module needs only its file in one of the folders.
 //
 // The folders, with a folder per target in them: /usr/share/bb3-plus/firmware

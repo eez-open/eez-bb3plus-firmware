@@ -32,7 +32,7 @@
 #include <bb3/platform/platform.h>
 #include <bb3/scpi/registry.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include "module.h"
 #include "module-comm.h"

@@ -27,7 +27,7 @@
 #include <eez/core/os.h>
 #include <eez/core/value.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 namespace eez {
 

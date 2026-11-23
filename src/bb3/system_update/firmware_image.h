@@ -56,7 +56,7 @@ struct FirmwareImage {
 // storage.
 bool loadFirmwareImage(const char *filePath, uint32_t binAddress, FirmwareImage &image, std::string &error, bool isHostPath = false);
 
-// The description of a firmware (bb3_firmware_info_t of bb3-module.h), in its
+// The description of a firmware (bb3_firmware_info_t of bb3-protocol.h), in its
 // image or received from a module.
 struct FirmwareInfo {
     int target = 0; // BB3_FIRMWARE_TARGET_...

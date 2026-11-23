@@ -6,7 +6,7 @@ BB3+ and MIO168+, so the protocol and the logic part of the STM32 firmware are
 reused as is (the files CMakeLists.txt lists), while the hardware (ADC, DIN,
 SPI, USB, ...) is not emulated: this file only provides the hardware driver
 functions, with made up values, and glues protocol.c to the module library
-interface (bb3-module.h).
+interface (bb3-module-library.h).
 
 Each transmit() is one SPI frame exchange. As on the real SPI link, the frame
 sent to BB3+ was built before the frame from BB3+ was received (the response

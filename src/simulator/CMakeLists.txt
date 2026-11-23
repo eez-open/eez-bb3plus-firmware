@@ -98,6 +98,11 @@ list(APPEND src_files "${SYSMCU_CORE}/Src/coupling_relays.c")
 set_source_files_properties("${SYSMCU_CORE}/Src/coupling_relays.c" PROPERTIES INCLUDE_DIRECTORIES "${SYSMCU_CORE}/Inc")
 source_group("sysmcu" FILES "${SYSMCU_CORE}/Src/coupling_relays.c")
 
+# shared with the modules: the function generator waveforms
+set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../modules/interface")
+list(APPEND src_files "${BB3_INTERFACE_DIR}/bb3-waveform.c")
+source_group("interface" FILES "${BB3_INTERFACE_DIR}/bb3-waveform.c")
+
 ################################################################################
 
 if(WIN32)

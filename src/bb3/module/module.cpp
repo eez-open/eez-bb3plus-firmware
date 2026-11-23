@@ -54,7 +54,7 @@
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/document.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include "module.h"
 #include "module-bridge.h"

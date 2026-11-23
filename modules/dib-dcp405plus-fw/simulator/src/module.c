@@ -5,7 +5,7 @@ The part of the STM32 firmware that doesn't depend on the STM32 HAL is reused
 as is (see simulator/CMakeLists.txt), while the hardware (IOEXP, DAC, ADC,
 EEPROM, SPI, USB, ...) is replaced by this file: the hw_... functions of
 channel.h with a simple model of the power stage (resistive load), glued to
-the module library interface (bb3-module.h).
+the module library interface (bb3-module-library.h).
 
 Each transmit() is one SPI frame exchange. As on the real SPI link, the frame
 sent to BB3+ was built before the frame from BB3+ was received (the response

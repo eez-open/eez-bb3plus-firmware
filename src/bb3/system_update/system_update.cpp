@@ -46,7 +46,7 @@
 #include <bb3/platform/firmware_upload.h>
 #include <bb3/platform/platform.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/system_update/firmware_image.h>
 #include <bb3/system_update/system_update.h>

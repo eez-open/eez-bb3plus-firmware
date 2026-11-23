@@ -20,10 +20,10 @@
 
 #include <eez/core/assets.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 // The metadata of a module, in its assets (written by EEZ Studio). The members
-// have the sizes of the assets layout, so the values of the bb3-module.h enums
+// have the sizes of the assets layout, so the values of the bb3-protocol.h enums
 // are stored in integers.
 
 namespace eez {

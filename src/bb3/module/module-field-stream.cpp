@@ -24,7 +24,7 @@
 #include <eez/core/util.h>
 #include <eez/flow/hooks.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include "module.h"
 #include "module-field-stream.h"

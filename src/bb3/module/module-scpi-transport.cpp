@@ -22,7 +22,7 @@
 
 #include <eez/conf-internal.h>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <bb3/assets.h>
 #include <bb3/tasks.h>

@@ -22,7 +22,7 @@
 
 #include <functional>
 
-#include <bb3-module.h>
+#include <bb3-protocol.h>
 
 #include <eez/gui/gui.h>
 

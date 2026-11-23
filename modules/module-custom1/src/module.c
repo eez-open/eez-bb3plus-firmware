@@ -1,6 +1,6 @@
 /*
     Minimal module for the BB3+ simulator, as a dynamic library
-    (bb3-module.h, bb3_module_library_t). The comm protocol with BB3+
+    (bb3-module-library.h, bb3_module_library_t). The comm protocol with BB3+
     (the frames, the assets, the module fields) is handled by the shared
     runtime bb3-module.c, this file provides the module logic:
 

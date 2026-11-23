@@ -18,6 +18,7 @@
 #endif
 
 #include <bb3-module.h>
+#include <bb3-module-library.h>
 
 // The size of the frames of the simulator,
 // the largest frame bb3_module_library_t.transmit gets.
