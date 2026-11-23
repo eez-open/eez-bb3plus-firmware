@@ -50,7 +50,8 @@ static void readAll(int moduleTypes[NUM_SLOTS]) {
     file.close();
     buffer[size] = 0;
 
-    // lines "slot<N>=<module type>"
+    // lines "slot<N>=<module type>", the type in hexadecimal (0x...) or in
+    // decimal
     char *line = buffer;
     while (*line) {
         char *end = strchr(line, '\n');
@@ -60,7 +61,7 @@ static void readAll(int moduleTypes[NUM_SLOTS]) {
 
         int slotNumber;
         int moduleType;
-        if (sscanf(line, "slot%d=%d", &slotNumber, &moduleType) == 2 &&
+        if (sscanf(line, "slot%d=%i", &slotNumber, &moduleType) == 2 &&
             slotNumber >= 1 && slotNumber <= NUM_SLOTS && moduleType >= 0 && moduleType <= 0xFFFF) {
             moduleTypes[slotNumber - 1] = moduleType;
         }
@@ -101,7 +102,7 @@ bool writeSlotModuleType(uint8_t slotIndex, uint16_t moduleType) {
     int size = 0;
     for (int i = 0; i < NUM_SLOTS; i++) {
         if (moduleTypes[i] != NOT_STORED) {
-            size += snprintf(buffer + size, sizeof(buffer) - size, "slot%d=%d\n", i + 1, moduleTypes[i]);
+            size += snprintf(buffer + size, sizeof(buffer) - size, "slot%d=0x%04X\n", i + 1, moduleTypes[i]);
         }
     }
 

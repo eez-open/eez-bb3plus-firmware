@@ -103,7 +103,7 @@ void reportModuleError(int slotIndex, const char *format, ...) {
     }
 }
 
-// the sequence number of the SYNC field, one more after each pulse
+// the sequence number of the SYNC record, one more after each pulse
 static uint32_t g_syncSeq;
 
 // how long to wait for SYNC_ACK from all the modules before sync pulse
@@ -500,9 +500,9 @@ void Module::tick() {
         comm.setSlotInError();
     }
 
-    // exchange frames continuously, even without queued fields, so the
-    // module can send its fields (with variable frame size bridge only
-    // received frames are handled if there are no queued fields)
+    // exchange frames continuously, even without queued records, so the
+    // module can send its records (with variable frame size bridge only
+    // received frames are handled if there are no queued records)
     if (comm.bridgeContext) {
         comm.tick();
         comm.updateRxRates();
@@ -1557,7 +1557,7 @@ void Module::queueDateTime() {
     if (requested || elapsedMs >= RESEND_PERIOD_MS || difference > MAX_DIFFERENCE || difference < -MAX_DIFFERENCE) {
         dateTimeSent = now;
         dateTimeSentMs = ms;
-        comm.queueField(BB3_FIELD_TAG_DATETIME, &now, sizeof(now));
+        comm.queueRecord(BB3_RECORD_TAG_DATETIME, &now, sizeof(now));
     }
 }
 
@@ -1565,11 +1565,11 @@ void Module::queueFields() {
     uint8_t inhibited = g_inhibited ? 1 : 0;
     if (inhibited != inhibitSent) {
         inhibitSent = inhibited;
-        comm.queueField(BB3_FIELD_TAG_INHIBIT, &inhibited, sizeof(inhibited));
+        comm.queueRecord(BB3_RECORD_TAG_INHIBIT, &inhibited, sizeof(inhibited));
     }
 
     if (allOutputsOffPending.exchange(false)) {
-        comm.queueField(BB3_FIELD_TAG_ALL_OUTPUTS_OFF, nullptr, 0);
+        comm.queueRecord(BB3_RECORD_TAG_ALL_OUTPUTS_OFF, nullptr, 0);
     }
 
     uint8_t coupling[2] = { couplingRole, couplingType };
@@ -1577,7 +1577,7 @@ void Module::queueFields() {
         couplingRoleSent = coupling[0];
         couplingTypeSent = coupling[1];
         couplingRoleAck = 0xFF;
-        comm.queueField(BB3_FIELD_TAG_COUPLING, coupling, sizeof(coupling));
+        comm.queueRecord(BB3_RECORD_TAG_COUPLING, coupling, sizeof(coupling));
     }
 
     queueDateTime();
@@ -1603,7 +1603,7 @@ void Module::queueModuleFields() {
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
         ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
 
-        // copy the value under the lock and queue it outside of it: queueField
+        // copy the value under the lock and queue it outside of it: queueRecord
         // can wait for the frames in the queue to be sent (closeFrame calls
         // ModuleComm::tick), and a module field received there
         // (onModuleFieldReceived) locks the mutex too
@@ -1618,7 +1618,7 @@ void Module::queueModuleFields() {
             memcpy(value, fieldValue, moduleField->size);
         }
 
-        comm.queueField(BB3_MODULE_FIELD_TAG(fieldIndex), value, moduleField->size);
+        comm.queueRecord(BB3_RECORD_TAG_MODULE_FIELD(fieldIndex), value, moduleField->size);
     }
 }
 
@@ -1685,7 +1685,7 @@ void Module::requestFieldStream(uint16_t fieldIndex, uint8_t generation, uint8_t
     value[2] = generation;
     value[3] = flags;
     memcpy(value + 4, &period, sizeof(float));
-    comm.queueField(BB3_FIELD_TAG_FIELD_STREAM, value, sizeof(value));
+    comm.queueRecord(BB3_RECORD_TAG_FIELD_STREAM, value, sizeof(value));
 }
 
 void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
@@ -1720,10 +1720,10 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
             memcpy(value, raw, moduleField->size);
             moduleFieldsDirty[fieldIndex] = true;
         }
-        // the module sends back only a value it changes: a link field set
+        // the module sends back only a value it changes: a coupling field set
         // here goes to the partner here
-        if (getLinkDirection(moduleField) == LINK_WRITE) {
-            copyLinkField(moduleField, raw, moduleField->size);
+        if (getCouplingDirection(moduleField) == COUPLING_WRITE) {
+            copyCouplingField(moduleField, raw, moduleField->size);
         }
         return;
     }
@@ -1738,7 +1738,7 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueL
         return;
     }
 
-    int fieldIndex = tag - BB3_MODULE_FIELD_TAG_START;
+    int fieldIndex = tag - BB3_RECORD_TAG_MODULE_FIELD_START;
     Metadata *metadata = getMetadata();
     if (fieldIndex < 0 || fieldIndex >= (int)metadata->moduleFields.count) {
         modules::reportModuleError(slotIndex, "onModuleFieldReceived: invalid tag %d, field index %d (num module fields: %d)",
@@ -1755,12 +1755,12 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueL
     }
 
     if (isSupportedFieldType(moduleField->valueType)) {
-        // a link field of a coupled pair: copied to the partner from the
+        // a coupling field of a coupled pair: copied to the partner from the
         // module that writes it; what the other one sends back is not stored,
         // the copy BB3+ keeps is the value of the writer (the module can send
         // a value it had before it got the new one)
-        LinkDirection link = getLinkDirection(moduleField);
-        if (link == LINK_READ) {
+        CouplingDirection direction = getCouplingDirection(moduleField);
+        if (direction == COUPLING_READ) {
             return;
         }
         {
@@ -1771,8 +1771,8 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueL
                 memcpy(fieldValue, value, valueLength);
             }
         }
-        if (link == LINK_WRITE) {
-            copyLinkField(moduleField, value, valueLength);
+        if (direction == COUPLING_WRITE) {
+            copyCouplingField(moduleField, value, valueLength);
         }
         return;
     }
@@ -1781,24 +1781,24 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueL
         fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
 }
 
-Module::LinkDirection Module::getLinkDirection(ModuleFieldMetadata *moduleField) {
-    uint8_t linkFlags = moduleField->flags & (BB3_FIELD_FLAG_LINK_FROM_LEADER | BB3_FIELD_FLAG_LINK_FROM_FOLLOWER);
-    if (!linkFlags || coupling::getPartnerSlot(slotIndex) < 0) {
-        return LINK_NONE;
+Module::CouplingDirection Module::getCouplingDirection(ModuleFieldMetadata *moduleField) {
+    uint8_t couplingFlags = moduleField->flags & (BB3_FIELD_FLAG_COUPLING_FROM_LEADER | BB3_FIELD_FLAG_COUPLING_FROM_FOLLOWER);
+    if (!couplingFlags || coupling::getPartnerSlot(slotIndex) < 0) {
+        return COUPLING_NONE;
     }
     uint8_t role = couplingRole;
     bool writes =
-        (role == BB3_COUPLING_ROLE_LEADER && (linkFlags & BB3_FIELD_FLAG_LINK_FROM_LEADER)) ||
-        (role == BB3_COUPLING_ROLE_FOLLOWER && (linkFlags & BB3_FIELD_FLAG_LINK_FROM_FOLLOWER));
-    return writes ? LINK_WRITE : LINK_READ;
+        (role == BB3_COUPLING_ROLE_LEADER && (couplingFlags & BB3_FIELD_FLAG_COUPLING_FROM_LEADER)) ||
+        (role == BB3_COUPLING_ROLE_FOLLOWER && (couplingFlags & BB3_FIELD_FLAG_COUPLING_FROM_FOLLOWER));
+    return writes ? COUPLING_WRITE : COUPLING_READ;
 }
 
-// A link field received from the module of a pair that writes it goes to the
-// field with the same name and type in the other module of the pair. It is
-// put in the frames to the partner before a sync (sendSyncField queues the
-// module fields before SYNC), and a sync requested by one of the pair goes to
-// both (sendRequestedSync), so the partner has the value before the pulse.
-void Module::copyLinkField(ModuleFieldMetadata *moduleField, const uint8_t *value, uint32_t valueLength) {
+// A coupling field received from the module of a pair that writes it goes to
+// the field with the same name and type in the other module of the pair. It
+// is put in the frames to the partner before a sync (sendSyncRecord queues
+// the module fields before SYNC), and a sync requested by one of the pair goes
+// to both (sendRequestedSync), so the partner has the value before the pulse.
+void Module::copyCouplingField(ModuleFieldMetadata *moduleField, const uint8_t *value, uint32_t valueLength) {
     int partnerSlotIndex = coupling::getPartnerSlot(slotIndex);
     Module *partner = partnerSlotIndex >= 0 ? getModule(partnerSlotIndex) : nullptr;
     if (!partner || !partner->assets) {
@@ -1890,7 +1890,7 @@ void Module::logAssetsMetadata() {
             "UNKNOWN";
         logMetadataLine("  %s: tag=%u, value_type=%d, direction=%s, flags=0x%x, offset=%u, size=%u, unit=%d, max_sample_rate=%g",
             getString(moduleField->name),
-            (unsigned)BB3_MODULE_FIELD_TAG(i),
+            (unsigned)BB3_RECORD_TAG_MODULE_FIELD(i),
             (int)moduleField->valueType,
             direction,
             (unsigned)moduleField->flags,
@@ -2087,7 +2087,7 @@ Module *getModule(int slotIndex) {
 }
 
 // Sync is done in steps from tick(), so the control thread doesn't wait for
-// the modules: SYNC field is queued to the modules and, after all of them
+// the modules: SYNC record is queued to the modules and, after all of them
 // acknowledged it (or after SYNC_ACK_TIMEOUT_MS), SYNC pulse is set and
 // cleared after SYNC_PULSE_MS.
 enum SyncState {
@@ -2137,14 +2137,14 @@ bool startSyncNow(const bool *slots) {
         return false;
     }
 
-    // Fields queued before SYNC pulse must be processed by the modules before
-    // the pulse. Modules in the slots get SYNC after the queued fields and
+    // Records queued before SYNC pulse must be processed by the modules before
+    // the pulse. Modules in the slots get SYNC after the queued records and
     // must acknowledge it.
     for (int i = 0; i < NUM_SLOTS; i++) {
         Module *module = getModule(i);
         g_syncSlots[i] = module && slots[i];
         if (g_syncSlots[i]) {
-            module->comm.sendSyncField(g_syncSeq);
+            module->comm.sendSyncRecord(g_syncSeq);
         }
     }
 

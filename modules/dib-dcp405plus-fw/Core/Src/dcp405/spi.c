@@ -53,7 +53,7 @@ void HAL_SPI_ErrorCallback(SPI_HandleTypeDef *hspi) {
 }
 
 // Builds a frame into the given tx buffer. The rest of the frame after the
-// fields is zero filled (BB3_FIELD_TAG_NONE).
+// records is zero filled (BB3_RECORD_TAG_NONE).
 static void spi_build_tx(uint8_t idx) {
     memset(spi_tx_frame[idx], 0, FRAME_SIZE);
     bb3_link_build_frame(&spi_link, spi_tx_frame[idx], FRAME_SIZE);

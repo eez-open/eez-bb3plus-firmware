@@ -70,11 +70,11 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     }
 
     switch (index) {
-    case MODULE_FIELD_LINK(MODULE_LINK_U_SET):
-    case MODULE_FIELD_LINK(MODULE_LINK_I_SET):
-    case MODULE_FIELD_LINK(MODULE_LINK_OUTPUT):
+    case MODULE_FIELD_COUPLING(MODULE_COUPLING_U_SET):
+    case MODULE_FIELD_COUPLING(MODULE_COUPLING_I_SET):
+    case MODULE_FIELD_COUPLING(MODULE_COUPLING_OUTPUT):
         // stored, the follower applies them at the next pulse
-        ch_on_link_field();
+        ch_on_coupling_field();
         return true;
 
     case MODULE_FIELD_U(MODULE_U_SET):

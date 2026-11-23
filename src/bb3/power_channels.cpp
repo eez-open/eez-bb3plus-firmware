@@ -526,7 +526,7 @@ int setRampAndDelay(const RampAndDelay *rampAndDelay) {
 
     for (int i = 0; i < CH_NUM; i++) {
         // the follower of a series or parallel coupling gets the leader's ramp
-        // and delay through the leader's link fields
+        // and delay through the leader's coupling fields
         int slotIndex, channelIndex;
         if (getChannelAddress(i, slotIndex, channelIndex) && coupling::isFollower(slotIndex)) {
             continue;

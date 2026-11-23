@@ -41,8 +41,10 @@ extern "C" {
 #endif
 
 typedef struct {
-    // The type in the slot types of the simulator (slot_types.txt), and the
-    // name in the module choice of its front panel.
+    // The module type of the metadata (MODULE_INFO_TYPE of module_fields.h),
+    // which the simulator stores for the slot (slot_types.txt), and the name
+    // in the module choice of its front panel. The simulator treats libraries
+    // of the same type as copies of one module.
     uint16_t module_type;
     const char *name;
 

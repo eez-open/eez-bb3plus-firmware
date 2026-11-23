@@ -45,31 +45,31 @@ namespace modules {
 // and there is no more communication with the module.
 static const unsigned MAX_CONSECUTIVE_TRANSMIT_ERRORS = 5;
 
-// The field header (BB3_FIELD_HEADER_SIZE bytes): uint16_t tag followed by
-// uint32_t length, see "Fields" in docs/module_protocol.md
-static void writeFieldHeader(uint8_t *p, uint16_t tag, uint32_t length) {
+// The record header (BB3_RECORD_HEADER_SIZE bytes): uint16_t tag followed by
+// uint32_t length, see "Records" in docs/module_protocol.md
+static void writeRecordHeader(uint8_t *p, uint16_t tag, uint32_t length) {
     memcpy(p, &tag, sizeof(tag));
     memcpy(p + sizeof(tag), &length, sizeof(length));
 }
 
-static void readFieldHeader(const uint8_t *p, uint16_t &tag, uint32_t &length) {
+static void readRecordHeader(const uint8_t *p, uint16_t &tag, uint32_t &length) {
     memcpy(&tag, p, sizeof(tag));
     memcpy(&length, p + sizeof(tag), sizeof(length));
 }
 
 static const uint32_t MAX_ASSETS_SIZE = 16 * 1024 * 1024;
 
-// how long to wait for the assets field after it was requested
+// how long to wait for the assets record after it was requested
 static const uint32_t ASSETS_RESPONSE_TIMEOUT_MS = 1000;
 
 // how long to wait for each following assets frame from the variable frame
 // size bridge
 static const uint32_t ASSETS_FRAME_TIMEOUT_MS = 1000;
 
-// longer field values are truncated in the debug log
-static const uint32_t DEBUG_LOG_MAX_FIELD_DATA_LENGTH = 256;
+// longer record values are truncated in the debug log
+static const uint32_t DEBUG_LOG_MAX_RECORD_DATA_LENGTH = 256;
 
-static uint32_t getFieldsLength(const uint8_t *frame, uint32_t frameLength);
+static uint32_t getRecordsLength(const uint8_t *frame, uint32_t frameLength);
 
 void ModuleComm::init(Module *module_, ModuleBridge *bridge_) {
     module = module_;
@@ -99,35 +99,35 @@ void ModuleComm::init(Module *module_, ModuleBridge *bridge_) {
     }
 }
 
-// Queues field (tag, length, value) for sending to the module.
-void ModuleComm::queueField(uint16_t tag, const void *value, uint32_t valueLength) {
+// Queues a record (tag, length, value) for sending to the module.
+void ModuleComm::queueRecord(uint16_t tag, const void *value, uint32_t valueLength) {
     if (!txFrame) {
         return;
     }
 
-    if (BB3_FIELD_HEADER_SIZE + valueLength > (uint32_t)bridge->frameSize) {
-        reportError("error", "Field %d too large", (int)tag);
+    if (BB3_RECORD_HEADER_SIZE + valueLength > (uint32_t)bridge->frameSize) {
+        reportError("error", "Record %d too large", (int)tag);
         return;
     }
 
     if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
-        logField(true, tag, (const uint8_t *)value, valueLength);
+        logRecord(true, tag, (const uint8_t *)value, valueLength);
     }
 
-    if (txFramePos + BB3_FIELD_HEADER_SIZE + valueLength > (uint32_t)bridge->frameSize) {
+    if (txFramePos + BB3_RECORD_HEADER_SIZE + valueLength > (uint32_t)bridge->frameSize) {
         closeFrame();
     }
 
     uint8_t *p = txFrame + txFramePos;
-    writeFieldHeader(p, tag, valueLength);
+    writeRecordHeader(p, tag, valueLength);
     if (valueLength > 0) {
-        memcpy(p + BB3_FIELD_HEADER_SIZE, value, valueLength);
+        memcpy(p + BB3_RECORD_HEADER_SIZE, value, valueLength);
     }
 
-    txFramePos += (int)(BB3_FIELD_HEADER_SIZE + valueLength);
+    txFramePos += (int)(BB3_RECORD_HEADER_SIZE + valueLength);
 }
 
-// Moves txFrame, if it has any fields, to txQueue, so no more fields are
+// Moves txFrame, if it has any records, to txQueue, so no more records are
 // added to it. If txQueue is full, waits for the frames in it to be sent.
 void ModuleComm::closeFrame() {
     if (!txFrame || txFramePos == 0) {
@@ -196,7 +196,7 @@ bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::
         return false;
     }
 
-    uint32_t maxData = bridge->frameSize - BB3_FIELD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
+    uint32_t maxData = bridge->frameSize - BB3_RECORD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
     if (request.size() > maxData) {
         reportError("error", "SCPI request at boot too large: %u", (unsigned)request.size());
         return false;
@@ -208,14 +208,14 @@ bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::
     requestHeader.flags = BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST;
     requestHeader.totalLength = (uint32_t)request.size();
     requestHeader.offset = 0;
-    uint32_t fieldLength = BB3_SCPI_CHUNK_HEADER_SIZE + requestHeader.totalLength;
+    uint32_t recordLength = BB3_SCPI_CHUNK_HEADER_SIZE + requestHeader.totalLength;
     memset(txFrame, 0, bridge->frameSize);
-    writeFieldHeader(txFrame, BB3_FIELD_TAG_SCPI_REQUEST, fieldLength);
-    uint8_t *chunk = txFrame + BB3_FIELD_HEADER_SIZE;
+    writeRecordHeader(txFrame, BB3_RECORD_TAG_SCPI_REQUEST, recordLength);
+    uint8_t *chunk = txFrame + BB3_RECORD_HEADER_SIZE;
     encodeScpiChunkHeader(requestHeader, chunk);
     memcpy(chunk + BB3_SCPI_CHUNK_HEADER_SIZE, request.data(), request.size());
 
-    uint32_t txFrameLength = BB3_FIELD_HEADER_SIZE + fieldLength;
+    uint32_t txFrameLength = BB3_RECORD_HEADER_SIZE + recordLength;
     if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
         logFrame(true, txFrame, txFrameLength);
     }
@@ -250,24 +250,24 @@ bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::
         }
 
         if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
-            logFrame(false, rxFrame, getFieldsLength(rxFrame, rxFrameLength));
+            logFrame(false, rxFrame, getRecordsLength(rxFrame, rxFrameLength));
         }
 
         uint32_t pos = 0;
-        while (pos + BB3_FIELD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
-            uint16_t fieldTag;
+        while (pos + BB3_RECORD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
+            uint16_t recordTag;
             uint32_t length;
-            readFieldHeader(rxFrame + pos, fieldTag, length);
-            if (fieldTag == BB3_FIELD_TAG_NONE) {
+            readRecordHeader(rxFrame + pos, recordTag, length);
+            if (recordTag == BB3_RECORD_TAG_NONE) {
                 break;
             }
-            pos += BB3_FIELD_HEADER_SIZE;
+            pos += BB3_RECORD_HEADER_SIZE;
             if (length > (uint32_t)rxFrameLength - pos) {
                 break;
             }
 
             ScpiChunkHeader header;
-            if (fieldTag == BB3_FIELD_TAG_SCPI_RESPONSE && decodeScpiChunkHeader(rxFrame + pos, length, header) &&
+            if (recordTag == BB3_RECORD_TAG_SCPI_RESPONSE && decodeScpiChunkHeader(rxFrame + pos, length, header) &&
                 header.requestId == BOOT_SCPI_REQUEST_ID) {
                 const uint8_t *data = rxFrame + pos + BB3_SCPI_CHUNK_HEADER_SIZE;
                 uint32_t dataLength = length - BB3_SCPI_CHUNK_HEADER_SIZE;
@@ -345,8 +345,8 @@ void ModuleComm::resync() {
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
         logComm(debug_log::LEVEL_BASIC, nullptr, "Resync");
     }
-    // received fields are logged again
-    debugLogRxFields.clear();
+    // received records are logged again
+    debugLogRxRecords.clear();
 
     if (txFrame) {
         memset(txFrame, 0, bridge->frameSize);
@@ -363,17 +363,17 @@ void ModuleComm::resync() {
     slotInError = false;
 }
 
-// Queues SYNC, after all the queued fields, and from now on
+// Queues SYNC, after all the queued records, and from now on
 // isSyncAckReceived() is false until the module acknowledges it.
-void ModuleComm::sendSyncField(uint32_t seq) {
+void ModuleComm::sendSyncRecord(uint32_t seq) {
     if (!txFrame || slotInError) {
         return;
     }
     syncSeq = seq;
     syncAckReceived = false;
     module->queueFields();
-    queueField(BB3_FIELD_TAG_SYNC, &seq, sizeof(seq));
-    // SYNC must be the last field in the frame
+    queueRecord(BB3_RECORD_TAG_SYNC, &seq, sizeof(seq));
+    // SYNC must be the last record in the frame
     closeFrame();
     // start sending it now, if the bridge is not busy
     tick(false);
@@ -388,12 +388,12 @@ bool ModuleComm::isSyncAckReceived() {
 // Fixed frame size bridge: if the exchange in progress is finished the
 // received frame is handled. Then, if there is no exchange in progress, the
 // next frame is started: frame from txQueue or, if sendTxFrame is true,
-// txFrame. txFrame is sent even if there are no queued fields, unused rest of
-// the frame is zero filled (BB3_FIELD_TAG_NONE), so the module can send its
-// fields.
+// txFrame. txFrame is sent even if there are no queued records, unused rest of
+// the frame is zero filled (BB3_RECORD_TAG_NONE), so the module can send its
+// records.
 //
 // Variable frame size bridge: frames are sent only if there are queued
-// fields and all the frames received so far are handled.
+// records and all the frames received so far are handled.
 void ModuleComm::tick(bool sendTxFrame) {
     if (!txFrame || slotInError) {
         return;
@@ -497,42 +497,42 @@ void ModuleComm::sendFramesVariableSize(bool sendTxFrame) {
     reportTransmitResult(ok);
 }
 
-// Received frame contains fields (tag, length, data) until
-// BB3_FIELD_TAG_NONE or the end of the frame. Each field must fit in one
+// Received frame contains records (tag, length, data) until
+// BB3_RECORD_TAG_NONE or the end of the frame. Each record must fit in one
 // frame.
 void ModuleComm::onFrameReceived(uint32_t frameLength) {
     rxRateBytes += frameLength;
 
     if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
-        logFrame(false, rxFrame, getFieldsLength(rxFrame, frameLength));
+        logFrame(false, rxFrame, getRecordsLength(rxFrame, frameLength));
     }
 
     uint32_t pos = 0;
-    while (pos + BB3_FIELD_HEADER_SIZE <= frameLength) {
+    while (pos + BB3_RECORD_HEADER_SIZE <= frameLength) {
         uint16_t tag;
         uint32_t length;
-        readFieldHeader(rxFrame + pos, tag, length);
+        readRecordHeader(rxFrame + pos, tag, length);
 
-        if (tag == BB3_FIELD_TAG_NONE) {
+        if (tag == BB3_RECORD_TAG_NONE) {
             break;
         }
 
-        pos += BB3_FIELD_HEADER_SIZE;
+        pos += BB3_RECORD_HEADER_SIZE;
 
         if (length > frameLength - pos) {
-            reportError("error", "Invalid field %d length: %u", (int)tag, (unsigned)length);
+            reportError("error", "Invalid record %d length: %u", (int)tag, (unsigned)length);
             break;
         }
 
         if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
-            logRxField(tag, rxFrame + pos, length);
+            logRxRecord(tag, rxFrame + pos, length);
         }
 
-        if (tag == BB3_FIELD_TAG_FIELD_SAMPLES) {
+        if (tag == BB3_RECORD_TAG_FIELD_SAMPLES) {
             onFieldSamplesReceived(rxFrame + pos, length);
-        } else if (tag == BB3_FIELD_TAG_FIELD_SYNC) {
+        } else if (tag == BB3_RECORD_TAG_FIELD_SYNC) {
             module->fieldStreams.onSyncReceived(rxFrame + pos, length);
-        } else if (tag == BB3_FIELD_TAG_SYNC_ACK) {
+        } else if (tag == BB3_RECORD_TAG_SYNC_ACK) {
             uint32_t seq;
             if (length == sizeof(seq)) {
                 memcpy(&seq, rxFrame + pos, sizeof(seq));
@@ -540,19 +540,19 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
                     syncAckReceived = true;
                 }
             }
-        } else if (tag == BB3_FIELD_TAG_DIAG_READING_RATE) {
-            onDiagFieldReceived(tag, rxFrame + pos, length);
-        } else if (tag == BB3_FIELD_TAG_SCPI_RESPONSE) {
-            module->scpiTransport.onResponseField(rxFrame + pos, length);
-        } else if (tag == BB3_FIELD_TAG_SYNC_REQUEST) {
+        } else if (tag == BB3_RECORD_TAG_DIAG_READING_RATE) {
+            onDiagRecordReceived(tag, rxFrame + pos, length);
+        } else if (tag == BB3_RECORD_TAG_SCPI_RESPONSE) {
+            module->scpiTransport.onResponseRecord(rxFrame + pos, length);
+        } else if (tag == BB3_RECORD_TAG_SYNC_REQUEST) {
             module->syncRequestSeq++;
-        } else if (tag == BB3_FIELD_TAG_COUPLING_ACK) {
+        } else if (tag == BB3_RECORD_TAG_COUPLING_ACK) {
             if (length == sizeof(uint8_t)) {
                 // the module puts its sync request before the acknowledgement
                 module->couplingRoleAckSyncSeq = module->syncRequestSeq.load();
                 module->couplingRoleAck = rxFrame[pos];
             }
-        } else if (tag >= BB3_MODULE_FIELD_TAG_START) {
+        } else if (tag >= BB3_RECORD_TAG_MODULE_FIELD_START) {
             module->onModuleFieldReceived(tag, rxFrame + pos, length);
         }
 
@@ -562,8 +562,8 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
     framesReceived++;
 }
 
-// BB3_FIELD_TAG_DIAG_READING_RATE
-void ModuleComm::onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
+// BB3_RECORD_TAG_DIAG_READING_RATE
+void ModuleComm::onDiagRecordReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     uint32_t diagValue;
     if (valueLength != sizeof(diagValue)) {
         return;
@@ -586,7 +586,7 @@ void ModuleComm::updateRxRates() {
     rxRateStartTime += elapsed;
 }
 
-// Field samples (BB3_FIELD_TAG_FIELD_SAMPLES) go to the field streams of the
+// Field samples (BB3_RECORD_TAG_FIELD_SAMPLES) go to the field streams of the
 // module, the lost samples are counted for the debug page.
 void ModuleComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength) {
     uint32_t lostSamples = 0;
@@ -594,15 +594,15 @@ void ModuleComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLeng
     debugLostSamples += lostSamples;
 }
 
-// Assets are requested by sending an empty assets field (tag with zero
+// Assets are requested by sending an empty assets record (tag with zero
 // length) in the first frame. The module responds, starting in one of the
-// following frames, with the assets field (tag, length, data) which can span
-// multiple frames. Until the assets field is received, all the other fields but
-// the firmware info are ignored, for up to ASSETS_RESPONSE_TIMEOUT_MS. Assets
-// field data continues from the start of each following frame. Unused rest of the last
-// frame is zero filled. With variable frame size bridge the request frame
-// contains only the assets field and the frames with the response can be
-// of any size.
+// following frames, with the assets record (tag, length, data) which can span
+// multiple frames. Until the assets record is received, all the other records
+// but the firmware info are ignored, for up to ASSETS_RESPONSE_TIMEOUT_MS. The
+// assets data continues from the start of each following frame. Unused rest of
+// the last frame is zero filled. With variable frame size bridge the request
+// frame contains only the assets record and the frames with the response can
+// be of any size.
 uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
     if (!txFrame) {
         return nullptr;
@@ -613,16 +613,16 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
     bool infoReceived = false;
     system_update::FirmwareInfo info;
 
-    writeFieldHeader(txFrame, BB3_FIELD_TAG_ASSETS, 0);
+    writeRecordHeader(txFrame, BB3_RECORD_TAG_ASSETS, 0);
     if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
         logComm(debug_log::LEVEL_MODULE, nullptr, "Assets requested");
         if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
-            logFrame(true, txFrame, BB3_FIELD_HEADER_SIZE);
+            logFrame(true, txFrame, BB3_RECORD_HEADER_SIZE);
         }
     }
     bool ok;
     if (bridge->variableFrameSize) {
-        ok = reportTransmitResult(bridge->send(bridgeContext, txFrame, BB3_FIELD_HEADER_SIZE) == 0);
+        ok = reportTransmitResult(bridge->send(bridgeContext, txFrame, BB3_RECORD_HEADER_SIZE) == 0);
     } else {
         ok = transmitBlocking(txFrame, rxFrame);
     }
@@ -645,26 +645,26 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
         ok = rxFrameLength >= 0;
 
         if (ok && DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
-            logFrame(false, rxFrame, getFieldsLength(rxFrame, rxFrameLength));
+            logFrame(false, rxFrame, getRecordsLength(rxFrame, rxFrameLength));
         }
 
-        // look for the firmware info and the assets field, skip all the other
-        // fields
+        // look for the firmware info and the assets record, skip all the other
+        // records
         framePos = 0;
-        while (ok && framePos + BB3_FIELD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
+        while (ok && framePos + BB3_RECORD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
             uint16_t tag;
-            readFieldHeader(rxFrame + framePos, tag, length);
-            framePos += BB3_FIELD_HEADER_SIZE;
+            readRecordHeader(rxFrame + framePos, tag, length);
+            framePos += BB3_RECORD_HEADER_SIZE;
 
-            if (tag == BB3_FIELD_TAG_ASSETS) {
+            if (tag == BB3_RECORD_TAG_ASSETS) {
                 found = true;
                 break;
             }
 
-            if (tag == BB3_FIELD_TAG_NONE || length > (uint32_t)rxFrameLength - framePos) {
+            if (tag == BB3_RECORD_TAG_NONE || length > (uint32_t)rxFrameLength - framePos) {
                 break;
             }
-            if (tag == BB3_FIELD_TAG_FIRMWARE_INFO) {
+            if (tag == BB3_RECORD_TAG_FIRMWARE_INFO) {
                 infoReceived = system_update::decodeFirmwareInfo(rxFrame + framePos, length, info) && info.target == BB3_FIRMWARE_TARGET_MODULE;
             }
             framePos += length;
@@ -674,9 +674,9 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
     if (!ok) {
         // already reported
     } else if (!found) {
-        reportError("error", "Missing assets field");
+        reportError("error", "Missing assets record");
     } else if (length == 0 || length > MAX_ASSETS_SIZE) {
-        reportError("error", "Invalid assets field length: %u", (unsigned)length);
+        reportError("error", "Invalid assets record length: %u", (unsigned)length);
     } else if (!(assetsData = (uint8_t *)malloc(length))) {
         reportError("error", "Memory allocation failed for assets");
     } else {
@@ -786,37 +786,37 @@ bool ModuleComm::finishExchange() {
 ////////////////////////////////////////////////////////////////////////////////
 // Debug log
 
-static const char *getFieldTagName(uint16_t tag) {
+static const char *getRecordTagName(uint16_t tag) {
     switch (tag) {
-    case BB3_FIELD_TAG_ASSETS: return "ASSETS";
-    case BB3_FIELD_TAG_SYNC: return "SYNC";
-    case BB3_FIELD_TAG_SYNC_ACK: return "SYNC_ACK";
-    case BB3_FIELD_TAG_SCPI_REQUEST: return "SCPI_REQUEST";
-    case BB3_FIELD_TAG_SCPI_RESPONSE: return "SCPI_RESPONSE";
-    case BB3_FIELD_TAG_SYNC_REQUEST: return "SYNC_REQUEST";
-    case BB3_FIELD_TAG_INHIBIT: return "INHIBIT";
-    case BB3_FIELD_TAG_ALL_OUTPUTS_OFF: return "ALL_OUTPUTS_OFF";
-    case BB3_FIELD_TAG_FIELD_STREAM: return "FIELD_STREAM";
-    case BB3_FIELD_TAG_FIELD_SAMPLES: return "FIELD_SAMPLES";
-    case BB3_FIELD_TAG_FIELD_SYNC: return "FIELD_SYNC";
-    case BB3_FIELD_TAG_FIRMWARE_INFO: return "FIRMWARE_INFO";
-    case BB3_FIELD_TAG_DIAG_READING_RATE: return "DIAG_READING_RATE";
+    case BB3_RECORD_TAG_ASSETS: return "ASSETS";
+    case BB3_RECORD_TAG_SYNC: return "SYNC";
+    case BB3_RECORD_TAG_SYNC_ACK: return "SYNC_ACK";
+    case BB3_RECORD_TAG_SCPI_REQUEST: return "SCPI_REQUEST";
+    case BB3_RECORD_TAG_SCPI_RESPONSE: return "SCPI_RESPONSE";
+    case BB3_RECORD_TAG_SYNC_REQUEST: return "SYNC_REQUEST";
+    case BB3_RECORD_TAG_INHIBIT: return "INHIBIT";
+    case BB3_RECORD_TAG_ALL_OUTPUTS_OFF: return "ALL_OUTPUTS_OFF";
+    case BB3_RECORD_TAG_FIELD_STREAM: return "FIELD_STREAM";
+    case BB3_RECORD_TAG_FIELD_SAMPLES: return "FIELD_SAMPLES";
+    case BB3_RECORD_TAG_FIELD_SYNC: return "FIELD_SYNC";
+    case BB3_RECORD_TAG_FIRMWARE_INFO: return "FIRMWARE_INFO";
+    case BB3_RECORD_TAG_DIAG_READING_RATE: return "DIAG_READING_RATE";
     }
-    return tag >= BB3_MODULE_FIELD_TAG_START ? "MODULE_FIELD" : "UNKNOWN";
+    return tag >= BB3_RECORD_TAG_MODULE_FIELD_START ? "MODULE_FIELD" : "UNKNOWN";
 }
 
-// Length of the fields in the frame (up to BB3_FIELD_TAG_NONE), the whole
-// frame if a field is longer than the rest of the frame (e.g. assets).
-static uint32_t getFieldsLength(const uint8_t *frame, uint32_t frameLength) {
+// Length of the records in the frame (up to BB3_RECORD_TAG_NONE), the whole
+// frame if a record is longer than the rest of the frame (e.g. assets).
+static uint32_t getRecordsLength(const uint8_t *frame, uint32_t frameLength) {
     uint32_t pos = 0;
-    while (pos + BB3_FIELD_HEADER_SIZE <= frameLength) {
+    while (pos + BB3_RECORD_HEADER_SIZE <= frameLength) {
         uint16_t tag;
         uint32_t length;
-        readFieldHeader(frame + pos, tag, length);
-        if (tag == BB3_FIELD_TAG_NONE) {
+        readRecordHeader(frame + pos, tag, length);
+        if (tag == BB3_RECORD_TAG_NONE) {
             break;
         }
-        pos += BB3_FIELD_HEADER_SIZE;
+        pos += BB3_RECORD_HEADER_SIZE;
         if (length > frameLength - pos) {
             return frameLength;
         }
@@ -853,13 +853,13 @@ void ModuleComm::logComm(int level, const char *severity, const char *format, ..
     record.write();
 }
 
-// LEVEL_MODULE: field sent or received.
-void ModuleComm::logField(bool tx, uint16_t tag, const uint8_t *value, uint32_t valueLength) {
-    const char *name = getFieldTagName(tag);
+// LEVEL_MODULE: record sent or received.
+void ModuleComm::logRecord(bool tx, uint16_t tag, const uint8_t *value, uint32_t valueLength) {
+    const char *name = getRecordTagName(tag);
     ModuleFieldMetadata *moduleField = nullptr;
-    if (tag >= BB3_MODULE_FIELD_TAG_START && module->assets) {
+    if (tag >= BB3_RECORD_TAG_MODULE_FIELD_START && module->assets) {
         Metadata *metadata = module->getMetadata();
-        uint32_t fieldIndex = tag - BB3_MODULE_FIELD_TAG_START;
+        uint32_t fieldIndex = tag - BB3_RECORD_TAG_MODULE_FIELD_START;
         if (fieldIndex < metadata->moduleFields.count) {
             moduleField = metadata->moduleFields[fieldIndex];
             name = (const char *)moduleField->name;
@@ -868,7 +868,7 @@ void ModuleComm::logField(bool tx, uint16_t tag, const uint8_t *value, uint32_t 
 
     debug_log::Record record(debug_log::LEVEL_MODULE, "module");
     record.slot(module->slotIndex);
-    record.str("type", "field");
+    record.str("type", "record");
     record.str("dir", tx ? "tx" : "rx");
     record.num("tag", tag);
     record.str("name", name);
@@ -894,31 +894,31 @@ void ModuleComm::logField(bool tx, uint16_t tag, const uint8_t *value, uint32_t 
         memcpy(&uint32Value, value, sizeof(uint32_t));
         record.num("value", uint32Value);
     } else if (valueLength > 0) {
-        record.hex("data", value, valueLength < DEBUG_LOG_MAX_FIELD_DATA_LENGTH ? valueLength : DEBUG_LOG_MAX_FIELD_DATA_LENGTH);
+        record.hex("data", value, valueLength < DEBUG_LOG_MAX_RECORD_DATA_LENGTH ? valueLength : DEBUG_LOG_MAX_RECORD_DATA_LENGTH);
     }
 
     record.write();
 }
 
-// LEVEL_MODULE: received field, only if its value changed (the module sends
-// some fields in every frame, e.g. round robin module fields).
-void ModuleComm::logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
+// LEVEL_MODULE: received record, only if its value changed (the module sends
+// some records in every frame, e.g. round robin module fields).
+void ModuleComm::logRxRecord(uint16_t tag, const uint8_t *value, uint32_t valueLength) {
     // streamed data (in every frame), they are only in the frames
     // (LEVEL_MODULE_FRAMES)
-    if (tag == BB3_FIELD_TAG_FIELD_SAMPLES) {
+    if (tag == BB3_RECORD_TAG_FIELD_SAMPLES) {
         return;
     }
 
-    // fields without value are events, always logged
+    // records without value are events, always logged
     if (valueLength > 0) {
-        auto &lastValue = debugLogRxFields[tag];
+        auto &lastValue = debugLogRxRecords[tag];
         if (lastValue.size() == valueLength && memcmp(lastValue.data(), value, valueLength) == 0) {
             return;
         }
         lastValue.assign(value, value + valueLength);
     }
 
-    logField(false, tag, value, valueLength);
+    logRecord(false, tag, value, valueLength);
 }
 
 // LEVEL_MODULE_FRAMES: frame (its used part) sent or received, empty frames

@@ -13,8 +13,8 @@
 // interrupt.
 #define READINGS_PER_SECOND 10000
 
-// The channels of a reading: the ADC channels and the digital input pins,
-// read with each reading
+// The sources of a reading (bb3_stream_def_t): the ADC channels and the
+// digital input pins, read with each reading
 #define READING_U 0
 #define READING_I 1
 #define READING_DIN 2
@@ -50,6 +50,6 @@ uint8_t hw_read_din(void);
 uint32_t hw_readings_taken(void);
 uint32_t hw_oldest_reading(void);
 uint32_t hw_sync_position(float *fraction);
-bool hw_get_reading(uint8_t reading_channel, uint32_t reading, int32_t *raw);
+bool hw_get_reading(uint8_t source, uint32_t reading, int32_t *raw);
 
 #endif // HARDWARE_H

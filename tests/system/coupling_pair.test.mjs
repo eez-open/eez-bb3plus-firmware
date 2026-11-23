@@ -17,9 +17,9 @@
  */
 
 // The leader and follower of a coupling (src/bb3/coupling/coupling.h): the
-// roles, the link fields BB3+ copies between the two modules and the sync
+// roles, the coupling fields BB3+ copies between the two modules and the sync
 // that goes to both. Two demo PSUs in parallel (the demo is the example of
-// the link fields: the leader sends the follower its share, the follower
+// the coupling fields: the leader sends the follower its share, the follower
 // applies it at the pulse and sends back its current).
 
 import assert from "node:assert/strict";
@@ -56,7 +56,7 @@ test("pair: parallel couples the leader and the follower", options, async bb3 =>
     assert.equal((await bb3.queryInt("STAT:OPER:COND?")) & OPER_GROUP_PARALLEL, OPER_GROUP_PARALLEL);
 });
 
-test("pair: the leader drives the follower through the link fields", options, async bb3 => {
+test("pair: the leader drives the follower through the coupling fields", options, async bb3 => {
     await bb3.write("INST:COUP:TRAC PAR");
 
     await bb3.write("INST:SEL CH1");

@@ -53,7 +53,7 @@
 //                        it comes before the next record or samples sent
 //     FRAME_FIELD_CATALOG  the module in a slot (or BB3+) and its fields, JSON:
 //
-//         {"slot":1,"state":"ok","moduleType":10405,"moduleName":"DCP405+",
+//         {"slot":1,"state":"ok","moduleType":39322,"moduleName":"DCP405+",
 //          "moduleBrand":"Envox","firmwareVersion":"1.0","serialNumber":"..",
 //          "slotLabel":"DCP405+ #1","slotColor":"Dark=#..;Light=#..;..",
 //          "fields":[{"index":0,"name":"ch_u_set","type":11,"direction":2,
@@ -197,7 +197,7 @@
 //                            are subscriptions of the modules, BB3+ makes a
 //                            sync pulse every second (sooner while a
 //                            subscription has no FRAME_SAMPLES_TIME of its
-//                            generation yet), the SYNC field goes to all the
+//                            generation yet), the SYNC record goes to all the
 //                            started modules; the data logging makes its own
 //                            pulses too. Each pulse gives the
 //                            FRAME_SAMPLES_TIME of each subscription.

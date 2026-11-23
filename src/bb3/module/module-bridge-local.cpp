@@ -425,18 +425,18 @@ static bool isScpiDeaf(uint8_t slotIndex, const uint8_t *frame, int length) {
     }
 
     int pos = 0;
-    while (pos + (int)BB3_FIELD_HEADER_SIZE <= length) {
+    while (pos + (int)BB3_RECORD_HEADER_SIZE <= length) {
         uint16_t tag;
-        uint32_t fieldLength;
+        uint32_t recordLength;
         memcpy(&tag, frame + pos, sizeof(tag));
-        memcpy(&fieldLength, frame + pos + sizeof(tag), sizeof(fieldLength));
-        if (tag == BB3_FIELD_TAG_NONE) {
+        memcpy(&recordLength, frame + pos + sizeof(tag), sizeof(recordLength));
+        if (tag == BB3_RECORD_TAG_NONE) {
             break;
         }
-        if (tag == BB3_FIELD_TAG_SCPI_REQUEST) {
+        if (tag == BB3_RECORD_TAG_SCPI_REQUEST) {
             return true;
         }
-        pos += (int)BB3_FIELD_HEADER_SIZE + (int)fieldLength;
+        pos += (int)BB3_RECORD_HEADER_SIZE + (int)recordLength;
     }
     return false;
 }

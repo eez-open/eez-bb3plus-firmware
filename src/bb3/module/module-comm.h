@@ -36,7 +36,7 @@ namespace modules {
 struct Module;
 
 // Number of full frames that can wait to be sent while the exchange is in
-// progress. If there are more, queueField waits for the exchange to finish.
+// progress. If there are more, queueRecord waits for the exchange to finish.
 static const int TX_QUEUE_SIZE = 4;
 
 // Communication with the module is non blocking (except while reading the
@@ -73,14 +73,14 @@ struct ModuleComm {
 
     // For the DIB debug page (gui/debug_info.cpp), written in the control
     // thread: the reading rate the module reports
-    // (BB3_FIELD_TAG_DIAG_READING_RATE), the received data rate in KB/s, the
+    // (BB3_RECORD_TAG_DIAG_READING_RATE), the received data rate in KB/s, the
     // received field samples per second and the samples lost so far
     uint32_t debugReadingRate = 0;
     uint32_t debugRxKBytesPerSecond = 0;
     uint32_t debugRxSamplesPerSecond = 0;
     uint32_t debugLostSamples = 0;
 
-    // Fields sent to the module are collected in txFrame. When txFrame is
+    // Records sent to the module are collected in txFrame. When txFrame is
     // full it is moved to txQueue. Frames from txQueue are sent first, then
     // txFrame.
     uint8_t *txFrame = nullptr;
@@ -98,25 +98,25 @@ struct ModuleComm {
     // set while the received frame in rxFrame is handled
     bool handlingRxFrame = false;
 
-    // debug_log::LEVEL_MODULE: last received value of each field (key is the
-    // tag), a received field is logged only when its value changes
-    std::map<uint16_t, std::vector<uint8_t>> debugLogRxFields;
+    // debug_log::LEVEL_MODULE: last received value of each record (key is the
+    // tag), a received record is logged only when its value changes
+    std::map<uint16_t, std::vector<uint8_t>> debugLogRxRecords;
 
     void init(Module *module_, ModuleBridge *bridge_);
-    void queueField(uint16_t tag, const void *value, uint32_t valueLength);
+    void queueRecord(uint16_t tag, const void *value, uint32_t valueLength);
     void closeFrame();
     bool reportTransmitResult(bool ok);
     bool transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame);
     int receiveFrameBlocking(uint32_t timeoutMs);
     void setSlotInError();
     void resync();
-    void sendSyncField(uint32_t seq);
+    void sendSyncRecord(uint32_t seq);
     bool isSyncAckReceived();
     void tick(bool sendTxFrame = true);
     void startTransmit(bool sendTxFrame);
     void sendFramesVariableSize(bool sendTxFrame);
     void onFrameReceived(uint32_t frameLength);
-    void onDiagFieldReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength);
+    void onDiagRecordReceived(uint16_t tag, const uint8_t *value, uint32_t valueLength);
     void updateRxRates();
     void onFieldSamplesReceived(const uint8_t *value, uint32_t valueLength);
     // Finishes the exchange in progress, without handling the received
@@ -134,7 +134,7 @@ struct ModuleComm {
     // the assets data, malloc'ed, nullptr on an error (reported)
     uint8_t *readAssetsData(uint32_t &length);
     // The last readAssetsData: the assets came, and the description of the
-    // firmware (BB3_FIELD_TAG_FIRMWARE_INFO). Other threads (GUI, SCPI) read
+    // firmware (BB3_RECORD_TAG_FIRMWARE_INFO). Other threads (GUI, SCPI) read
     // the description with getFirmwareInfo, false if there is none.
     bool assetsReceived = false;
     bool hasFirmwareInfo = false;
@@ -146,15 +146,15 @@ struct ModuleComm {
     // Sends the SCPI request (one chunk, it has to fit in the frame) and
     // waits for the response, blocking like readAssets: for the queries at
     // boot, before the control thread exchanges the frames with the
-    // module (see modules::queryAtBoot). The other fields received
+    // module (see modules::queryAtBoot). The other records received
     // meanwhile are ignored. False on a communication error or timeout.
     bool transactScpiBlocking(const std::vector<uint8_t> &request, std::vector<uint8_t> &response, uint32_t timeoutMs);
 
     // debug log
     void reportError(const char *severity, const char *format, ...);
     void logComm(int level, const char *severity, const char *format, ...);
-    void logField(bool tx, uint16_t tag, const uint8_t *value, uint32_t valueLength);
-    void logRxField(uint16_t tag, const uint8_t *value, uint32_t valueLength);
+    void logRecord(bool tx, uint16_t tag, const uint8_t *value, uint32_t valueLength);
+    void logRxRecord(uint16_t tag, const uint8_t *value, uint32_t valueLength);
     void logFrame(bool tx, const uint8_t *frame, uint32_t length);
 };
 

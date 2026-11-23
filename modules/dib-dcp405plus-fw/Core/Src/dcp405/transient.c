@@ -10,7 +10,7 @@
 // docs/module_protocol.md). The module runtime keeps the trigger state and
 // calls the callbacks of this file (bb3_trigger_callbacks_t):
 // INITiate checks the channel and waits for the trigger, *TRG starts the
-// execution at the sync pulse that follows the next SYNC field (all
+// execution at the sync pulse that follows the next SYNC record (all
 // the modules triggered together start at the same moment), ABORt stops it.
 // When the execution starts, the output is set to the trigger output state
 // (OUTPut:STATe:TRIGgered) and:

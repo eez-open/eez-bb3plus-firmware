@@ -50,7 +50,7 @@ bool ch_output_enable(bool enable) {
 }
 
 // The runtime takes care of the sync: the change is due at the pulse that
-// follows the next SYNC field. A module that switches the output in hardware
+// follows the next SYNC record. A module that switches the output in hardware
 // at the pulse would do it in its sync interrupt instead.
 void ch_output_enable_on_sync(bool enable) {
     output_sync_value = enable;
@@ -58,7 +58,7 @@ void ch_output_enable_on_sync(bool enable) {
     // the follower switches at the same pulse: the command has "Apply on sync",
     // and the sync goes to both modules of the pair
     if (coupling_role == BB3_COUPLING_ROLE_LEADER) {
-        module_fields.link.output = enable;
+        module_fields.coupling.output = enable;
     }
 }
 
@@ -78,31 +78,31 @@ void ch_all_outputs_off(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Parallel coupling, the example of the link fields (link.u_set, link.i_set,
-// link.output: leader to follower, link.i_mon: follower to leader). BB3+ copies
-// a link field the module changes to the other module of the pair and sends a
-// sync requested by one of them to both. So the leader writes the follower's
-// share and requests a sync, and the follower applies it at the pulse. The
-// leader applies its own share at once here, the DCP405+ does it at the same
-// pulse.
+// Parallel coupling, the example of the coupling fields (coupling.u_set,
+// coupling.i_set, coupling.output: leader to follower, coupling.i_mon:
+// follower to leader). BB3+ copies a coupling field the module changes to the
+// other module of the pair and sends a sync requested by one of them to both.
+// So the leader writes the follower's share and requests a sync, and the
+// follower applies it at the pulse. The leader applies its own share at once
+// here, the DCP405+ does it at the same pulse.
 
 // leader: the share sent to the follower last
-static bool link_sent;
-static float link_sent_u_set;
-static float link_sent_i_set;
+static bool coupling_sent;
+static float coupling_sent_u_set;
+static float coupling_sent_i_set;
 
 // follower: the share received, due at the pulse
-static bb3_sync_action_t link_sync;
+static bb3_sync_action_t coupling_sync;
 
 void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     // the demo supports only parallel (its metadata)
     (void)type;
     // the mainboard relays switch only while the output is off
     ch_all_outputs_off();
-    bb3_sync_action_cancel(&link_sync);
+    bb3_sync_action_cancel(&coupling_sync);
     coupling_role = role;
-    link_sent = false;
-    module_fields.link.output = false;
+    coupling_sent = false;
+    module_fields.coupling.output = false;
 }
 
 bool ch_is_follower(void) {
@@ -115,39 +115,39 @@ float ch_get_i_set_share(void) {
 
 float ch_get_i_mon(float own) {
     if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER) {
-        module_fields.link.i_mon = own;
+        module_fields.coupling.i_mon = own;
     }
-    return coupling_role == BB3_COUPLING_ROLE_LEADER ? own + module_fields.link.i_mon : own;
+    return coupling_role == BB3_COUPLING_ROLE_LEADER ? own + module_fields.coupling.i_mon : own;
 }
 
-void ch_on_link_field(void) {
+void ch_on_coupling_field(void) {
     if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER) {
-        bb3_sync_action_request(&link_sync);
+        bb3_sync_action_request(&coupling_sync);
     }
 }
 
 static void coupling_tick(void) {
     if (coupling_role == BB3_COUPLING_ROLE_LEADER) {
         float i_share = ch.i_set / 2;
-        if (!link_sent || link_sent_u_set != ch.u_set || link_sent_i_set != i_share) {
-            link_sent = true;
-            link_sent_u_set = ch.u_set;
-            link_sent_i_set = i_share;
-            module_fields.link.u_set = ch.u_set;
-            module_fields.link.i_set = i_share;
+        if (!coupling_sent || coupling_sent_u_set != ch.u_set || coupling_sent_i_set != i_share) {
+            coupling_sent = true;
+            coupling_sent_u_set = ch.u_set;
+            coupling_sent_i_set = i_share;
+            module_fields.coupling.u_set = ch.u_set;
+            module_fields.coupling.i_set = i_share;
             bb3_request_sync();
         }
         // the output changed from the page or by a trip (OUTPut sets
-        // link.output when it is requested, see ch_output_enable_on_sync)
+        // coupling.output when it is requested, see ch_output_enable_on_sync)
         bool output = ch_is_output_enabled();
-        if (module_fields.link.output != output) {
-            module_fields.link.output = output;
+        if (module_fields.coupling.output != output) {
+            module_fields.coupling.output = output;
             bb3_request_sync();
         }
-    } else if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER && bb3_sync_action_take(&link_sync)) {
-        ch.u_set = module_fields.link.u_set;
-        ch.i_set = module_fields.link.i_set;
-        ch_output_enable(module_fields.link.output);
+    } else if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER && bb3_sync_action_take(&coupling_sync)) {
+        ch.u_set = module_fields.coupling.u_set;
+        ch.i_set = module_fields.coupling.i_set;
+        ch_output_enable(module_fields.coupling.output);
     }
 }
 

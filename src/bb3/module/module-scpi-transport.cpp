@@ -112,7 +112,7 @@ void ModuleScpiTransport::queueChunk(ModuleComm &comm) {
         header.totalLength = (uint32_t)request.size();
         header.offset = requestSent;
 
-        uint32_t maxData = comm.bridge->frameSize - BB3_FIELD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
+        uint32_t maxData = comm.bridge->frameSize - BB3_RECORD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
         uint32_t dataLength = header.totalLength - requestSent;
         if (dataLength > maxData) {
             dataLength = maxData;
@@ -133,11 +133,11 @@ void ModuleScpiTransport::queueChunk(ModuleComm &comm) {
         requestSent += dataLength;
     }
 
-    // outside of the lock, queueField can call ModuleComm::tick
-    comm.queueField(BB3_FIELD_TAG_SCPI_REQUEST, chunk.data(), (uint32_t)chunk.size());
+    // outside of the lock, queueRecord can call ModuleComm::tick
+    comm.queueRecord(BB3_RECORD_TAG_SCPI_REQUEST, chunk.data(), (uint32_t)chunk.size());
 }
 
-void ModuleScpiTransport::onResponseField(const uint8_t *value, uint32_t length) {
+void ModuleScpiTransport::onResponseRecord(const uint8_t *value, uint32_t length) {
     ScpiChunkHeader header;
     if (!decodeScpiChunkHeader(value, length, header)) {
         return;

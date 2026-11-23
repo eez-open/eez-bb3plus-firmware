@@ -15,10 +15,6 @@
 // the helpers for the simulator libraries: the time, the frame exchange
 #include <bb3-module-sim.h>
 
-// The type of the module in the simulator, see "Running in the simulator" in
-// docs/module_firmware.md
-#define MODULE_TYPE 9998
-
 // The readings kept for the raw streams: 1.6 seconds. It is a power of 2, so
 // the readings stay in order when their number wraps around.
 #define READINGS_KEPT 16384U
@@ -103,11 +99,11 @@ uint32_t hw_oldest_reading(void) {
     return sim.readings - READINGS_KEPT;
 }
 
-bool hw_get_reading(uint8_t reading_channel, uint32_t reading, int32_t *raw) {
+bool hw_get_reading(uint8_t source, uint32_t reading, int32_t *raw) {
     if (sim.readings - reading - 1 >= READINGS_KEPT) {
         return false;
     }
-    *raw = sim.raw[reading % READINGS_KEPT][reading_channel];
+    *raw = sim.raw[reading % READINGS_KEPT][source];
     return true;
 }
 
@@ -208,7 +204,7 @@ static void sync_pulse(void *context) {
 }
 
 static bb3_module_library_t module_library = {
-    .module_type = MODULE_TYPE,
+    .module_type = MODULE_INFO_TYPE,
     .name = "Demo PSU",
     .create_module_context = create_module_context,
     .destroy_module_context = destroy_module_context,

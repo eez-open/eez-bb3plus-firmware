@@ -25,7 +25,7 @@
 #define MODULE_INFO_NAME "DCP405+"
 #define MODULE_INFO_BRAND "Envox"
 
-// index of each field, its tag on the wire is BB3_MODULE_FIELD_TAG(index); the fields of a group are
+// index of each field, its tag on the wire is BB3_RECORD_TAG_MODULE_FIELD(index); the fields of a group are
 // in the comments, see the index macro of the group
 enum ModuleFieldIndex {
     MODULE_FIELD_RPROG = 0, // input-output, persistent, boolean
@@ -93,28 +93,28 @@ enum ModuleFieldIndex {
     MODULE_FIELD_OUTPUT_ENABLE = 62, // input-output, boolean
     MODULE_FIELD_STATUS = 63, // output, integer
     MODULE_FIELD_TEMPERATURE = 64, // output, float [celsius], every 20 ms
-    // 65 link.u_set: input-output, float [volt]
-    // 66 link.i_set: input-output, float [amper]
-    // 67 link.output: input-output, boolean
-    // 68 link.ovp_state: input-output, boolean
-    // 69 link.ovp_type: input-output, integer
-    // 70 link.ovp_level: input-output, float [volt]
-    // 71 link.ovp_delay: input-output, float [second]
-    // 72 link.ocp_state: input-output, boolean
-    // 73 link.ocp_delay: input-output, float [second]
-    // 74 link.opp_state: input-output, boolean
-    // 75 link.opp_level: input-output, float [watt]
-    // 76 link.opp_delay: input-output, float [second]
-    // 77 link.clear: input-output, integer
-    // 78 link.u_trigger_level: input-output, float [volt]
-    // 79 link.i_trigger_level: input-output, float [amper]
-    // 80 link.u_func_amplitude: input-output, float [volt]
-    // 81 link.u_func_offset: input-output, float [volt]
-    // 82 link.i_func_amplitude: input-output, float [amper]
-    // 83 link.i_func_offset: input-output, float [amper]
-    // 84 link.u_mon: input-output, float [volt]
-    // 85 link.i_mon: input-output, float [amper]
-    // 86 link.status: input-output, integer
+    // 65 coupling.u_set: input-output, float [volt]
+    // 66 coupling.i_set: input-output, float [amper]
+    // 67 coupling.output: input-output, boolean
+    // 68 coupling.ovp_state: input-output, boolean
+    // 69 coupling.ovp_type: input-output, integer
+    // 70 coupling.ovp_level: input-output, float [volt]
+    // 71 coupling.ovp_delay: input-output, float [second]
+    // 72 coupling.ocp_state: input-output, boolean
+    // 73 coupling.ocp_delay: input-output, float [second]
+    // 74 coupling.opp_state: input-output, boolean
+    // 75 coupling.opp_level: input-output, float [watt]
+    // 76 coupling.opp_delay: input-output, float [second]
+    // 77 coupling.clear: input-output, integer
+    // 78 coupling.u_trigger_level: input-output, float [volt]
+    // 79 coupling.i_trigger_level: input-output, float [amper]
+    // 80 coupling.u_func_amplitude: input-output, float [volt]
+    // 81 coupling.u_func_offset: input-output, float [volt]
+    // 82 coupling.i_func_amplitude: input-output, float [amper]
+    // 83 coupling.i_func_offset: input-output, float [amper]
+    // 84 coupling.u_mon: input-output, float [volt]
+    // 85 coupling.i_mon: input-output, float [amper]
+    // 86 coupling.status: input-output, integer
 };
 
 #define MODULE_NUM_FIELDS 87
@@ -257,7 +257,7 @@ typedef struct {
 #define MODULE_DV_RANGE 2
 #define MODULE_DV_NUM_FIELDS 3
 
-// structure link
+// structure coupling
 typedef struct {
     float u_set;
     float i_set;
@@ -281,30 +281,30 @@ typedef struct {
     float u_mon;
     float i_mon;
     int32_t status;
-} module_link_t;
-#define MODULE_LINK_U_SET 0
-#define MODULE_LINK_I_SET 1
-#define MODULE_LINK_OUTPUT 2
-#define MODULE_LINK_OVP_STATE 3
-#define MODULE_LINK_OVP_TYPE 4
-#define MODULE_LINK_OVP_LEVEL 5
-#define MODULE_LINK_OVP_DELAY 6
-#define MODULE_LINK_OCP_STATE 7
-#define MODULE_LINK_OCP_DELAY 8
-#define MODULE_LINK_OPP_STATE 9
-#define MODULE_LINK_OPP_LEVEL 10
-#define MODULE_LINK_OPP_DELAY 11
-#define MODULE_LINK_CLEAR 12
-#define MODULE_LINK_U_TRIGGER_LEVEL 13
-#define MODULE_LINK_I_TRIGGER_LEVEL 14
-#define MODULE_LINK_U_FUNC_AMPLITUDE 15
-#define MODULE_LINK_U_FUNC_OFFSET 16
-#define MODULE_LINK_I_FUNC_AMPLITUDE 17
-#define MODULE_LINK_I_FUNC_OFFSET 18
-#define MODULE_LINK_U_MON 19
-#define MODULE_LINK_I_MON 20
-#define MODULE_LINK_STATUS 21
-#define MODULE_LINK_NUM_FIELDS 22
+} module_coupling_t;
+#define MODULE_COUPLING_U_SET 0
+#define MODULE_COUPLING_I_SET 1
+#define MODULE_COUPLING_OUTPUT 2
+#define MODULE_COUPLING_OVP_STATE 3
+#define MODULE_COUPLING_OVP_TYPE 4
+#define MODULE_COUPLING_OVP_LEVEL 5
+#define MODULE_COUPLING_OVP_DELAY 6
+#define MODULE_COUPLING_OCP_STATE 7
+#define MODULE_COUPLING_OCP_DELAY 8
+#define MODULE_COUPLING_OPP_STATE 9
+#define MODULE_COUPLING_OPP_LEVEL 10
+#define MODULE_COUPLING_OPP_DELAY 11
+#define MODULE_COUPLING_CLEAR 12
+#define MODULE_COUPLING_U_TRIGGER_LEVEL 13
+#define MODULE_COUPLING_I_TRIGGER_LEVEL 14
+#define MODULE_COUPLING_U_FUNC_AMPLITUDE 15
+#define MODULE_COUPLING_U_FUNC_OFFSET 16
+#define MODULE_COUPLING_I_FUNC_AMPLITUDE 17
+#define MODULE_COUPLING_I_FUNC_OFFSET 18
+#define MODULE_COUPLING_U_MON 19
+#define MODULE_COUPLING_I_MON 20
+#define MODULE_COUPLING_STATUS 21
+#define MODULE_COUPLING_NUM_FIELDS 22
 
 // The groups: the index of the first and the last field, the number of
 // elements of an array and the index macro of the fields, e.g.
@@ -351,10 +351,10 @@ typedef struct {
 #define MODULE_FIELD_DV(i, field) (MODULE_FIELD_DV_FIRST + (i) * MODULE_DV_NUM_FIELDS + (field))
 #define MODULE_FIELD_DV_LAST 60
 
-// link: struct:link
-#define MODULE_FIELD_LINK_FIRST 65
-#define MODULE_FIELD_LINK(field) (MODULE_FIELD_LINK_FIRST + (field))
-#define MODULE_FIELD_LINK_LAST 86
+// coupling: struct:coupling
+#define MODULE_FIELD_COUPLING_FIRST 65
+#define MODULE_FIELD_COUPLING(field) (MODULE_FIELD_COUPLING_FIRST + (field))
+#define MODULE_FIELD_COUPLING_LAST 86
 
 typedef struct {
     bool rprog;
@@ -378,7 +378,7 @@ typedef struct {
     bool output_enable;
     int32_t status;
     float temperature;
-    module_link_t link;
+    module_coupling_t coupling;
 } module_fields_t;
 
 // The field values. The module writes the output fields (and the

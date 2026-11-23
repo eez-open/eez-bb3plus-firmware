@@ -3,7 +3,8 @@
 
 #include <math.h>
 
-// the channel of the readings with the DIN pins, after the analog inputs
+// the source of the readings with the DIN pins, after the analog inputs
+// (the sources 0 to 3)
 #define READING_DIN AIN_NUM_CHANNELS
 
 static bb3_stream_state_t stream_states[MIO168_NUM_STREAMS];
@@ -22,8 +23,8 @@ static const bb3_stream_def_t stream_defs[MIO168_NUM_STREAMS] = {
 
 // the readings taken while the range switches and settles are not valid
 // (readings_invalidate_begin)
-static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
-    if (channel == READING_DIN) {
+static bool get_raw(uint8_t source, uint32_t seq, int32_t *raw) {
+    if (source == READING_DIN) {
         uint8_t din;
         if (!readings_get_din_at(seq, &din)) {
             return false;
@@ -31,7 +32,7 @@ static bool get_raw(uint8_t channel, uint32_t seq, int32_t *raw) {
         *raw = din;
         return true;
     }
-    return readings_get(channel, seq, raw);
+    return readings_get(source, seq, raw);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -63,7 +64,7 @@ static uint32_t get_needed_rate(float period) {
 }
 
 
-// After the FIELD_STREAM fields of a frame: switches the ADC rate to the one
+// After the FIELD_STREAM records of a frame: switches the ADC rate to the one
 // the analog input streams need (16, 32 or 64 kSPS).
 static void streams_update_rate(float min_raw_period) {
     uint32_t rate = get_needed_rate(min_raw_period);

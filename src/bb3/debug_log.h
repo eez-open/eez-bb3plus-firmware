@@ -92,9 +92,10 @@
 //               "scpi-client"  query of BB3+ to the module: "cmd", "ch",
 //                           "err" (SCPI error, 0 if none), "durationUs"
 //               "flow"      error in the flow of the module: "msg"
-//               "field"     field sent ("dir":"tx") or received ("rx"):
-//                           "tag", "name", "ch", "len", "value" or "data";
-//                           a received field only when its value changes,
+//               "record"    record of a frame sent ("dir":"tx") or received
+//                           ("rx"): "tag", "name", "ch", "len", "value" or
+//                           "data"; a received record only when its value
+//                           changes,
 //                           FIELD_SAMPLES and POWER_STATE (in every frame)
 //                           are only in the frames
 //               "frame"     used part of the frame sent or received: "dir",

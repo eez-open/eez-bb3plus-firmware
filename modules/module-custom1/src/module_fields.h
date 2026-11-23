@@ -25,7 +25,7 @@
 #define MODULE_INFO_NAME "Custom1"
 #define MODULE_INFO_BRAND "Envox"
 
-// index of each field, its tag on the wire is BB3_MODULE_FIELD_TAG(index)
+// index of each field, its tag on the wire is BB3_RECORD_TAG_MODULE_FIELD(index)
 enum ModuleFieldIndex {
     MODULE_FIELD_VAR1 = 0, // input, persistent, float, 0 .. 100
     MODULE_FIELD_VAR2 = 1, // output, float

@@ -60,8 +60,8 @@ variables with the upper case library name as the prefix set, for the tests:
 
 (`DCP405PLUS2_ADC_PPM` etc. for `module-dcp405plus2.dll`.)
 
-Module type is `10405`, a type of its own in the simulator. It replaces the former
-`module-dcp405-sim` example.
+Its module type is the one of the metadata (`MODULE_INFO_TYPE`). It replaces the
+former `module-dcp405-sim` example.
 
 ## Build
 

@@ -9,8 +9,8 @@
 // The interface between BB3+ and its modules:
 //
 //   bb3-protocol.h        the protocol: the description of a firmware in its
-//                         image, the fields of the frames and the values of the
-//                         SCPI commands BB3+ uses, shared by BB3+ and the
+//                         image, the records of the frames and the values of
+//                         the SCPI commands BB3+ uses, shared by BB3+ and the
 //                         modules
 //   bb3-module.h, .c      the module runtime, this file includes bb3-protocol.h
 //                         and bb3-waveform.h
@@ -20,7 +20,8 @@
 //   bb3-module-sim.h      helpers for a module built for the BB3+ simulator
 //
 // docs/module_firmware.md: how to write a module.
-// docs/module_protocol.md: the frames, the fields, the SCPI commands BB3+ uses.
+// docs/module_protocol.md: the frames, the records, the SCPI commands BB3+
+// uses.
 
 #include <inttypes.h>
 #include <stdbool.h>
@@ -79,16 +80,16 @@ typedef struct {
     void (*on_inhibit)(bool inhibited);
     void (*on_all_outputs_off)(void);
 
-    // BB3_FIELD_TAG_SYNC received, the sync pulse follows. A sync action
+    // BB3_RECORD_TAG_SYNC received, the sync pulse follows. A sync action
     // (bb3_sync_action_t) is simpler for something done at the pulse.
-    void (*on_sync_field)(uint32_t sync_seq);
+    void (*on_sync_record)(uint32_t sync_seq);
 
-    // The coupling role (and type) of the module changed (BB3_FIELD_TAG_COUPLING): the
-    // module switches the outputs of its power channels off before it
-    // returns, and lights its coupled LED for a role other than NONE. The
-    // runtime confirms the role to BB3+ after it (BB3_FIELD_TAG_COUPLING_ACK),
-    // then BB3+ switches the relays. Required for a module with coupling
-    // flags in its metadata.
+    // The coupling role (and type) of the module changed
+    // (BB3_RECORD_TAG_COUPLING): the module switches the outputs of its power
+    // channels off before it returns, and lights its coupled LED for a role
+    // other than NONE. The runtime confirms the role to BB3+ after it
+    // (BB3_RECORD_TAG_COUPLING_ACK), then BB3+ switches the relays. Required
+    // for a module with coupling flags in its metadata.
     void (*on_coupling)(bb3_coupling_role_t role, bb3_coupling_type_t type);
 
     // *RST from BB3+: the channels go to their default settings, the outputs
@@ -155,7 +156,7 @@ typedef struct {
 // Initializes the runtime, once before the links are used.
 void bb3_init(const bb3_config_t *config);
 
-// The position of a stream at a sync pulse (BB3_FIELD_TAG_FIELD_SYNC).
+// The position of a stream at a sync pulse (BB3_RECORD_TAG_FIELD_SYNC).
 typedef struct {
     uint16_t field_index;
     uint8_t generation;
@@ -227,7 +228,7 @@ uint32_t bb3_link_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_s
 // after a sync pulse). Call from the main loop.
 void bb3_tick(void);
 
-// Asks BB3+ for a sync pulse (BB3_FIELD_TAG_SYNC_REQUEST in the next frame),
+// Asks BB3+ for a sync pulse (BB3_RECORD_TAG_SYNC_REQUEST in the next frame),
 // e.g. the module changed an output on its own and the hardware applies the
 // change at the pulse.
 void bb3_request_sync(void);
@@ -240,17 +241,17 @@ void bb3_on_sync_pulse(void);
 
 // Sync action: something the module does at a sync pulse, e.g. for a command
 // with "Apply on sync" or *TRG, see "Apply on sync" in docs/module_firmware.md.
-// BB3+ sends the SYNC field after the command and makes the pulse when all the
+// BB3+ sends the SYNC record after the command and makes the pulse when all the
 // modules acknowledged it, so the action belongs to the first pulse after the
-// next SYNC field. An earlier pulse can belong to another command. Zero
+// next SYNC record. An earlier pulse can belong to another command. Zero
 // initialized: not requested. The fields are private.
 typedef struct {
     bool requested;
-    uint32_t sync_fields; // the SYNC fields received before the request
+    uint32_t sync_records; // the SYNC records received before the request
 } bb3_sync_action_t;
 
 // From the handler of the command: the action is due at the pulse that
-// follows the next SYNC field. A new request replaces the one before.
+// follows the next SYNC record. A new request replaces the one before.
 void bb3_sync_action_request(bb3_sync_action_t *action);
 
 void bb3_sync_action_cancel(bb3_sync_action_t *action);
@@ -263,7 +264,7 @@ bool bb3_sync_action_is_requested(const bb3_sync_action_t *action);
 bool bb3_sync_action_take(bb3_sync_action_t *action);
 
 // BB3+ local time, seconds since 1970-01-01, e.g. for the calibration date.
-// BB3+ sends it (BB3_FIELD_TAG_DATETIME) after a connect, when its clock
+// BB3+ sends it (BB3_RECORD_TAG_DATETIME) after a connect, when its clock
 // changes and every hour, the runtime counts on with tick_ms. 0 until BB3+
 // sent it.
 uint32_t bb3_datetime_now(void);
@@ -271,7 +272,7 @@ uint32_t bb3_datetime_now(void);
 // Sends the field to BB3+ in the next frames even if its value did not change.
 void bb3_field_resend(uint16_t index);
 
-// The coupling role and type of the module (BB3_FIELD_TAG_COUPLING), NONE
+// The coupling role and type of the module (BB3_RECORD_TAG_COUPLING), NONE
 // until BB3+ sets one.
 bb3_coupling_role_t bb3_get_coupling_role(void);
 bb3_coupling_type_t bb3_get_coupling_type(void);
@@ -484,8 +485,7 @@ typedef struct {
     bb3_stream_kind_t kind;
     // Which value of a reading the stream sends, e.g. an ADC channel (the
     // module chooses the numbers, the runtime passes them to the callbacks).
-    // Not a module channel index.
-    uint8_t reading_channel;
+    uint8_t source;
 } bb3_stream_def_t;
 
 // Runtime state of one sample stream (provide an array of num_streams to
@@ -514,14 +514,14 @@ typedef struct {
     // The value of the reading: the ADC value, or the pin states of a
     // BB3_STREAM_KIND_BITS stream (the low 8 bits). false if the reading is
     // invalid (e.g. lost or while the range settles).
-    bool (*get_raw)(uint8_t reading_channel, uint32_t reading, int32_t *raw);
+    bool (*get_raw)(uint8_t source, uint32_t reading, int32_t *raw);
     // value = offset + scale * raw for the reading (by the range and the
     // calibration it was taken with), the same up to *end_reading (if
     // *has_end). false if the reading can't be converted (e.g. no range set
     // yet), then it is not valid.
-    bool (*get_transform)(uint8_t reading_channel, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end);
-    // BB3_FIELD_TAG_FIELD_STREAM received in a frame, called once after all
-    // its fields, before SYNC_ACK goes out in the next frame (the streams
+    bool (*get_transform)(uint8_t source, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end);
+    // BB3_RECORD_TAG_FIELD_STREAM received in a frame, called once after all
+    // its records, before SYNC_ACK goes out in the next frame (the streams
     // armed by the frame start at the following pulse): e.g. to change the
     // reading rate. min_raw_period is the shortest period (seconds) BB3+
     // asked for of the BB3_STREAM_KIND_RAW streams that are armed or running,
@@ -540,7 +540,7 @@ typedef struct {
 // the format of the raw samples: BB3_SAMPLE_FORMAT_INT24, or
 // BB3_SAMPLE_FORMAT_INT16 (the top 16 bits of the signed 24-bit reading) if
 // the readings have only 16 bits. The runtime measures the reading rate for
-// the BB3+ debug page (BB3_FIELD_TAG_DIAG_READING_RATE).
+// the BB3+ debug page (BB3_RECORD_TAG_DIAG_READING_RATE).
 void bb3_streams_init(
     bb3_stream_state_t *states,
     const bb3_stream_def_t *defs,

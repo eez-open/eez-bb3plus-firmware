@@ -234,7 +234,7 @@ struct FieldStreams {
     void addSync(uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq, float fraction, bool started);
 
     // Data logging (control thread): (re)starts the stream of the field at the
-    // sync pulse after the next SYNC field
+    // sync pulse after the next SYNC record
     // (BB3_FIELD_STREAM_FLAG_START_ON_SYNC; BB3+ itself: the next pulse), with
     // the period, or shorter if the YT history needs it, and the samples go
     // to the sink too. Returns the period asked for, 0 if the field is not

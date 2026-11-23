@@ -332,7 +332,7 @@ typedef struct {
     // by the set value
     bool transient_dac[2];
 
-    // BB3+ inhibit input (BB3_FIELD_TAG_INHIBIT): the hardware output is
+    // BB3+ inhibit input (BB3_RECORD_TAG_INHIBIT): the hardware output is
     // off, output_enabled is not changed (enabled again when released)
     bool inhibited;
 
@@ -396,11 +396,11 @@ bool ch_is_voltage_limit_exceeded(float u);
 bool ch_is_current_limit_exceeded(float i);
 bool ch_is_power_limit_exceeded(float u, float i);
 
-// BB3_FIELD_TAG_INHIBIT
+// BB3_RECORD_TAG_INHIBIT
 void ch_set_inhibited(bool inhibited);
-// BB3_FIELD_TAG_ALL_OUTPUTS_OFF
+// BB3_RECORD_TAG_ALL_OUTPUTS_OFF
 void ch_all_outputs_off(void);
-// BB3_FIELD_TAG_COUPLING: the output off, the coupled LED (the output LED red
+// BB3_RECORD_TAG_COUPLING: the output off, the coupled LED (the output LED red
 // instead of green) for a role other than NONE, the leader or the follower
 // of a series or parallel coupling (coupling.c)
 void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
@@ -519,7 +519,7 @@ double ch_mon_exact_rate(uint32_t rate);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Series and parallel coupling (coupling.c): the leader is the coupled channel,
-// the follower gets its share through the link fields
+// the follower gets its share through the coupling fields
 
 void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
 bool cpl_is_leader(void);
@@ -550,8 +550,8 @@ bool cpl_defer_dacs(void);
 // a protection tripped, the protections are cleared
 void cpl_on_trip(void);
 void cpl_on_clear_protection(void);
-// a link field received from BB3+ (on_field_set), returns true to store it
-bool cpl_on_link_field(uint16_t index, bb3_field_value_t *value);
+// a coupling field received from BB3+ (on_field_set), returns true to store it
+bool cpl_on_coupling_field(uint16_t index, bb3_field_value_t *value);
 // main loop
 void cpl_tick(void);
 

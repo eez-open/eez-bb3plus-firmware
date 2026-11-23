@@ -88,8 +88,8 @@ void spi_tick(void) {
         }
 
         // Build the next frame (once, the transfer start can be retried): the
-        // rest of the frame after the fields is zero filled
-        // (BB3_FIELD_TAG_NONE).
+        // rest of the frame after the records is zero filled
+        // (BB3_RECORD_TAG_NONE).
         if (!frame_ready) {
             memset(spi_tx_frame, 0, SPI_FRAME_SIZE);
             bb3_link_build_frame(&spi_link, spi_tx_frame, SPI_FRAME_SIZE);

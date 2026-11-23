@@ -26,11 +26,6 @@ response to the assets request frame.
 // frame exchange, the EEPROM file
 #include <bb3-module-sim.h>
 
-// The simulated DCP405+ has a type of its own in the simulator
-// (bb3_module_library_t.module_type, not the module type of the metadata, see
-// "Running in the simulator" in docs/module_firmware.md).
-#define MODULE_TYPE 10405
-
 // Resistive load connected to the output (SIMUlator:LOAD), 0 is a short
 // circuit, INFINITY an open circuit.
 #define LOAD_OHM_MIN 0.0f
@@ -678,8 +673,8 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     ch_tick();
     update_model();
 
-    // the frame for the next exchange, the rest of the frame after the fields
-    // is zero filled (BB3_FIELD_TAG_NONE), same as in spi.c
+    // the frame for the next exchange, the rest of the frame after the
+    // records is zero filled (BB3_RECORD_TAG_NONE), same as in spi.c
     bb3_sim_build(&module_context->exchange, &module_context->link, data_length);
 
     return 0;
@@ -700,7 +695,7 @@ static void sync_pulse(void *module_context) {
 }
 
 static bb3_module_library_t module_library = {
-    MODULE_TYPE,
+    MODULE_INFO_TYPE,
     "DCP405+ Sim",
     create_module_context,
     destroy_module_context,

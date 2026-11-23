@@ -17,10 +17,11 @@
  */
 
 // The protocol between BB3+ and its modules: the description of a firmware in
-// its image, the fields of the frames and the values of the SCPI commands BB3+
-// uses. BB3+ and the module runtime (bb3-module.h) include it.
+// its image, the records of the frames and the values of the SCPI commands
+// BB3+ uses. BB3+ and the module runtime (bb3-module.h) include it.
 //
-// docs/module_protocol.md: the frames, the fields, the SCPI commands BB3+ uses.
+// docs/module_protocol.md: the frames, the records, the SCPI commands BB3+
+// uses.
 
 #ifndef BB3_PROTOCOL_H
 #define BB3_PROTOCOL_H
@@ -34,8 +35,8 @@
 // The description of a firmware in its image. BB3+ finds it by the magic, so it
 // knows what a firmware file is before it is uploaded: it refuses the firmware
 // of another module. A module also sends it before its assets
-// (BB3_FIELD_TAG_FIRMWARE_INFO): BB3+ uses the assets only if their layout is the
-// one it knows (metadata_version). A module defines one with
+// (BB3_RECORD_TAG_FIRMWARE_INFO): BB3+ uses the assets only if their layout is
+// the one it knows (metadata_version). A module defines one with
 // BB3_FIRMWARE_INFO_INIT() (bb3-module.h) from the identity in module_fields.h
 // and passes it in bb3_config_t. The SYSMCU firmware has its own.
 //
@@ -66,36 +67,37 @@ typedef struct {
 } bb3_firmware_info_t;
 
 ////////////////////////////////////////////////////////////////////////////////
-// Fields
+// Records
 
-// A frame is a sequence of fields (u16 tag, u32 length, value, little endian),
-// ended by BB3_FIELD_TAG_NONE or the end of the frame.
-#define BB3_FIELD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
+// A frame is a sequence of records (u16 tag, u32 length, value, little endian),
+// ended by BB3_RECORD_TAG_NONE or the end of the frame.
+#define BB3_RECORD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
 
-#define BB3_FIELD_TAG_NONE            0
-#define BB3_FIELD_TAG_ASSETS          1  // blob
-#define BB3_FIELD_TAG_SYNC            2  // u32 sequence number
-#define BB3_FIELD_TAG_SYNC_ACK        3  // u32 sequence number from SYNC
-#define BB3_FIELD_TAG_SCPI_REQUEST    4
-#define BB3_FIELD_TAG_SCPI_RESPONSE   5
-#define BB3_FIELD_TAG_SYNC_REQUEST    13 // no value, the module asks for a sync
-#define BB3_FIELD_TAG_INHIBIT         14 // u8, 1 - inhibited
-#define BB3_FIELD_TAG_ALL_OUTPUTS_OFF 15 // no value
-#define BB3_FIELD_TAG_FIELD_STREAM    16
-#define BB3_FIELD_TAG_FIELD_SAMPLES   17
-#define BB3_FIELD_TAG_FIELD_SYNC      18
-#define BB3_FIELD_TAG_DATETIME        19 // u32, BB3+ local time, seconds since 1970-01-01
-#define BB3_FIELD_TAG_COUPLING        20 // u8 bb3_coupling_role_t, u8 bb3_coupling_type_t
-#define BB3_FIELD_TAG_COUPLING_ACK    21 // u8 bb3_coupling_role_t, the role the module took
-#define BB3_FIELD_TAG_FIRMWARE_INFO   22 // bb3_firmware_info_t, before the assets
+#define BB3_RECORD_TAG_NONE            0
+#define BB3_RECORD_TAG_ASSETS          1  // blob
+#define BB3_RECORD_TAG_SYNC            2  // u32 sequence number
+#define BB3_RECORD_TAG_SYNC_ACK        3  // u32 sequence number from SYNC
+#define BB3_RECORD_TAG_SCPI_REQUEST    4
+#define BB3_RECORD_TAG_SCPI_RESPONSE   5
+#define BB3_RECORD_TAG_SYNC_REQUEST    13 // no value, the module asks for a sync
+#define BB3_RECORD_TAG_INHIBIT         14 // u8, 1 - inhibited
+#define BB3_RECORD_TAG_ALL_OUTPUTS_OFF 15 // no value
+#define BB3_RECORD_TAG_FIELD_STREAM    16
+#define BB3_RECORD_TAG_FIELD_SAMPLES   17
+#define BB3_RECORD_TAG_FIELD_SYNC      18
+#define BB3_RECORD_TAG_DATETIME        19 // u32, BB3+ local time, seconds since 1970-01-01
+#define BB3_RECORD_TAG_COUPLING        20 // u8 bb3_coupling_role_t, u8 bb3_coupling_type_t
+#define BB3_RECORD_TAG_COUPLING_ACK    21 // u8 bb3_coupling_role_t, the role the module took
+#define BB3_RECORD_TAG_FIRMWARE_INFO   22 // bb3_firmware_info_t, before the assets
 
 // Sent by a module with streams: u32, the readings per second the runtime
 // measured, shown on the BB3+ debug page.
-#define BB3_FIELD_TAG_DIAG_READING_RATE 10000
+#define BB3_RECORD_TAG_DIAG_READING_RATE 10000
 
-// The tag of a module field is this + its index.
-#define BB3_MODULE_FIELD_TAG_START 50000
-#define BB3_MODULE_FIELD_TAG(index) ((uint16_t)(BB3_MODULE_FIELD_TAG_START + (index)))
+// The tag of the record with the value of a module field is this + the field
+// index.
+#define BB3_RECORD_TAG_MODULE_FIELD_START 50000
+#define BB3_RECORD_TAG_MODULE_FIELD(index) ((uint16_t)(BB3_RECORD_TAG_MODULE_FIELD_START + (index)))
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module fields
@@ -125,13 +127,13 @@ typedef enum {
 #define BB3_FIELD_FLAG_SAMPLED    (1U << 1) // streamed
 #define BB3_FIELD_FLAG_HAS_MIN    (1U << 2)
 #define BB3_FIELD_FLAG_HAS_MAX    (1U << 3)
-// Link fields (in the module metadata only), input-output fields: while the
+// Coupling fields (in the module metadata only), input-output fields: while the
 // modules are the leader and the follower of a coupling, BB3+ copies the
 // value the leader (FROM_LEADER) or the follower (FROM_FOLLOWER) sends to the
 // field with the same name in the other one. The value the other one sends
-// back is not copied, so one side writes a link field, the other reads it.
-#define BB3_FIELD_FLAG_LINK_FROM_LEADER   (1U << 4)
-#define BB3_FIELD_FLAG_LINK_FROM_FOLLOWER (1U << 5)
+// back is not copied, so one side writes a coupling field, the other reads it.
+#define BB3_FIELD_FLAG_COUPLING_FROM_LEADER   (1U << 4)
+#define BB3_FIELD_FLAG_COUPLING_FROM_FOLLOWER (1U << 5)
 
 // The tracking role of a power channel field (module metadata, "BB3 module
 // field tracking role" in EEZ Studio, with the module channel index of the
@@ -201,7 +203,7 @@ typedef enum {
 #define BB3_COUPLING_FLAG_PARALLEL      (1U << 2) // two outputs in parallel
 #define BB3_COUPLING_FLAG_SERIES        (1U << 3) // two outputs in series
 
-// The role of a module in a coupling (BB3_FIELD_TAG_COUPLING, the
+// The role of a module in a coupling (BB3_RECORD_TAG_COUPLING, the
 // on_coupling callback). The module switches the outputs of its power
 // channels off when its role changes, BB3+ switches the relays only while
 // they are off, and shows the role on its coupled LED.

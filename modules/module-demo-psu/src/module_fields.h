@@ -25,7 +25,7 @@
 #define MODULE_INFO_NAME "Demo PSU"
 #define MODULE_INFO_BRAND "Envox"
 
-// index of each field, its tag on the wire is BB3_MODULE_FIELD_TAG(index); the fields of a group are
+// index of each field, its tag on the wire is BB3_RECORD_TAG_MODULE_FIELD(index); the fields of a group are
 // in the comments, see the index macro of the group
 enum ModuleFieldIndex {
     // 0 u.set: input-output, persistent, float [volt], 0 .. 40
@@ -51,10 +51,10 @@ enum ModuleFieldIndex {
     // 20 p.mon: output, float [watt], every 20 ms
     MODULE_FIELD_TEMPERATURE = 21, // output, float [celsius], every 500 ms
     MODULE_FIELD_DIN = 22, // output, integer, sampled up to 1000 S/s
-    // 23 link.u_set: input-output, float [volt]
-    // 24 link.i_set: input-output, float [amper]
-    // 25 link.output: input-output, boolean
-    // 26 link.i_mon: input-output, float [amper]
+    // 23 coupling.u_set: input-output, float [volt]
+    // 24 coupling.i_set: input-output, float [amper]
+    // 25 coupling.output: input-output, boolean
+    // 26 coupling.i_mon: input-output, float [amper]
 };
 
 #define MODULE_NUM_FIELDS 27
@@ -124,18 +124,18 @@ typedef struct {
 #define MODULE_P_MON 0
 #define MODULE_P_NUM_FIELDS 1
 
-// structure link
+// structure coupling
 typedef struct {
     float u_set;
     float i_set;
     bool output;
     float i_mon;
-} module_link_t;
-#define MODULE_LINK_U_SET 0
-#define MODULE_LINK_I_SET 1
-#define MODULE_LINK_OUTPUT 2
-#define MODULE_LINK_I_MON 3
-#define MODULE_LINK_NUM_FIELDS 4
+} module_coupling_t;
+#define MODULE_COUPLING_U_SET 0
+#define MODULE_COUPLING_I_SET 1
+#define MODULE_COUPLING_OUTPUT 2
+#define MODULE_COUPLING_I_MON 3
+#define MODULE_COUPLING_NUM_FIELDS 4
 
 // The groups: the index of the first and the last field, the number of
 // elements of an array and the index macro of the fields, e.g.
@@ -166,10 +166,10 @@ typedef struct {
 #define MODULE_FIELD_P(field) (MODULE_FIELD_P_FIRST + (field))
 #define MODULE_FIELD_P_LAST 20
 
-// link: struct:link
-#define MODULE_FIELD_LINK_FIRST 23
-#define MODULE_FIELD_LINK(field) (MODULE_FIELD_LINK_FIRST + (field))
-#define MODULE_FIELD_LINK_LAST 26
+// coupling: struct:coupling
+#define MODULE_FIELD_COUPLING_FIRST 23
+#define MODULE_FIELD_COUPLING(field) (MODULE_FIELD_COUPLING_FIRST + (field))
+#define MODULE_FIELD_COUPLING_LAST 26
 
 typedef struct {
     module_u_t u;
@@ -186,7 +186,7 @@ typedef struct {
     module_p_t p;
     float temperature;
     int32_t din;
-    module_link_t link;
+    module_coupling_t coupling;
 } module_fields_t;
 
 // The field values. The module writes the output fields (and the

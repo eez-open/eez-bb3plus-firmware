@@ -25,15 +25,11 @@ response to the assets request frame.
 #endif
 
 #include "../../Core/Src/mio168/afe3/afe3.h"
+#include "../../Core/Src/mio168/module_fields.h"
 
 // the helpers for the simulator libraries: the time, the library name, the
 // frame exchange, the EEPROM file
 #include <bb3-module-sim.h>
-
-// The type the BB3+ simulator stores for the slot, a type of its own in the
-// simulator (BB3+ has no built-in module types), see "Running in the
-// simulator" in docs/module_firmware.md.
-#define MODULE_TYPE 10168
 
 ////////////////////////////////////////////////////////////////////////////////
 // Library name and test settings
@@ -526,8 +522,8 @@ static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, 
     bb3_tick();
     update_inputs();
 
-    // the frame for the next exchange, zero filled after the fields
-    // (BB3_FIELD_TAG_NONE) as in spi.c
+    // the frame for the next exchange, zero filled after the records
+    // (BB3_RECORD_TAG_NONE) as in spi.c
     bb3_sim_build(&module_context->exchange, &module_context->link, data_length);
 
     return 0;
@@ -544,7 +540,7 @@ static void sync_pulse(void *module_context) {
 }
 
 static bb3_module_library_t module_library = {
-    .module_type = MODULE_TYPE,
+    .module_type = MODULE_INFO_TYPE,
     .name = "MIO168+ Sim",
     .create_module_context = create_module_context,
     .destroy_module_context = destroy_module_context,

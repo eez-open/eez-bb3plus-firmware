@@ -112,8 +112,8 @@ static bool on_funcgen_field(uint8_t resource, uint16_t member, bb3_field_value_
 #define I_FUNCGEN_FIRST MODULE_FIELD_I(MODULE_I_FUNCGEN(0))
 
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
-    if (index >= MODULE_FIELD_LINK_FIRST && index <= MODULE_FIELD_LINK_LAST) {
-        return cpl_on_link_field(index, value);
+    if (index >= MODULE_FIELD_COUPLING_FIRST && index <= MODULE_FIELD_COUPLING_LAST) {
+        return cpl_on_coupling_field(index, value);
     }
     if (index >= U_FUNCGEN_FIRST && index < U_FUNCGEN_FIRST + MODULE_FUNCGEN_NUM_FIELDS) {
         return on_funcgen_field(CH_RESOURCE_U, index - U_FUNCGEN_FIRST, value);

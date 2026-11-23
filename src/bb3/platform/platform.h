@@ -93,7 +93,7 @@ float startDinSampler(float period);
 // (it couldn't keep up). Returns the count, 0 if there is none or it is
 // stopped.
 uint32_t readDinSampler(uint8_t *readings, uint32_t maxCount, uint32_t &seq);
-// The sync pulse of the modules (DIB_SYNC) for the SYNC field syncSeq has just
+// The sync pulse of the modules (DIB_SYNC) for the SYNC record syncSeq has just
 // risen (module.cpp).
 void onDinSamplerSyncPulse(uint32_t syncSeq);
 // Where the readings were at a sync pulse since the start: the reading in

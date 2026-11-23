@@ -7,8 +7,8 @@ It has two parts:
 
 - [SCPI used by BB3+](#scpi-used-by-bb3) lists the commands a module implements.
   It applies to every module.
-- [Wire format](#wire-format) describes the links, frames and fields. The runtime
-  `bb3-module.c` implements the frames, the fields and the USB CDC wrapping. The
+- [Wire format](#wire-format) describes the links, frames and records. The runtime
+  `bb3-module.c` implements the frames, the records and the USB CDC wrapping. The
   hardware part of the links (the SPI transfers and the IRQ line, the USB stack)
   is in the module. This part is needed only to debug the communication, to write
   the link code of a module or to write another runtime.
@@ -69,9 +69,9 @@ The constants are in `bb3-protocol.h`.
     - [Sync line](#sync-line)
   - [Frames](#frames)
     - [Example: a frame](#example-a-frame)
-    - [Field order](#field-order)
-  - [Fields](#fields)
-    - [Fields with a special meaning](#fields-with-a-special-meaning)
+    - [Record order](#record-order)
+  - [Records](#records)
+    - [Records with a special meaning](#records-with-a-special-meaning)
   - [Module fields](#module-fields)
   - [SCPI transport](#scpi-transport)
     - [Chunks](#chunks)
@@ -336,7 +336,7 @@ except EXECUTING, so a module can go from FINISHED straight to INITIATED.
 | Command | What the module does |
 |---|---|
 | `INITiate[:IMMediate]` (runtime) | It checks its channels that are in a non-fixed trigger mode (lists, ramps, function generator). If all is well it goes to INITIATED and waits for the trigger. Otherwise it returns an error, e.g. for a tripped protection or incompatible transient modes. If all the channels are in the fixed mode, it stays IDLE. |
-| `*TRG` (runtime, apply on sync) | It starts at the sync pulse that follows the next `SYNC` field. All the modules triggered together start at the same moment. |
+| `*TRG` (runtime, apply on sync) | It starts at the sync pulse that follows the next `SYNC` record. All the modules triggered together start at the same moment. |
 | `ABORt` (runtime) | It stops the execution and goes back to IDLE. |
 | `TRIGger:STATe?` (runtime) | It returns `nr1`, the state. BB3+ polls this every 10 ms while the execution runs. |
 
@@ -989,7 +989,7 @@ before the next transfer. After 5 failed exchanges in a row, it marks the slot a
 failed.
 
 The module sends a frame it built before it saw the frame it is receiving. So a
-reply to a field always comes in a later exchange.
+reply to a record always comes in a later exchange.
 
 A board without firmware keeps IRQ low and reads as all zeros. BB3+ uses this to
 detect a module without firmware.
@@ -1037,21 +1037,21 @@ simulator, so `bb3_module_library_t.sync_pulse` replaces it.
 
 ### Frames
 
-A frame is a sequence of protocol fields. Each field has a header and a value:
+A frame is a sequence of records. Each record has a header and a value:
 
 ```
-u16 tag      what this field is, see the table below
+u16 tag      what this record is, see the table below
 u32 length   the length of the value
     value
 ```
 
-The frame ends at the tag `BB3_FIELD_TAG_NONE` (0) or at the frame size. So the
+The frame ends at the tag `BB3_RECORD_TAG_NONE` (0) or at the frame size. So the
 unused end of a fixed size frame is filled with zeros.
 
 #### Example: a frame
 
-This frame has `SYNC_ACK` with the sequence number 7, followed by the module
-field with the index 1 and the float value 2.5:
+This frame has `SYNC_ACK` with the sequence number 7, followed by the record of the
+module field with the index 1 and the float value 2.5:
 
 ```
 03 00             tag 3, SYNC_ACK
@@ -1063,9 +1063,9 @@ field with the index 1 and the float value 2.5:
 00 00 ...         tag 0, the end of the frame
 ```
 
-#### Field order
+#### Record order
 
-The runtime puts the fields in a frame in this order:
+The runtime puts the records in a frame in this order:
 
 1. `SYNC_ACK`
 2. `FIRMWARE_INFO` and the assets. A frame that carries assets contains nothing else.
@@ -1075,9 +1075,9 @@ The runtime puts the fields in a frame in this order:
 6. The module fields
 7. `FIELD_SYNC`, and then `FIELD_SAMPLES`, which fill the rest of the frame
 
-### Fields
+### Records
 
-Tags are `BB3_FIELD_TAG_...`.
+Tags are `BB3_RECORD_TAG_...`.
 
 | Tag | Name | Sent by | Value |
 |---|---|---|---|
@@ -1099,25 +1099,25 @@ Tags are `BB3_FIELD_TAG_...`.
 | 10000 | `DIAG_READING_RATE` | Module | u32, the readings per second the runtime measured, in a module with streams, shown on the BB3+ debug page |
 | 50000 + index | Module field | Both | See [Module fields](#module-fields) |
 
-#### Fields with a special meaning
+#### Records with a special meaning
 
 ##### Assets
 
-BB3+ requests the assets with an `ASSETS` field with no value. It does this at boot,
+BB3+ requests the assets with an `ASSETS` record with no value. It does this at boot,
 and when a slot that has never answered is tried again. A running module that
 recovers from a link error is not asked again. The module answers from the next
-frame on. The `ASSETS` field header has the total length, and the data continues
+frame on. The `ASSETS` record header has the total length, and the data continues
 over as many frames as needed. BB3+ waits 1 second for the start of the response.
 After a request, the runtime sends all the module fields again.
 
 ##### Firmware info
 
-The module sends `FIRMWARE_INFO` in the same frame, before the `ASSETS` field: the
+The module sends `FIRMWARE_INFO` in the same frame, before the `ASSETS` record: the
 [firmware description](module_firmware.md#firmware-description) that is also in its
 image. Its layout never changes, so every BB3+ can read it. BB3+ uses the assets only if
 their layout, `metadata_version`, is the one it knows. Otherwise the slot shows "Update
 needed", and BB3+ uses nothing of the module until its firmware is updated. The same
-happens if the module doesn't send the field.
+happens if the module doesn't send the record.
 
 ##### Sync
 
@@ -1125,15 +1125,15 @@ BB3+ uses sync to make the modules do something at the same moment:
 
 ```
 BB3+                                    module
- |  ... fields ...                        |
- |------------- SYNC (seq) -------------->|  applies all the earlier fields
+ |  ... records ...                       |
+ |------------- SYNC (seq) -------------->|  applies all the earlier records
  |<------------ SYNC_ACK (seq) -----------|
  |  waits for all the modules,            |
  |  at most 100 ms                        |
  |======= sync pulse, rising edge =======>|  all the modules act now
 ```
 
-The module sends `SYNC_ACK` after it has processed all the fields received before
+The module sends `SYNC_ACK` after it has processed all the records received before
 `SYNC`.
 
 ##### Sync request
@@ -1142,13 +1142,13 @@ A module whose outputs change only at a sync pulse sends `SYNC_REQUEST` when it
 changed them on its own, e.g. after a protection trip, at the end of a list, or for
 the trigger output state. BB3+ then sends a sync to it, so the change is applied. On
 the DCP405+ the output enable is latched this way. The MIO168+ doesn't need this
-field.
+record.
 
 ##### Apply on sync
 
 A command marked "apply on sync" (e.g. `OUTPut`) is followed by one sync to all the
 target modules. The sync requests received while such a command is running join that
-sync. The module acts at the first pulse after the next `SYNC` field, see [Apply on
+sync. The module acts at the first pulse after the next `SYNC` record, see [Apply on
 sync](module_firmware.md#apply-on-sync).
 
 ##### Inhibit
@@ -1183,16 +1183,16 @@ is on.
 In series and parallel the two modules are the `LEADER` and the `FOLLOWER`. While
 they have these roles:
 
-- **Link fields:** a module field with the flag `LINK_FROM_LEADER` that the leader
-  sends is copied to the field with the same name in the follower, and one with
-  `LINK_FROM_FOLLOWER` the other way. The copy is put in the frames to the other module
-  like a field set by BB3+. The value the reading module sends back is ignored, so a
-  value that module had before the copy arrived doesn't overwrite the new one. A
-  value BB3+ sets in the writing module is copied in the same way.
+- **Coupling fields:** a module field with the flag `COUPLING_FROM_LEADER` that the
+  leader sends is copied to the field with the same name in the follower, and one
+  with `COUPLING_FROM_FOLLOWER` the other way. The copy is put in the frames to the
+  other module like a field set by BB3+. The value the reading module sends back is
+  ignored, so a value that module had before the copy arrived doesn't overwrite the
+  new one. A value BB3+ sets in the writing module is copied in the same way.
 - **Sync:** a sync requested by one of the two (`SYNC_REQUEST`, or a command with
-  "apply on sync") goes to both. The copied link fields are in the frames before the
-  `SYNC` field, so both modules have them before the pulse, and they apply the change
-  at the same pulse.
+  "apply on sync") goes to both. The copied coupling fields are in the frames before
+  the `SYNC` record, so both modules have them before the pulse, and they apply the
+  change at the same pulse.
 - **Trigger and lists:** both modules get `INITiate` and `*TRG`. BB3+ feeds the
   follower the leader's list, the voltage halved in series and the current in
   parallel, and checks only the leader's list.
@@ -1204,8 +1204,9 @@ with **Module field** turned on, in their order. The module metadata describes t
 type, direction, flags, size, name, unit and max sample rate, and for a sampled field
 its label, color, channel and number of bits.
 
-The tag is `BB3_MODULE_FIELD_TAG_START` + index. The value has the type of the field
-(bool, int8 to uint64, float or double), and the length is the size of that type.
+The tag of the record with the value of a field is `BB3_RECORD_TAG_MODULE_FIELD_START`
++ its index. The value has the type of the field (bool, int8 to uint64, float or
+double), and the length is the size of that type.
 
 BB3+ keeps a copy of all the fields. It sends the input fields it changes, and the
 module sends the fields it changes.
@@ -1223,7 +1224,7 @@ from the metadata.
 #### Chunks
 
 A message can be larger than a frame, so it is sent in one or more chunks. Each chunk
-is one field, with this value:
+is one record, with this value:
 
 ```
 u16 request_id
@@ -1357,7 +1358,7 @@ BB3+ sends this after it connects, after a reconnect, and when the period it nee
 changes.
 
 ```
-u16 field index    module field index (tag - BB3_MODULE_FIELD_TAG_START)
+u16 field index    module field index (tag - BB3_RECORD_TAG_MODULE_FIELD_START)
 u8  generation     incremented by BB3+ for every FIELD_STREAM of the field
 u8  flags          BB3_FIELD_STREAM_FLAG_...
 f32 period         seconds between the samples
@@ -1376,7 +1377,7 @@ The module then restarts the stream:
 - It drops the samples not sent yet.
 
 With `BB3_FIELD_STREAM_FLAG_START_ON_SYNC`, the first sample starts at the sync pulse
-that follows the next `SYNC` field. So the streams of all the modules that got it start
+that follows the next `SYNC` record. So the streams of all the modules that got it start
 at the same moment. Data logging uses this.
 
 #### FIELD_SAMPLES
@@ -1421,11 +1422,11 @@ the first pin. Its samples are `BB3_SAMPLE_FORMAT_UINT8`.
 #### FIELD_SYNC
 
 Each module has its own clock, so streams of different modules slowly drift apart. BB3+
-uses this field to keep them aligned. The module sends it once, after the sync pulse
-that followed a `SYNC` field. It says where the streams were at that pulse.
+uses this record to keep them aligned. The module sends it once, after the sync pulse
+that followed a `SYNC` record. It says where the streams were at that pulse.
 
 ```
-u32 sync_seq       sequence number from the SYNC field
+u32 sync_seq       sequence number from the SYNC record
 u8  count          number of streams
 u8  reserved[3]
 count x {

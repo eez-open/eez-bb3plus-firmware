@@ -29,8 +29,8 @@ namespace modules {
 
 struct ModuleComm;
 
-// The header of a chunk, the value of BB3_FIELD_TAG_SCPI_REQUEST and
-// BB3_FIELD_TAG_SCPI_RESPONSE (BB3_SCPI_CHUNK_HEADER_SIZE bytes, the data
+// The header of a chunk, the value of BB3_RECORD_TAG_SCPI_REQUEST and
+// BB3_RECORD_TAG_SCPI_RESPONSE (BB3_SCPI_CHUNK_HEADER_SIZE bytes, the data
 // follows), see "Chunks" in docs/module_protocol.md
 struct ScpiChunkHeader {
     uint16_t requestId;
@@ -49,7 +49,7 @@ bool decodeScpiChunkHeader(const uint8_t *chunk, uint32_t length, ScpiChunkHeade
 // transport" in docs/module_protocol.md. One request is in flight
 // at a time: transact is called from the thread executing the SCPI command
 // and waits for the response, the chunks are sent and received on the control
-// thread (queueChunk and onResponseField).
+// thread (queueChunk and onResponseRecord).
 struct ModuleScpiTransport {
     // max. request and response body size, from the module metadata
     uint32_t maxMessageSize = 0;
@@ -67,7 +67,7 @@ struct ModuleScpiTransport {
 
     // Control thread
     void queueChunk(ModuleComm &comm);
-    void onResponseField(const uint8_t *value, uint32_t length);
+    void onResponseRecord(const uint8_t *value, uint32_t length);
     // the slot is put in error: the waiting transact returns
     // RESULT_NOT_AVAILABLE
     void cancel();

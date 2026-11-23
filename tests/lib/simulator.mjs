@@ -33,12 +33,13 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { Scpi, ScpiError } from "./scpi.mjs";
 
-// module type of each module simulator library (module-<name>.dll/.so/.dylib)
+// module type of each module simulator library (module-<name>.dll/.so/.dylib),
+// the module type of its metadata (MODULE_INFO_TYPE of module_fields.h)
 export const MODULE_TYPES = {
-    dcp405plus: 10405,
-    mio168plus: 10168,
-    "demo-psu": 9998,
-    custom1: 9999,
+    dcp405plus: 0x999a,
+    mio168plus: 0x9999,
+    "demo-psu": 0x999c,
+    custom1: 0x999b,
 };
 
 // SYSTem:SLOT:MODel? of each module
@@ -145,7 +146,8 @@ export class Simulator {
         fs.mkdirSync(storage, { recursive: true });
         let slotTypes = "";
         for (let slot = 1; slot <= NUM_SLOTS; slot++) {
-            slotTypes += `slot${slot}=${moduleType(this.slots[slot])}\n`;
+            const type = moduleType(this.slots[slot]).toString(16).toUpperCase().padStart(4, "0");
+            slotTypes += `slot${slot}=0x${type}\n`;
         }
         fs.writeFileSync(path.join(storage, "slot_types.txt"), slotTypes);
         // sound off (every SCPI error beeps), no profile auto-recall (it would

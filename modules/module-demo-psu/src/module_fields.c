@@ -33,10 +33,10 @@ module_fields_t module_fields = {
     .p.mon = 0.0f,
     .temperature = 25.0f,
     .din = 0,
-    .link.u_set = 0.0f,
-    .link.i_set = 0.0f,
-    .link.output = false,
-    .link.i_mon = 0.0f,
+    .coupling.u_set = 0.0f,
+    .coupling.i_set = 0.0f,
+    .coupling.output = false,
+    .coupling.i_mon = 0.0f,
 };
 
 const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
@@ -63,8 +63,8 @@ const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
     /* p.mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, p.mon), 20, { 0 }, { 0 } },
     /* temperature */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, temperature), 500, { 0 }, { 0 } },
     /* din */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_DIRECTION_OUTPUT, BB3_FIELD_FLAG_SAMPLED, sizeof(int32_t), offsetof(module_fields_t, din), 0, { 0 }, { 0 } },
-    /* link.u_set */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link.u_set), 0, { 0 }, { 0 } },
-    /* link.i_set */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link.i_set), 0, { 0 }, { 0 } },
-    /* link.output */ { BB3_FIELD_TYPE_BOOL, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(bool), offsetof(module_fields_t, link.output), 0, { 0 }, { 0 } },
-    /* link.i_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, link.i_mon), 0, { 0 }, { 0 } },
+    /* coupling.u_set */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, coupling.u_set), 0, { 0 }, { 0 } },
+    /* coupling.i_set */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, coupling.i_set), 0, { 0 }, { 0 } },
+    /* coupling.output */ { BB3_FIELD_TYPE_BOOL, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(bool), offsetof(module_fields_t, coupling.output), 0, { 0 }, { 0 } },
+    /* coupling.i_mon */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, coupling.i_mon), 0, { 0 }, { 0 } },
 };

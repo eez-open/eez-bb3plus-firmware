@@ -245,7 +245,7 @@ int encodeArg(const Metadata *metadata, const ScpiParamMetadata &paramMeta, cons
     return SCPI_ERROR_DATA_TYPE_ERROR;
 }
 
-// Request body (see BB3_FIELD_TAG_SCPI_REQUEST): the channel goes where the
+// Request body (see BB3_RECORD_TAG_SCPI_REQUEST): the channel goes where the
 // addressing of the command expects it, the arguments are the other
 // parameters in order. Returns 0 or the SCPI error.
 int encodeRequest(const Metadata *metadata, uint16_t commandId, const char *header, int channelIndex, ScpiArgs args, std::vector<uint8_t> &request) {

@@ -93,7 +93,7 @@ interface.
 | Channel | A part of the module that BB3+ can address on its own, such as a power output or an analog input. The first channel of a module has the *module channel index* 0. |
 | Module field | A global variable of your project that BB3+ and the module share. |
 | Link | A connection between BB3+ and a module: SPI, USB CDC, or a function call in the simulator. |
-| Frame | A block of data sent over a link. It contains *protocol fields*, such as module field values and SCPI requests. The runtime builds and reads the frames. |
+| Frame | A block of data sent over a link. It contains *records*, such as module field values and SCPI requests. The runtime builds and reads the frames. |
 | Sync pulse | A signal on a line shared by all the modules. BB3+ uses it to make several modules do something at the same moment. |
 | Profile | A saved set of BB3+ settings. |
 | YT graph | A graph of a value over time on the BB3+ display. |
@@ -204,9 +204,7 @@ these:
 - In `CMakeLists.txt`: `PROJECT_NAME`, the include directory of `bb3-module.h` and
   `SIMULATOR_DIR`. Keep the `module-` prefix in the name, because the simulator
   looks for it. Without a new name you overwrite `module-demo-psu.dll`.
-- In `src/hardware_sim.c`: `MODULE_TYPE` and `.name`. Each kind of module needs its
-  own `MODULE_TYPE`, because the simulator treats two libraries with the same type
-  as copies of one module.
+- In `src/hardware_sim.c`: `.name`.
 
 Then remove the features the module doesn't need.
 
@@ -215,7 +213,7 @@ Then open **BB3 Module Metadata** from the Studio toolbar and fill it in:
 | Property | Meaning |
 |---|---|
 | Module name, Module brand | Shown to the user. |
-| Module type | A hexadecimal number that identifies your kind of module, e.g. `999B`. Profiles and data logging use it to tell modules apart. `0000` and `0001` are reserved. |
+| Module type | A hexadecimal number that identifies your kind of module, e.g. `999B`. Profiles and data logging use it to tell modules apart, and the simulator treats two libraries with the same type as copies of one module. Give a copied module a new type. `0000` and `0001` are reserved. |
 | Module revision | A hexadecimal number, the revision of your hardware. |
 | Firmware version | A hexadecimal number: the high byte is the major version and the low byte is the minor version. |
 | SCPI max. message size | The size of the buffers for a SCPI request and a response, in bytes. The default is 1024. |
@@ -513,9 +511,9 @@ size**. A member can be another BB3 field structure or an array too.
 
 Studio makes one module field of each scalar in the group, with consecutive
 indexes. Its name is its path: `funcgen[3].frequency`, `ain[1].value`,
-`link.u_set`. The profiles and the BB3+ SCPI commands that take a field name
-(`DEBUg:MODule:FIELd`, `SUBScribe:SAMPles`) use these names, with numbers as
-the indexes. A name has at most 99 characters.
+`coupling.u_set`. The profiles and the BB3+ SCPI commands that take a field
+name (`DEBUg:MODule:FIELd`, `SUBScribe:SAMPles`) use these names, with numbers
+as the indexes. A name has at most 99 characters.
 
 Pages and flows use the fields by their paths too. An index can be a number
 (`aout[2].voltage`) or an expression: `ain[$index].value` in a list,
@@ -554,7 +552,7 @@ typedef struct {
 } module_fields_t;
 ```
 
-A single structure has `MODULE_FIELD_LINK(field)`, an array of a scalar
+A single structure has `MODULE_FIELD_COUPLING(field)`, an array of a scalar
 `MODULE_FIELD_VALUES(i)`. A member that is an array or a structure has a macro
 for the positions of its fields, e.g. `MODULE_BOARD_CH(j, field)`. The fields
 of a group are not in `ModuleFieldIndex`, its comments list them with their
@@ -670,7 +668,7 @@ required.
 | `update_fields` | Before the fields are compared | Copy your state to `module_fields` |
 | `on_inhibit` | The BB3+ inhibit state changed | Disable the outputs while inhibited, see [Inhibit](module_protocol.md#inhibit) |
 | `on_all_outputs_off` | BB3+ needs the outputs off, e.g. at power down | Disable all the outputs |
-| `on_sync_field` | A sync pulse will follow | Prepare what has to start at the pulse. A [sync action](#apply-on-sync) is simpler for most uses. |
+| `on_sync_record` | A sync pulse will follow | Prepare what has to start at the pulse. A [sync action](#apply-on-sync) is simpler for most uses. |
 | `on_coupling` | The coupling role of the module changed, see [Coupling](#coupling) | Switch the outputs of the power channels off, show the role on the coupled LED |
 | `reset` | `*RST` from BB3+, after the runtime aborted the trigger | Put the channels back to their default settings. The runtime clears the event queue after it. |
 | `get_unique_id` | BB3+ reads the serial number | Return the 96-bit unique device ID of the MCU. Without it the module has no serial number. |
@@ -887,9 +885,9 @@ the modules at the same moment, such as `OUTPut[:STATe]`. BB3+ follows such a
 command with a sync pulse. Your handler prepares the change, and the module
 applies it at the pulse.
 
-BB3+ sends the `SYNC` field after the command, and makes the pulse when all the
+BB3+ sends the `SYNC` record after the command, and makes the pulse when all the
 modules have acknowledged it. So the change belongs to the first pulse after the
-next `SYNC` field. An earlier pulse can belong to another command. A sync action,
+next `SYNC` record. An earlier pulse can belong to another command. A sync action,
 `bb3_sync_action_t`, keeps track of this. From `channel.c` of `module-demo-psu`:
 
 ```c
@@ -987,47 +985,50 @@ commands that change its channel with error 312
 (`BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED`) and ignores its pages; its queries still
 answer.
 
-The two modules talk through **link fields**: input-output fields with the
-**Link** property set to "Written by the leader" or "Written by
-the follower". While the pair is coupled, BB3+ copies the value the writer sends to
-the field with the same name in the other module, and ignores what the other one
-sends back. A value BB3+ sets in the writer (a page, a profile) is copied too. So a
-setting that is the same in both modules can be an ordinary field of the channel
-marked as written by the leader, such as a trigger mode or a ramp duration. A sync that one of them requests (`bb3_request_sync()`, a command with
-"Apply on sync") goes to both, and the copied fields reach the other module before
-the `SYNC` field. So a change the leader writes to its link fields and follows
-with a sync request is applied by both at the same pulse:
+The two modules talk through **coupling fields**: input-output fields with the
+**Coupling** property set to "Written by the leader" or "Written by the follower".
+While the pair is coupled, BB3+ copies the value the writer sends to the field with
+the same name in the other module, and ignores what the other one sends back. A
+value BB3+ sets in the writer (a page, a profile) is copied too. So a setting that
+is the same in both modules can be an ordinary field of the channel marked as
+written by the leader, such as a trigger mode or a ramp duration. A sync that one
+of them requests (`bb3_request_sync()`, a command with "Apply on sync") goes to
+both, and the copied fields reach the other module before the `SYNC` record. So a
+change the leader writes to its coupling fields and follows with a sync request is
+applied by both at the same pulse:
 
 ```c
 // leader, when the set values changed
-module_fields.link.u_set = ch.u_set;
-module_fields.link.i_set = ch.i_set / 2; // parallel: half each
+module_fields.coupling.u_set = ch.u_set;
+module_fields.coupling.i_set = ch.i_set / 2; // parallel: half each
 bb3_request_sync();
 
-// follower, on_field_set of a link field: due at the next pulse
-case MODULE_FIELD_LINK(MODULE_LINK_U_SET):
-    bb3_sync_action_request(&link_sync);
+// follower, on_field_set of a coupling field: due at the next pulse
+case MODULE_FIELD_COUPLING(MODULE_COUPLING_U_SET):
+    bb3_sync_action_request(&coupling_sync);
     return true;
 
 // follower, main loop
-if (bb3_sync_action_take(&link_sync)) {
-    ch.u_set = module_fields.link.u_set;
+if (bb3_sync_action_take(&coupling_sync)) {
+    ch.u_set = module_fields.coupling.u_set;
     ...
 }
 ```
 
-The demo PSU supports parallel this way (`channel.c`, the fields `link.u_set`,
-`link.i_set`, `link.output` from the leader and `link.i_mon` from the follower).
+The demo PSU supports parallel this way (`channel.c`, the fields `coupling.u_set`,
+`coupling.i_set`, `coupling.output` from the leader and `coupling.i_mon` from the
+follower).
 
 **The trigger in a pair.** BB3+ sends `INITiate` and `*TRG` to both modules, so both
 start at the same pulse and run the transient themselves. Mark the transient fields
 that are the same in both as written by the leader (trigger modes, ramps, output
 delay, waveform shapes and frequencies), and send the follower its share of the
-others in link fields (trigger levels, waveform amplitudes and offsets). BB3+ feeds
-the follower the leader's list steps, halved: the voltage in series, the current in
-parallel. While a transient runs, both modules set their values themselves: the
-leader doesn't send set values through the link then. BB3+ doesn't check the
-follower's list, and the follower's function generator resources are hidden.
+others in coupling fields (trigger levels, waveform amplitudes and offsets). BB3+
+feeds the follower the leader's list steps, halved: the voltage in series, the
+current in parallel. While a transient runs, both modules set their values
+themselves: the leader doesn't send set values through the coupling fields then.
+BB3+ doesn't check the follower's list, and the follower's function generator
+resources are hidden.
 
 The DCP405+ is the full example (`Core/Src/dcp405/coupling.c`): the shares, the
 protections and trips of the pair over `~DIB_FAULT` and the link, the trigger, and
@@ -1293,14 +1294,13 @@ Choose a kind of stream for each field:
 
 Keep the recent readings in a buffer, and give the runtime the functions that read
 it in a `bb3_streams_callbacks_t`. The readings are numbered 0, 1, 2 and so on. A
-reading has a value for each reading channel: the ADC channels, and for the
-digital input pins their state at that reading. The numbers of the reading
-channels are yours, they are not the module channel indexes of SCPI.
+reading has a value for each source: the ADC channels, and the digital input
+pins with their state at that reading. The numbers of the sources are yours.
 
 | Member | What it does |
 |---|---|
 | `get_readings_taken`, `get_oldest_reading` | The number of the readings taken so far, and the oldest reading still in the buffer |
-| `get_raw` | One value of a reading: the ADC value of a reading channel, or the pin states (the low 8 bits) for a `BB3_STREAM_KIND_BITS` stream. Returns `false` if the reading isn't valid, e.g. while a range settles. |
+| `get_raw` | One value of a reading: the ADC value of a source, or the pin states (the low 8 bits) for a `BB3_STREAM_KIND_BITS` stream. Returns `false` if the reading isn't valid, e.g. while a range settles. |
 | `get_transform` | `offset` and `scale`, so that value = offset + scale × raw, for the range and the calibration the reading was taken with, and up to which reading they apply. Returns `false` if the reading can't be converted, e.g. before a range is set. The reading is then not valid. |
 | `on_streams_changed` | Called once per frame after BB3+ changed the streams in it, e.g. to change your ADC rate, see [Change the ADC rate](#change-the-adc-rate). Its argument `min_raw_period` is the shortest period BB3+ asked for of the `BB3_STREAM_KIND_RAW` streams, 0 if none. `NULL` if your rate is fixed. |
 | `get_sync_position` | Optional. Called by `bb3_on_sync_pulse`, in the interrupt: returns the readings taken before the pulse and sets the part of the reading in progress (0 to 1). `NULL`: `get_readings_taken` with 0, see [Handle the sync pulse](#handle-the-sync-pulse). |
@@ -1326,7 +1326,7 @@ How the runtime sends the samples:
 This example has one analog input and the digital pins:
 
 ```c
-// streams.c, the reading channels
+// streams.c, the sources of a reading
 #define NUM_STREAMS 2
 #define READING_AIN 0 // ADC channel 0
 #define READING_DIN 1 // the pins, read with each reading
@@ -1338,7 +1338,7 @@ static const bb3_stream_def_t stream_defs[NUM_STREAMS] = {
     { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
 };
 
-static bool get_transform(uint8_t reading_channel, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end) {
+static bool get_transform(uint8_t source, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end) {
     *offset = 0;
     *scale = AIN_FULL_SCALE / ADC_RAW_MAX;
     *has_end = false; // the same for all the readings
@@ -1365,7 +1365,7 @@ check for a missing one. The last parameter is the format of the raw samples:
 reading if your readings have only 16 bits. `get_raw` always returns the 24-bit
 scale.
 
-The third member of `bb3_stream_def_t`, `reading_channel`, is passed to the
+The third member of `bb3_stream_def_t`, `source`, is passed to the
 functions of `bb3_streams_callbacks_t`. `get_transform` is not called for a bits
 stream. If your hardware reads the pins less often than the ADC, return the state
 read last before the reading, as the MIO168+ does with its once per millisecond
@@ -1446,7 +1446,7 @@ description of the module:
 
 ```c
 static bb3_module_library_t module_library = {
-    .module_type = 9998,    // the simulator stores this for the slot
+    .module_type = MODULE_INFO_TYPE, // the module type of the metadata
     .name = "Demo PSU",     // shown when you choose the module of a slot
     .create_module_context = create_module_context,
     .destroy_module_context = destroy_module_context,
@@ -1463,8 +1463,8 @@ Requirements:
 
 - The file name has to start with `module-`, and the file has to be next to the
   simulator executable. The `CMakeLists.txt` of the example copies it there.
-- Give each kind of module its own `module_type`. It is not the module type from
-  the metadata, and the two don't have to match.
+- `module_type` is the module type from the metadata (`MODULE_INFO_TYPE` of
+  `module_fields.h`). The simulator stores it for the slot.
 - `transmit` behaves like SPI: it returns the frame built in the previous exchange.
   So a reply comes one exchange after the request.
 - Frames in the simulator are 4096 bytes, not 1024. Use the size you get.

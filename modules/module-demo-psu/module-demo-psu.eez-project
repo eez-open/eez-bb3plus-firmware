@@ -254,9 +254,9 @@
       },
       {
         "objID": "a82d4a4b-0a2c-4dc0-8d9d-0773adccdb13",
-        "name": "link",
+        "name": "coupling",
         "tags": "coupling",
-        "type": "struct:link",
+        "type": "struct:coupling",
         "native": false,
         "bb3ModuleField": true
       }
@@ -492,7 +492,7 @@
       },
       {
         "objID": "0420cf58-61c8-47ed-81bb-afb667ea05dc",
-        "name": "link",
+        "name": "coupling",
         "tags": "coupling",
         "bb3ModuleFieldStructure": true,
         "fields": [
@@ -505,7 +505,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "volt",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "7d4db87f-512c-403c-b1d5-63217978f874",
@@ -516,7 +516,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "amper",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "e585cd05-c7c1-4744-af29-d8538967b096",
@@ -526,7 +526,7 @@
             "defaultValue": "false",
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "2f5647c2-057a-4d7b-81cb-c08a8c070570",
@@ -537,7 +537,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "amper",
-            "bb3ModuleFieldLink": "follower"
+            "bb3ModuleFieldCoupling": "follower"
           }
         ]
       }

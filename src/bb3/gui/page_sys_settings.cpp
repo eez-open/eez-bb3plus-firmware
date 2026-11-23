@@ -1838,7 +1838,7 @@ void action_io_pin_select_uart_stop_bits() {
 //
 // Coupling and tracking work as over SCPI (and as in BB3): the follower of a
 // series or parallel coupling has a read-only row, the leader's row edits the
-// coupled channel and the leader's link fields give the follower the same
+// coupled channel and the leader's coupling fields give the follower the same
 // ramp and delay; an edit of a tracked channel changes all the tracked
 // channels, within the range that all of them accept.
 

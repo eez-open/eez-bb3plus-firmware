@@ -25,7 +25,7 @@
 #define MODULE_INFO_NAME "MIO168+"
 #define MODULE_INFO_BRAND "Envox"
 
-// index of each field, its tag on the wire is BB3_MODULE_FIELD_TAG(index); the fields of a group are
+// index of each field, its tag on the wire is BB3_RECORD_TAG_MODULE_FIELD(index); the fields of a group are
 // in the comments, see the index macro of the group
 enum ModuleFieldIndex {
     MODULE_FIELD_DIN = 0, // output, integer, sampled up to 1000 S/s

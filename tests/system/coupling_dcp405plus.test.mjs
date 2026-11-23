@@ -18,7 +18,7 @@
 
 // Two DCP405+ in series and in parallel (dib-dcp405plus-fw coupling.c): the
 // leader in slot 1 is the coupled channel, the follower in slot 2 gets its
-// share through the link fields; the outputs go through the simulated
+// share through the coupling fields; the outputs go through the simulated
 // mainboard with the relays, so the measured values are those of the circuit.
 
 import assert from "node:assert/strict";

@@ -28,15 +28,15 @@ static const bb3_stream_def_t stream_defs[DEMO_NUM_STREAMS] = {
 // runtime sends the raw values with the transform, and BB3+ converts them to
 // volts and amperes.
 
-static float full_scale(uint8_t reading_channel) {
-    return reading_channel == READING_U ? U_FULL_SCALE : I_FULL_SCALE;
+static float full_scale(uint8_t source) {
+    return source == READING_U ? U_FULL_SCALE : I_FULL_SCALE;
 }
 
-static bool get_transform(uint8_t reading_channel, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end) {
+static bool get_transform(uint8_t source, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end) {
     (void)reading;
     (void)end_reading;
     *offset = 0;
-    *scale = full_scale(reading_channel) / RAW_MAX;
+    *scale = full_scale(source) / RAW_MAX;
     *has_end = false; // the conversion never changes, there is no range switching
     return true;
 }

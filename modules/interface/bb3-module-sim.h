@@ -190,7 +190,7 @@ static inline bool bb3_sim_receive(bb3_sim_exchange_t *exchange, bb3_link_t *lin
 }
 
 // The last part of transmit, after the main loop: builds the frame of the next
-// exchange, the rest of the frame is zero (BB3_FIELD_TAG_NONE).
+// exchange, the rest of the frame is zero (BB3_RECORD_TAG_NONE).
 static inline void bb3_sim_build(bb3_sim_exchange_t *exchange, bb3_link_t *link, int data_length) {
     memset(exchange->tx_frame, 0, (size_t)data_length);
     uint32_t frame_size = (uint32_t)data_length;

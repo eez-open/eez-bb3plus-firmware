@@ -318,7 +318,7 @@
         "bb3ModuleFieldTrackingRole": "output_delay",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 10,
-        "bb3ModuleFieldLink": "leader"
+        "bb3ModuleFieldCoupling": "leader"
       },
       {
         "objID": "3a6bd9e3-26e0-4c21-a4f5-621038614ac2",
@@ -331,7 +331,7 @@
         "bb3ModuleField": true,
         "bb3ModuleFieldDirection": "input-output",
         "bb3ModuleFieldTrackingRole": "trigger_output_state",
-        "bb3ModuleFieldLink": "leader"
+        "bb3ModuleFieldCoupling": "leader"
       },
       {
         "objID": "429d0e18-af31-4660-b312-8eebe8e81e8c",
@@ -346,7 +346,7 @@
         "bb3ModuleFieldTrackingRole": "trigger_on_list_stop",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 3,
-        "bb3ModuleFieldLink": "leader"
+        "bb3ModuleFieldCoupling": "leader"
       },
       {
         "objID": "738d8cd5-b288-4cac-9faa-1111a4eb4b67",
@@ -408,9 +408,9 @@
       },
       {
         "objID": "ca251e71-40ef-41f7-867b-f334aa9c7604",
-        "name": "link",
+        "name": "coupling",
         "tags": "coupling",
-        "type": "struct:link",
+        "type": "struct:coupling",
         "native": false,
         "bb3ModuleField": true
       }
@@ -418,7 +418,7 @@
     "structures": [
       {
         "objID": "c1fb48f6-6517-453e-b508-bdca5d451694",
-        "name": "link",
+        "name": "coupling",
         "tags": "coupling",
         "bb3ModuleFieldStructure": true,
         "fields": [
@@ -431,7 +431,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "volt",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "e393df2e-6135-418d-bb95-977ea3364b1e",
@@ -442,7 +442,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "amper",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "c3731c90-344a-46cd-b0b5-08faa81cbafb",
@@ -452,7 +452,7 @@
             "defaultValue": "false",
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "fcc5aa1f-6e03-4ede-aec1-fc0ab6a7afce",
@@ -462,7 +462,7 @@
             "defaultValue": "false",
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "f6f09a13-c95d-4978-966b-723a9417b34d",
@@ -472,7 +472,7 @@
             "defaultValue": "0",
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "1dc286dc-ae2a-47ae-b483-cd5d10cb8ded",
@@ -483,7 +483,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "volt",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "b2b9fd8f-b72d-4e37-be9b-efc731370c26",
@@ -494,7 +494,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "second",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "7c4fca24-9103-4bac-b8ed-8156e50118bb",
@@ -504,7 +504,7 @@
             "defaultValue": "false",
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "1871df6c-6e23-4564-a1ed-6c44e9d0ed67",
@@ -515,7 +515,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "second",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "f5d73fbb-0459-4b11-8c65-34b03187e9e1",
@@ -525,7 +525,7 @@
             "defaultValue": "false",
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "a4204ae8-7bef-4935-84a7-229245d6f74f",
@@ -536,7 +536,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "watt",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "5ccbfa85-a239-4475-a014-25e47d4f31c2",
@@ -547,7 +547,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "second",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "82c571ca-4270-4158-b7d6-ff1960b3faf8",
@@ -557,7 +557,7 @@
             "defaultValue": "0",
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "370e8d68-f6cc-4a49-ac6d-37ac466dbdc9",
@@ -568,7 +568,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "volt",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "3aecb418-510b-473d-a9c9-a4d258a96328",
@@ -579,7 +579,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "amper",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "3fa52702-b1ed-4a9f-ae93-96daeb91a553",
@@ -590,7 +590,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "volt",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "6b2de5a1-2882-4cec-8d60-4cf0256e1d15",
@@ -601,7 +601,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "volt",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "6f7d088f-82f3-4294-8c2a-c66033da8cea",
@@ -612,7 +612,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "amper",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "6eecde5e-ab2f-4b6f-a998-db17e2e06496",
@@ -623,7 +623,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "amper",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "d0655e97-dfe7-4c27-b5c4-622899431acc",
@@ -634,7 +634,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "volt",
-            "bb3ModuleFieldLink": "follower"
+            "bb3ModuleFieldCoupling": "follower"
           },
           {
             "objID": "da020700-d50d-4a10-8d7f-5444d0d11529",
@@ -645,7 +645,7 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "amper",
-            "bb3ModuleFieldLink": "follower"
+            "bb3ModuleFieldCoupling": "follower"
           },
           {
             "objID": "bc69a6ee-2d9d-4bae-8453-231833c49475",
@@ -655,7 +655,7 @@
             "defaultValue": "0",
             "persistent": false,
             "bb3ModuleFieldDirection": "input-output",
-            "bb3ModuleFieldLink": "follower"
+            "bb3ModuleFieldCoupling": "follower"
           }
         ]
       },
@@ -675,7 +675,7 @@
             "bb3ModuleFieldTrackingRole": "u_func_waveform",
             "bb3ModuleFieldMin": 1,
             "bb3ModuleFieldMax": 8,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "0c0471b9-813e-4b78-be70-a93444b38273",
@@ -688,7 +688,7 @@
             "bb3ModuleFieldTrackingRole": "u_func_frequency",
             "bb3ModuleFieldMin": 0.01,
             "bb3ModuleFieldMax": 200,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "cf250efd-a23c-4bee-bed1-2e7c007f7e13",
@@ -701,7 +701,7 @@
             "bb3ModuleFieldTrackingRole": "u_func_phase_shift",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 360,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "1e32b1bd-b794-44a2-b996-ea8009815112",
@@ -734,7 +734,7 @@
             "bb3ModuleFieldTrackingRole": "u_func_duty",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 100,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "517ef6eb-9781-46ce-80f1-92114dbf6845",
@@ -795,7 +795,7 @@
             "bb3ModuleFieldTrackingRole": "u_trigger_mode",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 3,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "471eb422-4a71-4cde-b2fb-e50b2cddfc60",
@@ -819,7 +819,7 @@
             "bb3ModuleFieldTrackingRole": "u_ramp_duration",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 10,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "9b66f572-b605-45e8-b8b3-e5814ca0ae94",
@@ -910,7 +910,7 @@
             "bb3ModuleFieldTrackingRole": "i_trigger_mode",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 3,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "f5a3deb3-2ea9-4774-916d-d76bad8d0cf9",
@@ -933,7 +933,7 @@
             "bb3ModuleFieldTrackingRole": "i_ramp_duration",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 10,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "3f14782c-4f02-4526-88ee-f65009d90758",
@@ -1131,7 +1131,7 @@
             "persistent": true,
             "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldTrackingRole": "otp_state",
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "1bea884b-372c-49a8-b282-38d6ac0c4e99",
@@ -1144,7 +1144,7 @@
             "bb3ModuleFieldTrackingRole": "otp_level",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 100,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           },
           {
             "objID": "7601055d-5e56-4cb1-8cad-0164b10556b8",
@@ -1157,7 +1157,7 @@
             "bb3ModuleFieldTrackingRole": "otp_delay",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 300,
-            "bb3ModuleFieldLink": "leader"
+            "bb3ModuleFieldCoupling": "leader"
           }
         ]
       },

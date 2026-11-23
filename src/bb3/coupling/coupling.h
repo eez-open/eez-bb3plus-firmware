@@ -29,16 +29,17 @@
 //  - split rails: CH1 Out- to CH2 Out+ (slots 1 and 2), a +/- supply
 //  - parallel (CH1 + CH2 or CH1 + CH3) and series (CH1 + CH2): the module in
 //    slot 1 is the leader, the coupled channel, the other one the follower,
-//    which the leader drives through the link fields (BB3_FIELD_FLAG_LINK_FROM_...):
-//    BB3+ copies them between the two (module.cpp), and a sync requested by
-//    one of them goes to both, so both apply a change at the same pulse
+//    which the leader drives through the coupling fields
+//    (BB3_FIELD_FLAG_COUPLING_FROM_...): BB3+ copies them between the two
+//    (module.cpp), and a sync requested by one of them goes to both, so both
+//    apply a change at the same pulse
 //
 // The modules declare the types they support in their metadata
 // (BB3_COUPLING_FLAG_...). The channels stay independent in common ground
 // and split rails.
 //
 // The switching is a state machine in the control thread (tick): BB3+ sends
-// the modules their coupling role (BB3_FIELD_TAG_COUPLING), each module
+// the modules their coupling role (BB3_RECORD_TAG_COUPLING), each module
 // switches its outputs off and confirms the role, and after the sync pulse that
 // latches the outputs off BB3+ switches the relays (platform.h: SYSMCU, the
 // simulated board in the simulator). Uncoupling releases the relays first,

@@ -33,7 +33,7 @@ if (typeof ENVIRONMENT_IS_PTHREAD == "undefined" || !ENVIRONMENT_IS_PTHREAD) {
     // The modules of the slots when the simulator is started for the first
     // time (there is no slot_types.txt yet): DCP405+ in the slots 1 and 2 and
     // MIO168+ in the slot 3. Later they are selected on the front panel.
-    var DEFAULT_SLOT_TYPES = "slot1=10405\nslot2=10405\nslot3=10168\n";
+    var DEFAULT_SLOT_TYPES = "slot1=0x999A\nslot2=0x999A\nslot3=0x9999\n";
 
     function writeDefaultSlotTypes() {
         var path = "/data/storage/slot_types.txt";

@@ -185,7 +185,7 @@ struct Module : FieldStreamsOwner {
         return moduleFields + moduleField->offset;
     }
 
-    // Sync requests (BB3_FIELD_TAG_SYNC_REQUEST received, BB3+
+    // Sync requests (BB3_RECORD_TAG_SYNC_REQUEST received, BB3+
     // requests), counted. tick() sends sync when syncRequestSeq
     // changed since syncSentSeq, syncDoneSeq is syncSentSeq after
     // the pulse.
@@ -193,16 +193,16 @@ struct Module : FieldStreamsOwner {
     uint32_t syncSentSeq = 0;
     std::atomic<uint32_t> syncDoneSeq{0};
 
-    // BB3_FIELD_TAG_INHIBIT last sent, 0xFF - not sent yet (sent again after
+    // BB3_RECORD_TAG_INHIBIT last sent, 0xFF - not sent yet (sent again after
     // resync)
     uint8_t inhibitSent = 0xFF;
-    // BB3_FIELD_TAG_ALL_OUTPUTS_OFF is to be sent
+    // BB3_RECORD_TAG_ALL_OUTPUTS_OFF is to be sent
     std::atomic<bool> allOutputsOffPending{false};
 
     // The coupling role (bb3_coupling_role_t, coupling.h): set by the
-    // coupling service, sent with BB3_FIELD_TAG_COUPLING when it changes
+    // coupling service, sent with BB3_RECORD_TAG_COUPLING when it changes
     // (couplingRoleSent, 0xFF - not sent yet, sent again after resync), the
-    // role the module confirmed (BB3_FIELD_TAG_COUPLING_ACK, 0xFF - none)
+    // role the module confirmed (BB3_RECORD_TAG_COUPLING_ACK, 0xFF - none)
     // and syncRequestSeq when it came: the outputs the module switched off
     // are off after the sync pulse of that request.
     std::atomic<uint8_t> couplingRole{BB3_COUPLING_ROLE_NONE};
@@ -212,7 +212,7 @@ struct Module : FieldStreamsOwner {
     std::atomic<uint8_t> couplingRoleAck{0xFF};
     std::atomic<uint32_t> couplingRoleAckSyncSeq{0};
 
-    // BB3_FIELD_TAG_DATETIME is to be sent (after a connect or resync), the
+    // BB3_RECORD_TAG_DATETIME is to be sent (after a connect or resync), the
     // value last sent and the millis() when, the last check of the clock
     std::atomic<bool> dateTimeRequested{true};
     uint32_t dateTimeSent = 0;
@@ -396,11 +396,11 @@ struct Module : FieldStreamsOwner {
     // the value of the field from its raw bytes (of the field type)
     Value getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw);
     void onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueLength);
-    // link fields (BB3_FIELD_FLAG_LINK_FROM_...): not coupled, written by this
-    // module (copied to the partner) or by the partner
-    enum LinkDirection { LINK_NONE, LINK_WRITE, LINK_READ };
-    LinkDirection getLinkDirection(ModuleFieldMetadata *moduleField);
-    void copyLinkField(ModuleFieldMetadata *moduleField, const uint8_t *value, uint32_t valueLength);
+    // coupling fields (BB3_FIELD_FLAG_COUPLING_FROM_...): not coupled, written
+    // by this module (copied to the partner) or by the partner
+    enum CouplingDirection { COUPLING_NONE, COUPLING_WRITE, COUPLING_READ };
+    CouplingDirection getCouplingDirection(ModuleFieldMetadata *moduleField);
+    void copyCouplingField(ModuleFieldMetadata *moduleField, const uint8_t *value, uint32_t valueLength);
 
     // debug log
     void logBoot(const char *bridgeName, bool moduleAvailable);
@@ -462,9 +462,9 @@ ModuleScpiTransport *getScpiTransport(int slotIndex);
 void beginSyncGroup();
 void endSyncGroup(const bool *targetSlots);
 
-// BB3+ inhibit input changed, sent to all the modules (BB3_FIELD_TAG_INHIBIT)
+// BB3+ inhibit input changed, sent to all the modules (BB3_RECORD_TAG_INHIBIT)
 void setInhibited(bool inhibited);
-// all the module outputs off (BB3_FIELD_TAG_ALL_OUTPUTS_OFF), e.g. power down;
+// all the module outputs off (BB3_RECORD_TAG_ALL_OUTPUTS_OFF), e.g. power down;
 // if onlyPowerChannels, only in the modules with power channels (a power
 // channel fault)
 void allOutputsOff(bool onlyPowerChannels = false);

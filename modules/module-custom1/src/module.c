@@ -118,10 +118,8 @@ static int transmit(void *module_context, uint8_t *in_data, uint8_t *out_data, i
     return 0;
 }
 
-#define MODULE_TYPE 9999
-
 static bb3_module_library_t module_library = {
-    .module_type = MODULE_TYPE,
+    .module_type = MODULE_INFO_TYPE,
     .name = "Custom 1",
     .create_module_context = create_module_context,
     .destroy_module_context = destroy_module_context,

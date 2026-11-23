@@ -356,7 +356,7 @@ int check(Type type) {
 
     if (isPair(type)) {
         // the leader and the follower are the same module type (they talk
-        // over their link fields)
+        // over their coupling fields)
         int otherSlotIndex = type == TYPE_PARALLEL_1_3 ? CH3_SLOT_INDEX : 1;
         if (modules::getModule(0)->moduleType != modules::getModule(otherSlotIndex)->moduleType) {
             return SCPI_ERROR_HARDWARE_ERROR;

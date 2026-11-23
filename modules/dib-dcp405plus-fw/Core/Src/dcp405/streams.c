@@ -16,12 +16,12 @@ static const bb3_stream_def_t stream_defs[DCP405_NUM_STREAMS] = {
 // The readings of the ADC, the callbacks of the runtime
 // (bb3_streams_callbacks_t)
 
-static bool get_raw(uint8_t reading_channel, uint32_t reading, int32_t *raw) {
+static bool get_raw(uint8_t source, uint32_t reading, int32_t *raw) {
     int32_t u_raw, i_raw;
     if (!hw_get_mon_reading(reading, &u_raw, &i_raw)) {
         return false;
     }
-    *raw = reading_channel == CH_RESOURCE_U ? u_raw : i_raw;
+    *raw = source == CH_RESOURCE_U ? u_raw : i_raw;
     return true;
 }
 
@@ -88,7 +88,7 @@ static bb3_sample_format_t get_raw_format(uint32_t rate) {
     return rate > MAX_INT24_RATE ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
 }
 
-// After the FIELD_STREAM fields of a frame: switches the ADC to the rate the
+// After the FIELD_STREAM records of a frame: switches the ADC to the rate the
 // streams need.
 static void streams_update_rate(float min_raw_period) {
     uint32_t rate = get_needed_rate(min_raw_period);
