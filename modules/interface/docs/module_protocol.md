@@ -1096,6 +1096,7 @@ Tags are `BB3_RECORD_TAG_...`.
 | 20 | `COUPLING` | BB3+ | u8 the coupling role of the module (`bb3_coupling_role_t`), u8 the coupling type (`bb3_coupling_type_t`) |
 | 21 | `COUPLING_ACK` | Module | u8, the role the module took |
 | 22 | `FIRMWARE_INFO` | Module | `bb3_firmware_info_t`, before the assets |
+| 23 | `ACTION` | BB3+ | u16 the module action id, i32 the list index (-1 for none), see [Action](#action) |
 | 10000 | `DIAG_READING_RATE` | Module | u32, the readings per second the runtime measured, in a module with streams, shown on the BB3+ debug page |
 | 50000 + index | Module field | Both | See [Module fields](#module-fields) |
 
@@ -1150,6 +1151,21 @@ A command marked "apply on sync" (e.g. `OUTPut`) is followed by one sync to all 
 target modules. The sync requests received while such a command is running join that
 sync. The module acts at the first pulse after the next `SYNC` record, see [Apply on
 sync](module_firmware.md#apply-on-sync).
+
+##### Action
+
+BB3+ sends `ACTION` when a GUI page of the module runs a
+[module action](module_firmware.md#module-actions). The value is 6 bytes:
+the id of the action (`MODULE_ACTION_...`, the position of the action
+among the native actions of the project) and the index of the list element
+of the widget that ran it, -1 if none. The runtime calls `on_action` with
+both.
+
+In a frame from BB3+, the `ACTION` records come after the module fields
+that were set before the action, and before the SCPI request. The runtime
+handles the records in the order of the frame, so the module applies those
+fields before it runs the action. The module doesn't answer an `ACTION`
+record.
 
 ##### Inhibit
 

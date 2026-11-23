@@ -163,6 +163,13 @@ static void onStopScript() {
     stopScript();
 }
 
+// A native action called by the flow of external assets: a module action of
+// a module flow, or a native action of the GUI of a script
+static bool executeExternalNativeAction(FlowState *flowState, int nativeActionIndex, const Value &inputValue) {
+    return modules::executeModuleAction(flowState->assets, nativeActionIndex, inputValue) ||
+        scripting::scriptGuiExecuteNativeAction(flowState, nativeActionIndex);
+}
+
 // Log component, with the slot if it is in the flow of a module
 static void flowLogInfo(FlowState *flowState, unsigned componentIndex, const char *message) {
     if (DebugLogEnabled(debug_log::LEVEL_BASIC)) {
@@ -195,8 +202,9 @@ void init() {
     setModuleFieldHook = modules::setModuleField;
     getModuleFieldYtHistoryHook = modules::getModuleFieldYtHistory;
 
-    // the native actions of the GUI of a script, called by its flow
-    executeExternalNativeActionHook = scripting::scriptGuiExecuteNativeAction;
+    // the module actions of the module flows and the native actions of the
+    // GUI of a script
+    executeExternalNativeActionHook = executeExternalNativeAction;
 }
 
 } // namespace flow

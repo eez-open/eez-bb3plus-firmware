@@ -77,6 +77,14 @@ typedef struct {
     // before the fields are compared with the values sent before.
     void (*update_fields)(void);
 
+    // A module action (a native action of the module project) that a GUI
+    // page of the module ran: action is MODULE_ACTION_... (module_fields.h),
+    // index is the element of the list the widget is in (event.index), -1
+    // outside a list and from a CallAction. The fields the page set before
+    // it are already applied (on_field_set). BB3+ waits for no answer. NULL:
+    // the module has no actions.
+    void (*on_action)(uint16_t action, int32_t index);
+
     void (*on_inhibit)(bool inhibited);
     void (*on_all_outputs_off)(void);
 

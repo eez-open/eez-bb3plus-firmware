@@ -5,7 +5,8 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // The connection between the module and the runtime. A value that the GUI pages
-// change comes to on_field_set(), and update_fields() copies the module state
+// change comes to on_field_set(), a module action that a GUI page runs (a
+// button) comes to on_action(), and update_fields() copies the module state
 // back to the fields. The runtime sends only what changed.
 
 bb3_link_t module_link;
@@ -105,14 +106,6 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         ch.ocp_enabled = value->b;
         return true;
 
-    case MODULE_FIELD_CLEAR_PROTECTION:
-        // a field used as a command: the GUI sets it, and it goes back to false
-        if (value->b) {
-            ch_clear_protection();
-        }
-        value->b = false;
-        return true;
-
     case MODULE_FIELD_TRIGGER_MODE:
         if (bb3_trigger_is_locked()) {
             return false; // refused: the field keeps its old value
@@ -132,6 +125,16 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     default:
         // load_r and yt_rate: the runtime stores them, and that is all they need
         return true;
+    }
+}
+
+// The module actions (the native actions of the project): the Clear button of
+// the protections page. OUTPut:PROTection:CLEar does the same.
+static void on_action(uint16_t action, int32_t index) {
+    switch (action) {
+    case MODULE_ACTION_CLEAR_PROTECTION:
+        ch_clear_protection();
+        break;
     }
 }
 
@@ -180,6 +183,7 @@ static const bb3_callbacks_t callbacks = {
     .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
+    .on_action = on_action,
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
     .on_coupling = ch_set_coupling_role,

@@ -484,6 +484,7 @@ void Module::tick() {
     if (comm.resyncRequested.exchange(false) && comm.slotInError) {
         // if communication fails again the slot is declared in error again
         comm.resync();
+        clearPendingActions();
         inhibitSent = 0xFF;
         couplingRoleSent = 0xFF;
         couplingTypeSent = 0xFF;
@@ -746,6 +747,9 @@ void Module::reload() {
 
     // the other threads see a module that is not started until the end
     started = false;
+
+    // the queued actions are of the old assets
+    clearPendingActions();
 
     // the pages of the old assets and their flow states (deleted at the next
     // flow tick)
@@ -1586,12 +1590,65 @@ void Module::queueFields() {
         fieldStreams.queueFields();
     }
 
+    // The module actions queued until now, before the module fields: a field
+    // the page set before the action is dirty by now (or already sent), so
+    // the module applies it before it runs the action.
+    PendingAction actions[MAX_PENDING_ACTIONS];
+    unsigned numActions;
+    {
+        std::lock_guard<std::mutex> lock(actionsMutex);
+        numActions = numPendingActions;
+        memcpy(actions, pendingActions, numActions * sizeof(PendingAction));
+        numPendingActions = 0;
+    }
+
     // the module fields before the SCPI request: the module applies the
     // fields set before a command (e.g. a profile recall, then OUTP OFF)
     // before the command
     queueModuleFields();
 
+    for (unsigned i = 0; i < numActions; i++) {
+        uint8_t record[BB3_ACTION_RECORD_SIZE];
+        memcpy(record, &actions[i].action, sizeof(uint16_t));
+        memcpy(record + sizeof(uint16_t), &actions[i].index, sizeof(int32_t));
+        comm.queueRecord(BB3_RECORD_TAG_ACTION, record, sizeof(record));
+    }
+
     scpiTransport.queueChunk(comm);
+}
+
+void Module::queueAction(uint16_t action, int32_t index) {
+    if (!canTalk()) {
+        return;
+    }
+
+    bool queued = false;
+    {
+        std::lock_guard<std::mutex> lock(actionsMutex);
+        if (numPendingActions < MAX_PENDING_ACTIONS) {
+            pendingActions[numPendingActions].action = action;
+            pendingActions[numPendingActions].index = index;
+            numPendingActions++;
+            queued = true;
+        }
+    }
+
+    Metadata *metadata = getMetadata();
+    const char *name = metadata && action < metadata->actionNames.count ? (const char *)metadata->actionNames[action] : "?";
+    if (!queued) {
+        reportModuleError(slotIndex, "module action %s not sent: %u actions are waiting", name, MAX_PENDING_ACTIONS);
+        return;
+    }
+    if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
+        debug_log::message(debug_log::LEVEL_MODULE, "module", "info", slotIndex, "action %s, index %d", name, (int)index);
+    }
+
+    wakeUpControlThread();
+}
+
+void Module::clearPendingActions() {
+    std::lock_guard<std::mutex> lock(actionsMutex);
+    numPendingActions = 0;
 }
 
 void Module::queueModuleFields() {
@@ -1965,6 +2022,11 @@ void Module::logAssetsMetadata() {
     }
 
     logMetadataLine("YT rate field: %s", getString(metadata->ytRateField));
+
+    logMetadataLine("Actions: %d", (int)metadata->actionNames.count);
+    for (uint32_t i = 0; i < metadata->actionNames.count; i++) {
+        logMetadataLine("  %u: %s", (unsigned)i, getString(metadata->actionNames[i]));
+    }
 }
 
 // LEVEL_MODULE: the module channels, from SYSTem:CHANnel:CATalog?
@@ -2255,6 +2317,48 @@ void setModuleField(uint32_t moduleFieldId, const Value &sourceValue) {
     if (module && coupling::onSetModuleField(module, fieldIndex) && tracking::onSetModuleField(module, fieldIndex, sourceValue)) {
         module->setModuleField(fieldIndex, sourceValue);
     }
+}
+
+// The index of the list element in the event of a widget (the click event, the
+// change event of a drop down list), -1 if none (a CallAction)
+static int32_t getEventIndex(const Value &inputValue) {
+    namespace defs = flow::defs_v3;
+    if (!inputValue.isArray()) {
+        return -1;
+    }
+    const ArrayValue *event = inputValue.getArray();
+    int fieldIndex;
+    if (event->arrayType == defs::SYSTEM_STRUCTURE_CLICK_EVENT) {
+        fieldIndex = defs::SYSTEM_STRUCTURE_CLICK_EVENT_FIELD_INDEX;
+    } else if (event->arrayType == defs::SYSTEM_STRUCTURE_DROP_DOWN_LIST_CHANGE_EVENT) {
+        fieldIndex = defs::SYSTEM_STRUCTURE_DROP_DOWN_LIST_CHANGE_EVENT_FIELD_INDEX;
+    } else {
+        return -1;
+    }
+    return (uint32_t)fieldIndex < event->arraySize ? event->values[fieldIndex].getInt32() : -1;
+}
+
+bool executeModuleAction(Assets *assets, int nativeActionIndex, const Value &inputValue) {
+    // a smaller index is a native action of BB3+
+    if (nativeActionIndex < MODULE_ACTION_INDEX_FIRST) {
+        return false;
+    }
+    int slotIndex = findModuleSlot(assets);
+    if (slotIndex == -1) {
+        return false;
+    }
+
+    Module *module = g_slots[slotIndex];
+    Metadata *metadata = module->getMetadata();
+    int action = nativeActionIndex - MODULE_ACTION_INDEX_FIRST;
+    if (!metadata || action >= (int)metadata->actionNames.count) {
+        reportModuleError(slotIndex, "module action %d: the module has %d actions", action,
+            metadata ? (int)metadata->actionNames.count : 0);
+        return true;
+    }
+
+    module->queueAction((uint16_t)action, getEventIndex(inputValue));
+    return true;
 }
 
 bool isSyncIdle() {

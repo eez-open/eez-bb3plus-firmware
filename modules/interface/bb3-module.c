@@ -409,6 +409,14 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
             if (cb->on_all_outputs_off) {
                 cb->on_all_outputs_off();
             }
+        } else if (tag == BB3_RECORD_TAG_ACTION) {
+            if (length == BB3_ACTION_RECORD_SIZE && cb->on_action) {
+                uint16_t action;
+                int32_t index;
+                memcpy(&action, value, sizeof(uint16_t));
+                memcpy(&index, value + sizeof(uint16_t), sizeof(int32_t));
+                cb->on_action(action, index);
+            }
         } else if (tag == BB3_RECORD_TAG_DATETIME) {
             if (length == sizeof(uint32_t)) {
                 memcpy(&bb3_datetime_value, value, sizeof(uint32_t));

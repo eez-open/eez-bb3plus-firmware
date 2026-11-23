@@ -140,7 +140,7 @@ The three `SIMUlator` commands show the kinds of addressing:
 |---|---|
 | Module channels | `scpi_cmd_systemChannelCatalogQ` in `scpi.c` |
 | Receiving a field, refusing a value, a limit that depends on the state | `on_field_set` in `protocol.c` |
-| A field used as a command | `MODULE_FIELD_CLEAR_PROTECTION` in `on_field_set` |
+| A module action (a button that makes the module do something) | The native action `clear_protection` of the project, `on_action` in `protocol.c` |
 | Copying your state to the fields | `update_fields` in `protocol.c` |
 | Inhibit, all outputs off | `callbacks` in `protocol.c`, `ch_set_inhibited` in `channel.c` |
 | A SCPI command and its query | `scpi.c`, and the SCPI section of the project |

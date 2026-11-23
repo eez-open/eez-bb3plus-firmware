@@ -259,13 +259,6 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         }
         value->i32 = acan_get_pair();
         return true;
-    case MODULE_FIELD_ACAN(MODULE_ACAN_RESET):
-        // a command: the field stays false
-        if (value->b) {
-            acan_reset();
-        }
-        value->b = false;
-        return true;
     case MODULE_FIELD_PWM_FREQUENCY:
         if (value->f != pwm_get_frequency()) {
             pwm_set_frequency(value->f);

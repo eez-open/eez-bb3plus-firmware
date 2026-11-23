@@ -881,14 +881,6 @@
             "bb3ModuleFieldMax": 1
           },
           {
-            "objID": "696588b2-ec65-4549-a0e1-ec78b99334c4",
-            "name": "reset",
-            "type": "boolean",
-            "defaultValue": "false",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "input-output"
-          },
-          {
             "objID": "c29ee0c4-07ab-406d-93b9-f2493078ee40",
             "name": "efficiency_formula",
             "type": "boolean",

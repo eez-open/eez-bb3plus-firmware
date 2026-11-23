@@ -21,7 +21,7 @@
 #define MODULE_INFO_TYPE 0x9999
 #define MODULE_INFO_REVISION 0x0001
 #define MODULE_INFO_FIRMWARE_VERSION 0x000A
-#define MODULE_INFO_METADATA_VERSION 3
+#define MODULE_INFO_METADATA_VERSION 4
 #define MODULE_INFO_NAME "MIO168+"
 #define MODULE_INFO_BRAND "Envox"
 
@@ -140,88 +140,87 @@ enum ModuleFieldIndex {
     MODULE_FIELD_AIN_EFFICIENCY_FORMULA = 109, // input-output, persistent, boolean
     // 110 acan.enabled: input-output, boolean
     // 111 acan.pair: input-output, persistent, integer, 0 .. 1
-    // 112 acan.reset: input-output, boolean
-    // 113 acan.efficiency_formula: input-output, persistent, boolean
-    // 114 acan.valid: output, boolean
-    // 115 acan.voltage_rms: output, float [volt], every 100 ms
-    // 116 acan.current_rms: output, float [amper], every 100 ms
-    // 117 acan.active_power: output, float [watt], every 100 ms
-    // 118 acan.reactive_power: output, float, every 100 ms
-    // 119 acan.apparent_power: output, float, every 100 ms
-    // 120 acan.power_factor: output, float, every 100 ms
-    // 121 acan.charge_ah: output, float, every 100 ms
-    // 122 acan.energy_wh: output, float, every 100 ms
-    // 123 acan.running_time: output, float [second], every 100 ms
-    // 124 acan.efficiency: output, float [percent], every 100 ms
-    // 125 aout[0].mode: input-output, persistent, integer, 0 .. 1
-    // 126 aout[0].voltage_range: input-output, persistent, integer, 0 .. 3
-    // 127 aout[0].current_range: input-output, persistent, integer, 0 .. 2
-    // 128 aout[0].voltage: input-output, persistent, float [volt]
-    // 129 aout[0].current: input-output, persistent, float [amper]
-    // 130 aout[0].output_enabled: input-output, boolean
-    // 131 aout[0].output_range: input-output, integer, 0 .. 7
-    // 132 aout[0].u_min: output, float [volt]
-    // 133 aout[0].u_max: output, float [volt]
-    // 134 aout[0].i_min: output, float [amper]
-    // 135 aout[0].i_max: output, float [amper]
-    // 136 aout[0].func_freq_max: output, float [hertz]
-    // 137 aout[0].func_amp_min: output, float
-    // 138 aout[0].func_amp_max: output, float
-    // 139 aout[1].mode: input-output, persistent, integer, 0 .. 1
-    // 140 aout[1].voltage_range: input-output, persistent, integer, 0 .. 3
-    // 141 aout[1].current_range: input-output, persistent, integer, 0 .. 2
-    // 142 aout[1].voltage: input-output, persistent, float [volt]
-    // 143 aout[1].current: input-output, persistent, float [amper]
-    // 144 aout[1].output_enabled: input-output, boolean
-    // 145 aout[1].output_range: input-output, integer, 0 .. 7
-    // 146 aout[1].u_min: output, float [volt]
-    // 147 aout[1].u_max: output, float [volt]
-    // 148 aout[1].i_min: output, float [amper]
-    // 149 aout[1].i_max: output, float [amper]
-    // 150 aout[1].func_freq_max: output, float [hertz]
-    // 151 aout[1].func_amp_min: output, float
-    // 152 aout[1].func_amp_max: output, float
-    // 153 aout[2].mode: output, integer, 0 .. 1
-    // 154 aout[2].voltage_range: output, integer, 0 .. 3
-    // 155 aout[2].current_range: output, integer, 0 .. 2
-    // 156 aout[2].voltage: input-output, persistent, float [volt]
-    // 157 aout[2].current: output, float [amper]
-    // 158 aout[2].output_enabled: output, boolean
-    // 159 aout[2].output_range: output, integer, 0 .. 7
-    // 160 aout[2].u_min: output, float [volt]
-    // 161 aout[2].u_max: output, float [volt]
-    // 162 aout[2].i_min: output, float [amper]
-    // 163 aout[2].i_max: output, float [amper]
-    // 164 aout[2].func_freq_max: output, float [hertz]
-    // 165 aout[2].func_amp_min: output, float
-    // 166 aout[2].func_amp_max: output, float
-    // 167 aout[3].mode: output, integer, 0 .. 1
-    // 168 aout[3].voltage_range: output, integer, 0 .. 3
-    // 169 aout[3].current_range: output, integer, 0 .. 2
-    // 170 aout[3].voltage: input-output, persistent, float [volt]
-    // 171 aout[3].current: output, float [amper]
-    // 172 aout[3].output_enabled: output, boolean
-    // 173 aout[3].output_range: output, integer, 0 .. 7
-    // 174 aout[3].u_min: output, float [volt]
-    // 175 aout[3].u_max: output, float [volt]
-    // 176 aout[3].i_min: output, float [amper]
-    // 177 aout[3].i_max: output, float [amper]
-    // 178 aout[3].func_freq_max: output, float [hertz]
-    // 179 aout[3].func_amp_min: output, float
-    // 180 aout[3].func_amp_max: output, float
-    MODULE_FIELD_PWM_FREQUENCY = 181, // input-output, persistent, float [hertz], 0.1 .. 1000000
-    // 182 pwm[0].duty: input-output, persistent, float [percent], 0 .. 100
-    // 183 pwm[0].state: input-output, persistent, boolean
-    // 184 pwm[1].duty: input-output, persistent, float [percent], 0 .. 100
-    // 185 pwm[1].state: input-output, persistent, boolean
-    MODULE_FIELD_BIAS_ENABLED = 186, // input-output, persistent, boolean
-    MODULE_FIELD_CAL_VALID = 187, // output, integer
-    MODULE_FIELD_CAL_ENABLED = 188, // output, integer
-    MODULE_FIELD_CAL_CHANNEL = 189, // output, integer
-    MODULE_FIELD_YT_VIEW_RATE = 190, // input-output, persistent, float, 0.001 .. 300
+    // 112 acan.efficiency_formula: input-output, persistent, boolean
+    // 113 acan.valid: output, boolean
+    // 114 acan.voltage_rms: output, float [volt], every 100 ms
+    // 115 acan.current_rms: output, float [amper], every 100 ms
+    // 116 acan.active_power: output, float [watt], every 100 ms
+    // 117 acan.reactive_power: output, float, every 100 ms
+    // 118 acan.apparent_power: output, float, every 100 ms
+    // 119 acan.power_factor: output, float, every 100 ms
+    // 120 acan.charge_ah: output, float, every 100 ms
+    // 121 acan.energy_wh: output, float, every 100 ms
+    // 122 acan.running_time: output, float [second], every 100 ms
+    // 123 acan.efficiency: output, float [percent], every 100 ms
+    // 124 aout[0].mode: input-output, persistent, integer, 0 .. 1
+    // 125 aout[0].voltage_range: input-output, persistent, integer, 0 .. 3
+    // 126 aout[0].current_range: input-output, persistent, integer, 0 .. 2
+    // 127 aout[0].voltage: input-output, persistent, float [volt]
+    // 128 aout[0].current: input-output, persistent, float [amper]
+    // 129 aout[0].output_enabled: input-output, boolean
+    // 130 aout[0].output_range: input-output, integer, 0 .. 7
+    // 131 aout[0].u_min: output, float [volt]
+    // 132 aout[0].u_max: output, float [volt]
+    // 133 aout[0].i_min: output, float [amper]
+    // 134 aout[0].i_max: output, float [amper]
+    // 135 aout[0].func_freq_max: output, float [hertz]
+    // 136 aout[0].func_amp_min: output, float
+    // 137 aout[0].func_amp_max: output, float
+    // 138 aout[1].mode: input-output, persistent, integer, 0 .. 1
+    // 139 aout[1].voltage_range: input-output, persistent, integer, 0 .. 3
+    // 140 aout[1].current_range: input-output, persistent, integer, 0 .. 2
+    // 141 aout[1].voltage: input-output, persistent, float [volt]
+    // 142 aout[1].current: input-output, persistent, float [amper]
+    // 143 aout[1].output_enabled: input-output, boolean
+    // 144 aout[1].output_range: input-output, integer, 0 .. 7
+    // 145 aout[1].u_min: output, float [volt]
+    // 146 aout[1].u_max: output, float [volt]
+    // 147 aout[1].i_min: output, float [amper]
+    // 148 aout[1].i_max: output, float [amper]
+    // 149 aout[1].func_freq_max: output, float [hertz]
+    // 150 aout[1].func_amp_min: output, float
+    // 151 aout[1].func_amp_max: output, float
+    // 152 aout[2].mode: output, integer, 0 .. 1
+    // 153 aout[2].voltage_range: output, integer, 0 .. 3
+    // 154 aout[2].current_range: output, integer, 0 .. 2
+    // 155 aout[2].voltage: input-output, persistent, float [volt]
+    // 156 aout[2].current: output, float [amper]
+    // 157 aout[2].output_enabled: output, boolean
+    // 158 aout[2].output_range: output, integer, 0 .. 7
+    // 159 aout[2].u_min: output, float [volt]
+    // 160 aout[2].u_max: output, float [volt]
+    // 161 aout[2].i_min: output, float [amper]
+    // 162 aout[2].i_max: output, float [amper]
+    // 163 aout[2].func_freq_max: output, float [hertz]
+    // 164 aout[2].func_amp_min: output, float
+    // 165 aout[2].func_amp_max: output, float
+    // 166 aout[3].mode: output, integer, 0 .. 1
+    // 167 aout[3].voltage_range: output, integer, 0 .. 3
+    // 168 aout[3].current_range: output, integer, 0 .. 2
+    // 169 aout[3].voltage: input-output, persistent, float [volt]
+    // 170 aout[3].current: output, float [amper]
+    // 171 aout[3].output_enabled: output, boolean
+    // 172 aout[3].output_range: output, integer, 0 .. 7
+    // 173 aout[3].u_min: output, float [volt]
+    // 174 aout[3].u_max: output, float [volt]
+    // 175 aout[3].i_min: output, float [amper]
+    // 176 aout[3].i_max: output, float [amper]
+    // 177 aout[3].func_freq_max: output, float [hertz]
+    // 178 aout[3].func_amp_min: output, float
+    // 179 aout[3].func_amp_max: output, float
+    MODULE_FIELD_PWM_FREQUENCY = 180, // input-output, persistent, float [hertz], 0.1 .. 1000000
+    // 181 pwm[0].duty: input-output, persistent, float [percent], 0 .. 100
+    // 182 pwm[0].state: input-output, persistent, boolean
+    // 183 pwm[1].duty: input-output, persistent, float [percent], 0 .. 100
+    // 184 pwm[1].state: input-output, persistent, boolean
+    MODULE_FIELD_BIAS_ENABLED = 185, // input-output, persistent, boolean
+    MODULE_FIELD_CAL_VALID = 186, // output, integer
+    MODULE_FIELD_CAL_ENABLED = 187, // output, integer
+    MODULE_FIELD_CAL_CHANNEL = 188, // output, integer
+    MODULE_FIELD_YT_VIEW_RATE = 189, // input-output, persistent, float, 0.001 .. 300
 };
 
-#define MODULE_NUM_FIELDS 191
+#define MODULE_NUM_FIELDS 190
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -264,7 +263,6 @@ typedef struct {
 typedef struct {
     bool enabled;
     int32_t pair;
-    bool reset;
     bool efficiency_formula;
     bool valid;
     float voltage_rms;
@@ -280,20 +278,19 @@ typedef struct {
 } module_acan_t;
 #define MODULE_ACAN_ENABLED 0
 #define MODULE_ACAN_PAIR 1
-#define MODULE_ACAN_RESET 2
-#define MODULE_ACAN_EFFICIENCY_FORMULA 3
-#define MODULE_ACAN_VALID 4
-#define MODULE_ACAN_VOLTAGE_RMS 5
-#define MODULE_ACAN_CURRENT_RMS 6
-#define MODULE_ACAN_ACTIVE_POWER 7
-#define MODULE_ACAN_REACTIVE_POWER 8
-#define MODULE_ACAN_APPARENT_POWER 9
-#define MODULE_ACAN_POWER_FACTOR 10
-#define MODULE_ACAN_CHARGE_AH 11
-#define MODULE_ACAN_ENERGY_WH 12
-#define MODULE_ACAN_RUNNING_TIME 13
-#define MODULE_ACAN_EFFICIENCY 14
-#define MODULE_ACAN_NUM_FIELDS 15
+#define MODULE_ACAN_EFFICIENCY_FORMULA 2
+#define MODULE_ACAN_VALID 3
+#define MODULE_ACAN_VOLTAGE_RMS 4
+#define MODULE_ACAN_CURRENT_RMS 5
+#define MODULE_ACAN_ACTIVE_POWER 6
+#define MODULE_ACAN_REACTIVE_POWER 7
+#define MODULE_ACAN_APPARENT_POWER 8
+#define MODULE_ACAN_POWER_FACTOR 9
+#define MODULE_ACAN_CHARGE_AH 10
+#define MODULE_ACAN_ENERGY_WH 11
+#define MODULE_ACAN_RUNNING_TIME 12
+#define MODULE_ACAN_EFFICIENCY 13
+#define MODULE_ACAN_NUM_FIELDS 14
 
 // structure aout
 typedef struct {
@@ -356,19 +353,19 @@ typedef struct {
 // acan: struct:acan
 #define MODULE_FIELD_ACAN_FIRST 110
 #define MODULE_FIELD_ACAN(field) (MODULE_FIELD_ACAN_FIRST + (field))
-#define MODULE_FIELD_ACAN_LAST 124
+#define MODULE_FIELD_ACAN_LAST 123
 
 // aout: array:struct:aout
-#define MODULE_FIELD_AOUT_FIRST 125
+#define MODULE_FIELD_AOUT_FIRST 124
 #define MODULE_FIELD_AOUT_COUNT 4
 #define MODULE_FIELD_AOUT(i, field) (MODULE_FIELD_AOUT_FIRST + (i) * MODULE_AOUT_NUM_FIELDS + (field))
-#define MODULE_FIELD_AOUT_LAST 180
+#define MODULE_FIELD_AOUT_LAST 179
 
 // pwm: array:struct:pwm
-#define MODULE_FIELD_PWM_FIRST 182
+#define MODULE_FIELD_PWM_FIRST 181
 #define MODULE_FIELD_PWM_COUNT 2
 #define MODULE_FIELD_PWM(i, field) (MODULE_FIELD_PWM_FIRST + (i) * MODULE_PWM_NUM_FIELDS + (field))
-#define MODULE_FIELD_PWM_LAST 185
+#define MODULE_FIELD_PWM_LAST 184
 
 typedef struct {
     int32_t din;

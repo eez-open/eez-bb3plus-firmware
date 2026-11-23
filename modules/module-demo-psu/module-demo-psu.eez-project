@@ -129,18 +129,6 @@
         "bb3ModuleField": true
       },
       {
-        "objID": "7d48119e-7e02-5d08-9508-12d74de97e89",
-        "name": "clear_protection",
-        "tags": "protection",
-        "description": "A command: set to true to clear the tripped protections, the module sets it back to false",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
         "objID": "8aa32306-25a1-52d3-b7aa-f16dfe43d5fb",
         "name": "load_r",
         "tags": "simulator",
@@ -797,51 +785,15 @@
     },
     {
       "objID": "2819d1fd-0b97-5ad3-8289-24c9a29ce939",
-      "components": [
-        {
-          "objID": "f254aef8-4291-5c2b-a8ad-7d38158398d4",
-          "type": "StartActionComponent",
-          "left": -169,
-          "top": -28,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "6ed5acd2-819d-543c-b314-997fa641d1a5",
-          "type": "SetVariableActionComponent",
-          "left": -19,
-          "top": -28,
-          "width": 189,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "a3d77087-fa0c-5df5-9164-ac90e0fbea55",
-              "variable": "clear_protection",
-              "value": "true"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "207fc3eb-b676-516b-bf7d-f8a2560258d8",
-          "source": "f254aef8-4291-5c2b-a8ad-7d38158398d4",
-          "output": "@seqout",
-          "target": "6ed5acd2-819d-543c-b314-997fa641d1a5",
-          "input": "@seqin"
-        }
-      ],
+      "components": [],
+      "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "clear_tripped",
+      "name": "clear_protection",
       "tags": "protection",
-      "description": "The module clears the protections and sets the field back to false",
-      "implementationType": "flow"
+      "description": "Clears the tripped protections (module action, the module runs it in on_action)",
+      "implementationType": "native"
     }
   ],
   "userPages": [
@@ -2738,7 +2690,7 @@
                               "objID": "f7d266b9-36a6-5687-9ae4-6bb9afbbfdb4",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "clear_tripped",
+                              "action": "clear_protection",
                               "userData": 0
                             }
                           ],

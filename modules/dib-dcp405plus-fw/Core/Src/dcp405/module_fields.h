@@ -21,7 +21,7 @@
 #define MODULE_INFO_TYPE 0x999A
 #define MODULE_INFO_REVISION 0x0001
 #define MODULE_INFO_FIRMWARE_VERSION 0x0013
-#define MODULE_INFO_METADATA_VERSION 3
+#define MODULE_INFO_METADATA_VERSION 4
 #define MODULE_INFO_NAME "DCP405+"
 #define MODULE_INFO_BRAND "Envox"
 
@@ -79,45 +79,44 @@ enum ModuleFieldIndex {
     // 48 otp.delay: input-output, persistent, float [second], 0 .. 300
     MODULE_FIELD_RSENSE = 49, // input-output, persistent, boolean
     MODULE_FIELD_CAL_ENABLED = 50, // input-output, boolean
-    MODULE_FIELD_CLEAR_PROTECTION = 51, // input-output, boolean
-    MODULE_FIELD_OUTPUT_DELAY = 52, // input-output, persistent, float [second], 0 .. 10
-    MODULE_FIELD_TRIGGER_OUTPUT_STATE = 53, // input-output, persistent, boolean
-    MODULE_FIELD_TRIGGER_ON_LIST_STOP = 54, // input-output, persistent, integer, 0 .. 3
-    // 55 dv[0].type: input-output, persistent, integer, 0 .. 2
-    // 56 dv[0].scale: input-output, persistent, integer, 0 .. 2
-    // 57 dv[0].range: input-output, persistent, float
-    // 58 dv[1].type: input-output, persistent, integer, 0 .. 2
-    // 59 dv[1].scale: input-output, persistent, integer, 0 .. 2
-    // 60 dv[1].range: input-output, persistent, float
-    MODULE_FIELD_YT_VIEW_RATE = 61, // input-output, persistent, float, 0.001 .. 300
-    MODULE_FIELD_OUTPUT_ENABLE = 62, // input-output, boolean
-    MODULE_FIELD_STATUS = 63, // output, integer
-    MODULE_FIELD_TEMPERATURE = 64, // output, float [celsius], every 20 ms
-    // 65 coupling.u_set: input-output, float [volt]
-    // 66 coupling.i_set: input-output, float [amper]
-    // 67 coupling.output: input-output, boolean
-    // 68 coupling.ovp_state: input-output, boolean
-    // 69 coupling.ovp_type: input-output, integer
-    // 70 coupling.ovp_level: input-output, float [volt]
-    // 71 coupling.ovp_delay: input-output, float [second]
-    // 72 coupling.ocp_state: input-output, boolean
-    // 73 coupling.ocp_delay: input-output, float [second]
-    // 74 coupling.opp_state: input-output, boolean
-    // 75 coupling.opp_level: input-output, float [watt]
-    // 76 coupling.opp_delay: input-output, float [second]
-    // 77 coupling.clear: input-output, integer
-    // 78 coupling.u_trigger_level: input-output, float [volt]
-    // 79 coupling.i_trigger_level: input-output, float [amper]
-    // 80 coupling.u_func_amplitude: input-output, float [volt]
-    // 81 coupling.u_func_offset: input-output, float [volt]
-    // 82 coupling.i_func_amplitude: input-output, float [amper]
-    // 83 coupling.i_func_offset: input-output, float [amper]
-    // 84 coupling.u_mon: input-output, float [volt]
-    // 85 coupling.i_mon: input-output, float [amper]
-    // 86 coupling.status: input-output, integer
+    MODULE_FIELD_OUTPUT_DELAY = 51, // input-output, persistent, float [second], 0 .. 10
+    MODULE_FIELD_TRIGGER_OUTPUT_STATE = 52, // input-output, persistent, boolean
+    MODULE_FIELD_TRIGGER_ON_LIST_STOP = 53, // input-output, persistent, integer, 0 .. 3
+    // 54 dv[0].type: input-output, persistent, integer, 0 .. 2
+    // 55 dv[0].scale: input-output, persistent, integer, 0 .. 2
+    // 56 dv[0].range: input-output, persistent, float
+    // 57 dv[1].type: input-output, persistent, integer, 0 .. 2
+    // 58 dv[1].scale: input-output, persistent, integer, 0 .. 2
+    // 59 dv[1].range: input-output, persistent, float
+    MODULE_FIELD_YT_VIEW_RATE = 60, // input-output, persistent, float, 0.001 .. 300
+    MODULE_FIELD_OUTPUT_ENABLE = 61, // input-output, boolean
+    MODULE_FIELD_STATUS = 62, // output, integer
+    MODULE_FIELD_TEMPERATURE = 63, // output, float [celsius], every 20 ms
+    // 64 coupling.u_set: input-output, float [volt]
+    // 65 coupling.i_set: input-output, float [amper]
+    // 66 coupling.output: input-output, boolean
+    // 67 coupling.ovp_state: input-output, boolean
+    // 68 coupling.ovp_type: input-output, integer
+    // 69 coupling.ovp_level: input-output, float [volt]
+    // 70 coupling.ovp_delay: input-output, float [second]
+    // 71 coupling.ocp_state: input-output, boolean
+    // 72 coupling.ocp_delay: input-output, float [second]
+    // 73 coupling.opp_state: input-output, boolean
+    // 74 coupling.opp_level: input-output, float [watt]
+    // 75 coupling.opp_delay: input-output, float [second]
+    // 76 coupling.clear: input-output, integer
+    // 77 coupling.u_trigger_level: input-output, float [volt]
+    // 78 coupling.i_trigger_level: input-output, float [amper]
+    // 79 coupling.u_func_amplitude: input-output, float [volt]
+    // 80 coupling.u_func_offset: input-output, float [volt]
+    // 81 coupling.i_func_amplitude: input-output, float [amper]
+    // 82 coupling.i_func_offset: input-output, float [amper]
+    // 83 coupling.u_mon: input-output, float [volt]
+    // 84 coupling.i_mon: input-output, float [amper]
+    // 85 coupling.status: input-output, integer
 };
 
-#define MODULE_NUM_FIELDS 87
+#define MODULE_NUM_FIELDS 86
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -346,15 +345,15 @@ typedef struct {
 #define MODULE_FIELD_OTP_LAST 48
 
 // dv: array:struct:dv
-#define MODULE_FIELD_DV_FIRST 55
+#define MODULE_FIELD_DV_FIRST 54
 #define MODULE_FIELD_DV_COUNT 2
 #define MODULE_FIELD_DV(i, field) (MODULE_FIELD_DV_FIRST + (i) * MODULE_DV_NUM_FIELDS + (field))
-#define MODULE_FIELD_DV_LAST 60
+#define MODULE_FIELD_DV_LAST 59
 
 // coupling: struct:coupling
-#define MODULE_FIELD_COUPLING_FIRST 65
+#define MODULE_FIELD_COUPLING_FIRST 64
 #define MODULE_FIELD_COUPLING(field) (MODULE_FIELD_COUPLING_FIRST + (field))
-#define MODULE_FIELD_COUPLING_LAST 86
+#define MODULE_FIELD_COUPLING_LAST 85
 
 typedef struct {
     bool rprog;
@@ -369,7 +368,6 @@ typedef struct {
     module_otp_t otp;
     bool rsense;
     bool cal_enabled;
-    bool clear_protection;
     float output_delay;
     bool trigger_output_state;
     int32_t trigger_on_list_stop;
@@ -390,5 +388,16 @@ extern module_fields_t module_fields;
 // type, direction, flags, size, offset, update period, min and max of each
 // field, for the runtime
 extern const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS];
+
+////////////////////////////////////////////////////////////////////////////////
+// Module actions: the native actions of the project. A GUI page of the module
+// runs one, and the runtime calls the on_action callback with its id (see
+// bb3-module.h).
+
+enum ModuleActionIndex {
+    MODULE_ACTION_CLEAR_PROTECTION = 0,
+};
+
+#define MODULE_NUM_ACTIONS 1
 
 #endif // MODULE_FIELDS_H

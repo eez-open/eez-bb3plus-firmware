@@ -21,7 +21,7 @@
 #define MODULE_INFO_TYPE 0x999C
 #define MODULE_INFO_REVISION 0x0001
 #define MODULE_INFO_FIRMWARE_VERSION 0x0001
-#define MODULE_INFO_METADATA_VERSION 3
+#define MODULE_INFO_METADATA_VERSION 4
 #define MODULE_INFO_NAME "Demo PSU"
 #define MODULE_INFO_BRAND "Envox"
 
@@ -42,22 +42,21 @@ enum ModuleFieldIndex {
     // 11 ovp.state: input-output, persistent, boolean
     // 12 ovp.level: input-output, persistent, float [volt], 0 .. 40
     // 13 ocp.state: input-output, persistent, boolean
-    MODULE_FIELD_CLEAR_PROTECTION = 14, // input-output, boolean
-    MODULE_FIELD_LOAD_R = 15, // input-output, persistent, float [ohm], 1 .. 1000
-    MODULE_FIELD_TRIGGER_MODE = 16, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_LIST_STOP = 17, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_YT_RATE = 18, // input-output, persistent, float [second], 0.001 .. 300
-    MODULE_FIELD_STATE = 19, // output, integer
-    // 20 p.mon: output, float [watt], every 20 ms
-    MODULE_FIELD_TEMPERATURE = 21, // output, float [celsius], every 500 ms
-    MODULE_FIELD_DIN = 22, // output, integer, sampled up to 1000 S/s
-    // 23 coupling.u_set: input-output, float [volt]
-    // 24 coupling.i_set: input-output, float [amper]
-    // 25 coupling.output: input-output, boolean
-    // 26 coupling.i_mon: input-output, float [amper]
+    MODULE_FIELD_LOAD_R = 14, // input-output, persistent, float [ohm], 1 .. 1000
+    MODULE_FIELD_TRIGGER_MODE = 15, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_LIST_STOP = 16, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_YT_RATE = 17, // input-output, persistent, float [second], 0.001 .. 300
+    MODULE_FIELD_STATE = 18, // output, integer
+    // 19 p.mon: output, float [watt], every 20 ms
+    MODULE_FIELD_TEMPERATURE = 20, // output, float [celsius], every 500 ms
+    MODULE_FIELD_DIN = 21, // output, integer, sampled up to 1000 S/s
+    // 22 coupling.u_set: input-output, float [volt]
+    // 23 coupling.i_set: input-output, float [amper]
+    // 24 coupling.output: input-output, boolean
+    // 25 coupling.i_mon: input-output, float [amper]
 };
 
-#define MODULE_NUM_FIELDS 27
+#define MODULE_NUM_FIELDS 26
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -162,14 +161,14 @@ typedef struct {
 #define MODULE_FIELD_OCP_LAST 13
 
 // p: struct:p
-#define MODULE_FIELD_P_FIRST 20
+#define MODULE_FIELD_P_FIRST 19
 #define MODULE_FIELD_P(field) (MODULE_FIELD_P_FIRST + (field))
-#define MODULE_FIELD_P_LAST 20
+#define MODULE_FIELD_P_LAST 19
 
 // coupling: struct:coupling
-#define MODULE_FIELD_COUPLING_FIRST 23
+#define MODULE_FIELD_COUPLING_FIRST 22
 #define MODULE_FIELD_COUPLING(field) (MODULE_FIELD_COUPLING_FIRST + (field))
-#define MODULE_FIELD_COUPLING_LAST 26
+#define MODULE_FIELD_COUPLING_LAST 25
 
 typedef struct {
     module_u_t u;
@@ -177,7 +176,6 @@ typedef struct {
     bool output_enable;
     module_ovp_t ovp;
     module_ocp_t ocp;
-    bool clear_protection;
     float load_r;
     int32_t trigger_mode;
     int32_t list_stop;
@@ -198,5 +196,16 @@ extern module_fields_t module_fields;
 // type, direction, flags, size, offset, update period, min and max of each
 // field, for the runtime
 extern const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS];
+
+////////////////////////////////////////////////////////////////////////////////
+// Module actions: the native actions of the project. A GUI page of the module
+// runs one, and the runtime calls the on_action callback with its id (see
+// bb3-module.h).
+
+enum ModuleActionIndex {
+    MODULE_ACTION_CLEAR_PROTECTION = 0,
+};
+
+#define MODULE_NUM_ACTIONS 1
 
 #endif // MODULE_FIELDS_H

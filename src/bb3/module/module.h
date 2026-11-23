@@ -193,6 +193,19 @@ struct Module : FieldStreamsOwner {
     uint32_t syncSentSeq = 0;
     std::atomic<uint32_t> syncDoneSeq{0};
 
+    // The module actions the module pages ran (queueAction, GUI thread), not
+    // sent yet: queueFields (control thread) sends them with
+    // BB3_RECORD_TAG_ACTION after the module fields set before them.
+    // actionsMutex protects them.
+    struct PendingAction {
+        uint16_t action; // index in actionNames of the metadata
+        int32_t index;
+    };
+    static const unsigned MAX_PENDING_ACTIONS = 8;
+    PendingAction pendingActions[MAX_PENDING_ACTIONS];
+    unsigned numPendingActions = 0;
+    std::mutex actionsMutex;
+
     // BB3_RECORD_TAG_INHIBIT last sent, 0xFF - not sent yet (sent again after
     // resync)
     uint8_t inhibitSent = 0xFF;
@@ -350,6 +363,11 @@ struct Module : FieldStreamsOwner {
     void queueFields();
     void queueDateTime();
     void queueModuleFields();
+    // GUI thread: the module action (an index in actionNames of the metadata)
+    // with the index of the list element of the widget that ran it (-1 if
+    // none), for the module; dropped if the module can't talk
+    void queueAction(uint16_t action, int32_t index);
+    void clearPendingActions();
     // *RST, sent to the module
     void resetConfiguration();
     void resetModule();
@@ -419,6 +437,12 @@ bool isFirmwareUpdateNeeded();
 
 Value getModuleField(uint32_t moduleFieldId);
 void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);
+// flow::executeExternalNativeActionHook: a native action of the flow of the
+// assets. A module action of a module flow (from MODULE_ACTION_INDEX_FIRST)
+// is queued for the module (Module::queueAction), with the index of the list
+// element from the widget event (inputValue). False if it isn't a module
+// action.
+bool executeModuleAction(Assets *assets, int nativeActionIndex, const Value &inputValue);
 // YT history of the module field, see flow::getModuleFieldYtHistoryHook
 bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 

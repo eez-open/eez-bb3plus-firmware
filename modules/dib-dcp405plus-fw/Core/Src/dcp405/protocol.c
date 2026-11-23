@@ -13,8 +13,9 @@
 // Comm protocol with BB3+: the frames and the module fields are handled by the
 // shared runtime (bb3-module.c), this file provides what is specific to the
 // module: the fields received from BB3+ are applied to the channel
-// (on_field_set) and the channel state is copied to the fields
-// (update_fields). The rest (state, lists) is SCPI, see scpi.c. The runtime
+// (on_field_set), the module actions of the GUI pages are run (on_action) and
+// the channel state is copied to the fields (update_fields). The rest (state,
+// lists) is SCPI, see scpi.c. The runtime
 // answers the status and trigger commands of BB3+ itself, with the callbacks
 // below and the trigger callbacks of transient.c.
 
@@ -254,13 +255,6 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         }
         value->b = ch.cal_enabled;
         return true;
-    case MODULE_FIELD_CLEAR_PROTECTION:
-        // a command: the field stays 0
-        if (value->b) {
-            ch_clear_protection();
-        }
-        value->b = false;
-        return true;
     // transient settings, the trigger modes can be changed only while the
     // trigger is idle (error 308 in the SCPI commands, see "Trigger" in
     // docs/module_protocol.md)
@@ -302,6 +296,17 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         return value->f > 0;
     default:
         return true;
+    }
+}
+
+// The module actions (the native actions of the project), from the module GUI
+// pages: the Clear buttons of the protection pages, as
+// OUTPut:PROTection:CLEar.
+static void on_action(uint16_t action, int32_t index) {
+    switch (action) {
+    case MODULE_ACTION_CLEAR_PROTECTION:
+        ch_clear_protection();
+        break;
     }
 }
 
@@ -393,6 +398,7 @@ static const bb3_callbacks_t callbacks = {
     .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
+    .on_action = on_action,
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
     .on_coupling = ch_set_coupling_role,

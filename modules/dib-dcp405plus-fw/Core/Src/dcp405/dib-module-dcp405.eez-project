@@ -294,17 +294,6 @@
         "bb3ModuleFieldTrackingRole": "refused"
       },
       {
-        "objID": "6600b35e-d820-49e0-8082-bf79134d8197",
-        "name": "clear_protection",
-        "tags": "protection",
-        "type": "boolean",
-        "defaultValue": "false",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
-      },
-      {
         "objID": "b940841b-adc2-49f4-a15c-b16ae6e9363b",
         "name": "output_delay",
         "tags": "ramp",
@@ -2147,192 +2136,16 @@
       "implementationType": "flow"
     },
     {
-      "objID": "6002ee2c-bd1c-4fbe-e1b2-2c1a3868439c",
-      "components": [
-        {
-          "objID": "9bb573ea-5775-499e-ad13-3d99b3b8fc27",
-          "type": "StartActionComponent",
-          "left": -160,
-          "top": -28,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "77a0b57d-4317-47c8-8e58-55717c33de10",
-          "type": "SetVariableActionComponent",
-          "left": -10,
-          "top": -28,
-          "width": 171,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "dc45b9ab-603a-47f7-83df-7f2aaabceeac",
-              "variable": "clear_protection",
-              "value": "1"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "3f14b902-7f87-4b07-ae23-ed6833d7691c",
-          "source": "9bb573ea-5775-499e-ad13-3d99b3b8fc27",
-          "output": "@seqout",
-          "target": "77a0b57d-4317-47c8-8e58-55717c33de10",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_ocp_prot_clear",
-      "tags": "protection",
-      "implementationType": "flow"
-    },
-    {
-      "objID": "68861f41-86d3-4817-e0af-b2a2f49794b9",
-      "components": [
-        {
-          "objID": "c811fa7b-b405-486c-acb6-1cbe2d353ad2",
-          "type": "StartActionComponent",
-          "left": -160,
-          "top": -28,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "cf1d599f-3c05-44ef-b68e-a582b841adcb",
-          "type": "SetVariableActionComponent",
-          "left": -10,
-          "top": -28,
-          "width": 171,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "26a4345d-2028-4a41-9929-2c2ca68e1377",
-              "variable": "clear_protection",
-              "value": "1"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "d5bcba22-d5cd-4178-af32-776d300b41f4",
-          "source": "c811fa7b-b405-486c-acb6-1cbe2d353ad2",
-          "output": "@seqout",
-          "target": "cf1d599f-3c05-44ef-b68e-a582b841adcb",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_opp_prot_clear",
-      "tags": "protection",
-      "implementationType": "flow"
-    },
-    {
-      "objID": "52f8e02c-70ef-4b15-ec33-e188fede1f8b",
-      "components": [
-        {
-          "objID": "d4ffca35-b3ee-4696-b550-68eed09e403f",
-          "type": "StartActionComponent",
-          "left": -160,
-          "top": -28,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "a75e9b4c-c4e8-40b7-9eb9-d7ae25ab9b92",
-          "type": "SetVariableActionComponent",
-          "left": -10,
-          "top": -28,
-          "width": 171,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "528eb2a0-5ed9-4fe1-91fd-c2d139f6d279",
-              "variable": "clear_protection",
-              "value": "1"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "4ce0d6dd-ad01-4ec7-ac7a-6017990794ff",
-          "source": "d4ffca35-b3ee-4696-b550-68eed09e403f",
-          "output": "@seqout",
-          "target": "a75e9b4c-c4e8-40b7-9eb9-d7ae25ab9b92",
-          "input": "@seqin"
-        }
-      ],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "ch_settings_ovp_prot_clear",
-      "tags": "protection",
-      "implementationType": "flow"
-    },
-    {
       "objID": "69e9a648-1c82-4dd2-aa3e-f6994103509a",
-      "components": [
-        {
-          "objID": "3f7dbb3f-2a74-4976-9d48-38745b85e3a3",
-          "type": "StartActionComponent",
-          "left": -160,
-          "top": -28,
-          "width": 87,
-          "height": 24,
-          "customInputs": [],
-          "customOutputs": []
-        },
-        {
-          "objID": "f2b9c211-f9c6-42ee-9dd5-a16bcc3ffdcd",
-          "type": "SetVariableActionComponent",
-          "left": -10,
-          "top": -28,
-          "width": 171,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "entries": [
-            {
-              "objID": "b0b8f04e-3740-424b-8efe-f4142825510a",
-              "variable": "clear_protection",
-              "value": "1"
-            }
-          ]
-        }
-      ],
-      "connectionLines": [
-        {
-          "objID": "4c6f56c6-f17d-4ec5-8260-708658e5b211",
-          "source": "3f7dbb3f-2a74-4976-9d48-38745b85e3a3",
-          "output": "@seqout",
-          "target": "f2b9c211-f9c6-42ee-9dd5-a16bcc3ffdcd",
-          "input": "@seqin"
-        }
-      ],
+      "components": [],
+      "connectionLines": [],
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "ch_settings_prot_clear",
+      "name": "clear_protection",
       "tags": "protection, slot-settings",
-      "implementationType": "flow"
+      "description": "Clears the tripped protections (module action, the module runs it in on_action)",
+      "implementationType": "native"
     },
     {
       "objID": "31afd092-8fa2-454c-b61d-d538ed5598cb",
@@ -16400,7 +16213,7 @@
                                       "objID": "10d8d0ad-a06f-4ed3-f14b-c16b18d28e41",
                                       "eventName": "CLICKED",
                                       "handlerType": "action",
-                                      "action": "ch_settings_prot_clear",
+                                      "action": "clear_protection",
                                       "userData": 0
                                     }
                                   ],
@@ -20381,7 +20194,7 @@
                                   "objID": "153e7e8c-392e-43a6-ea7c-e5ced8a1715e",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "ch_settings_ocp_prot_clear",
+                                  "action": "clear_protection",
                                   "userData": 0
                                 }
                               ],
@@ -21015,7 +20828,7 @@
                                   "objID": "5169ec72-4fb9-4116-e7e6-967634c4110b",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "ch_settings_opp_prot_clear",
+                                  "action": "clear_protection",
                                   "userData": 0
                                 }
                               ],
@@ -22473,7 +22286,7 @@
                                   "objID": "5e3a1879-b633-434f-956f-2b0db929a6d9",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "ch_settings_ovp_prot_clear",
+                                  "action": "clear_protection",
                                   "userData": 0
                                 }
                               ],

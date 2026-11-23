@@ -40,7 +40,6 @@ const MODULES = {
         fields: path.join(REPO_ROOT, "modules", "dib-dcp405plus-fw", "Core", "Src", "dcp405", "module_fields.c"),
         // the fields the module doesn't keep, and why
         skip: {
-            clear_protection: "a command, the module sets it back to 0",
             cal_enabled: "the simulator has no calibration, the module refuses it"
         },
         // the other fields set before a field and set back after it
@@ -48,9 +47,7 @@ const MODULES = {
     },
     mio168plus: {
         fields: path.join(REPO_ROOT, "modules", "dib-mio168plus-fw", "Core", "Src", "mio168", "module_fields.c"),
-        skip: {
-            "acan.reset": "a command, the module sets it back to 0"
-        },
+        skip: {},
         // the offset of a function generator (DOUT1..8, then AOUT1..4): not
         // with the DC waveform (an AOUT starts with it, a DOUT with the
         // square), and the waveform stays within the range of the output
@@ -64,9 +61,7 @@ const MODULES = {
     },
     "demo-psu": {
         fields: path.join(REPO_ROOT, "modules", "module-demo-psu", "src", "module_fields.c"),
-        skip: {
-            clear_protection: "a command, the module sets it back to 0"
-        },
+        skip: {},
         setup: {}
     }
 };

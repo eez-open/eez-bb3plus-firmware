@@ -800,6 +800,7 @@ static const char *getRecordTagName(uint16_t tag) {
     case BB3_RECORD_TAG_FIELD_SAMPLES: return "FIELD_SAMPLES";
     case BB3_RECORD_TAG_FIELD_SYNC: return "FIELD_SYNC";
     case BB3_RECORD_TAG_FIRMWARE_INFO: return "FIRMWARE_INFO";
+    case BB3_RECORD_TAG_ACTION: return "ACTION";
     case BB3_RECORD_TAG_DIAG_READING_RATE: return "DIAG_READING_RATE";
     }
     return tag >= BB3_RECORD_TAG_MODULE_FIELD_START ? "MODULE_FIELD" : "UNKNOWN";

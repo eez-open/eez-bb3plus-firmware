@@ -89,6 +89,10 @@ typedef struct {
 #define BB3_RECORD_TAG_COUPLING        20 // u8 bb3_coupling_role_t, u8 bb3_coupling_type_t
 #define BB3_RECORD_TAG_COUPLING_ACK    21 // u8 bb3_coupling_role_t, the role the module took
 #define BB3_RECORD_TAG_FIRMWARE_INFO   22 // bb3_firmware_info_t, before the assets
+#define BB3_RECORD_TAG_ACTION          23 // u16 action id, i32 index: a module action, see on_action in bb3-module.h
+
+// The length of the BB3_RECORD_TAG_ACTION value
+#define BB3_ACTION_RECORD_SIZE 6
 
 // Sent by a module with streams: u32, the readings per second the runtime
 // measured, shown on the BB3+ debug page.

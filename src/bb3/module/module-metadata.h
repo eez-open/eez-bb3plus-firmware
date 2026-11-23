@@ -143,7 +143,14 @@ struct ScpiCommandMetadata {
 
 // The layout of the metadata and of the assets of a module that this BB3+ knows
 // (BB3_MODULE_METADATA_VERSION in EEZ Studio): changed when the layout changes.
-static const uint16_t MODULE_METADATA_VERSION = 3;
+static const uint16_t MODULE_METADATA_VERSION = 4;
+
+// The native action index of module action 0 in the module assets
+// (BB3_MODULE_ACTION_INDEX_FIRST in EEZ Studio). A module flow calls a module
+// action (a native action of the module project, run by the module firmware)
+// with it, and a native action of BB3+ (from the master project) with its id,
+// which is smaller.
+static const int MODULE_ACTION_INDEX_FIRST = 0x4000;
 
 struct Metadata {
     uint16_t version; // MODULE_METADATA_VERSION
@@ -164,6 +171,9 @@ struct Metadata {
     AssetsPtr<const char> ytRateField;
     // the coupling types the module supports (BB3_COUPLING_FLAG_...)
     uint32_t couplingFlags;
+    // the names of the module actions, index is the action id
+    // (BB3_RECORD_TAG_ACTION)
+    ListOfAssetsPtr<const char> actionNames;
 };
 
 // the metadata in the assets of a module
