@@ -3,8 +3,8 @@
 
 // The module runtime: the module side of the protocol with BB3+. A module
 // includes this file (in any order with module_fields.h and module_scpi.h) and
-// compiles bb3-module.c as a regular source file, and bb3-waveform.c if it
-// generates waveforms.
+// compiles bb3-module.c as a regular source file, bb3-waveform.c if it
+// generates waveforms and bb3-readings.c if it keeps its readings there.
 //
 // The interface between BB3+ and its modules:
 //
@@ -12,10 +12,12 @@
 //                         image, the records of the frames and the values of
 //                         the SCPI commands BB3+ uses, shared by BB3+ and the
 //                         modules
-//   bb3-module.h, .c      the module runtime, this file includes bb3-protocol.h
-//                         and bb3-waveform.h
+//   bb3-module.h, .c      the module runtime, this file includes
+//                         bb3-protocol.h, bb3-waveform.h and bb3-readings.h
 //   bb3-waveform.h, .c    the function generator waveforms, shared by BB3+ and
 //                         the modules
+//   bb3-readings.h, .c    the readings of a module, kept for the sample
+//                         streams (optional)
 //   bb3-module-library.h  a module as a dynamic library, in the BB3+ simulator
 //   bb3-module-sim.h      helpers for a module built for the BB3+ simulator
 //
@@ -29,6 +31,7 @@
 
 #include "bb3-protocol.h"
 #include "bb3-waveform.h"
+#include "bb3-readings.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Firmware info of the module
@@ -519,9 +522,10 @@ typedef struct {
     // too, so it has to be safe in an interrupt (e.g. read a counter).
     uint32_t (*get_readings_taken)(void);
     uint32_t (*get_oldest_reading)(void);
-    // The value of the reading: the ADC value, or the pin states of a
-    // BB3_STREAM_KIND_BITS stream (the low 8 bits). false if the reading is
-    // invalid (e.g. lost or while the range settles).
+    // The value of the reading: the ADC value (signed, of raw_bits bits, see
+    // bb3_streams_init), or the pin states of a BB3_STREAM_KIND_BITS stream
+    // (the low 8 bits). false if the reading is invalid (e.g. lost or while
+    // the range settles).
     bool (*get_raw)(uint8_t source, uint32_t reading, int32_t *raw);
     // value = offset + scale * raw for the reading (by the range and the
     // calibration it was taken with), the same up to *end_reading (if
@@ -544,17 +548,29 @@ typedef struct {
 
 // Called together with bb3_init, before any frame is received: all the
 // streams stopped until BB3+ asks for them. states is a caller-owned array of
-// num_streams entries. The readings are at readings_per_second, raw_format is
-// the format of the raw samples: BB3_SAMPLE_FORMAT_INT24, or
-// BB3_SAMPLE_FORMAT_INT16 (the top 16 bits of the signed 24-bit reading) if
-// the readings have only 16 bits. The runtime measures the reading rate for
-// the BB3+ debug page (BB3_RECORD_TAG_DIAG_READING_RATE).
+// num_streams entries. The readings are at readings_per_second.
+//
+// raw_bits is the size of the values get_raw returns for the raw streams, the
+// bits of the ADC (signed, at most 24): get_transform is for these values.
+// raw_format is how many bytes of a value are sent, it doesn't change what
+// get_raw and get_transform return:
+//
+//   BB3_SAMPLE_FORMAT_INT24  3 bytes, the whole value
+//   BB3_SAMPLE_FORMAT_INT16  2 bytes: the whole value if raw_bits is 16 or
+//                            less, otherwise its top 16 bits (the runtime
+//                            rounds the value and corrects the scale). For
+//                            readings with at most 16 bits that are not noise,
+//                            e.g. at a high rate.
+//
+// The runtime measures the reading rate for the BB3+ debug page
+// (BB3_RECORD_TAG_DIAG_READING_RATE).
 void bb3_streams_init(
     bb3_stream_state_t *states,
     const bb3_stream_def_t *defs,
     uint8_t num_streams,
     const bb3_streams_callbacks_t *callbacks,
     double readings_per_second,
+    uint8_t raw_bits,
     bb3_sample_format_t raw_format
 );
 

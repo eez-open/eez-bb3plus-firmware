@@ -192,8 +192,10 @@ bool tle7500x_write_outputs(uint8_t cs_code, uint8_t outputs);
 ////////////////////////////////////////////////////////////////////////////////
 // afe3/adc.c - ADC ADS131E04 on SPI3
 
-// the raw value of the full scale, the readings are signed
-#define ADC_FULL_SCALE (1 << 23)
+// The readings are signed, of ADC_RAW_BITS bits at every rate (the 16 bits of
+// the faster rates are the top ones). The raw value of the full scale.
+#define ADC_RAW_BITS 24
+#define ADC_FULL_SCALE (1 << (ADC_RAW_BITS - 1))
 
 // Initializes the ADC and starts the conversion at the rate set last
 // (AIN_READINGS_PER_SECOND at the start, the same rate again after

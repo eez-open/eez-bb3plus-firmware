@@ -15,6 +15,13 @@
 // p.mon is not streamed. The YT graph draws the power as the product of u.mon
 // and i.mon, and data logging computes it the same way.
 
+// The sources of a reading: the ADC channels and the digital input pins, read
+// with each reading
+#define READING_U 0
+#define READING_I 1
+#define READING_DIN 2
+#define NUM_SOURCES 3
+
 static bb3_stream_state_t stream_states[DEMO_NUM_STREAMS];
 
 static const bb3_stream_def_t stream_defs[DEMO_NUM_STREAMS] = {
@@ -24,26 +31,32 @@ static const bb3_stream_def_t stream_defs[DEMO_NUM_STREAMS] = {
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-// The readings, the callbacks of the runtime (bb3_streams_callbacks_t). The
-// runtime sends the raw values with the transform, and BB3+ converts them to
-// volts and amperes.
+// The readings. bb3-readings.h keeps them: the hardware gives each one to
+// streams_on_reading, and the runtime reads them with the bb3_readings_...
+// functions (the callbacks at the end of this file). The runtime sends the raw
+// values with their conversion, and BB3+ converts them to volts and amperes.
+
+// The readings kept: 1.6 seconds (a power of 2)
+#define READINGS_KEPT 16384U
+
+static int32_t reading_values[READINGS_KEPT * NUM_SOURCES];
+static bb3_readings_source_t reading_sources[NUM_SOURCES];
 
 static float full_scale(uint8_t source) {
     return source == READING_U ? U_FULL_SCALE : I_FULL_SCALE;
 }
 
-static bool get_transform(uint8_t source, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end) {
-    (void)reading;
-    (void)end_reading;
-    *offset = 0;
-    *scale = full_scale(source) / RAW_MAX;
-    *has_end = false; // the conversion never changes, there is no range switching
-    return true;
+void streams_on_reading(int32_t u_raw, int32_t i_raw, uint8_t din) {
+    int32_t values[NUM_SOURCES];
+    values[READING_U] = u_raw;
+    values[READING_I] = i_raw;
+    values[READING_DIN] = din;
+    bb3_readings_push(values);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // The measured values for the pages, every millisecond. The streams don't use
-// them, they read the readings themselves.
+// them, the runtime reads the readings itself.
 
 #define MEASURE_READINGS (READINGS_PER_SECOND / 1000)
 
@@ -55,7 +68,7 @@ static float get_value(uint8_t channel) {
     int64_t sum = 0;
     for (uint32_t i = 0; i < MEASURE_READINGS; i++) {
         int32_t raw;
-        if (hw_get_reading(channel, measure_start + i, &raw)) {
+        if (bb3_readings_get_raw(channel, measure_start + i, &raw)) {
             sum += raw;
         }
     }
@@ -63,7 +76,7 @@ static float get_value(uint8_t channel) {
 }
 
 void streams_tick(void) {
-    uint32_t taken = hw_readings_taken();
+    uint32_t taken = bb3_readings_taken();
     if (taken - measure_start < MEASURE_READINGS) {
         return;
     }
@@ -86,13 +99,19 @@ void streams_tick(void) {
 ////////////////////////////////////////////////////////////////////////////////
 
 static const bb3_streams_callbacks_t callbacks = {
-    .get_readings_taken = hw_readings_taken,
-    .get_oldest_reading = hw_oldest_reading,
-    .get_raw = hw_get_reading,
-    .get_transform = get_transform,
+    .get_readings_taken = bb3_readings_taken,
+    .get_oldest_reading = bb3_readings_oldest,
+    .get_raw = bb3_readings_get_raw,
+    .get_transform = bb3_readings_get_transform,
     .get_sync_position = hw_sync_position,
 };
 
 void streams_init(void) {
-    bb3_streams_init(stream_states, stream_defs, DEMO_NUM_STREAMS, &callbacks, READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
+    bb3_readings_init(reading_values, READINGS_KEPT, reading_sources, NUM_SOURCES);
+
+    // the conversion never changes, there is no range switching
+    bb3_readings_set_transform(READING_U, 0, full_scale(READING_U) / RAW_MAX);
+    bb3_readings_set_transform(READING_I, 0, full_scale(READING_I) / RAW_MAX);
+
+    bb3_streams_init(stream_states, stream_defs, DEMO_NUM_STREAMS, &callbacks, READINGS_PER_SECOND, RAW_BITS, BB3_SAMPLE_FORMAT_INT24);
 }

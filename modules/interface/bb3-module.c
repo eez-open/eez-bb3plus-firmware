@@ -1245,6 +1245,7 @@ static bb3_stream_state_t *bb3_streams;
 // read in an interrupt, see bb3_streams_ops
 static const bb3_streams_callbacks_t *volatile bb3_streams_callbacks;
 static double bb3_streams_readings_per_second;
+static uint8_t bb3_streams_raw_bits;
 static bb3_sample_format_t bb3_streams_raw_format;
 
 // The link the last SYNC record was received over (NULL after its pulse) and
@@ -1291,6 +1292,7 @@ void bb3_streams_init(
     uint8_t num_streams,
     const bb3_streams_callbacks_t *callbacks,
     double readings_per_second,
+    uint8_t raw_bits,
     bb3_sample_format_t raw_format
 ) {
     bb3_streams_ops = NULL;
@@ -1316,6 +1318,7 @@ void bb3_streams_init(
 
     bb3_streams_callbacks = callbacks;
     bb3_streams_readings_per_second = readings_per_second;
+    bb3_streams_raw_bits = raw_bits;
     bb3_streams_raw_format = raw_format;
     bb3_streams_ops = &bb3_streams_ops_impl;
 }
@@ -1567,6 +1570,8 @@ static void bb3_streams_put_chunk(bb3_link_t *link, uint8_t i, uint32_t availabl
 
     bb3_sample_format_t format;
     uint32_t sample_size;
+    // the low bits of a reading that a 16-bit sample doesn't have
+    uint32_t shift = 0;
     uint32_t header_size = BB3_RECORD_HEADER_SIZE + BB3_FIELD_SAMPLES_HEADER_SIZE;
     float offset = 0;
     float scale = 1.0f;
@@ -1586,7 +1591,14 @@ static void bb3_streams_put_chunk(bb3_link_t *link, uint8_t i, uint32_t availabl
             available = end_reading - reading;
         }
         format = bb3_streams_raw_format;
-        sample_size = format == BB3_SAMPLE_FORMAT_INT16 ? 2 : 3;
+        if (format == BB3_SAMPLE_FORMAT_INT16) {
+            sample_size = 2;
+            if (bb3_streams_raw_bits > 16) {
+                shift = bb3_streams_raw_bits - 16U;
+            }
+        } else {
+            sample_size = 3;
+        }
         header_size += BB3_FIELD_SAMPLES_TRANSFORM_SIZE;
     }
 
@@ -1613,10 +1625,12 @@ static void bb3_streams_put_chunk(bb3_link_t *link, uint8_t i, uint32_t availabl
         if (format == BB3_SAMPLE_FORMAT_UINT8) {
             *p++ = (uint8_t)raw;
         } else if (format == BB3_SAMPLE_FORMAT_INT16) {
-            // the top 16 bits of the 24-bit reading
-            int32_t value = (raw + 128) >> 8;
+            // the top 16 bits of the reading, rounded
+            int32_t value = shift ? (raw + (1 << (shift - 1))) >> shift : raw;
             if (value > INT16_MAX) {
                 value = INT16_MAX;
+            } else if (value < INT16_MIN) {
+                value = INT16_MIN;
             }
             int16_t value16 = (int16_t)value;
             memcpy(p, &value16, sizeof(value16));
@@ -1649,9 +1663,9 @@ static void bb3_streams_put_chunk(bb3_link_t *link, uint8_t i, uint32_t availabl
     memcpy(q + 12, &stream->period, sizeof(float));
     q += BB3_FIELD_SAMPLES_HEADER_SIZE;
     if (format != BB3_SAMPLE_FORMAT_UINT8) {
-        if (format == BB3_SAMPLE_FORMAT_INT16) {
-            scale *= 256.0f;
-        }
+        // the scale is for the reading, a sample without its low bits is
+        // that many times smaller
+        scale *= (float)(1U << shift);
         memcpy(q, &offset, sizeof(float));
         memcpy(q + sizeof(float), &scale, sizeof(float));
     }

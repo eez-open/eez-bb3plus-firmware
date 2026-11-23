@@ -10,16 +10,13 @@
 
 // The ADC takes this many readings per second. The hardware calls
 // output_tick() (trigger.c) at the same rate, on a real board from a timer
-// interrupt.
+// interrupt, and streams_on_reading() (streams.c) with each reading, on a
+// real board from the ADC interrupt.
 #define READINGS_PER_SECOND 10000
 
-// The sources of a reading (bb3_stream_def_t): the ADC channels and the
-// digital input pins, read with each reading
-#define READING_U 0
-#define READING_I 1
-#define READING_DIN 2
-
-// The ADC is 24 bit: a reading of RAW_MAX is the full scale of the channel.
+// The ADC is 24 bit, signed: a reading of RAW_MAX is the full scale of the
+// channel.
+#define RAW_BITS 24
 #define RAW_MAX 8388607
 #define U_FULL_SCALE 50.0f
 #define I_FULL_SCALE 6.25f
@@ -45,11 +42,8 @@ void hw_get_unique_id(uint32_t id[3]);
 // The digital input pins, bit 0 is the first pin
 uint8_t hw_read_din(void);
 
-// The readings are numbered 0, 1, 2 and so on. The hardware keeps the recent
-// ones in a buffer.
-uint32_t hw_readings_taken(void);
-uint32_t hw_oldest_reading(void);
+// The sync pulse came now: returns the number of the readings taken before it
+// and sets the part of the reading in progress (0 to 1)
 uint32_t hw_sync_position(float *fraction);
-bool hw_get_reading(uint8_t source, uint32_t reading, int32_t *raw);
 
 #endif // HARDWARE_H

@@ -72,6 +72,7 @@ protection, with a [module action](#module-actions).
 | Frames, assets, sync, SCPI transport and decoding, field updates, sample streams, status registers, the trigger state, helpers for SCPI handlers, USB CDC framing | Shared runtime | `bb3-module.h`, `bb3-module.c` in `modules/interface` |
 | Tags, field types, SCPI wire types and the values of the SCPI commands BB3+ uses, the same for BB3+ and the modules | Shared protocol | `bb3-protocol.h` in `modules/interface`, `bb3-module.h` includes it |
 | Function generator waveforms, the same code BB3+ uses for its preview | Shared runtime | `bb3-waveform.h`, `bb3-waveform.c` in `modules/interface` |
+| The buffer of the readings for the sample streams, if you don't keep them yourself | Shared runtime | `bb3-readings.h`, `bb3-readings.c` in `modules/interface` |
 | Time, frame exchange and EEPROM file of a module in the simulator | Shared helpers | `bb3-module-sim.h` in `modules/interface`, with `bb3-module-library.h` (the library and the simulated mainboard) |
 | Applying received fields, running the module actions, copying your state to the fields | You | `protocol.c` in `module-demo-psu` |
 | SCPI command handlers | You | `scpi.c` in `module-demo-psu` |
@@ -253,6 +254,8 @@ edit the generated files, because the next build overwrites them.
 
 Add the `modules/interface` folder to the include directories, and
 add `bb3-module.c`, `bb3-waveform.c` if the module has a function generator,
+`bb3-readings.c` if it keeps its readings there (see
+[Give the runtime your readings](#give-the-runtime-your-readings)),
 and the generated `.c` files to the sources. Do this in all of your builds:
 
 - STM32CubeIDE: C/C++ Build → Settings → MCU GCC Compiler → Include paths, and
@@ -1351,23 +1354,113 @@ Choose a kind of stream for each field:
 
 ### Give the runtime your readings
 
-Keep the recent readings in a buffer, and give the runtime the functions that read
-it in a `bb3_streams_callbacks_t`. The readings are numbered 0, 1, 2 and so on. A
-reading has a value for each source: the ADC channels, and the digital input
-pins with their state at that reading. The numbers of the sources are yours.
+The recent readings are kept in a buffer. The runtime sends the readings from
+the buffer each time it builds a frame. A reading has a value for each source:
+the ADC channels, and the digital input pins with their state at that reading.
+The numbers of the sources are yours.
+
+There are two ways to keep the readings:
+
+| Way | Use it when |
+|---|---|
+| `bb3-readings.c` keeps them: you give it each reading | You have no buffer of the readings yet. `module-demo-psu` does this. |
+| You keep them, and give the runtime the functions that read your buffer | Your ADC driver already has the readings in a buffer, e.g. filled by DMA, and a copy of each reading would cost too much. The reference modules do this. |
+
+The buffer has to hold a few milliseconds more than the longest time between two
+frames. The reference modules keep 1024 readings, which is 8 ms at 128 kSPS.
+
+#### Keep the readings with bb3-readings
+
+Give each reading to `bb3_readings_push`, with one value for each source. Tell it
+the conversion of each analog source with `bb3_readings_set_transform`.
+
+This example has one analog input and the digital pins:
+
+```c
+// streams.c, the sources of a reading
+#define READING_AIN 0 // ADC channel 0
+#define READING_DIN 1 // the pins, read with each reading
+#define NUM_SOURCES 2
+
+#define READINGS_KEPT 256 // a power of 2
+
+static int32_t reading_values[READINGS_KEPT * NUM_SOURCES];
+static bb3_readings_source_t reading_sources[NUM_SOURCES];
+
+// called for each reading, e.g. from the ADC interrupt
+void streams_on_reading(int32_t ain_raw) {
+    int32_t values[NUM_SOURCES];
+    values[READING_AIN] = ain_raw;
+    values[READING_DIN] = read_pins();
+    bb3_readings_push(values);
+}
+
+#define NUM_STREAMS 2
+
+static bb3_stream_state_t stream_states[NUM_STREAMS];
+
+static const bb3_stream_def_t stream_defs[NUM_STREAMS] = {
+    { MODULE_FIELD_AIN, BB3_STREAM_KIND_RAW, READING_AIN },
+    { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
+};
+
+static const bb3_streams_callbacks_t callbacks = {
+    .get_readings_taken = bb3_readings_taken,
+    .get_oldest_reading = bb3_readings_oldest,
+    .get_raw = bb3_readings_get_raw,
+    .get_transform = bb3_readings_get_transform,
+};
+
+// called right after bb3_init, in protocol_init
+void streams_init(void) {
+    bb3_readings_init(reading_values, READINGS_KEPT, reading_sources, NUM_SOURCES);
+
+    // value = offset + scale × raw
+    bb3_readings_set_transform(READING_AIN, 0, AIN_FULL_SCALE / ADC_RAW_MAX);
+
+    bb3_streams_init(stream_states, stream_defs, NUM_STREAMS, &callbacks, READINGS_PER_SECOND, ADC_RAW_BITS, BB3_SAMPLE_FORMAT_INT24);
+}
+```
+
+The functions of `bb3-readings.h`:
+
+| Function | What it does |
+|---|---|
+| `bb3_readings_init` | Call it before `bb3_streams_init`, with your arrays: one of `readings_kept` × `num_sources` values, and one `bb3_readings_source_t` per source. `readings_kept` is a power of 2. |
+| `bb3_readings_push` | One reading: the value of each source, by the source number. You can call it from an interrupt. Call all the other functions from the main loop. |
+| `bb3_readings_set_transform` | `offset` and `scale` of a source, so that value = offset + scale × raw, for the readings pushed from now on. Call it once if the conversion never changes, and again at each range switch or calibration change. An analog source sends no samples before the first call. |
+| `bb3_readings_clear_transform` | The readings of the source pushed from now on are not valid, until the next `bb3_readings_set_transform`: e.g. while a range settles. |
+| `bb3_readings_taken`, `bb3_readings_oldest`, `bb3_readings_get_raw`, `bb3_readings_get_transform` | The functions for `bb3_streams_callbacks_t`. You can also read your own readings with them, e.g. to average them for the value of the field. |
+
+The readings pushed before a `bb3_readings_set_transform` keep the conversion they
+had. Only the last two conversions of a source are kept: the readings from before
+the previous change that are not sent yet are lost. So change the conversion at
+most once in the time between two frames.
+
+#### Keep the readings yourself
+
+Number the readings 0, 1, 2 and so on, and give the runtime the functions that
+read your buffer in a `bb3_streams_callbacks_t`:
 
 | Member | What it does |
 |---|---|
 | `get_readings_taken`, `get_oldest_reading` | The number of the readings taken so far, and the oldest reading still in the buffer |
 | `get_raw` | One value of a reading: the ADC value of a source, or the pin states (the low 8 bits) for a `BB3_STREAM_KIND_BITS` stream. Returns `false` if the reading isn't valid, e.g. while a range settles. |
 | `get_transform` | `offset` and `scale`, so that value = offset + scale × raw, for the range and the calibration the reading was taken with, and up to which reading they apply. Returns `false` if the reading can't be converted, e.g. before a range is set. The reading is then not valid. |
+
+The reference modules show this, with range switching, in `streams.c`: the
+current range of DCP405+ and the input ranges of MIO168+.
+
+#### The other callbacks
+
+Both ways can set these members of `bb3_streams_callbacks_t`:
+
+| Member | What it does |
+|---|---|
 | `on_streams_changed` | Called once per frame after BB3+ changed the streams in it, e.g. to change your ADC rate, see [Change the ADC rate](#change-the-adc-rate). Its argument `min_raw_period` is the shortest period BB3+ asked for of the `BB3_STREAM_KIND_RAW` streams, 0 if none. `NULL` if your rate is fixed. |
 | `get_sync_position` | Optional. Called by `bb3_on_sync_pulse`, in the interrupt: returns the readings taken before the pulse and sets the part of the reading in progress (0 to 1). `NULL`: `get_readings_taken` with 0, see [Handle the sync pulse](#handle-the-sync-pulse). |
 
-The runtime sends the readings from the buffer each time it builds a frame, and
-keeps nothing else. So the buffer has to hold a few milliseconds more than the
-longest time between two frames. The reference modules keep 1024 readings, which
-is 8 ms at 128 kSPS.
+#### What the runtime sends
 
 How the runtime sends the samples:
 
@@ -1382,47 +1475,24 @@ How the runtime sends the samples:
   second for MIO168+ at 16 kSPS. So keep the reading rate as low as the periods
   BB3+ asks for allow.
 
-This example has one analog input and the digital pins:
-
-```c
-// streams.c, the sources of a reading
-#define NUM_STREAMS 2
-#define READING_AIN 0 // ADC channel 0
-#define READING_DIN 1 // the pins, read with each reading
-
-static bb3_stream_state_t stream_states[NUM_STREAMS];
-
-static const bb3_stream_def_t stream_defs[NUM_STREAMS] = {
-    { MODULE_FIELD_AIN, BB3_STREAM_KIND_RAW, READING_AIN },
-    { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
-};
-
-static bool get_transform(uint8_t source, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end) {
-    *offset = 0;
-    *scale = AIN_FULL_SCALE / ADC_RAW_MAX;
-    *has_end = false; // the same for all the readings
-    return true;
-}
-
-static const bb3_streams_callbacks_t callbacks = {
-    .get_readings_taken = adc_readings_taken,
-    .get_oldest_reading = adc_oldest_reading,
-    .get_raw = adc_get_reading,
-    .get_transform = get_transform,
-};
-
-// called right after bb3_init, in protocol_init
-void streams_init(void) {
-    bb3_streams_init(stream_states, stream_defs, NUM_STREAMS, &callbacks, READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
-}
-```
+#### Start the streams
 
 Call `bb3_streams_init` together with `bb3_init`, before the main loop handles
 the first frame, and always with your `bb3_streams_callbacks_t`. The runtime doesn't
-check for a missing one. The last parameter is the format of the raw samples:
-`BB3_SAMPLE_FORMAT_INT24`, or `BB3_SAMPLE_FORMAT_INT16` for the top 16 bits of the
-reading if your readings have only 16 bits. `get_raw` always returns the 24-bit
-scale.
+check for a missing one.
+
+Its last two parameters describe the raw values:
+
+| Parameter | Meaning |
+|---|---|
+| `raw_bits` | The size of the values `get_raw` returns, the bits of your ADC (signed, at most 24). `get_transform` is for these values. |
+| `raw_format` | How many bytes of a value are sent: `BB3_SAMPLE_FORMAT_INT24` for 3 bytes, `BB3_SAMPLE_FORMAT_INT16` for 2 bytes |
+
+The format changes only what goes over the link, never what `get_raw` and
+`get_transform` return. With `BB3_SAMPLE_FORMAT_INT16`, a value of 16 bits or
+less is sent as it is. Of a longer value the runtime sends the top 16 bits, and
+corrects the scale. Use it when your readings have at most 16 bits that are not
+noise, e.g. at a high rate: the samples take a third less of the frame.
 
 The third member of `bb3_stream_def_t`, `source`, is passed to the
 functions of `bb3_streams_callbacks_t`. `get_transform` is not called for a bits
@@ -1440,9 +1510,8 @@ several seconds as the MIO168+ does in `readings.c`, pass it to
 `bb3_streams_set_measured_rate`. The streams started after that call report
 their true period.
 
-`streams.c` in `module-demo-psu` is a small example, with a linear conversion and no
-range switching. The reference modules show range switching in `streams.c`:
-the current range of DCP405+ and the input ranges of MIO168+.
+`streams.c` in `module-demo-psu` is a small example, with `bb3-readings.c`, a
+linear conversion and no range switching.
 
 ### Handle the sync pulse
 
@@ -1477,7 +1546,8 @@ asks for:
 2. Choose the rate and switch the ADC. Then call `bb3_streams_change_rate()` with
    the new rate, the first reading at the new rate and the format of the raw
    samples at the new rate: `BB3_SAMPLE_FORMAT_INT16` if the readings at that rate
-   have only 16 bits, otherwise `BB3_SAMPLE_FORMAT_INT24`. Call it before a
+   have at most 16 bits that are not noise, otherwise `BB3_SAMPLE_FORMAT_INT24`
+   (`get_raw` returns values of `raw_bits` bits at every rate). Call it before a
    reading at the new rate is taken. The reference modules stop the readings in
    the begin of the switch, call it, and start them again in the end
    (`hw_mon_rate_switch_begin/_end` of DCP405+, `adc_rate_switch_begin/_end` of
@@ -1791,7 +1861,8 @@ To build without the Studio window, for example on a build server, run
 | The trigger never starts, or an "Apply on sync" command has no effect | Is `bb3_on_sync_pulse` called at the sync pulse? Is `bb3_tick`, or the code that calls `bb3_sync_action_take`, in the main loop? |
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
-| No samples in YT graphs | Is `bb3_streams_init` called with `stream_states` and `bb3_streams_callbacks_t`? Does `get_raw` return the readings? |
+| No samples in YT graphs | Is `bb3_streams_init` called with `stream_states` and `bb3_streams_callbacks_t`? Does `get_raw` return the readings? With `bb3-readings.c`: is `bb3_readings_push` called for each reading, and `bb3_readings_set_transform` for each analog source? |
+| The values of the samples are wrong by a constant factor | Is `raw_bits` of `bb3_streams_init` the size of the values `get_raw` returns? Is the scale of the conversion for these values? |
 | Data logging gets no samples | Is `bb3_on_sync_pulse` called? |
 | A field is not on the data logging page | Is **Sampled** on? Does `SENSe:DLOG:ITEM:CATalog?` list its label on the right channel? Check **Label** and **Channel**. |
 | Samples are lost | The link is too slow for the requested period, or the reading buffer is too short. Keep more readings. |

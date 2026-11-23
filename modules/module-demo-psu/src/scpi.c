@@ -228,7 +228,7 @@ int scpi_cmd_simulatorTemperatureAmbientQ(bb3_scpi_req_t *req) {
 
 // Slot suffix addressing: SIMUlator1:READings? is for the module in slot 1
 int scpi_cmd_simulatorReadingsQ(bb3_scpi_req_t *req) {
-    bb3_scpi_result_int32(req, (int32_t)hw_readings_taken());
+    bb3_scpi_result_int32(req, (int32_t)bb3_readings_taken());
     return BB3_SCPI_OK;
 }
 

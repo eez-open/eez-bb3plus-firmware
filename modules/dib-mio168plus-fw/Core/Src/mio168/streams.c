@@ -103,5 +103,5 @@ static const bb3_streams_callbacks_t callbacks = {
 };
 
 void streams_init(void) {
-    bb3_streams_init(stream_states, stream_defs, MIO168_NUM_STREAMS, &callbacks, AIN_READINGS_PER_SECOND, BB3_SAMPLE_FORMAT_INT24);
+    bb3_streams_init(stream_states, stream_defs, MIO168_NUM_STREAMS, &callbacks, AIN_READINGS_PER_SECOND, ADC_RAW_BITS, BB3_SAMPLE_FORMAT_INT24);
 }

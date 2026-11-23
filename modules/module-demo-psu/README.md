@@ -151,7 +151,7 @@ The three `SIMUlator` commands show the kinds of addressing:
 | Ramps | `step_output` in `trigger.c` |
 | Lists | `list_output`, `list_define` and `list_data` in `trigger.c` |
 | The function generator | `trigger_set_funcgen` and `output_tick` in `trigger.c` |
-| Both kinds of sample stream | `streams.c` |
+| Both kinds of sample stream, the readings kept with `bb3-readings.c` | `streams.c` |
 | The sync pulse | `sync_pulse` in `hardware_sim.c` |
 | The YT rate field | The `yt_rate` field and the BB3 Module Metadata of the project |
 | The three slot views | The pages `slot_view_vert`, `slot_view_horz` and `slot_view_max` of the project |
@@ -193,7 +193,8 @@ The three `SIMUlator` commands show the kinds of addressing:
 ## Moving to real hardware
 
 1. Replace `hardware_sim.c` with your drivers for the functions in `hardware.h`.
-2. Call `output_tick` from a timer interrupt, `READINGS_PER_SECOND` times per second.
+2. Call `output_tick` from a timer interrupt, `READINGS_PER_SECOND` times per second,
+   and `streams_on_reading` with each reading of the ADC.
 3. Write `main`: call `module_init` once, then call `module_tick` and your link code
    in a loop. See [Step 7](../interface/docs/module_firmware.md#step-7-write-the-main-loop).
 4. At the rising edge of the sync line, do what `sync_pulse` does.

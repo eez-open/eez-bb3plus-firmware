@@ -218,3 +218,48 @@ test("push samples: every reading when the module doesn't read faster, a new gen
         push.close();
     }
 });
+
+// The Demo PSU keeps its readings with bb3-readings.c (bb3_readings_push with
+// each reading, the conversion set once): 12 V on the 10 ohm load of the
+// simulation.
+test("push samples: the readings a module keeps with bb3-readings", { slots: { 1: "demo-psu" }, simOnly: true }, async bb3 => {
+    const DEMO_PSU_RATE = 10000;
+
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 12");
+    await bb3.write("CURR 2");
+    await bb3.write("OUTP ON");
+
+    const push = await connect(bb3);
+    try {
+        const expected = { "u.mon": 12, "i.mon": 1.2 };
+        const fields = {};
+        for (const name of ["u.mon", "i.mon", "din"]) {
+            fields[name] = await fieldIndex(push, 1, name);
+            await push.command(`SUBS:SAMP 1,"${name}",${1 / DEMO_PSU_RATE}`);
+        }
+        await sleep(500);
+        const from = push.frames.length;
+        await sleep(1000);
+
+        for (const name of ["u.mon", "i.mon"]) {
+            const frames = samples(push, 1, fields[name], from);
+            const values = frames.flatMap(frame => frame.values);
+            assert.ok(values.length > DEMO_PSU_RATE / 2, `${name}: ${values.length} samples in 1 s`);
+            for (const frame of frames) {
+                assert.ok(Math.abs(frame.period - 1 / DEMO_PSU_RATE) < 1e-8, `${name}: period ${frame.period}`);
+            }
+            for (const value of values) {
+                assert.ok(Math.abs(value - expected[name]) < 1e-3 * expected[name], `${name}: ${value}`);
+            }
+        }
+
+        // the pins count up every 1000 readings
+        const pins = samples(push, 1, fields.din, from).flatMap(frame => frame.values);
+        assert.ok(pins.length > DEMO_PSU_RATE / 2, `din: ${pins.length} samples in 1 s`);
+        assert.ok(pins.every(value => Number.isInteger(value) && value >= 0 && value <= 15), "din: not the pin states");
+        assert.ok(new Set(pins).size >= 5, "din: the pins don't change");
+    } finally {
+        push.close();
+    }
+});

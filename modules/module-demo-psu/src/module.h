@@ -162,6 +162,10 @@ void list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free_steps, b
 void streams_init(void);
 void streams_tick(void);
 
+// The hardware calls this with each reading of the ADC, with the pin states
+// at the reading
+void streams_on_reading(int32_t u_raw, int32_t i_raw, uint8_t din);
+
 ////////////////////////////////////////////////////////////////////////////////
 // protocol.c: what main() does on a real board
 

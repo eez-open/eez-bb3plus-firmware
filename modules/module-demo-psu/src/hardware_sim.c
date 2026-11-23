@@ -16,10 +16,6 @@
 // frame exchange
 #include <bb3-module-sim.h>
 
-// The readings kept for the raw streams: 1.6 seconds. It is a power of 2, so
-// the readings stay in order when their number wraps around.
-#define READINGS_KEPT 16384U
-
 #define READING_PERIOD_US (1000000.0 / READINGS_PER_SECOND)
 
 // The temperature of the power stage follows the power with this delay
@@ -45,9 +41,8 @@ static struct {
     bool cc;
     float temperature;
 
-    // the ADC
+    // the ADC: the number of the readings taken
     uint32_t readings;
-    int32_t raw[READINGS_KEPT][3];
 
     // the frame for the next exchange, built in the previous one
     bb3_sim_exchange_t exchange;
@@ -90,22 +85,6 @@ uint8_t hw_read_din(void) {
     return (uint8_t)((sim.readings / DIN_PERIOD_READINGS) & 0x0F);
 }
 
-uint32_t hw_readings_taken(void) {
-    return sim.readings;
-}
-
-uint32_t hw_oldest_reading(void) {
-    return sim.readings - READINGS_KEPT;
-}
-
-bool hw_get_reading(uint8_t source, uint32_t reading, int32_t *raw) {
-    if (sim.readings - reading - 1 >= READINGS_KEPT) {
-        return false;
-    }
-    *raw = sim.raw[reading % READINGS_KEPT][source];
-    return true;
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // The model of the power stage
 
@@ -132,10 +111,9 @@ static void update_power_stage(void) {
 }
 
 static void take_reading(void) {
-    int32_t *raw = sim.raw[sim.readings % READINGS_KEPT];
-    raw[READING_U] = (int32_t)(sim.u_out / U_FULL_SCALE * RAW_MAX);
-    raw[READING_I] = (int32_t)(sim.i_out / I_FULL_SCALE * RAW_MAX);
-    raw[READING_DIN] = hw_read_din();
+    int32_t u_raw = (int32_t)(sim.u_out / U_FULL_SCALE * RAW_MAX);
+    int32_t i_raw = (int32_t)(sim.i_out / I_FULL_SCALE * RAW_MAX);
+    streams_on_reading(u_raw, i_raw, hw_read_din());
     sim.readings++;
 }
 

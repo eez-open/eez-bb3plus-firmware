@@ -117,5 +117,5 @@ static const bb3_streams_callbacks_t callbacks = {
 
 void streams_init(void) {
     uint32_t rate = hw_mon_reading_rate();
-    bb3_streams_init(stream_states, stream_defs, DCP405_NUM_STREAMS, &callbacks, ch_mon_exact_rate(rate), get_raw_format(rate));
+    bb3_streams_init(stream_states, stream_defs, DCP405_NUM_STREAMS, &callbacks, ch_mon_exact_rate(rate), CH_MON_RAW_BITS, get_raw_format(rate));
 }
