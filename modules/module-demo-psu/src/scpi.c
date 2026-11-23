@@ -115,7 +115,7 @@ int scpi_cmd_sourceCurrentProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channe
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
@@ -129,7 +129,7 @@ int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, const bb3_scpi_channel_l
 // This command has "Apply on sync" set: BB3+ follows it with a sync pulse, so
 // all the modules change their outputs at the same moment. The handler only
 // checks the command and prepares the change.
-int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
@@ -150,7 +150,7 @@ int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channe
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
@@ -161,7 +161,7 @@ int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *ch
 ////////////////////////////////////////////////////////////////////////////////
 // Measurements
 
-static int result_measurement(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist, float value) {
+static int result_measurement(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, float value) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
@@ -169,23 +169,23 @@ static int result_measurement(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     return result_measurement(req, chanlist, module_fields.u.mon);
 }
 
-int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     return result_measurement(req, chanlist, module_fields.i.mon);
 }
 
-int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     return result_measurement(req, chanlist, module_fields.p.mon);
 }
 
-int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     return result_measurement(req, chanlist, hw_read_temperature());
 }
 
-int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_DIN)) {
         return BB3_SCPI_ERR;
     }
@@ -293,21 +293,21 @@ int scpi_cmd_sourceCurrentRampDurationQ(bb3_scpi_req_t *req, uint8_t channel, co
     return bb3_scpi_result_value(req, value, trg.i_ramp, RAMP_DURATION_MIN, RAMP_DURATION_MAX, RAMP_DURATION_DEF);
 }
 
-int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
     return bb3_scpi_get_number(req, &duration, 0, OUTPUT_DELAY_MAX, 0, 0, &trg.output_delay) ? BB3_SCPI_OK : BB3_SCPI_ERR;
 }
 
-int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist, const bb3_scpi_number_t *value) {
+int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const bb3_scpi_number_t *value) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
     return bb3_scpi_result_value(req, value, trg.output_delay, 0, OUTPUT_DELAY_MAX, 0);
 }
 
-int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
@@ -315,7 +315,7 @@ int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, const bb3_sc
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
@@ -323,7 +323,7 @@ int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, const bb3_scpi_channel_l
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
@@ -334,7 +334,7 @@ int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }
@@ -387,7 +387,7 @@ int scpi_cmd_sourceListBufferStateQ(bb3_scpi_req_t *req, uint8_t channel) {
 // value. BB3+ runs the page and sets the parameters with these commands.
 
 // Pairs of the resource type and its default label
-int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_ERR;
     }

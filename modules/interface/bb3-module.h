@@ -427,8 +427,8 @@ int bb3_scpi_result_value(bb3_scpi_req_t *req, const bb3_scpi_number_t *param, f
 // Channel list parameters, the module channel indexes. false and
 // BB3_SCPI_ERROR_HARDWARE_MISSING pushed if the list doesn't have exactly this
 // channel, or if it is empty or has a channel outside first .. first + count - 1.
-bool bb3_scpi_check_channel(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *list, uint8_t channel);
-bool bb3_scpi_check_channels(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *list, uint8_t first, uint8_t count);
+bool bb3_scpi_check_channel(bb3_scpi_req_t *req, bb3_scpi_channel_list_t list, uint8_t channel);
+bool bb3_scpi_check_channels(bb3_scpi_req_t *req, bb3_scpi_channel_list_t list, uint8_t first, uint8_t count);
 
 // The response items, one call per item, in order. false if the response is
 // full (the error is reported at the end).

@@ -211,56 +211,56 @@ int scpi_cmd_sourcePowerProtectionStateQ(bb3_scpi_req_t *req, uint8_t channel);
 int scpi_cmd_sourcePowerProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // SYSTem:TEMPerature:PROTection[:HIGH]:CLEar
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemTemperatureProtectionHighClear(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemTemperatureProtectionHighClear(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor);
 
 // SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]
 //   delay: NUMBER
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemTemperatureProtectionHighDelayTime(bb3_scpi_req_t *req, bb3_scpi_number_t delay, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemTemperatureProtectionHighDelayTime(bb3_scpi_req_t *req, bb3_scpi_number_t delay, bb3_scpi_channel_list_t sensor);
 
 // SYSTem:TEMPerature:PROTection[:HIGH]:DELay[:TIME]?
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemTemperatureProtectionHighDelayTimeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemTemperatureProtectionHighDelayTimeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor);
 
 // SYSTem:TEMPerature:PROTection[:HIGH]:STATe
 //   state: BOOL
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemTemperatureProtectionHighState(bb3_scpi_req_t *req, bool state, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemTemperatureProtectionHighState(bb3_scpi_req_t *req, bool state, bb3_scpi_channel_list_t sensor);
 
 // SYSTem:TEMPerature:PROTection[:HIGH]:STATe?
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemTemperatureProtectionHighStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemTemperatureProtectionHighStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor);
 
 // SYSTem:TEMPerature:PROTection[:HIGH]:TRIPped?
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemTemperatureProtectionHighTrippedQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemTemperatureProtectionHighTrippedQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor);
 
 // SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]
 //   temperature: NUMBER
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemTemperatureProtectionHighLevel(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemTemperatureProtectionHighLevel(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, bb3_scpi_channel_list_t sensor);
 
 // SYSTem:TEMPerature:PROTection[:HIGH][:LEVel]?
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemTemperatureProtectionHighLevelQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemTemperatureProtectionHighLevelQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor);
 
 // OUTPut[:STATe]
 //   enable: BOOL
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut[:STATe]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut:MODE?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputModeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputModeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut:PROTection:CLEar
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // APPLy
 //   chanlist: CHANNEL_LIST
@@ -274,29 +274,29 @@ int scpi_cmd_apply(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, bb3_sc
 int scpi_cmd_applyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const int32_t *value);
 
 // MEASure[:SCALar][:VOLTage][:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // MEASure[:SCALar]:CURRent[:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // MEASure[:SCALar]:POWer[:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:CURRent[:DC]:RANGe
 //   range: one of NUMBER | CHOICE
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *range, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *range, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:CURRent[:DC]:RANGe?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // MEASure[:SCALar]:TEMPerature[:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SYSTem:MEASure[:SCALar]:TEMPerature[:THERmistor][:DC]?
 //   sensor: CHANNEL_LIST
@@ -480,31 +480,31 @@ int scpi_cmd_sourceCurrentFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, co
 
 // OUTPut[:STATe]:TRIGgered
 //   enable: BOOL
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut[:STATe]:TRIGgered?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut:DELay:DURation
 //   duration: NUMBER
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut:DELay:DURation?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+//   chanlist: CHANNEL_LIST, the selected channel if not given
 //   value: NUMBER, optional (NULL if not given)
-int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist, const bb3_scpi_number_t *value);
+int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const bb3_scpi_number_t *value);
 
 // TRIGger[:SEQuence]:EXIT:CONDition
 //   condition: CHOICE
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, bb3_scpi_channel_list_t chanlist);
 
 // TRIGger[:SEQuence]:EXIT:CONDition?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // [SOURce#]:LIST:BUFFer:CAPability?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -532,8 +532,8 @@ int scpi_cmd_sourceListBufferData(bb3_scpi_req_t *req, uint8_t channel, int32_t 
 int scpi_cmd_sourceListBufferStateQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // SYSTem:CHANnel:FUNCtion[:CATalog]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // CALibration[:MODE]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -647,20 +647,20 @@ int scpi_cmd_calibrationPointMeasureQ(bb3_scpi_req_t *req, uint8_t channel);
 int scpi_cmd_calibrationDateQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // DIAGnostic[:INFOrmation]:CALibration?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // DIAGnostic[:INFOrmation]:ADC?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_diagnosticInformationAdcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_diagnosticInformationAdcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // DIAGnostic[:INFOrmation]:CPU?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_diagnosticInformationCpuQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_diagnosticInformationCpuQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // DIAGnostic[:INFOrmation]:REGS?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_diagnosticInformationRegsQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_diagnosticInformationRegsQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SIMUlator:LOAD
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -674,12 +674,12 @@ int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi
 
 // SIMUlator:TEMPerature
 //   temperature: NUMBER
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, bb3_scpi_channel_list_t sensor);
 
 // SIMUlator:TEMPerature?
-//   sensor: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor);
+//   sensor: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor);
 
 // SIMUlator:PWRGood
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none

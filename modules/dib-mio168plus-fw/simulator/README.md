@@ -19,7 +19,7 @@ hardware drivers are replaced:
 | `pwm.c` - PWM outputs                | `HAL_Delay`                                          |
 | `funcgen.c` - function generator     | TIM7 sample interrupt (`funcgen_on_sample` called for the elapsed time), IO lock |
 | `acan.c` - AC analysis               | |
-| `cal.c` - calibration                | EEPROM: the file `mio168plus-eeprom.bin` in the simulator directory (delete it to clear the calibration) |
+| `cal.c` - calibration                | EEPROM: the file `mio168plus-slot<n>-eeprom.bin` of the slot in the simulator directory (delete it to clear the calibration) |
 
 `mio168.c`, `spi.c`, `usb.c` and the drivers depend on the STM32 HAL, so they
 are not compiled. `mio168.h` skips `main.h` when `MIO168_SIMULATOR` is defined.

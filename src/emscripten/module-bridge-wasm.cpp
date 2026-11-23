@@ -76,11 +76,13 @@ extern "C" {
 // Makes an instance of the WebAssembly module in wasm (wasmSize bytes) and
 // gets its bb3_module_library_t. In library the pointers are of the module:
 // name is not valid here (it is copied to name) and the functions are called
-// with bb3_module_host_call_*. Returns 0 if it fails.
-int bb3_module_host_load(int instanceId, const uint8_t *wasm, uint32_t wasmSize, const char *libraryName, bb3_module_library_t *library, uint32_t librarySize, char *name, uint32_t nameSize, uint32_t frameSize);
+// with bb3_module_host_call_*. label names the instance in the messages.
+// Returns 0 if it fails.
+int bb3_module_host_load(int instanceId, const uint8_t *wasm, uint32_t wasmSize, const char *label, bb3_module_library_t *library, uint32_t librarySize, char *name, uint32_t nameSize, uint32_t frameSize);
 void bb3_module_host_unload(int instanceId);
 
-uint32_t bb3_module_host_call_create_module_context(int instanceId, uint32_t func);
+// create_module_context without the simulated mainboard (NULL)
+uint32_t bb3_module_host_call_create_module_context(int instanceId, uint32_t func, int slotIndex);
 int bb3_module_host_call_transmit(int instanceId, uint32_t func, uint32_t moduleContext, const uint8_t *inData, uint8_t *outData, int dataLength);
 void bb3_module_host_call_sync_pulse(int instanceId, uint32_t func, uint32_t moduleContext);
 
@@ -135,8 +137,6 @@ struct ModuleFile {
     // module_type and name, for the front panel
     bb3_module_library_t library;
     char name[MAX_NAME_LENGTH];
-    // the instances made so far
-    int numInstances;
 };
 
 static ModuleFile g_moduleFiles[MAX_MODULE_LIBRARIES];
@@ -241,11 +241,11 @@ const bb3_module_library_t *getModuleLibrary(int index) {
 struct ModuleInstance {
     int instanceId;
     ModuleFile *moduleFile;
-    // The first instance of a module file has the library name of the file,
-    // another one (the same module type in another slot) gets "-slot<N>"
-    // added, as the copies of the module libraries of the other simulators,
-    // so it has its own files (EEPROM) and serial number.
-    char libraryName[MAX_NAME_LENGTH];
+    // The module tells its instances apart by the slot (create_module_context),
+    // e.g. for its EEPROM file and serial number.
+    int slotIndex;
+    // the library name and the slot, for the messages
+    char label[MAX_NAME_LENGTH];
 
     std::thread thread;
     std::mutex mutex;
@@ -275,9 +275,9 @@ void ModuleInstance::threadMain() {
     char name[MAX_NAME_LENGTH];
     uint32_t moduleContext = 0;
 
-    bool ok = bb3_module_host_load(instanceId, moduleFile->wasm, moduleFile->wasmSize, libraryName, &library, sizeof(library), name, sizeof(name), FRAME_SIZE) != 0;
+    bool ok = bb3_module_host_load(instanceId, moduleFile->wasm, moduleFile->wasmSize, label, &library, sizeof(library), name, sizeof(name), FRAME_SIZE) != 0;
     if (ok) {
-        moduleContext = bb3_module_host_call_create_module_context(instanceId, (uint32_t)(uintptr_t)library.create_module_context);
+        moduleContext = bb3_module_host_call_create_module_context(instanceId, (uint32_t)(uintptr_t)library.create_module_context, slotIndex);
         ok = moduleContext != 0;
     }
 
@@ -373,12 +373,8 @@ static void *module_bridge_wasm_init(uint8_t slotIndex, uint16_t moduleType) {
         instance = new ModuleInstance();
         instance->instanceId = ++g_lastInstanceId;
         instance->moduleFile = moduleFile;
-        if (moduleFile->numInstances == 0) {
-            snprintf(instance->libraryName, sizeof(instance->libraryName), "%s", moduleFile->libraryName);
-        } else {
-            snprintf(instance->libraryName, sizeof(instance->libraryName), "%s-slot%d", moduleFile->libraryName, slotIndex + 1);
-        }
-        moduleFile->numInstances++;
+        instance->slotIndex = slotIndex;
+        snprintf(instance->label, sizeof(instance->label), "%s, slot %d", moduleFile->libraryName, slotIndex + 1);
 
         g_slotInstances[slotIndex] = instance;
     }
@@ -389,11 +385,11 @@ static void *module_bridge_wasm_init(uint8_t slotIndex, uint16_t moduleType) {
     std::unique_lock<std::mutex> lock(instance->mutex);
     instance->changed.wait(lock, [instance] { return instance->state != ModuleInstance::STARTING; });
     if (instance->state == ModuleInstance::FAILED) {
-        eez::debug_log::report("error", "module", slotIndex, "Error starting module %s", instance->libraryName);
+        eez::debug_log::report("error", "module", slotIndex, "Error starting module %s", instance->moduleFile->libraryName);
         return nullptr;
     }
 
-    DebugLogInfo(eez::debug_log::LEVEL_BASIC, "module", "module %s started for slot %d", instance->libraryName, slotIndex + 1);
+    DebugLogInfo(eez::debug_log::LEVEL_BASIC, "module", "module %s started for slot %d", instance->moduleFile->libraryName, slotIndex + 1);
     return instance;
 }
 

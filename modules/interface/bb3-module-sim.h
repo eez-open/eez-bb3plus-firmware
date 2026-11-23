@@ -29,11 +29,6 @@
 // its own, and BB3+ gives it these functions.
 
 #ifdef __EMSCRIPTEN__
-// The library name of this module instance. name keeps its value if it is
-// longer than size - 1.
-__attribute__((import_module("bb3"), import_name("library_name")))
-void bb3_sim_host_library_name(char *name, uint32_t size);
-
 // A file of the module, kept by the browser. Returns the number of bytes
 // read, -1 if there is no such file.
 __attribute__((import_module("bb3"), import_name("file_read")))
@@ -62,76 +57,38 @@ static inline uint64_t bb3_sim_time_us(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The library name and the test settings
+// The module instance: the slot, the simulated mainboard and the name of the
+// instance. create_module_context calls bb3_sim_instance_init first.
 
-// The name of this library: its file name without "module-" and the extension,
-// e.g. "dcp405plus" for module-dcp405plus.dll. For the same module in another
-// slot the simulator loads a copy of the library with another file name, so
-// the name tells the copies apart, e.g. for their EEPROM files. name keeps its
-// value where the file name is not known (it is known on Windows, and in the
-// web simulator BB3+ gives the name).
-static inline void bb3_sim_get_library_name(char *name, size_t size) {
-#ifdef __EMSCRIPTEN__
-    bb3_sim_host_library_name(name, (uint32_t)size);
-#elif defined(_WIN32)
-    HMODULE module = NULL;
-    char path[MAX_PATH] = "";
-    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)&bb3_sim_get_library_name, &module)) {
-        GetModuleFileNameA(module, path, sizeof(path));
-    }
-    const char *base = strrchr(path, '\\');
-    base = base ? base + 1 : path;
-    if (strncmp(base, "module-", 7) == 0) {
-        base += 7;
-    }
-    size_t n = strcspn(base, ".");
-    if (n > 0 && n < size) {
-        memcpy(name, base, n);
-        name[n] = 0;
-    }
-#elif defined(__linux__)
-    // the mapping of this function's address in /proc/self/maps names the file
-    FILE *maps = fopen("/proc/self/maps", "r");
-    if (!maps) {
-        return;
-    }
-    unsigned long address = (unsigned long)(size_t)&bb3_sim_get_library_name;
-    char line[1024];
-    while (fgets(line, sizeof(line), maps)) {
-        unsigned long start, end;
-        if (sscanf(line, "%lx-%lx", &start, &end) != 2 || address < start || address >= end) {
-            continue;
-        }
-        const char *path = strchr(line, '/');
-        if (!path) {
-            break;
-        }
-        const char *base = strrchr(path, '/') + 1;
-        if (strncmp(base, "module-", 7) == 0) {
-            base += 7;
-        }
-        size_t n = strcspn(base, ".\n");
-        if (n > 0 && n < size) {
-            memcpy(name, base, n);
-            name[n] = 0;
-        }
-        break;
-    }
-    fclose(maps);
-#else
-    (void)name;
-    (void)size;
-#endif
+// The simulated mainboard (bb3_sim_board_t) and the slot of this instance (0
+// is slot 1). bb3_sim_board is NULL where there is no board (the web
+// simulator): then the module keeps its own model.
+static const bb3_sim_board_t *bb3_sim_board;
+static int bb3_sim_slot_index = -1;
+
+// The name of the module in file names, e.g. "dcp405plus", and the name of
+// this instance: the module name and the slot, e.g. "dcp405plus-slot2". The
+// module in each slot has its own EEPROM file, serial number and test
+// settings, also after a restart with other modules in the other slots.
+static const char *bb3_sim_module_name = "";
+static char bb3_sim_instance_name[64];
+
+// The arguments of create_module_context and the name of the module in file
+// names.
+static inline void bb3_sim_instance_init(const char *module_name, const bb3_sim_board_t *board, int slot_index) {
+    bb3_sim_module_name = module_name;
+    bb3_sim_board = board;
+    bb3_sim_slot_index = slot_index;
+    snprintf(bb3_sim_instance_name, sizeof(bb3_sim_instance_name), "%s-slot%d", module_name, slot_index + 1);
 }
 
-// A unique device ID for a module in the simulator, for the get_unique_id
-// callback (bb3_callbacks_t): 3 words made from the library name, so each copy
-// of the library (another slot) has its own.
-static inline void bb3_sim_get_unique_id(const char *library_name, uint32_t words[3]) {
+// A unique device ID for the get_unique_id callback (bb3_callbacks_t): 3 words
+// made from the instance name, so the module in each slot has its own.
+static inline void bb3_sim_get_unique_id(uint32_t words[3]) {
     for (uint32_t w = 0; w < 3; w++) {
         // FNV-1a, a different start for each word.
         uint32_t hash = 2166136261U ^ (w * 0x9E3779B9U);
-        for (const char *p = library_name; *p; p++) {
+        for (const char *p = bb3_sim_instance_name; *p; p++) {
             hash ^= (uint8_t)*p;
             hash *= 16777619U;
         }
@@ -139,18 +96,27 @@ static inline void bb3_sim_get_unique_id(const char *library_name, uint32_t word
     }
 }
 
-// The number in the environment variable <NAME><suffix>, 0 if it is not set.
-// NAME is the library name in upper case, with '_' for the characters other
-// than letters and digits, e.g. DCP405PLUS2_ADC_PPM for the library name
-// "dcp405plus2" and the suffix "_ADC_PPM". For the test settings of a module.
-static inline double bb3_sim_get_env_number(const char *library_name, const char *suffix) {
-    char name[96];
+// The environment variable <NAME><suffix>, NAME in upper case with '_' for the
+// characters other than letters and digits. NULL if it is not set.
+static inline const char *bb3_sim_getenv(const char *name, const char *suffix) {
+    char variable[96];
     size_t i;
-    for (i = 0; library_name[i] && i < sizeof(name) - 1; i++) {
-        name[i] = isalnum((unsigned char)library_name[i]) ? (char)toupper((unsigned char)library_name[i]) : '_';
+    for (i = 0; name[i] && i < sizeof(variable) - 1; i++) {
+        variable[i] = isalnum((unsigned char)name[i]) ? (char)toupper((unsigned char)name[i]) : '_';
     }
-    snprintf(name + i, sizeof(name) - i, "%s", suffix);
-    const char *value = getenv(name);
+    snprintf(variable + i, sizeof(variable) - i, "%s", suffix);
+    return getenv(variable);
+}
+
+// A test setting of the module: the number in the environment variable with
+// the instance name as the prefix, else with the module name, 0 if neither is
+// set. E.g. for the suffix "_U_OFFSET": DCP405PLUS_SLOT2_U_OFFSET for the
+// DCP405+ in slot 2, DCP405PLUS_U_OFFSET for the DCP405+ in any slot.
+static inline double bb3_sim_get_env_number(const char *suffix) {
+    const char *value = bb3_sim_getenv(bb3_sim_instance_name, suffix);
+    if (!value) {
+        value = bb3_sim_getenv(bb3_sim_module_name, suffix);
+    }
     return value ? atof(value) : 0;
 }
 
@@ -202,10 +168,10 @@ static inline void bb3_sim_build(bb3_sim_exchange_t *exchange, bb3_link_t *link,
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// An EEPROM kept in the file <library name>-eeprom.bin in the current
-// directory (the directory of the simulator; in the web simulator the file is
-// kept by the browser), so its data stay after a restart. An erased EEPROM is
-// all 0xFF.
+// An EEPROM kept in the file <instance name>-eeprom.bin (e.g.
+// dcp405plus-slot1-eeprom.bin) in the current directory (the directory of the
+// simulator; in the web simulator the file is kept by the browser), so its
+// data stay after a restart. An erased EEPROM is all 0xFF.
 
 typedef struct {
     uint8_t *data;
@@ -213,11 +179,12 @@ typedef struct {
     char file_name[96];
 } bb3_sim_eeprom_t;
 
-// data: the EEPROM of size bytes, loaded from the file.
-static inline void bb3_sim_eeprom_init(bb3_sim_eeprom_t *eeprom, uint8_t *data, uint32_t size, const char *library_name) {
+// data: the EEPROM of size bytes, loaded from the file of the instance
+// (after bb3_sim_instance_init).
+static inline void bb3_sim_eeprom_init(bb3_sim_eeprom_t *eeprom, uint8_t *data, uint32_t size) {
     eeprom->data = data;
     eeprom->size = size;
-    snprintf(eeprom->file_name, sizeof(eeprom->file_name), "%s-eeprom.bin", library_name);
+    snprintf(eeprom->file_name, sizeof(eeprom->file_name), "%s-eeprom.bin", bb3_sim_instance_name);
 
     memset(data, 0xFF, size);
 #ifdef __EMSCRIPTEN__
@@ -257,20 +224,6 @@ static inline bool bb3_sim_eeprom_write(bb3_sim_eeprom_t *eeprom, uint32_t addre
     fclose(fp);
     return ok;
 #endif
-}
-
-////////////////////////////////////////////////////////////////////////////////
-// The simulated mainboard (bb3_sim_board_t): BB3+ gives it before
-// create_module_context, with the slot index of this module instance (one
-// library per slot). bb3_sim_board is NULL where there is no board (the web
-// simulator, an older BB3+ simulator): then the module keeps its own model.
-
-static const bb3_sim_board_t *bb3_sim_board;
-static int bb3_sim_slot_index = -1;
-
-BB3_DLLEXPORT void bb3_sim_attach_board(const bb3_sim_board_t *board, int slot_index) {
-    bb3_sim_board = board;
-    bb3_sim_slot_index = slot_index;
 }
 
 #endif // BB3_MODULE_SIM_H

@@ -62,7 +62,6 @@ static const size_t MAX_LIBRARY_PATH_LENGTH = 1024;
 
 static bb3_module_library_t *g_moduleLibraries[MAX_MODULE_LIBRARIES];
 static char g_moduleLibraryPaths[MAX_MODULE_LIBRARIES][MAX_LIBRARY_PATH_LENGTH];
-static bb3_sim_attach_board_func_t g_attachBoardFuncs[MAX_MODULE_LIBRARIES];
 static int g_numModuleLibraries;
 
 // the library file names: module-<name>.dll (.so, .dylib)
@@ -129,13 +128,6 @@ static void addDynamicModule(const char *fullpath) {
         eez::debug_log::report("error", "module", -1, "%s returned NULL in the module library: %s", GET_MODULE_LIBRARY_FUNC_NAME, fullpath);
         return;
     }
-
-    // optional: the simulated mainboard (bb3-module-sim.h)
-#ifdef _WIN32
-    g_attachBoardFuncs[g_numModuleLibraries] = (bb3_sim_attach_board_func_t)GetProcAddress((HMODULE)handle, BB3_SIM_ATTACH_BOARD_FUNC_NAME);
-#else
-    g_attachBoardFuncs[g_numModuleLibraries] = (bb3_sim_attach_board_func_t)dlsym(handle, BB3_SIM_ATTACH_BOARD_FUNC_NAME);
-#endif
 
     g_moduleLibraries[g_numModuleLibraries] = module_library;
     snprintf(g_moduleLibraryPaths[g_numModuleLibraries], sizeof(g_moduleLibraryPaths[0]), "%s", fullpath);
@@ -225,8 +217,8 @@ const bb3_module_library_t *getModuleLibrary(int index) {
 
 // Library used by each slot. A library is one module instance (its state is
 // in its globals), so the slots with the same module type get different
-// libraries: copies of the library file (e.g. module-dcp405plus2.dll next
-// to the executable), else a copy made by loadLibraryCopy.
+// libraries: a copy of the library file made by loadLibraryCopy. The module
+// tells its instances apart by the slot (create_module_context).
 static int g_slotLibraryIndex[eez::NUM_SLOTS] = { -1, -1, -1, -1, -1 };
 
 // Loads another instance of the library for the slot: a copy of the library
@@ -377,15 +369,14 @@ static void *module_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
     g_slotLibraryIndex[slotIndex] = libraryIndex;
     bb3_module_library_t *moduleLibrary = g_moduleLibraries[libraryIndex];
 
+    const bb3_sim_board_t *board = nullptr;
 #if defined(EEZ_PLATFORM_SIMULATOR)
     // a new module instance: no power stage on the board until it sets one
     eez::simulator::board::resetSlot(slotIndex);
-    if (g_attachBoardFuncs[libraryIndex]) {
-        g_attachBoardFuncs[libraryIndex](eez::simulator::board::get(), slotIndex);
-    }
+    board = eez::simulator::board::get();
 #endif
 
-    void *moduleContext = moduleLibrary->create_module_context();
+    void *moduleContext = moduleLibrary->create_module_context(board, slotIndex);
     if (!moduleContext) {
         return nullptr;
     }

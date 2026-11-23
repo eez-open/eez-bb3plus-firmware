@@ -928,6 +928,9 @@ Set the property yourself for the other cases:
 | BB3+ only | The command is never sent to a module. |
 
 Your handler gets the module channel index, not the number the user wrote.
+With **Channel list parameter** it gets the list of module channel indexes, a
+`bb3_scpi_channel_list_t` value, also when the parameter is optional: if the user
+leaves it out, BB3+ sends the selected channel.
 [Addressing](module_protocol.md#addressing) in the protocol has the details.
 
 The [runtime commands](module_protocol.md#runtime-commands), such as `*STB?` or
@@ -1526,19 +1529,31 @@ Requirements:
 - Frames in the simulator are 4096 bytes, not 1024. Use the size you get.
 - One library is one module instance, because its state is in global variables. If
   you put the same module in two slots, the simulator loads a copy of the library.
+- `create_module_context` gets the slot of the instance and the simulated
+  mainboard. The slot tells the instances apart: the module in each slot has its
+  own EEPROM file, serial number and test settings, also after a restart with
+  other modules in the other slots.
 
 `bb3-module-sim.h` has the helpers for this. Include it in the file that implements
 `bb3_get_module_library`, after your main header. It is only for the simulator
-build.
+build. Call `bb3_sim_instance_init` first in `create_module_context`:
+
+```c
+static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
+    bb3_sim_instance_init("demo-psu", board, slot_index);
+    ...
+}
+```
 
 | Helper | What it does |
 |---|---|
 | `bb3_sim_receive`, `bb3_sim_build` and `bb3_sim_exchange_t` | The two parts of `transmit`: `bb3_sim_receive` returns the frame of the previous exchange and passes the received frame to the runtime, `bb3_sim_build` builds the next frame after your main loop. `frame_limit` uses only a part of each frame, to test a slower link. |
 | `bb3_sim_time_us` | Microseconds of a monotonic clock, e.g. for `tick_ms`. |
-| `bb3_sim_get_library_name` | The file name of the library without `module-` and the extension, e.g. `dcp405plus2` for the copy in a second slot (Windows only). |
-| `bb3_sim_get_env_number` | A number from the environment variable with the library name in upper case as the prefix, e.g. `DCP405PLUS2_ADC_PPM`, for test settings. The copy of the library BB3+ loads for a second slot with the same module is `module-<name>-slot<n>`, e.g. `DCP405PLUS_SLOT2_U_OFFSET`. |
-| `bb3_sim_eeprom_init`, `_read`, `_write` | An EEPROM kept in the file `<library name>-eeprom.bin` in the simulator folder. |
-| `bb3_sim_board`, `bb3_sim_slot_index` | The simulated mainboard (`bb3_sim_board_t` in `bb3-module-library.h`) and the slot of this library. NULL where there is none, e.g. in the web simulator. |
+| `bb3_sim_instance_init(module_name, board, slot_index)` | The arguments of `create_module_context`, and the name of your module in file names, e.g. `"dcp405plus"`. The instance name is the module name and the slot, e.g. `dcp405plus-slot2`. |
+| `bb3_sim_board`, `bb3_sim_slot_index`, `bb3_sim_instance_name` | The simulated mainboard (`bb3_sim_board_t` in `bb3-module-library.h`), NULL where there is none, e.g. in the web simulator; the slot (0 is slot 1); the instance name. |
+| `bb3_sim_get_unique_id(words)` | A unique device ID for the `get_unique_id` callback, from the instance name. |
+| `bb3_sim_get_env_number(suffix)` | A number from an environment variable, for test settings: the instance name in upper case as the prefix for the module in that slot, e.g. `DCP405PLUS_SLOT2_U_OFFSET`, else the module name for the module in any slot, e.g. `DCP405PLUS_U_OFFSET`. 0 if neither is set. |
+| `bb3_sim_eeprom_init`, `_read`, `_write` | An EEPROM kept in the file `<instance name>-eeprom.bin` in the simulator folder, e.g. `dcp405plus-slot1-eeprom.bin`. |
 
 The simulated mainboard connects the power outputs of the slots through the
 coupling relays, and has the `~DIB_FAULT` line that all the slots share. A

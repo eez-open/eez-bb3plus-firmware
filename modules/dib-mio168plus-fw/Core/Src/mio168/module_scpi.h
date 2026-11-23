@@ -19,8 +19,8 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command);
 // BB3_SCPI_ERR (after bb3_scpi_error_push). Query handlers write the response
 // with bb3_scpi_result_..., in the order of the response items.
 // MEASure:DIGital[:BYTE]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:DIGital:DATA[:BYTE]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -32,74 +32,74 @@ int scpi_cmd_sourceDigitalDataByte(bb3_scpi_req_t *req, uint8_t channel, int32_t
 int scpi_cmd_sourceDigitalDataByteQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // MEASure[:SCALar][:VOLTage][:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // MEASure[:SCALar]:CURRent[:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:FUNCtion[:ON]
 //   function: CHOICE
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseFunctionOn(bb3_scpi_req_t *req, int32_t function, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseFunctionOn(bb3_scpi_req_t *req, int32_t function, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:FUNCtion[:ON]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseFunctionOnQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseFunctionOnQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:VOLTage[:DC]:RANGe
 //   range: INT32
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseVoltageDcRange(bb3_scpi_req_t *req, int32_t range, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseVoltageDcRange(bb3_scpi_req_t *req, int32_t range, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:VOLTage[:DC]:RANGe?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseVoltageDcRangeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseVoltageDcRangeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:CURRent[:DC]:RANGe
 //   range: INT32
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, int32_t range, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, int32_t range, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:CURRent[:DC]:RANGe?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:AVERage:COUNt
 //   count: INT32
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseAverageCount(bb3_scpi_req_t *req, int32_t count, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseAverageCount(bb3_scpi_req_t *req, int32_t count, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:AVERage:COUNt?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseAverageCountQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseAverageCountQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:NPLCycles
 //   nplc: NUMBER
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseNplcycles(bb3_scpi_req_t *req, bb3_scpi_number_t nplc, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseNplcycles(bb3_scpi_req_t *req, bb3_scpi_number_t nplc, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:NPLCycles?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseNplcyclesQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseNplcyclesQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:APERture
 //   aperture: NUMBER
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseAperture(bb3_scpi_req_t *req, bb3_scpi_number_t aperture, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseAperture(bb3_scpi_req_t *req, bb3_scpi_number_t aperture, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:APERture?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseApertureQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseApertureQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:VOLTage[:DC]:RANGe:UPPer?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseVoltageDcRangeUpperQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseVoltageDcRangeUpperQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:CURRent[:DC]:RANGe:UPPer?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_senseCurrentDcRangeUpperQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_senseCurrentDcRangeUpperQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:DIGital:RANGe
 //   range: CHOICE
@@ -137,30 +137,30 @@ int scpi_cmd_senseLfrequencyQ(bb3_scpi_req_t *req);
 
 // SOURce:FUNCtion[:ON]
 //   mode: CHOICE
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourceFunctionOn(bb3_scpi_req_t *req, int32_t mode, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourceFunctionOn(bb3_scpi_req_t *req, int32_t mode, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:FUNCtion[:ON]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourceFunctionOnQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourceFunctionOnQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:VOLTage[:DC]:RANGe
 //   range: INT32
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourceVoltageDcRange(bb3_scpi_req_t *req, int32_t range, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourceVoltageDcRange(bb3_scpi_req_t *req, int32_t range, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:VOLTage[:DC]:RANGe?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourceVoltageDcRangeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourceVoltageDcRangeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:CURRent[:DC]:RANGe
 //   range: INT32
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourceCurrentDcRange(bb3_scpi_req_t *req, int32_t range, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourceCurrentDcRange(bb3_scpi_req_t *req, int32_t range, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:CURRent[:DC]:RANGe?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourceCurrentDcRangeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourceCurrentDcRangeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -184,39 +184,39 @@ int scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t 
 
 // OUTPut[:STATe]
 //   enable: BOOL
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut[:STATe]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:PWM:STATe
 //   state: BOOL
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourcePwmState(bb3_scpi_req_t *req, bool state, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourcePwmState(bb3_scpi_req_t *req, bool state, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:PWM:STATe?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourcePwmStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourcePwmStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:PWM:FREQuency
 //   frequency: NUMBER
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourcePwmFrequency(bb3_scpi_req_t *req, bb3_scpi_number_t frequency, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourcePwmFrequency(bb3_scpi_req_t *req, bb3_scpi_number_t frequency, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:PWM:FREQuency?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourcePwmFrequencyQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourcePwmFrequencyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:PWM:DUTY
 //   duty: NUMBER
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourcePwmDuty(bb3_scpi_req_t *req, bb3_scpi_number_t duty, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourcePwmDuty(bb3_scpi_req_t *req, bb3_scpi_number_t duty, bb3_scpi_channel_list_t chanlist);
 
 // SOURce:PWM:DUTY?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_sourcePwmDutyQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_sourcePwmDutyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // [SOURce#]:VOLTage:MODE
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -413,8 +413,8 @@ int scpi_cmd_sourceDigitalFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, int
 int scpi_cmd_sourceDigitalFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, const bb3_scpi_number_t *value);
 
 // SYSTem:CHANnel:FUNCtion[:CATalog]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // CALibration[:MODE]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -531,8 +531,8 @@ int scpi_cmd_calibrationPointMeasureQ(bb3_scpi_req_t *req, uint8_t channel);
 int scpi_cmd_calibrationDateQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // DIAGnostic[:INFOrmation]:CALibration?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SENSe:ACANalysis[:STATe]
 //   state: BOOL

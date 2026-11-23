@@ -73,7 +73,11 @@ static const bb3_callbacks_t callbacks = {
 ////////////////////////////////////////////////////////////////////////////////
 // Module library
 
-static void *create_module_context(void) {
+// Custom 1 has no simulated hardware: it needs neither the board nor the slot.
+static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
+    (void)board;
+    (void)slot_index;
+
     memset(&module, 0, sizeof(module));
 
     const bb3_config_t config = {

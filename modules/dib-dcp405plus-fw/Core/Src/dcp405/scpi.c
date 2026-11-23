@@ -538,24 +538,24 @@ int scpi_cmd_sourcePowerProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channel)
 ////////////////////////////////////////////////////////////////////////////////
 // Output
 
-int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channels(req, chanlist, 0, 1)) {
         return BB3_SCPI_ERR;
     }
     return bb3_scpi_check_error(req, ch_output_enable_command(enable));
 }
 
-int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channels(req, chanlist, 0, 1)) {
         return BB3_SCPI_ERR;
     }
-    for (uint8_t i = 0; i < chanlist->count; i++) {
+    for (uint8_t i = 0; i < chanlist.count; i++) {
         bb3_scpi_result_bool(req, ch.output_enabled);
     }
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputModeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputModeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -563,7 +563,7 @@ int scpi_cmd_outputModeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *cha
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channels(req, chanlist, 0, 1)) {
         return BB3_SCPI_ERR;
     }
@@ -572,7 +572,7 @@ int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, const bb3_scpi_channel_l
 }
 
 int scpi_cmd_apply(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, bb3_scpi_number_t voltage, const bb3_scpi_number_t *current) {
-    if (!bb3_scpi_check_channel(req, &chanlist, 0)) {
+    if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
 
@@ -612,7 +612,7 @@ int scpi_cmd_apply(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, bb3_sc
 }
 
 int scpi_cmd_applyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const int32_t *value) {
-    if (!bb3_scpi_check_channel(req, &chanlist, 0)) {
+    if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
 
@@ -637,7 +637,7 @@ int scpi_cmd_applyQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const
 ////////////////////////////////////////////////////////////////////////////////
 // Measure
 
-int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -645,7 +645,7 @@ int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -653,7 +653,7 @@ int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -661,7 +661,7 @@ int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_l
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -673,10 +673,10 @@ int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_cha
 // The BB3+ command with a channel list as the sensor: the AUX sensor is
 // BB3+'s own
 int scpi_cmd_systemMeasureScalarTemperatureThermistorDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
-    return scpi_cmd_measureScalarTemperatureDcQ(req, &sensor);
+    return scpi_cmd_measureScalarTemperatureDcQ(req, sensor);
 }
 
-int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *range, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *range, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -709,7 +709,7 @@ int scpi_cmd_senseCurrentDcRange(bb3_scpi_req_t *req, const bb3_scpi_value_t *ra
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_senseCurrentDcRangeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -972,7 +972,7 @@ static void diag_line(void *ctx, const char *text) {
     bb3_scpi_result_string((bb3_scpi_req_t *)ctx, text);
 }
 
-int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -980,7 +980,7 @@ int scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req, const bb3_sc
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_diagnosticInformationAdcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_diagnosticInformationAdcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1008,7 +1008,7 @@ int scpi_cmd_diagnosticInformationAdcQ(bb3_scpi_req_t *req, const bb3_scpi_chann
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_diagnosticInformationCpuQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_diagnosticInformationCpuQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1016,7 +1016,7 @@ int scpi_cmd_diagnosticInformationCpuQ(bb3_scpi_req_t *req, const bb3_scpi_chann
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_diagnosticInformationRegsQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_diagnosticInformationRegsQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1312,7 +1312,7 @@ int scpi_cmd_sourceCurrentFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, co
 ////////////////////////////////////////////////////////////////////////////////
 // Output on trigger, output delay, list stop
 
-int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1320,7 +1320,7 @@ int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, const bb3_sc
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1328,7 +1328,7 @@ int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, const bb3_scpi_channel_l
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, bb3_scpi_channel_list_t chanlist) {
     float value;
     if (!bb3_scpi_get_number(req, &duration, CH_OUTPUT_DELAY_DURATION_MIN_VALUE, CH_OUTPUT_DELAY_DURATION_MAX_VALUE, CH_OUTPUT_DELAY_DURATION_DEF_VALUE, 0, &value)) {
         return BB3_SCPI_ERR;
@@ -1340,14 +1340,14 @@ int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist, const bb3_scpi_number_t *value) {
+int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const bb3_scpi_number_t *value) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
     return bb3_scpi_result_value(req, value, ch.output_delay, CH_OUTPUT_DELAY_DURATION_MIN_VALUE, CH_OUTPUT_DELAY_DURATION_MAX_VALUE, CH_OUTPUT_DELAY_DURATION_DEF_VALUE);
 }
 
-int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1358,7 +1358,7 @@ int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1434,7 +1434,7 @@ int scpi_cmd_sourceListBufferStateQ(bb3_scpi_req_t *req, uint8_t channel) {
 // A pair of the resource type and its default label for each resource (see
 // "Function generator" in docs/module_protocol.md): the voltage, then the
 // current.
-int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist) {
+int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1449,7 +1449,7 @@ int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, const bb3_scpi_c
 // The OTP: the BB3+ commands SYSTem:TEMPerature:PROTection with a channel list
 // as the sensor (the AUX sensor is BB3+'s own)
 
-int scpi_cmd_systemTemperatureProtectionHighClear(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_systemTemperatureProtectionHighClear(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1457,7 +1457,7 @@ int scpi_cmd_systemTemperatureProtectionHighClear(bb3_scpi_req_t *req, const bb3
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemTemperatureProtectionHighDelayTime(bb3_scpi_req_t *req, bb3_scpi_number_t delay, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_systemTemperatureProtectionHighDelayTime(bb3_scpi_req_t *req, bb3_scpi_number_t delay, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1469,7 +1469,7 @@ int scpi_cmd_systemTemperatureProtectionHighDelayTime(bb3_scpi_req_t *req, bb3_s
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemTemperatureProtectionHighDelayTimeQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_systemTemperatureProtectionHighDelayTimeQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1477,7 +1477,7 @@ int scpi_cmd_systemTemperatureProtectionHighDelayTimeQ(bb3_scpi_req_t *req, cons
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemTemperatureProtectionHighState(bb3_scpi_req_t *req, bool state, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_systemTemperatureProtectionHighState(bb3_scpi_req_t *req, bool state, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1485,7 +1485,7 @@ int scpi_cmd_systemTemperatureProtectionHighState(bb3_scpi_req_t *req, bool stat
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemTemperatureProtectionHighStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_systemTemperatureProtectionHighStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1493,7 +1493,7 @@ int scpi_cmd_systemTemperatureProtectionHighStateQ(bb3_scpi_req_t *req, const bb
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemTemperatureProtectionHighTrippedQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_systemTemperatureProtectionHighTrippedQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1501,7 +1501,7 @@ int scpi_cmd_systemTemperatureProtectionHighTrippedQ(bb3_scpi_req_t *req, const 
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemTemperatureProtectionHighLevel(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_systemTemperatureProtectionHighLevel(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1513,7 +1513,7 @@ int scpi_cmd_systemTemperatureProtectionHighLevel(bb3_scpi_req_t *req, bb3_scpi_
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_systemTemperatureProtectionHighLevelQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_systemTemperatureProtectionHighLevelQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -1540,13 +1540,13 @@ int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi
     return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
 }
 
-int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, bb3_scpi_channel_list_t sensor) {
     (void)temperature;
     (void)sensor;
     return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
 }
 
-int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
     (void)sensor;
     return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
 }

@@ -912,21 +912,21 @@ int bb3_scpi_result_value(bb3_scpi_req_t *req, const bb3_scpi_number_t *param, f
     return BB3_SCPI_OK;
 }
 
-bool bb3_scpi_check_channel(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *list, uint8_t channel) {
-    if (!list || list->count != 1 || list->channels[0] != channel) {
+bool bb3_scpi_check_channel(bb3_scpi_req_t *req, bb3_scpi_channel_list_t list, uint8_t channel) {
+    if (list.count != 1 || list.channels[0] != channel) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
         return false;
     }
     return true;
 }
 
-bool bb3_scpi_check_channels(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *list, uint8_t first, uint8_t count) {
-    if (!list || list->count == 0) {
+bool bb3_scpi_check_channels(bb3_scpi_req_t *req, bb3_scpi_channel_list_t list, uint8_t first, uint8_t count) {
+    if (list.count == 0) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
         return false;
     }
-    for (uint8_t i = 0; i < list->count; i++) {
-        uint8_t channel = list->channels[i];
+    for (uint8_t i = 0; i < list.count; i++) {
+        uint8_t channel = list.channels[i];
         if (channel < first || channel - first >= count) {
             bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
             return false;

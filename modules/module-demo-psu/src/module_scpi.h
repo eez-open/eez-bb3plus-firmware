@@ -90,37 +90,37 @@ int scpi_cmd_sourceCurrentProtectionStateQ(bb3_scpi_req_t *req, uint8_t channel)
 int scpi_cmd_sourceCurrentProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // OUTPut:PROTection:CLEar
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut[:STATe]
 //   enable: BOOL
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut[:STATe]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // MEASure[:SCALar][:VOLTage][:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // MEASure[:SCALar]:CURRent[:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // MEASure[:SCALar]:POWer[:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // MEASure[:SCALar]:TEMPerature[:DC]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // MEASure:DIGital[:BYTE]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // SIMUlator:LOAD
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -201,31 +201,31 @@ int scpi_cmd_sourceCurrentRampDurationQ(bb3_scpi_req_t *req, uint8_t channel, co
 
 // OUTPut:DELay:DURation
 //   duration: NUMBER
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut:DELay:DURation?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
+//   chanlist: CHANNEL_LIST, the selected channel if not given
 //   value: NUMBER, optional (NULL if not given)
-int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist, const bb3_scpi_number_t *value);
+int scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const bb3_scpi_number_t *value);
 
 // OUTPut[:STATe]:TRIGgered
 //   enable: BOOL
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist);
 
 // OUTPut[:STATe]:TRIGgered?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // TRIGger[:SEQuence]:EXIT:CONDition
 //   condition: CHOICE
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, bb3_scpi_channel_list_t chanlist);
 
 // TRIGger[:SEQuence]:EXIT:CONDition?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // [SOURce#]:LIST:BUFFer:CAPability?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -253,8 +253,8 @@ int scpi_cmd_sourceListBufferData(bb3_scpi_req_t *req, uint8_t channel, int32_t 
 int scpi_cmd_sourceListBufferStateQ(bb3_scpi_req_t *req, uint8_t channel);
 
 // SYSTem:CHANnel:FUNCtion[:CATalog]?
-//   chanlist: CHANNEL_LIST, optional (NULL if not given)
-int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *chanlist);
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+int scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
 
 // [SOURce#]:VOLTage:FUNCtion:SHAPe
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none

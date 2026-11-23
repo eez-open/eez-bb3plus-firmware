@@ -22,7 +22,7 @@ response to the assets request frame.
 #include "../../Core/Src/dcp405/channel.h"
 #include "../../Core/Src/dcp405/module_scpi.h"
 
-// the helpers for the simulator libraries: the time, the library name, the
+// the helpers for the simulator libraries: the time, the module instance, the
 // frame exchange, the EEPROM file
 #include <bb3-module-sim.h>
 
@@ -81,14 +81,11 @@ uint32_t hw_tick_us(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Library name and test settings
+// Test settings
 //
-// The library name is its file name without "module-" and the extension,
-// "dcp405plus" for module-dcp405plus.dll (bb3_sim_get_library_name). A copy
-// of the library with another name (e.g. module-dcp405plus2.dll) is a second
-// module, with its own EEPROM file. Environment variables with the upper case
-// name as the prefix (e.g. DCP405PLUS2_ADC_PPM) set, for the tests
-// (bb3_sim_get_env_number):
+// Environment variables, for the tests (bb3_sim_get_env_number): NAME is
+// DCP405PLUS for the module in any slot, DCP405PLUS_SLOT<n> for the module in
+// slot n only (e.g. DCP405PLUS_SLOT2_ADC_PPM).
 //   <NAME>_ADC_PPM       ADC clock error in ppm (the clocks of two modules
 //                        drift apart), default 0
 //   <NAME>_TEST_SINE_HZ  U_mon measures 10 V + 5 V sine of this frequency,
@@ -104,7 +101,6 @@ uint32_t hw_tick_us(void) {
 //                        coupled pair, the balancing), with the simulated
 //                        mainboard only, default 0
 
-static char library_name[64] = "dcp405plus";
 static double adc_ppm;
 static double test_sine_hz;
 static uint32_t raw_kept = RAW_RING_SIZE;
@@ -114,7 +110,7 @@ static float u_offset;
 // Simulated hardware
 //
 // State is shared by all the module instances of the library, i.e. one
-// simulated DCP405+ per library (see the library name above).
+// simulated DCP405+ per library (a copy of the library for each slot).
 
 dcp405_global_vars_t global_vars;
 
@@ -344,9 +340,9 @@ bool hw_read_temperature(float *temperature) {
     return true;
 }
 
-// from the library name, so each copy of the library has its own
+// from the instance name, so the module in each slot has its own
 void hw_get_unique_id(uint32_t id[3]) {
-    bb3_sim_get_unique_id(library_name, id);
+    bb3_sim_get_unique_id(id);
 }
 
 void hw_diag_adc_lines(diag_line_t line, void *ctx) {
@@ -369,12 +365,11 @@ void hw_diag_regs_lines(diag_line_t line, void *ctx) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// EEPROM: kept in the file <library name>-eeprom.bin (dcp405plus-eeprom.bin)
-// in the current directory (the BB3+ simulator directory), loaded when the
-// first module context is created
+// EEPROM: kept in the file <instance name>-eeprom.bin (e.g.
+// dcp405plus-slot1-eeprom.bin) in the current directory (the BB3+ simulator
+// directory), loaded when the module context is created
 
 static uint8_t eeprom_data[HW_EEPROM_SIZE];
-static bool eeprom_loaded;
 static bb3_sim_eeprom_t eeprom;
 
 bool hw_eeprom_read(uint16_t address, void *data, uint16_t size) {
@@ -518,14 +513,14 @@ int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi
     return BB3_SCPI_OK;
 }
 
-int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
     return bb3_scpi_get_number(req, &temperature, TEMPERATURE_MIN, TEMPERATURE_MAX, TEMPERATURE_DEF, 0, &sim_temperature) ? BB3_SCPI_OK : BB3_SCPI_ERR;
 }
 
-int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, const bb3_scpi_channel_list_t *sensor) {
+int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
         return BB3_SCPI_ERR;
     }
@@ -618,26 +613,23 @@ typedef struct {
     bb3_stream_link_state_t stream_states[DCP405_NUM_STREAMS];
 } module_context_t;
 
-static void *create_module_context(void) {
+static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
     module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
     if (module_context) {
+        bb3_sim_instance_init("dcp405plus", board, slot_index);
         bb3_link_init(&module_context->link, module_context->field_versions, MODULE_NUM_FIELDS, module_context->stream_states, DCP405_NUM_STREAMS);
-        bb3_sim_get_library_name(library_name, sizeof(library_name));
-        adc_ppm = bb3_sim_get_env_number(library_name, "_ADC_PPM");
-        test_sine_hz = bb3_sim_get_env_number(library_name, "_TEST_SINE_HZ");
-        u_offset = (float)bb3_sim_get_env_number(library_name, "_U_OFFSET");
-        double frame_limit = bb3_sim_get_env_number(library_name, "_FRAME_LIMIT");
+        adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
+        test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");
+        u_offset = (float)bb3_sim_get_env_number("_U_OFFSET");
+        double frame_limit = bb3_sim_get_env_number("_FRAME_LIMIT");
         module_context->exchange.frame_limit = frame_limit > 0 && frame_limit < BB3_SIM_FRAME_SIZE ? (uint32_t)frame_limit : 0;
-        double kept = bb3_sim_get_env_number(library_name, "_RAW_KEPT");
+        double kept = bb3_sim_get_env_number("_RAW_KEPT");
         raw_kept = kept >= 64 && kept < RAW_RING_SIZE ? (uint32_t)kept : RAW_RING_SIZE;
         if (adc_ppm != 0 || test_sine_hz != 0 || frame_limit != 0) {
-            printf("%s: ADC clock error %g ppm, test sine %g Hz, frame limit %g\n", library_name, adc_ppm, test_sine_hz, frame_limit);
+            printf("%s: ADC clock error %g ppm, test sine %g Hz, frame limit %g\n", bb3_sim_instance_name, adc_ppm, test_sine_hz, frame_limit);
         }
 
-        if (!eeprom_loaded) {
-            eeprom_loaded = true;
-            bb3_sim_eeprom_init(&eeprom, eeprom_data, sizeof(eeprom_data), library_name);
-        }
+        bb3_sim_eeprom_init(&eeprom, eeprom_data, sizeof(eeprom_data));
 
         uint64_t now_us = bb3_sim_time_us();
         start_us = now_us;

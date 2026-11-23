@@ -21,8 +21,7 @@
 // memory. It exports bb3_get_module_library, malloc, memory and
 // __indirect_function_table, and it imports:
 //
-//   - "bb3": the functions of bb3-module-sim.h (the library name and the
-//     EEPROM file)
+//   - "bb3": the functions of bb3-module-sim.h (the EEPROM file)
 //   - "wasi_snapshot_preview1": the clock, the output of printf and the
 //     environment variables (there are none)
 //
@@ -31,7 +30,7 @@
 
 addToLibrary({
     $bb3ModuleHost: {
-        // instanceId -> { memory, table, libraryName, inData, outData }
+        // instanceId -> { memory, table, label, inData, outData }
         instances: {},
 
         // the text of the lines not finished yet, by file descriptor
@@ -60,7 +59,7 @@ addToLibrary({
             var lines = line.split("\n");
             bb3ModuleHost.output[fd] = lines.pop();
             lines.forEach(function (line) {
-                (fd == 2 ? err : out)("[module " + host.libraryName + "] " + line);
+                (fd == 2 ? err : out)("[module " + host.label + "] " + line);
             });
         },
 
@@ -94,15 +93,6 @@ addToLibrary({
 
             var imports = {
                 bb3: {
-                    // void (char *name, uint32_t size)
-                    library_name: function (namePtr, size) {
-                        var bytes = new TextEncoder().encode(host.libraryName);
-                        if (bytes.length < size) {
-                            var u8 = bb3ModuleHost.u8(host);
-                            u8.set(bytes, namePtr);
-                            u8[namePtr + bytes.length] = 0;
-                        }
-                    },
                     // int (const char *file_name, uint8_t *data, uint32_t size):
                     // the number of bytes read, -1 if there is no file
                     file_read: function (fileNamePtr, dataPtr, size) {
@@ -165,7 +155,7 @@ addToLibrary({
                         return WASI_ESUCCESS;
                     },
                     proc_exit: function (code) {
-                        throw new Error("module " + host.libraryName + " exited with code " + code);
+                        throw new Error("module " + host.label + " exited with code " + code);
                     }
                 },
 
@@ -185,7 +175,7 @@ addToLibrary({
                     imports[item.module][item.name] = function () {
                         if (!reported) {
                             reported = true;
-                            err("[module " + host.libraryName + "] " + item.module + "." + item.name + " is not available in the web simulator");
+                            err("[module " + host.label + "] " + item.module + "." + item.name + " is not available in the web simulator");
                         }
                         return item.module == "wasi_snapshot_preview1" ? WASI_ENOSYS : -1;
                     };
@@ -197,9 +187,9 @@ addToLibrary({
     },
 
     bb3_module_host_load__deps: ["$bb3ModuleHost", "$UTF8ToString", "$stringToUTF8", "$stringToNewUTF8", "malloc", "free", "bb3_module_host_file_read", "bb3_module_host_file_write"],
-    bb3_module_host_load: function (instanceId, wasm, wasmSize, libraryName, library, librarySize, name, nameSize, frameSize) {
+    bb3_module_host_load: function (instanceId, wasm, wasmSize, label, library, librarySize, name, nameSize, frameSize) {
         var host = {
-            libraryName: UTF8ToString(libraryName)
+            label: UTF8ToString(label)
         };
 
         try {
@@ -223,7 +213,7 @@ addToLibrary({
 
             // bb3_module_library_t.name is the second field, after uint16_t module_type
             var namePtr = bb3ModuleHost.view(host).getUint32(libraryPtr + 4, true);
-            stringToUTF8(namePtr ? bb3ModuleHost.getString(host, namePtr) : host.libraryName, name, nameSize);
+            stringToUTF8(namePtr ? bb3ModuleHost.getString(host, namePtr) : host.label, name, nameSize);
 
             // the frames of transmit in the memory of the module
             host.inData = exports.malloc(frameSize);
@@ -232,7 +222,7 @@ addToLibrary({
                 throw new Error("out of memory");
             }
         } catch (e) {
-            err("[module " + host.libraryName + "] " + e);
+            err("[module " + host.label + "] " + e);
             return 0;
         }
 
@@ -246,12 +236,13 @@ addToLibrary({
     },
 
     bb3_module_host_call_create_module_context__deps: ["$bb3ModuleHost"],
-    bb3_module_host_call_create_module_context: function (instanceId, func) {
+    bb3_module_host_call_create_module_context: function (instanceId, func, slotIndex) {
         var host = bb3ModuleHost.instances[instanceId];
         try {
-            return host.table.get(func)();
+            // no simulated mainboard (board NULL)
+            return host.table.get(func)(0, slotIndex);
         } catch (e) {
-            err("[module " + host.libraryName + "] create_module_context: " + e);
+            err("[module " + host.label + "] create_module_context: " + e);
             return 0;
         }
     },
@@ -268,7 +259,7 @@ addToLibrary({
         } catch (e) {
             if (!host.failed) {
                 host.failed = true;
-                err("[module " + host.libraryName + "] transmit: " + e);
+                err("[module " + host.label + "] transmit: " + e);
             }
             return -1;
         }
@@ -280,7 +271,7 @@ addToLibrary({
         try {
             host.table.get(func)(moduleContext);
         } catch (e) {
-            err("[module " + host.libraryName + "] sync_pulse: " + e);
+            err("[module " + host.label + "] sync_pulse: " + e);
         }
     }
 });

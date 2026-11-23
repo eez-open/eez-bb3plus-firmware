@@ -36,7 +36,7 @@
 // simulator/src/module.c
 void HAL_Delay(uint32_t ms);
 uint32_t HAL_GetTick(void);
-// the unique device ID, from the library name
+// the unique device ID, from the instance name (the slot)
 uint32_t HAL_GetUIDw0(void);
 uint32_t HAL_GetUIDw1(void);
 uint32_t HAL_GetUIDw2(void);

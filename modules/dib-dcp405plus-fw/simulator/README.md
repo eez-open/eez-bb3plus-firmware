@@ -44,21 +44,19 @@ the power stages of the other slots; the load is the one on the terminals of
 the slot. The ADC is simulated at
 128 kSPS, as on the module: the readings are taken with the output of each
 DAC tick (200 us) and the last second of them is kept for the field sample
-streams. The EEPROM (calibration) is kept in
-`dcp405plus-eeprom.bin` in the BB3+ simulator directory.
+streams. The EEPROM (calibration) of the module in slot n is kept in
+`dcp405plus-slot<n>-eeprom.bin` in the BB3+ simulator directory.
 
-The simulated state is global, one library is one DCP405+. For a second one,
-copy the library under another name, e.g. `module-dcp405plus2.dll`: the
-BB3+ simulator gives the slots with the same module type different copies,
-and the copy keeps its EEPROM in `dcp405plus2-eeprom.bin`. Environment
-variables with the upper case library name as the prefix set, for the tests:
+The simulated state is global, one library is one DCP405+: for the same
+module in another slot the BB3+ simulator loads a copy of the library.
+Environment variables set, for the tests, `DCP405PLUS_...` for the module in
+any slot, `DCP405PLUS_SLOT<n>_...` for the module in slot n only (e.g.
+`DCP405PLUS_SLOT2_ADC_PPM`):
 
 | Variable                  | Default | |
 |---------------------------|---------|-|
 | `DCP405PLUS_ADC_PPM`      | 0       | ADC clock error in ppm, so the clocks of two modules drift apart |
 | `DCP405PLUS_TEST_SINE_HZ` | 0 (off) | U_mon measures 10 V + 5 V sine of this frequency, the same signal (phase from the PC clock) in all the modules |
-
-(`DCP405PLUS2_ADC_PPM` etc. for `module-dcp405plus2.dll`.)
 
 Its module type is the one of the metadata (`MODULE_INFO_TYPE`). It replaces the
 former `module-dcp405-sim` example.

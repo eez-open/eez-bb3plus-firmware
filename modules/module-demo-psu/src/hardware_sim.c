@@ -12,7 +12,8 @@
 
 #include "module.h"
 
-// the helpers for the simulator libraries: the time, the frame exchange
+// the helpers for the simulator libraries: the time, the module instance, the
+// frame exchange
 #include <bb3-module-sim.h>
 
 // The readings kept for the raw streams: 1.6 seconds. It is a power of 2, so
@@ -79,11 +80,9 @@ float hw_read_temperature(void) {
     return sim.temperature;
 }
 
-// from the library name, so each copy of the library has its own
+// from the instance name, so the module in each slot has its own
 void hw_get_unique_id(uint32_t id[3]) {
-    char name[64] = "demo-psu";
-    bb3_sim_get_library_name(name, sizeof(name));
-    bb3_sim_get_unique_id(name, id);
+    bb3_sim_get_unique_id(id);
 }
 
 // The first four pins count up, so the pins look alive on a graph.
@@ -156,7 +155,11 @@ static void update_hardware(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // The module library
 
-static void *create_module_context(void) {
+// The module in the slot slot_index. The library is one module: for the same
+// module in another slot the simulator loads a copy of it.
+static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
+    bb3_sim_instance_init("demo-psu", board, slot_index);
+
     memset(&sim, 0, sizeof(sim));
     sim.start_us = bb3_sim_time_us();
     sim.temperature = sim_ambient_temperature;

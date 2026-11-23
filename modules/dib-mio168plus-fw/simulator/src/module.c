@@ -27,18 +27,17 @@ response to the assets request frame.
 #include "../../Core/Src/mio168/afe3/afe3.h"
 #include "../../Core/Src/mio168/module_fields.h"
 
-// the helpers for the simulator libraries: the time, the library name, the
+// the helpers for the simulator libraries: the time, the module instance, the
 // frame exchange, the EEPROM file
 #include <bb3-module-sim.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// Library name and test settings
+// Test settings
 //
-// The library name is its file name without "module-" and the extension,
-// "mio168plus" for module-mio168plus.dll (bb3_sim_get_library_name).
-// Environment variables with the upper case name as the prefix (e.g.
-// MIO168PLUS_ADC_PPM, bb3_sim_get_env_number) set, for the tests:
-//   <NAME>_ADC_PPM       ADC clock error in ppm (the clocks of two modules
+// Environment variables, for the tests (bb3_sim_get_env_number): NAME is
+// MIO168PLUS for the module in any slot, MIO168PLUS_SLOT<n> for the module in
+// slot n only (e.g. MIO168PLUS_SLOT3_ADC_PPM).
+//   <NAME>_ADC_PPM      ADC clock error in ppm (the clocks of two modules
 //                        drift apart), default 0
 //   <NAME>_TEST_SINE_HZ  AIN1 measures 10 V + 5 V sine of this frequency
 //                        instead of the mains voltage, the same signal as the
@@ -50,7 +49,6 @@ response to the assets request frame.
 //   <NAME>_FRAME_LIMIT   at most this many bytes of each frame are used
 //                        (a slower link than the real one), default 0 - all
 
-static char library_name[64] = "mio168plus";
 static double adc_ppm;
 static double test_sine_hz;
 static double test_din_hz;
@@ -62,8 +60,8 @@ static double test_din_hz;
 // logic is the same as in the firmware.
 //
 // The state is in global variables, so one library is one MIO168+. For a
-// second MIO168+ the simulator loads a copy of the library, with another
-// library name and so its own EEPROM file.
+// second MIO168+ the simulator loads a copy of the library, which gets
+// another slot and so its own EEPROM file.
 
 uint32_t HAL_GetTick(void) {
     return (uint32_t)(bb3_sim_time_us() / 1000U);
@@ -172,9 +170,10 @@ uint8_t afe3_relay_get_outputs(void) {
     return afe3_relay_outputs;
 }
 
-// EEPROM: kept in the file <library name>-eeprom.bin in the current directory
+// EEPROM: kept in the file <instance name>-eeprom.bin in the current directory
 // (the simulator directory), so the calibration survives restarts, e.g.
-// mio168plus-eeprom.bin. Loaded in create_module_context, before cal_init.
+// mio168plus-slot3-eeprom.bin. Loaded in create_module_context, before
+// cal_init.
 static uint8_t eeprom_data[EEPROM_SIZE];
 static bb3_sim_eeprom_t eeprom;
 
@@ -186,11 +185,11 @@ bool eeprom_write(uint16_t address, const void *data, uint16_t size) {
     return bb3_sim_eeprom_write(&eeprom, address, data, size);
 }
 
-// The unique device ID, from the library name, so each copy of the library
+// The unique device ID, from the instance name, so the module in each slot
 // has its own
 static uint32_t get_unique_id_word(int index) {
     uint32_t id[3];
-    bb3_sim_get_unique_id(library_name, id);
+    bb3_sim_get_unique_id(id);
     return id[index];
 }
 
@@ -462,26 +461,27 @@ typedef struct {
     bb3_stream_link_state_t stream_states[MIO168_NUM_STREAMS];
 } module_context_t;
 
-static void *create_module_context(void) {
+static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
+    bb3_sim_instance_init("mio168plus", board, slot_index);
+
     module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
     if (module_context) {
         bb3_link_init(&module_context->link, module_context->field_versions, MODULE_NUM_FIELDS, module_context->stream_states, MIO168_NUM_STREAMS);
     }
 
-    bb3_sim_get_library_name(library_name, sizeof(library_name));
-    adc_ppm = bb3_sim_get_env_number(library_name, "_ADC_PPM");
-    test_sine_hz = bb3_sim_get_env_number(library_name, "_TEST_SINE_HZ");
-    test_din_hz = bb3_sim_get_env_number(library_name, "_TEST_DIN_HZ");
-    double frame_limit = bb3_sim_get_env_number(library_name, "_FRAME_LIMIT");
+    adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
+    test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");
+    test_din_hz = bb3_sim_get_env_number("_TEST_DIN_HZ");
+    double frame_limit = bb3_sim_get_env_number("_FRAME_LIMIT");
     if (module_context && frame_limit > 0) {
         module_context->exchange.frame_limit = (uint32_t)frame_limit;
     }
     if (adc_ppm != 0 || test_sine_hz != 0 || test_din_hz != 0 || frame_limit != 0) {
-        printf("%s: ADC clock error %g ppm, test sine %g Hz, test DIN %g Hz, frame limit %g\n", library_name, adc_ppm, test_sine_hz, test_din_hz, frame_limit);
+        printf("%s: ADC clock error %g ppm, test sine %g Hz, test DIN %g Hz, frame limit %g\n", bb3_sim_instance_name, adc_ppm, test_sine_hz, test_din_hz, frame_limit);
     }
 
-    // the EEPROM file of this library, before cal_init reads it
-    bb3_sim_eeprom_init(&eeprom, eeprom_data, sizeof(eeprom_data), library_name);
+    // the EEPROM file of this instance, before cal_init reads it
+    bb3_sim_eeprom_init(&eeprom, eeprom_data, sizeof(eeprom_data));
 
     adc_start_us = bb3_sim_time_us();
     adc_nominal_rate = AIN_READINGS_PER_SECOND;
