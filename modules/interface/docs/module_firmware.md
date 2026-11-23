@@ -428,6 +428,10 @@ memset(tx_frame, 0, FRAME_SIZE); // the unused part of the frame has to be zero
 bb3_link_build_frame(&spi_link, tx_frame, FRAME_SIZE);
 ```
 
+A frame to send has at least `BB3_MIN_FRAME_SIZE` (128) bytes: the firmware
+description and the start of the assets have to fit in one frame. The runtime
+builds nothing in a smaller one.
+
 SPI is the default link, so a module needs the SPI link. `spi.c` of a reference
 module is a starting point: change the peripherals and pins. [Links](module_protocol.md#links) describes what the hardware
 has to do.
@@ -1710,7 +1714,7 @@ call, like an edge interrupt.
 `transmit` of `module-demo-psu`, in `hardware_sim.c`:
 
 ```c
-static int transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data_length) {
+static int transmit(void *context, const uint8_t *in_data, uint8_t *out_data, int data_length) {
     if (!bb3_sim_receive(&sim.exchange, &module_link, in_data, out_data, data_length)) {
         return -1;
     }

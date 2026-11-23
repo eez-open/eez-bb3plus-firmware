@@ -29,13 +29,10 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // The trigger, ramps, lists and the function generator. BB3+ runs the trigger
-// (sources, delay, INITiate) and drives the module with four internal commands,
-// see "Trigger" in docs/module_protocol.md. The runtime keeps the state:
-//
-//          INITiate             *TRG + sync pulse           the run ended
-//     IDLE ----------> INITIATED -----------------> EXECUTING ----------> FINISHED
-//
-// and calls initiate(), start() and abort_run() of this file (bb3_trigger_init).
+// (sources, delay, INITiate) and drives the module with four runtime commands,
+// see "Trigger" in docs/module_protocol.md. The runtime keeps the state (the
+// diagram is in the "Trigger" section of bb3-module.h) and calls initiate(),
+// start() and abort_run() of this file (bb3_trigger_init).
 //
 // output_tick() makes the output during a run. On a real board it is a timer
 // interrupt, so it changes no runtime state (e.g. the status bits): it sets a

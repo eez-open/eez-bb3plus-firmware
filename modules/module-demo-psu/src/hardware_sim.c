@@ -178,7 +178,7 @@ static void destroy_module_context(void *context) {
 
 // One exchange of frames. As on the SPI link, the frame that goes out was built
 // before the frame that comes in was seen, so a reply comes one exchange later.
-static int transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data_length) {
+static int transmit(void *context, const uint8_t *in_data, uint8_t *out_data, int data_length) {
     (void)context;
 
     if (!bb3_sim_receive(&sim.exchange, &module_link, in_data, out_data, data_length)) {

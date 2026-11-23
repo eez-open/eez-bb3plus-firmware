@@ -26,13 +26,14 @@
 // A module built as a dynamic library for the BB3+ simulator, module-<name>.dll
 // (.so, .dylib), see "Running in the simulator" in docs/module_firmware.md.
 // BB3+ gets it with bb3_get_module_library. Only for the simulator: the
-// library includes this file with bb3-module-sim.h, BB3+ to load the library.
+// library includes this file through bb3-module-sim.h, and BB3+ includes it
+// to load the library.
 
 #ifndef BB3_MODULE_LIBRARY_H
 #define BB3_MODULE_LIBRARY_H
 
-#include <inttypes.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 #ifdef __EMSCRIPTEN__
 #include <emscripten/emscripten.h>
@@ -122,7 +123,7 @@ typedef struct {
     // from BB3+, out_data gets the frame the module built in the previous
     // exchange (as over SPI, see bb3_sim_receive). Returns 0, or -1 if
     // data_length is not valid.
-    int (*transmit)(void *module_context, uint8_t *in_data, uint8_t *out_data, int data_length);
+    int (*transmit)(void *module_context, const uint8_t *in_data, uint8_t *out_data, int data_length);
 
     // The sync pulse (rising edge), as there is no sync line in the simulator.
     // NULL if the module doesn't need it.

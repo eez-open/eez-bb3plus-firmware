@@ -438,7 +438,7 @@ static int module_bridge_local_transmit_start(void *context_, const uint8_t *in_
     if (context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
         return -1;
     }
-    // module library takes non const in_data
+    // a copy: the simulator can blank it (isScpiDeaf)
     memcpy(context->txBuffer, in_data, data_length);
 #if defined(EEZ_PLATFORM_SIMULATOR)
     if (isScpiDeaf(context->slotIndex, context->txBuffer, data_length)) {

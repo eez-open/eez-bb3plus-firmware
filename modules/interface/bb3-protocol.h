@@ -23,32 +23,30 @@
  * SOFTWARE.
  */
 
-// The protocol between BB3+ and its modules: the description of a firmware in
-// its image, the records of the frames and the values of the SCPI commands
-// BB3+ uses. BB3+ and the module runtime (bb3-module.h) include it.
-//
-// docs/module_protocol.md: the frames, the records, the SCPI commands BB3+
-// uses.
+// The protocol between BB3+ and its modules: the description of a firmware,
+// the records of the frames and the values of the SCPI commands BB3+ uses.
+// BB3+ and the module runtime (bb3-module.h) include this file.
+// docs/module_protocol.md describes the protocol.
 
 #ifndef BB3_PROTOCOL_H
 #define BB3_PROTOCOL_H
 
-#include <inttypes.h>
 #include <stdbool.h>
+#include <stdint.h>
 
 ////////////////////////////////////////////////////////////////////////////////
 // Firmware info
 
-// The description of a firmware in its image. BB3+ finds it by the magic, so it
-// knows what a firmware file is before it is uploaded: it refuses the firmware
-// of another module. A module also sends it before its assets
-// (BB3_RECORD_TAG_FIRMWARE_INFO): BB3+ uses the assets only if their layout is
-// the one it knows (metadata_version). A module defines one with
-// BB3_FIRMWARE_INFO_INIT() (bb3-module.h) from the identity in module_fields.h
-// and passes it in bb3_config_t. The SYSMCU firmware has its own.
+// The description of a firmware, stored in its image. BB3+ reads it twice:
 //
-// Its layout must never change, only new members at the end: every BB3+ has to
-// be able to read it.
+//   - in a firmware file, found by the magic: BB3+ refuses to upload the
+//     firmware of another module
+//   - from the module, before its assets (BB3_RECORD_TAG_FIRMWARE_INFO): BB3+
+//     uses the assets only if it knows their layout (metadata_version)
+//
+// Never change the layout, only add members at the end: every BB3+ has to
+// read it. A module defines it with BB3_FIRMWARE_INFO_INIT() (bb3-module.h).
+// The SYSMCU firmware has its own.
 #define BB3_FIRMWARE_INFO_MAGIC_SIZE 16
 #define BB3_FIRMWARE_INFO_MAGIC \
     { 0x42, 0x42, 0x33, 0x2B, 0x46, 0x57, 0x49, 0x4E, 0x46, 0x4F, 0xE7, 0x2C, 0x91, 0x5A, 0x0D, 0x01 }
@@ -64,20 +62,22 @@ typedef struct {
     uint16_t size;                               // of this structure
     uint8_t target;                              // BB3_FIRMWARE_TARGET_...
     uint8_t reserved;
-    uint16_t module_type;      // the type and the revision are 0xFFFF for SYSMCU
-    uint16_t module_revision;
+    uint16_t module_type;      // 0xFFFF for SYSMCU
+    uint16_t module_revision;  // 0xFFFF for SYSMCU
     uint16_t firmware_version; // (major << 8) | minor
     uint16_t metadata_version; // the layout of the assets, 0 for SYSMCU
-    char name[BB3_FIRMWARE_INFO_NAME_SIZE]; // zero terminated
-    char brand[BB3_FIRMWARE_INFO_NAME_SIZE];
-    char build[BB3_FIRMWARE_INFO_BUILD_SIZE]; // what tells two builds apart: the commit, or the date and time
+    char name[BB3_FIRMWARE_INFO_NAME_SIZE];   // zero terminated
+    char brand[BB3_FIRMWARE_INFO_NAME_SIZE];  // zero terminated
+    char build[BB3_FIRMWARE_INFO_BUILD_SIZE]; // zero terminated: the commit, or the date and time of the build
 } bb3_firmware_info_t;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Records
 
-// A frame is a sequence of records (u16 tag, u32 length, value, little endian),
-// ended by BB3_RECORD_TAG_NONE or the end of the frame.
+// A frame is a sequence of records. A record is a u16 tag, a u32 length and
+// the value, little endian. BB3_RECORD_TAG_NONE or the end of the frame ends
+// the sequence. "Records" in docs/module_protocol.md has the values that are
+// not described here.
 #define BB3_RECORD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
 
 #define BB3_RECORD_TAG_NONE            0
@@ -96,24 +96,25 @@ typedef struct {
 #define BB3_RECORD_TAG_COUPLING        20 // u8 bb3_coupling_role_t, u8 bb3_coupling_type_t
 #define BB3_RECORD_TAG_COUPLING_ACK    21 // u8 bb3_coupling_role_t, the role the module took
 #define BB3_RECORD_TAG_FIRMWARE_INFO   22 // bb3_firmware_info_t, before the assets
-#define BB3_RECORD_TAG_ACTION          23 // u16 action id, i32 index: a module action, see on_action in bb3-module.h
+#define BB3_RECORD_TAG_ACTION          23 // u16 action id, i32 index: a module action (on_action in bb3-module.h)
 
-// The length of the BB3_RECORD_TAG_ACTION value
+// The length of the value of BB3_RECORD_TAG_ACTION.
 #define BB3_ACTION_RECORD_SIZE 6
 
-// Sent by a module with streams: u32, the readings per second the runtime
-// measured, shown on the BB3+ debug page.
+// u32, the readings per second the runtime measured. A module with streams
+// sends it, BB3+ shows it on its debug page.
 #define BB3_RECORD_TAG_DIAG_READING_RATE 10000
 
-// The tag of the record with the value of a module field is this + the field
-// index.
+// The record with the value of a module field has the tag
+// BB3_RECORD_TAG_MODULE_FIELD_START + the index of the field.
 #define BB3_RECORD_TAG_MODULE_FIELD_START 50000
 #define BB3_RECORD_TAG_MODULE_FIELD(index) ((uint16_t)(BB3_RECORD_TAG_MODULE_FIELD_START + (index)))
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module fields
 
-// The same values as the valueType in the module metadata.
+// The type of a field. The values are those of valueType in the module
+// metadata.
 typedef enum {
     BB3_FIELD_TYPE_BOOL = 2,
     BB3_FIELD_TYPE_INT8 = 3,
@@ -128,37 +129,68 @@ typedef enum {
     BB3_FIELD_TYPE_DOUBLE = 12
 } bb3_field_type_t;
 
+// Who sets the value of a field.
 typedef enum {
-    BB3_FIELD_DIRECTION_INPUT = 0,       // BB3+ sets it
-    BB3_FIELD_DIRECTION_OUTPUT = 1,      // the module sets it
+    BB3_FIELD_DIRECTION_INPUT = 0,       // BB3+
+    BB3_FIELD_DIRECTION_OUTPUT = 1,      // the module
     BB3_FIELD_DIRECTION_INPUT_OUTPUT = 2 // both
 } bb3_field_direction_t;
 
 #define BB3_FIELD_FLAG_PERSISTENT (1U << 0) // saved in the BB3+ profiles
 #define BB3_FIELD_FLAG_SAMPLED    (1U << 1) // streamed
-#define BB3_FIELD_FLAG_HAS_MIN    (1U << 2)
-#define BB3_FIELD_FLAG_HAS_MAX    (1U << 3)
-// Coupling fields (in the module metadata only), input-output fields: while the
-// modules are the leader and the follower of a coupling, BB3+ copies the
-// value the leader (FROM_LEADER) or the follower (FROM_FOLLOWER) sends to the
-// field with the same name in the other one. The value the other one sends
-// back is not copied, so one side writes a coupling field, the other reads it.
-#define BB3_FIELD_FLAG_COUPLING_FROM_LEADER   (1U << 4)
-#define BB3_FIELD_FLAG_COUPLING_FROM_FOLLOWER (1U << 5)
+#define BB3_FIELD_FLAG_HAS_MIN    (1U << 2) // min of bb3_field_def_t is set
+#define BB3_FIELD_FLAG_HAS_MAX    (1U << 3) // max of bb3_field_def_t is set
 
-// The tracking role of a power channel field (module metadata, "BB3 module
-// field tracking role" in EEZ Studio, with the module channel index of the
-// field). BB3+ tracking (OUTPut:TRACk) gives the power channels of the group
-// the same settings: when they enter the group, every role is set to the
-// lowest value of the group (the protection states and the OVP type: on in
-// one channel, on in all), the output enable, remote sense, remote
-// programming and trigger modes to off (FIXED), the exit condition of the
-// lists to OUTPUT_OFF, the output trigger state on (as BB3) and the function
-// generator settings to those of the first channel of the group, then a field
-// with a role set from a module page on one channel of the group is set to
-// the field with the same role of the other channels. A field with the role
-// REFUSED (e.g. the calibration, the current range) or REMOTE_PROGRAMMING
-// can't be set on a channel in the group.
+// Coupling fields (input-output). While two modules are the leader and the
+// follower of a coupling, BB3+ copies the value one of them sends to the
+// field with the same name in the other. In the metadata only, not in
+// bb3_field_def_t.
+#define BB3_FIELD_FLAG_COUPLING_FROM_LEADER   (1U << 4) // the leader writes, the follower reads
+#define BB3_FIELD_FLAG_COUPLING_FROM_FOLLOWER (1U << 5) // the follower writes, the leader reads
+
+// The value of a field, in the member of its type.
+typedef union {
+    bool b;
+    int8_t i8;
+    uint8_t u8;
+    int16_t i16;
+    uint16_t u16;
+    int32_t i32;
+    uint32_t u32;
+    int64_t i64;
+    uint64_t u64;
+    float f;
+    double d;
+} bb3_field_value_t;
+
+// The definition of a field, an element of module_field_defs (generated by
+// EEZ Studio). The type and the direction are bytes to keep the table small.
+typedef struct {
+    uint8_t type;      // bb3_field_type_t
+    uint8_t direction; // bb3_field_direction_t
+    uint8_t flags;     // BB3_FIELD_FLAG_...
+    uint8_t size;      // bytes, of the type
+    uint16_t offset;   // of the member in module_fields_t
+    // An output field: the time between two comparisons with the value last
+    // sent. 0: compared for every frame.
+    uint16_t update_period_ms;
+    // An input field: the range, where BB3_FIELD_FLAG_HAS_MIN and
+    // BB3_FIELD_FLAG_HAS_MAX are set.
+    bb3_field_value_t min;
+    bb3_field_value_t max;
+} bb3_field_def_t;
+
+////////////////////////////////////////////////////////////////////////////////
+// Tracking and coupling
+
+// The tracking role of a power channel field ("BB3 module field tracking
+// role" in EEZ Studio), in the module metadata. BB3+ keeps the fields with
+// the same role equal on all the channels of a tracking group (OUTPut:TRACk),
+// see "Tracking" in docs/module_firmware.md.
+//
+//   NONE                         not tracked
+//   REFUSED, REMOTE_PROGRAMMING  can't be set while the channel is in a group
+//   the others                   a value set on one channel goes to all of them
 typedef enum {
     BB3_TRACKING_ROLE_NONE = 0,
     BB3_TRACKING_ROLE_REFUSED = 1,
@@ -205,19 +237,18 @@ typedef enum {
     BB3_TRACKING_ROLE_I_FUNC_DUTY = 42
 } bb3_tracking_role_t;
 
-// The coupling of the power modules (INSTrument:COUPle:TRACking): the relays
-// of the mainboard connect the outputs of the modules in slots 1, 2 and 4.
-// A module declares the types it supports in its metadata ("Coupling" in the
-// BB3 module metadata of EEZ Studio), BB3+ refuses the others.
+// Coupling (INSTrument:COUPle:TRACking): the relays of the mainboard connect
+// the outputs of the power modules in slots 1, 2 and 4, see "Coupling" in
+// docs/module_firmware.md.
+
+// The coupling types a module supports ("Coupling" in the BB3 module metadata
+// of EEZ Studio), in the module metadata. BB3+ refuses the others.
 #define BB3_COUPLING_FLAG_COMMON_GROUND (1U << 0) // the output negatives connected
 #define BB3_COUPLING_FLAG_SPLIT_RAILS   (1U << 1) // CH1 Out- to CH2 Out+, a +/- supply
 #define BB3_COUPLING_FLAG_PARALLEL      (1U << 2) // two outputs in parallel
 #define BB3_COUPLING_FLAG_SERIES        (1U << 3) // two outputs in series
 
-// The role of a module in a coupling (BB3_RECORD_TAG_COUPLING, the
-// on_coupling callback). The module switches the outputs of its power
-// channels off when its role changes, BB3+ switches the relays only while
-// they are off, and shows the role on its coupled LED.
+// The role of a module in a coupling (BB3_RECORD_TAG_COUPLING).
 typedef enum {
     BB3_COUPLING_ROLE_NONE = 0,
     BB3_COUPLING_ROLE_LEADER = 1,   // series or parallel: the module that is the coupled channel
@@ -226,7 +257,7 @@ typedef enum {
     BB3_COUPLING_ROLE_SPLIT_RAILS = 4
 } bb3_coupling_role_t;
 
-// The type of the coupling the module is in, with its role.
+// The type of the coupling a module is in (BB3_RECORD_TAG_COUPLING).
 typedef enum {
     BB3_COUPLING_TYPE_NONE = 0,
     BB3_COUPLING_TYPE_COMMON_GROUND = 1,
@@ -235,49 +266,21 @@ typedef enum {
     BB3_COUPLING_TYPE_SERIES = 4
 } bb3_coupling_type_t;
 
-// The value of a field, in the member of its type.
-typedef union {
-    bool b;
-    int8_t i8;
-    uint8_t u8;
-    int16_t i16;
-    uint16_t u16;
-    int32_t i32;
-    uint32_t u32;
-    int64_t i64;
-    uint64_t u64;
-    float f;
-    double d;
-} bb3_field_value_t;
-
-// The definition of a field (module_field_defs, generated by EEZ Studio). type
-// and direction are bytes to keep the table small.
-typedef struct {
-    uint8_t type;      // bb3_field_type_t
-    uint8_t direction; // bb3_field_direction_t
-    uint8_t flags;     // BB3_FIELD_FLAG_...
-    uint8_t size;      // bytes, of the type
-    uint16_t offset;   // of the member in module_fields_t
-    // An output field is compared with the value sent at most this often,
-    // 0: for every frame.
-    uint16_t update_period_ms;
-    // The range of an input field (BB3_FIELD_FLAG_HAS_MIN, _MAX).
-    bb3_field_value_t min;
-    bb3_field_value_t max;
-} bb3_field_def_t;
-
 ////////////////////////////////////////////////////////////////////////////////
 // Field sample streams
+//
+// The records BB3_RECORD_TAG_FIELD_STREAM, _FIELD_SAMPLES and _FIELD_SYNC, see
+// "Field sample streams" in docs/module_protocol.md.
 
 #define BB3_FIELD_STREAM_FLAG_START_ON_SYNC (1U << 0)
 
 #define BB3_FIELD_SAMPLES_HEADER_SIZE 16
-// The raw formats: f32 offset, f32 scale after the samples header.
+// f32 offset and f32 scale, after the samples header of a raw format.
 #define BB3_FIELD_SAMPLES_TRANSFORM_SIZE 8
 
 typedef enum {
-    BB3_SAMPLE_FORMAT_INT16 = 1, // i16 raw value, with the transform
-    BB3_SAMPLE_FORMAT_INT24 = 2, // i24 raw value, with the transform
+    BB3_SAMPLE_FORMAT_INT16 = 1, // raw: i16, with the transform
+    BB3_SAMPLE_FORMAT_INT24 = 2, // raw: i24, with the transform
     BB3_SAMPLE_FORMAT_UINT8 = 3  // u8 bit pattern of a bit field
 } bb3_sample_format_t;
 
@@ -288,17 +291,22 @@ typedef enum {
 
 ////////////////////////////////////////////////////////////////////////////////
 // SCPI transport
+//
+// The records BB3_RECORD_TAG_SCPI_REQUEST and _SCPI_RESPONSE, see "SCPI
+// transport" in docs/module_protocol.md.
 
 #define BB3_SCPI_CHUNK_HEADER_SIZE 12
 #define BB3_SCPI_CHUNK_FIRST (1U << 0)
 #define BB3_SCPI_CHUNK_LAST  (1U << 1)
 
+// The channel of a request or an event that has no channel.
 #define BB3_SCPI_NO_CHANNEL 0xFF
 
-// BB3+ matches and sends to the module at most this many numeric suffixes of a
-// command header (e.g. the 2 of OUTPut2).
+// BB3+ matches at most this many numeric suffixes of a command header (e.g.
+// the 2 of OUTPut2) and sends them to the module.
 #define BB3_SCPI_MAX_SUFFIXES 8
 
+// The type of a parameter or of a response item.
 typedef enum {
     BB3_SCPI_WIRE_TYPE_NONE = 0,
     BB3_SCPI_WIRE_TYPE_INT32 = 1,
@@ -312,7 +320,8 @@ typedef enum {
     BB3_SCPI_WIRE_TYPE_LIST = 9
 } bb3_scpi_wire_type_t;
 
-// The same values as scpi_special_number_t in libscpi.
+// What a numeric parameter is: a value or a keyword. The values are those of
+// scpi_special_number_t in libscpi.
 typedef enum {
     BB3_SCPI_NUMBER_VALUE = 0,
     BB3_SCPI_NUMBER_MIN = 1,
@@ -326,7 +335,8 @@ typedef enum {
     BB3_SCPI_NUMBER_AUTO = 9
 } bb3_scpi_special_number_t;
 
-// The addressing of a SCPI command, see ScpiAddressingMetadata.
+// How a SCPI command says which channel or module it is for, in the module
+// metadata, see "Addressing" in docs/module_protocol.md.
 typedef enum {
     BB3_SCPI_ADDRESSING_BB3 = 0,
     BB3_SCPI_ADDRESSING_CHANNEL_LIST_PARAM = 1,
@@ -337,10 +347,10 @@ typedef enum {
     BB3_SCPI_ADDRESSING_MODULE = 6
 } bb3_scpi_addressing_t;
 
-// The runtime commands: BB3+ sends them to every module and the runtime answers
-// them, see "Runtime commands" in docs/module_protocol.md. They are not in the
-// module metadata, their command ids are fixed. The ids of the module commands
-// (the index in the metadata) are below BB3_RUNTIME_COMMAND_FIRST.
+// The runtime commands. BB3+ sends them to every module and the runtime
+// answers them, see "Runtime commands" in docs/module_protocol.md. They are
+// not in the module metadata: their command ids are fixed. The id of a module
+// command is its index in the metadata, below BB3_RUNTIME_COMMAND_FIRST.
 #define BB3_RUNTIME_COMMAND_FIRST 0xFF00
 
 typedef enum {
@@ -357,8 +367,10 @@ typedef enum {
 } bb3_runtime_command_t;
 
 ////////////////////////////////////////////////////////////////////////////////
-// USB CDC link. Each frame is wrapped: SOF, u32 LENGTH, PAYLOAD (the frame),
-// u16 CRC-16/CCITT-FALSE of LENGTH and PAYLOAD.
+// USB CDC link
+//
+// Each frame is wrapped: SOF, u32 LENGTH, PAYLOAD (the frame), u16
+// CRC-16/CCITT-FALSE of LENGTH and PAYLOAD.
 
 #define BB3_USB_SOF_0 0xEE
 #define BB3_USB_SOF_1 0xB3
@@ -382,7 +394,7 @@ typedef enum {
     BB3_CHANNEL_TYPE_TEMPERATURE = 8
 } bb3_channel_type_t;
 
-// SYSTem:SNO?, the longest serial number BB3+ keeps, see "Serial number" in
+// SYSTem:SNO?: the longest serial number BB3+ keeps, see "Serial number" in
 // docs/module_protocol.md.
 #define BB3_SERIAL_NUMBER_MAX_LENGTH 32
 
@@ -399,7 +411,7 @@ typedef enum {
     BB3_EVENT_TYPE_ERROR = 3
 } bb3_event_type_t;
 
-// STATus:INSTrument:ISUMmary?, QUEStionable bits of a channel, as in BB3
+// STATus:INSTrument:ISUMmary?: the QUEStionable bits of a channel, as in BB3
 #define BB3_QUES_VOLT          (1U << 0)
 #define BB3_QUES_CURR          (1U << 1)
 #define BB3_QUES_TEMP          (1U << 4)
@@ -410,7 +422,7 @@ typedef enum {
 #define BB3_QUES_LIST_UNDERRUN (1U << 11)
 #define BB3_QUES_FAULT         (1U << 12) // channel fault (e.g. power not OK)
 
-// STATus:INSTrument:ISUMmary?, OPERation bits of a channel, as in BB3
+// STATus:INSTrument:ISUMmary?: the OPERation bits of a channel, as in BB3
 #define BB3_OPER_CALI          (1U << 0)  // calibrating
 #define BB3_OPER_TRIG          (1U << 5)  // waiting for trigger
 #define BB3_OPER_CV            (1U << 8)
@@ -427,10 +439,11 @@ typedef enum {
     BB3_TRIGGER_STATE_FINISHED = 3
 } bb3_trigger_state_t;
 
-// BB3+ reads the enums below by the names of their members, not by their
-// values. These are the values of BB3, and the enums in the SCPI section of a
-// module project have them: EEZ Studio doesn't build a module with another
-// member name or value (BB3_STANDARD_ENUMS in scpi-wire.ts).
+// The three enums below have the values of BB3. The enums of these commands in
+// the SCPI section of a module project have the same values: EEZ Studio
+// doesn't build a module with another member name or value
+// (BB3_STANDARD_ENUMS in scpi-wire.ts). BB3+ reads the members by their names,
+// not by their values.
 
 // VOLTage:MODE, CURRent:MODE (BB3 TriggerMode)
 typedef enum {
@@ -450,16 +463,16 @@ typedef enum {
 
 // ...:FUNCtion:SHAPe (BB3 function_generator::Waveform)
 typedef enum {
-    BB3_WAVEFORM_NONE,
-    BB3_WAVEFORM_DC,
-    BB3_WAVEFORM_SINE,
-    BB3_WAVEFORM_HALF_RECTIFIED,
-    BB3_WAVEFORM_FULL_RECTIFIED,
-    BB3_WAVEFORM_TRIANGLE,
-    BB3_WAVEFORM_SQUARE,
-    BB3_WAVEFORM_PULSE,
-    BB3_WAVEFORM_SAWTOOTH,
-    BB3_WAVEFORM_ARBITRARY
+    BB3_WAVEFORM_NONE = 0,
+    BB3_WAVEFORM_DC = 1,
+    BB3_WAVEFORM_SINE = 2,
+    BB3_WAVEFORM_HALF_RECTIFIED = 3,
+    BB3_WAVEFORM_FULL_RECTIFIED = 4,
+    BB3_WAVEFORM_TRIANGLE = 5,
+    BB3_WAVEFORM_SQUARE = 6,
+    BB3_WAVEFORM_PULSE = 7,
+    BB3_WAVEFORM_SAWTOOTH = 8,
+    BB3_WAVEFORM_ARBITRARY = 9
 } bb3_waveform_shape_t;
 
 #endif // BB3_PROTOCOL_H

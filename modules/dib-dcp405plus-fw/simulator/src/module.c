@@ -650,7 +650,7 @@ static void destroy_module_context(void *module_context) {
     free(module_context);
 }
 
-static int transmit(void *module_context_, uint8_t *in_data, uint8_t *out_data, int data_length) {
+static int transmit(void *module_context_, const uint8_t *in_data, uint8_t *out_data, int data_length) {
     module_context_t *module_context = (module_context_t *)module_context_;
 
     // out_data gets the frame built in the previous exchange, the runtime the

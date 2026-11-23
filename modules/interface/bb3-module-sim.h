@@ -150,7 +150,7 @@ static inline double bb3_sim_get_env_number(const char *suffix) {
 // frame that goes out was built before the frame that comes in was seen, so a
 // reply comes one exchange after the request:
 //
-//   static int transmit(void *context, uint8_t *in_data, uint8_t *out_data, int data_length) {
+//   static int transmit(void *context, const uint8_t *in_data, uint8_t *out_data, int data_length) {
 //       if (!bb3_sim_receive(&exchange, &link, in_data, out_data, data_length)) {
 //           return -1;
 //       }
@@ -162,9 +162,9 @@ static inline double bb3_sim_get_env_number(const char *suffix) {
 typedef struct {
     // The frame of the next exchange.
     uint8_t tx_frame[BB3_SIM_FRAME_SIZE];
-    // At most this many bytes (64 or more) of each frame are used, e.g. to
-    // test a link slower than the real one, 0: all. The frames with the
-    // assets use all.
+    // At most this many bytes (BB3_MIN_FRAME_SIZE or more) of each frame are
+    // used, e.g. to test a link slower than the real one. 0: all. The frames
+    // with the assets use all.
     uint32_t frame_limit;
 } bb3_sim_exchange_t;
 
@@ -186,7 +186,7 @@ static inline void bb3_sim_build(bb3_sim_exchange_t *exchange, bb3_link_t *link,
     memset(exchange->tx_frame, 0, (size_t)data_length);
     uint32_t frame_size = (uint32_t)data_length;
     // The frames with the assets are not limited.
-    if (exchange->frame_limit >= 64 && exchange->frame_limit < frame_size && !link->assets_sending) {
+    if (exchange->frame_limit >= BB3_MIN_FRAME_SIZE && exchange->frame_limit < frame_size && !link->assets_sending) {
         frame_size = exchange->frame_limit;
     }
     bb3_link_build_frame(link, exchange->tx_frame, frame_size);
