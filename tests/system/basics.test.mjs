@@ -20,10 +20,28 @@
 // tests: identification, slots, the power channels and SCPI errors.
 
 import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
 
 const slots = { 1: "dcp405plus", 2: "dcp405plus" };
+
+// Runs the checks again until they pass: the state a command leads to is
+// reached some time after the command returns.
+async function eventually(checks, timeoutMs = 2000) {
+    const end = performance.now() + timeoutMs;
+    for (;;) {
+        try {
+            await checks();
+            return;
+        } catch (error) {
+            if (!(error instanceof assert.AssertionError) || performance.now() >= end) {
+                throw error;
+            }
+        }
+        await sleep(10);
+    }
+}
 
 test("identification", { slots }, async bb3 => {
     const [manufacturer, model] = (await bb3.query("*IDN?")).split(",");
@@ -82,8 +100,12 @@ for (const [load, mode, voltage, current] of [
         await bb3.write("CURR 1");
         await bb3.write(`SIMU:LOAD ${load}`);
         await bb3.write("OUTP ON");
-        assert.equal(await bb3.queryStr("OUTP:MODE?"), mode);
-        assertNear(await bb3.queryFloat("MEAS:VOLT?"), voltage, { abs: 0.01 });
-        assertNear(await bb3.queryFloat("MEAS:CURR?"), current, { abs: 0.01 });
+        // the module turns the output on at the next sync pulse and then ramps
+        // the voltage and the current up: for some milliseconds the mode is CV
+        await eventually(async () => {
+            assert.equal(await bb3.queryStr("OUTP:MODE?"), mode);
+            assertNear(await bb3.queryFloat("MEAS:VOLT?"), voltage, { abs: 0.01 });
+            assertNear(await bb3.queryFloat("MEAS:CURR?"), current, { abs: 0.01 });
+        });
     });
 }
