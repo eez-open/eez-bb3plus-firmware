@@ -196,7 +196,9 @@ void streams_on_reading(int32_t u_raw, int32_t i_raw, uint8_t din);
 
 extern bb3_link_t module_link;
 
-void module_init(void);
+// module_init returns false if the runtime refused its configuration
+// (bb3_init): a firmware stops in its error handler then.
+bool module_init(void);
 void module_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////

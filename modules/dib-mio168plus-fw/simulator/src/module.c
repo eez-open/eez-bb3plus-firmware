@@ -498,7 +498,10 @@ static void *create_module_context(const bb3_sim_board_t *board, int slot_index)
     aout_init();
     ain_init();
     funcgen_init();
-    protocol_init();
+    if (!protocol_init()) {
+        free(module_context);
+        return NULL;
+    }
 
     return module_context;
 }

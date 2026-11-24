@@ -37,9 +37,9 @@
     from them (and module_assets.h / module_assets.c with the module metadata
     and GUI).
 
-    The module has no SCPI commands of its own. It still sets up SCPI: the
-    runtime answers the runtime commands of BB3+ over it (the channels, none
-    here, and the status).
+    The module has no SCPI commands of its own. It still gives the runtime the
+    two SCPI buffers: the runtime answers the runtime commands of BB3+ through
+    them (the channels, none here, and the status).
 
     BB3+ calls transmit() for each exchange of frames, so that function does what
     the main loop of a real module does. As over SPI, the module sends the frame
@@ -111,16 +111,14 @@ static void *create_module_context(const bb3_sim_board_t *board, int slot_index)
         .assets = assets,
         .assets_size = sizeof(assets),
         BB3_FIELDS_CONFIG(module.fields_storage),
+        .scpi_request = module.scpi_request_buf,
+        .scpi_response = module.scpi_response_buf,
+        .scpi_max_message_size = sizeof(module.scpi_request_buf),
     };
-    bb3_init(&config);
+    if (!bb3_init(&config)) {
+        return NULL;
+    }
     bb3_link_init(&module.link, module.link_field_versions, MODULE_NUM_FIELDS, NULL, 0);
-
-    const bb3_scpi_config_t scpi_config = {
-        .request_buf = module.scpi_request_buf,
-        .response_buf = module.scpi_response_buf,
-        .max_message_size = sizeof(module.scpi_request_buf),
-    };
-    bb3_scpi_init(&scpi_config);
 
     return &module;
 }

@@ -78,8 +78,9 @@ extern SPI_HandleTypeDef hspi2;
 
 // Comm protocol with BB3+ (bb3-module.h): the frames received over a link go
 // to bb3_link_on_frame_received, the frames to send are built by bb3_link_build_frame.
-// Call before the links are used.
-void protocol_init(void);
+// Call before the links are used. Returns false if the runtime refused its
+// configuration (bb3_init).
+bool protocol_init(void);
 
 // SCPI commands forwarded by BB3+ are received by the runtime (bb3-module.c,
 // see "SCPI transport" in docs/module_protocol.md) and passed to the command

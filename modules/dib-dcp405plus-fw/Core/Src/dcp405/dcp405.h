@@ -135,8 +135,9 @@ void hw_tick(void);
 
 // Comm protocol with BB3+ (bb3-module.h): the frames received over a link go
 // to bb3_link_on_frame_received, the frames to send are built by bb3_link_build_frame.
-// Call before the links are used.
-void protocol_init(void);
+// Call before the links are used. Returns false if the runtime refused its
+// configuration (bb3_init).
+bool protocol_init(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // spi.c

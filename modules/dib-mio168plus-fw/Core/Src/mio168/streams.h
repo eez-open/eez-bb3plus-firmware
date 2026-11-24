@@ -14,8 +14,7 @@
 
 #include <stdint.h>
 
-// All streams stopped (until BB3+ asks for them). Called by protocol_init,
-// with bb3_init.
+// All streams stopped (until BB3+ asks for them). Called by protocol_init.
 void streams_init(void);
 
 

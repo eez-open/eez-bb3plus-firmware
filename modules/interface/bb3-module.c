@@ -30,8 +30,7 @@
 //
 //   Configuration                what bb3_init got
 //   Frame writer                 puts the records in a frame
-//   Hooks                        how the frames reach SCPI, the streams and
-//                                the trigger
+//   Streams hook                 how the frames reach the sample streams
 //   Module fields
 //   Sync pulse and sync actions
 //   Date and time, coupling
@@ -52,6 +51,10 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // Configuration
+
+// True after bb3_init accepted the configuration. No link is ready before
+// that.
+static bool bb3_initialized;
 
 // From bb3_config_t.
 static const bb3_callbacks_t *bb3_callbacks;
@@ -104,19 +107,13 @@ static bool bb3_put_record(bb3_writer_t *writer, uint16_t tag, const void *value
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Hooks
+// Streams hook
 
-// The frames reach SCPI, the streams and the trigger through these pointers,
-// which bb3_scpi_init, bb3_streams_init and bb3_trigger_init set. A module
-// that doesn't call bb3_streams_init has no reference to the streams, so
-// the linker drops them (--gc-sections). SCPI is in every module, and with
-// it the status and the trigger: the runtime commands use them.
-typedef struct {
-    bool (*on_record)(uint16_t tag, const uint8_t *value, uint32_t length);
-    void (*put_response)(bb3_writer_t *writer);
-    void (*poll)(void);
-} bb3_scpi_ops_t;
-
+// The frames reach the sample streams through this pointer, which
+// bb3_streams_init sets. A module that doesn't call bb3_streams_init has no
+// reference to the streams, so the linker drops them (--gc-sections). The
+// other parts are in every module: the runtime commands use SCPI, the status
+// and the trigger.
 typedef struct {
     void (*on_stream_record)(const uint8_t *value, uint32_t length);
     void (*on_sync_record)(bb3_link_t *link, uint32_t sync_seq);
@@ -126,12 +123,10 @@ typedef struct {
     void (*put_samples)(bb3_link_t *link, bb3_writer_t *writer);
 } bb3_streams_ops_t;
 
-static const bb3_scpi_ops_t *bb3_scpi_ops;
 // bb3_on_sync_pulse reads it in an interrupt. volatile, as bb3_streams_callbacks
 // is: the compiler keeps the order of volatile stores, so bb3_streams_init
 // publishes the ops only after the callbacks they call.
 static const bb3_streams_ops_t *volatile bb3_streams_ops;
-static void (*bb3_trigger_tick_fn)(void);
 
 // The number of the sample streams (bb3_streams_init), 0 without them.
 static uint8_t bb3_num_streams;
@@ -155,9 +150,12 @@ static uint8_t *bb3_field_versions;
 static uint32_t *bb3_field_update_ms;
 static uint16_t bb3_num_fields;
 static uint16_t bb3_fields_scan_period_ms;
-static uint16_t bb3_fields_round_robin;
 static bool bb3_fields_scanned;
 static uint32_t bb3_fields_scan_ms;
+
+// The number of unchanged fields a frame carries, in round robin order: BB3+
+// gets every field again after some frames, also if a frame was lost.
+#define BB3_FIELDS_ROUND_ROBIN 2
 
 static uint8_t *bb3_field_ptr(uint16_t index) {
     return bb3_fields + bb3_field_defs[index].offset;
@@ -292,7 +290,7 @@ static void bb3_update_fields(void) {
     }
 }
 
-// Puts the changed module fields and bb3_fields_round_robin others in the
+// Puts the changed module fields and BB3_FIELDS_ROUND_ROBIN others in the
 // frame, as many as fit.
 static void bb3_put_module_fields(bb3_writer_t *writer, bb3_link_t *link) {
     bb3_update_fields();
@@ -306,7 +304,7 @@ static void bb3_put_module_fields(bb3_writer_t *writer, bb3_link_t *link) {
         }
     }
 
-    for (uint16_t n = 0; n < bb3_fields_round_robin && bb3_num_fields > 0; n++) {
+    for (uint16_t n = 0; n < BB3_FIELDS_ROUND_ROBIN && bb3_num_fields > 0; n++) {
         uint16_t i = (uint16_t)(link->field_round_robin % bb3_num_fields);
         if (!bb3_put_record(writer, BB3_RECORD_TAG_MODULE_FIELD(i), bb3_last_field_ptr(i), bb3_field_defs[i].size)) {
             return;
@@ -420,13 +418,15 @@ bb3_coupling_type_t bb3_get_coupling_type(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // Status and events
 
+// The registers of the bb3_num_channels channels, from bb3_config_t.
 static bb3_channel_status_t *bb3_channel_status;
-static uint8_t bb3_status_num_channels;
 
 // A condition changed since BB3+ last read the registers.
 static bool bb3_status_ques_changed;
 static bool bb3_status_oper_changed;
 
+// The event queue, from bb3_config_t. It has bb3_status_events_count events,
+// the oldest at bb3_status_events_head.
 static bb3_status_event_t *bb3_status_events;
 static uint8_t bb3_status_event_queue_size;
 static uint8_t bb3_status_events_head;
@@ -444,14 +444,14 @@ static uint16_t bb3_status_update(uint16_t condition, uint16_t bits, bool on, ui
 }
 
 void bb3_status_set_ques(uint8_t channel, uint16_t bits, bool on) {
-    if (channel < bb3_status_num_channels) {
+    if (channel < bb3_num_channels) {
         bb3_channel_status_t *status = &bb3_channel_status[channel];
         status->ques_condition = bb3_status_update(status->ques_condition, bits, on, &status->ques_event, &bb3_status_ques_changed);
     }
 }
 
 void bb3_status_set_oper(uint8_t channel, uint16_t bits, bool on) {
-    if (channel < bb3_status_num_channels) {
+    if (channel < bb3_num_channels) {
         bb3_channel_status_t *status = &bb3_channel_status[channel];
         status->oper_condition = bb3_status_update(status->oper_condition, bits, on, &status->oper_event, &bb3_status_oper_changed);
     }
@@ -468,70 +468,6 @@ void bb3_status_push_event(bb3_event_type_t type, uint8_t channel, const char *t
     strncpy(event->text, text, BB3_STATUS_EVENT_TEXT_MAX_LENGTH);
     event->text[BB3_STATUS_EVENT_TEXT_MAX_LENGTH] = 0;
     bb3_status_events_count++;
-}
-
-static uint8_t bb3_status_get_stb(void) {
-    return
-        (bb3_status_events_count > 0 ? BB3_STB_EAV : 0) |
-        (bb3_status_ques_changed ? BB3_STB_QUES : 0) |
-        (bb3_status_oper_changed ? BB3_STB_OPER : 0);
-}
-
-// Reads the registers of a channel and clears its event registers. Reading
-// the last channel clears the QUES and OPER bits of *STB?, so all the
-// channels are read, in order (bb3_status_scpi_isummary).
-static void bb3_status_read_channel(uint8_t channel, uint16_t *ques_condition, uint16_t *ques_event, uint16_t *oper_condition, uint16_t *oper_event) {
-    if (channel >= bb3_status_num_channels) {
-        *ques_condition = *ques_event = *oper_condition = *oper_event = 0;
-        return;
-    }
-
-    bb3_channel_status_t *status = &bb3_channel_status[channel];
-    *ques_condition = status->ques_condition;
-    *ques_event = status->ques_event;
-    *oper_condition = status->oper_condition;
-    *oper_event = status->oper_event;
-    status->ques_event = 0;
-    status->oper_event = 0;
-
-    // BB3+ reads all the channels at once
-    if (channel == bb3_status_num_channels - 1) {
-        bb3_status_ques_changed = false;
-        bb3_status_oper_changed = false;
-    }
-}
-
-// Takes the oldest event out of the queue. Returns false if there is none.
-static bool bb3_status_pop_event(bb3_status_event_t *event) {
-    if (bb3_status_events_count == 0 || bb3_status_event_queue_size == 0) {
-        return false;
-    }
-    *event = bb3_status_events[bb3_status_events_head];
-    bb3_status_events_head = (uint8_t)((bb3_status_events_head + 1) % bb3_status_event_queue_size);
-    bb3_status_events_count--;
-    return true;
-}
-
-// *RST: clears the event queue. The conditions stay: the module sets them
-// from the state of its channels.
-static void bb3_status_reset(void) {
-    bb3_status_events_head = 0;
-    bb3_status_events_count = 0;
-}
-
-void bb3_status_init(bb3_channel_status_t *channels, bb3_status_event_t *events, uint8_t event_queue_size) {
-    bb3_channel_status = channels;
-    bb3_status_num_channels = channels ? bb3_num_channels : 0;
-    if (bb3_channel_status && bb3_status_num_channels > 0) {
-        memset(bb3_channel_status, 0, bb3_status_num_channels * sizeof(bb3_channel_status[0]));
-    }
-    bb3_status_ques_changed = false;
-    bb3_status_oper_changed = false;
-
-    bb3_status_events = events;
-    bb3_status_event_queue_size = events ? event_queue_size : 0;
-    bb3_status_events_head = 0;
-    bb3_status_events_count = 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -552,7 +488,7 @@ static uint32_t bb3_trigger_channels;
 static bb3_sync_action_t bb3_trigger_start_action;
 
 static void bb3_trigger_set_oper(uint32_t channels, bool on) {
-    for (uint8_t i = 0; i < bb3_status_num_channels && i < 32; i++) {
+    for (uint8_t i = 0; i < bb3_num_channels && i < 32; i++) {
         if (channels & (1UL << i)) {
             bb3_status_set_oper(i, BB3_OPER_TRIG, on);
         }
@@ -616,7 +552,6 @@ void bb3_trigger_init(const bb3_trigger_callbacks_t *callbacks) {
     bb3_trigger_state = BB3_TRIGGER_STATE_IDLE;
     bb3_trigger_channels = 0;
     bb3_sync_action_cancel(&bb3_trigger_start_action);
-    bb3_trigger_tick_fn = bb3_trigger_tick;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -804,7 +739,7 @@ void bb3_scpi_error_push(bb3_scpi_req_t *req, int16_t error) {
 // value.
 static bool bb3_scpi_result(bb3_scpi_req_t *req, bb3_scpi_wire_type_t type, const void *value1, uint32_t length1, const void *value2, uint32_t length2) {
     uint32_t length = 1 + length1 + length2;
-    if (req->overflow || !bb3_scpi_response || req->items_length + length > bb3_scpi_max_message_size - BB3_SCPI_RESPONSE_HEAD_MAX) {
+    if (req->overflow || req->items_length + length > bb3_scpi_max_message_size - BB3_SCPI_RESPONSE_HEAD_MAX) {
         req->overflow = true;
         return false;
     }
@@ -955,28 +890,39 @@ bool bb3_scpi_check_channels(bb3_scpi_req_t *req, bb3_scpi_channel_list_t list, 
 
 // *STB?
 static int bb3_status_scpi_stb(bb3_scpi_req_t *req) {
-    bb3_scpi_result_int32(req, bb3_status_get_stb());
+    bb3_scpi_result_int32(req,
+        (bb3_status_events_count > 0 ? BB3_STB_EAV : 0) |
+        (bb3_status_ques_changed ? BB3_STB_QUES : 0) |
+        (bb3_status_oper_changed ? BB3_STB_OPER : 0));
     return BB3_SCPI_OK;
 }
 
-// STATus:INSTrument:ISUMmary?: the four registers of every channel
+// STATus:INSTrument:ISUMmary?: the four registers of every channel. Reading
+// them clears the event registers, and the QUES and OPER bits of *STB?.
 static int bb3_status_scpi_isummary(bb3_scpi_req_t *req) {
-    for (uint8_t i = 0; i < bb3_status_num_channels; i++) {
-        uint16_t ques_condition, ques_event, oper_condition, oper_event;
-        bb3_status_read_channel(i, &ques_condition, &ques_event, &oper_condition, &oper_event);
-        bb3_scpi_result_int32(req, ques_condition);
-        bb3_scpi_result_int32(req, ques_event);
-        bb3_scpi_result_int32(req, oper_condition);
-        bb3_scpi_result_int32(req, oper_event);
+    for (uint8_t i = 0; i < bb3_num_channels; i++) {
+        bb3_channel_status_t *status = &bb3_channel_status[i];
+        bb3_scpi_result_int32(req, status->ques_condition);
+        bb3_scpi_result_int32(req, status->ques_event);
+        bb3_scpi_result_int32(req, status->oper_condition);
+        bb3_scpi_result_int32(req, status->oper_event);
+        status->ques_event = 0;
+        status->oper_event = 0;
     }
+    bb3_status_ques_changed = false;
+    bb3_status_oper_changed = false;
     return BB3_SCPI_OK;
 }
 
-// SYSTem:EVENt[:NEXT]?: the type, the channel and the text of the oldest
-// event, the type NONE if there is none
+// SYSTem:EVENt[:NEXT]?: takes the oldest event out of the queue. The response
+// is its type, its channel and its text, the type NONE if there is no event.
 static int bb3_status_scpi_event_next(bb3_scpi_req_t *req) {
     bb3_status_event_t event = { BB3_EVENT_TYPE_NONE, BB3_SCPI_NO_CHANNEL, "" };
-    bb3_status_pop_event(&event);
+    if (bb3_status_events_count > 0) {
+        event = bb3_status_events[bb3_status_events_head];
+        bb3_status_events_head = (uint8_t)((bb3_status_events_head + 1) % bb3_status_event_queue_size);
+        bb3_status_events_count--;
+    }
     bb3_scpi_result_int32(req, event.type);
     bb3_scpi_result_int32(req, event.channel);
     bb3_scpi_result_string(req, event.text);
@@ -1049,14 +995,17 @@ static int bb3_runtime_sno(bb3_scpi_req_t *req) {
     return BB3_SCPI_OK;
 }
 
-// *RST
+// *RST. The status conditions stay: the module sets them from the state of
+// its channels.
 static int bb3_runtime_rst(bb3_scpi_req_t *req) {
     (void)req;
     bb3_trigger_abort();
     if (bb3_callbacks->reset) {
         bb3_callbacks->reset();
     }
-    bb3_status_reset();
+    // the event queue is cleared
+    bb3_status_events_head = 0;
+    bb3_status_events_count = 0;
     return BB3_SCPI_OK;
 }
 
@@ -1093,16 +1042,11 @@ static int bb3_runtime_command_execute(bb3_scpi_req_t *req, const bb3_scpi_comma
 
 // The transport, see "SCPI transport" in docs/module_protocol.md
 
-// Takes a chunk of a request (BB3_RECORD_TAG_SCPI_REQUEST). Returns false if
-// the record is something else. bb3_scpi_poll executes the request when it
-// is complete.
-static bool bb3_scpi_on_record(uint16_t tag, const uint8_t *value, uint32_t length) {
-    if (tag != BB3_RECORD_TAG_SCPI_REQUEST) {
-        return false;
-    }
-
+// Handles BB3_RECORD_TAG_SCPI_REQUEST: takes a chunk of a request.
+// bb3_scpi_poll executes the request when it is complete.
+static void bb3_scpi_on_request(const uint8_t *value, uint32_t length) {
     if (length < BB3_SCPI_CHUNK_HEADER_SIZE) {
-        return true;
+        return;
     }
 
     uint16_t request_id;
@@ -1121,23 +1065,23 @@ static bool bb3_scpi_on_record(uint16_t tag, const uint8_t *value, uint32_t leng
         if (bb3_scpi_state == BB3_SCPI_STATE_READY || bb3_scpi_state == BB3_SCPI_STATE_RESPONDING) {
             // BB3+ sends a new request only after the response, this one
             // is dropped and BB3+ will report a timeout
-            return true;
+            return;
         }
         if (total_length > bb3_scpi_max_message_size) {
             bb3_scpi_state = BB3_SCPI_STATE_IDLE;
-            return true;
+            return;
         }
         bb3_scpi_request_id = request_id;
         bb3_scpi_request_length = total_length;
         bb3_scpi_request_received = 0;
         bb3_scpi_state = BB3_SCPI_STATE_RECEIVING;
     } else if (bb3_scpi_state != BB3_SCPI_STATE_RECEIVING || request_id != bb3_scpi_request_id) {
-        return true;
+        return;
     }
 
     if (offset != bb3_scpi_request_received || offset + data_length > bb3_scpi_request_length) {
         bb3_scpi_state = BB3_SCPI_STATE_IDLE;
-        return true;
+        return;
     }
 
     memcpy(bb3_scpi_request + offset, data, data_length);
@@ -1148,8 +1092,6 @@ static bool bb3_scpi_on_record(uint16_t tag, const uint8_t *value, uint32_t leng
             ? BB3_SCPI_STATE_READY
             : BB3_SCPI_STATE_IDLE;
     }
-
-    return true;
 }
 
 // Reads the head of the request and runs its command. Returns the result of
@@ -1186,7 +1128,8 @@ static int bb3_scpi_execute(bb3_scpi_req_t *req) {
     return bb3_scpi_dispatch ? bb3_scpi_dispatch(req, &command) : BB3_SCPI_UNKNOWN_COMMAND;
 }
 
-// Executes the request, if one is complete, and prepares its response.
+// Executes the request, if one is complete, and prepares its response. Called
+// from bb3_tick.
 static void bb3_scpi_poll(void) {
     if (bb3_scpi_state != BB3_SCPI_STATE_READY) {
         return;
@@ -1264,31 +1207,6 @@ static void bb3_scpi_put_response(bb3_writer_t *writer) {
     if (chunk_flags & BB3_SCPI_CHUNK_LAST) {
         bb3_scpi_state = BB3_SCPI_STATE_IDLE;
     }
-}
-
-static const bb3_scpi_ops_t bb3_scpi_ops_impl = {
-    .on_record = bb3_scpi_on_record,
-    .put_response = bb3_scpi_put_response,
-    .poll = bb3_scpi_poll,
-};
-
-void bb3_scpi_init(const bb3_scpi_config_t *config) {
-    bb3_scpi_state = BB3_SCPI_STATE_IDLE;
-    if (!config || !config->request_buf || !config->response_buf ||
-        config->max_message_size < BB3_SCPI_RUNTIME_MESSAGE_SIZE(bb3_num_channels)) {
-        bb3_scpi_dispatch = NULL;
-        bb3_scpi_request = NULL;
-        bb3_scpi_response = NULL;
-        bb3_scpi_max_message_size = 0;
-        bb3_scpi_ops = NULL;
-        return;
-    }
-
-    bb3_scpi_dispatch = config->dispatch;
-    bb3_scpi_request = config->request_buf;
-    bb3_scpi_response = config->response_buf;
-    bb3_scpi_max_message_size = config->max_message_size;
-    bb3_scpi_ops = &bb3_scpi_ops_impl;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1878,12 +1796,12 @@ void bb3_link_init(
     }
 }
 
-// Returns true if the link has room for all the fields and all the streams
-// of the module (bb3_link_init). Nothing goes over another link: BB3+ then
-// shows the slot as having no firmware, and not a module whose fields never
-// change.
+// Returns true if the runtime is initialized and the link has room for all
+// the fields and all the streams of the module (bb3_link_init). Nothing goes
+// over another link: BB3+ then shows the slot as having no firmware, and not
+// a module whose fields never change.
 static bool bb3_link_is_ready(const bb3_link_t *link) {
-    return link->field_versions_count >= bb3_num_fields && link->streams_count >= bb3_num_streams;
+    return bb3_initialized && link->field_versions_count >= bb3_num_fields && link->streams_count >= bb3_num_streams;
 }
 
 // Handles BB3_RECORD_TAG_ASSETS: BB3+ started, or started again. The assets go
@@ -1908,9 +1826,6 @@ static void bb3_link_on_sync(bb3_link_t *link, const uint8_t *value, uint32_t le
     if (bb3_streams_ops) {
         // the streams take their positions at the pulse
         bb3_streams_ops->on_sync_record(link, link->sync_seq);
-    }
-    if (bb3_callbacks->on_sync_record) {
-        bb3_callbacks->on_sync_record(link->sync_seq);
     }
 }
 
@@ -1957,10 +1872,7 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
         } else {
             switch (tag) {
             case BB3_RECORD_TAG_SCPI_REQUEST:
-                if (bb3_scpi_ops) {
-                    // a chunk of a request, bb3_scpi_poll executes the request
-                    bb3_scpi_ops->on_record(tag, value, length);
-                }
+                bb3_scpi_on_request(value, length);
                 break;
             case BB3_RECORD_TAG_ASSETS:
                 bb3_link_on_assets(link);
@@ -2013,9 +1925,7 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
 // nothing else.
 static void bb3_put_assets(bb3_writer_t *writer, bb3_link_t *link) {
     if (link->assets_pos == 0) {
-        if (bb3_firmware_info) {
-            bb3_put_record(writer, BB3_RECORD_TAG_FIRMWARE_INFO, bb3_firmware_info, sizeof(*bb3_firmware_info));
-        }
+        bb3_put_record(writer, BB3_RECORD_TAG_FIRMWARE_INFO, bb3_firmware_info, sizeof(*bb3_firmware_info));
         // the length of the whole record, the rest goes in the next frames
         bb3_write_record_header(writer->buffer + writer->pos, BB3_RECORD_TAG_ASSETS, bb3_assets_size);
         writer->pos += BB3_RECORD_HEADER_SIZE;
@@ -2053,11 +1963,9 @@ uint32_t bb3_link_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_s
         return writer.pos;
     }
 
-    if (bb3_scpi_ops) {
-        // SCPI response before the state fields, which are sent in every frame
-        // anyway
-        bb3_scpi_ops->put_response(&writer);
-    }
+    // the SCPI response first: the module fields are sent in every frame
+    // anyway
+    bb3_scpi_put_response(&writer);
 
     // stays requested until it fits in a frame
     if (bb3_sync_requested && bb3_put_record(&writer, BB3_RECORD_TAG_SYNC_REQUEST, NULL, 0)) {
@@ -2086,27 +1994,49 @@ uint32_t bb3_link_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_s
     return writer.pos;
 }
 
-void bb3_init(const bb3_config_t *config) {
+// Returns true if the configuration has all that the runtime needs, see
+// bb3_init in bb3-module.h.
+static bool bb3_config_is_valid(const bb3_config_t *config) {
+    if (!config->callbacks || !config->callbacks->tick_ms) {
+        return false;
+    }
+    if (!config->firmware_info || !config->assets || config->assets_size == 0) {
+        return false;
+    }
+    if (config->num_fields > 0 &&
+        (!config->fields || !config->fields_last || !config->field_defs || !config->field_versions || !config->field_update_ms)) {
+        return false;
+    }
+    if (config->num_channels > 0 && (!config->channel_types || !config->status_channels)) {
+        return false;
+    }
+    if (config->status_event_queue_size > 0 && !config->status_events) {
+        return false;
+    }
+    return config->scpi_request && config->scpi_response &&
+        config->scpi_max_message_size >= BB3_SCPI_RUNTIME_MESSAGE_SIZE(config->num_channels);
+}
+
+bool bb3_init(const bb3_config_t *config) {
+    bb3_initialized = bb3_config_is_valid(config);
+    if (!bb3_initialized) {
+        return false;
+    }
+
     bb3_callbacks = config->callbacks;
     bb3_firmware_info = config->firmware_info;
     bb3_assets = config->assets;
     bb3_assets_size = config->assets_size;
-
-    bb3_channel_types = config->channel_types;
-    bb3_num_channels = config->channel_types ? config->num_channels : 0;
 
     bb3_fields = (uint8_t *)config->fields;
     bb3_last_fields = (uint8_t *)config->fields_last;
     bb3_field_defs = config->field_defs;
     bb3_field_versions = config->field_versions;
     bb3_field_update_ms = config->field_update_ms;
-    bb3_num_fields = (config->fields && config->fields_last && config->field_defs && config->field_versions && config->field_update_ms)
-        ? config->num_fields : 0;
+    bb3_num_fields = config->num_fields;
     bb3_fields_scan_period_ms = config->fields_scan_period_ms;
-    bb3_fields_round_robin = config->fields_round_robin ? config->fields_round_robin : BB3_FIELDS_ROUND_ROBIN_DEFAULT;
     bb3_fields_scanned = false;
     bb3_fields_scan_ms = 0;
-
     if (bb3_num_fields > 0) {
         memset(bb3_field_versions, 0, bb3_num_fields * sizeof(bb3_field_versions[0]));
         memset(bb3_field_update_ms, 0, bb3_num_fields * sizeof(bb3_field_update_ms[0]));
@@ -2120,15 +2050,32 @@ void bb3_init(const bb3_config_t *config) {
     bb3_datetime_tick = 0;
     bb3_coupling_role = BB3_COUPLING_ROLE_NONE;
     bb3_coupling_type = BB3_COUPLING_TYPE_NONE;
+
+    bb3_channel_types = config->channel_types;
+    bb3_num_channels = config->num_channels;
+    bb3_channel_status = config->status_channels;
+    if (bb3_num_channels > 0) {
+        memset(bb3_channel_status, 0, bb3_num_channels * sizeof(bb3_channel_status[0]));
+    }
+    bb3_status_ques_changed = false;
+    bb3_status_oper_changed = false;
+    bb3_status_events = config->status_events;
+    bb3_status_event_queue_size = config->status_event_queue_size;
+    bb3_status_events_head = 0;
+    bb3_status_events_count = 0;
+
+    bb3_scpi_dispatch = config->scpi_dispatch;
+    bb3_scpi_request = config->scpi_request;
+    bb3_scpi_response = config->scpi_response;
+    bb3_scpi_max_message_size = config->scpi_max_message_size;
+    bb3_scpi_state = BB3_SCPI_STATE_IDLE;
+
+    return true;
 }
 
 void bb3_tick(void) {
-    if (bb3_trigger_tick_fn) {
-        bb3_trigger_tick_fn();
-    }
-    if (bb3_scpi_ops) {
-        bb3_scpi_ops->poll();
-    }
+    bb3_trigger_tick();
+    bb3_scpi_poll();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

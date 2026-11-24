@@ -167,7 +167,9 @@ static void *create_module_context(const bb3_sim_board_t *board, int slot_index)
     sim.start_us = bb3_sim_time_us();
     sim.temperature = sim_ambient_temperature;
 
-    module_init();
+    if (!module_init()) {
+        return NULL;
+    }
 
     return &sim;
 }

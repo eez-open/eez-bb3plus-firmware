@@ -72,7 +72,9 @@ void dcp405_init(void) {
 
     dac_init();
 
-    protocol_init();
+    if (!protocol_init()) {
+        Error_Handler();
+    }
     spi_init();
     usb_init();
 

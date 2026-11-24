@@ -323,11 +323,13 @@ static const bb3_callbacks_t callbacks = {
     .get_unique_id = get_unique_id,
 };
 
-// The channels, in the order of the module channel indexes. Leave them out if
-// the module has no channels.
-static const bb3_channel_type_t channel_types[] = {
+// The channels, in the order of the module channel indexes, and their status
+// registers. Leave them out if the module has no channels.
+#define NUM_CHANNELS 1
+static const bb3_channel_type_t channel_types[NUM_CHANNELS] = {
     BB3_CHANNEL_TYPE_ANALOG_OUTPUT,
 };
+static bb3_channel_status_t status_channels[NUM_CHANNELS];
 
 // the firmware description, see "Firmware description"
 static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
@@ -335,7 +337,11 @@ static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
 // the values of the fields last sent to BB3+, their versions and update times
 static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
 
-void protocol_init(void) {
+// a SCPI request and its response
+static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+
+bool protocol_init(void) {
     const bb3_config_t config = {
         .callbacks = &callbacks,
         .firmware_info = &firmware_info,
@@ -343,34 +349,32 @@ void protocol_init(void) {
         .assets_size = sizeof(assets),
         BB3_FIELDS_CONFIG(fields_storage), // module_fields, module_field_defs and the storage
         .channel_types = channel_types,
-        .num_channels = sizeof(channel_types) / sizeof(channel_types[0]),
+        .status_channels = status_channels,
+        .num_channels = NUM_CHANNELS,
+        .scpi_dispatch = module_scpi_dispatch,
+        .scpi_request = scpi_request_buf,
+        .scpi_response = scpi_response_buf,
+        .scpi_max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
     };
-    bb3_init(&config);
+    return bb3_init(&config);
 }
 ```
 
-Then initialize SCPI, once, before frames are exchanged. Every module does this,
-also one without SCPI commands of its own: BB3+ reads the channels, the serial
-number, the status and the trigger state with the
-[runtime commands](module_protocol.md#runtime-commands), and the runtime answers
-them through SCPI. BB3+ doesn't start a module that doesn't answer them.
+`bb3_init` returns `false` if the configuration lacks something the runtime
+needs, for example a SCPI buffer. The runtime then exchanges no frames, so stop
+there: the firmware in its error handler, a simulator library by returning NULL
+from `create_module_context`. The comment of `bb3_init` in `bb3-module.h` lists
+what is checked.
 
-```c
-static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
-static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
-
-const bb3_scpi_config_t scpi_config = {
-    .dispatch = module_scpi_dispatch,
-    .request_buf = scpi_request_buf,
-    .response_buf = scpi_response_buf,
-    .max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
-};
-bb3_scpi_init(&scpi_config); // after bb3_init
-```
+Every module gives the two SCPI buffers, also one without SCPI commands of its
+own: BB3+ reads the channels, the serial number, the status and the trigger
+state with the [runtime commands](module_protocol.md#runtime-commands), and the
+runtime answers them through SCPI. BB3+ doesn't start a module that doesn't
+answer them.
 
 A module without SCPI commands of its own has no `module_scpi.h`. It leaves
-`dispatch` out and gives buffers of `BB3_SCPI_RUNTIME_MESSAGE_SIZE(num_channels)`
-bytes, as `module-custom1` does.
+`scpi_dispatch` out and gives buffers of
+`BB3_SCPI_RUNTIME_MESSAGE_SIZE(num_channels)` bytes, as `module-custom1` does.
 
 All the callbacks are listed in [Callbacks](#callbacks).
 
@@ -382,7 +386,9 @@ Initialize the runtime once, then call it from your main loop:
 int main(void) {
     hardware_init();
 
-    protocol_init();
+    if (!protocol_init()) {
+        Error_Handler(); // the configuration of the runtime lacks something
+    }
     spi_init();
 
     for (;;) {
@@ -739,7 +745,6 @@ required.
 | `on_action` | A GUI page ran a module action | Run the action, see [Module actions](#module-actions) |
 | `on_inhibit` | The BB3+ inhibit state changed | Disable the outputs while inhibited, see [Inhibit](module_protocol.md#inhibit) |
 | `on_all_outputs_off` | BB3+ needs the outputs off, e.g. at power down | Disable all the outputs |
-| `on_sync_record` | A sync pulse will follow | Prepare what has to start at the pulse. A [sync action](#apply-on-sync) is simpler for most uses. |
 | `on_coupling` | The coupling role of the module changed, see [Coupling](#coupling) | Switch the outputs of the power channels off, show the role on the coupled LED |
 | `reset` | `*RST` from BB3+, after the runtime aborted the trigger | Put the channels back to their default settings. The runtime clears the event queue after it. |
 | `get_unique_id` | BB3+ reads the serial number | Return the 96-bit unique device ID of the MCU. Without it the module has no serial number. |
@@ -839,8 +844,9 @@ If this is the first command of the project, do these once:
    next.
 2. Add `module_scpi.h` and `module_scpi.c` to the build files, see
    [Project build files](#project-build-files).
-3. Pass `module_scpi_dispatch` and `MODULE_SCPI_MAX_MESSAGE_SIZE` to
-   `bb3_scpi_init`, see [Step 6](#step-6-connect-the-fields-to-your-code).
+3. In `bb3_config_t`, set `scpi_dispatch` to `module_scpi_dispatch` and give
+   SCPI buffers of `MODULE_SCPI_MAX_MESSAGE_SIZE` bytes, see
+   [Step 6](#step-6-connect-the-fields-to-your-code).
 
 Then add the command in the SCPI section. Set its name, parameters and response.
 To accept `MIN`, `MAX` or `DEF`, list them in the **Special values** property of
@@ -1165,9 +1171,9 @@ from what your module gives it:
 
 | Your module has | Give the runtime | Details |
 |---|---|---|
-| Channels | `channel_types` and `num_channels` in `bb3_config_t` | [Channels](module_protocol.md#channels) |
+| Channels | `channel_types`, `status_channels` and `num_channels` in `bb3_config_t` | [Channels](module_protocol.md#channels) |
 | A serial number | The `get_unique_id` callback | [Serial number](module_protocol.md#serial-number) |
-| Status and events | `bb3_status_init` and the `bb3_status_...` calls | [Status and events](#status-and-events), [reference](module_protocol.md#status-and-events) |
+| Status and events | `status_channels` and `status_events` in `bb3_config_t`, and the `bb3_status_...` calls | [Status and events](#status-and-events), [reference](module_protocol.md#status-and-events) |
 | Trigger | `bb3_trigger_init` and the trigger callbacks | [Trigger](#trigger), [reference](module_protocol.md#trigger) |
 | Reset | The `reset` callback | [Reset](module_protocol.md#reset) |
 
@@ -1223,20 +1229,27 @@ this:
 - **An event queue**, separate from the SCPI error queue. BB3+ shows these messages
   in its event log, and it shows errors on the display.
 
-To use them, initialize the status registers and event queue once with
-`bb3_status_init`:
+You give the runtime their storage in `bb3_config_t`:
 
 ```c
 static bb3_channel_status_t status_channels[NUM_CHANNELS];
 static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
 
-bb3_status_init(status_channels, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
+const bb3_config_t config = {
+    ...
+    .channel_types = channel_types,
+    .status_channels = status_channels,
+    .num_channels = NUM_CHANNELS,
+    .status_events = status_events,
+    .status_event_queue_size = BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE,
+};
 ```
 
-`status_channels` has one entry for each channel of `bb3_config_t`. Call it after
-`bb3_init` and before the other `bb3_status_...` functions: it clears the
-registers and the queue, and the calls before it are dropped. Then, from your
-main loop:
+`status_channels` has one entry for each channel. A module with channels has
+to give it. The event queue can be left out: then the module has no events,
+and `bb3_status_push_event` does nothing. `bb3_init` clears the registers and
+the queue, so call the `bb3_status_...` functions after it. From your main
+loop:
 
 ```c
 // set or clear condition bits
@@ -1315,7 +1328,7 @@ static const bb3_trigger_callbacks_t callbacks = {
 };
 
 void trigger_init(void) {
-    bb3_trigger_init(&callbacks); // once, after bb3_init
+    bb3_trigger_init(&callbacks); // once
 }
 ```
 
@@ -1340,8 +1353,6 @@ Then:
 - In the handler of `CALibration[:MODE]`, call
   `bb3_trigger_check_calibration_mode()` first: the calibration can't be started
   or stopped while the trigger is locked.
-
-The trigger needs status (`bb3_status_init`) and SCPI (`bb3_scpi_init`).
 
 ## Sample streams
 
@@ -1471,7 +1482,7 @@ static const bb3_streams_callbacks_t callbacks = {
     .get_transform = bb3_readings_get_transform,
 };
 
-// called right after bb3_init, in protocol_init
+// called once, in protocol_init
 void streams_init(void) {
     bb3_readings_init(reading_values, READINGS_KEPT, reading_sources, NUM_SOURCES);
 
@@ -1662,7 +1673,8 @@ Requirements:
 - `create_module_context` gets the slot of the instance and the simulated
   mainboard. The slot tells the instances apart: the module in each slot has its
   own EEPROM file, serial number and test settings, also after a restart with
-  other modules in the other slots.
+  other modules in the other slots. It returns NULL if the module can't start,
+  e.g. when `bb3_init` returns `false`.
 
 `bb3-module-sim.h` has the helpers for this. Include it in the file that implements
 `bb3_get_module_library`, after your main header. It is only for the simulator
@@ -1865,16 +1877,18 @@ module on its own.
 
 ## Runtime configuration
 
-The runtime is configured at startup, by the init functions:
+The runtime is configured at startup, by the init functions. `bb3_init` returns
+`false` if something required is missing.
 
 | Setting | Where | Default | Meaning |
 |---|---|---|---|
 | `fields_scan_period_ms` | `bb3_config_t` (`bb3_init`) | 0 | How often the runtime compares the fields, at most. 0 means for every frame. Set this if comparing all your fields is too slow, as the MIO168+ does with 5 ms. |
-| `fields_round_robin` | `bb3_config_t` (`bb3_init`) | 2 (`BB3_FIELDS_ROUND_ROBIN_DEFAULT`) | Unchanged fields sent in each frame. |
-| SCPI buffers and dispatch | `bb3_scpi_init` | Disabled | Required, also without SCPI commands of your own (the runtime commands). |
-| Channels | `channel_types`, `num_channels` in `bb3_config_t` | No channels | The types of the module channels, see [Channels](module_protocol.md#channels). |
+| SCPI buffers | `scpi_request`, `scpi_response`, `scpi_max_message_size` in `bb3_config_t` | Required | Two buffers of `MODULE_SCPI_MAX_MESSAGE_SIZE` bytes. Without SCPI commands of your own: `BB3_SCPI_RUNTIME_MESSAGE_SIZE(num_channels)` bytes, for the runtime commands. |
+| SCPI commands of your own | `scpi_dispatch` in `bb3_config_t` | None | `module_scpi_dispatch`. |
+| Channels | `channel_types`, `status_channels`, `num_channels` in `bb3_config_t` | No channels | The types of the module channels, see [Channels](module_protocol.md#channels), and a `bb3_channel_status_t` array with their status registers. |
+| Event queue | `status_events`, `status_event_queue_size` in `bb3_config_t` | No events | A `bb3_status_event_t` array (default queue size `BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE` = 8). |
+| Trigger | `bb3_trigger_init` | `INITiate` leaves the module IDLE | The trigger callbacks, see [Trigger](#trigger). |
 | Sample streams | `bb3_streams_init` | Disabled | Pass a `bb3_stream_state_t` array sized to your number of streams; omit if none. |
-| Channel status and events | `bb3_status_init` | Disabled | Pass a `bb3_channel_status_t` array (one per channel) and a `bb3_status_event_t` array (default queue size `BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE` = 8). |
 | `BB3_FIRMWARE_BUILD` | Compiler `-D` (optional) | Date and time | What tells two builds apart in the [firmware description](#firmware-description), at most 31 characters. |
 
 ## Project build files
@@ -1903,7 +1917,7 @@ To build without the Studio window, for example on a build server, run
 | Problem | Check this |
 |---|---|
 | BB3+ shows the slot as empty | Does your board have the 10 kΩ pull-down on BOOT0? See [Step 9](#step-9-run-it). |
-| BB3+ shows the slot as having no firmware | BB3+ got no assets within 1 second. Is `bb3_init` called? Is `bb3_link_init` called on the link, with room for all the fields and streams? Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
+| BB3+ shows the slot as having no firmware | BB3+ got no assets within 1 second. Is `bb3_init` called, and does it return `true`? Is `bb3_link_init` called on the link, with room for all the fields and streams? Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
 | Linker error about `scpi_cmd_...` | A command in your project has no handler. Copy its prototype from `module_scpi.h`. |
 | A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the Direction of the field is Output. |
 | A change on the module doesn't reach the GUI | Is the new value written to `module_fields`? Does the field have an update period? |
@@ -1912,9 +1926,9 @@ To build without the Studio window, for example on a build server, run
 | Compile error `MODULE_INFO_TYPE` undeclared, in `BB3_FIRMWARE_INFO_INIT()` | `module_fields.h` is from an older Studio. Build the project in Studio. |
 | An update fails at once with "The file is the firmware of ..." | The file is for another module type. For development, turn on the [developer mode](#developer-mode). |
 | An update can't reach the bootloader | Does the module have BOOT0 and RESET of the slot connected? Does the system bootloader of your MCU use its USB, or the pins of its SPI? See [Upload the firmware](#upload-the-firmware). |
-| SCPI commands time out, or the slot shows "doesn't respond" | Is `bb3_scpi_init` called after `bb3_init`, with buffers of at least `BB3_SCPI_RUNTIME_MESSAGE_SIZE(num_channels)` bytes? Is `bb3_tick` in the main loop? |
+| SCPI commands time out, or the slot shows "doesn't respond" | Is `bb3_tick` in the main loop? |
 | The module has no channels | Are `channel_types` and `num_channels` set in `bb3_config_t`? Are there only known types? |
-| No status | Is `bb3_status_init` called? See [Status and events](#status-and-events). |
+| The events of the module are not in the event log | Are `status_events` and `status_event_queue_size` set in `bb3_config_t`? See [Status and events](#status-and-events). |
 | Studio error "... is a runtime command" | The project defines a command the runtime answers, e.g. from an older project. Remove it. See [Runtime commands](module_protocol.md#runtime-commands). |
 | Studio error "Enum ... member ...: for ... BB3+ knows only the short names ..." or "... must have the value ..." | BB3+ sends the command itself, and its enum has to use the names and values BB3+ expects. See [What has to match](module_protocol.md#what-has-to-match). |
 | Studio error "The module has no page ..." or the event "... has no page ..." | Every module has the pages `slot_view_vert`, `slot_view_horz` and `slot_settings`. See [GUI pages](#gui-pages). |

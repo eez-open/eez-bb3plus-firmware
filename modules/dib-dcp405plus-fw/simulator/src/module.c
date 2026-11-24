@@ -640,7 +640,10 @@ static void *create_module_context(const bb3_sim_board_t *board, int slot_index)
         memset(&global_vars, 0, sizeof(global_vars));
         memset(&hw, 0, sizeof(hw));
         hw.load_ohm = LOAD_OHM_DEF;
-        protocol_init();
+        if (!protocol_init()) {
+            free(module_context);
+            return NULL;
+        }
         ch_init();
     }
     return module_context;

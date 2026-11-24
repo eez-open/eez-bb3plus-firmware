@@ -219,7 +219,7 @@ static const bb3_callbacks_t callbacks = {
 ////////////////////////////////////////////////////////////////////////////////
 // What main() does on a real board
 
-void module_init(void) {
+bool module_init(void) {
     const bb3_config_t config = {
         .callbacks = &callbacks,
         .firmware_info = &firmware_info,
@@ -227,23 +227,25 @@ void module_init(void) {
         .assets_size = sizeof(assets),
         BB3_FIELDS_CONFIG(fields_storage),
         .channel_types = channel_types,
+        .status_channels = status_channels,
         .num_channels = DEMO_NUM_CHANNELS,
+        .status_events = status_events,
+        .status_event_queue_size = BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE,
+        .scpi_dispatch = module_scpi_dispatch,
+        .scpi_request = scpi_request_buf,
+        .scpi_response = scpi_response_buf,
+        .scpi_max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
     };
-    bb3_init(&config);
+    // false: the configuration lacks something, the module can't run
+    if (!bb3_init(&config)) {
+        return false;
+    }
     bb3_link_init(&module_link, link_field_versions, MODULE_NUM_FIELDS, link_stream_states, DEMO_NUM_STREAMS);
 
-    const bb3_scpi_config_t scpi_config = {
-        .dispatch = module_scpi_dispatch,
-        .request_buf = scpi_request_buf,
-        .response_buf = scpi_response_buf,
-        .max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
-    };
-    bb3_scpi_init(&scpi_config);
-
-    bb3_status_init(status_channels, status_events, BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE);
     streams_init();
     trigger_init();
     ch_init();
+    return true;
 }
 
 void module_tick(void) {

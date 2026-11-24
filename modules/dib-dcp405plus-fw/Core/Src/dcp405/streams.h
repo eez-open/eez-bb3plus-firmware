@@ -15,7 +15,7 @@
 #include "dcp405.h"
 
 // All streams stopped (until BB3+ asks for them), at the current ADC rate
-// (hw_mon_reading_rate). Called by protocol_init, with bb3_init.
+// (hw_mon_reading_rate). Called by protocol_init.
 void streams_init(void);
 
 #endif // STREAMS_H

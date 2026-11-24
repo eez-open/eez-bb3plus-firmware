@@ -39,7 +39,9 @@ void mio168_init(void) {
     funcgen_init();
     funcgen_tim7_init();
 
-    protocol_init();
+    if (!protocol_init()) {
+        Error_Handler();
+    }
     spi_init();
     usb_init();
 
