@@ -1,4 +1,5 @@
 #include "mio168.h"
+#include "hw.h"
 
 #include <math.h>
 #include <string.h>
@@ -223,12 +224,12 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 
     switch (index) {
     case MODULE_FIELD_DIN_RANGE:
-        ioexp1_set_output(IOEXP1_LEVEL_DIN, value->b);
-        value->b = ioexp1_get_output(IOEXP1_LEVEL_DIN);
+        hw_ioexp1_set_output(IOEXP1_LEVEL_DIN, value->b);
+        value->b = hw_ioexp1_get_output(IOEXP1_LEVEL_DIN);
         return true;
     case MODULE_FIELD_DIN_SPEED:
-        ioexp1_set_output(IOEXP1_SLOW_DIN, value->b);
-        value->b = ioexp1_get_output(IOEXP1_SLOW_DIN);
+        hw_ioexp1_set_output(IOEXP1_SLOW_DIN, value->b);
+        value->b = hw_ioexp1_get_output(IOEXP1_SLOW_DIN);
         return true;
     case MODULE_FIELD_DOUT: {
         // the field has the function generator state of the pins it drives
@@ -307,11 +308,11 @@ static void update_fields(void) {
 
     // read once per window by the ADC interrupt (readings.c)
     uint8_t din;
-    if (din_read(&din)) {
+    if (hw_din_read(&din)) {
         f->din = din;
     }
-    f->din_range = ioexp1_get_output(IOEXP1_LEVEL_DIN);
-    f->din_speed = ioexp1_get_output(IOEXP1_SLOW_DIN);
+    f->din_range = hw_ioexp1_get_output(IOEXP1_LEVEL_DIN);
+    f->din_speed = hw_ioexp1_get_output(IOEXP1_SLOW_DIN);
     // with the pins driven by the function generator
     f->dout = dout_get_output_state();
 
@@ -453,7 +454,7 @@ static void on_reset(void) {
     dout_set_fixed_state(0);
     pwm_reset();
     // DIN low threshold, no low pass filter
-    ioexp1_set_outputs(ioexp1_get_outputs() & ~(IOEXP1_LEVEL_DIN | IOEXP1_SLOW_DIN));
+    hw_ioexp1_set_outputs(hw_ioexp1_get_outputs() & ~(IOEXP1_LEVEL_DIN | IOEXP1_SLOW_DIN));
 
     for (uint8_t ain = 0; ain < AIN_NUM_CHANNELS; ain++) {
         ain_set_range(ain, AIN_RANGE_AUTO);

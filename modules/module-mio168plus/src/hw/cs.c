@@ -45,7 +45,7 @@ static bool is_in_interrupt(void) {
     return __get_IPSR() != 0;
 }
 
-void io_lock(void) {
+void hw_io_lock(void) {
     if (is_in_interrupt()) {
         return;
     }
@@ -59,7 +59,7 @@ void io_lock(void) {
     adc_wait_transfer();
 }
 
-void io_unlock(void) {
+void hw_io_unlock(void) {
     if (is_in_interrupt() || io_lock_count == 0) {
         return;
     }

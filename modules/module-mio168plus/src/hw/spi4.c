@@ -56,9 +56,9 @@ HAL_StatusTypeDef spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const uint8
 static HAL_StatusTypeDef transfer(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size);
 
 HAL_StatusTypeDef spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size) {
-    io_lock();
+    hw_io_lock();
     HAL_StatusTypeDef status = transfer(cs_code, clk_phase, prescaler, tx, rx, size);
-    io_unlock();
+    hw_io_unlock();
     return status;
 }
 

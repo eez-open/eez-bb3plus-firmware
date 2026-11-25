@@ -2,7 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "afe3/afe3.h"
+#include "mio168.h"
+#include "hw.h"
 
 #include "module_scpi.h"
 
@@ -34,7 +35,7 @@ bb3_scpi_result_t scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, bb3_scpi_cha
     }
 
     uint8_t din;
-    if (!din_read(&din)) {
+    if (!hw_din_read(&din)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
     }
 
@@ -67,19 +68,19 @@ bb3_scpi_result_t scpi_cmd_sourceDigitalDataByteQ(bb3_scpi_req_t *req, uint8_t c
 }
 
 bb3_scpi_result_t scpi_cmd_senseDigitalRange(bb3_scpi_req_t *req, int32_t range) {
-    return ioexp1_set_output(IOEXP1_LEVEL_DIN, range == SCPI_DIGITAL_RANGE_HIGH) ? BB3_SCPI_RESULT_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
+    return hw_ioexp1_set_output(IOEXP1_LEVEL_DIN, range == SCPI_DIGITAL_RANGE_HIGH) ? BB3_SCPI_RESULT_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
 }
 
 bb3_scpi_result_t scpi_cmd_senseDigitalRangeQ(bb3_scpi_req_t *req) {
-    return bb3_scpi_result_choice(req, ioexp1_get_output(IOEXP1_LEVEL_DIN) ? SCPI_DIGITAL_RANGE_HIGH : SCPI_DIGITAL_RANGE_LOW);
+    return bb3_scpi_result_choice(req, hw_ioexp1_get_output(IOEXP1_LEVEL_DIN) ? SCPI_DIGITAL_RANGE_HIGH : SCPI_DIGITAL_RANGE_LOW);
 }
 
 bb3_scpi_result_t scpi_cmd_senseDigitalSpeed(bb3_scpi_req_t *req, int32_t speed) {
-    return ioexp1_set_output(IOEXP1_SLOW_DIN, speed == SCPI_DIGITAL_SPEED_SLOW) ? BB3_SCPI_RESULT_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
+    return hw_ioexp1_set_output(IOEXP1_SLOW_DIN, speed == SCPI_DIGITAL_SPEED_SLOW) ? BB3_SCPI_RESULT_OK : bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
 }
 
 bb3_scpi_result_t scpi_cmd_senseDigitalSpeedQ(bb3_scpi_req_t *req) {
-    return bb3_scpi_result_choice(req, ioexp1_get_output(IOEXP1_SLOW_DIN) ? SCPI_DIGITAL_SPEED_SLOW : SCPI_DIGITAL_SPEED_FAST);
+    return bb3_scpi_result_choice(req, hw_ioexp1_get_output(IOEXP1_SLOW_DIN) ? SCPI_DIGITAL_SPEED_SLOW : SCPI_DIGITAL_SPEED_FAST);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -101,7 +102,7 @@ bb3_scpi_result_t scpi_cmd_diagnosticInformationAfeQ(bb3_scpi_req_t *req) {
     bool ain2_fault = false;
     if (ain_is_afe_present()) {
         uint8_t diag;
-        if (!afe3_ioexp_read_diag(&diag)) {
+        if (!hw_afe3_ioexp_read_diag(&diag)) {
             return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
         }
         ain1_fault = !(diag & AFE3_IOEXP_DIAG_1);
@@ -115,7 +116,7 @@ bb3_scpi_result_t scpi_cmd_diagnosticInformationAfeQ(bb3_scpi_req_t *req) {
 
 bb3_scpi_result_t scpi_cmd_diagnosticInformationAoutAlarmQ(bb3_scpi_req_t *req) {
     uint8_t inputs;
-    if (!ioexp1_read_inputs(&inputs)) {
+    if (!hw_ioexp1_read_inputs(&inputs)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_ERROR);
     }
     // low active

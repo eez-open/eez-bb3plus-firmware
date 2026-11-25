@@ -1,4 +1,5 @@
 #include "mio168.h"
+#include "hw.h"
 
 #include <math.h>
 #include <string.h>

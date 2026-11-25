@@ -24,6 +24,7 @@
  */
 
 #include "module.h"
+#include "hw.h"
 
 #include <string.h>
 

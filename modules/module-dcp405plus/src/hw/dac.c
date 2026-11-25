@@ -50,6 +50,10 @@ static void dac_tick(void) {
     }
 }
 
+uint16_t hw_get_u_dac(void) {
+    return global_vars.u_dac;
+}
+
 void hw_lock_dac_tick(void) {
     HAL_NVIC_DisableIRQ(TIM6_IRQn);
 }

@@ -1,6 +1,7 @@
 #include <math.h>
 
 #include "mio168.h"
+#include "hw.h"
 
 // PWM1, PWM2 outputs on TIM4, see pwm_tim4.c. TIM4 is a 16-bit timer: the
 // prescaler is the smallest one with which the period fits in 16 bits, so
@@ -40,11 +41,11 @@ static void update(void) {
         pulse[i] = pwm_state[i] && !inhibited ? (uint32_t)lround(period * pwm_duty[i] / 100.0) : 0;
     }
 
-    pwm_tim4_write((uint16_t)(prescaler - 1), (uint16_t)(period - 1), pulse[0], pulse[1]);
+    hw_pwm_tim4_write((uint16_t)(prescaler - 1), (uint16_t)(period - 1), pulse[0], pulse[1]);
 }
 
 static bool write_bias(void) {
-    return ioexp1_set_output(IOEXP1_BIAS_EN, bias_enabled && !inhibited);
+    return hw_ioexp1_set_output(IOEXP1_BIAS_EN, bias_enabled && !inhibited);
 }
 
 static void set_defaults(void) {

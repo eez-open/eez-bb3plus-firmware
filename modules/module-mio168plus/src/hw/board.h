@@ -21,13 +21,14 @@
 
 // The board part of the MIO168+ firmware, only in src/hw/ and main.c: the HAL
 // handles, the links with BB3+, the chip select decoder, the SPI4 devices and
-// the parts of the drivers the logic doesn't call. The simulator doesn't
-// compile src/hw/, it has its own versions of the functions of "Hardware" in
-// mio168.h.
+// the parts of the drivers the logic doesn't call. The files in src/hw/
+// implement hw.h on the board, the simulator doesn't compile them: it has its
+// own versions of the functions of hw.h.
 
 #include "main.h"
 
 #include "mio168.h"
+#include "hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // HAL handles (main.c)
@@ -57,7 +58,7 @@ void usb_init(void);
 void usb_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// mio168.c, besides the hw_... functions of mio168.h
+// mio168.c, besides the hw_... functions of hw.h
 
 void mio168_init(void);
 void mio168_tick(void);
@@ -68,7 +69,7 @@ void mio168_tick(void);
 void mio168_io_reset(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// cs.c, besides io_lock and io_unlock (mio168.h)
+// cs.c, besides hw_io_lock and hw_io_unlock (hw.h)
 
 // Chip selects of the SPI3 and SPI4 devices are decoded from CS_A2..A0 by one
 // decoder shared by both buses. Device codes: 000 - AFE3 relay driver (SPI4),
@@ -99,7 +100,7 @@ void delay_us(uint32_t us);
 
 // Selects the device with the CS code and transfers data (rx can be NULL).
 // SPI4 is reconfigured for the clock phase if needed. The IO is locked
-// (io_lock) during the transfer.
+// (hw_io_lock) during the transfer.
 HAL_StatusTypeDef spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size);
 // With the SPI_BAUDRATEPRESCALER_... (the default is /32, 2.8 MHz).
 HAL_StatusTypeDef spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size);
@@ -131,7 +132,7 @@ bool tle7500x_init(uint8_t cs_code);
 bool tle7500x_write_outputs(uint8_t cs_code, uint8_t outputs);
 
 ////////////////////////////////////////////////////////////////////////////////
-// afe3/adc.c, besides the functions in mio168.h
+// afe3/adc.c, besides the functions in hw.h
 
 // Initializes the ADC and starts the conversion at the rate set last
 // (AIN_READINGS_PER_SECOND at the start, the same rate again after
@@ -159,30 +160,30 @@ void adc_wait_transfer(void);
 void adc_on_io_unlock(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// din.c, besides the functions in mio168.h
+// din.c, besides the functions in hw.h
 
 // Configures port 0 as inputs and port 1 (outputs are set to the last value
-// set with ioexp1_set_outputs, all zero after power-up), returns false if the
+// set with hw_ioexp1_set_outputs, all zero after power-up), returns false if the
 // IOEXP doesn't respond.
 bool din_init(void);
 // Reads the inputs without the IO lock (ADC interrupt, adc_on_io_unlock).
 bool din_read_unlocked(uint8_t *state);
 
 ////////////////////////////////////////////////////////////////////////////////
-// dout.c, besides the functions in mio168.h
+// dout.c, besides the functions in hw.h
 
 // Resets the TLE75008 (all outputs off), returns false if it doesn't
 // respond.
 bool dout_hw_init(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// pwm_tim4.c, besides pwm_tim4_write (mio168.h)
+// pwm_tim4.c, besides hw_pwm_tim4_write (hw.h)
 
 // Starts both channels (TIM4 runs at APB1_TIMER_CLOCK).
 void pwm_tim4_init(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// funcgen_tim7.c, besides funcgen_tim7_enable (mio168.h)
+// funcgen_tim7.c, besides hw_funcgen_tim7_enable (hw.h)
 
 void funcgen_tim7_init(void);
 

@@ -1,6 +1,7 @@
 #include "streams.h"
 
 #include "channel.h"
+#include "hw.h"
 #include "module_fields.h"
 
 #include <math.h>

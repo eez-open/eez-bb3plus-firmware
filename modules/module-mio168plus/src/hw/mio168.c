@@ -1,7 +1,7 @@
 #include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// The hw_... functions of mio168.h
+// The hw_... functions of hw.h
 
 uint32_t hw_tick_ms(void) {
     return HAL_GetTick();
@@ -77,9 +77,9 @@ void mio168_io_reset(void) {
     HAL_Delay(10);
 
     // the last set state
-    uint8_t dout = dout_hw_get();
+    uint8_t dout = hw_dout_get();
     dout_hw_init();
-    dout_hw_write(dout);
+    hw_dout_write(dout);
 
     din_init();
 

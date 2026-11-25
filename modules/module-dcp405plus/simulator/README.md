@@ -9,7 +9,7 @@ unchanged, the hardware is replaced by a simple model:
 
 | Reused from `src`                                               | Replaced in `src/simulator/module.c`           |
 |-----------------------------------------------------------------|----------------------------------------------------|
-| `protocol.c` - frame parsing/building, power state and settings fields | `hw_...` functions of `channel.h` (DAC, IOEXP outputs and inputs, ADC, EEPROM) |
+| `protocol.c` - frame parsing/building, power state and settings fields | the functions of `src/hw.h` (DAC, IOEXP outputs and inputs, ADC, EEPROM) |
 | `channel.c` - power channel core (set values, limits, protections, current ranges, measurement) | DAC tick timer (done in `transmit`) |
 | `cal.c` - calibration (EEPROM storage and procedure)            | power stage model                                  |
 | `transient.c` - transient modes (STEP, LIST, function generator) | `hw_tick_us`                                       |
@@ -19,8 +19,8 @@ unchanged, the hardware is replaced by a simple model:
 
 The files in `src/hw` (`dcp405.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`,
 `spi3.c`, `usb.c`, the ADC driver) and in `cube-ide` depend on the STM32 HAL,
-so they are not compiled. `dcp405.h` has no HAL, the declarations of the board are
-in `src/hw/board.h`.
+so they are not compiled. `src/simulator/module.c` implements `src/hw.h`, the boundary to the
+hardware. `dcp405.h` has no HAL, the declarations of the board are in `src/hw/board.h`.
 
 Power stage model (see `update_model` in `src/simulator/module.c`): 40 V / 5 A,
 resistive load, so CV/CC is decided by the load and the current limit,

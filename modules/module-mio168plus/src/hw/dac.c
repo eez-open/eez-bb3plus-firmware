@@ -15,7 +15,7 @@ static const uint8_t DAC7760_CS_CODE[2] = { 0b010, 0b011 };
 
 #define DAC7760_CLK_PHASE SPI_PHASE_1EDGE
 
-bool dac7760_write(uint8_t dac, uint8_t reg, uint16_t value) {
+bool hw_dac7760_write(uint8_t dac, uint8_t reg, uint16_t value) {
     if (dac >= 2) {
         return false;
     }
@@ -46,13 +46,13 @@ static bool dac7563_command(uint8_t cmd, uint16_t data) {
     return spi4_transfer_ex(DAC7563_CS_CODE, DAC7563_CLK_PHASE, DAC_SPI_PRESCALER, tx, NULL, sizeof(tx)) == HAL_OK;
 }
 
-bool dac7563_init(void) {
+bool hw_dac7563_init(void) {
     // internal reference, gain 1: 0 .. 2.5 V
     return dac7563_command(DAC7563_CMD_REFERENCE, DAC7563_REFERENCE_ON) &&
         dac7563_command(DAC7563_CMD_GAIN, DAC7563_GAIN_1);
 }
 
-bool dac7563_write(uint8_t channel, uint16_t code) {
+bool hw_dac7563_write(uint8_t channel, uint16_t code) {
     if (channel >= 2) {
         return false;
     }

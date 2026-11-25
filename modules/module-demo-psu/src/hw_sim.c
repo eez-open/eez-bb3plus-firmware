@@ -28,7 +28,7 @@
     for the BB3+ simulator. Everything that a real board does differently is in
     this file. It has three parts:
 
-      - the hw_... functions of hardware.h
+      - the hw_... functions of hw.h
       - a model of a power stage with a resistive load
       - the bb3_module_library_t, which replaces the SPI link and main()
 */
@@ -36,6 +36,7 @@
 #include <string.h>
 
 #include "module.h"
+#include "hw.h"
 
 // the helpers for the simulator libraries: the time, the module instance, the
 // frame exchange
@@ -81,7 +82,7 @@ uint32_t hw_tick_ms(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// hardware.h
+// hw.h
 
 void hw_set_output(bool enable) {
     sim.output_on = enable;

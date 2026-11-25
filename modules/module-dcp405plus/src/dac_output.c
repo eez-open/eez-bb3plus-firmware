@@ -1,5 +1,6 @@
 #include "dcp405.h"
 #include "channel.h"
+#include "hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
@@ -93,10 +94,6 @@ void hw_set_u_dac(uint16_t value) {
 
 void hw_set_i_dac(uint16_t value) {
     set_fixed(&dac_states[CH_RESOURCE_I], value);
-}
-
-uint16_t hw_get_u_dac(void) {
-    return global_vars.u_dac;
 }
 
 void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t value) {

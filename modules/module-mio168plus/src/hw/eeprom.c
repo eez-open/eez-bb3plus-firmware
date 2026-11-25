@@ -26,15 +26,15 @@ static bool wait_write_cycle(void) {
     }
 }
 
-bool eeprom_read(uint16_t address, void *data, uint16_t size) {
-    if ((uint32_t)address + size > EEPROM_SIZE) {
+bool hw_eeprom_read(uint16_t address, void *data, uint16_t size) {
+    if ((uint32_t)address + size > HW_EEPROM_SIZE) {
         return false;
     }
     return HAL_I2C_Mem_Read(&hi2c1, EEPROM_I2C_ADDRESS, address, I2C_MEMADD_SIZE_16BIT, (uint8_t *)data, size, EEPROM_TIMEOUT_MS + size) == HAL_OK;
 }
 
-bool eeprom_write(uint16_t address, const void *data, uint16_t size) {
-    if ((uint32_t)address + size > EEPROM_SIZE) {
+bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
+    if ((uint32_t)address + size > HW_EEPROM_SIZE) {
         return false;
     }
 

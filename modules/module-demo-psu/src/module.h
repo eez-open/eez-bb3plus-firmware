@@ -32,8 +32,6 @@
 #include "module_fields.h"
 #include "module_scpi.h"
 
-#include "hardware.h"
-
 // The module channels, in the order of the response of SYSTem:CHANnel:CATalog?
 #define CHANNEL_POWER 0
 #define CHANNEL_DIN 1
@@ -202,7 +200,7 @@ bool module_init(void);
 void module_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// hardware_sim.c: a setting of the simulation
+// hw_sim.c: a setting of the simulation
 
 extern float sim_ambient_temperature;
 

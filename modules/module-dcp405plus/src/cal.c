@@ -1,4 +1,5 @@
 #include "channel.h"
+#include "hw.h"
 
 #include <math.h>
 #include <stddef.h>

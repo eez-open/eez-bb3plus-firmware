@@ -14,7 +14,7 @@ bool dout_hw_init(void) {
     return tle7500x_init(DOUT_CS_CODE);
 }
 
-bool dout_hw_write(uint8_t state) {
+bool hw_dout_write(uint8_t state) {
     if (!tle7500x_write_outputs(DOUT_CS_CODE, state)) {
         return false;
     }
@@ -22,6 +22,6 @@ bool dout_hw_write(uint8_t state) {
     return true;
 }
 
-uint8_t dout_hw_get(void) {
+uint8_t hw_dout_get(void) {
     return dout_state;
 }

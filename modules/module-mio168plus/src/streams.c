@@ -1,4 +1,5 @@
 #include "mio168.h"
+#include "hw.h"
 
 
 #include <math.h>
@@ -72,14 +73,14 @@ static void streams_update_rate(float min_raw_period) {
         return;
     }
 
-    // the end only after a successful begin (see adc_rate_switch_begin)
+    // the end only after a successful begin (see hw_adc_rate_switch_begin)
     uint32_t reading;
-    if (!adc_rate_switch_begin(rate, &reading)) {
+    if (!hw_adc_rate_switch_begin(rate, &reading)) {
         return;
     }
     readings_on_rate_change(rate, reading);
-    bb3_streams_change_rate(readings_get_measured_rate(), reading, adc_get_raw_format(rate));
-    adc_rate_switch_end();
+    bb3_streams_change_rate(readings_get_measured_rate(), reading, hw_adc_get_raw_format(rate));
+    hw_adc_rate_switch_end();
 
     // the windows before the change, at the old rate, before another change
     // can come (e.g. from the other link in the same main loop pass)
@@ -87,8 +88,8 @@ static void streams_update_rate(float min_raw_period) {
 }
 
 static uint32_t get_sync_position(float *fraction) {
-    *fraction = adc_get_conversion_fraction();
-    return adc_get_conversion_count();
+    *fraction = hw_adc_get_conversion_fraction();
+    return hw_adc_get_conversion_count();
 }
 
 ////////////////////////////////////////////////////////////////////////////////

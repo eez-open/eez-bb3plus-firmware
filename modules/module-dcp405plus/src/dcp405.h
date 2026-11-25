@@ -5,8 +5,7 @@
 // simulator (src/). The other files get the module runtime (bb3-module.h) and
 // its options through this header. It has no HAL: what only the board has (the
 // HAL handles, the drivers, the links with BB3+) is in hw/board.h, and the code
-// in src/ reaches the hardware through the hw_... functions of channel.h,
-// implemented in src/hw/ and in src/simulator/module.c.
+// in src/ reaches the hardware through the functions of hw.h.
 //
 // DCP405_SIMULATOR: built as a dynamic library for the BB3+ simulator
 // (simulator/CMakeLists.txt): src/ without src/hw/.
@@ -25,35 +24,8 @@
 #include <bb3-module.h>
 #include "module_fields.h"
 
-////////////////////////////////////////////////////////////////////////////////
-// The state shared by the files (defined in hw/dcp405.c and in
-// src/simulator/module.c)
-
-typedef struct {
-    // the codes the DACs output (dac.c, the simulator)
-    uint16_t u_dac;
-    uint16_t i_dac;
-
-    // measured ADC readings per second, for DIAG:INFO:ADC? (the runtime
-    // measures the rate for BB3+ by itself)
-    uint32_t measured_reading_rate;
-
-    // CPU load in the last second (permille of the CPU cycles) and the ADC
-    // capture counters, see update_measurements(), DIAG:INFO:CPU? and ADC? (not
-    // measured in the simulator)
-    struct {
-        uint16_t adc_isr;
-        uint16_t usb_isr;
-        uint16_t usb_build;
-        uint32_t loops_per_second;
-        uint32_t usb_frames_per_second;
-        uint32_t adc_busy;
-        uint32_t adc_errors;
-        uint32_t adc_stalls;
-    } diag;
-} dcp405_global_vars_t;
-
-extern dcp405_global_vars_t global_vars;
+// Takes one line of a DIAGnostic query (cal_diag_lines, hw_diag_..._lines).
+typedef void (*diag_line_t)(void *ctx, const char *text);
 
 ////////////////////////////////////////////////////////////////////////////////
 // protocol.c
@@ -72,7 +44,7 @@ bool protocol_init(void);
 
 // The DAC values the outputs should have in this tick, then the ramps and the
 // waveforms advance by one tick. What the DACs output is set with the hw_...
-// functions in channel.h.
+// functions in hw.h.
 void dac_compute_values(uint16_t *u_dac, uint16_t *i_dac);
 // The DAC value of the resource (CH_RESOURCE_...) in this tick, nothing
 // advances

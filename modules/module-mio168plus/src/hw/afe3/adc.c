@@ -1,5 +1,4 @@
 #include "hw/board.h"
-#include "afe3/afe3.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // ADS131E04 (same commands and registers as ADS1294 in the old MIO168, see
@@ -9,14 +8,14 @@
 //
 // The ADC converts continuously at AIN_READINGS_PER_SECOND (16 kSPS, 24-bit),
 // or at 32 or 64 kSPS (16-bit) while the field sample streams need it
-// (adc_rate_switch_begin). The DRDY interrupt (falling edge) reads each
+// (hw_adc_rate_switch_begin). The DRDY interrupt (falling edge) reads each
 // conversion with a SPI3 DMA transfer into the readings (readings.c), and at
 // the end of each window the DIN state. At 16 and 32 kSPS the conversion is
 // read with the RDATA command, at 64 kSPS in RDATAC mode (no command, there is
 // no time for its decode wait). The reading is done with the SPI3 and DMA
 // registers, without HAL. The chip select decoder is shared with SPI4: while a
 // transfer runs, the function generator timer interrupt (the same priority as
-// DRDY, it can't preempt it) is masked and io_lock() waits for it. While the
+// DRDY, it can't preempt it) is masked and hw_io_lock() waits for it. While the
 // main loop has the IO locked, the conversion is read when it unlocks
 // (adc_on_io_unlock), if no newer conversion came meanwhile (and not in RDATAC
 // mode), otherwise it is lost (an invalid reading). At 64 kSPS SPI4 takes
@@ -129,7 +128,7 @@ static bool rdatac;
 static uint8_t channel_gain[AIN_NUM_CHANNELS] = { 1, 1, 1, 1 };
 
 // channel_gain after a failed write: the gain in the ADC is not known, the
-// next adc_set_gain writes it (adc_start writes gain 1)
+// next hw_adc_set_gain writes it (adc_start writes gain 1)
 #define GAIN_NOT_KNOWN 0
 
 // registers can be written after the power-on reset, adc_start()
@@ -155,7 +154,7 @@ static uint8_t get_chnset(uint8_t channel) {
 
 static bool write_reg(uint8_t reg, uint8_t value);
 
-bool adc_set_gain(uint8_t channel, uint8_t gain) {
+bool hw_adc_set_gain(uint8_t channel, uint8_t gain) {
     uint8_t bits;
     if (channel >= AIN_NUM_CHANNELS || !get_gain_bits(gain, &bits)) {
         return false;
@@ -176,7 +175,7 @@ bool adc_set_gain(uint8_t channel, uint8_t gain) {
 // The IO is locked from cs_select to cs_deselect: the function generator
 // interrupt changes the chip select code, which would end the ADC command.
 static void cs_select(void) {
-    io_lock();
+    hw_io_lock();
     cs_set_code(ADC_CS_CODE);
     delay_us(1);
 }
@@ -185,7 +184,7 @@ static void cs_deselect(void) {
     delay_us(T_DECODE_US);
     cs_set_code(CS_CODE_NONE);
     delay_us(1);
-    io_unlock();
+    hw_io_unlock();
 }
 
 static uint8_t spi_transfer_byte(uint8_t tx) {
@@ -694,7 +693,7 @@ void adc_wait_transfer(void) {
     }
 }
 
-// Called by io_unlock() with the DRDY interrupt and the function generator
+// Called by hw_io_unlock() with the DRDY interrupt and the function generator
 // interrupt masked.
 void adc_on_io_unlock(void) {
     if (pending) {
@@ -723,11 +722,11 @@ void adc_on_io_unlock(void) {
     }
 }
 
-uint32_t adc_get_conversion_count(void) {
+uint32_t hw_adc_get_conversion_count(void) {
     return conversion_count;
 }
 
-float adc_get_conversion_fraction(void) {
+float hw_adc_get_conversion_fraction(void) {
     float fraction = (float)(DWT->CYCCNT - conversion_cycles) / (SystemCoreClock / adc_rate);
     // e.g. the DRDY interrupt is pending, the conversion has just ended
     return fraction < 0.999f ? fraction : 0.999f;
@@ -763,7 +762,7 @@ static void start_continuous(bool wait_drdy) {
 // before and RDATAC after. The whole sequence with the IO locked, the
 // conversions meanwhile are lost in RDATAC mode (read_data_unlocked).
 static bool write_reg(uint8_t reg, uint8_t value) {
-    io_lock();
+    hw_io_lock();
     bool continuous = rdatac;
     if (continuous) {
         stop_continuous();
@@ -773,7 +772,7 @@ static bool write_reg(uint8_t reg, uint8_t value) {
     if (continuous) {
         start_continuous(true);
     }
-    io_unlock();
+    hw_io_unlock();
     return ok;
 }
 
@@ -830,15 +829,15 @@ static const rate_def_t *find_rate(uint32_t rate) {
     return NULL;
 }
 
-bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
+bool hw_adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
     const rate_def_t *def = find_rate(rate);
     if (!def || !adc_started) {
         return false;
     }
 
     // no reading starts (the transfer in progress is done by now) and no DRDY
-    // is handled until adc_rate_switch_end
-    io_lock();
+    // is handled until hw_adc_rate_switch_end
+    hw_io_lock();
     HAL_NVIC_DisableIRQ(AFE_DRDY_EXTI_IRQn);
     __DSB();
     __ISB();
@@ -863,7 +862,7 @@ bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
         }
         __HAL_GPIO_EXTI_CLEAR_IT(AFE_DRDY_Pin);
         HAL_NVIC_EnableIRQ(AFE_DRDY_EXTI_IRQn);
-        io_unlock();
+        hw_io_unlock();
         return false;
     }
 
@@ -885,19 +884,19 @@ bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
     return true;
 }
 
-void adc_rate_switch_end(void) {
+void hw_adc_rate_switch_end(void) {
     // the DRDY edges while masked: at the old rate, or the first one at the
     // new rate (then a lost reading, adc_on_drdy counts it)
     __HAL_GPIO_EXTI_CLEAR_IT(AFE_DRDY_Pin);
     HAL_NVIC_EnableIRQ(AFE_DRDY_EXTI_IRQn);
-    io_unlock();
+    hw_io_unlock();
 }
 
 bool adc_is_started(void) {
     return adc_started;
 }
 
-bb3_sample_format_t adc_get_raw_format(uint32_t rate) {
+bb3_sample_format_t hw_adc_get_raw_format(uint32_t rate) {
     for (size_t i = 0; i < sizeof(rate_defs) / sizeof(rate_defs[0]); i++) {
         if (rate_defs[i].rate == rate) {
             return rate_defs[i].sample_size == 2 ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;

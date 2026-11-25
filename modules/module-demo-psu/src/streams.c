@@ -24,6 +24,7 @@
  */
 
 #include "module.h"
+#include "hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // The sample streams, for the YT graphs and data logging. The runtime sends

@@ -1,5 +1,4 @@
 #include "hw/board.h"
-#include "afe3/afe3.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // AFE3 IO expander PCAL9714 (pcal9714.c)
@@ -25,7 +24,7 @@ static bool read_reg(uint8_t reg, uint8_t *value) {
     return pcal9714_read_reg(AFE3_IOEXP_CS_CODE, reg, value);
 }
 
-bool afe3_ioexp_init(void) {
+bool hw_afe3_ioexp_init(void) {
     // By default all outputs should be zero. Outputs register is all ones
     // after power-up, so it is cleared before the pins are switched from
     // inputs (power-up default) to outputs.
@@ -45,7 +44,7 @@ bool afe3_ioexp_init(void) {
     return read_reg(PCAL9714_REG_CONF_PORT_0, &value) && value == conf;
 }
 
-bool afe3_ioexp_set_outputs(uint8_t outputs) {
+bool hw_afe3_ioexp_set_outputs(uint8_t outputs) {
     outputs &= OUTPUTS_MASK;
     if (!write_reg(PCAL9714_REG_OUTPUT_PORT_0, outputs)) {
         return false;
@@ -54,11 +53,11 @@ bool afe3_ioexp_set_outputs(uint8_t outputs) {
     return true;
 }
 
-uint8_t afe3_ioexp_get_outputs(void) {
+uint8_t hw_afe3_ioexp_get_outputs(void) {
     return ioexp_outputs;
 }
 
-bool afe3_ioexp_read_diag(uint8_t *diag) {
+bool hw_afe3_ioexp_read_diag(uint8_t *diag) {
     uint8_t value;
     if (!read_reg(PCAL9714_REG_INPUT_PORT_1, &value)) {
         return false;

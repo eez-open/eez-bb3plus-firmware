@@ -2,7 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "afe3.h"
+#include "mio168.h"
+#include "hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Analog inputs AIN1 .. AIN4 of AFE3+: ranges (AFE outputs and ADC PGA gain),
@@ -275,11 +276,11 @@ bool ain_get_transform(uint8_t channel, uint32_t seq, float *offset, float *scal
 
 static bool set_afe_outputs(uint8_t ioexp_outputs, uint8_t relay_outputs) {
     bool ok = true;
-    if (ioexp_outputs != afe3_ioexp_get_outputs()) {
-        ok &= afe3_ioexp_set_outputs(ioexp_outputs);
+    if (ioexp_outputs != hw_afe3_ioexp_get_outputs()) {
+        ok &= hw_afe3_ioexp_set_outputs(ioexp_outputs);
     }
-    if (relay_outputs != afe3_relay_get_outputs()) {
-        ok &= afe3_relay_set_outputs(relay_outputs);
+    if (relay_outputs != hw_afe3_relay_get_outputs()) {
+        ok &= hw_afe3_relay_set_outputs(relay_outputs);
     }
     return ok;
 }
@@ -291,18 +292,18 @@ static bool set_range_outputs(uint8_t channel, uint8_t range) {
     const range_t *new_range = &ranges->ranges[range];
 
     // outputs of the other channels are not changed
-    uint8_t ioexp_outputs = (afe3_ioexp_get_outputs() & ~ranges->ioexp_mask) | new_range->ioexp_outputs;
-    uint8_t relay_outputs = (afe3_relay_get_outputs() & ~ranges->relay_mask) | new_range->relay_outputs;
+    uint8_t ioexp_outputs = (hw_afe3_ioexp_get_outputs() & ~ranges->ioexp_mask) | new_range->ioexp_outputs;
+    uint8_t relay_outputs = (hw_afe3_relay_get_outputs() & ~ranges->relay_mask) | new_range->relay_outputs;
 
     if (ranges->make_before_break && ain[channel].range != AIN_RANGE_NOT_SET) {
         // both the old and the new range on, then the old one off
-        if (!set_afe_outputs(afe3_ioexp_get_outputs() | new_range->ioexp_outputs, afe3_relay_get_outputs() | new_range->relay_outputs)) {
+        if (!set_afe_outputs(hw_afe3_ioexp_get_outputs() | new_range->ioexp_outputs, hw_afe3_relay_get_outputs() | new_range->relay_outputs)) {
             return false;
         }
         hw_delay_ms(RELAY_SWITCH_TIME_MS);
     }
 
-    return set_afe_outputs(ioexp_outputs, relay_outputs) && adc_set_gain(channel, new_range->gain);
+    return set_afe_outputs(ioexp_outputs, relay_outputs) && hw_adc_set_gain(channel, new_range->gain);
 }
 
 // Switches the channel to the range. If that fails, the AFE and the ADC can be
@@ -361,7 +362,7 @@ bool ain_init(void) {
     }
 
     uint8_t inputs;
-    if (!ioexp1_read_inputs(&inputs)) {
+    if (!hw_ioexp1_read_inputs(&inputs)) {
         afe_id = AFE_ID_UNKNOWN;
         return false;
     }
@@ -372,8 +373,8 @@ bool ain_init(void) {
 
     // AFE: all outputs off
     bool ok = true;
-    ok &= afe3_ioexp_init();
-    ok &= afe3_relay_init();
+    ok &= hw_afe3_ioexp_init();
+    ok &= hw_afe3_relay_init();
 
     for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
         ok &= ain_set_range(i, AIN_RANGE_AUTO);
@@ -396,8 +397,8 @@ bool ain_restore(void) {
     }
 
     bool ok = true;
-    ok &= afe3_ioexp_init();
-    ok &= afe3_relay_init();
+    ok &= hw_afe3_ioexp_init();
+    ok &= hw_afe3_relay_init();
 
     // outputs of all the selected ranges at once, ADC gains are kept by the
     // ADC driver

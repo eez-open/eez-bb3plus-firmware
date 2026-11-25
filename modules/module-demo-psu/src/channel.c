@@ -24,6 +24,7 @@
  */
 
 #include "module.h"
+#include "hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // The power channel: the set values, the output and the protections.

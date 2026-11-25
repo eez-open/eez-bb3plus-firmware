@@ -24,6 +24,7 @@
  */
 
 #include "module.h"
+#include "hw.h"
 #include "module_assets.h"
 
 #include <math.h>
@@ -203,15 +204,34 @@ static void update_fields(void) {
     // u.mon, i.mon, p.mon and din are set in streams.c
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// The runtime events, done by the channel (channel.c)
+
+static void on_inhibit(bool inhibited) {
+    ch_set_inhibited(inhibited);
+}
+
+static void on_all_outputs_off(void) {
+    ch_all_outputs_off();
+}
+
+static void on_coupling(bb3_coupling_role_t role, bb3_coupling_type_t type) {
+    ch_set_coupling_role(role, type);
+}
+
+static void on_reset(void) {
+    ch_reset();
+}
+
 static const bb3_callbacks_t callbacks = {
     .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
     .on_action = on_action,
-    .on_inhibit = ch_set_inhibited,
-    .on_all_outputs_off = ch_all_outputs_off,
-    .on_coupling = ch_set_coupling_role,
-    .on_reset = ch_reset,
+    .on_inhibit = on_inhibit,
+    .on_all_outputs_off = on_all_outputs_off,
+    .on_coupling = on_coupling,
+    .on_reset = on_reset,
     .get_unique_id = hw_get_unique_id,
 };
 

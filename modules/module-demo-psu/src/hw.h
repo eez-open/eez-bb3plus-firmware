@@ -23,14 +23,14 @@
  * SOFTWARE.
  */
 
-#ifndef HARDWARE_H
-#define HARDWARE_H
+#ifndef HW_H
+#define HW_H
 
 #include <stdbool.h>
 #include <stdint.h>
 
 // The hardware of the module. On a real board these functions drive a DAC, an
-// output switch and an ADC. In this example hardware_sim.c simulates all of
+// output switch and an ADC. In this example hw_sim.c simulates all of
 // that, so that is the file you replace with your own drivers.
 
 // The ADC takes this many readings per second. The hardware calls
@@ -71,4 +71,4 @@ uint8_t hw_read_din(void);
 // and sets the part of the reading in progress (0 to 1)
 uint32_t hw_sync_position(float *fraction);
 
-#endif // HARDWARE_H
+#endif // HW_H

@@ -25,7 +25,8 @@ response to the assets request frame.
 #include <time.h>
 #endif
 
-#include "afe3/afe3.h"
+#include "mio168.h"
+#include "hw.h"
 #include "module_fields.h"
 
 // the helpers for the simulator libraries: the time, the module instance, the
@@ -80,7 +81,7 @@ void hw_delay_ms(uint32_t ms) {
 // ADC PGA gains
 static uint8_t adc_gain[AIN_NUM_CHANNELS] = { 1, 1, 1, 1 };
 
-bool adc_set_gain(uint8_t channel, uint8_t gain) {
+bool hw_adc_set_gain(uint8_t channel, uint8_t gain) {
     if (channel >= AIN_NUM_CHANNELS || !(gain == 1 || gain == 2 || gain == 4 || gain == 8 || gain == 12)) {
         return false;
     }
@@ -93,31 +94,31 @@ bool adc_set_gain(uint8_t channel, uint8_t gain) {
 static uint8_t din_state;
 static uint8_t ioexp1_outputs;
 
-bool din_read(uint8_t *state) {
+bool hw_din_read(uint8_t *state) {
     *state = din_state;
     return true;
 }
 
-bool ioexp1_set_outputs(uint8_t outputs) {
+bool hw_ioexp1_set_outputs(uint8_t outputs) {
     ioexp1_outputs = outputs & IOEXP1_OUTPUTS_MASK;
     return true;
 }
 
-bool ioexp1_set_output(uint8_t output, bool on) {
-    uint8_t outputs = ioexp1_get_outputs();
+bool hw_ioexp1_set_output(uint8_t output, bool on) {
+    uint8_t outputs = hw_ioexp1_get_outputs();
     uint8_t new_outputs = on ? (uint8_t)(outputs | output) : (uint8_t)(outputs & ~output);
-    return new_outputs == outputs || ioexp1_set_outputs(new_outputs);
+    return new_outputs == outputs || hw_ioexp1_set_outputs(new_outputs);
 }
 
-bool ioexp1_get_output(uint8_t output) {
-    return (ioexp1_get_outputs() & output) != 0;
+bool hw_ioexp1_get_output(uint8_t output) {
+    return (hw_ioexp1_get_outputs() & output) != 0;
 }
 
-uint8_t ioexp1_get_outputs(void) {
+uint8_t hw_ioexp1_get_outputs(void) {
     return ioexp1_outputs;
 }
 
-bool ioexp1_read_inputs(uint8_t *inputs) {
+bool hw_ioexp1_read_inputs(uint8_t *inputs) {
     *inputs = ioexp1_outputs | IOEXP1_AFE_ID0 | IOEXP1_DAC_ALARM;
     return true;
 }
@@ -125,12 +126,12 @@ bool ioexp1_read_inputs(uint8_t *inputs) {
 // DOUT
 static uint8_t dout_state;
 
-bool dout_hw_write(uint8_t state) {
+bool hw_dout_write(uint8_t state) {
     dout_state = state;
     return true;
 }
 
-uint8_t dout_hw_get(void) {
+uint8_t hw_dout_get(void) {
     return dout_state;
 }
 
@@ -138,50 +139,50 @@ uint8_t dout_hw_get(void) {
 static uint8_t afe3_ioexp_outputs;
 static uint8_t afe3_relay_outputs;
 
-bool afe3_ioexp_init(void) {
+bool hw_afe3_ioexp_init(void) {
     afe3_ioexp_outputs = 0;
     return true;
 }
 
-bool afe3_ioexp_set_outputs(uint8_t outputs) {
+bool hw_afe3_ioexp_set_outputs(uint8_t outputs) {
     afe3_ioexp_outputs = outputs;
     return true;
 }
 
-uint8_t afe3_ioexp_get_outputs(void) {
+uint8_t hw_afe3_ioexp_get_outputs(void) {
     return afe3_ioexp_outputs;
 }
 
-bool afe3_ioexp_read_diag(uint8_t *diag) {
+bool hw_afe3_ioexp_read_diag(uint8_t *diag) {
     *diag = AFE3_IOEXP_DIAG_1 | AFE3_IOEXP_DIAG_2;
     return true;
 }
 
-bool afe3_relay_init(void) {
+bool hw_afe3_relay_init(void) {
     afe3_relay_outputs = 0;
     return true;
 }
 
-bool afe3_relay_set_outputs(uint8_t outputs) {
+bool hw_afe3_relay_set_outputs(uint8_t outputs) {
     afe3_relay_outputs = outputs;
     return true;
 }
 
-uint8_t afe3_relay_get_outputs(void) {
+uint8_t hw_afe3_relay_get_outputs(void) {
     return afe3_relay_outputs;
 }
 
 // EEPROM: kept in the file <instance name>-eeprom.bin in the current directory
 // (the simulator directory), so the calibration survives restarts, e.g.
 // mio168plus-slot3-eeprom.bin. Loaded in init, before cal_init.
-static uint8_t eeprom_data[EEPROM_SIZE];
+static uint8_t eeprom_data[HW_EEPROM_SIZE];
 static bb3_sim_eeprom_t eeprom;
 
-bool eeprom_read(uint16_t address, void *data, uint16_t size) {
+bool hw_eeprom_read(uint16_t address, void *data, uint16_t size) {
     return bb3_sim_eeprom_read(&eeprom, address, data, size);
 }
 
-bool eeprom_write(uint16_t address, const void *data, uint16_t size) {
+bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
     return bb3_sim_eeprom_write(&eeprom, address, data, size);
 }
 
@@ -197,7 +198,7 @@ static uint16_t dac7760_regs_control[2];
 static uint16_t dac7760_regs_data[2];
 static uint16_t dac7563_codes[2];
 
-bool dac7760_write(uint8_t dac, uint8_t reg, uint16_t value) {
+bool hw_dac7760_write(uint8_t dac, uint8_t reg, uint16_t value) {
     if (dac >= 2) {
         return false;
     }
@@ -212,11 +213,11 @@ bool dac7760_write(uint8_t dac, uint8_t reg, uint16_t value) {
     return true;
 }
 
-bool dac7563_init(void) {
+bool hw_dac7563_init(void) {
     return true;
 }
 
-bool dac7563_write(uint8_t channel, uint16_t code) {
+bool hw_dac7563_write(uint8_t channel, uint16_t code) {
     if (channel >= 2) {
         return false;
     }
@@ -245,7 +246,7 @@ static double get_dac7563_output(uint8_t channel) {
     return 8.25 * (dac7563_codes[channel] * 2.5 / 4096.0 - 1.25);
 }
 
-void pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32_t pulse2) {
+void hw_pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32_t pulse2) {
     (void)prescaler;
     (void)period;
     (void)pulse1;
@@ -254,15 +255,15 @@ void pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32
 
 // IO lock: there is no sample interrupt, funcgen_on_sample is called from
 // take_readings
-void io_lock(void) {
+void hw_io_lock(void) {
 }
 
-void io_unlock(void) {
+void hw_io_unlock(void) {
 }
 
 static bool funcgen_timer_enabled;
 
-void funcgen_tim7_enable(bool enable) {
+void hw_funcgen_tim7_enable(bool enable) {
     funcgen_timer_enabled = enable;
 }
 
@@ -321,8 +322,8 @@ static int32_t get_raw_sample(uint8_t channel, double t) {
 // adc_start_us, reading_seq of them so far, the function generator samples
 // (FUNCGEN_SAMPLE_RATE, the MCU clock) before each one. The rate is
 // adc_nominal_rate since the reading rate_start_seq (at rate_start_us, see
-// adc_rate_switch_begin), the readings have the bits of
-// adc_get_raw_format.
+// hw_adc_rate_switch_begin), the readings have the bits of
+// hw_adc_get_raw_format.
 static uint64_t adc_start_us;
 static uint32_t adc_nominal_rate = AIN_READINGS_PER_SECOND;
 static double adc_rate;
@@ -334,11 +335,11 @@ static uint64_t funcgen_samples;
 
 // get_sync_position (streams.c): the readings taken, and the part of the
 // reading in progress at the sync pulse (sync_pulse)
-uint32_t adc_get_conversion_count(void) {
+uint32_t hw_adc_get_conversion_count(void) {
     return reading_seq;
 }
 
-float adc_get_conversion_fraction(void) {
+float hw_adc_get_conversion_fraction(void) {
     return sync_pulse_fraction;
 }
 
@@ -354,7 +355,7 @@ static double reading_time(uint32_t seq) {
 
 static void take_readings(uint64_t time_us);
 
-bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
+bool hw_adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
     if (rate != AIN_READINGS_PER_SECOND && rate != AIN_MID_READINGS_PER_SECOND && rate != AIN_MAX_READINGS_PER_SECOND) {
         return false;
     }
@@ -369,7 +370,7 @@ bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
     return true;
 }
 
-void adc_rate_switch_end(void) {
+void hw_adc_rate_switch_end(void) {
 }
 
 static bool adc_is_din_paused(void) {
@@ -377,7 +378,7 @@ static bool adc_is_din_paused(void) {
 }
 
 // as the ADS131E04: 24 bits at AIN_READINGS_PER_SECOND, 16 bits faster
-bb3_sample_format_t adc_get_raw_format(uint32_t rate) {
+bb3_sample_format_t hw_adc_get_raw_format(uint32_t rate) {
     return rate > AIN_READINGS_PER_SECOND ? BB3_SAMPLE_FORMAT_INT16 : BB3_SAMPLE_FORMAT_INT24;
 }
 
@@ -409,7 +410,7 @@ static void take_readings(uint64_t time_us) {
         int32_t raw[AIN_NUM_CHANNELS];
         for (uint8_t channel = 0; channel < AIN_NUM_CHANNELS; channel++) {
             raw[channel] = get_raw_sample(channel, t);
-            if (adc_get_raw_format(adc_nominal_rate) == BB3_SAMPLE_FORMAT_INT16) {
+            if (hw_adc_get_raw_format(adc_nominal_rate) == BB3_SAMPLE_FORMAT_INT16) {
                 // the top 16 bits
                 raw[channel] = (raw[channel] >> 8) * 256;
             }

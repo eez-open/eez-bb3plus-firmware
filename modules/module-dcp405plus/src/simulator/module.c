@@ -20,6 +20,7 @@ response to the assets request frame.
 
 #include "dcp405.h"
 #include "channel.h"
+#include "hw.h"
 #include "module_scpi.h"
 
 // the helpers for the simulator libraries: the time, the module instance, the
@@ -112,9 +113,11 @@ static float u_offset;
 // State is shared by all the module instances of the library, i.e. one
 // simulated DCP405+ per library (a copy of the library for each slot).
 
-dcp405_global_vars_t global_vars;
-
 static struct {
+    // the codes the DACs output, written by the DAC tick (update_model)
+    uint16_t u_dac;
+    uint16_t i_dac;
+
     bool output_enabled;
     bool dp_disabled; // hw_set_dp_enable
     bool coupled_led; // hw_set_coupled_led: the output LED would be red
@@ -185,7 +188,7 @@ static float range_switch_i_max;
 
 void hw_set_current_range(uint8_t range) {
     if (range != hw.current_range && hw.output_enabled) {
-        float i = global_vars.i_dac * ch_i_dac_full_scale(range) / CH_DAC_MAX;
+        float i = hw.i_dac * ch_i_dac_full_scale(range) / CH_DAC_MAX;
         if (i > range_switch_i_max) {
             range_switch_i_max = i;
         }
@@ -199,9 +202,13 @@ void hw_set_current_range_off(void) {
     hw.current_range = CH_CURRENT_RANGE_HIGH;
 }
 
+uint16_t hw_get_u_dac(void) {
+    return hw.u_dac;
+}
+
 // the DAC ticks are done in update_model
 void hw_write_i_dac_now(void) {
-    global_vars.i_dac = dac_get_value(CH_RESOURCE_I);
+    hw.i_dac = dac_get_value(CH_RESOURCE_I);
 }
 
 // update_model runs in the thread that sets the DAC state
@@ -354,7 +361,7 @@ void hw_get_unique_id(uint32_t id[3]) {
 
 void hw_diag_adc_lines(diag_line_t line, void *ctx) {
     char buffer[48];
-    snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)global_vars.measured_reading_rate);
+    snprintf(buffer, sizeof(buffer), "ADC_RATE=%lu SPS", (unsigned long)adc_nominal_rate);
     line(ctx, buffer);
     snprintf(buffer, sizeof(buffer), "RANGE_SWITCH_I_MAX=%g A", range_switch_i_max);
     line(ctx, buffer);
@@ -395,8 +402,8 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
 // of all the slots, the loads and the coupling relays; else from the load of
 // this module.
 static void update_power_stage(void) {
-    float u_set = global_vars.u_dac * CH_U_DAC_FULL_SCALE / CH_DAC_MAX;
-    float i_set = global_vars.i_dac * ch_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
+    float u_set = hw.u_dac * CH_U_DAC_FULL_SCALE / CH_DAC_MAX;
+    float i_set = hw.i_dac * ch_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
 
     // remote programming: the switch of the value gives the loop the lower of
     // the DAC value and the input
@@ -589,7 +596,7 @@ static void update_model(void) {
     uint32_t ticks = (uint32_t)(elapsed_us / DAC_TICK_PERIOD_US);
 
     for (uint32_t i = 0; i < ticks; i++) {
-        dac_compute_values(&global_vars.u_dac, &global_vars.i_dac);
+        dac_compute_values(&hw.u_dac, &hw.i_dac);
         update_output();
         last_update_us += DAC_TICK_PERIOD_US;
         take_adc_readings(last_update_us);
@@ -597,8 +604,6 @@ static void update_model(void) {
 
     // the output enable, current range, ... change between the ticks
     update_output();
-
-    global_vars.measured_reading_rate = adc_nominal_rate;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -637,7 +642,6 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     set_adc_rate(CH_MON_READING_RATE_DEFAULT, now_us, 0);
     raw_write_seq = 0;
     mon_read_seq = 0;
-    memset(&global_vars, 0, sizeof(global_vars));
     memset(&hw, 0, sizeof(hw));
     hw.load_ohm = LOAD_OHM_DEF;
     if (!protocol_init()) {

@@ -42,7 +42,7 @@ bool din_init(void) {
     return result && value == INPUTS_MASK;
 }
 
-bool din_read(uint8_t *state) {
+bool hw_din_read(uint8_t *state) {
     if (adc_is_started()) {
         // read at the end of each window (readings.c), a read on SPI4 here
         // would cost ADC readings
@@ -56,7 +56,7 @@ bool din_read_unlocked(uint8_t *state) {
     return pcal9714_read_reg_unlocked(DIN_IOEXP_CS_CODE, PCAL9714_REG_INPUT_PORT_0, state);
 }
 
-bool ioexp1_set_outputs(uint8_t outputs) {
+bool hw_ioexp1_set_outputs(uint8_t outputs) {
     outputs &= IOEXP1_OUTPUTS_MASK;
     if (!write_reg(PCAL9714_REG_OUTPUT_PORT_1, outputs)) {
         return false;
@@ -65,20 +65,20 @@ bool ioexp1_set_outputs(uint8_t outputs) {
     return true;
 }
 
-bool ioexp1_set_output(uint8_t output, bool on) {
-    uint8_t outputs = ioexp1_get_outputs();
+bool hw_ioexp1_set_output(uint8_t output, bool on) {
+    uint8_t outputs = hw_ioexp1_get_outputs();
     uint8_t new_outputs = on ? (uint8_t)(outputs | output) : (uint8_t)(outputs & ~output);
-    return new_outputs == outputs || ioexp1_set_outputs(new_outputs);
+    return new_outputs == outputs || hw_ioexp1_set_outputs(new_outputs);
 }
 
-bool ioexp1_get_output(uint8_t output) {
-    return (ioexp1_get_outputs() & output) != 0;
+bool hw_ioexp1_get_output(uint8_t output) {
+    return (hw_ioexp1_get_outputs() & output) != 0;
 }
 
-uint8_t ioexp1_get_outputs(void) {
+uint8_t hw_ioexp1_get_outputs(void) {
     return port1_outputs;
 }
 
-bool ioexp1_read_inputs(uint8_t *inputs) {
+bool hw_ioexp1_read_inputs(uint8_t *inputs) {
     return read_reg(PCAL9714_REG_INPUT_PORT_1, inputs);
 }

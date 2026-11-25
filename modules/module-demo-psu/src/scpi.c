@@ -24,6 +24,7 @@
  */
 
 #include "module.h"
+#include "hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // The SCPI commands. They are defined in the SCPI section of

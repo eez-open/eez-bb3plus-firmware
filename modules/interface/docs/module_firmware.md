@@ -192,7 +192,7 @@ All modules use this mechanism. In a module with hardware, step 3 switches the r
 output. The measured values reach the page the same way: `src/streams.c` writes them
 to `module_fields` continuously.
 
-`src/hardware_sim.c` simulates the hardware and connects the module to the
+`src/hw_sim.c` simulates the hardware and connects the module to the
 simulator, see [Running in the simulator](#running-in-the-simulator). The README of
 the example lists more things to try and where each feature is in the code.
 
@@ -217,7 +217,7 @@ these:
 - In `CMakeLists.txt`: `PROJECT_NAME`, the include directory of `bb3-module.h` and
   `SIMULATOR_DIR`. Keep the `module-` prefix in the name, because the simulator
   looks for it. Without a new name you overwrite `module-demo-psu.dll`.
-- In `src/hardware_sim.c`: `.name`.
+- In `src/hw_sim.c`: `.name`.
 
 Then remove the features the module doesn't need.
 
@@ -1728,7 +1728,7 @@ if (bb3_sim_board) {
 it, and `take_dib_fault_edge` tells whether the line went low since the last
 call, like an edge interrupt.
 
-`transmit` of `module-demo-psu`, in `hardware_sim.c`:
+`transmit` of `module-demo-psu`, in `hw_sim.c`:
 
 ```c
 static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
@@ -1749,9 +1749,11 @@ A module with hardware runs its own firmware in the simulator. The DCP405+ and t
 MIO168+ keep the code that runs only on the board in `src/hw`, and
 `simulator/CMakeLists.txt` compiles the rest of `src`, with `src/simulator/module.c`
 that replaces the hardware with simulated values. The protocol, the SCPI commands
-and the module logic are the same code that runs on the board. `module-demo-psu` is
-split the same way: `hardware.h` is the boundary, and `hardware_sim.c` simulates the
-hardware and connects the module to the simulator.
+and the module logic are the same code that runs on the board. `src/hw.h` is the
+boundary: the functions the code of `src` calls to reach the hardware, implemented
+in `src/hw` on the board and in `src/simulator/module.c` in the simulator.
+`module-demo-psu` is split the same way: `hw.h` is the boundary, and `hw_sim.c`
+simulates the hardware and connects the module to the simulator.
 
 ## Build without CubeIDE
 

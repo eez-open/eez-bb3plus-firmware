@@ -14,7 +14,7 @@ void pwm_tim4_init(void) {
     }
 }
 
-void pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32_t pulse2) {
+void hw_pwm_tim4_write(uint16_t prescaler, uint16_t period, uint32_t pulse1, uint32_t pulse2) {
     // ARR and CCR preload: the new values are taken at the next update event,
     // so the running period is not cut short. The prescaler is always
     // preloaded. The update event is forced if the period has to change

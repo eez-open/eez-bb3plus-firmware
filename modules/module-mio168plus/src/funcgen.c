@@ -1,6 +1,7 @@
 #include <string.h>
 
 #include "mio168.h"
+#include "hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Function generator, same waveforms, parameters, limits and errors as BB3
@@ -88,8 +89,8 @@ void funcgen_on_sample(void) {
         dout_funcgen_bits = bits;
 
         uint8_t state = dout_inhibited ? 0 : (uint8_t)((dout_fixed_state & ~run->dout_mask) | bits);
-        if (state != dout_hw_get()) {
-            dout_hw_write(state);
+        if (state != hw_dout_get()) {
+            hw_dout_write(state);
         }
     }
 
@@ -254,7 +255,7 @@ static void update_run(void) {
     bool running = new_run->dout_mask || new_run->num_aouts;
 
     // switch with the interrupt masked
-    io_lock();
+    hw_io_lock();
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
         if (new_run->running[resource] && !is_dout(resource)) {
             // until the first sample is written
@@ -262,9 +263,9 @@ static void update_run(void) {
         }
     }
     current_run = new_run;
-    io_unlock();
+    hw_io_unlock();
 
-    funcgen_tim7_enable(running);
+    hw_funcgen_tim7_enable(running);
 
     for (uint8_t aout = 0; aout < AOUT_NUM_CHANNELS; aout++) {
         uint8_t resource = FUNCGEN_RESOURCE_AOUT1 + aout;
@@ -333,7 +334,7 @@ void funcgen_init(void) {
     }
     memset(runs, 0, sizeof(runs));
     current_run = &runs[0];
-    dout_fixed_state = dout_hw_get();
+    dout_fixed_state = hw_dout_get();
     bb3_trigger_init(&trigger_callbacks);
 }
 
@@ -471,12 +472,12 @@ bb3_scpi_error_t funcgen_set_aout_mode(uint8_t aout, uint8_t mode) {
 bool dout_set_fixed_state(uint8_t state) {
     dout_fixed_state = state;
     uint8_t mask = current_run->dout_mask;
-    return dout_hw_write(dout_inhibited ? 0 : (uint8_t)((state & ~mask) | (dout_funcgen_bits & mask)));
+    return hw_dout_write(dout_inhibited ? 0 : (uint8_t)((state & ~mask) | (dout_funcgen_bits & mask)));
 }
 
 void dout_set_inhibited(bool inhibited) {
     dout_inhibited = inhibited;
-    dout_hw_write(inhibited ? 0 : dout_get_output_state());
+    hw_dout_write(inhibited ? 0 : dout_get_output_state());
 }
 
 uint8_t dout_get_fixed_state(void) {

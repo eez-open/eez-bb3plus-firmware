@@ -20,12 +20,14 @@
 #define BOARD_H
 
 // The board part of the DCP405+ firmware, only in src/hw/ and main.c: the HAL
-// handles, the drivers and the links with BB3+. The simulator doesn't compile
-// src/hw/, it has its own versions of the hw_... functions of channel.h.
+// handles, the drivers and the links with BB3+. The files in src/hw/
+// implement hw.h on the board, the simulator doesn't compile them: it has its
+// own versions of the functions of hw.h.
 
 #include "main.h"
 
 #include "dcp405.h"
+#include "hw.h"
 #include "ADS131A04/ADS131A04.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -44,6 +46,34 @@ extern SPI_HandleTypeDef hspi3;
 extern I2C_HandleTypeDef hi2c1;
 
 extern TIM_HandleTypeDef htim6;
+
+////////////////////////////////////////////////////////////////////////////////
+// The state shared by the files of src/hw/ (defined in dcp405.c)
+
+typedef struct {
+    // the codes the DACs output (dac.c)
+    uint16_t u_dac;
+    uint16_t i_dac;
+
+    // measured ADC readings per second, for DIAG:INFO:ADC? (the runtime
+    // measures the rate for BB3+ by itself)
+    uint32_t measured_reading_rate;
+
+    // CPU load in the last second (permille of the CPU cycles) and the ADC
+    // capture counters, see update_measurements(), DIAG:INFO:CPU? and ADC?
+    struct {
+        uint16_t adc_isr;
+        uint16_t usb_isr;
+        uint16_t usb_build;
+        uint32_t loops_per_second;
+        uint32_t usb_frames_per_second;
+        uint32_t adc_busy;
+        uint32_t adc_errors;
+        uint32_t adc_stalls;
+    } diag;
+} dcp405_global_vars_t;
+
+extern dcp405_global_vars_t global_vars;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Links with BB3+: SPI1 (spi.c) and USB CDC (usb.c). The wire format is in

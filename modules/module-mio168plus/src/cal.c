@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "mio168.h"
+#include "hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibration, as in BB3 MIO168 (dib-mio168.cpp and psu/calibration.cpp in
@@ -66,11 +67,11 @@ typedef struct {
 } cal_record_t;
 
 _Static_assert(sizeof(cal_record_t) == CAL_RECORD_SIZE, "calibration record is not CAL_RECORD_SIZE bytes");
-_Static_assert(CAL_EEPROM_ADDRESS + NUM_CONFS * CAL_RECORD_SIZE <= EEPROM_SIZE, "calibration records don't fit in the EEPROM");
+_Static_assert(CAL_EEPROM_ADDRESS + NUM_CONFS * CAL_RECORD_SIZE <= HW_EEPROM_SIZE, "calibration records don't fit in the EEPROM");
 
 static bool load_conf(uint8_t index) {
     cal_record_t record;
-    if (!eeprom_read(CAL_EEPROM_ADDRESS + index * CAL_RECORD_SIZE, &record, sizeof(record))) {
+    if (!hw_eeprom_read(CAL_EEPROM_ADDRESS + index * CAL_RECORD_SIZE, &record, sizeof(record))) {
         return false;
     }
     if (record.magic != CAL_RECORD_MAGIC || record.version != CAL_RECORD_VERSION ||
@@ -108,7 +109,7 @@ static bool save_conf(uint8_t index) {
     memcpy(record.remark, conf->remark, sizeof(record.remark));
     record.crc = bb3_crc16(BB3_CRC16_INIT, &record, offsetof(cal_record_t, crc));
 
-    return eeprom_write(CAL_EEPROM_ADDRESS + index * CAL_RECORD_SIZE, &record, sizeof(record));
+    return hw_eeprom_write(CAL_EEPROM_ADDRESS + index * CAL_RECORD_SIZE, &record, sizeof(record));
 }
 
 void cal_init(void) {

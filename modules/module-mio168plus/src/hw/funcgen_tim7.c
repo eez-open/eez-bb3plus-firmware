@@ -21,12 +21,12 @@ void funcgen_tim7_init(void) {
     TIM7->DIER = TIM_DIER_UIE;
 
     HAL_NVIC_SetPriority(TIM7_IRQn, TIM7_IRQ_PRIORITY, 0);
-    // enabled in NVIC all the time (masked only by io_lock), the counter is
+    // enabled in NVIC all the time (masked only by hw_io_lock), the counter is
     // started and stopped
     HAL_NVIC_EnableIRQ(TIM7_IRQn);
 }
 
-void funcgen_tim7_enable(bool enable) {
+void hw_funcgen_tim7_enable(bool enable) {
     if (enable) {
         if (!(TIM7->CR1 & TIM_CR1_CEN)) {
             TIM7->CNT = 0;
