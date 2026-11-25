@@ -18,9 +18,10 @@
 
 /*
  * Unit tests of the module runtime (modules/interface/bb3-module.c): what
- * bb3_init accepts, the runtime commands of the status and the events, and
- * what BB3+ gets for the result of a handler. The test is the BB3+ side of
- * one link.
+ * bb3_init accepts, the runtime commands of the status and the events, what
+ * BB3+ gets for the result of a handler, and the parameter checks of the
+ * generated dispatch (bb3_scpi_read_params). The test is the BB3+ side of one
+ * link.
  */
 
 #include <stdint.h>
@@ -261,6 +262,71 @@ int16_t queryError(uint16_t command) {
     return response.errors.size() == 1 ? response.errors[0] : 0;
 }
 
+// A received command for bb3_scpi_read_params, its parameters as BB3+ sends
+// them.
+struct Params {
+    bb3_scpi_command_t command;
+    std::vector<uint8_t> data;
+
+    explicit Params(uint8_t numSuffixes) {
+        memset(&command, 0, sizeof(command));
+        command.num_suffixes = numSuffixes;
+    }
+
+    void put(const void *value, size_t length) {
+        const uint8_t *p = (const uint8_t *)value;
+        data.insert(data.end(), p, p + length);
+    }
+
+    Params &none() {
+        data.push_back(BB3_SCPI_WIRE_TYPE_NONE);
+        command.num_params++;
+        return *this;
+    }
+
+    Params &number(double value) {
+        data.push_back(BB3_SCPI_WIRE_TYPE_NUMBER);
+        data.push_back(BB3_SCPI_NUMBER_VALUE);
+        put(&value, sizeof(value));
+        command.num_params++;
+        return *this;
+    }
+
+    Params &int32(int32_t value) {
+        data.push_back(BB3_SCPI_WIRE_TYPE_INT32);
+        put(&value, sizeof(value));
+        command.num_params++;
+        return *this;
+    }
+
+    Params &string(const char *value) {
+        uint16_t length = (uint16_t)strlen(value);
+        data.push_back(BB3_SCPI_WIRE_TYPE_STRING);
+        put(&length, sizeof(length));
+        put(value, length);
+        command.num_params++;
+        return *this;
+    }
+
+    Params &int32List(int32_t a, int32_t b) {
+        uint16_t count = 2;
+        data.push_back(BB3_SCPI_WIRE_TYPE_LIST);
+        put(&count, sizeof(count));
+        data.push_back(BB3_SCPI_WIRE_TYPE_INT32);
+        put(&a, sizeof(a));
+        data.push_back(BB3_SCPI_WIRE_TYPE_INT32);
+        put(&b, sizeof(b));
+        command.num_params++;
+        return *this;
+    }
+
+    bool read(const bb3_scpi_command_def_t &def, const uint16_t *types, bb3_scpi_value_t *values) {
+        command.params.p = data.data();
+        command.params.end = data.data() + data.size();
+        return bb3_scpi_read_params(&command, &def, types, values);
+    }
+};
+
 } // namespace
 
 TEST(module_runtime_init_accepts) {
@@ -494,4 +560,72 @@ TEST(module_runtime_handler_results) {
     response = query(BB3_RUNTIME_COMMAND_RST);
     CHECK(response.errors.empty());
     CHECK_EQ(resetCount, 1);
+}
+
+TEST(module_runtime_read_params) {
+    const uint16_t types[] = {
+        BB3_SCPI_PARAM(NUMBER),
+        BB3_SCPI_PARAM(INT32) | BB3_SCPI_PARAM(STRING),
+        BB3_SCPI_PARAM(INT32) | BB3_SCPI_PARAM_OPTIONAL,
+        BB3_SCPI_PARAM(LIST) | BB3_SCPI_PARAM_OPTIONAL,
+        BB3_SCPI_PARAM_ANY,
+    };
+    // a suffix; NUMBER; INT32 or STRING; INT32, optional
+    const bb3_scpi_command_def_t def = { 1, 3, 0 };
+    // a list, optional; any type but a list
+    const bb3_scpi_command_def_t listDef = { 0, 2, 3 };
+    bb3_scpi_value_t values[3];
+
+    CHECK(Params(1).number(1.5).string("ab").int32(7).read(def, types, values));
+    CHECK_EQ(values[0].type, BB3_SCPI_WIRE_TYPE_NUMBER);
+    CHECK(values[0].value.number.value == 1.5);
+    CHECK_EQ(values[1].type, BB3_SCPI_WIRE_TYPE_STRING);
+    CHECK_EQ(values[1].value.string.length, 2);
+    CHECK_EQ(values[2].type, BB3_SCPI_WIRE_TYPE_INT32);
+    CHECK_EQ(values[2].value.int32, 7);
+
+    // an optional parameter not sent, or sent as NONE
+    CHECK(Params(1).number(1.5).int32(3).read(def, types, values));
+    CHECK_EQ(values[1].value.int32, 3);
+    CHECK(BB3_SCPI_OPTIONAL(values[2], int32) == NULL);
+    CHECK(Params(1).number(1.5).int32(3).none().read(def, types, values));
+    CHECK(BB3_SCPI_OPTIONAL(values[2], int32) == NULL);
+
+    // more parameters than the command has: the rest is not read
+    CHECK(Params(1).number(1.5).int32(3).int32(4).string("x").read(def, types, values));
+
+    // the number of suffixes, a required parameter missing or of another type
+    CHECK(!Params(0).number(1.5).int32(3).read(def, types, values));
+    CHECK(!Params(1).number(1.5).read(def, types, values));
+    CHECK(!Params(1).number(1.5).none().read(def, types, values));
+    CHECK(!Params(1).int32(1).int32(3).read(def, types, values));
+    CHECK(!Params(1).number(1.5).number(3).read(def, types, values));
+
+    // a parameter cut off
+    Params cut(1);
+    cut.number(1.5).int32(3);
+    cut.data.pop_back();
+    CHECK(!cut.read(def, types, values));
+
+    // an optional list not sent is empty
+    CHECK(Params(0).read(listDef, types, values));
+    CHECK_EQ(values[0].type, BB3_SCPI_WIRE_TYPE_NONE);
+    CHECK_EQ(values[0].value.list.count, 0);
+    CHECK(values[0].value.list.data == NULL);
+    // the values point into the parameters
+    Params list(0);
+    list.int32List(1, 2).string("x");
+    CHECK(list.read(listDef, types, values));
+    CHECK_EQ(values[0].type, BB3_SCPI_WIRE_TYPE_LIST);
+    CHECK_EQ(values[0].value.list.count, 2);
+    bb3_scpi_value_t element;
+    CHECK(bb3_scpi_list_get(&values[0].value.list, 1, &element));
+    CHECK_EQ(element.value.int32, 2);
+    CHECK_EQ(values[1].type, BB3_SCPI_WIRE_TYPE_STRING);
+
+    // ANY is any type but a list, a list only where the command has one
+    CHECK(Params(0).none().int32(5).read(listDef, types, values));
+    CHECK(Params(0).none().none().read(listDef, types, values));
+    CHECK(!Params(0).none().int32List(1, 2).read(listDef, types, values));
+    CHECK(!Params(1).int32List(1, 2).int32(3).read(def, types, values));
 }

@@ -791,7 +791,8 @@ void bb3_format_g(char *buffer, size_t size, float value);
 ////////////////////////////////////////////////////////////////////////////////
 // For the generated module_scpi.c
 //
-// module_scpi_dispatch reads the parameters of the received command and
+// module_scpi_dispatch reads the parameters of the received command with
+// bb3_scpi_read_params, by the definition of the command in its tables, and
 // returns the result of its handler, BB3_SCPI_RESULT_DECODE_ERROR or
 // BB3_SCPI_RESULT_UNKNOWN_COMMAND.
 
@@ -811,9 +812,31 @@ struct bb3_scpi_command {
     bb3_scpi_reader_t params; // at the first parameter
 };
 
-// Reads a parameter. Returns false if it is not valid. A list is valid only
-// with allow_list.
-bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, bool allow_list);
+// What a command has: the number of suffixes, and the parameters, as the
+// index of the first in the table of parameter types (a uint16_t for each
+// parameter, of BB3_SCPI_PARAM bits).
+typedef struct {
+    uint8_t num_suffixes;
+    uint8_t num_params;
+    uint16_t first_param;
+} bb3_scpi_command_def_t;
+
+// The wire types a parameter may have: a bit for each type.
+#define BB3_SCPI_PARAM(type) (1u << BB3_SCPI_WIRE_TYPE_##type)
+// May be left out (NONE).
+#define BB3_SCPI_PARAM_OPTIONAL BB3_SCPI_PARAM(NONE)
+// Any type but a list: the parameters BB3+ checks itself (the channel of the
+// command, the calibration password).
+#define BB3_SCPI_PARAM_ANY (BB3_SCPI_PARAM(LIST) - 1u)
+
+// Reads the parameters of the command into values, def->num_params of them.
+// A parameter that BB3+ didn't send is NONE, with all its value 0 (an empty
+// list). Returns false if the number of suffixes is not def->num_suffixes, a
+// parameter is not valid, or its type is not one of its BB3_SCPI_PARAM bits.
+bool bb3_scpi_read_params(bb3_scpi_command_t *command, const bb3_scpi_command_def_t *def, const uint16_t *param_types, bb3_scpi_value_t *values);
+
+// The argument of an optional parameter of one type: NULL if it is NONE.
+#define BB3_SCPI_OPTIONAL(param, member) ((param).type != BB3_SCPI_WIRE_TYPE_NONE ? &(param).value.member : NULL)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Storage layouts

@@ -634,7 +634,9 @@ static bool bb3_scpi_read_u8(bb3_scpi_reader_t *reader, uint8_t *value) {
     return bb3_scpi_read(reader, value, sizeof(uint8_t));
 }
 
-bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, bool allow_list) {
+// Reads a parameter. Returns false if it is not valid. A list is valid only
+// with allow_list.
+static bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, bool allow_list) {
     uint8_t type;
     if (!bb3_scpi_read_u8(reader, &type)) {
         return false;
@@ -712,6 +714,25 @@ bool bb3_scpi_read_param(bb3_scpi_reader_t *reader, bb3_scpi_value_t *value, boo
     }
 
     return false;
+}
+
+bool bb3_scpi_read_params(bb3_scpi_command_t *command, const bb3_scpi_command_def_t *def, const uint16_t *param_types, bb3_scpi_value_t *values) {
+    if (command->num_suffixes != def->num_suffixes) {
+        return false;
+    }
+    const uint16_t *types = param_types + def->first_param;
+    // NONE is 0
+    memset(values, 0, def->num_params * sizeof(bb3_scpi_value_t));
+    for (uint8_t i = 0; i < def->num_params; i++) {
+        bool allow_list = (types[i] & BB3_SCPI_PARAM(LIST)) != 0;
+        if (i < command->num_params && !bb3_scpi_read_param(&command->params, &values[i], allow_list)) {
+            return false;
+        }
+        if (!(types[i] & (1u << values[i].type))) {
+            return false;
+        }
+    }
+    return true;
 }
 
 bool bb3_scpi_list_get(const bb3_scpi_list_t *list, uint16_t index, bb3_scpi_value_t *value) {
