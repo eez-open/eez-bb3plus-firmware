@@ -127,7 +127,7 @@
             "windows": {
                 "command": "cmake.exe -S . -B build/win64 -A x64 && cmake.exe --build build/win64 --config Debug",
                 "options": {
-                    "cwd": "${workspaceFolder}/modules/dib-mio168plus-fw/simulator",
+                    "cwd": "${workspaceFolder}/modules/module-mio168plus/simulator",
                     "shell": {
                         "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
@@ -138,14 +138,14 @@
             "linux": {
                 "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
                 "options": {
-                    "cwd": "${workspaceFolder}/modules/dib-mio168plus-fw/simulator"
+                    "cwd": "${workspaceFolder}/modules/module-mio168plus/simulator"
                 },
                 "problemMatcher": "$gcc"
             },
             "osx": {
                 "command": "cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release && cmake --build build/macos -j$(sysctl -n hw.ncpu)",
                 "options": {
-                    "cwd": "${workspaceFolder}/modules/dib-mio168plus-fw/simulator"
+                    "cwd": "${workspaceFolder}/modules/module-mio168plus/simulator"
                 },
                 "problemMatcher": "$gcc"
             }
@@ -157,7 +157,7 @@
             "windows": {
                 "command": "cmake.exe -S . -B build/win64 -A x64 && cmake.exe --build build/win64 --config Debug",
                 "options": {
-                    "cwd": "${workspaceFolder}/modules/dib-dcp405plus-fw/simulator",
+                    "cwd": "${workspaceFolder}/modules/module-dcp405plus/simulator",
                     "shell": {
                         "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
@@ -168,14 +168,14 @@
             "linux": {
                 "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
                 "options": {
-                    "cwd": "${workspaceFolder}/modules/dib-dcp405plus-fw/simulator"
+                    "cwd": "${workspaceFolder}/modules/module-dcp405plus/simulator"
                 },
                 "problemMatcher": "$gcc"
             },
             "osx": {
                 "command": "cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release && cmake --build build/macos -j$(sysctl -n hw.ncpu)",
                 "options": {
-                    "cwd": "${workspaceFolder}/modules/dib-dcp405plus-fw/simulator"
+                    "cwd": "${workspaceFolder}/modules/module-dcp405plus/simulator"
                 },
                 "problemMatcher": "$gcc"
             }

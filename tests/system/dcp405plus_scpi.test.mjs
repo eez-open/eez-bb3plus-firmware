@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// SCPI commands of the DCP405+ (dib-dcp405plus-fw scpi.c): APPLy?, the
+// SCPI commands of the DCP405+ (module-dcp405plus scpi.c): APPLy?, the
 // triggered levels, the durations, OUTPut while the trigger is initiated and
 // the calibration point data.
 

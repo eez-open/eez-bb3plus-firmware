@@ -4,16 +4,17 @@
 # module-<name>.wasm in the folder of the web simulator. modules.json there is
 # the list of the module files, the web page loads them from it.
 #
-# BB3_WEB_MODULES is the list of the folders, the ones that don't exist are
-# skipped. To build other modules:
+# BB3_WEB_MODULES is the list of the folders. Without it, the modules of this
+# repository. To build other modules:
 #
 #   emcmake cmake -S . -B build "-DBB3_WEB_MODULES=<folder>;<folder>"
 
-set(BB3_WEB_MODULES
-    "${CMAKE_CURRENT_LIST_DIR}/../../modules/dib-dcp405plus-fw/simulator"
-    "${CMAKE_CURRENT_LIST_DIR}/../../modules/dib-mio168plus-fw/simulator"
-    "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-demo-psu"
-    CACHE STRING "The folders of the simulator builds of the modules of the web simulator")
+if(NOT BB3_WEB_MODULES)
+    set(BB3_WEB_MODULES
+        "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-dcp405plus/simulator"
+        "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-mio168plus/simulator"
+        "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-demo-psu")
+endif()
 
 # The CMakeLists.txt of a module makes a shared library (add_library(module-<name>
 # SHARED ...)). While a module is added it makes a WebAssembly module instead:
@@ -49,8 +50,9 @@ endfunction()
 function(bb3_add_web_module dir)
     get_filename_component(dir "${dir}" ABSOLUTE)
     if(NOT EXISTS "${dir}/CMakeLists.txt")
-        message(STATUS "Module not found, skipped: ${dir}")
-        return()
+        message(FATAL_ERROR "No module in ${dir}, a folder of BB3_WEB_MODULES. If it is "
+            "an old value in CMakeCache.txt, configure again with -UBB3_WEB_MODULES or "
+            "delete the build folder.")
     endif()
 
     set(BB3_WEB_MODULE_IS_ADDED TRUE)

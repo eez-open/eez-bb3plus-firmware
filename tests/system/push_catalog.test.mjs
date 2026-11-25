@@ -39,8 +39,8 @@ const options = { slots: { 1: "dcp405plus", 2: "mio168plus", 3: "demo-psu" }, si
 const readProject = (...parts) => JSON.parse(fs.readFileSync(path.join(...parts), "utf8"));
 const master = readProject(REPO_ROOT, "src", "bb3-plus-shared.eez-project");
 const MODULE_PROJECTS = {
-    1: readProject(REPO_ROOT, "modules", "dib-dcp405plus-fw", "Core", "Src", "dcp405", "dib-module-dcp405.eez-project"),
-    2: readProject(REPO_ROOT, "modules", "dib-mio168plus-fw", "Core", "Src", "mio168", "dib-module-mio168.eez-project"),
+    1: readProject(REPO_ROOT, "modules", "module-dcp405plus", "src", "module-dcp405plus.eez-project"),
+    2: readProject(REPO_ROOT, "modules", "module-mio168plus", "src", "module-mio168plus.eez-project"),
     3: readProject(REPO_ROOT, "modules", "module-demo-psu", "module-demo-psu.eez-project")
 };
 

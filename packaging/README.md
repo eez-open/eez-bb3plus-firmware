@@ -249,7 +249,7 @@ node packaging/firmware.mjs --version 0.1.3+fw1       # a release
 ```
 
 The firmwares are folders of this repository: `eez-bb3plus-sysmcu-firmware`,
-`modules/dib-dcp405plus-fw` and `modules/dib-mio168plus-fw`, with the module interface in
+`modules/module-dcp405plus` and `modules/module-mio168plus`, with the module interface in
 `modules/interface` (the list is in `firmware.mjs`). The build in the description of an
 image is the last commit that changed its folder or the interface (for SYSMCU only
 `modules/interface/cmake`), so a firmware whose sources didn't change is the same image in

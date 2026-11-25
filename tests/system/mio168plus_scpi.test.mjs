@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// SCPI commands of the MIO168+ (dib-mio168plus-fw scpi.c, cal.c): the trigger
+// SCPI commands of the MIO168+ (module-mio168plus scpi.c, cal.c): the trigger
 // modes of the analog outputs, their output state and the calibration while
 // the trigger is initiated. AOUT1 is (@307), AOUT3 (@309).
 

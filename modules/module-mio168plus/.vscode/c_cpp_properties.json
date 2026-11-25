@@ -1,0 +1,70 @@
+{
+    "version": 4,
+    "configurations": [
+        {
+            "name": "STM32",
+            "compilerPath": "C:/ST/STM32CubeIDE_1.19.0/STM32CubeIDE/plugins/com.st.stm32cube.ide.mcu.externaltools.gnu-tools-for-stm32.13.3.rel1.win32_1.0.100.202509120712/tools/bin/arm-none-eabi-gcc.exe",
+            "compilerArgs": [
+                "-mcpu=cortex-m4",
+                "-mfpu=fpv4-sp-d16",
+                "-mfloat-abi=hard",
+                "-mthumb"
+            ],
+            "intelliSenseMode": "gcc-arm",
+            "includePath": [
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/cube-ide/Core/Inc",
+                "${workspaceFolder}/cube-ide/Drivers/STM32F4xx_HAL_Driver/Inc",
+                "${workspaceFolder}/cube-ide/Drivers/STM32F4xx_HAL_Driver/Inc/Legacy",
+                "${workspaceFolder}/cube-ide/Drivers/CMSIS/Device/ST/STM32F4xx/Include",
+                "${workspaceFolder}/cube-ide/Drivers/CMSIS/Include",
+                "${workspaceFolder}/cube-ide/Middlewares/ST/STM32_USB_Device_Library/Core/Inc",
+                "${workspaceFolder}/cube-ide/Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc",
+                "${workspaceFolder}/cube-ide/USB_DEVICE/App",
+                "${workspaceFolder}/cube-ide/USB_DEVICE/Target",
+                "${workspaceFolder}/../interface"
+            ],
+            "defines": [
+                "DEBUG",
+                "USE_HAL_DRIVER",
+                "STM32F446xx"
+            ],
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/src",
+                    "${workspaceFolder}/cube-ide/Core",
+                    "${workspaceFolder}/cube-ide/Drivers",
+                    "${workspaceFolder}/cube-ide/Middlewares",
+                    "${workspaceFolder}/cube-ide/USB_DEVICE",
+                    "${workspaceFolder}/../interface"
+                ],
+                "limitSymbolsToIncludedHeaders": true
+            },
+            "cStandard": "gnu11"
+        },
+        {
+            "name": "Simulator",
+            "compilerPath": "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe",
+            "intelliSenseMode": "windows-msvc-x64",
+            "includePath": [
+                "${workspaceFolder}/src",
+                "${workspaceFolder}/../interface"
+            ],
+            "defines": [
+                "WIN32",
+                "_WINDOWS",
+                "MIO168_SIMULATOR",
+                "READINGS_RING_SIZE=16384",
+                "_CRT_SECURE_NO_WARNINGS"
+            ],
+            "browse": {
+                "path": [
+                    "${workspaceFolder}/src",
+                    "${workspaceFolder}/../interface"
+                ],
+                "limitSymbolsToIncludedHeaders": true
+            },
+            "cStandard": "c11"
+        }
+    ]
+}

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Two DCP405+ in series and in parallel (dib-dcp405plus-fw coupling.c): the
+// Two DCP405+ in series and in parallel (module-dcp405plus coupling.c): the
 // leader in slot 1 is the coupled channel, the follower in slot 2 gets its
 // share through the coupling fields; the outputs go through the simulated
 // mainboard with the relays, so the measured values are those of the circuit.

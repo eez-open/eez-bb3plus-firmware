@@ -29,12 +29,13 @@
 #       FPU fpv5-sp-d16             # without it: soft float
 #       OPTIMIZATION -O2
 #       DEFINES STM32H503xx
-#       LINKER_SCRIPT STM32H503CBTX_FLASH.ld
-#       SOURCE_FOLDERS Core/Src ... # the *.c and *.s in these folders, in this order
+#       LINKER_SCRIPT cube-ide/STM32H503CBTX_FLASH.ld
+#       SOURCE_FOLDERS src src/hw cube-ide/Core/Src ... # the *.c and *.s in these folders
+#                                                       # (not in their subfolders), in this order
 #       SOURCES path/to/file.c ...  # optional extra source files
-#       INCLUDES Core/Inc ...
-#       INFO_SOURCE Core/Src/module_fields.c) # the file with the firmware description,
-#                                             # module_fields.c (EEZ Studio) in a module
+#       INCLUDES src cube-ide/Core/Inc ...
+#       INFO_SOURCE src/module_fields.c) # the file with the firmware description,
+#                                        # module_fields.c (EEZ Studio) in a module
 #
 # It writes <name>.elf, <name>.bin and <name>.hex into the build folder.
 #

@@ -62,13 +62,13 @@ const FIRMWARES = {
     },
     dcp405plus: {
         target: "module",
-        folder: "modules/dib-dcp405plus-fw",
-        sources: ["modules/dib-dcp405plus-fw", "modules/interface"],
+        folder: "modules/module-dcp405plus",
+        sources: ["modules/module-dcp405plus", "modules/interface"],
     },
     mio168plus: {
         target: "module",
-        folder: "modules/dib-mio168plus-fw",
-        sources: ["modules/dib-mio168plus-fw", "modules/interface"],
+        folder: "modules/module-mio168plus",
+        sources: ["modules/module-mio168plus", "modules/interface"],
     },
 };
 

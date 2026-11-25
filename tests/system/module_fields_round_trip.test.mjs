@@ -37,7 +37,7 @@ const WAVEFORM_SINE = 2; // bb3_waveform_shape_t
 
 const MODULES = {
     dcp405plus: {
-        fields: path.join(REPO_ROOT, "modules", "dib-dcp405plus-fw", "Core", "Src", "dcp405", "module_fields.c"),
+        fields: path.join(REPO_ROOT, "modules", "module-dcp405plus", "src", "module_fields.c"),
         // the fields the module doesn't keep, and why
         skip: {
             cal_enabled: "the simulator has no calibration, the module refuses it"
@@ -46,7 +46,7 @@ const MODULES = {
         setup: {}
     },
     mio168plus: {
-        fields: path.join(REPO_ROOT, "modules", "dib-mio168plus-fw", "Core", "Src", "mio168", "module_fields.c"),
+        fields: path.join(REPO_ROOT, "modules", "module-mio168plus", "src", "module_fields.c"),
         skip: {},
         // the offset of a function generator (DOUT1..8, then AOUT1..4): not
         // with the DC waveform (an AOUT starts with it, a DOUT with the

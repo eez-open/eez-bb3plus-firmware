@@ -64,6 +64,9 @@ without changes, to make `module-<name>.wasm`. The default list is DCP405+, MIO1
 emcmake cmake -S . -B build "-DBB3_WEB_MODULES=/path/to/module-a/simulator;/path/to/module-b/simulator"
 ```
 
+The list stays in `CMakeCache.txt` of the build folder; `-UBB3_WEB_MODULES` goes back to the default list. A folder
+of the list without a `CMakeLists.txt` stops the configuration with an error.
+
 In the desktop simulator a module is a shared library loaded into the BB3+ process. Here a module is a WebAssembly
 module of its own, and BB3+ makes one instance of it for each slot with that module. So every slot has a module
 with its own memory, like the processor of a real module, and the same module type can be in several slots. The

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The over-temperature protection of the DCP405+ (dib-dcp405plus-fw
+// The over-temperature protection of the DCP405+ (module-dcp405plus
 // channel.c): the BB3+ commands SYSTem:MEASure:TEMPerature? and
 // SYSTem:TEMPerature:PROTection... with a channel list as the sensor go to the
 // module of the channel. The simulated temperature is set with

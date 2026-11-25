@@ -91,8 +91,8 @@ These projects contain working code:
 | Project | What it shows |
 |---|---|
 | [`modules/module-demo-psu`](../../module-demo-psu/README.md) | A simulated power supply that uses almost every feature of the interface |
-| [`modules/dib-dcp405plus-fw`](../../dib-dcp405plus-fw), in `Core/Src/dcp405` | A power module with one power channel |
-| [`modules/dib-mio168plus-fw`](../../dib-mio168plus-fw), in `Core/Src/mio168` | An I/O module with digital and analog inputs and outputs |
+| [`modules/module-dcp405plus`](../../module-dcp405plus/README.md) | A power module with one power channel |
+| [`modules/module-mio168plus`](../../module-mio168plus/README.md) | An I/O module with digital and analog inputs and outputs |
 
 They are all in the `modules` folder of `eez-bb3plus-cm5-firmware`, next to the
 interface.
@@ -267,7 +267,8 @@ add `bb3-module.c`, `bb3-waveform.c` if the module has a function generator,
 and the generated `.c` files to the sources. Do this in all of your builds:
 
 - STM32CubeIDE: C/C++ Build → Settings → MCU GCC Compiler → Include paths, and
-  link `bb3-module.c` and `bb3-waveform.c` into the project (e.g. under `Core/Src`).
+  link `bb3-module.c` and `bb3-waveform.c` into the project (the DCP405+ and the
+  MIO168+ have them in a virtual folder `interface`).
 - The firmware with CMake, see [Build without CubeIDE](#build-without-cubeide)
   (`SOURCES "${BB3_INTERFACE_DIR}/bb3-module.c" "${BB3_INTERFACE_DIR}/bb3-waveform.c"`).
 - The simulator: `simulator/CMakeLists.txt`.
@@ -1159,7 +1160,7 @@ themselves: the leader doesn't send set values through the coupling fields then.
 BB3+ doesn't check the follower's list, and the follower's function generator
 resources are hidden.
 
-The DCP405+ is the full example (`Core/Src/dcp405/coupling.c`): the shares, the
+The DCP405+ is the full example (`src/coupling.c`): the shares, the
 protections and trips of the pair over `~DIB_FAULT` and the link, the trigger, and
 the balancing of the down programmers (the module that sinks for 500 ms makes the
 other one take the average of the two measurements).
@@ -1744,12 +1745,13 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
 }
 ```
 
-A module with hardware runs its own firmware in the simulator. In the `simulator`
-folder of a reference module, `CMakeLists.txt` compiles the firmware sources that don't depend on the
-STM32 HAL, and `src/module.c` replaces the hardware with simulated values. The
-protocol, the SCPI commands and the module logic are the same code that runs on
-the board. `module-demo-psu` is split the same way: `hardware.h` is the boundary, and
-`hardware_sim.c` simulates the hardware and connects the module to the simulator.
+A module with hardware runs its own firmware in the simulator. The DCP405+ and the
+MIO168+ keep the code that runs only on the board in `src/hw`, and
+`simulator/CMakeLists.txt` compiles the rest of `src`, with `src/simulator/module.c`
+that replaces the hardware with simulated values. The protocol, the SCPI commands
+and the module logic are the same code that runs on the board. `module-demo-psu` is
+split the same way: `hardware.h` is the boundary, and `hardware_sim.c` simulates the
+hardware and connects the module to the simulator.
 
 ## Build without CubeIDE
 
@@ -1759,7 +1761,7 @@ build of the releases of our modules. CubeIDE stays useful for debugging.
 [`cmake/stm32-firmware.cmake`](../cmake/stm32-firmware.cmake) has the function
 `stm32_add_firmware`, which uses the flags of CubeIDE. A `CMakeLists.txt` needs the CPU, the
 linker script and the folders, see the one of
-[`modules/dib-dcp405plus-fw`](../../dib-dcp405plus-fw/CMakeLists.txt), and a
+[`modules/module-dcp405plus`](../../module-dcp405plus/CMakeLists.txt), and a
 `CMakePresets.json` with the toolchain file `cmake/arm-none-eabi.cmake`. Then:
 
 ```
