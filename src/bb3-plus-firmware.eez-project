@@ -60725,7 +60725,7 @@
                 }
               ],
               "items": [],
-              "description": "One quoted string per entry: `\"<name>,<type>,<size>\"`. Type:\n\n- `FOLD` (directory)\n- `LIST`\n- `PROF` (profile)\n- `DLOG`\n- `IMG` (`.jpg`, `.bmp`)\n- `MP` (`.py`)\n- `APP`\n- `HEX`\n- `BIN` (any other file).\n\nSize in bytes, `0` for a directory. An empty directory gives one empty string."
+              "description": "One quoted string per entry: `\"<name>,<type>,<size>,<modified>\"`. Type:\n\n- `FOLD` (directory)\n- `LIST`\n- `PROF` (profile)\n- `DLOG`\n- `IMG` (`.jpg`, `.bmp`)\n- `MP` (`.py`)\n- `APP`\n- `HEX`\n- `BIN` (any other file).\n\nSize in bytes, `0` for a directory. Modified: the time of the last change, local time, e.g. `2026-12-04T13:45:10`, empty if not known. An empty directory gives one empty string."
             },
             "addressing": {
               "objID": "bb3bc776-5531-0307-670d-fd377dac14b3",

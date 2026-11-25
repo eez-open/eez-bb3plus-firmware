@@ -218,3 +218,26 @@ test("MMEMory:DOWNload: ABORt and FNAMe", { slots: {}, simOnly: true }, async bb
     assert.equal(fs.existsSync(path.join(storage, "c.txt")), false);
     await bb3.expectError("MMEM:DOWN:DATA #13abc", -259);
 });
+
+test("MMEMory:CATalog? gives the name, the type, the size and the time of the last change", { slots: {}, simOnly: true }, async bb3 => {
+    const storage = path.join(bb3.sim.stateDir, "storage");
+    fs.writeFileSync(path.join(storage, "a, b.txt"), "hello");
+    fs.mkdirSync(path.join(storage, "Folder"), { recursive: true });
+
+    const entries = [...(await bb3.query('MMEM:CAT? "/"')).matchAll(/"((?:[^"]|"")*)"/g)].map(match =>
+        match[1].replaceAll('""', '"')
+    );
+    const entry = entries.find(entry => entry.startsWith("a, b.txt,"));
+    // the name can have commas: the fields after it are taken from the right
+    const match = /^a, b\.txt,BIN,5,(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d):(\d\d)$/.exec(entry);
+    assert.ok(match, entry);
+    // the same local time as MMEMory:DATE? and MMEMory:TIME?
+    const numbers = text => text.split(",").map(part => parseInt(part));
+    assert.deepEqual(numbers(await bb3.query('MMEM:DATE? "/a, b.txt"')), match.slice(1, 4).map(Number));
+    assert.deepEqual(numbers(await bb3.query('MMEM:TIME? "/a, b.txt"')), match.slice(4, 7).map(Number));
+
+    assert.ok(
+        entries.some(entry => /^Folder,FOLD,0,\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/.test(entry)),
+        entries.join("\n")
+    );
+});

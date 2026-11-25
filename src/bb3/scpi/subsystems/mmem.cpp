@@ -89,11 +89,12 @@ scpi_result_t scpi_cmd_mmemoryCdirectoryQ(scpi_t *context) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// "<name>,<type>,<size>,<modified>"
 static void catalogCallback(void *param, const storage::CatalogEntry &entry) {
     scpi_t *context = (scpi_t *)param;
     const char *name = entry.name;
 
-    char buffer[MAX_PATH_LENGTH + 10 + 10 + 1];
+    char buffer[MAX_PATH_LENGTH + 64];
 
     // max. MAX_PATH_LENGTH characters
     size_t nameLength = strlen(name);
@@ -115,7 +116,17 @@ static void catalogCallback(void *param, const storage::CatalogEntry &entry) {
     buffer[position++] = ',';
 
     // max. 10 characters (for 4294967296)
-    snprintf(buffer + position, sizeof(buffer) - position, "%lu", (unsigned long)entry.size);
+    position += snprintf(buffer + position, sizeof(buffer) - position, "%lu", (unsigned long)entry.size);
+
+    // local time, 2026-12-04T13:45:10; empty if not known
+    buffer[position++] = ',';
+    buffer[position] = 0;
+    if (entry.modifiedTime) {
+        int year, month, day, hour, minute, second;
+        datetime::breakTime(entry.modifiedTime, year, month, day, hour, minute, second);
+        snprintf(buffer + position, sizeof(buffer) - position, "%04d-%02d-%02dT%02d:%02d:%02d", year, month, day, hour,
+                 minute, second);
+    }
 
     SCPI_ResultText(context, buffer);
 }
