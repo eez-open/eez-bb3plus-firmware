@@ -292,7 +292,7 @@ callbacks. The ones the module doesn't need can be left out.
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     switch (index) {
     case MODULE_FIELD_LED_BRIGHTNESS:
-        led_set_brightness(value->f);
+        hw_set_led_brightness(value->f);
         return true;
     default:
         return true; // no hardware behind this field, the runtime only stores it
@@ -301,27 +301,22 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 
 // Copy the state you keep elsewhere into the fields.
 static void update_fields(void) {
-    module_fields.temperature = sensor_get_temperature();
+    module_fields.temperature = hw_read_temperature();
 }
 
 // *RST from BB3+: back to the default settings.
 static void on_reset(void) {
-    led_set_brightness(0);
+    hw_set_led_brightness(0);
 }
 
-// The serial number: the 96-bit unique device ID of the MCU.
-static void get_unique_id(uint32_t id[3]) {
-    id[0] = HAL_GetUIDw0();
-    id[1] = HAL_GetUIDw1();
-    id[2] = HAL_GetUIDw2();
-}
-
+// The time and the serial number (the 96-bit unique device ID of the MCU) come
+// from the hardware.
 static const bb3_callbacks_t callbacks = {
-    .tick_ms = HAL_GetTick,
+    .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
     .on_reset = on_reset,
-    .get_unique_id = get_unique_id,
+    .get_unique_id = hw_get_unique_id,
 };
 
 // The channels, in the order of the module channel indexes, and their status
@@ -355,6 +350,15 @@ bool protocol_init(void) {
 }
 ```
 
+The functions with the `hw_` prefix are in `hw.h`, the boundary to the hardware.
+The code that the firmware and the simulator share calls the hardware only through
+them, so the same code runs in both. `src/hw/` implements them on the board (on
+STM32 `hw_tick_ms` returns `HAL_GetTick()` and `hw_get_unique_id` reads
+`HAL_GetUIDw0()` to `HAL_GetUIDw2()`), and the simulator has its own versions, see
+[Running in the simulator](#running-in-the-simulator). The other callbacks are
+`static` functions of `protocol.c` with the name of their member, as in the
+reference modules.
+
 `bb3_init` returns `false` if the configuration lacks something the runtime
 needs, for example a SCPI buffer. The runtime then exchanges no frames, so stop
 there: the firmware in its error handler, a simulator library by returning `false`
@@ -378,22 +382,24 @@ All the callbacks are listed in [Callbacks](#callbacks).
 
 ### Step 7: Write the main loop
 
-Initialize the runtime once, then call it from your main loop:
+Initialize the runtime once, then call it from your main loop. `main.c` calls
+`module_init()` once, after the initialization that CubeMX generates, and
+`module_tick()` in its loop:
 
 ```c
-int main(void) {
-    hardware_init();
+void module_init(void) {
+    // your drivers: the DACs, the ADC, ...
 
     if (!protocol_init()) {
         Error_Handler(); // the configuration of the runtime lacks something
     }
     spi_init();
+}
 
-    for (;;) {
-        hardware_tick();
-        bb3_tick();          // runs pending SCPI commands and trigger start
-        spi_tick();          // exchanges the frames, see the next step
-    }
+void module_tick(void) {
+    // your drivers and logic, e.g. the ADC readings
+    bb3_tick();          // runs pending SCPI commands and trigger start
+    spi_tick();          // exchanges the frames, see the next step
 }
 ```
 
@@ -737,7 +743,7 @@ required.
 
 | Callback | Called | Use it to |
 |---|---|---|
-| `tick_ms` | When the runtime needs the time | Return milliseconds since the start, e.g. `HAL_GetTick` |
+| `tick_ms` | When the runtime needs the time | Return milliseconds since the start: `hw_tick_ms` of `hw.h`, `HAL_GetTick()` on STM32 |
 | `on_field_set` | An input field arrived | Apply the value, see [Receiving a field](#receiving-a-field-from-bb3) |
 | `update_fields` | Before the fields are compared | Copy your state to `module_fields` |
 | `on_action` | A GUI page ran a module action | Run the action, see [Module actions](#module-actions) |
@@ -745,7 +751,7 @@ required.
 | `on_all_outputs_off` | BB3+ needs the outputs off, e.g. at power down | Disable all the outputs |
 | `on_coupling` | The coupling role of the module changed, see [Coupling](#coupling) | Switch the outputs of the power channels off, show the role on the coupled LED |
 | `on_reset` | `*RST` from BB3+, after the runtime aborted the trigger | Put the channels back to their default settings. The runtime clears the event queue after it. |
-| `get_unique_id` | BB3+ reads the serial number | Return the 96-bit unique device ID of the MCU. Without it the module has no serial number. |
+| `get_unique_id` | BB3+ reads the serial number | Return the 96-bit unique device ID of the MCU: `hw_get_unique_id` of `hw.h`. Without it the module has no serial number. |
 
 If your hardware applies an output change only at a sync pulse, the module has to
 ask for a pulse when it changes its outputs on its own, for example after a
@@ -1304,7 +1310,7 @@ Your module checks its channels and runs its outputs, in three callbacks. From
 
 ```c
 // INITiate: check the channels in a non-fixed trigger mode, prepare the run
-static int initiate(uint32_t *channels) {
+static bb3_scpi_error_t initiate(uint32_t *channels) {
     if (trigger_is_armed_mode()) {
         if (ch_is_tripped()) {
             return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
@@ -1463,11 +1469,12 @@ This example has one analog input and the digital pins:
 static int32_t reading_values[READINGS_KEPT * NUM_SOURCES];
 static bb3_readings_source_t reading_sources[NUM_SOURCES];
 
-// called for each reading, e.g. from the ADC interrupt
-void streams_on_reading(int32_t ain_raw) {
+// the hardware calls it for each reading, e.g. from the ADC interrupt, with
+// the states of the pins read with it
+void streams_on_reading(int32_t ain_raw, uint8_t din) {
     int32_t values[NUM_SOURCES];
     values[READING_AIN] = ain_raw;
-    values[READING_DIN] = read_pins();
+    values[READING_DIN] = din;
     bb3_readings_push(values);
 }
 
@@ -1626,7 +1633,7 @@ asks for:
    (`get_raw` returns values of `raw_bits` bits at every rate). Call it before a
    reading at the new rate is taken. The reference modules stop the readings in
    the begin of the switch, call it, and start them again in the end
-   (`hw_mon_rate_switch_begin/_end` of DCP405+, `adc_rate_switch_begin/_end` of
+   (`hw_mon_rate_switch_begin/_end` of DCP405+, `hw_adc_rate_switch_begin/_end` of
    MIO168+): when the begin fails, nothing changed, and the end is not called.
 
 The streams continue from the first reading at the new rate, with its period. The
