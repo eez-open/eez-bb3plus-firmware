@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 #include <string.h>
 

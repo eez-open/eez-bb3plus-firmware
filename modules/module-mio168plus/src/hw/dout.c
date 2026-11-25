@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Digital outputs DOUT1 .. DOUT8: OUT0 .. OUT7 of the high-side switch

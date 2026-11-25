@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // SPI4 bus, the devices are selected through the chip select decoder (cs.c):

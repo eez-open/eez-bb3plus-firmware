@@ -463,12 +463,6 @@ static void on_reset(void) {
     acan_set_pair(ACAN_PAIR_P1);
 }
 
-static void get_unique_id(uint32_t id[3]) {
-    id[0] = HAL_GetUIDw0();
-    id[1] = HAL_GetUIDw1();
-    id[2] = HAL_GetUIDw2();
-}
-
 // in the order of the module channel indexes (mio168.h)
 static const bb3_channel_type_t channel_types[MIO168_NUM_CHANNELS] = {
     [CHANNEL_DIN] = BB3_CHANNEL_TYPE_DIGITAL_INPUT,
@@ -495,13 +489,13 @@ static bb3_channel_status_t status_channels[MIO168_NUM_CHANNELS];
 static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
 
 static const bb3_callbacks_t callbacks = {
-    .tick_ms = HAL_GetTick,
+    .tick_ms = hw_tick_ms,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
     .on_inhibit = on_inhibit,
     .on_all_outputs_off = on_all_outputs_off,
     .on_reset = on_reset,
-    .get_unique_id = get_unique_id,
+    .get_unique_id = hw_get_unique_id,
 };
 
 bool protocol_init(void) {

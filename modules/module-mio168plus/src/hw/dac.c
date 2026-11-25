@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // DAC7760 (AOUT1, AOUT2) on SPI4, SPI mode 0. 24-bit frames: address byte and

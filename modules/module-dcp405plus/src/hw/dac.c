@@ -1,4 +1,4 @@
-#include "dcp405.h"
+#include "board.h"
 #include "channel.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -50,14 +50,22 @@ static void dac_tick(void) {
     }
 }
 
+void hw_lock_dac_tick(void) {
+    HAL_NVIC_DisableIRQ(TIM6_IRQn);
+}
+
+void hw_unlock_dac_tick(void) {
+    HAL_NVIC_EnableIRQ(TIM6_IRQn);
+}
+
 void hw_write_i_dac_now(void) {
-    DAC_COMMAND_LOCK();
+    hw_lock_dac_tick();
     uint16_t value = dac_get_value(CH_RESOURCE_I);
     if (value != global_vars.i_dac) {
         spi3_select_dac();
         dac_write_i(value);
     }
-    DAC_COMMAND_UNLOCK();
+    hw_unlock_dac_tick();
 }
 
 void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {

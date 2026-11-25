@@ -151,7 +151,7 @@ void readings_set(uint32_t seq, const int32_t raw[AIN_NUM_CHANNELS], bool valid)
 
 void readings_publish(uint32_t seq) {
     // the readings are stored before they are published
-    __DMB();
+    MEMORY_BARRIER();
     if ((int32_t)(seq - write_seq) > 0) {
         write_seq = seq;
     }
@@ -197,7 +197,7 @@ uint32_t readings_get_processed_seq(void) {
 
 bool readings_get(uint8_t channel, uint32_t seq, int32_t *raw) {
     uint32_t seq_now = write_seq;
-    __DMB();
+    MEMORY_BARRIER();
     if (channel >= AIN_NUM_CHANNELS || seq_now - seq - 1 >= RING_SIZE - READ_MARGIN) {
         return false;
     }
@@ -215,9 +215,9 @@ bool readings_get(uint8_t channel, uint32_t seq, int32_t *raw) {
 void readings_invalidate_begin(uint8_t channel, uint32_t seq) {
     uint8_t bit = 1U << channel;
     invalid_ended &= ~bit;
-    __DMB();
+    MEMORY_BARRIER();
     invalid_channels |= bit;
-    __DMB();
+    MEMORY_BARRIER();
 
     uint32_t end = write_seq;
     uint32_t oldest = end - (RING_SIZE - READ_MARGIN);
@@ -231,7 +231,7 @@ void readings_invalidate_begin(uint8_t channel, uint32_t seq) {
 
 void readings_invalidate_end(uint8_t channel, uint32_t count) {
     invalid_end[channel] = write_seq + count;
-    __DMB();
+    MEMORY_BARRIER();
     invalid_ended |= 1U << channel;
 }
 
@@ -293,7 +293,7 @@ bool readings_get_din_at(uint32_t seq, uint8_t *din) {
 }
 
 static void measure_rate(uint32_t seq) {
-    uint32_t now = HAL_GetTick();
+    uint32_t now = hw_tick_ms();
     if (rate_restart) {
         rate_restart = false;
         rate_wait = true;
@@ -379,7 +379,7 @@ static void process_windows(const windows_t *w, uint32_t end) {
 
 void readings_tick(void) {
     uint32_t seq = write_seq;
-    __DMB();
+    MEMORY_BARRIER();
 
     if (old_pending) {
         // the windows before the rate change, the last one can be shorter

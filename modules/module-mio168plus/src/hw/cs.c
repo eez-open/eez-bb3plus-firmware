@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Chip selects of the SPI3 and SPI4 devices are decoded from CS_A2..A0 by one

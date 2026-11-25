@@ -19,8 +19,8 @@ unchanged, the hardware is replaced by a simple model:
 
 The files in `src/hw` (`dcp405.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`,
 `spi3.c`, `usb.c`, the ADC driver) and in `cube-ide` depend on the STM32 HAL,
-so they are not compiled. `dcp405.h` skips
-`main.h` when `DCP405_SIMULATOR` is defined.
+so they are not compiled. `dcp405.h` has no HAL, the declarations of the board are
+in `src/hw/board.h`.
 
 Power stage model (see `update_model` in `src/simulator/module.c`): 40 V / 5 A,
 resistive load, so CV/CC is decided by the load and the current limit,
@@ -82,6 +82,6 @@ The build copies the library next to the BB3+ simulator executable
 `module-*.dll|so|dylib` from.
 
 Note: `module-bridge-local.cpp` exchanges 4 KB frames, as the USB link, while the
-real SPI link uses 1024 byte frames (`FRAME_SIZE` in `dcp405.h`). The protocol
+real SPI link uses 1024 byte frames (`FRAME_SIZE` in `src/hw/board.h`). The protocol
 handles any frame size, but e.g. the number of samples that fit in a frame
 differs.

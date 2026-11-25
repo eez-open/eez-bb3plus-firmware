@@ -16,14 +16,14 @@ hardware drivers are replaced:
 | `scpi.c`, `module_scpi.c` - SCPI commands | IOEXP1 (`read_din` = DOUT, port 1 outputs in memory, AFE3+ ID) |
 | `afe3/ain.c` - ranges, gains, averaging, auto range | AFE3 IOEXP and relay driver (outputs in memory, no DIAG fault) |
 | `aout.c` - analog outputs            | DOUT, DAC7760, DAC7563, TIM4 PWM (written values are ignored or kept in memory) |
-| `pwm.c` - PWM outputs                | `HAL_Delay`                                          |
+| `pwm.c` - PWM outputs                | `hw_tick_ms`, `hw_delay_ms`, `hw_get_unique_id`      |
 | `funcgen.c` - function generator     | TIM7 sample interrupt (`funcgen_on_sample` called for the elapsed time), IO lock |
 | `acan.c` - AC analysis               | |
 | `cal.c` - calibration                | EEPROM: the file `mio168plus-slot<n>-eeprom.bin` of the slot in the simulator directory (delete it to clear the calibration) |
 
 The files in `src/hw` (`mio168.c`, `spi.c`, `usb.c` and the drivers) and in
-`cube-ide` depend on the STM32 HAL, so they are not compiled. `mio168.h` skips `main.h` when `MIO168_SIMULATOR` is defined.
-The "Logic" part of `mio168.h` is what is compiled in the simulator.
+`cube-ide` depend on the STM32 HAL, so they are not compiled. `mio168.h` has no HAL, the declarations
+of the board are in `src/hw/board.h`.
 
 Simulated inputs, so the outputs (and the function generator) can be checked
 with SCPI queries:
@@ -63,5 +63,5 @@ executable. The build copies the library there (`build/win64/<config>`,
 `build/linux` or `build/macos` of `src/simulator` at the top of the repository).
 
 Note: `module-bridge-local.cpp` exchanges 256 byte frames, while the real SPI link
-uses 1024 byte frames (`FRAME_SIZE` in `mio168.h`). The protocol handles any
+uses 1024 byte frames (`SPI_FRAME_SIZE` in `src/hw/board.h`). The protocol handles any
 frame size, but e.g. the number of frames needed to send the assets differs.

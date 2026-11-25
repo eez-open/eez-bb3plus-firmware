@@ -22,7 +22,7 @@
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "mio168.h"
+#include "hw/board.h"
 
 /* USER CODE END Includes */
 

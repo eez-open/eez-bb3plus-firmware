@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // SPIDER+ switch TLE7500x on SPI4: the high-side switch TLE75008 of the

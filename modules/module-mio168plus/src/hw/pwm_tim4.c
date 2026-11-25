@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 // PWM1 - TIM4 CH1 (PD12), PWM2 - TIM4 CH2 (PD13), PWM mode 1 (output high
 // while the counter is below CCR), started by pwm_tim4_init().

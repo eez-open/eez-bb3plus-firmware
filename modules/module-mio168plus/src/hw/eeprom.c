@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 // EEPROM M24C32 on I2C1 (100 kHz): 4 KB, 16-bit memory address, 32 byte
 // pages, up to 5 ms write cycle. Chip enable pins E2..E0 are low, write

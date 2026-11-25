@@ -77,14 +77,14 @@ void dac_compute_values(uint16_t *u_dac, uint16_t *i_dac) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The channel core (channel.h). DAC_COMMAND_LOCK keeps the DAC tick from
+// The channel core (channel.h). hw_lock_dac_tick keeps the DAC tick from
 // reading a half-written state.
 
 static void set_fixed(dac_state_t *state, uint16_t value) {
-    DAC_COMMAND_LOCK();
+    hw_lock_dac_tick();
     state->mode = DAC_MODE_FIXED;
     state->value = value;
-    DAC_COMMAND_UNLOCK();
+    hw_unlock_dac_tick();
 }
 
 void hw_set_u_dac(uint16_t value) {
@@ -101,31 +101,31 @@ uint16_t hw_get_u_dac(void) {
 
 void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t value) {
     dac_state_t *state = &dac_states[resource];
-    DAC_COMMAND_LOCK();
+    hw_lock_dac_tick();
     state->mode = DAC_MODE_RAMP;
     state->value = value;
     state->ramp_delay = delay;
     state->ramp_duration = duration;
     state->ramp_ticks = 0;
-    DAC_COMMAND_UNLOCK();
+    hw_unlock_dac_tick();
 }
 
 void hw_start_dac_waveforms(void) {
-    DAC_COMMAND_LOCK();
+    hw_lock_dac_tick();
     waveform_ticks = 0;
-    DAC_COMMAND_UNLOCK();
+    hw_unlock_dac_tick();
 }
 
 void hw_set_dac_waveform(uint8_t resource, const bb3_waveform_params_t *params) {
     dac_state_t *state = &dac_states[resource];
-    DAC_COMMAND_LOCK();
+    hw_lock_dac_tick();
     if (state->mode == DAC_MODE_WAVEFORM) {
         bb3_waveform_update(&state->waveform, params);
     } else {
         state->mode = DAC_MODE_WAVEFORM;
         bb3_waveform_init(&state->waveform, params, DAC_TICKS_PER_SECOND);
     }
-    DAC_COMMAND_UNLOCK();
+    hw_unlock_dac_tick();
 }
 
 bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *params, float *value) {

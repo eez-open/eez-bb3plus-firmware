@@ -1,4 +1,4 @@
-#include "dcp405.h"
+#include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // SPI3 is shared by the IOEXP (ioexp.c), the temperature sensor (hw.c) and

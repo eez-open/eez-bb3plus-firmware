@@ -204,6 +204,13 @@ void hw_write_i_dac_now(void) {
     global_vars.i_dac = dac_get_value(CH_RESOURCE_I);
 }
 
+// update_model runs in the thread that sets the DAC state
+void hw_lock_dac_tick(void) {
+}
+
+void hw_unlock_dac_tick(void) {
+}
+
 void hw_set_ovp_enable(bool enable) {
     hw.ovp_enabled = enable;
 }

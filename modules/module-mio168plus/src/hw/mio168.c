@@ -1,4 +1,21 @@
-#include "mio168.h"
+#include "board.h"
+
+////////////////////////////////////////////////////////////////////////////////
+// The hw_... functions of mio168.h
+
+uint32_t hw_tick_ms(void) {
+    return HAL_GetTick();
+}
+
+void hw_delay_ms(uint32_t ms) {
+    HAL_Delay(ms);
+}
+
+void hw_get_unique_id(uint32_t id[3]) {
+    id[0] = HAL_GetUIDw0();
+    id[1] = HAL_GetUIDw1();
+    id[2] = HAL_GetUIDw2();
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 // Init, the IO reset and the main loop

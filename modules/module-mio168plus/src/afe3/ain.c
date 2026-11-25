@@ -299,7 +299,7 @@ static bool set_range_outputs(uint8_t channel, uint8_t range) {
         if (!set_afe_outputs(afe3_ioexp_get_outputs() | new_range->ioexp_outputs, afe3_relay_get_outputs() | new_range->relay_outputs)) {
             return false;
         }
-        HAL_Delay(RELAY_SWITCH_TIME_MS);
+        hw_delay_ms(RELAY_SWITCH_TIME_MS);
     }
 
     return set_afe_outputs(ioexp_outputs, relay_outputs) && adc_set_gain(channel, new_range->gain);

@@ -64,11 +64,11 @@ static double test_din_hz;
 // second MIO168+ the simulator loads a copy of the library, which gets
 // another slot and so its own EEPROM file.
 
-uint32_t HAL_GetTick(void) {
+uint32_t hw_tick_ms(void) {
     return (uint32_t)(bb3_sim_time_us() / 1000U);
 }
 
-void HAL_Delay(uint32_t ms) {
+void hw_delay_ms(uint32_t ms) {
 #ifdef _WIN32
     Sleep(ms);
 #else
@@ -187,22 +187,8 @@ bool eeprom_write(uint16_t address, const void *data, uint16_t size) {
 
 // The unique device ID, from the instance name, so the module in each slot
 // has its own
-static uint32_t get_unique_id_word(int index) {
-    uint32_t id[3];
+void hw_get_unique_id(uint32_t id[3]) {
     bb3_sim_get_unique_id(id);
-    return id[index];
-}
-
-uint32_t HAL_GetUIDw0(void) {
-    return get_unique_id_word(0);
-}
-
-uint32_t HAL_GetUIDw1(void) {
-    return get_unique_id_word(1);
-}
-
-uint32_t HAL_GetUIDw2(void) {
-    return get_unique_id_word(2);
 }
 
 // DACs: the written registers are kept, the output values are looped back to
@@ -386,7 +372,7 @@ bool adc_rate_switch_begin(uint32_t rate, uint32_t *reading) {
 void adc_rate_switch_end(void) {
 }
 
-bool adc_is_din_paused(void) {
+static bool adc_is_din_paused(void) {
     return adc_nominal_rate >= AIN_MAX_READINGS_PER_SECOND;
 }
 

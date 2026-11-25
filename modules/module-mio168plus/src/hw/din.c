@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // IO expander PCAL9714 IOEXP1 (pcal9714.c): the digital inputs on port 0,

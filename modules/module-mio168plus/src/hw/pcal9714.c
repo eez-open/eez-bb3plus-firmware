@@ -1,4 +1,4 @@
-#include "mio168.h"
+#include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // IO expander PCAL9714 on SPI4, SPI mode 0: the DIN IOEXP (din.c) and the AFE3

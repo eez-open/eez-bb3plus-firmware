@@ -1,0 +1,189 @@
+/*
+ * EEZ DIB MIO168+ firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#ifndef BOARD_H
+#define BOARD_H
+
+// The board part of the MIO168+ firmware, only in src/hw/ and main.c: the HAL
+// handles, the links with BB3+, the chip select decoder, the SPI4 devices and
+// the parts of the drivers the logic doesn't call. The simulator doesn't
+// compile src/hw/, it has its own versions of the functions of "Hardware" in
+// mio168.h.
+
+#include "main.h"
+
+#include "mio168.h"
+
+////////////////////////////////////////////////////////////////////////////////
+// HAL handles (main.c)
+
+extern SPI_HandleTypeDef hspi2;
+
+////////////////////////////////////////////////////////////////////////////////
+// SPI link with BB3+ (SPI2): the transfers and the IRQ line are described in
+// "Links" -> "SPI" in docs/module_protocol.md. On MIO168+ the CRC-8 byte is
+// appended and checked by the SPI2 hardware CRC unit (CRCPR = 0x07, see
+// MX_SPI2_Init), so the DMA transfer length is SPI_FRAME_SIZE. DIB_IRQ is the
+// IRQ line (spi.c).
+
+#define SPI_FRAME_SIZE 1024
+
+void spi_init(void);
+void spi_tick(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// USB CDC link with BB3+ (USB OTG HS): the frame wrapping is described in
+// "Links" -> "USB CDC" in docs/module_protocol.md, the runtime wraps and
+// unwraps the frames (bb3_usb_...). MIO168+ builds a frame whenever one of its
+// two TX buffers is free, so it sends frames continuously, as fast as BB3+
+// reads them, not only when it has something to send (usb.c).
+
+void usb_init(void);
+void usb_tick(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// mio168.c, besides the hw_... functions of mio168.h
+
+void mio168_init(void);
+void mio168_tick(void);
+
+// Pulses IO_RESET (the ADC and all the SPI4 devices lose their state, the
+// DACs too) and initializes them again with the last set state. Called by
+// adc_tick() when the ADC stops converting.
+void mio168_io_reset(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// cs.c, besides io_lock and io_unlock (mio168.h)
+
+// Chip selects of the SPI3 and SPI4 devices are decoded from CS_A2..A0 by one
+// decoder shared by both buses. Device codes: 000 - AFE3 relay driver (SPI4),
+// 001 - ADC (SPI3), 010 - DAC7760 AOUT1 (SPI4), 011 - DAC7760 AOUT2 (SPI4),
+// 100 - DAC7563 AOUT3, AOUT4 (SPI4), 101 - DOUT TLE75008 (SPI4), 110 - DIN
+// IOEXP (SPI4), 111 - AFE3 IOEXP (SPI4).
+
+// CS_A2..A0 code when nothing is selected. All eight codes are used, so the
+// idle code selects the ADC: it is the only device on SPI3 and SPI3 is idle
+// between the ADC commands. It must not be a SPI4 device: DAC7563 starts a
+// frame on the falling edge of its SYNC and DAC7760 latches the frame on the
+// rising edge of its LATCH, both have to see the edges of each transfer.
+#define CS_CODE_NONE 0b001
+
+void cs_set_code(uint8_t code);
+
+// locked by the main loop, the ADC interrupt doesn't use the IO then
+bool io_is_locked(void);
+
+// Busy wait delay (DWT cycle counter), delay_init() must be called first.
+void delay_init(void);
+void delay_us(uint32_t us);
+
+////////////////////////////////////////////////////////////////////////////////
+// spi4.c - SPI4 bus, the devices are selected by their CS code (cs.c): the IO
+// expanders PCAL9714 and the switches TLE7500x at 2.8 MHz, the DACs at
+// 11.25 MHz
+
+// Selects the device with the CS code and transfers data (rx can be NULL).
+// SPI4 is reconfigured for the clock phase if needed. The IO is locked
+// (io_lock) during the transfer.
+HAL_StatusTypeDef spi4_transfer(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size);
+// With the SPI_BAUDRATEPRESCALER_... (the default is /32, 2.8 MHz).
+HAL_StatusTypeDef spi4_transfer_ex(uint8_t cs_code, uint32_t clk_phase, uint32_t prescaler, const uint8_t *tx, uint8_t *rx, uint16_t size);
+// without the IO lock: in the interrupt, or with the IO already locked
+HAL_StatusTypeDef spi4_transfer_unlocked(uint8_t cs_code, uint32_t clk_phase, const uint8_t *tx, uint8_t *rx, uint16_t size);
+
+////////////////////////////////////////////////////////////////////////////////
+// pcal9714.c - IO expander PCAL9714 on SPI4 (din.c, afe3/ioexp.c), return
+// false on SPI error
+
+#define PCAL9714_REG_INPUT_PORT_0  0x00
+#define PCAL9714_REG_INPUT_PORT_1  0x01
+#define PCAL9714_REG_OUTPUT_PORT_0 0x02
+#define PCAL9714_REG_OUTPUT_PORT_1 0x03
+#define PCAL9714_REG_CONF_PORT_0   0x06
+#define PCAL9714_REG_CONF_PORT_1   0x07
+
+bool pcal9714_write_reg(uint8_t cs_code, uint8_t reg, uint8_t value);
+bool pcal9714_read_reg(uint8_t cs_code, uint8_t reg, uint8_t *value);
+// without the IO lock: in the ADC interrupt, or with the IO already locked
+bool pcal9714_read_reg_unlocked(uint8_t cs_code, uint8_t reg, uint8_t *value);
+
+////////////////////////////////////////////////////////////////////////////////
+// tle7500x.c - switch TLE7500x on SPI4 (dout.c, afe3/relay.c)
+
+// Resets the switch (all outputs off), returns false if it doesn't respond.
+bool tle7500x_init(uint8_t cs_code);
+// Sets the outputs (bit 0 - OUT0), returns false on SPI error.
+bool tle7500x_write_outputs(uint8_t cs_code, uint8_t outputs);
+
+////////////////////////////////////////////////////////////////////////////////
+// afe3/adc.c, besides the functions in mio168.h
+
+// Initializes the ADC and starts the conversion at the rate set last
+// (AIN_READINGS_PER_SECOND at the start, the same rate again after
+// mio168_io_reset), read in the DRDY interrupt and put to readings.c. Returns
+// false if the ADC registers couldn't be written.
+bool adc_init(void);
+// the conversion is started (adc_init), until the ADC stops converting
+bool adc_is_started(void);
+// DIN is not read at AIN_MAX_READINGS_PER_SECOND: SPI4 takes longer than the
+// time between the ADC readings (they share the chip select decoder), the DIN
+// state stays the last one read.
+bool adc_is_din_paused(void);
+// Waits for tSCCS after the last SCLK of the ADC reading, before another
+// device is selected (cs_set_code).
+void adc_wait_cs_hold(void);
+// Initializes the ADC again (IO reset) if it stopped converting.
+void adc_tick(void);
+// Interrupts: DRDY falling edge, SPI3 DMA transfer complete or error.
+void adc_on_drdy(void);
+void adc_dma_rx_irq(void);
+// IO lock (cs.c): waits for the ADC transfer in progress, and reads the
+// reading (and the DIN state) the DRDY interrupt couldn't read while the IO
+// was locked.
+void adc_wait_transfer(void);
+void adc_on_io_unlock(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// din.c, besides the functions in mio168.h
+
+// Configures port 0 as inputs and port 1 (outputs are set to the last value
+// set with ioexp1_set_outputs, all zero after power-up), returns false if the
+// IOEXP doesn't respond.
+bool din_init(void);
+// Reads the inputs without the IO lock (ADC interrupt, adc_on_io_unlock).
+bool din_read_unlocked(uint8_t *state);
+
+////////////////////////////////////////////////////////////////////////////////
+// dout.c, besides the functions in mio168.h
+
+// Resets the TLE75008 (all outputs off), returns false if it doesn't
+// respond.
+bool dout_hw_init(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// pwm_tim4.c, besides pwm_tim4_write (mio168.h)
+
+// Starts both channels (TIM4 runs at APB1_TIMER_CLOCK).
+void pwm_tim4_init(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// funcgen_tim7.c, besides funcgen_tim7_enable (mio168.h)
+
+void funcgen_tim7_init(void);
+
+#endif // BOARD_H

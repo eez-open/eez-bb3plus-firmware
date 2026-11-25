@@ -684,6 +684,11 @@ void hw_set_dac_ramp(uint8_t resource, float delay, float duration, uint16_t val
 // the I DAC outputs what it is set to now, not at the next DAC tick
 // (src/hw/dac.c, src/simulator/module.c)
 void hw_write_i_dac_now(void);
+// The DAC tick doesn't run between these two, so it doesn't read a half-written
+// state of dac_output.c (src/hw/dac.c masks its timer interrupt, the simulator
+// runs it in the thread that sets the state)
+void hw_lock_dac_tick(void);
+void hw_unlock_dac_tick(void);
 // the waveforms start: the DAC ticks are counted from here
 void hw_start_dac_waveforms(void);
 // a waveform, amplitude and offset in DAC codes. The waveform doesn't restart,
