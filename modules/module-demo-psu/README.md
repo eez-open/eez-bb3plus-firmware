@@ -157,7 +157,7 @@ The three `SIMUlator` commands show the kinds of addressing:
 | The three slot views | The pages `slot_view_vert`, `slot_view_horz` and `slot_view_max` of the project |
 | A YT graph on a page | The `YTChart` widget on the slot view pages |
 | A flow that runs SCPI commands | The action `toggle_output` of the project |
-| The module as a shared library | `hardware_sim.c`, with the helpers of `bb3-module-sim.h` |
+| The module as a shared library | `hardware_sim.c`, with the helpers of `bb3-module-sim.h` and `.c` |
 
 ## The files
 

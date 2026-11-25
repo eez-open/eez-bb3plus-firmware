@@ -469,8 +469,6 @@ static void get_unique_id(uint32_t id[3]) {
     id[2] = HAL_GetUIDw2();
 }
 
-static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
-
 // in the order of the module channel indexes (mio168.h)
 static const bb3_channel_type_t channel_types[MIO168_NUM_CHANNELS] = {
     [CHANNEL_DIN] = BB3_CHANNEL_TYPE_DIGITAL_INPUT,
@@ -509,10 +507,7 @@ static const bb3_callbacks_t callbacks = {
 bool protocol_init(void) {
     const bb3_config_t config = {
         .callbacks = &callbacks,
-        .firmware_info = &firmware_info,
-        .assets = assets,
-        .assets_size = sizeof(assets),
-        BB3_FIELDS_CONFIG(fields_storage),
+        MODULE_PROJECT_CONFIG(fields_storage),
         // comparing all the fields takes too long for every frame
         .fields_scan_period_ms = 5,
         .channel_types = channel_types,
@@ -520,10 +515,8 @@ bool protocol_init(void) {
         .num_channels = MIO168_NUM_CHANNELS,
         .status_events = status_events,
         .status_event_queue_size = BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE,
-        .scpi_dispatch = module_scpi_dispatch,
         .scpi_request = scpi_request_buffer,
         .scpi_response = scpi_response_buffer,
-        .scpi_max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
     };
     if (!bb3_init(&config)) {
         return false;

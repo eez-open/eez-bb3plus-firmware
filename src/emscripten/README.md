@@ -69,7 +69,7 @@ module of its own, and BB3+ makes one instance of it for each slot with that mod
 with its own memory, like the processor of a real module, and the same module type can be in several slots. The
 frames are exchanged through the same `bb3_module_library_t` functions as in the desktop simulator.
 
-A module needs nothing for this build if it uses the helpers of `bb3-module-sim.h` (the time, the module instance,
+A module needs nothing for this build if it uses the helpers of `bb3-module-sim.c` (the time, the module instance,
 the EEPROM file). There is no simulated mainboard here: `init` gets the slot and a NULL board.
 What a module can use besides them: the C library without files, sockets and threads; `printf`
 goes to the console of the page.

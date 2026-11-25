@@ -44,5 +44,5 @@ stm32_add_firmware(dib-mio168plus-fw
         Middlewares/ST/STM32_USB_Device_Library/Core/Inc
         Middlewares/ST/STM32_USB_Device_Library/Class/CDC/Inc
         "${BB3_INTERFACE_DIR}"
-    INFO_SOURCE Core/Src/mio168/protocol.c
+    INFO_SOURCE Core/Src/mio168/module_fields.c
 )

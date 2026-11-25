@@ -56,8 +56,6 @@
 #include "module_assets.h"
 #include "module_fields.h"
 
-static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
-
 // one library is one module, so the state can be global
 static struct {
     // the frame to be sent in the next exchange, built in the previous one
@@ -108,10 +106,7 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
 
     const bb3_config_t config = {
         .callbacks = &callbacks,
-        .firmware_info = &firmware_info,
-        .assets = assets,
-        .assets_size = sizeof(assets),
-        BB3_FIELDS_CONFIG(module.fields_storage),
+        MODULE_PROJECT_CONFIG(module.fields_storage),
         .scpi_request = module.scpi_request_buffer,
         .scpi_response = module.scpi_response_buffer,
         .scpi_max_message_size = sizeof(module.scpi_request_buffer),

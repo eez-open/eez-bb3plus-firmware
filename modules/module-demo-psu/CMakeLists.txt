@@ -13,6 +13,7 @@ file(GLOB_RECURSE src_files
 add_library(${PROJECT_NAME} SHARED
     ${src_files}
     ../interface/bb3-module.c
+    ../interface/bb3-module-sim.c
     ../interface/bb3-readings.c
     ../interface/bb3-waveform.c
 )

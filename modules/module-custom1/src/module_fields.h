@@ -28,6 +28,9 @@
 #define MODULE_INFO_NAME "Custom1"
 #define MODULE_INFO_BRAND "Envox"
 
+// The description of the firmware, from the identity (BB3_FIRMWARE_INFO_INIT).
+extern const bb3_firmware_info_t module_firmware_info;
+
 // index of each field, its tag on the wire is BB3_RECORD_TAG_MODULE_FIELD(index)
 enum ModuleFieldIndex {
     MODULE_FIELD_VAR1 = 0, // input, persistent, float, 0 .. 100
@@ -50,5 +53,18 @@ extern module_fields_t module_fields;
 // type, direction, flags, size, offset, update period, min and max of each
 // field, for the runtime
 extern const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS];
+
+////////////////////////////////////////////////////////////////////////////////
+// The members of bb3_config_t for what EEZ Studio generates from the project:
+// the firmware description, the assets (module_assets.h) and the fields with
+// the storage of the runtime (BB3_FIELDS_STORAGE). The project has no SCPI
+// commands: the module sets scpi_max_message_size, see
+// BB3_SCPI_RUNTIME_MESSAGE_SIZE.
+//   const bb3_config_t config = { ..., MODULE_PROJECT_CONFIG(fields_storage) };
+#define MODULE_PROJECT_CONFIG(fields_storage) \
+    .firmware_info = &module_firmware_info, \
+    .assets = assets, \
+    .assets_size = sizeof(assets), \
+    BB3_FIELDS_CONFIG(fields_storage)
 
 #endif // MODULE_FIELDS_H

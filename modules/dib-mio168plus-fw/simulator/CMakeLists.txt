@@ -16,6 +16,7 @@ set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../interface")
 add_library(${PROJECT_NAME} SHARED
     src/module.c
     ${BB3_INTERFACE_DIR}/bb3-module.c
+    ${BB3_INTERFACE_DIR}/bb3-module-sim.c
     ${BB3_INTERFACE_DIR}/bb3-waveform.c
     ${FW_DIR}/protocol.c
     ${FW_DIR}/module_assets.c

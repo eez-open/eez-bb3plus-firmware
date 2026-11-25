@@ -40,7 +40,7 @@ stm32_add_firmware(dib-dcp405plus-fw
         USB/Core/Inc
         USB/Class/CDC/Inc
         "${BB3_INTERFACE_DIR}"
-    INFO_SOURCE Core/Src/dcp405/protocol.c
+    INFO_SOURCE Core/Src/dcp405/module_fields.c
 )
 
 # -Os to fit the 128 KB flash, -O2 for the code that runs at the ADC rate (up to

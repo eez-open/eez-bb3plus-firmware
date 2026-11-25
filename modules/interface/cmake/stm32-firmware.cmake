@@ -33,7 +33,8 @@
 #       SOURCE_FOLDERS Core/Src ... # the *.c and *.s in these folders, in this order
 #       SOURCES path/to/file.c ...  # optional extra source files
 #       INCLUDES Core/Inc ...
-#       INFO_SOURCE protocol.c)     # the file with the firmware description
+#       INFO_SOURCE Core/Src/module_fields.c) # the file with the firmware description,
+#                                             # module_fields.c (EEZ Studio) in a module
 #
 # It writes <name>.elf, <name>.bin and <name>.hex into the build folder.
 #

@@ -28,6 +28,9 @@
 #define MODULE_INFO_NAME "DCP405+"
 #define MODULE_INFO_BRAND "Envox"
 
+// The description of the firmware, from the identity (BB3_FIRMWARE_INFO_INIT).
+extern const bb3_firmware_info_t module_firmware_info;
+
 // index of each field, its tag on the wire is BB3_RECORD_TAG_MODULE_FIELD(index); the fields of a group are
 // in the comments, see the index macro of the group
 enum ModuleFieldIndex {
@@ -446,5 +449,19 @@ enum ModuleActionIndex {
 };
 
 #define MODULE_NUM_ACTIONS 1
+
+////////////////////////////////////////////////////////////////////////////////
+// The members of bb3_config_t for what EEZ Studio generates from the project:
+// the firmware description, the assets (module_assets.h), the fields with the
+// storage of the runtime (BB3_FIELDS_STORAGE) and the SCPI commands
+// (module_scpi.h).
+//   const bb3_config_t config = { ..., MODULE_PROJECT_CONFIG(fields_storage) };
+#define MODULE_PROJECT_CONFIG(fields_storage) \
+    .firmware_info = &module_firmware_info, \
+    .assets = assets, \
+    .assets_size = sizeof(assets), \
+    BB3_FIELDS_CONFIG(fields_storage), \
+    .scpi_dispatch = module_scpi_dispatch, \
+    .scpi_max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE
 
 #endif // MODULE_FIELDS_H

@@ -383,8 +383,6 @@ static void update_fields(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
-
 static const bb3_channel_type_t channel_types[DCP405_NUM_CHANNELS] = {
     [CHANNEL_POWER] = BB3_CHANNEL_TYPE_POWER,
 };
@@ -410,19 +408,14 @@ static const bb3_callbacks_t callbacks = {
 bool protocol_init(void) {
     const bb3_config_t config = {
         .callbacks = &callbacks,
-        .firmware_info = &firmware_info,
-        .assets = assets,
-        .assets_size = sizeof(assets),
-        BB3_FIELDS_CONFIG(fields_storage),
+        MODULE_PROJECT_CONFIG(fields_storage),
         .channel_types = channel_types,
         .status_channels = status_channels,
         .num_channels = DCP405_NUM_CHANNELS,
         .status_events = status_events,
         .status_event_queue_size = BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE,
-        .scpi_dispatch = module_scpi_dispatch,
         .scpi_request = scpi_request_buffer,
         .scpi_response = scpi_response_buffer,
-        .scpi_max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
     };
     if (!bb3_init(&config)) {
         return false;

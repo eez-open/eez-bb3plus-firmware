@@ -21,7 +21,7 @@
 // memory. It exports bb3_get_module_library, malloc, memory and
 // __indirect_function_table, and it imports:
 //
-//   - "bb3": the functions of bb3-module-sim.h (the EEPROM file)
+//   - "bb3": the functions of bb3-module-sim.c (the EEPROM file)
 //   - "wasi_snapshot_preview1": the clock, the output of printf and the
 //     environment variables (there are none)
 //
