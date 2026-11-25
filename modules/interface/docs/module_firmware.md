@@ -229,7 +229,7 @@ Then open **BB3 Module Metadata** from the Studio toolbar and fill it in:
 | Module type | A hexadecimal number that identifies your kind of module, e.g. `999B`. Profiles and data logging use it to tell modules apart, and the simulator treats two libraries with the same type as copies of one module. Give a copied module a new type. `0000` and `0001` are reserved. |
 | Module revision | A hexadecimal number, the revision of your hardware. |
 | Firmware version | A hexadecimal number: the high byte is the major version and the low byte is the minor version. |
-| SCPI max. message size | The size of the buffers for a SCPI request and a response, in bytes. The default is 1024. |
+| SCPI max. message size | The size of the buffers for a SCPI request and a response, in bytes. The default is 1024. A module without SCPI commands of its own has buffers of `BB3_SCPI_RUNTIME_MESSAGE_SIZE(num_channels)` bytes (64 without channels): enter that size. |
 | YT rate field | Optional. The float field that holds the seconds per sample of the YT graphs of the slot. See [Sample streams](#sample-streams). |
 
 ### Step 2: Add the fields

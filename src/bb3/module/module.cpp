@@ -453,8 +453,10 @@ bool isFirmwareUpdateNeeded() {
 
 void Module::registerScpiCommands() {
     Metadata *metadata = getMetadata();
+    // also without commands of its own: every module answers the runtime
+    // commands (INITiate, *STB?, ...)
+    scpiTransport.maxMessageSize = metadata->scpiMaxMessageSize;
     if (metadata->scpiCommands.count > 0) {
-        scpiTransport.maxMessageSize = metadata->scpiMaxMessageSize;
         eez::scpi::registerModuleCommands(slotIndex, metadata);
     } else {
         // the module had commands before a reload

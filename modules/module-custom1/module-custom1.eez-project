@@ -3039,7 +3039,8 @@
     "moduleBrand": "Envox",
     "moduleType": "999B",
     "moduleRevision": "0001",
-    "firmwareVersion": "0001"
+    "firmwareVersion": "0001",
+    "scpiMaxMessageSize": 64
   },
   "bitmaps": [],
   "colors": [
