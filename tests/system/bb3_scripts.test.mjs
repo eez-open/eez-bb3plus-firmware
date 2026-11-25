@@ -153,9 +153,6 @@ test("Diode Tester: the breakdown voltage of a 1 kOhm load", options(["dcp405plu
     // 10 mA at 10 V: 100 steps of 0.1 V, in series until the settings are
     // restored at the end
     await waitFor(async () => /"d1\.dlog,/.test(await recordings(bb3)) && (await bb3.query("INST:COUP:TRAC?")) == "NONE", 30000);
-    // then the script shows the result in a message, which closes after 1 s: a
-    // touch that lands while the message comes up is lost
-    await sleep(3000);
     assert.ok(await running(bb3));
     await touch(bb3, BACK);
     await waitForEnd(bb3);
