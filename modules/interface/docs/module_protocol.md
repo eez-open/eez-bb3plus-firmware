@@ -109,7 +109,7 @@ so external applications can't reach them. BB3+ often has its own command with
 the same name (e.g. `*RST`, `INITiate`), and it calls your module from there.
 
 Your module gives the runtime what these commands need: the channel types in
-`bb3_config_t`, the callbacks `reset` and `get_unique_id`, the status and the
+`bb3_config_t`, the callbacks `on_reset` and `get_unique_id`, the status and the
 trigger. See [Step 6](module_firmware.md#step-6-connect-the-fields-to-your-code)
 in module_firmware.md.
 
@@ -446,7 +446,7 @@ error 309 (Cannot initiate while in fixed mode).
 
 | Command | Details |
 |---|---|
-| `*RST` (runtime) | The runtime aborts the trigger, calls the `reset` callback (the module resets its channels to their default settings) and clears the event queue. BB3+ sends this at its own `*RST` and at boot. Its `*RST` returns after the modules have reset. BB3+ also sends it when the module flow stops after an error that the flow doesn't catch. A sync follows, so an output that changes only at a sync pulse is off too. Then BB3+ puts the slot in error and stops exchanging frames until the user resyncs the slot. |
+| `*RST` (runtime) | The runtime aborts the trigger, calls the `on_reset` callback (the module resets its channels to their default settings) and clears the event queue. BB3+ sends this at its own `*RST` and at boot. Its `*RST` returns after the modules have reset. BB3+ also sends it when the module flow stops after an error that the flow doesn't catch. A sync follows, so an output that changes only at a sync pulse is off too. Then BB3+ puts the slot in error and stops exchanging frames until the user resyncs the slot. |
 
 ### Power channels
 
@@ -1082,7 +1082,7 @@ The runtime puts the records in a frame in this order:
 1. `SYNC_ACK`
 2. `FIRMWARE_INFO` and the assets. A frame that carries assets contains nothing else.
 3. The SCPI response
-4. `SYNC_REQUEST`, after `bb3_request_sync`
+4. `SYNC_REQUEST`, after `bb3_sync_request`
 5. `DIAG_READING_RATE`, in a module with streams
 6. The module fields
 7. `FIELD_SYNC`, and then `FIELD_SAMPLES`, which fill the rest of the frame

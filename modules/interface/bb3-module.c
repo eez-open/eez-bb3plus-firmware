@@ -123,7 +123,7 @@ typedef struct {
     void (*put_samples)(bb3_link_t *link, bb3_writer_t *writer);
 } bb3_streams_ops_t;
 
-// bb3_on_sync_pulse reads it in an interrupt. volatile, as bb3_streams_callbacks
+// bb3_sync_on_pulse reads it in an interrupt. volatile, as bb3_streams_callbacks
 // is: the compiler keeps the order of volatile stores, so bb3_streams_init
 // publishes the ops only after the callbacks they call.
 static const bb3_streams_ops_t *volatile bb3_streams_ops;
@@ -317,7 +317,7 @@ static void bb3_put_module_fields(bb3_writer_t *writer, bb3_link_t *link) {
 ////////////////////////////////////////////////////////////////////////////////
 // Sync pulse and sync actions
 
-// bb3_request_sync was called and SYNC_REQUEST is not sent yet.
+// bb3_sync_request was called and SYNC_REQUEST is not sent yet.
 static bool bb3_sync_requested;
 
 // For the sync actions: the number of SYNC records received (counted in the
@@ -326,11 +326,11 @@ static bool bb3_sync_requested;
 static volatile uint32_t bb3_sync_records;
 static volatile uint32_t bb3_sync_pulse_records;
 
-void bb3_request_sync(void) {
+void bb3_sync_request(void) {
     bb3_sync_requested = true;
 }
 
-void bb3_on_sync_pulse(void) {
+void bb3_sync_on_pulse(void) {
     if (bb3_streams_ops) {
         bb3_streams_ops->on_sync_pulse();
     }
@@ -407,11 +407,11 @@ static bool bb3_on_coupling(const uint8_t *value, uint32_t length) {
     return true;
 }
 
-bb3_coupling_role_t bb3_get_coupling_role(void) {
+bb3_coupling_role_t bb3_coupling_get_role(void) {
     return bb3_coupling_role;
 }
 
-bb3_coupling_type_t bb3_get_coupling_type(void) {
+bb3_coupling_type_t bb3_coupling_get_type(void) {
     return bb3_coupling_type;
 }
 
@@ -522,7 +522,7 @@ void bb3_trigger_abort(void) {
     }
 }
 
-int bb3_trigger_check_output_enable(bool in_run, bool enable) {
+bb3_scpi_error_t bb3_trigger_check_output_enable(bool in_run, bool enable) {
     if (!in_run || !bb3_trigger_is_locked()) {
         return 0;
     }
@@ -533,7 +533,7 @@ int bb3_trigger_check_output_enable(bool in_run, bool enable) {
     return 0;
 }
 
-int bb3_trigger_check_calibration_mode(void) {
+bb3_scpi_error_t bb3_trigger_check_calibration_mode(void) {
     return bb3_trigger_is_locked() ? BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER : 0;
 }
 
@@ -589,7 +589,7 @@ enum {
 // response.
 struct bb3_scpi_req {
     uint8_t num_errors;
-    int16_t errors[BB3_SCPI_MAX_ERRORS];
+    bb3_scpi_error_t errors[BB3_SCPI_MAX_ERRORS];
     uint16_t num_items;
     uint32_t items_length;
     bool overflow;
@@ -729,7 +729,7 @@ bool bb3_scpi_list_get(const bb3_scpi_list_t *list, uint16_t index, bb3_scpi_val
 
 // For the handlers
 
-void bb3_scpi_error_push(bb3_scpi_req_t *req, int16_t error) {
+void bb3_scpi_error_push(bb3_scpi_req_t *req, bb3_scpi_error_t error) {
     if (req->num_errors < BB3_SCPI_MAX_ERRORS) {
         req->errors[req->num_errors++] = error;
     }
@@ -737,11 +737,11 @@ void bb3_scpi_error_push(bb3_scpi_req_t *req, int16_t error) {
 
 // Puts an item in the response: its type and the one or two parts of its
 // value.
-static bool bb3_scpi_result(bb3_scpi_req_t *req, bb3_scpi_wire_type_t type, const void *value1, uint32_t length1, const void *value2, uint32_t length2) {
+static bb3_scpi_result_t bb3_scpi_result(bb3_scpi_req_t *req, bb3_scpi_wire_type_t type, const void *value1, uint32_t length1, const void *value2, uint32_t length2) {
     uint32_t length = 1 + length1 + length2;
     if (req->overflow || req->items_length + length > bb3_scpi_max_message_size - BB3_SCPI_RESPONSE_HEAD_MAX) {
         req->overflow = true;
-        return false;
+        return BB3_SCPI_RESULT_ERROR;
     }
     uint8_t *p = bb3_scpi_response + BB3_SCPI_RESPONSE_HEAD_MAX + req->items_length;
     *p++ = (uint8_t)type;
@@ -754,53 +754,53 @@ static bool bb3_scpi_result(bb3_scpi_req_t *req, bb3_scpi_wire_type_t type, cons
     }
     req->items_length += length;
     req->num_items++;
-    return true;
+    return BB3_SCPI_RESULT_OK;
 }
 
-bool bb3_scpi_result_int32(bb3_scpi_req_t *req, int32_t value) {
+bb3_scpi_result_t bb3_scpi_result_int32(bb3_scpi_req_t *req, int32_t value) {
     return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_INT32, &value, sizeof(value), 0, 0);
 }
 
-bool bb3_scpi_result_number(bb3_scpi_req_t *req, double value) {
+bb3_scpi_result_t bb3_scpi_result_number(bb3_scpi_req_t *req, double value) {
     uint8_t special = BB3_SCPI_NUMBER_VALUE;
     return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_NUMBER, &special, sizeof(special), &value, sizeof(value));
 }
 
-bool bb3_scpi_result_bool(bb3_scpi_req_t *req, bool value) {
+bb3_scpi_result_t bb3_scpi_result_bool(bb3_scpi_req_t *req, bool value) {
     uint8_t b = value ? 1 : 0;
     return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_BOOL, &b, sizeof(b), 0, 0);
 }
 
-bool bb3_scpi_result_choice(bb3_scpi_req_t *req, int32_t value) {
+bb3_scpi_result_t bb3_scpi_result_choice(bb3_scpi_req_t *req, int32_t value) {
     return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_CHOICE, &value, sizeof(value), 0, 0);
 }
 
-bool bb3_scpi_result_string_length(bb3_scpi_req_t *req, const char *text, uint16_t length) {
+bb3_scpi_result_t bb3_scpi_result_string_length(bb3_scpi_req_t *req, const char *text, uint16_t length) {
     return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_STRING, &length, sizeof(length), text, length);
 }
 
-bool bb3_scpi_result_string(bb3_scpi_req_t *req, const char *text) {
+bb3_scpi_result_t bb3_scpi_result_string(bb3_scpi_req_t *req, const char *text) {
     return bb3_scpi_result_string_length(req, text, (uint16_t)strlen(text));
 }
 
-bool bb3_scpi_result_raw(bb3_scpi_req_t *req, const char *text, uint16_t length) {
+bb3_scpi_result_t bb3_scpi_result_raw(bb3_scpi_req_t *req, const char *text, uint16_t length) {
     return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_RAW, &length, sizeof(length), text, length);
 }
 
-bool bb3_scpi_result_block(bb3_scpi_req_t *req, const void *data, uint32_t length) {
+bb3_scpi_result_t bb3_scpi_result_block(bb3_scpi_req_t *req, const void *data, uint32_t length) {
     return bb3_scpi_result(req, BB3_SCPI_WIRE_TYPE_BLOCK, &length, sizeof(length), data, length);
 }
 
-int bb3_scpi_error(bb3_scpi_req_t *req, int16_t error) {
+bb3_scpi_result_t bb3_scpi_error(bb3_scpi_req_t *req, bb3_scpi_error_t error) {
     bb3_scpi_error_push(req, error);
-    return BB3_SCPI_ERR;
+    return BB3_SCPI_RESULT_ERROR;
 }
 
-int bb3_scpi_check_error(bb3_scpi_req_t *req, int16_t error) {
-    return error ? bb3_scpi_error(req, error) : BB3_SCPI_OK;
+bb3_scpi_result_t bb3_scpi_check_error(bb3_scpi_req_t *req, bb3_scpi_error_t error) {
+    return error ? bb3_scpi_error(req, error) : BB3_SCPI_RESULT_OK;
 }
 
-bool bb3_scpi_get_number(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float min, float max, float def, float step, float *value) {
+bool bb3_scpi_get_number(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, float *value, float min, float max, float def, float step) {
     float new_value;
 
     switch (number->special) {
@@ -847,7 +847,7 @@ bool bb3_scpi_get_number(bb3_scpi_req_t *req, const bb3_scpi_number_t *number, f
     return true;
 }
 
-int bb3_scpi_result_value(bb3_scpi_req_t *req, const bb3_scpi_number_t *param, float value, float min, float max, float def) {
+bb3_scpi_result_t bb3_scpi_result_value(bb3_scpi_req_t *req, const bb3_scpi_number_t *param, float value, float min, float max, float def) {
     if (param) {
         if (param->special == BB3_SCPI_NUMBER_MIN) {
             value = min;
@@ -859,8 +859,7 @@ int bb3_scpi_result_value(bb3_scpi_req_t *req, const bb3_scpi_number_t *param, f
             return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         }
     }
-    bb3_scpi_result_number(req, value);
-    return BB3_SCPI_OK;
+    return bb3_scpi_result_number(req, value);
 }
 
 bool bb3_scpi_check_channel(bb3_scpi_req_t *req, bb3_scpi_channel_list_t list, uint8_t channel) {
@@ -889,17 +888,16 @@ bool bb3_scpi_check_channels(bb3_scpi_req_t *req, bb3_scpi_channel_list_t list, 
 // The runtime commands, see "Runtime commands" in docs/module_protocol.md
 
 // *STB?
-static int bb3_status_scpi_stb(bb3_scpi_req_t *req) {
-    bb3_scpi_result_int32(req,
+static bb3_scpi_result_t bb3_status_scpi_stb(bb3_scpi_req_t *req) {
+    return bb3_scpi_result_int32(req,
         (bb3_status_events_count > 0 ? BB3_STB_EAV : 0) |
         (bb3_status_ques_changed ? BB3_STB_QUES : 0) |
         (bb3_status_oper_changed ? BB3_STB_OPER : 0));
-    return BB3_SCPI_OK;
 }
 
 // STATus:INSTrument:ISUMmary?: the four registers of every channel. Reading
 // them clears the event registers, and the QUES and OPER bits of *STB?.
-static int bb3_status_scpi_isummary(bb3_scpi_req_t *req) {
+static bb3_scpi_result_t bb3_status_scpi_isummary(bb3_scpi_req_t *req) {
     for (uint8_t i = 0; i < bb3_num_channels; i++) {
         bb3_channel_status_t *status = &bb3_channel_status[i];
         bb3_scpi_result_int32(req, status->ques_condition);
@@ -911,12 +909,12 @@ static int bb3_status_scpi_isummary(bb3_scpi_req_t *req) {
     }
     bb3_status_ques_changed = false;
     bb3_status_oper_changed = false;
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
 // SYSTem:EVENt[:NEXT]?: takes the oldest event out of the queue. The response
 // is its type, its channel and its text, the type NONE if there is no event.
-static int bb3_status_scpi_event_next(bb3_scpi_req_t *req) {
+static bb3_scpi_result_t bb3_status_scpi_event_next(bb3_scpi_req_t *req) {
     bb3_status_event_t event = { BB3_EVENT_TYPE_NONE, BB3_SCPI_NO_CHANNEL, "" };
     if (bb3_status_events_count > 0) {
         event = bb3_status_events[bb3_status_events_head];
@@ -925,21 +923,20 @@ static int bb3_status_scpi_event_next(bb3_scpi_req_t *req) {
     }
     bb3_scpi_result_int32(req, event.type);
     bb3_scpi_result_int32(req, event.channel);
-    bb3_scpi_result_string(req, event.text);
-    return BB3_SCPI_OK;
+    return bb3_scpi_result_string(req, event.text);
 }
 
 // INITiate[:IMMediate]
-static int bb3_trigger_scpi_initiate(bb3_scpi_req_t *req) {
+static bb3_scpi_result_t bb3_trigger_scpi_initiate(bb3_scpi_req_t *req) {
     if (bb3_trigger_state == BB3_TRIGGER_STATE_EXECUTING) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_INIT_IGNORED);
     }
 
     uint32_t channels = 0;
     if (bb3_trigger_callbacks && bb3_trigger_callbacks->initiate) {
-        int error = bb3_trigger_callbacks->initiate(&channels);
+        bb3_scpi_error_t error = bb3_trigger_callbacks->initiate(&channels);
         if (error) {
-            return bb3_scpi_error(req, (int16_t)error);
+            return bb3_scpi_error(req, error);
         }
     }
 
@@ -948,42 +945,41 @@ static int bb3_trigger_scpi_initiate(bb3_scpi_req_t *req) {
     bb3_trigger_set_oper(bb3_trigger_channels & ~channels, false);
     bb3_trigger_channels = channels;
     bb3_trigger_set_state(channels ? BB3_TRIGGER_STATE_INITIATED : BB3_TRIGGER_STATE_IDLE);
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
 // *TRG
-static int bb3_trigger_scpi_trg(bb3_scpi_req_t *req) {
+static bb3_scpi_result_t bb3_trigger_scpi_trg(bb3_scpi_req_t *req) {
     (void)req;
     if (bb3_trigger_state == BB3_TRIGGER_STATE_INITIATED) {
         bb3_sync_action_request(&bb3_trigger_start_action);
     }
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
 // ABORt
-static int bb3_trigger_scpi_abort(bb3_scpi_req_t *req) {
+static bb3_scpi_result_t bb3_trigger_scpi_abort(bb3_scpi_req_t *req) {
     (void)req;
     bb3_trigger_abort();
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
 // TRIGger:STATe?
-static int bb3_trigger_scpi_state(bb3_scpi_req_t *req) {
-    bb3_scpi_result_int32(req, bb3_trigger_state);
-    return BB3_SCPI_OK;
+static bb3_scpi_result_t bb3_trigger_scpi_state(bb3_scpi_req_t *req) {
+    return bb3_scpi_result_int32(req, bb3_trigger_state);
 }
 
 // SYSTem:CHANnel:CATalog?
-static int bb3_runtime_channel_catalog(bb3_scpi_req_t *req) {
+static bb3_scpi_result_t bb3_runtime_channel_catalog(bb3_scpi_req_t *req) {
     for (uint8_t i = 0; i < bb3_num_channels; i++) {
         bb3_scpi_result_int32(req, bb3_channel_types[i]);
     }
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
 // SYSTem:SNO?: the three words of the unique device ID as 8 hexadecimal
 // digits each, the first word first
-static int bb3_runtime_sno(bb3_scpi_req_t *req) {
+static bb3_scpi_result_t bb3_runtime_sno(bb3_scpi_req_t *req) {
     if (!bb3_callbacks->get_unique_id) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
@@ -991,28 +987,27 @@ static int bb3_runtime_sno(bb3_scpi_req_t *req) {
     bb3_callbacks->get_unique_id(id);
     char text[3 * 8 + 1];
     snprintf(text, sizeof(text), "%08lX%08lX%08lX", (unsigned long)id[0], (unsigned long)id[1], (unsigned long)id[2]);
-    bb3_scpi_result_string(req, text);
-    return BB3_SCPI_OK;
+    return bb3_scpi_result_string(req, text);
 }
 
 // *RST. The status conditions stay: the module sets them from the state of
 // its channels.
-static int bb3_runtime_rst(bb3_scpi_req_t *req) {
+static bb3_scpi_result_t bb3_runtime_rst(bb3_scpi_req_t *req) {
     (void)req;
     bb3_trigger_abort();
-    if (bb3_callbacks->reset) {
-        bb3_callbacks->reset();
+    if (bb3_callbacks->on_reset) {
+        bb3_callbacks->on_reset();
     }
     // the event queue is cleared
     bb3_status_events_head = 0;
     bb3_status_events_count = 0;
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
-static int bb3_runtime_command_execute(bb3_scpi_req_t *req, const bb3_scpi_command_t *command) {
+static bb3_scpi_result_t bb3_runtime_command_execute(bb3_scpi_req_t *req, const bb3_scpi_command_t *command) {
     // none of them has suffixes or parameters
     if (command->num_suffixes != 0 || command->num_params != 0) {
-        return BB3_SCPI_DECODE_ERROR;
+        return BB3_SCPI_RESULT_DECODE_ERROR;
     }
 
     switch ((bb3_runtime_command_t)command->id) {
@@ -1037,7 +1032,7 @@ static int bb3_runtime_command_execute(bb3_scpi_req_t *req, const bb3_scpi_comma
     case BB3_RUNTIME_COMMAND_RST:
         return bb3_runtime_rst(req);
     }
-    return BB3_SCPI_UNKNOWN_COMMAND;
+    return BB3_SCPI_RESULT_UNKNOWN_COMMAND;
 }
 
 // The transport, see "SCPI transport" in docs/module_protocol.md
@@ -1088,8 +1083,9 @@ static void bb3_scpi_on_request(const uint8_t *value, uint32_t length) {
 }
 
 // Reads the head of the request and runs its command. Returns the result of
-// the handler, BB3_SCPI_DECODE_ERROR or BB3_SCPI_UNKNOWN_COMMAND.
-static int bb3_scpi_execute(bb3_scpi_req_t *req) {
+// the handler, BB3_SCPI_RESULT_DECODE_ERROR or
+// BB3_SCPI_RESULT_UNKNOWN_COMMAND.
+static bb3_scpi_result_t bb3_scpi_execute(bb3_scpi_req_t *req) {
     bb3_scpi_command_t command;
     bb3_scpi_reader_t *reader = &command.params;
     reader->p = bb3_scpi_request;
@@ -1098,27 +1094,27 @@ static int bb3_scpi_execute(bb3_scpi_req_t *req) {
     if (!bb3_scpi_read(reader, &command.id, sizeof(uint16_t)) ||
         !bb3_scpi_read_u8(reader, &command.channel) ||
         !bb3_scpi_read_u8(reader, &command.num_suffixes)) {
-        return BB3_SCPI_DECODE_ERROR;
+        return BB3_SCPI_RESULT_DECODE_ERROR;
     }
 
     if (command.num_suffixes > BB3_SCPI_MAX_SUFFIXES) {
-        return BB3_SCPI_DECODE_ERROR;
+        return BB3_SCPI_RESULT_DECODE_ERROR;
     }
     for (uint8_t i = 0; i < command.num_suffixes; i++) {
         if (!bb3_scpi_read(reader, &command.suffixes[i], sizeof(int32_t))) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
     }
 
     if (!bb3_scpi_read_u8(reader, &command.num_params)) {
-        return BB3_SCPI_DECODE_ERROR;
+        return BB3_SCPI_RESULT_DECODE_ERROR;
     }
 
     if (command.id >= BB3_RUNTIME_COMMAND_FIRST) {
         return bb3_runtime_command_execute(req, &command);
     }
 
-    return bb3_scpi_dispatch ? bb3_scpi_dispatch(req, &command) : BB3_SCPI_UNKNOWN_COMMAND;
+    return bb3_scpi_dispatch ? bb3_scpi_dispatch(req, &command) : BB3_SCPI_RESULT_UNKNOWN_COMMAND;
 }
 
 // Executes the request, if one is complete, and prepares its response. Called
@@ -1131,17 +1127,17 @@ static void bb3_scpi_poll(void) {
     bb3_scpi_req_t *req = &bb3_scpi_req;
     memset(req, 0, sizeof(*req));
 
-    int result = bb3_scpi_execute(req);
+    bb3_scpi_result_t result = bb3_scpi_execute(req);
 
     if (req->overflow) {
         req->num_items = 0;
         req->items_length = 0;
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_TOO_MUCH_DATA);
-    } else if (result == BB3_SCPI_UNKNOWN_COMMAND) {
+    } else if (result == BB3_SCPI_RESULT_UNKNOWN_COMMAND) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-    } else if (result == BB3_SCPI_DECODE_ERROR) {
+    } else if (result == BB3_SCPI_RESULT_DECODE_ERROR) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_DATA_TYPE_ERROR);
-    } else if (result != BB3_SCPI_OK && req->num_errors == 0) {
+    } else if (result != BB3_SCPI_RESULT_OK && req->num_errors == 0) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
     }
 

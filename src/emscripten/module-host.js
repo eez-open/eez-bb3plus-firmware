@@ -235,24 +235,24 @@ addToLibrary({
         delete bb3ModuleHost.instances[instanceId];
     },
 
-    bb3_module_host_call_create_module_context__deps: ["$bb3ModuleHost"],
-    bb3_module_host_call_create_module_context: function (instanceId, func, slotIndex) {
+    bb3_module_host_call_init__deps: ["$bb3ModuleHost"],
+    bb3_module_host_call_init: function (instanceId, func, slotIndex) {
         var host = bb3ModuleHost.instances[instanceId];
         try {
             // no simulated mainboard (board NULL)
-            return host.table.get(func)(0, slotIndex);
+            return host.table.get(func)(0, slotIndex) ? 1 : 0;
         } catch (e) {
-            err("[module " + host.label + "] create_module_context: " + e);
+            err("[module " + host.label + "] init: " + e);
             return 0;
         }
     },
 
     bb3_module_host_call_transmit__deps: ["$bb3ModuleHost"],
-    bb3_module_host_call_transmit: function (instanceId, func, moduleContext, inData, outData, dataLength) {
+    bb3_module_host_call_transmit: function (instanceId, func, inData, outData, dataLength) {
         var host = bb3ModuleHost.instances[instanceId];
         try {
             bb3ModuleHost.u8(host).set(HEAPU8.subarray(inData, inData + dataLength), host.inData);
-            var result = host.table.get(func)(moduleContext, host.inData, host.outData, dataLength);
+            var result = host.table.get(func)(host.inData, host.outData, dataLength);
             // after the call: the memory of the module could grow
             HEAPU8.set(bb3ModuleHost.u8(host).subarray(host.outData, host.outData + dataLength), outData);
             return result;
@@ -266,10 +266,10 @@ addToLibrary({
     },
 
     bb3_module_host_call_sync_pulse__deps: ["$bb3ModuleHost"],
-    bb3_module_host_call_sync_pulse: function (instanceId, func, moduleContext) {
+    bb3_module_host_call_sync_pulse: function (instanceId, func) {
         var host = bb3ModuleHost.instances[instanceId];
         try {
-            host.table.get(func)(moduleContext);
+            host.table.get(func)();
         } catch (e) {
             err("[module " + host.label + "] sync_pulse: " + e);
         }

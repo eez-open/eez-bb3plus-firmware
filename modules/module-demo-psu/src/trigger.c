@@ -86,7 +86,7 @@ static struct {
 // The function generator: output_tick() takes the value of tr.waveform at the
 // tick, see bb3_waveform_get_value
 
-int trigger_set_funcgen(const bb3_waveform_params_t *params) {
+bb3_scpi_error_t trigger_set_funcgen(const bb3_waveform_params_t *params) {
     if (!bb3_waveform_is_in_range(params, 0, U_MAX)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
@@ -183,7 +183,7 @@ static void list_reset(void) {
     tr.list_dwell_ticks = 0;
 }
 
-int list_define(uint32_t steps, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
+bb3_scpi_error_t list_define(uint32_t steps, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
     if (bb3_trigger_get_state() == BB3_TRIGGER_STATE_EXECUTING) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
@@ -203,7 +203,7 @@ int list_define(uint32_t steps, float first_u, float first_i, float last_u, floa
 }
 
 // BB3+ can send a step again, so only the step that is needed next is taken
-int list_data(uint32_t first_step, const uint8_t *data, uint32_t length) {
+bb3_scpi_error_t list_data(uint32_t first_step, const uint8_t *data, uint32_t length) {
     if (!tr.list_defined) {
         return BB3_SCPI_ERROR_EXECUTION_ERROR;
     }
@@ -394,7 +394,7 @@ static bool is_over_power_limit(void) {
 }
 
 // INITiate, not while EXECUTING (the runtime checks that)
-static int initiate(uint32_t *channels) {
+static bb3_scpi_error_t initiate(uint32_t *channels) {
     // a channel in the fixed mode doesn't take part in the run
     if (trigger_is_armed_mode()) {
         if (ch_is_tripped()) {

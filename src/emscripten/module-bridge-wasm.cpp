@@ -81,10 +81,10 @@ extern "C" {
 int bb3_module_host_load(int instanceId, const uint8_t *wasm, uint32_t wasmSize, const char *label, bb3_module_library_t *library, uint32_t librarySize, char *name, uint32_t nameSize, uint32_t frameSize);
 void bb3_module_host_unload(int instanceId);
 
-// create_module_context without the simulated mainboard (NULL)
-uint32_t bb3_module_host_call_create_module_context(int instanceId, uint32_t func, int slotIndex);
-int bb3_module_host_call_transmit(int instanceId, uint32_t func, uint32_t moduleContext, const uint8_t *inData, uint8_t *outData, int dataLength);
-void bb3_module_host_call_sync_pulse(int instanceId, uint32_t func, uint32_t moduleContext);
+// init without the simulated mainboard (NULL). Returns 0 if it fails.
+int bb3_module_host_call_init(int instanceId, uint32_t func, int slotIndex);
+int bb3_module_host_call_transmit(int instanceId, uint32_t func, const uint8_t *inData, uint8_t *outData, int dataLength);
+void bb3_module_host_call_sync_pulse(int instanceId, uint32_t func);
 
 } // extern "C"
 
@@ -184,8 +184,7 @@ static void addModuleFile(const char *path, const char *libraryName, size_t libr
     moduleFile.wasmSize = (uint32_t)size;
     // the functions are called only in the instances
     moduleFile.library.name = moduleFile.name;
-    moduleFile.library.create_module_context = nullptr;
-    moduleFile.library.destroy_module_context = nullptr;
+    moduleFile.library.init = nullptr;
     moduleFile.library.transmit = nullptr;
     moduleFile.library.sync_pulse = nullptr;
 
@@ -241,7 +240,7 @@ const bb3_module_library_t *getModuleLibrary(int index) {
 struct ModuleInstance {
     int instanceId;
     ModuleFile *moduleFile;
-    // The module tells its instances apart by the slot (create_module_context),
+    // The module tells its instances apart by the slot (init),
     // e.g. for its EEPROM file and serial number.
     int slotIndex;
     // the library name and the slot, for the messages
@@ -273,12 +272,10 @@ void ModuleInstance::threadMain() {
     // the pointers of the module: only for bb3_module_host_call_*
     bb3_module_library_t library;
     char name[MAX_NAME_LENGTH];
-    uint32_t moduleContext = 0;
 
     bool ok = bb3_module_host_load(instanceId, moduleFile->wasm, moduleFile->wasmSize, label, &library, sizeof(library), name, sizeof(name), FRAME_SIZE) != 0;
     if (ok) {
-        moduleContext = bb3_module_host_call_create_module_context(instanceId, (uint32_t)(uintptr_t)library.create_module_context, slotIndex);
-        ok = moduleContext != 0;
+        ok = bb3_module_host_call_init(instanceId, (uint32_t)(uintptr_t)library.init, slotIndex) != 0;
     }
 
     {
@@ -302,9 +299,9 @@ void ModuleInstance::threadMain() {
         int result = 0;
         if (currentCall == CALL_TRANSMIT) {
             // txBuffer and rxBuffer are not used by the other threads until transmitDone
-            result = bb3_module_host_call_transmit(instanceId, (uint32_t)(uintptr_t)library.transmit, moduleContext, txBuffer, rxBuffer, transmitLength);
+            result = bb3_module_host_call_transmit(instanceId, (uint32_t)(uintptr_t)library.transmit, txBuffer, rxBuffer, transmitLength);
         } else if (library.sync_pulse) {
-            bb3_module_host_call_sync_pulse(instanceId, (uint32_t)(uintptr_t)library.sync_pulse, moduleContext);
+            bb3_module_host_call_sync_pulse(instanceId, (uint32_t)(uintptr_t)library.sync_pulse);
         }
 
         {

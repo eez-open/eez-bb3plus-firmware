@@ -63,14 +63,15 @@ static struct {
     // the frame to be sent in the next exchange, built in the previous one
     bb3_sim_exchange_t exchange;
 
-    // field tracking and link state with BB3+
+    // the storage for the change detection of the fields, and the link with
+    // BB3+
     BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
     bb3_link_t link;
     uint8_t link_field_versions[MODULE_NUM_FIELDS];
 
     // the requests and the responses of the runtime commands, no channels
-    uint8_t scpi_request_buf[BB3_SCPI_RUNTIME_MESSAGE_SIZE(0)];
-    uint8_t scpi_response_buf[BB3_SCPI_RUNTIME_MESSAGE_SIZE(0)];
+    uint8_t scpi_request_buffer[BB3_SCPI_RUNTIME_MESSAGE_SIZE(0)];
+    uint8_t scpi_response_buffer[BB3_SCPI_RUNTIME_MESSAGE_SIZE(0)];
 } module;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -99,7 +100,7 @@ static const bb3_callbacks_t callbacks = {
 // Module library
 
 // Custom 1 has no simulated hardware: it needs neither the board nor the slot.
-static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
+static bool init(const bb3_sim_board_t *board, int slot_index) {
     (void)board;
     (void)slot_index;
 
@@ -111,25 +112,19 @@ static void *create_module_context(const bb3_sim_board_t *board, int slot_index)
         .assets = assets,
         .assets_size = sizeof(assets),
         BB3_FIELDS_CONFIG(module.fields_storage),
-        .scpi_request = module.scpi_request_buf,
-        .scpi_response = module.scpi_response_buf,
-        .scpi_max_message_size = sizeof(module.scpi_request_buf),
+        .scpi_request = module.scpi_request_buffer,
+        .scpi_response = module.scpi_response_buffer,
+        .scpi_max_message_size = sizeof(module.scpi_request_buffer),
     };
     if (!bb3_init(&config)) {
-        return NULL;
+        return false;
     }
     bb3_link_init(&module.link, module.link_field_versions, MODULE_NUM_FIELDS, NULL, 0);
 
-    return &module;
+    return true;
 }
 
-static void destroy_module_context(void *module_context) {
-    (void)module_context;
-}
-
-static int transmit(void *module_context, const uint8_t *in_data, uint8_t *out_data, int data_length) {
-    (void)module_context;
-
+static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
     // out_data gets the frame built in the previous exchange (empty in the
     // first one), the runtime gets in_data
     if (!bb3_sim_receive(&module.exchange, &module.link, in_data, out_data, data_length)) {
@@ -148,8 +143,7 @@ static int transmit(void *module_context, const uint8_t *in_data, uint8_t *out_d
 static bb3_module_library_t module_library = {
     .module_type = MODULE_INFO_TYPE,
     .name = "Custom 1",
-    .create_module_context = create_module_context,
-    .destroy_module_context = destroy_module_context,
+    .init = init,
     .transmit = transmit
 };
 

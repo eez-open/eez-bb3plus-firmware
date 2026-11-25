@@ -51,9 +51,9 @@ extern "C" {
 ////////////////////////////////////////////////////////////////////////////////
 // The simulated mainboard of the BB3+ simulator: the power outputs of the
 // slots, connected by the coupling relays, and the ~DIB_FAULT line shared by
-// all the slots. BB3+ gives it to create_module_context. A power module then
-// lets the board compute the voltage and current of its power stage, so the
-// outputs of coupled modules work together.
+// all the slots. BB3+ gives it to init. A power module then lets the board
+// compute the voltage and current of its power stage, so the outputs of
+// coupled modules work together.
 
 // A power stage as the board sees it: it regulates the voltage at u_set
 // (CV) up to the current i_set (CC), with a small output resistance; it sinks
@@ -112,22 +112,22 @@ typedef struct {
     uint16_t module_type;
     const char *name;
 
-    // The module instance of the slot slot_index (0 is slot 1), NULL if it
-    // fails. A library is one instance (its state is in its globals): for the
-    // same module in another slot BB3+ loads a copy of the library. board is
-    // the simulated mainboard, NULL where there is none (the web simulator).
-    void *(*create_module_context)(const bb3_sim_board_t *board, int slot_index);
-    void (*destroy_module_context)(void *module_context);
+    // Starts the module for the slot slot_index (0 is slot 1). Returns false
+    // if it fails. A library is one module (its state is in its globals): for
+    // the same module in another slot BB3+ loads a copy of the library. board
+    // is the simulated mainboard, NULL where there is none (the web
+    // simulator).
+    bool (*init)(const bb3_sim_board_t *board, int slot_index);
 
     // One frame exchange, data_length bytes each way: in_data is the frame
     // from BB3+, out_data gets the frame the module built in the previous
     // exchange (as over SPI, see bb3_sim_receive). Returns 0, or -1 if
     // data_length is not valid.
-    int (*transmit)(void *module_context, const uint8_t *in_data, uint8_t *out_data, int data_length);
+    int (*transmit)(const uint8_t *in_data, uint8_t *out_data, int data_length);
 
     // The sync pulse (rising edge), as there is no sync line in the simulator.
     // NULL if the module doesn't need it.
-    void (*sync_pulse)(void *module_context);
+    void (*sync_pulse)(void);
 } bb3_module_library_t;
 
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library(void);

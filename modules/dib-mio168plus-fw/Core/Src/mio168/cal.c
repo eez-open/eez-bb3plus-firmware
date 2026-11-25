@@ -367,7 +367,7 @@ bool cal_get_value_info(uint8_t channel, cal_value_info_t *info) {
 // Sets the output of the channel being calibrated to the level, not
 // calibrated (nothing for an analog input: the level is applied to the
 // input).
-static int set_level_output(float level) {
+static bb3_scpi_error_t set_level_output(float level) {
     const channel_info_t *info = &editor.info;
     float min, max;
     get_level_limits(info, &min, &max);
@@ -475,8 +475,8 @@ void cal_stop(void) {
     }
 }
 
-int cal_set_mode(uint8_t channel, bool enable) {
-    int err = bb3_trigger_check_calibration_mode();
+bb3_scpi_error_t cal_set_mode(uint8_t channel, bool enable) {
+    bb3_scpi_error_t err = bb3_trigger_check_calibration_mode();
     if (err) {
         return err;
     }
@@ -516,7 +516,7 @@ bool cal_is_calibrating(bool is_ain, uint8_t index) {
 }
 
 // CALibration:VOLTage|CURRent commands must match the calibrated value type
-static int check_editor(bool voltage) {
+static bb3_scpi_error_t check_editor(bool voltage) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
@@ -526,8 +526,8 @@ static int check_editor(bool voltage) {
     return 0;
 }
 
-int cal_set_level(bool voltage, int32_t point, float level) {
-    int err = check_editor(voltage);
+bb3_scpi_error_t cal_set_level(bool voltage, int32_t point, float level) {
+    bb3_scpi_error_t err = check_editor(voltage);
     if (err) {
         return err;
     }
@@ -558,8 +558,8 @@ int cal_set_level(bool voltage, int32_t point, float level) {
     return 0;
 }
 
-int cal_set_data(bool voltage, float value) {
-    int err = check_editor(voltage);
+bb3_scpi_error_t cal_set_data(bool voltage, float value) {
+    bb3_scpi_error_t err = check_editor(voltage);
     if (err) {
         return err;
     }
@@ -574,8 +574,8 @@ int cal_set_data(bool voltage, float value) {
     return 0;
 }
 
-int cal_measure_data(bool voltage, bool *measured) {
-    int err = check_editor(voltage);
+bb3_scpi_error_t cal_measure_data(bool voltage, bool *measured) {
+    bb3_scpi_error_t err = check_editor(voltage);
     if (err) {
         return err;
     }
@@ -599,7 +599,7 @@ int cal_measure_data(bool voltage, bool *measured) {
 }
 
 // One calibrated value per channel (its mode and range), value 0.
-int cal_select_value(int32_t value) {
+bb3_scpi_error_t cal_select_value(int32_t value) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
@@ -611,7 +611,7 @@ int cal_select_value(int32_t value) {
     return set_level_output(editor.num_points > 0 ? editor.points[0].level : editor.info.is_ain ? 0 : min);
 }
 
-int cal_set_point_level(float level) {
+bb3_scpi_error_t cal_set_point_level(float level) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
@@ -635,7 +635,7 @@ static int find_point(float level) {
     return -1;
 }
 
-int cal_set_point_data(bool has_value, float value) {
+bb3_scpi_error_t cal_set_point_data(bool has_value, float value) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
@@ -679,7 +679,7 @@ int cal_set_point_data(bool has_value, float value) {
     return 0;
 }
 
-int cal_delete_point(void) {
+bb3_scpi_error_t cal_delete_point(void) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
@@ -732,7 +732,7 @@ uint32_t cal_get_date(uint8_t channel) {
     return conf && conf->valid ? conf->date : 0;
 }
 
-int cal_set_remark(const char *remark, uint16_t length) {
+bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
@@ -754,7 +754,7 @@ const char *cal_get_remark(uint8_t channel) {
     return conf ? conf->remark : NULL;
 }
 
-int cal_save(void) {
+bb3_scpi_error_t cal_save(void) {
     if (!editor.active) {
         return BB3_SCPI_ERROR_CALIBRATION_STATE_IS_OFF;
     }
@@ -808,7 +808,7 @@ static void refresh_aout(const channel_info_t *info) {
     }
 }
 
-int cal_set_state(uint8_t channel, bool enable) {
+bb3_scpi_error_t cal_set_state(uint8_t channel, bool enable) {
     if (editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }
@@ -828,7 +828,7 @@ int cal_set_state(uint8_t channel, bool enable) {
     return save_conf(info.conf_index) ? 0 : BB3_SCPI_ERROR_EXECUTION_ERROR;
 }
 
-int cal_clear(uint8_t channel) {
+bb3_scpi_error_t cal_clear(uint8_t channel) {
     if (editor.active) {
         return BB3_SCPI_ERROR_BAD_SEQUENCE_OF_CALIBRATION_COMMANDS;
     }

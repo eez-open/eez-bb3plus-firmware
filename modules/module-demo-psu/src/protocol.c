@@ -44,8 +44,8 @@ static const bb3_channel_type_t channel_types[DEMO_NUM_CHANNELS] = {
 static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
 static uint8_t link_field_versions[MODULE_NUM_FIELDS];
 static bb3_stream_link_state_t link_stream_states[DEMO_NUM_STREAMS];
-static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
-static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_request_buffer[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_response_buffer[MODULE_SCPI_MAX_MESSAGE_SIZE];
 static bb3_channel_status_t status_channels[DEMO_NUM_CHANNELS];
 static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
 
@@ -212,7 +212,7 @@ static const bb3_callbacks_t callbacks = {
     .on_inhibit = ch_set_inhibited,
     .on_all_outputs_off = ch_all_outputs_off,
     .on_coupling = ch_set_coupling_role,
-    .reset = ch_reset,
+    .on_reset = ch_reset,
     .get_unique_id = hw_get_unique_id,
 };
 
@@ -232,8 +232,8 @@ bool module_init(void) {
         .status_events = status_events,
         .status_event_queue_size = BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE,
         .scpi_dispatch = module_scpi_dispatch,
-        .scpi_request = scpi_request_buf,
-        .scpi_response = scpi_response_buf,
+        .scpi_request = scpi_request_buffer,
+        .scpi_response = scpi_response_buffer,
         .scpi_max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
     };
     // false: the configuration lacks something, the module can't run

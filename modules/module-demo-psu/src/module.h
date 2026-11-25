@@ -174,11 +174,11 @@ bb3_trigger_mode_t trigger_get_mode(void);
 bool trigger_is_armed_mode(void);
 
 // New function generator parameters, returns 0 or a SCPI error
-int trigger_set_funcgen(const bb3_waveform_params_t *params);
+bb3_scpi_error_t trigger_set_funcgen(const bb3_waveform_params_t *params);
 
 // LIST:BUFFer:DEFine and :DATA return 0 or a SCPI error
-int list_define(uint32_t steps, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);
-int list_data(uint32_t first_step, const uint8_t *data, uint32_t length);
+bb3_scpi_error_t list_define(uint32_t steps, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);
+bb3_scpi_error_t list_data(uint32_t first_step, const uint8_t *data, uint32_t length);
 void list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free_steps, bool *underrun);
 
 ////////////////////////////////////////////////////////////////////////////////

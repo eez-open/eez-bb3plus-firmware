@@ -236,7 +236,7 @@ bool cpl_defer_dacs(void) {
     }
     // the follower gets its share in the same sync (cpl_tick)
     bb3_sync_action_request(&dac_sync);
-    bb3_request_sync();
+    bb3_sync_request();
     return true;
 }
 
@@ -453,7 +453,7 @@ static void leader_tick(void) {
         sent_i_set = i_set;
         module_fields.coupling.u_set = u_set;
         module_fields.coupling.i_set = i_set;
-        bb3_request_sync();
+        bb3_sync_request();
     }
     if (ovp_level != sent_ovp_level || opp_level != sent_opp_level) {
         sent_ovp_level = ovp_level;

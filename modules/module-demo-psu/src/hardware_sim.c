@@ -160,29 +160,19 @@ static void update_hardware(void) {
 
 // The module in the slot slot_index. The library is one module: for the same
 // module in another slot the simulator loads a copy of it.
-static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
+static bool init(const bb3_sim_board_t *board, int slot_index) {
     bb3_sim_instance_init("demo-psu", board, slot_index);
 
     memset(&sim, 0, sizeof(sim));
     sim.start_us = bb3_sim_time_us();
     sim.temperature = sim_ambient_temperature;
 
-    if (!module_init()) {
-        return NULL;
-    }
-
-    return &sim;
-}
-
-static void destroy_module_context(void *context) {
-    (void)context;
+    return module_init();
 }
 
 // One exchange of frames. As on the SPI link, the frame that goes out was built
 // before the frame that comes in was seen, so a reply comes one exchange later.
-static int transmit(void *context, const uint8_t *in_data, uint8_t *out_data, int data_length) {
-    (void)context;
-
+static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
     if (!bb3_sim_receive(&sim.exchange, &module_link, in_data, out_data, data_length)) {
         return -1;
     }
@@ -204,18 +194,15 @@ uint32_t hw_sync_position(float *fraction) {
 
 // There is no sync line in the simulator, BB3+ calls this instead. It is like an
 // interrupt: it can come at any moment, so it only records the pulse.
-static void sync_pulse(void *context) {
-    (void)context;
-
+static void sync_pulse(void) {
     // sample streams and sync actions (OUTPut and *TRG)
-    bb3_on_sync_pulse();
+    bb3_sync_on_pulse();
 }
 
 static bb3_module_library_t module_library = {
     .module_type = MODULE_INFO_TYPE,
     .name = "Demo PSU",
-    .create_module_context = create_module_context,
-    .destroy_module_context = destroy_module_context,
+    .init = init,
     .transmit = transmit,
     .sync_pulse = sync_pulse
 };

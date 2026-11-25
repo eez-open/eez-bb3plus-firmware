@@ -624,12 +624,12 @@ float pwm_get_duty(uint8_t channel);
 // BB3_SCPI_ERROR_SETTINGS_CONFLICT then, otherwise 0 or the SCPI error.
 //
 // Output off is low.
-int pwm_set_state(uint8_t channel, bool enabled);
+bb3_scpi_error_t pwm_set_state(uint8_t channel, bool enabled);
 bool pwm_get_state(uint8_t channel);
 bool pwm_is_any_on(void);
 // Bias outputs, +15 V / -15 V on the PWM1 / PWM2 pins (IOEXP1_BIAS_EN),
 // BB3_SCPI_ERROR_HARDWARE_ERROR on SPI error.
-int pwm_set_bias(bool enabled);
+bb3_scpi_error_t pwm_set_bias(bool enabled);
 bool pwm_is_bias_enabled(void);
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -671,17 +671,17 @@ bool funcgen_is_running(uint8_t resource);
 // Trigger mode of the resource. Can't be changed while the trigger is
 // INITIATED or EXECUTING (bb3_trigger_is_locked).
 bb3_trigger_mode_t funcgen_get_trigger_mode(uint8_t resource);
-int funcgen_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode);
+bb3_scpi_error_t funcgen_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode);
 
 // Waveform parameters. The setters check the values (BB3 limits and errors),
 // return 0 or the SCPI error. A running waveform is updated immediately.
 const bb3_waveform_params_t *funcgen_get_params(uint8_t resource);
-int funcgen_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform);
-int funcgen_set_frequency(uint8_t resource, double frequency);
-int funcgen_set_phase_shift(uint8_t resource, double phase_shift);
-int funcgen_set_amplitude(uint8_t resource, double amplitude);
-int funcgen_set_offset(uint8_t resource, double offset);
-int funcgen_set_duty(uint8_t resource, double duty);
+bb3_scpi_error_t funcgen_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform);
+bb3_scpi_error_t funcgen_set_frequency(uint8_t resource, double frequency);
+bb3_scpi_error_t funcgen_set_phase_shift(uint8_t resource, double phase_shift);
+bb3_scpi_error_t funcgen_set_amplitude(uint8_t resource, double amplitude);
+bb3_scpi_error_t funcgen_set_offset(uint8_t resource, double offset);
+bb3_scpi_error_t funcgen_set_duty(uint8_t resource, double duty);
 
 // MIN, MAX and DEF of a parameter (FUNCGEN_PARAMETER_...), for the SCPI
 // commands; the amplitude and the offset are within the limits of the
@@ -698,8 +698,8 @@ void funcgen_get_limits(uint8_t resource, uint8_t parameter, float *min, float *
 // waveform runs (BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER). A new mode
 // (AOUT1, AOUT2) sets the waveform parameters to the defaults of the mode.
 // Return 0 or the SCPI error: check only checks.
-int funcgen_check_aout_mode(uint8_t aout, uint8_t mode);
-int funcgen_set_aout_mode(uint8_t aout, uint8_t mode);
+bb3_scpi_error_t funcgen_check_aout_mode(uint8_t aout, uint8_t mode);
+bb3_scpi_error_t funcgen_set_aout_mode(uint8_t aout, uint8_t mode);
 
 // Value (V, A or 0/1) the function generator outputs now, false if the
 // resource is not running.
@@ -815,7 +815,7 @@ void cal_aout_linear(uint8_t aout, uint8_t mode, uint8_t range, float *scale, fl
 // AIN1 .. AIN4 or AOUT1 .. AOUT4, the channels with a calibration
 bool cal_is_analog_channel(uint8_t channel);
 
-int cal_set_mode(uint8_t channel, bool enable);
+bb3_scpi_error_t cal_set_mode(uint8_t channel, bool enable);
 // Stops the calibration procedure, nothing if none is in progress
 // (CALibration OFF, *RST).
 void cal_stop(void);
@@ -825,16 +825,16 @@ uint8_t cal_get_channel(void);
 // true if the AIN (is_ain) or AOUT channel is being calibrated
 bool cal_is_calibrating(bool is_ain, uint8_t index);
 
-int cal_set_level(bool voltage, int32_t point, float level);
-int cal_set_data(bool voltage, float value);
+bb3_scpi_error_t cal_set_level(bool voltage, int32_t point, float level);
+bb3_scpi_error_t cal_set_data(bool voltage, float value);
 // AIN: measures the current input value, measured is false if not valid
-int cal_measure_data(bool voltage, bool *measured);
-int cal_set_remark(const char *remark, uint16_t length);
+bb3_scpi_error_t cal_measure_data(bool voltage, bool *measured);
+bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length);
 // remark of the calibration in progress ("" if not set yet) for the channel
 // being calibrated, else the saved one of the channel, NULL if the channel is
 // not an analog input or output
 const char *cal_get_remark(uint8_t channel);
-int cal_save(void);
+bb3_scpi_error_t cal_save(void);
 
 // Calibrated value of the channel (its mode and range in use) and its points
 // by the level (the BB3+ calibration pages): CALibration:VALue and
@@ -863,13 +863,13 @@ typedef struct {
 bool cal_get_value_info(uint8_t channel, cal_value_info_t *info);
 
 // while calibrating, return 0 or the SCPI error
-int cal_select_value(int32_t value);
-int cal_set_point_level(float level);
+bb3_scpi_error_t cal_select_value(int32_t value);
+bb3_scpi_error_t cal_set_point_level(float level);
 float cal_get_point_level(void);
 // the point at the level is added or replaced: AOUT with the value, AIN with
 // the measured input (no value)
-int cal_set_point_data(bool has_value, float value);
-int cal_delete_point(void);
+bb3_scpi_error_t cal_set_point_data(bool has_value, float value);
+bb3_scpi_error_t cal_delete_point(void);
 
 // points of the channel: the edited ones while it is calibrated (the value
 // NAN if not set yet), else the saved ones (none if not calibrated); returns
@@ -885,8 +885,8 @@ uint32_t cal_get_date(uint8_t channel);
 // the calibration fields). NULL if the channel is not an analog input or
 // output.
 const cal_conf_t *cal_get_channel_conf(uint8_t channel, bool *is_voltage);
-int cal_set_state(uint8_t channel, bool enable);
-int cal_clear(uint8_t channel);
+bb3_scpi_error_t cal_set_state(uint8_t channel, bool enable);
+bb3_scpi_error_t cal_clear(uint8_t channel);
 
 // DIAGnostic:CALibration? lines of the channel, false if the channel is not
 // an analog input or output

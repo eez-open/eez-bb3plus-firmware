@@ -76,20 +76,20 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_NUM_COMMANDS = 63
 };
 
-int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
+bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     switch (command->id) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL: {
         // [SOURce#]:VOLTage[:LEVel]
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageLevel(req, command->channel, v0.value.number);
@@ -98,15 +98,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_Q: {
         // [SOURce#]:VOLTage[:LEVel]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageLevelQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -115,15 +115,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL: {
         // [SOURce#]:CURRent[:LEVel]
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentLevel(req, command->channel, v0.value.number);
@@ -132,15 +132,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_Q: {
         // [SOURce#]:CURRent[:LEVel]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentLevelQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -149,15 +149,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LIMIT_Q: {
         // [SOURce#]:VOLTage:LIMit?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageLimitQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -166,15 +166,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_LIMIT_Q: {
         // [SOURce#]:CURRent:LIMit?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentLimitQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -183,15 +183,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_POWER_LIMIT_Q: {
         // [SOURce#]:POWer:LIMit?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourcePowerLimitQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -200,15 +200,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_PROTECTION_LEVEL: {
         // [SOURce#]:VOLTage:PROTection[:LEVel]
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageProtectionLevel(req, command->channel, v0.value.number);
@@ -217,15 +217,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_PROTECTION_LEVEL_Q: {
         // [SOURce#]:VOLTage:PROTection[:LEVel]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageProtectionLevelQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -234,15 +234,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_PROTECTION_STATE: {
         // [SOURce#]:VOLTage:PROTection:STATe
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_BOOL) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageProtectionState(req, command->channel, v0.value.boolean);
@@ -251,7 +251,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_PROTECTION_STATE_Q: {
         // [SOURce#]:VOLTage:PROTection:STATe?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageProtectionStateQ(req, command->channel);
@@ -260,7 +260,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_PROTECTION_TRIPPED_Q: {
         // [SOURce#]:VOLTage:PROTection:TRIPped?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageProtectionTrippedQ(req, command->channel);
@@ -269,15 +269,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_PROTECTION_STATE: {
         // [SOURce#]:CURRent:PROTection:STATe
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_BOOL) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentProtectionState(req, command->channel, v0.value.boolean);
@@ -286,7 +286,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_PROTECTION_STATE_Q: {
         // [SOURce#]:CURRent:PROTection:STATe?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentProtectionStateQ(req, command->channel);
@@ -295,7 +295,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_PROTECTION_TRIPPED_Q: {
         // [SOURce#]:CURRent:PROTection:TRIPped?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentProtectionTrippedQ(req, command->channel);
@@ -304,15 +304,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_OUTPUT_PROTECTION_CLEAR: {
         // OUTPut:PROTection:CLEar
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_outputProtectionClear(req, v0.value.channel_list);
@@ -321,23 +321,23 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_OUTPUT_STATE: {
         // OUTPut[:STATe]
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_BOOL) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v1.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_outputState(req, v0.value.boolean, v1.value.channel_list);
@@ -346,15 +346,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_OUTPUT_STATE_Q: {
         // OUTPut[:STATe]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_outputStateQ(req, v0.value.channel_list);
@@ -363,15 +363,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_MEASURE_SCALAR_VOLTAGE_DC_Q: {
         // MEASure[:SCALar][:VOLTage][:DC]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_measureScalarVoltageDcQ(req, v0.value.channel_list);
@@ -380,15 +380,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_MEASURE_SCALAR_CURRENT_DC_Q: {
         // MEASure[:SCALar]:CURRent[:DC]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_measureScalarCurrentDcQ(req, v0.value.channel_list);
@@ -397,15 +397,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_MEASURE_SCALAR_POWER_DC_Q: {
         // MEASure[:SCALar]:POWer[:DC]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_measureScalarPowerDcQ(req, v0.value.channel_list);
@@ -414,15 +414,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_MEASURE_SCALAR_TEMPERATURE_DC_Q: {
         // MEASure[:SCALar]:TEMPerature[:DC]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_measureScalarTemperatureDcQ(req, v0.value.channel_list);
@@ -431,15 +431,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_MEASURE_DIGITAL_BYTE_Q: {
         // MEASure:DIGital[:BYTE]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_measureDigitalByteQ(req, v0.value.channel_list);
@@ -448,15 +448,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SIMULATOR_LOAD: {
         // SIMUlator:LOAD
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_simulatorLoad(req, command->channel, v0.value.number);
@@ -465,7 +465,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SIMULATOR_LOAD_Q: {
         // SIMUlator:LOAD?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_simulatorLoadQ(req, command->channel);
@@ -474,15 +474,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_AMBIENT: {
         // SIMUlator:TEMPerature:AMBient
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_simulatorTemperatureAmbient(req, v0.value.number);
@@ -491,7 +491,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SIMULATOR_TEMPERATURE_AMBIENT_Q: {
         // SIMUlator:TEMPerature:AMBient?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_simulatorTemperatureAmbientQ(req);
@@ -500,7 +500,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SIMULATOR_READINGS_Q: {
         // SIMUlator#:READings?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_simulatorReadingsQ(req);
@@ -509,15 +509,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE: {
         // [SOURce#]:VOLTage:MODE
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHOICE) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageMode(req, command->channel, v0.value.choice);
@@ -526,7 +526,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE_Q: {
         // [SOURce#]:VOLTage:MODE?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageModeQ(req, command->channel);
@@ -535,15 +535,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_MODE: {
         // [SOURce#]:CURRent:MODE
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHOICE) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentMode(req, command->channel, v0.value.choice);
@@ -552,7 +552,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_MODE_Q: {
         // [SOURce#]:CURRent:MODE?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentModeQ(req, command->channel);
@@ -561,15 +561,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_TRIGGERED: {
         // [SOURce#]:VOLTage:TRIGgered
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageTriggered(req, command->channel, v0.value.number);
@@ -578,15 +578,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_TRIGGERED_Q: {
         // [SOURce#]:VOLTage:TRIGgered?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageTriggeredQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -595,15 +595,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_TRIGGERED: {
         // [SOURce#]:CURRent:TRIGgered
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentTriggered(req, command->channel, v0.value.number);
@@ -612,15 +612,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_TRIGGERED_Q: {
         // [SOURce#]:CURRent:TRIGgered?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentTriggeredQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -629,15 +629,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION: {
         // [SOURce#]:VOLTage:RAMP:DURation
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageRampDuration(req, command->channel, v0.value.number);
@@ -646,15 +646,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION_Q: {
         // [SOURce#]:VOLTage:RAMP:DURation?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageRampDurationQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -663,15 +663,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_RAMP_DURATION: {
         // [SOURce#]:CURRent:RAMP:DURation
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentRampDuration(req, command->channel, v0.value.number);
@@ -680,15 +680,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_CURRENT_RAMP_DURATION_Q: {
         // [SOURce#]:CURRent:RAMP:DURation?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceCurrentRampDurationQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -697,23 +697,23 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_OUTPUT_DELAY_DURATION: {
         // OUTPut:DELay:DURation
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v1.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_outputDelayDuration(req, v0.value.number, v1.value.channel_list);
@@ -722,23 +722,23 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_OUTPUT_DELAY_DURATION_Q: {
         // OUTPut:DELay:DURation?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v1.type == BB3_SCPI_WIRE_TYPE_NONE) && v1.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_outputDelayDurationQ(req, v0.value.channel_list, v1.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v1.value.number);
@@ -747,23 +747,23 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_OUTPUT_STATE_TRIGGERED: {
         // OUTPut[:STATe]:TRIGgered
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_BOOL) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v1.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_outputStateTriggered(req, v0.value.boolean, v1.value.channel_list);
@@ -772,15 +772,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_OUTPUT_STATE_TRIGGERED_Q: {
         // OUTPut[:STATe]:TRIGgered?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_outputStateTriggeredQ(req, v0.value.channel_list);
@@ -789,23 +789,23 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_TRIGGER_SEQUENCE_EXIT_CONDITION: {
         // TRIGger[:SEQuence]:EXIT:CONDition
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHOICE) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v1.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_triggerSequenceExitCondition(req, v0.value.choice, v1.value.channel_list);
@@ -814,15 +814,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_TRIGGER_SEQUENCE_EXIT_CONDITION_Q: {
         // TRIGger[:SEQuence]:EXIT:CONDition?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_triggerSequenceExitConditionQ(req, v0.value.channel_list);
@@ -831,7 +831,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_CAPABILITY_Q: {
         // [SOURce#]:LIST:BUFFer:CAPability?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceListBufferCapabilityQ(req, command->channel);
@@ -840,63 +840,63 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_DEFINE: {
         // [SOURce#]:LIST:BUFFer:DEFine
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_INT32) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v1.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v2 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 2 && !bb3_scpi_read_param(&command->params, &v2, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v2.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v3 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 3 && !bb3_scpi_read_param(&command->params, &v3, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v3.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v4 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 4 && !bb3_scpi_read_param(&command->params, &v4, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v4.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v5 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 5 && !bb3_scpi_read_param(&command->params, &v5, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v5.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v6 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 6 && !bb3_scpi_read_param(&command->params, &v6, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v6.type == BB3_SCPI_WIRE_TYPE_NONE) && v6.type != BB3_SCPI_WIRE_TYPE_INT32) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceListBufferDefine(req, command->channel, v0.value.int32, v1.value.number, v2.value.number, v3.value.number, v4.value.number, v5.value.number, v6.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v6.value.int32);
@@ -905,23 +905,23 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_DATA: {
         // [SOURce#]:LIST:BUFFer:DATA
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_INT32) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v1 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 1 && !bb3_scpi_read_param(&command->params, &v1, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v1.type != BB3_SCPI_WIRE_TYPE_BLOCK) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceListBufferData(req, command->channel, v0.value.int32, v1.value.block);
@@ -930,7 +930,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_LIST_BUFFER_STATE_Q: {
         // [SOURce#]:LIST:BUFFer:STATe?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceListBufferStateQ(req, command->channel);
@@ -939,15 +939,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SYSTEM_CHANNEL_FUNCTION_CATALOG_Q: {
         // SYSTem:CHANnel:FUNCtion[:CATalog]?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHANNEL_LIST) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_systemChannelFunctionCatalogQ(req, v0.value.channel_list);
@@ -956,15 +956,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE: {
         // [SOURce#]:VOLTage:FUNCtion:SHAPe
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_CHOICE) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionShape(req, command->channel, v0.value.choice);
@@ -973,7 +973,7 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE_Q: {
         // [SOURce#]:VOLTage:FUNCtion:SHAPe?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionShapeQ(req, command->channel);
@@ -982,15 +982,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY: {
         // [SOURce#]:VOLTage:FUNCtion:FREQuency
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionFrequency(req, command->channel, v0.value.number);
@@ -999,15 +999,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY_Q: {
         // [SOURce#]:VOLTage:FUNCtion:FREQuency?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionFrequencyQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -1016,15 +1016,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT: {
         // [SOURce#]:VOLTage:FUNCtion:PHASeshift
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionPhaseshift(req, command->channel, v0.value.number);
@@ -1033,15 +1033,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT_Q: {
         // [SOURce#]:VOLTage:FUNCtion:PHASeshift?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionPhaseshiftQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -1050,15 +1050,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE: {
         // [SOURce#]:VOLTage:FUNCtion:AMPLitude
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionAmplitude(req, command->channel, v0.value.number);
@@ -1067,15 +1067,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE_Q: {
         // [SOURce#]:VOLTage:FUNCtion:AMPLitude?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionAmplitudeQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -1084,15 +1084,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET: {
         // [SOURce#]:VOLTage:FUNCtion:OFFSet
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionOffset(req, command->channel, v0.value.number);
@@ -1101,15 +1101,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET_Q: {
         // [SOURce#]:VOLTage:FUNCtion:OFFSet?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionOffsetQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
@@ -1118,15 +1118,15 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY: {
         // [SOURce#]:VOLTage:FUNCtion:DUTY
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionDuty(req, command->channel, v0.value.number);
@@ -1135,20 +1135,20 @@ int module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY_Q: {
         // [SOURce#]:VOLTage:FUNCtion:DUTY?
         if (command->num_suffixes != 0) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         bb3_scpi_value_t v0 = { BB3_SCPI_WIRE_TYPE_NONE };
         if (command->num_params > 0 && !bb3_scpi_read_param(&command->params, &v0, false)) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
         if (!(v0.type == BB3_SCPI_WIRE_TYPE_NONE) && v0.type != BB3_SCPI_WIRE_TYPE_NUMBER) {
-            return BB3_SCPI_DECODE_ERROR;
+            return BB3_SCPI_RESULT_DECODE_ERROR;
         }
 
         return scpi_cmd_sourceVoltageFunctionDutyQ(req, command->channel, v0.type == BB3_SCPI_WIRE_TYPE_NONE ? 0 : &v0.value.number);
     }
     }
     (void)req;
-    return BB3_SCPI_UNKNOWN_COMMAND;
+    return BB3_SCPI_RESULT_UNKNOWN_COMMAND;
 }

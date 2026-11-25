@@ -80,7 +80,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     } else if (GPIO_Pin == DIB_OE_SYNC_Pin) {
         // the field sample streams take the reading at the pulse as its time
         // sample streams and sync actions (*TRG starts the waveforms at the pulse)
-        bb3_on_sync_pulse();
+        bb3_sync_on_pulse();
     }
 }
 

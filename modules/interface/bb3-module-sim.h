@@ -83,7 +83,8 @@ static inline uint64_t bb3_sim_time_us(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 // The module instance: the slot, the simulated mainboard and the name of the
-// instance. create_module_context calls bb3_sim_instance_init first.
+// instance. The init function of bb3_module_library_t calls
+// bb3_sim_instance_init first.
 
 // The simulated mainboard (bb3_sim_board_t) and the slot of this instance (0
 // is slot 1). bb3_sim_board is NULL where there is no board (the web
@@ -98,8 +99,8 @@ static int bb3_sim_slot_index = -1;
 static const char *bb3_sim_module_name = "";
 static char bb3_sim_instance_name[64];
 
-// The arguments of create_module_context and the name of the module in file
-// names.
+// The arguments of init (bb3_module_library_t) and the name of the module in
+// file names.
 static inline void bb3_sim_instance_init(const char *module_name, const bb3_sim_board_t *board, int slot_index) {
     bb3_sim_module_name = module_name;
     bb3_sim_board = board;
@@ -150,7 +151,7 @@ static inline double bb3_sim_get_env_number(const char *suffix) {
 // frame that goes out was built before the frame that comes in was seen, so a
 // reply comes one exchange after the request:
 //
-//   static int transmit(void *context, const uint8_t *in_data, uint8_t *out_data, int data_length) {
+//   static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
 //       if (!bb3_sim_receive(&exchange, &link, in_data, out_data, data_length)) {
 //           return -1;
 //       }

@@ -92,7 +92,7 @@ float pwm_get_duty(uint8_t channel) {
     return pwm_duty[channel];
 }
 
-int pwm_set_state(uint8_t channel, bool enabled) {
+bb3_scpi_error_t pwm_set_state(uint8_t channel, bool enabled) {
     if (enabled && bias_enabled) {
         return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
     }
@@ -114,7 +114,7 @@ bool pwm_is_any_on(void) {
     return false;
 }
 
-int pwm_set_bias(bool enabled) {
+bb3_scpi_error_t pwm_set_bias(bool enabled) {
     if (enabled && pwm_is_any_on()) {
         return BB3_SCPI_ERROR_SETTINGS_CONFLICT;
     }

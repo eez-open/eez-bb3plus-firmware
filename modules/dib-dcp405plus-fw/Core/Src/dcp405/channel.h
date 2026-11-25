@@ -404,12 +404,12 @@ void ch_push_event(bb3_event_type_t type, const char *text);
 // and the field output_enable: the page's flow action
 // channel_toggle_output handles the trigger before it sets the field, as BB3
 // doChannelToggleOutput.
-int ch_output_enable(bool enable);
+bb3_scpi_error_t ch_output_enable(bool enable);
 // OUTPut[:STATe]: ch_output_enable, but while the trigger is INITIATED or
 // EXECUTING a channel in a non-fixed trigger mode follows
 // bb3_trigger_check_output_enable: enabling the output is refused, disabling
 // it aborts the trigger first.
-int ch_output_enable_command(bool enable);
+bb3_scpi_error_t ch_output_enable_command(bool enable);
 
 void ch_set_ovp_state(bool state);
 void ch_set_ovp_type(uint8_t type);
@@ -444,7 +444,7 @@ void ch_set_remote_sense(bool enable);
 // limit. While it is on, the programmed value follows its limit: the limit is
 // the max of the input. Off: the programmed value to its min. *RST, a power
 // fault and (of the voltage) a tripped OVP turn it off.
-int ch_set_remote_programming(uint8_t resource, bool on);
+bb3_scpi_error_t ch_set_remote_programming(uint8_t resource, bool on);
 // the value of the resource (CH_RESOURCE_...) is programmed remotely
 bool ch_is_rprog(uint8_t resource);
 
@@ -556,14 +556,14 @@ void cal_stop(void);
 // SCPI CALibration commands, return 0 or the SCPI error. The levels and the
 // values are float, as the points are stored (scpi.c converts the SCPI
 // numbers).
-int cal_set_mode(bool enable);
-int cal_set_level(bool voltage, int32_t point, float level);
-int cal_set_data(bool voltage, float data);
-int cal_set_current_range(uint8_t range);
+bb3_scpi_error_t cal_set_mode(bool enable);
+bb3_scpi_error_t cal_set_level(bool voltage, int32_t point, float level);
+bb3_scpi_error_t cal_set_data(bool voltage, float data);
+bb3_scpi_error_t cal_set_current_range(uint8_t range);
 
 // Calibrated values (CH_CAL_VALUE_...) and their points by the level (the
 // BB3+ calibration pages): CALibration:VALue and CALibration:POINt commands
-int cal_select_value(int32_t type);
+bb3_scpi_error_t cal_select_value(int32_t type);
 int cal_get_selected_value(void);
 // NULL if there is no such value
 const char *cal_get_value_name(int type);
@@ -589,11 +589,11 @@ typedef struct {
 // false if there is no such value
 bool cal_get_value_info(int type, cal_value_info_t *info);
 
-int cal_set_point_level(float level);
+bb3_scpi_error_t cal_set_point_level(float level);
 float cal_get_point_level(void);
 // the point at the level is added or replaced
-int cal_set_point_data(float data);
-int cal_delete_point(void);
+bb3_scpi_error_t cal_set_point_data(float data);
+bb3_scpi_error_t cal_delete_point(void);
 // points of the value: while calibrating the edited ones, else the saved
 // ones (none if the value is not calibrated), NULL if there is no such value
 const ch_cal_value_t *cal_get_points(int type);
@@ -602,12 +602,12 @@ float cal_get_measured_value(int type);
 // of the saved calibration, seconds since 1970 (0 if unknown)
 uint32_t cal_get_date(void);
 
-int cal_set_remark(const char *remark, uint16_t length);
+bb3_scpi_error_t cal_set_remark(const char *remark, uint16_t length);
 // editor remark while calibrating, else the saved one
 const char *cal_get_remark(void);
-int cal_save(void);
-int cal_set_state(bool enable);
-int cal_clear(void);
+bb3_scpi_error_t cal_save(void);
+bb3_scpi_error_t cal_set_state(bool enable);
+bb3_scpi_error_t cal_clear(void);
 
 // DIAGnostic:CALibration? lines
 void cal_diag_lines(diag_line_t line, void *ctx);
@@ -624,8 +624,8 @@ void tr_reset(void);
 void tr_tick(void);
 
 // LIST:BUFFer commands, return 0 or the SCPI error
-int tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);
-int tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t length);
+bb3_scpi_error_t tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);
+bb3_scpi_error_t tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t length);
 void tr_list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free, bool *underrun);
 void tr_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell);
 
@@ -637,15 +637,15 @@ bool tr_is_running(void);
 bool tr_is_armed_mode(void);
 
 // SCPI, return 0 or the SCPI error
-int tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode);
-int tr_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform);
+bb3_scpi_error_t tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode);
+bb3_scpi_error_t tr_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform);
 // max. function generator frequency (Hz)
 float tr_get_frequency_max(void);
-int tr_set_frequency(uint8_t resource, float frequency);
-int tr_set_phase_shift(uint8_t resource, float phase_shift);
-int tr_set_amplitude(uint8_t resource, float amplitude);
-int tr_set_offset(uint8_t resource, float offset);
-int tr_set_duty(uint8_t resource, float duty);
+bb3_scpi_error_t tr_set_frequency(uint8_t resource, float frequency);
+bb3_scpi_error_t tr_set_phase_shift(uint8_t resource, float phase_shift);
+bb3_scpi_error_t tr_set_amplitude(uint8_t resource, float amplitude);
+bb3_scpi_error_t tr_set_offset(uint8_t resource, float offset);
+bb3_scpi_error_t tr_set_duty(uint8_t resource, float duty);
 // MIN, MAX and DEF of a function generator parameter (TR_FUNCGEN_...)
 #define TR_FUNCGEN_FREQUENCY 0
 #define TR_FUNCGEN_PHASE_SHIFT 1

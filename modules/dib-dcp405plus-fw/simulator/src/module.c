@@ -465,13 +465,13 @@ static float get_load(void) {
     return bb3_sim_board ? bb3_sim_board->get_load(bb3_sim_slot_index) : hw.load_ohm;
 }
 
-int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t resistance) {
+bb3_scpi_result_t scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t resistance) {
     (void)channel;
     switch (resistance.special) {
     case BB3_SCPI_NUMBER_VALUE:
         if (resistance.value < LOAD_OHM_MIN || resistance.value > LOAD_OHM_MAX) {
             bb3_scpi_error_push(req, BB3_SCPI_ERROR_DATA_OUT_OF_RANGE);
-            return BB3_SCPI_ERR;
+            return BB3_SCPI_RESULT_ERROR;
         }
         set_load((float)resistance.value);
         break;
@@ -489,12 +489,12 @@ int scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number
         break;
     default:
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-        return BB3_SCPI_ERR;
+        return BB3_SCPI_RESULT_ERROR;
     }
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
-int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+bb3_scpi_result_t scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     (void)channel;
     float load = get_load();
     if (value) {
@@ -506,70 +506,65 @@ int scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi
             load = LOAD_OHM_DEF;
         } else {
             bb3_scpi_error_push(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
-            return BB3_SCPI_ERR;
+            return BB3_SCPI_RESULT_ERROR;
         }
     }
-    bb3_scpi_result_number(req, load);
-    return BB3_SCPI_OK;
+    return bb3_scpi_result_number(req, load);
 }
 
-int scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, bb3_scpi_channel_list_t sensor) {
+bb3_scpi_result_t scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
-        return BB3_SCPI_ERR;
+        return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_get_number(req, &temperature, TEMPERATURE_MIN, TEMPERATURE_MAX, TEMPERATURE_DEF, 0, &sim_temperature) ? BB3_SCPI_OK : BB3_SCPI_ERR;
+    return bb3_scpi_get_number(req, &temperature, &sim_temperature, TEMPERATURE_MIN, TEMPERATURE_MAX, TEMPERATURE_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
-int scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
+bb3_scpi_result_t scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
     if (!bb3_scpi_check_channel(req, sensor, 0)) {
-        return BB3_SCPI_ERR;
+        return BB3_SCPI_RESULT_ERROR;
     }
-    bb3_scpi_result_number(req, sim_temperature);
-    return BB3_SCPI_OK;
+    return bb3_scpi_result_number(req, sim_temperature);
 }
 
 // ch_tick reads it, as on the module
-int scpi_cmd_simulatorPwrgood(bb3_scpi_req_t *req, uint8_t channel, bool state) {
+bb3_scpi_result_t scpi_cmd_simulatorPwrgood(bb3_scpi_req_t *req, uint8_t channel, bool state) {
     (void)req;
     (void)channel;
     sim_power_good = state;
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
-int scpi_cmd_simulatorPwrgoodQ(bb3_scpi_req_t *req, uint8_t channel) {
+bb3_scpi_result_t scpi_cmd_simulatorPwrgoodQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    bb3_scpi_result_bool(req, sim_power_good);
-    return BB3_SCPI_OK;
+    return bb3_scpi_result_bool(req, sim_power_good);
 }
 
-int scpi_cmd_simulatorExternalVoltage(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage) {
+bb3_scpi_result_t scpi_cmd_simulatorExternalVoltage(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage) {
     (void)channel;
-    if (!bb3_scpi_get_number(req, &voltage, EXTERNAL_VOLTAGE_MIN, EXTERNAL_VOLTAGE_MAX, EXTERNAL_VOLTAGE_DEF, 0, &sim_external_voltage)) {
-        return BB3_SCPI_ERR;
+    if (!bb3_scpi_get_number(req, &voltage, &sim_external_voltage, EXTERNAL_VOLTAGE_MIN, EXTERNAL_VOLTAGE_MAX, EXTERNAL_VOLTAGE_DEF, 0)) {
+        return BB3_SCPI_RESULT_ERROR;
     }
     update_output();
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
-int scpi_cmd_simulatorExternalVoltageQ(bb3_scpi_req_t *req, uint8_t channel) {
+bb3_scpi_result_t scpi_cmd_simulatorExternalVoltageQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    bb3_scpi_result_number(req, sim_external_voltage);
-    return BB3_SCPI_OK;
+    return bb3_scpi_result_number(req, sim_external_voltage);
 }
 
-int scpi_cmd_simulatorVoltageProgramExternal(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage) {
+bb3_scpi_result_t scpi_cmd_simulatorVoltageProgramExternal(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage) {
     (void)channel;
-    if (!bb3_scpi_get_number(req, &voltage, RPROG_VOLTAGE_MIN, RPROG_VOLTAGE_MAX, RPROG_VOLTAGE_DEF, 0, &sim_rprog_voltage)) {
-        return BB3_SCPI_ERR;
+    if (!bb3_scpi_get_number(req, &voltage, &sim_rprog_voltage, RPROG_VOLTAGE_MIN, RPROG_VOLTAGE_MAX, RPROG_VOLTAGE_DEF, 0)) {
+        return BB3_SCPI_RESULT_ERROR;
     }
     update_output();
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
-int scpi_cmd_simulatorVoltageProgramExternalQ(bb3_scpi_req_t *req, uint8_t channel) {
+bb3_scpi_result_t scpi_cmd_simulatorVoltageProgramExternalQ(bb3_scpi_req_t *req, uint8_t channel) {
     (void)channel;
-    bb3_scpi_result_number(req, sim_rprog_voltage);
-    return BB3_SCPI_OK;
+    return bb3_scpi_result_number(req, sim_rprog_voltage);
 }
 
 // Advances the DAC output (ramps, waveforms) by the DAC ticks that should have
@@ -602,63 +597,53 @@ static void update_model(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // Module library
 
-typedef struct {
-    // the frame to be sent in the next exchange, built in the previous one,
-    // and the frame limit (<NAME>_FRAME_LIMIT)
+// The link with BB3+ (protocol.c, bb3-module.h), and the frame to be sent in
+// the next exchange, built in the previous one, with the frame limit
+// (<NAME>_FRAME_LIMIT). A library is one module, so they are global.
+static struct {
     bb3_sim_exchange_t exchange;
-
-    // state of the link with BB3+ (protocol.c, bb3-module.h)
     bb3_link_t link;
     uint8_t field_versions[MODULE_NUM_FIELDS];
     bb3_stream_link_state_t stream_states[DCP405_NUM_STREAMS];
-} module_context_t;
+} sim_link;
 
-static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
-    module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
-    if (module_context) {
-        bb3_sim_instance_init("dcp405plus", board, slot_index);
-        bb3_link_init(&module_context->link, module_context->field_versions, MODULE_NUM_FIELDS, module_context->stream_states, DCP405_NUM_STREAMS);
-        adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
-        test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");
-        u_offset = (float)bb3_sim_get_env_number("_U_OFFSET");
-        double frame_limit = bb3_sim_get_env_number("_FRAME_LIMIT");
-        module_context->exchange.frame_limit = frame_limit > 0 && frame_limit < BB3_SIM_FRAME_SIZE ? (uint32_t)frame_limit : 0;
-        double kept = bb3_sim_get_env_number("_RAW_KEPT");
-        raw_kept = kept >= 64 && kept < RAW_RING_SIZE ? (uint32_t)kept : RAW_RING_SIZE;
-        if (adc_ppm != 0 || test_sine_hz != 0 || frame_limit != 0) {
-            printf("%s: ADC clock error %g ppm, test sine %g Hz, frame limit %g\n", bb3_sim_instance_name, adc_ppm, test_sine_hz, frame_limit);
-        }
-
-        bb3_sim_eeprom_init(&eeprom, eeprom_data, sizeof(eeprom_data));
-
-        uint64_t now_us = bb3_sim_time_us();
-        start_us = now_us;
-        last_update_us = now_us;
-        set_adc_rate(CH_MON_READING_RATE_DEFAULT, now_us, 0);
-        raw_write_seq = 0;
-        mon_read_seq = 0;
-        memset(&global_vars, 0, sizeof(global_vars));
-        memset(&hw, 0, sizeof(hw));
-        hw.load_ohm = LOAD_OHM_DEF;
-        if (!protocol_init()) {
-            free(module_context);
-            return NULL;
-        }
-        ch_init();
+static bool init(const bb3_sim_board_t *board, int slot_index) {
+    bb3_sim_instance_init("dcp405plus", board, slot_index);
+    memset(&sim_link, 0, sizeof(sim_link));
+    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, DCP405_NUM_STREAMS);
+    adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
+    test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");
+    u_offset = (float)bb3_sim_get_env_number("_U_OFFSET");
+    double frame_limit = bb3_sim_get_env_number("_FRAME_LIMIT");
+    sim_link.exchange.frame_limit = frame_limit > 0 && frame_limit < BB3_SIM_FRAME_SIZE ? (uint32_t)frame_limit : 0;
+    double kept = bb3_sim_get_env_number("_RAW_KEPT");
+    raw_kept = kept >= 64 && kept < RAW_RING_SIZE ? (uint32_t)kept : RAW_RING_SIZE;
+    if (adc_ppm != 0 || test_sine_hz != 0 || frame_limit != 0) {
+        printf("%s: ADC clock error %g ppm, test sine %g Hz, frame limit %g\n", bb3_sim_instance_name, adc_ppm, test_sine_hz, frame_limit);
     }
-    return module_context;
+
+    bb3_sim_eeprom_init(&eeprom, eeprom_data, sizeof(eeprom_data));
+
+    uint64_t now_us = bb3_sim_time_us();
+    start_us = now_us;
+    last_update_us = now_us;
+    set_adc_rate(CH_MON_READING_RATE_DEFAULT, now_us, 0);
+    raw_write_seq = 0;
+    mon_read_seq = 0;
+    memset(&global_vars, 0, sizeof(global_vars));
+    memset(&hw, 0, sizeof(hw));
+    hw.load_ohm = LOAD_OHM_DEF;
+    if (!protocol_init()) {
+        return false;
+    }
+    ch_init();
+    return true;
 }
 
-static void destroy_module_context(void *module_context) {
-    free(module_context);
-}
-
-static int transmit(void *module_context_, const uint8_t *in_data, uint8_t *out_data, int data_length) {
-    module_context_t *module_context = (module_context_t *)module_context_;
-
+static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
     // out_data gets the frame built in the previous exchange, the runtime the
     // received frame
-    if (!bb3_sim_receive(&module_context->exchange, &module_context->link, in_data, out_data, data_length)) {
+    if (!bb3_sim_receive(&sim_link.exchange, &sim_link.link, in_data, out_data, data_length)) {
         return -1;
     }
 
@@ -670,7 +655,7 @@ static int transmit(void *module_context_, const uint8_t *in_data, uint8_t *out_
 
     // the frame for the next exchange, the rest of the frame after the
     // records is zero filled (BB3_RECORD_TAG_NONE), same as in spi.c
-    bb3_sim_build(&module_context->exchange, &module_context->link, data_length);
+    bb3_sim_build(&sim_link.exchange, &sim_link.link, data_length);
 
     return 0;
 }
@@ -683,19 +668,17 @@ uint32_t hw_mon_sync_position(float *fraction) {
 }
 
 // Sync pulse: the ADC readings taken by now are before it.
-static void sync_pulse(void *module_context) {
-    (void)module_context;
+static void sync_pulse(void) {
     update_model();
-    bb3_on_sync_pulse();
+    bb3_sync_on_pulse();
 }
 
 static bb3_module_library_t module_library = {
-    MODULE_INFO_TYPE,
-    "DCP405+ Sim",
-    create_module_context,
-    destroy_module_context,
-    transmit,
-    sync_pulse
+    .module_type = MODULE_INFO_TYPE,
+    .name = "DCP405+ Sim",
+    .init = init,
+    .transmit = transmit,
+    .sync_pulse = sync_pulse
 };
 
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {

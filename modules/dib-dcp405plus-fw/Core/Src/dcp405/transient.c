@@ -402,7 +402,7 @@ static float read_f32(const uint8_t *p) {
 
 #define LIST_POINT_SIZE (3U * 4U)
 
-int tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
+bb3_scpi_error_t tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
     if (bb3_trigger_get_state() == BB3_TRIGGER_STATE_EXECUTING) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
@@ -422,7 +422,7 @@ int tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i
     return 0;
 }
 
-int tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t length) {
+bb3_scpi_error_t tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t length) {
     if (!tr.list_defined) {
         return BB3_SCPI_ERROR_EXECUTION_ERROR;
     }
@@ -530,7 +530,7 @@ bool tr_is_running(void) {
 }
 
 // BB3 checkTrigger for this channel (the lists are checked by BB3+)
-static int get_init_error(void) {
+static bb3_scpi_error_t get_init_error(void) {
     if (ch_is_tripped()) {
         return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
     }
@@ -587,8 +587,8 @@ static int get_init_error(void) {
 
 // INITiate (bb3_trigger_callbacks_t initiate, not while EXECUTING): the
 // channel takes part in the run if a resource is in a transient mode
-static int initiate(uint32_t *channels) {
-    int err = get_init_error();
+static bb3_scpi_error_t initiate(uint32_t *channels) {
+    bb3_scpi_error_t err = get_init_error();
     if (err) {
         return err;
     }
@@ -634,7 +634,7 @@ void tr_tick(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // SCPI
 
-int tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
+bb3_scpi_error_t tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
     if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
@@ -642,7 +642,7 @@ int tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
     return 0;
 }
 
-int tr_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
+bb3_scpi_error_t tr_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
     bb3_waveform_params_t *params = &ch.funcgen[resource];
     if (params->waveform != waveform) {
         bb3_waveform_set_shape(params, waveform);
@@ -655,7 +655,7 @@ float tr_get_frequency_max(void) {
     return FUNCGEN_FREQUENCY_MAX;
 }
 
-int tr_set_frequency(uint8_t resource, float frequency) {
+bb3_scpi_error_t tr_set_frequency(uint8_t resource, float frequency) {
     if (!(frequency >= FUNCGEN_FREQUENCY_MIN - LIMIT_TOLERANCE && frequency <= FUNCGEN_FREQUENCY_MAX + LIMIT_TOLERANCE)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
@@ -664,7 +664,7 @@ int tr_set_frequency(uint8_t resource, float frequency) {
     return 0;
 }
 
-int tr_set_phase_shift(uint8_t resource, float phase_shift) {
+bb3_scpi_error_t tr_set_phase_shift(uint8_t resource, float phase_shift) {
     if (!(phase_shift >= 0 && phase_shift <= 360.0f)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
@@ -674,7 +674,7 @@ int tr_set_phase_shift(uint8_t resource, float phase_shift) {
 }
 
 // The new parameters, if the waveform stays within the limits of the resource
-static int set_funcgen(uint8_t resource, const bb3_waveform_params_t *params) {
+static bb3_scpi_error_t set_funcgen(uint8_t resource, const bb3_waveform_params_t *params) {
     float min, max;
     get_amplitude_limits(resource, &min, &max);
     if (!bb3_waveform_is_in_range(params, min, max)) {
@@ -686,13 +686,13 @@ static int set_funcgen(uint8_t resource, const bb3_waveform_params_t *params) {
     return 0;
 }
 
-int tr_set_amplitude(uint8_t resource, float amplitude) {
+bb3_scpi_error_t tr_set_amplitude(uint8_t resource, float amplitude) {
     bb3_waveform_params_t params = ch.funcgen[resource];
     params.amplitude = amplitude;
     return set_funcgen(resource, &params);
 }
 
-int tr_set_offset(uint8_t resource, float offset) {
+bb3_scpi_error_t tr_set_offset(uint8_t resource, float offset) {
     bb3_waveform_params_t params = ch.funcgen[resource];
 
     if (params.waveform == BB3_WAVEFORM_DC) {
@@ -703,7 +703,7 @@ int tr_set_offset(uint8_t resource, float offset) {
     return set_funcgen(resource, &params);
 }
 
-int tr_set_duty(uint8_t resource, float duty) {
+bb3_scpi_error_t tr_set_duty(uint8_t resource, float duty) {
     if (!(duty >= 0 && duty <= 100.0f)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }

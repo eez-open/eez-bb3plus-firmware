@@ -625,7 +625,7 @@ static void do_output_enable(bool enable) {
     bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_OE_OFF, !enable);
 
     // the output enable is latched by the sync pulse
-    bb3_request_sync();
+    bb3_sync_request();
 
     if (!enable) {
         // the calibration procedure needs the output on
@@ -656,7 +656,7 @@ void ch_set_inhibited(bool inhibited) {
             ch.output_enabled = false;
             if (ch_output_enable(true) != 0) {
                 // e.g. tripped protection
-                bb3_request_sync();
+                bb3_sync_request();
             }
         }
     }
@@ -665,7 +665,7 @@ void ch_set_inhibited(bool inhibited) {
 void ch_all_outputs_off(void) {
     if (ch.inhibited) {
         ch.output_enabled = false;
-        bb3_request_sync();
+        bb3_sync_request();
         return;
     }
     if (ch.output_enabled) {
@@ -686,7 +686,7 @@ bool ch_is_ok(void) {
 }
 
 // BB3 testOutputEnable, without the trigger (see ch_output_enable_command)
-static int test_output_enable(bool enable) {
+static bb3_scpi_error_t test_output_enable(bool enable) {
     if (enable == ch.output_enabled) {
         return 0;
     }
@@ -712,11 +712,11 @@ static int test_output_enable(bool enable) {
     return 0;
 }
 
-int ch_output_enable(bool enable) {
+bb3_scpi_error_t ch_output_enable(bool enable) {
     if (ch.inhibited) {
         // the hardware output is enabled when the inhibit is released
         if (enable && !ch.output_enabled) {
-            int err = test_output_enable(true);
+            bb3_scpi_error_t err = test_output_enable(true);
             if (err) {
                 return err;
             }
@@ -725,7 +725,7 @@ int ch_output_enable(bool enable) {
         return 0;
     }
 
-    int err = test_output_enable(enable);
+    bb3_scpi_error_t err = test_output_enable(enable);
     if (err) {
         return err;
     }
@@ -735,12 +735,12 @@ int ch_output_enable(bool enable) {
     return 0;
 }
 
-int ch_output_enable_command(bool enable) {
+bb3_scpi_error_t ch_output_enable_command(bool enable) {
     if (enable == ch.output_enabled || !tr_is_armed_mode() || !bb3_trigger_is_locked()) {
         return ch_output_enable(enable);
     }
 
-    int err = test_output_enable(enable);
+    bb3_scpi_error_t err = test_output_enable(enable);
     if (err) {
         return err;
     }
@@ -957,7 +957,7 @@ void ch_clear_otp(void) {
 }
 
 // remote programming (CH_RPROG_...), see ch_set_remote_programming
-static int set_rprog(uint8_t rprog);
+static bb3_scpi_error_t set_rprog(uint8_t rprog);
 
 // BB3 getITrip: 0.1% lower trip level than I_SET, at least 0.5 mA (high range)
 // or 5 uA (low range) lower, so OCP trips despite the rounding.
@@ -1099,7 +1099,7 @@ bool ch_is_rprog(uint8_t resource) {
     return ch.rprog == resource_rprog(resource);
 }
 
-static int set_rprog(uint8_t rprog) {
+static bb3_scpi_error_t set_rprog(uint8_t rprog) {
     uint8_t previous = ch.rprog;
     if (rprog == previous) {
         return 0;
@@ -1156,7 +1156,7 @@ static int set_rprog(uint8_t rprog) {
     return 0;
 }
 
-int ch_set_remote_programming(uint8_t resource, bool on) {
+bb3_scpi_error_t ch_set_remote_programming(uint8_t resource, bool on) {
     if (!on && !ch_is_rprog(resource)) {
         // the other value stays programmed
         return 0;

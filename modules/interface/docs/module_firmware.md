@@ -304,7 +304,7 @@ static void update_fields(void) {
 }
 
 // *RST from BB3+: back to the default settings.
-static void reset(void) {
+static void on_reset(void) {
     led_set_brightness(0);
 }
 
@@ -319,7 +319,7 @@ static const bb3_callbacks_t callbacks = {
     .tick_ms = HAL_GetTick,
     .on_field_set = on_field_set,
     .update_fields = update_fields,
-    .reset = reset,
+    .on_reset = on_reset,
     .get_unique_id = get_unique_id,
 };
 
@@ -338,8 +338,8 @@ static const bb3_firmware_info_t firmware_info = BB3_FIRMWARE_INFO_INIT();
 static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
 
 // a SCPI request and its response
-static uint8_t scpi_request_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
-static uint8_t scpi_response_buf[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_request_buffer[MODULE_SCPI_MAX_MESSAGE_SIZE];
+static uint8_t scpi_response_buffer[MODULE_SCPI_MAX_MESSAGE_SIZE];
 
 bool protocol_init(void) {
     const bb3_config_t config = {
@@ -352,8 +352,8 @@ bool protocol_init(void) {
         .status_channels = status_channels,
         .num_channels = NUM_CHANNELS,
         .scpi_dispatch = module_scpi_dispatch,
-        .scpi_request = scpi_request_buf,
-        .scpi_response = scpi_response_buf,
+        .scpi_request = scpi_request_buffer,
+        .scpi_response = scpi_response_buffer,
         .scpi_max_message_size = MODULE_SCPI_MAX_MESSAGE_SIZE,
     };
     return bb3_init(&config);
@@ -363,7 +363,7 @@ bool protocol_init(void) {
 `bb3_init` returns `false` if the configuration lacks something the runtime
 needs, for example a SCPI buffer. The runtime then exchanges no frames, so stop
 there: the firmware in its error handler, a simulator library by returning NULL
-from `create_module_context`. The comment of `bb3_init` in `bb3-module.h` lists
+from `init`. The comment of `bb3_init` in `bb3-module.h` lists
 what is checked.
 
 Every module gives the two SCPI buffers, also one without SCPI commands of its
@@ -401,8 +401,8 @@ int main(void) {
 
 Call all the runtime functions from the main loop, not from interrupts. The
 callbacks run inside these calls, so they run in the main loop too. The
-exceptions are `bb3_on_sync_pulse` and the waveform functions
-(`bb3_waveform_...`), which you can call from an interrupt. `bb3_on_sync_pulse`
+exceptions are `bb3_sync_on_pulse` and the waveform functions
+(`bb3_waveform_...`), which you can call from an interrupt. `bb3_sync_on_pulse`
 calls one stream callback, `get_sync_position`, or `get_readings_taken` if
 `get_sync_position` is not set, so that callback has to be safe in an interrupt.
 
@@ -746,13 +746,13 @@ required.
 | `on_inhibit` | The BB3+ inhibit state changed | Disable the outputs while inhibited, see [Inhibit](module_protocol.md#inhibit) |
 | `on_all_outputs_off` | BB3+ needs the outputs off, e.g. at power down | Disable all the outputs |
 | `on_coupling` | The coupling role of the module changed, see [Coupling](#coupling) | Switch the outputs of the power channels off, show the role on the coupled LED |
-| `reset` | `*RST` from BB3+, after the runtime aborted the trigger | Put the channels back to their default settings. The runtime clears the event queue after it. |
+| `on_reset` | `*RST` from BB3+, after the runtime aborted the trigger | Put the channels back to their default settings. The runtime clears the event queue after it. |
 | `get_unique_id` | BB3+ reads the serial number | Return the 96-bit unique device ID of the MCU. Without it the module has no serial number. |
 
 If your hardware applies an output change only at a sync pulse, the module has to
 ask for a pulse when it changes its outputs on its own, for example after a
 protection trip. On the DCP405+ the output enable works this way. Call
-`bb3_request_sync()` then, as its `channel.c` does. The runtime sends
+`bb3_sync_request()` then, as its `channel.c` does. The runtime sends
 `SYNC_REQUEST` in the next frame, and BB3+ answers with a sync pulse.
 
 A module with streams also reports its reading rate: the runtime measures it
@@ -863,27 +863,33 @@ A command and its query from the MIO168+, simplified:
 
 ```c
 // SOURce:BIAS[:STATe] <state>
-int scpi_cmd_sourceBiasState(bb3_scpi_req_t *req, bool state) {
+bb3_scpi_result_t scpi_cmd_sourceBiasState(bb3_scpi_req_t *req, bool state) {
     if (state && is_any_pwm_on()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_SETTINGS_CONFLICT);
     }
     set_bias(state);
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
 // SOURce:BIAS[:STATe]?
-int scpi_cmd_sourceBiasStateQ(bb3_scpi_req_t *req) {
-    bb3_scpi_result_bool(req, is_bias_on());
-    return BB3_SCPI_OK;
+bb3_scpi_result_t scpi_cmd_sourceBiasStateQ(bb3_scpi_req_t *req) {
+    return bb3_scpi_result_bool(req, is_bias_on());
 }
 ```
 
 The rules for handlers:
 
-- A handler returns `BB3_SCPI_OK`. On an error, it pushes the error and returns
-  `BB3_SCPI_ERR`: `return bb3_scpi_error(req, BB3_SCPI_ERROR_...)`.
+- A handler returns a `bb3_scpi_result_t`: `BB3_SCPI_RESULT_OK`. On an error, it
+  pushes the error and returns `BB3_SCPI_RESULT_ERROR`:
+  `return bb3_scpi_error(req, BB3_SCPI_ERROR_...)`.
 - A query writes its response with `bb3_scpi_result_int32`, `_number`, `_bool`,
   `_choice`, `_string`, `_raw` or `_block`, one call per response item, in order.
+  They return `BB3_SCPI_RESULT_OK`, so a query can end with
+  `return bb3_scpi_result_...(...)`. If the response doesn't fit in the message
+  size, BB3+ gets `BB3_SCPI_ERROR_TOO_MUCH_DATA` instead.
+- A SCPI error is a `bb3_scpi_error_t`, a code of `BB3_SCPI_ERROR_...` or of the
+  error list of BB3+. Your functions that return 0 or a SCPI error return this type
+  too, e.g. `cal_save` of the DCP405+.
 - A parameter of the type `discrete` arrives as an `int32_t`, the value of the
   enum member, and `bb3_scpi_result_choice` takes that value. `module_scpi.h` has
   the enums of the SCPI section, see [Enums](#enums).
@@ -916,15 +922,14 @@ typedef enum {
 } scpi_digital_range_t;
 
 // SENSe:DIGital:RANGe {LOW|HIGH}
-int scpi_cmd_senseDigitalRange(bb3_scpi_req_t *req, int32_t range) {
+bb3_scpi_result_t scpi_cmd_senseDigitalRange(bb3_scpi_req_t *req, int32_t range) {
     set_din_range_high(range == SCPI_DIGITAL_RANGE_HIGH);
-    return BB3_SCPI_OK;
+    return BB3_SCPI_RESULT_OK;
 }
 
 // SENSe:DIGital:RANGe?
-int scpi_cmd_senseDigitalRangeQ(bb3_scpi_req_t *req) {
-    bb3_scpi_result_choice(req, is_din_range_high() ? SCPI_DIGITAL_RANGE_HIGH : SCPI_DIGITAL_RANGE_LOW);
-    return BB3_SCPI_OK;
+bb3_scpi_result_t scpi_cmd_senseDigitalRangeQ(bb3_scpi_req_t *req) {
+    return bb3_scpi_result_choice(req, is_din_range_high() ? SCPI_DIGITAL_RANGE_HIGH : SCPI_DIGITAL_RANGE_LOW);
 }
 ```
 
@@ -944,10 +949,10 @@ functions instead of writing your own:
 
 | Function | What it does |
 |---|---|
-| `bb3_scpi_error(req, error)` | Pushes the error and returns `BB3_SCPI_ERR`. |
-| `bb3_scpi_check_error(req, error)` | For your function that returns 0 or a SCPI error: `BB3_SCPI_OK` for 0, otherwise `bb3_scpi_error`. |
-| `bb3_scpi_get_number(req, &number, min, max, def, step, &value)` | A number parameter: the value within `min` to `max`, or what `MIN`, `MAX` and `DEF` stand for. `UP` and `DOWN` change `value` by `step` if `step` is above 0. Pushes the error and returns `false` otherwise, and `value` doesn't change. |
-| `bb3_scpi_result_value(req, param, value, min, max, def)` | The response of a query with an optional `MIN`, `MAX` or `DEF` parameter: `value` if the parameter is not given, otherwise `min`, `max` or `def`. Returns the result of the handler. |
+| `bb3_scpi_error(req, error)` | Pushes the error and returns `BB3_SCPI_RESULT_ERROR`. |
+| `bb3_scpi_check_error(req, error)` | For your function that returns 0 or a SCPI error: `BB3_SCPI_RESULT_OK` for 0, otherwise `bb3_scpi_error`. |
+| `bb3_scpi_get_number(req, &number, &value, min, max, def, step)` | A number parameter: the value within `min` to `max`, or what `MIN`, `MAX` and `DEF` stand for. `UP` and `DOWN` change `value` by `step` if `step` is above 0. Pushes the error and returns `false` otherwise, and `value` doesn't change. |
+| `bb3_scpi_result_value(req, param, value, min, max, def)` | The response of a query with an optional `MIN`, `MAX` or `DEF` parameter: `value` if the parameter is not given, otherwise `min`, `max` or `def`. Returns the result for the handler. |
 | `bb3_scpi_check_channel(req, list, channel)` | The channel list has exactly this module channel. |
 | `bb3_scpi_check_channels(req, list, first, count)` | The channel list has one or more channels, all from `first` to `first + count - 1`. |
 | `bb3_scpi_result_string(req, text)` | A string response of a NUL terminated text. `bb3_scpi_result_string_length` takes the length instead. |
@@ -957,11 +962,11 @@ The channel checks push `BB3_SCPI_ERROR_HARDWARE_MISSING` and return `false` if
 the list doesn't match. A query and a command of `module-demo-psu`:
 
 ```c
-int scpi_cmd_sourceVoltageTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_get_number(req, &value, 0, U_MAX, U_DEF, 0, &trg.u_level) ? BB3_SCPI_OK : BB3_SCPI_ERR;
+bb3_scpi_result_t scpi_cmd_sourceVoltageTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+    return bb3_scpi_get_number(req, &value, &trg.u_level, 0, U_MAX, U_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
-int scpi_cmd_sourceVoltageTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+bb3_scpi_result_t scpi_cmd_sourceVoltageTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return bb3_scpi_result_value(req, value, trg.u_level, 0, U_MAX, U_DEF);
 }
 ```
@@ -1040,7 +1045,7 @@ void ch_tick(void) {
 ```
 
 `bb3_sync_action_take` returns `true` once, after the pulse. For this, call
-`bb3_on_sync_pulse()` at the rising edge of the sync line, e.g. from its
+`bb3_sync_on_pulse()` at the rising edge of the sync line, e.g. from its
 interrupt. `bb3_sync_action_cancel` drops a requested action, e.g. at `*RST`.
 
 If your hardware applies a change by itself at the pulse, as the output enable of
@@ -1098,7 +1103,7 @@ for the leader and the follower). Switch the outputs of the power channels off i
 BB3+ switches the relays only after the module confirmed the role, which the runtime
 does when the callback returns. Show a role other than `NONE` on the coupled LED, if
 the module has one; the DCP405+ lights its output LED red instead of green.
-`bb3_get_coupling_role()` and `bb3_get_coupling_type()` return them at any time.
+`bb3_coupling_get_role()` and `bb3_coupling_get_type()` return them at any time.
 BB3+ refuses the `CALibration` commands (not the queries) and the calibration pages
 for a coupled module, in every coupling type.
 
@@ -1117,7 +1122,7 @@ the same name in the other module, and ignores what the other one sends back. A
 value BB3+ sets in the writer (a page, a profile) is copied too. So a setting that
 is the same in both modules can be an ordinary field of the channel marked as
 written by the leader, such as a trigger mode or a ramp duration. A sync that one
-of them requests (`bb3_request_sync()`, a command with "Apply on sync") goes to
+of them requests (`bb3_sync_request()`, a command with "Apply on sync") goes to
 both, and the copied fields reach the other module before the `SYNC` record. So a
 change the leader writes to its coupling fields and follows with a sync request is
 applied by both at the same pulse:
@@ -1126,7 +1131,7 @@ applied by both at the same pulse:
 // leader, when the set values changed
 module_fields.coupling.u_set = ch.u_set;
 module_fields.coupling.i_set = ch.i_set / 2; // parallel: half each
-bb3_request_sync();
+bb3_sync_request();
 
 // follower, on_field_set of a coupling field: due at the next pulse
 case MODULE_FIELD_COUPLING(MODULE_COUPLING_U_SET):
@@ -1175,7 +1180,7 @@ from what your module gives it:
 | A serial number | The `get_unique_id` callback | [Serial number](module_protocol.md#serial-number) |
 | Status and events | `status_channels` and `status_events` in `bb3_config_t`, and the `bb3_status_...` calls | [Status and events](#status-and-events), [reference](module_protocol.md#status-and-events) |
 | Trigger | `bb3_trigger_init` and the trigger callbacks | [Trigger](#trigger), [reference](module_protocol.md#trigger) |
-| Reset | The `reset` callback | [Reset](module_protocol.md#reset) |
+| Reset | The `on_reset` callback | [Reset](module_protocol.md#reset) |
 
 For the other features BB3+ finds the commands in your metadata by name.
 Implement the commands of the features your module has:
@@ -1267,7 +1272,7 @@ BB3+ reads this with three runtime commands, `*STB?`,
 `STATus:INSTrument:ISUMmary?` and `SYSTem:EVENt[:NEXT]?`. The runtime answers
 them, your module has no handlers for them.
 
-At `*RST` the runtime clears the event queue after the `reset` callback. The
+At `*RST` the runtime clears the event queue after the `on_reset` callback. The
 condition bits follow the channel state, so your code sets them again.
 
 ## Trigger
@@ -1336,12 +1341,12 @@ Then:
 
 - The runtime answers the four commands, your module has no handlers for them.
 - Call `bb3_tick()` from the main loop. It calls `start` after the sync pulse.
-- Call `bb3_on_sync_pulse()` at the rising edge of the sync line.
+- Call `bb3_sync_on_pulse()` at the rising edge of the sync line.
 - When a run ends by itself, e.g. at the end of a list or a ramp, or when a
   protection turns the output off, call `bb3_trigger_finish()`. The state goes to
   FINISHED. A function generator runs until `ABORt`.
 - To stop the run yourself, call `bb3_trigger_abort()`. It sets the state to
-  IDLE and calls `abort`. At `*RST` the runtime calls it before the `reset`
+  IDLE and calls `abort`. At `*RST` the runtime calls it before the `on_reset`
   callback.
 - While `bb3_trigger_is_locked()` is true (INITIATED or EXECUTING), refuse the
   changes of the trigger modes and of the settings the run uses with
@@ -1529,7 +1534,7 @@ Both ways can set these members of `bb3_streams_callbacks_t`:
 | Member | What it does |
 |---|---|
 | `on_streams_changed` | Called once per frame after BB3+ changed the streams in it, e.g. to change your ADC rate, see [Change the ADC rate](#change-the-adc-rate). Its argument `min_raw_period` is the shortest period BB3+ asked for of the `BB3_STREAM_KIND_RAW` streams, 0 if none. `NULL` if your rate is fixed. |
-| `get_sync_position` | Optional. Called by `bb3_on_sync_pulse`, in the interrupt: returns the readings taken before the pulse and sets the part of the reading in progress (0 to 1). `NULL`: `get_readings_taken` with 0, see [Handle the sync pulse](#handle-the-sync-pulse). |
+| `get_sync_position` | Optional. Called by `bb3_sync_on_pulse`, in the interrupt: returns the readings taken before the pulse and sets the part of the reading in progress (0 to 1). `NULL`: `get_readings_taken` with 0, see [Handle the sync pulse](#handle-the-sync-pulse). |
 
 #### What the runtime sends
 
@@ -1587,23 +1592,23 @@ linear conversion and no range switching.
 ### Handle the sync pulse
 
 Data logging starts the streams of all the modules at the same sync pulse, and it
-uses later pulses to keep them aligned. Call `bb3_on_sync_pulse()` at the rising
+uses later pulses to keep them aligned. Call `bb3_sync_on_pulse()` at the rising
 edge of the sync line (you can do this from an interrupt):
 
 ```c
 void sync_line_interrupt(void) {
-    bb3_on_sync_pulse();
+    bb3_sync_on_pulse();
 }
 ```
 
-By default `bb3_on_sync_pulse()` takes the reading count from
+By default `bb3_sync_on_pulse()` takes the reading count from
 `get_readings_taken()`, in the interrupt, with fraction `0`. So
 `get_readings_taken` has to be safe there, e.g. return a counter that the ADC
 interrupt increments. If your ADC driver knows the fraction of the reading in
 progress at the pulse (or tracks a separate conversion count), set the optional
 `get_sync_position` callback in `bb3_streams_callbacks_t` instead.
 
-Without `bb3_on_sync_pulse()`, the streams that wait for the pulse never start,
+Without `bb3_sync_on_pulse()`, the streams that wait for the pulse never start,
 and data logging gets no samples.
 
 ### Change the ADC rate
@@ -1648,8 +1653,7 @@ description of the module:
 static bb3_module_library_t module_library = {
     .module_type = MODULE_INFO_TYPE, // the module type of the metadata
     .name = "Demo PSU",     // shown when you choose the module of a slot
-    .create_module_context = create_module_context,
-    .destroy_module_context = destroy_module_context,
+    .init = init,           // the start, in a slot
     .transmit = transmit,   // one exchange of frames
     .sync_pulse = sync_pulse, // optional, the simulator has no sync line
 };
@@ -1670,18 +1674,18 @@ Requirements:
 - Frames in the simulator are 4096 bytes, not 1024. Use the size you get.
 - One library is one module instance, because its state is in global variables. If
   you put the same module in two slots, the simulator loads a copy of the library.
-- `create_module_context` gets the slot of the instance and the simulated
-  mainboard. The slot tells the instances apart: the module in each slot has its
-  own EEPROM file, serial number and test settings, also after a restart with
-  other modules in the other slots. It returns NULL if the module can't start,
-  e.g. when `bb3_init` returns `false`.
+- `init` gets the slot of the instance and the simulated mainboard. The slot
+  tells the instances apart: the module in each slot has its own EEPROM file,
+  serial number and test settings, also after a restart with other modules in
+  the other slots. It returns `false` if the module can't start, e.g. when
+  `bb3_init` returns `false`.
 
 `bb3-module-sim.h` has the helpers for this. Include it in the file that implements
 `bb3_get_module_library`, after your main header. It is only for the simulator
-build. Call `bb3_sim_instance_init` first in `create_module_context`:
+build. Call `bb3_sim_instance_init` first in `init`:
 
 ```c
-static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
+static bool init(const bb3_sim_board_t *board, int slot_index) {
     bb3_sim_instance_init("demo-psu", board, slot_index);
     ...
 }
@@ -1691,7 +1695,7 @@ static void *create_module_context(const bb3_sim_board_t *board, int slot_index)
 |---|---|
 | `bb3_sim_receive`, `bb3_sim_build` and `bb3_sim_exchange_t` | The two parts of `transmit`: `bb3_sim_receive` returns the frame of the previous exchange and passes the received frame to the runtime, `bb3_sim_build` builds the next frame after your main loop. `frame_limit` uses only a part of each frame, to test a slower link. |
 | `bb3_sim_time_us` | Microseconds of a monotonic clock, e.g. for `tick_ms`. |
-| `bb3_sim_instance_init(module_name, board, slot_index)` | The arguments of `create_module_context`, and the name of your module in file names, e.g. `"dcp405plus"`. The instance name is the module name and the slot, e.g. `dcp405plus-slot2`. |
+| `bb3_sim_instance_init(module_name, board, slot_index)` | The arguments of `init`, and the name of your module in file names, e.g. `"dcp405plus"`. The instance name is the module name and the slot, e.g. `dcp405plus-slot2`. |
 | `bb3_sim_board`, `bb3_sim_slot_index`, `bb3_sim_instance_name` | The simulated mainboard (`bb3_sim_board_t` in `bb3-module-library.h`), NULL where there is none, e.g. in the web simulator; the slot (0 is slot 1); the instance name. |
 | `bb3_sim_get_unique_id(words)` | A unique device ID for the `get_unique_id` callback, from the instance name. |
 | `bb3_sim_get_env_number(suffix)` | A number from an environment variable, for test settings: the instance name in upper case as the prefix for the module in that slot, e.g. `DCP405PLUS_SLOT2_U_OFFSET`, else the module name for the module in any slot, e.g. `DCP405PLUS_U_OFFSET`. 0 if neither is set. |
@@ -1726,7 +1730,7 @@ call, like an edge interrupt.
 `transmit` of `module-demo-psu`, in `hardware_sim.c`:
 
 ```c
-static int transmit(void *context, const uint8_t *in_data, uint8_t *out_data, int data_length) {
+static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
     if (!bb3_sim_receive(&sim.exchange, &module_link, in_data, out_data, data_length)) {
         return -1;
     }
@@ -1933,12 +1937,12 @@ To build without the Studio window, for example on a build server, run
 | Studio error "Enum ... member ...: for ... BB3+ knows only the short names ..." or "... must have the value ..." | BB3+ sends the command itself, and its enum has to use the names and values BB3+ expects. See [What has to match](module_protocol.md#what-has-to-match). |
 | Studio error "The module has no page ..." or the event "... has no page ..." | Every module has the pages `slot_view_vert`, `slot_view_horz` and `slot_settings`. See [GUI pages](#gui-pages). |
 | BB3+ shows the wrong output state | Set `BB3_OPER_OE_OFF` while an output is disabled. See [What has to match](module_protocol.md#what-has-to-match). |
-| The trigger never starts, or an "Apply on sync" command has no effect | Is `bb3_on_sync_pulse` called at the sync pulse? Is `bb3_tick`, or the code that calls `bb3_sync_action_take`, in the main loop? |
+| The trigger never starts, or an "Apply on sync" command has no effect | Is `bb3_sync_on_pulse` called at the sync pulse? Is `bb3_tick`, or the code that calls `bb3_sync_action_take`, in the main loop? |
 | BB3+ marks the slot as failed while running | 5 exchanges failed in a row. Look for something that blocks the main loop for a long time, such as a slow SCPI handler. |
 | BB3+ shows "Slot N flow error" and marks the slot as failed | A flow error wasn't caught, see [GUI pages](#gui-pages). The debug log (level 1) has the whole message, the numbers at the end are the flow and component index. |
 | No samples in YT graphs | Is `bb3_streams_init` called with `stream_states` and `bb3_streams_callbacks_t`? Does `get_raw` return the readings? With `bb3-readings.c`: is `bb3_readings_push` called for each reading, and `bb3_readings_set_transform` for each analog source? |
 | The values of the samples are wrong by a constant factor | Is `raw_bits` of `bb3_streams_init` the size of the values `get_raw` returns? Is the scale of the conversion for these values? |
-| Data logging gets no samples | Is `bb3_on_sync_pulse` called? |
+| Data logging gets no samples | Is `bb3_sync_on_pulse` called? |
 | A field is not on the data logging page | Is **Sampled** on? Does `SENSe:DLOG:ITEM:CATalog?` list its label on the right channel? Check **Label** and **Channel**. |
 | Samples are lost | The link is too slow for the requested period, or the reading buffer is too short. Keep more readings. |
 | New fields or pages don't appear | Build in Studio and build the firmware, then upload it, or flash it with a debugger and press **Resync** in the slot settings. A module with other channels needs a restart of BB3+. |

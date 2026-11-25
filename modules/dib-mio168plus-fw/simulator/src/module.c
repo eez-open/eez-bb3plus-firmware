@@ -172,8 +172,7 @@ uint8_t afe3_relay_get_outputs(void) {
 
 // EEPROM: kept in the file <instance name>-eeprom.bin in the current directory
 // (the simulator directory), so the calibration survives restarts, e.g.
-// mio168plus-slot3-eeprom.bin. Loaded in create_module_context, before
-// cal_init.
+// mio168plus-slot3-eeprom.bin. Loaded in init, before cal_init.
 static uint8_t eeprom_data[EEPROM_SIZE];
 static bb3_sim_eeprom_t eeprom;
 
@@ -450,31 +449,28 @@ static void update_inputs(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // Module library
 
-typedef struct {
-    // the frame to be sent in the next exchange, built in the previous one,
-    // and the frame limit (<NAME>_FRAME_LIMIT)
+// The link with BB3+ (protocol.c, bb3-module.h), and the frame to be sent in
+// the next exchange, built in the previous one, with the frame limit
+// (<NAME>_FRAME_LIMIT). A library is one module, so they are global.
+static struct {
     bb3_sim_exchange_t exchange;
-
-    // state of the link with BB3+ (protocol.c, bb3-module.h)
     bb3_link_t link;
     uint8_t field_versions[MODULE_NUM_FIELDS];
     bb3_stream_link_state_t stream_states[MIO168_NUM_STREAMS];
-} module_context_t;
+} sim_link;
 
-static void *create_module_context(const bb3_sim_board_t *board, int slot_index) {
+static bool init(const bb3_sim_board_t *board, int slot_index) {
     bb3_sim_instance_init("mio168plus", board, slot_index);
 
-    module_context_t *module_context = (module_context_t *)calloc(1, sizeof(module_context_t));
-    if (module_context) {
-        bb3_link_init(&module_context->link, module_context->field_versions, MODULE_NUM_FIELDS, module_context->stream_states, MIO168_NUM_STREAMS);
-    }
+    memset(&sim_link, 0, sizeof(sim_link));
+    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, MIO168_NUM_STREAMS);
 
     adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
     test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");
     test_din_hz = bb3_sim_get_env_number("_TEST_DIN_HZ");
     double frame_limit = bb3_sim_get_env_number("_FRAME_LIMIT");
-    if (module_context && frame_limit > 0) {
-        module_context->exchange.frame_limit = (uint32_t)frame_limit;
+    if (frame_limit > 0) {
+        sim_link.exchange.frame_limit = (uint32_t)frame_limit;
     }
     if (adc_ppm != 0 || test_sine_hz != 0 || test_din_hz != 0 || frame_limit != 0) {
         printf("%s: ADC clock error %g ppm, test sine %g Hz, test DIN %g Hz, frame limit %g\n", bb3_sim_instance_name, adc_ppm, test_sine_hz, test_din_hz, frame_limit);
@@ -498,26 +494,15 @@ static void *create_module_context(const bb3_sim_board_t *board, int slot_index)
     aout_init();
     ain_init();
     funcgen_init();
-    if (!protocol_init()) {
-        free(module_context);
-        return NULL;
-    }
-
-    return module_context;
+    return protocol_init();
 }
 
-static void destroy_module_context(void *module_context) {
-    free(module_context);
-}
-
-static int transmit(void *module_context_, const uint8_t *in_data, uint8_t *out_data, int data_length) {
-    module_context_t *module_context = (module_context_t *)module_context_;
-
+static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
     update_inputs();
 
     // out_data gets the frame built in the previous exchange, the runtime the
     // received frame
-    if (!bb3_sim_receive(&module_context->exchange, &module_context->link, in_data, out_data, data_length)) {
+    if (!bb3_sim_receive(&sim_link.exchange, &sim_link.link, in_data, out_data, data_length)) {
         return -1;
     }
 
@@ -527,26 +512,24 @@ static int transmit(void *module_context_, const uint8_t *in_data, uint8_t *out_
 
     // the frame for the next exchange, zero filled after the records
     // (BB3_RECORD_TAG_NONE) as in spi.c
-    bb3_sim_build(&module_context->exchange, &module_context->link, data_length);
+    bb3_sim_build(&sim_link.exchange, &sim_link.link, data_length);
 
     return 0;
 }
 
 // Sync pulse: the readings taken by now are before it.
-static void sync_pulse(void *module_context) {
-    (void)module_context;
+static void sync_pulse(void) {
     uint64_t now_us = bb3_sim_time_us();
     take_readings(now_us);
     double position = (double)(now_us - rate_start_us) * adc_rate / 1e6;
     sync_pulse_fraction = (float)(position - floor(position));
-    bb3_on_sync_pulse();
+    bb3_sync_on_pulse();
 }
 
 static bb3_module_library_t module_library = {
     .module_type = MODULE_INFO_TYPE,
     .name = "MIO168+ Sim",
-    .create_module_context = create_module_context,
-    .destroy_module_context = destroy_module_context,
+    .init = init,
     .transmit = transmit,
     .sync_pulse = sync_pulse
 };

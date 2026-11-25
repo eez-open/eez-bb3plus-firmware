@@ -138,7 +138,7 @@ The three `SIMUlator` commands show the kinds of addressing:
 
 | Feature | Where |
 |---|---|
-| Module channels | `scpi_cmd_systemChannelCatalogQ` in `scpi.c` |
+| Module channels | `channel_types` in `protocol.c` |
 | Receiving a field, refusing a value, a limit that depends on the state | `on_field_set` in `protocol.c` |
 | A module action (a button that makes the module do something) | The native action `clear_protection` of the project, `on_action` in `protocol.c` |
 | Copying your state to the fields | `update_fields` in `protocol.c` |
@@ -146,8 +146,8 @@ The three `SIMUlator` commands show the kinds of addressing:
 | A SCPI command and its query | `scpi.c`, and the SCPI section of the project |
 | `MIN`, `MAX` and `DEF` | `bb3_scpi_get_number` and `bb3_scpi_result_value` in the handlers of `scpi.c` |
 | Apply on sync | `scpi_cmd_outputState` in `scpi.c`, the sync action `output_sync` in `channel.c` |
-| Status bits and events | `apply_output`, `trip` and `ch_tick` in `channel.c`, the status handlers at the end of `scpi.c` |
-| The trigger | The callbacks `initiate`, `start` and `abort_run` in `trigger.c`, the trigger handlers at the end of `scpi.c` |
+| Status bits and events | `apply_output`, `trip` and `ch_tick` in `channel.c` |
+| The trigger | The callbacks `initiate`, `start` and `abort_run` in `trigger.c`, the handlers of the trigger modes and the triggered values in `scpi.c` |
 | Ramps | `step_output` in `trigger.c` |
 | Lists | `list_output`, `list_define` and `list_data` in `trigger.c` |
 | The function generator | `trigger_set_funcgen` and `output_tick` in `trigger.c` |

@@ -218,7 +218,7 @@ const bb3_module_library_t *getModuleLibrary(int index) {
 // Library used by each slot. A library is one module instance (its state is
 // in its globals), so the slots with the same module type get different
 // libraries: a copy of the library file made by loadLibraryCopy. The module
-// tells its instances apart by the slot (create_module_context).
+// tells its instances apart by the slot (init).
 static int g_slotLibraryIndex[eez::NUM_SLOTS] = { -1, -1, -1, -1, -1 };
 
 // Loads another instance of the library for the slot: a copy of the library
@@ -291,7 +291,6 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
 // transmit_start and transmit_poll only returns its result.
 struct ModuleBridgeLocalContext {
     bb3_module_library_t *moduleLibrary;
-    void *moduleContext;
     uint8_t slotIndex;
 
     bool transmitStarted;
@@ -376,14 +375,12 @@ static void *module_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
     board = eez::simulator::board::get();
 #endif
 
-    void *moduleContext = moduleLibrary->create_module_context(board, slotIndex);
-    if (!moduleContext) {
+    if (!moduleLibrary->init(board, slotIndex)) {
         return nullptr;
     }
 
     ModuleBridgeLocalContext *context = new ModuleBridgeLocalContext();
     context->moduleLibrary = moduleLibrary;
-    context->moduleContext = moduleContext;
     context->slotIndex = slotIndex;
     return context;
 }
@@ -445,7 +442,7 @@ static int module_bridge_local_transmit_start(void *context_, const uint8_t *in_
         memset(context->txBuffer, 0, data_length);
     }
 #endif
-    context->transmitResult = context->moduleLibrary->transmit(context->moduleContext, context->txBuffer, context->rxBuffer, data_length);
+    context->transmitResult = context->moduleLibrary->transmit(context->txBuffer, context->rxBuffer, data_length);
     context->transmitStarted = true;
     return 0;
 }
@@ -466,7 +463,7 @@ static int module_bridge_local_transmit_poll(void *context_, uint8_t *out_data, 
 static void module_bridge_local_sync_pulse(void *context_) {
     ModuleBridgeLocalContext *context = (ModuleBridgeLocalContext *)context_;
     if (context->moduleLibrary->sync_pulse) {
-        context->moduleLibrary->sync_pulse(context->moduleContext);
+        context->moduleLibrary->sync_pulse();
     }
 }
 

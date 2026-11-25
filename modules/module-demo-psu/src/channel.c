@@ -160,14 +160,14 @@ static void coupling_tick(void) {
             coupling_sent_i_set = i_share;
             module_fields.coupling.u_set = ch.u_set;
             module_fields.coupling.i_set = i_share;
-            bb3_request_sync();
+            bb3_sync_request();
         }
         // the output changed from the page or by a trip (OUTPut sets
         // coupling.output when it is requested, see ch_output_enable_on_sync)
         bool output = ch_is_output_enabled();
         if (module_fields.coupling.output != output) {
             module_fields.coupling.output = output;
-            bb3_request_sync();
+            bb3_sync_request();
         }
     } else if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER && bb3_sync_action_take(&coupling_sync)) {
         ch.u_set = module_fields.coupling.u_set;

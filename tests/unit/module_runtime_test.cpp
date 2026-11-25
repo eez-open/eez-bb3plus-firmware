@@ -18,8 +18,9 @@
 
 /*
  * Unit tests of the module runtime (modules/interface/bb3-module.c): what
- * bb3_init accepts, and the runtime commands of the status and the events.
- * The test is the BB3+ side of one link.
+ * bb3_init accepts, the runtime commands of the status and the events, and
+ * what BB3+ gets for the result of a handler. The test is the BB3+ side of
+ * one link.
  */
 
 #include <stdint.h>
@@ -210,6 +211,54 @@ int32_t queryInt(uint16_t command) {
         return -1;
     }
     return response.ints[0];
+}
+
+// The commands of the module of module_runtime_handler_results, with the
+// handlers in testDispatch.
+enum {
+    TEST_COMMAND_FILL,        // INT32 items until the response is full
+    TEST_COMMAND_ERROR,       // BB3_SCPI_RESULT_ERROR without an error
+    TEST_COMMAND_PUSHED,      // bb3_scpi_error
+    TEST_COMMAND_CHECK_ERROR, // bb3_scpi_check_error with 0, then with an error
+    TEST_COMMAND_UNKNOWN
+};
+
+// what the handlers got from the runtime
+std::vector<bb3_scpi_result_t> fillResults;
+bb3_scpi_result_t checkErrorZero;
+int resetCount;
+
+bb3_scpi_result_t testDispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *command) {
+    switch (command->id) {
+    case TEST_COMMAND_FILL:
+        fillResults.clear();
+        for (int32_t i = 0; i < 1000; i++) {
+            fillResults.push_back(bb3_scpi_result_int32(req, i));
+            if (fillResults.back() != BB3_SCPI_RESULT_OK) {
+                break;
+            }
+        }
+        return fillResults.back();
+    case TEST_COMMAND_ERROR:
+        return BB3_SCPI_RESULT_ERROR;
+    case TEST_COMMAND_PUSHED:
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_SETTINGS_CONFLICT);
+    case TEST_COMMAND_CHECK_ERROR:
+        checkErrorZero = bb3_scpi_check_error(req, 0);
+        return bb3_scpi_check_error(req, BB3_SCPI_ERROR_DATA_OUT_OF_RANGE);
+    }
+    return BB3_SCPI_RESULT_UNKNOWN_COMMAND;
+}
+
+void onReset() {
+    resetCount++;
+}
+
+// The one error of the response, 0 if the response has another number of
+// errors.
+int16_t queryError(uint16_t command) {
+    Response response = query(command);
+    return response.errors.size() == 1 ? response.errors[0] : 0;
 }
 
 } // namespace
@@ -410,4 +459,39 @@ TEST(module_runtime_status_commands) {
     if (response.errors.size() == 1) {
         CHECK_EQ(response.errors[0], BB3_SCPI_ERROR_HARDWARE_MISSING);
     }
+}
+
+TEST(module_runtime_handler_results) {
+    bb3_config_t config = validConfig();
+    config.scpi_dispatch = testDispatch;
+    callbacks.on_reset = onReset;
+    CHECK(bb3_init(&config));
+    initLink();
+
+    // the items of a response return OK until it is full, then ERROR: BB3+
+    // gets BB3_SCPI_ERROR_TOO_MUCH_DATA and no items
+    Response response = query(TEST_COMMAND_FILL);
+    CHECK(fillResults.size() > 1);
+    for (size_t i = 0; i + 1 < fillResults.size(); i++) {
+        CHECK_EQ(fillResults[i], BB3_SCPI_RESULT_OK);
+    }
+    CHECK_EQ(fillResults.back(), BB3_SCPI_RESULT_ERROR);
+    CHECK(response.ints.empty());
+    CHECK_EQ(response.errors.size(), 1);
+    if (response.errors.size() == 1) {
+        CHECK_EQ(response.errors[0], BB3_SCPI_ERROR_TOO_MUCH_DATA);
+    }
+
+    // a failed handler without an error of its own
+    CHECK_EQ(queryError(TEST_COMMAND_ERROR), BB3_SCPI_ERROR_EXECUTION_ERROR);
+    CHECK_EQ(queryError(TEST_COMMAND_PUSHED), BB3_SCPI_ERROR_SETTINGS_CONFLICT);
+    CHECK_EQ(queryError(TEST_COMMAND_CHECK_ERROR), BB3_SCPI_ERROR_DATA_OUT_OF_RANGE);
+    CHECK_EQ(checkErrorZero, BB3_SCPI_RESULT_OK);
+    CHECK_EQ(queryError(TEST_COMMAND_UNKNOWN), BB3_SCPI_ERROR_UNDEFINED_HEADER);
+
+    // *RST calls on_reset
+    resetCount = 0;
+    response = query(BB3_RUNTIME_COMMAND_RST);
+    CHECK(response.errors.empty());
+    CHECK_EQ(resetCount, 1);
 }

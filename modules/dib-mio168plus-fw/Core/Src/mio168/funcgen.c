@@ -296,7 +296,7 @@ static uint8_t get_channel(uint8_t resource) {
 
 // INITiate: the channels with the resources in FUNCgen mode take part in the
 // run, with none the state stays IDLE
-static int initiate(uint32_t *channels) {
+static bb3_scpi_error_t initiate(uint32_t *channels) {
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
         if (resources[resource].trigger_mode == BB3_TRIGGER_MODE_FUNCGEN) {
             *channels |= 1U << get_channel(resource);
@@ -353,7 +353,7 @@ bb3_trigger_mode_t funcgen_get_trigger_mode(uint8_t resource) {
     return resources[resource].trigger_mode;
 }
 
-int funcgen_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
+bb3_scpi_error_t funcgen_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
     if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
@@ -365,7 +365,7 @@ const bb3_waveform_params_t *funcgen_get_params(uint8_t resource) {
     return &resources[resource].params;
 }
 
-int funcgen_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
+bb3_scpi_error_t funcgen_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
     bb3_waveform_params_t *params = &resources[resource].params;
     if (params->waveform == waveform) {
         return 0;
@@ -385,7 +385,7 @@ int funcgen_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
     return 0;
 }
 
-int funcgen_set_frequency(uint8_t resource, double frequency) {
+bb3_scpi_error_t funcgen_set_frequency(uint8_t resource, double frequency) {
     float min, max;
     get_frequency_limits(resource, &min, &max);
     if (!(frequency >= min - 1E-6 && frequency <= max + 1E-6)) {
@@ -396,7 +396,7 @@ int funcgen_set_frequency(uint8_t resource, double frequency) {
     return 0;
 }
 
-int funcgen_set_phase_shift(uint8_t resource, double phase_shift) {
+bb3_scpi_error_t funcgen_set_phase_shift(uint8_t resource, double phase_shift) {
     if (!(phase_shift >= 0 && phase_shift <= 360.0)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
@@ -406,7 +406,7 @@ int funcgen_set_phase_shift(uint8_t resource, double phase_shift) {
 }
 
 // The new parameters, if the waveform stays within the limits of the resource
-static int set_params(uint8_t resource, const bb3_waveform_params_t *params) {
+static bb3_scpi_error_t set_params(uint8_t resource, const bb3_waveform_params_t *params) {
     float min, max;
     get_amplitude_limits(resource, &min, &max);
     if (!bb3_waveform_is_in_range(params, min, max)) {
@@ -418,13 +418,13 @@ static int set_params(uint8_t resource, const bb3_waveform_params_t *params) {
     return 0;
 }
 
-int funcgen_set_amplitude(uint8_t resource, double amplitude) {
+bb3_scpi_error_t funcgen_set_amplitude(uint8_t resource, double amplitude) {
     bb3_waveform_params_t params = resources[resource].params;
     params.amplitude = (float)amplitude;
     return set_params(resource, &params);
 }
 
-int funcgen_set_offset(uint8_t resource, double offset) {
+bb3_scpi_error_t funcgen_set_offset(uint8_t resource, double offset) {
     bb3_waveform_params_t params = resources[resource].params;
 
     if (params.waveform == BB3_WAVEFORM_DC) {
@@ -435,7 +435,7 @@ int funcgen_set_offset(uint8_t resource, double offset) {
     return set_params(resource, &params);
 }
 
-int funcgen_set_duty(uint8_t resource, double duty) {
+bb3_scpi_error_t funcgen_set_duty(uint8_t resource, double duty) {
     if (!(duty >= 0 && duty <= 100.0)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
@@ -444,18 +444,18 @@ int funcgen_set_duty(uint8_t resource, double duty) {
     return 0;
 }
 
-int funcgen_check_aout_mode(uint8_t aout, uint8_t mode) {
+bb3_scpi_error_t funcgen_check_aout_mode(uint8_t aout, uint8_t mode) {
     if (mode != aout_get_mode(aout) && funcgen_is_running(FUNCGEN_RESOURCE_AOUT1 + aout)) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
     return 0;
 }
 
-int funcgen_set_aout_mode(uint8_t aout, uint8_t mode) {
+bb3_scpi_error_t funcgen_set_aout_mode(uint8_t aout, uint8_t mode) {
     if (!aout_is_dac7760(aout) || mode == aout_get_mode(aout)) {
         return 0;
     }
-    int error = funcgen_check_aout_mode(aout, mode);
+    bb3_scpi_error_t error = funcgen_check_aout_mode(aout, mode);
     if (error) {
         return error;
     }
