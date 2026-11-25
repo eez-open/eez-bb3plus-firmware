@@ -26,7 +26,7 @@
 
 #include "main.h"
 
-#include "dcp405.h"
+#include "module.h"
 #include "hw.h"
 #include "ADS131A04/ADS131A04.h"
 

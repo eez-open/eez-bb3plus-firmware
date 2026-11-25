@@ -10,12 +10,12 @@
 #include "module_scpi.h"
 
 enum ModuleScpiCommandId {
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL = 0, // [SOURce#]:VOLTage[:LEVel]
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_Q = 1, // [SOURce#]:VOLTage[:LEVel]?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL = 2, // [SOURce#]:CURRent[:LEVel]
-    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_Q = 3, // [SOURce#]:CURRent[:LEVel]?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LIMIT_Q = 4, // [SOURce#]:VOLTage:LIMit?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_LIMIT_Q = 5, // [SOURce#]:CURRent:LIMit?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE = 0, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE_Q = 1, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_IMMEDIATE_AMPLITUDE = 2, // [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]
+    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_IMMEDIATE_AMPLITUDE_Q = 3, // [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LIMIT_POSITIVE_IMMEDIATE_AMPLITUDE_Q = 4, // [SOURce#]:VOLTage:LIMit[:POSitive][:IMMediate][:AMPLitude]?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_LIMIT_POSITIVE_IMMEDIATE_AMPLITUDE_Q = 5, // [SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]?
     MODULE_SCPI_CMD_SOURCE_POWER_LIMIT_Q = 6, // [SOURce#]:POWer:LIMit?
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_PROTECTION_LEVEL = 7, // [SOURce#]:VOLTage:PROTection[:LEVel]
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_PROTECTION_LEVEL_Q = 8, // [SOURce#]:VOLTage:PROTection[:LEVel]?
@@ -42,10 +42,10 @@ enum ModuleScpiCommandId {
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE_Q = 29, // [SOURce#]:VOLTage:MODE?
     MODULE_SCPI_CMD_SOURCE_CURRENT_MODE = 30, // [SOURce#]:CURRent:MODE
     MODULE_SCPI_CMD_SOURCE_CURRENT_MODE_Q = 31, // [SOURce#]:CURRent:MODE?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_TRIGGERED = 32, // [SOURce#]:VOLTage:TRIGgered
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_TRIGGERED_Q = 33, // [SOURce#]:VOLTage:TRIGgered?
-    MODULE_SCPI_CMD_SOURCE_CURRENT_TRIGGERED = 34, // [SOURce#]:CURRent:TRIGgered
-    MODULE_SCPI_CMD_SOURCE_CURRENT_TRIGGERED_Q = 35, // [SOURce#]:CURRent:TRIGgered?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_TRIGGERED_AMPLITUDE = 32, // [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_TRIGGERED_AMPLITUDE_Q = 33, // [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]?
+    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_TRIGGERED_AMPLITUDE = 34, // [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]
+    MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_TRIGGERED_AMPLITUDE_Q = 35, // [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]?
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION = 36, // [SOURce#]:VOLTage:RAMP:DURation
     MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION_Q = 37, // [SOURce#]:VOLTage:RAMP:DURation?
     MODULE_SCPI_CMD_SOURCE_CURRENT_RAMP_DURATION = 38, // [SOURce#]:CURRent:RAMP:DURation
@@ -99,12 +99,12 @@ static const uint16_t module_scpi_param_types[] = {
 // By command id: the number of suffixes, the number of parameters, the index
 // of the first in module_scpi_param_types.
 static const bb3_scpi_command_def_t module_scpi_command_defs[MODULE_SCPI_NUM_COMMANDS] = {
-    { 0, 1, 1 }, // [SOURce#]:VOLTage[:LEVel]
-    { 0, 1, 11 }, // [SOURce#]:VOLTage[:LEVel]?
-    { 0, 1, 1 }, // [SOURce#]:CURRent[:LEVel]
-    { 0, 1, 11 }, // [SOURce#]:CURRent[:LEVel]?
-    { 0, 1, 11 }, // [SOURce#]:VOLTage:LIMit?
-    { 0, 1, 11 }, // [SOURce#]:CURRent:LIMit?
+    { 0, 1, 1 }, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
+    { 0, 1, 11 }, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
+    { 0, 1, 1 }, // [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]
+    { 0, 1, 11 }, // [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?
+    { 0, 1, 11 }, // [SOURce#]:VOLTage:LIMit[:POSitive][:IMMediate][:AMPLitude]?
+    { 0, 1, 11 }, // [SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]?
     { 0, 1, 11 }, // [SOURce#]:POWer:LIMit?
     { 0, 1, 1 }, // [SOURce#]:VOLTage:PROTection[:LEVel]
     { 0, 1, 11 }, // [SOURce#]:VOLTage:PROTection[:LEVel]?
@@ -131,10 +131,10 @@ static const bb3_scpi_command_def_t module_scpi_command_defs[MODULE_SCPI_NUM_COM
     { 0, 0, 0 }, // [SOURce#]:VOLTage:MODE?
     { 0, 1, 12 }, // [SOURce#]:CURRent:MODE
     { 0, 0, 0 }, // [SOURce#]:CURRent:MODE?
-    { 0, 1, 1 }, // [SOURce#]:VOLTage:TRIGgered
-    { 0, 1, 11 }, // [SOURce#]:VOLTage:TRIGgered?
-    { 0, 1, 1 }, // [SOURce#]:CURRent:TRIGgered
-    { 0, 1, 11 }, // [SOURce#]:CURRent:TRIGgered?
+    { 0, 1, 1 }, // [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]
+    { 0, 1, 11 }, // [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]?
+    { 0, 1, 1 }, // [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]
+    { 0, 1, 11 }, // [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]?
     { 0, 1, 1 }, // [SOURce#]:VOLTage:RAMP:DURation
     { 0, 1, 11 }, // [SOURce#]:VOLTage:RAMP:DURation?
     { 0, 1, 1 }, // [SOURce#]:CURRent:RAMP:DURation
@@ -178,18 +178,18 @@ bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *
     }
 
     switch (command->id) {
-    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL:
-        return scpi_cmd_sourceVoltageLevel(req, command->channel, v[0].value.number);
-    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_Q:
-        return scpi_cmd_sourceVoltageLevelQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
-    case MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL:
-        return scpi_cmd_sourceCurrentLevel(req, command->channel, v[0].value.number);
-    case MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_Q:
-        return scpi_cmd_sourceCurrentLevelQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
-    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LIMIT_Q:
-        return scpi_cmd_sourceVoltageLimitQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
-    case MODULE_SCPI_CMD_SOURCE_CURRENT_LIMIT_Q:
-        return scpi_cmd_sourceCurrentLimitQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
+    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE:
+        return scpi_cmd_sourceVoltageLevelImmediateAmplitude(req, command->channel, v[0].value.number);
+    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE_Q:
+        return scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
+    case MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_IMMEDIATE_AMPLITUDE:
+        return scpi_cmd_sourceCurrentLevelImmediateAmplitude(req, command->channel, v[0].value.number);
+    case MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_IMMEDIATE_AMPLITUDE_Q:
+        return scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
+    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LIMIT_POSITIVE_IMMEDIATE_AMPLITUDE_Q:
+        return scpi_cmd_sourceVoltageLimitPositiveImmediateAmplitudeQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
+    case MODULE_SCPI_CMD_SOURCE_CURRENT_LIMIT_POSITIVE_IMMEDIATE_AMPLITUDE_Q:
+        return scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitudeQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
     case MODULE_SCPI_CMD_SOURCE_POWER_LIMIT_Q:
         return scpi_cmd_sourcePowerLimitQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_PROTECTION_LEVEL:
@@ -242,14 +242,14 @@ bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *
         return scpi_cmd_sourceCurrentMode(req, command->channel, v[0].value.choice);
     case MODULE_SCPI_CMD_SOURCE_CURRENT_MODE_Q:
         return scpi_cmd_sourceCurrentModeQ(req, command->channel);
-    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_TRIGGERED:
-        return scpi_cmd_sourceVoltageTriggered(req, command->channel, v[0].value.number);
-    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_TRIGGERED_Q:
-        return scpi_cmd_sourceVoltageTriggeredQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
-    case MODULE_SCPI_CMD_SOURCE_CURRENT_TRIGGERED:
-        return scpi_cmd_sourceCurrentTriggered(req, command->channel, v[0].value.number);
-    case MODULE_SCPI_CMD_SOURCE_CURRENT_TRIGGERED_Q:
-        return scpi_cmd_sourceCurrentTriggeredQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
+    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_TRIGGERED_AMPLITUDE:
+        return scpi_cmd_sourceVoltageLevelTriggeredAmplitude(req, command->channel, v[0].value.number);
+    case MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_TRIGGERED_AMPLITUDE_Q:
+        return scpi_cmd_sourceVoltageLevelTriggeredAmplitudeQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
+    case MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_TRIGGERED_AMPLITUDE:
+        return scpi_cmd_sourceCurrentLevelTriggeredAmplitude(req, command->channel, v[0].value.number);
+    case MODULE_SCPI_CMD_SOURCE_CURRENT_LEVEL_TRIGGERED_AMPLITUDE_Q:
+        return scpi_cmd_sourceCurrentLevelTriggeredAmplitudeQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION:
         return scpi_cmd_sourceVoltageRampDuration(req, command->channel, v[0].value.number);
     case MODULE_SCPI_CMD_SOURCE_VOLTAGE_RAMP_DURATION_Q:

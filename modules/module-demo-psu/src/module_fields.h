@@ -35,34 +35,35 @@ extern const bb3_firmware_info_t module_firmware_info;
 // in the comments, see the index macro of the group
 enum ModuleFieldIndex {
     // 0 u.set: input-output, persistent, float [volt], 0 .. 40
-    // 1 u.funcgen.waveform: input-output, persistent, integer, 1 .. 8
-    // 2 u.funcgen.frequency: input-output, persistent, float [hertz], 0.01 .. 1000
-    // 3 u.funcgen.phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 4 u.funcgen.amplitude: input-output, persistent, float [volt]
-    // 5 u.funcgen.offset: input-output, persistent, float [volt]
-    // 6 u.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
-    // 7 u.mon: output, float [volt], every 20 ms, sampled up to 10000 S/s
-    // 8 i.set: input-output, persistent, float [amper], 0 .. 5
-    // 9 i.mon: output, float [amper], every 20 ms, sampled up to 10000 S/s
-    MODULE_FIELD_OUTPUT_ENABLE = 10, // input-output, boolean
-    // 11 ovp.state: input-output, persistent, boolean
-    // 12 ovp.level: input-output, persistent, float [volt], 0 .. 40
-    // 13 ocp.state: input-output, persistent, boolean
-    MODULE_FIELD_LOAD_R = 14, // input-output, persistent, float [ohm], 1 .. 1000
-    MODULE_FIELD_TRIGGER_MODE = 15, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_LIST_STOP = 16, // input-output, persistent, integer, 0 .. 3
-    MODULE_FIELD_YT_RATE = 17, // input-output, persistent, float [second], 0.001 .. 300
-    MODULE_FIELD_STATE = 18, // output, integer
-    // 19 p.mon: output, float [watt], every 20 ms
-    MODULE_FIELD_TEMPERATURE = 20, // output, float [celsius], every 500 ms
-    MODULE_FIELD_DIN = 21, // output, integer, sampled up to 1000 S/s
-    // 22 coupling.u_set: input-output, float [volt]
-    // 23 coupling.i_set: input-output, float [amper]
-    // 24 coupling.output: input-output, boolean
-    // 25 coupling.i_mon: input-output, float [amper]
+    // 1 u.trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 2 u.funcgen.waveform: input-output, persistent, integer, 1 .. 8
+    // 3 u.funcgen.frequency: input-output, persistent, float [hertz], 0.01 .. 1000
+    // 4 u.funcgen.phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 5 u.funcgen.amplitude: input-output, persistent, float [volt]
+    // 6 u.funcgen.offset: input-output, persistent, float [volt]
+    // 7 u.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
+    // 8 u.mon: output, float [volt], every 20 ms, sampled up to 10000 S/s
+    // 9 i.set: input-output, persistent, float [amper], 0 .. 5
+    // 10 i.trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 11 i.mon: output, float [amper], every 20 ms, sampled up to 10000 S/s
+    MODULE_FIELD_OUTPUT_ENABLE = 12, // input-output, boolean
+    // 13 ovp.state: input-output, persistent, boolean
+    // 14 ovp.level: input-output, persistent, float [volt], 0 .. 40
+    // 15 ocp.state: input-output, persistent, boolean
+    MODULE_FIELD_LOAD_R = 16, // input-output, persistent, float [ohm], 1 .. 1000
+    MODULE_FIELD_LIST_STOP = 17, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_YT_VIEW_RATE = 18, // input-output, persistent, float [second], 0.001 .. 300
+    MODULE_FIELD_STATUS = 19, // output, integer
+    // 20 p.mon: output, float [watt], every 20 ms
+    MODULE_FIELD_TEMPERATURE = 21, // output, float [celsius], every 500 ms
+    MODULE_FIELD_DIN = 22, // output, integer, sampled up to 1000 S/s
+    // 23 coupling.u_set: input-output, float [volt]
+    // 24 coupling.i_set: input-output, float [amper]
+    // 25 coupling.output: input-output, boolean
+    // 26 coupling.i_mon: input-output, float [amper]
 };
 
-#define MODULE_NUM_FIELDS 26
+#define MODULE_NUM_FIELDS 27
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -89,22 +90,26 @@ typedef struct {
 // structure u
 typedef struct {
     float set;
+    int32_t trigger_mode;
     module_funcgen_t funcgen;
     float mon;
 } module_u_t;
 #define MODULE_U_SET 0
-#define MODULE_U_FUNCGEN(field) (1 + (field))
-#define MODULE_U_MON 7
-#define MODULE_U_NUM_FIELDS 8
+#define MODULE_U_TRIGGER_MODE 1
+#define MODULE_U_FUNCGEN(field) (2 + (field))
+#define MODULE_U_MON 8
+#define MODULE_U_NUM_FIELDS 9
 
 // structure i
 typedef struct {
     float set;
+    int32_t trigger_mode;
     float mon;
 } module_i_t;
 #define MODULE_I_SET 0
-#define MODULE_I_MON 1
-#define MODULE_I_NUM_FIELDS 2
+#define MODULE_I_TRIGGER_MODE 1
+#define MODULE_I_MON 2
+#define MODULE_I_NUM_FIELDS 3
 
 // structure ovp
 typedef struct {
@@ -149,35 +154,42 @@ typedef struct {
 // u: struct:u
 #define MODULE_FIELD_U_FIRST 0
 #define MODULE_FIELD_U(field) (MODULE_FIELD_U_FIRST + (field))
-#define MODULE_FIELD_U_LAST 7
+#define MODULE_FIELD_U_LAST 8
 
 // i: struct:i
-#define MODULE_FIELD_I_FIRST 8
+#define MODULE_FIELD_I_FIRST 9
 #define MODULE_FIELD_I(field) (MODULE_FIELD_I_FIRST + (field))
-#define MODULE_FIELD_I_LAST 9
+#define MODULE_FIELD_I_LAST 11
 
 // ovp: struct:ovp
-#define MODULE_FIELD_OVP_FIRST 11
+#define MODULE_FIELD_OVP_FIRST 13
 #define MODULE_FIELD_OVP(field) (MODULE_FIELD_OVP_FIRST + (field))
-#define MODULE_FIELD_OVP_LAST 12
+#define MODULE_FIELD_OVP_LAST 14
 
 // ocp: struct:ocp
-#define MODULE_FIELD_OCP_FIRST 13
+#define MODULE_FIELD_OCP_FIRST 15
 #define MODULE_FIELD_OCP(field) (MODULE_FIELD_OCP_FIRST + (field))
-#define MODULE_FIELD_OCP_LAST 13
+#define MODULE_FIELD_OCP_LAST 15
 
 // p: struct:p
-#define MODULE_FIELD_P_FIRST 19
+#define MODULE_FIELD_P_FIRST 20
 #define MODULE_FIELD_P(field) (MODULE_FIELD_P_FIRST + (field))
-#define MODULE_FIELD_P_LAST 19
+#define MODULE_FIELD_P_LAST 20
 
 // coupling: struct:coupling
-#define MODULE_FIELD_COUPLING_FIRST 22
+#define MODULE_FIELD_COUPLING_FIRST 23
 #define MODULE_FIELD_COUPLING(field) (MODULE_FIELD_COUPLING_FIRST + (field))
-#define MODULE_FIELD_COUPLING_LAST 25
+#define MODULE_FIELD_COUPLING_LAST 26
 
 // The enums of the project (Variables): the values of the fields that hold
 // one, the same values the flows of the project use.
+
+typedef enum {
+    MODULE_ENUM_CHANNEL_TRIGGER_MODE_FIXED = 0,
+    MODULE_ENUM_CHANNEL_TRIGGER_MODE_LIST = 1,
+    MODULE_ENUM_CHANNEL_TRIGGER_MODE_STEP = 2,
+    MODULE_ENUM_CHANNEL_TRIGGER_MODE_FUNCTION_GENERATOR = 3
+} module_enum_channel_trigger_mode_t;
 
 typedef enum {
     MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC = 0,
@@ -186,6 +198,15 @@ typedef enum {
     MODULE_ENUM_SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN = 3
 } module_enum_slot_view_configuration_display_mode_t;
 
+typedef enum {
+    MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED = 1,
+    MODULE_ENUM_CHANNEL_STATUS_CV = 2,
+    MODULE_ENUM_CHANNEL_STATUS_CC = 4,
+    MODULE_ENUM_CHANNEL_STATUS_OVP_TRIPPED = 8,
+    MODULE_ENUM_CHANNEL_STATUS_OCP_TRIPPED = 16,
+    MODULE_ENUM_CHANNEL_STATUS_INHIBITED = 16384
+} module_enum_channel_status_t;
+
 typedef struct {
     module_u_t u;
     module_i_t i;
@@ -193,10 +214,9 @@ typedef struct {
     module_ovp_t ovp;
     module_ocp_t ocp;
     float load_r;
-    int32_t trigger_mode;
     int32_t list_stop;
-    float yt_rate;
-    int32_t state;
+    float yt_view_rate;
+    int32_t status;
     module_p_t p;
     float temperature;
     int32_t din;

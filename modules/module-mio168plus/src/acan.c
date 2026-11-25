@@ -19,7 +19,7 @@
 #include <math.h>
 #include <string.h>
 
-#include "mio168.h"
+#include "module.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // AC power analysis of one input pair, as in BB3 MIO168 (acPowerCalc in

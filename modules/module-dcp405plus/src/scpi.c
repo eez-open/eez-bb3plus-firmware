@@ -318,7 +318,7 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageSenseSource(bb3_scpi_req_t *req, uint8_t
     if (!check_channel(req, channel)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    if (source == SCPI_INTERNAL_EXTERNAL_EXTERNAL && !cpl_is_remote_sense_allowed()) {
+    if (source == SCPI_INTERNAL_EXTERNAL_EXTERNAL && !coupling_is_remote_sense_allowed()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
     }
     channel_set_remote_sense(source == SCPI_INTERNAL_EXTERNAL_EXTERNAL);
@@ -645,21 +645,21 @@ bb3_scpi_result_t scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_number(req, cpl_u_mon(channel_state.u_mon.last));
+    return bb3_scpi_result_number(req, coupling_u_mon(channel_state.u_mon.last));
 }
 
 bb3_scpi_result_t scpi_cmd_measureScalarCurrentDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_number(req, cpl_i_mon(channel_state.i_mon.last));
+    return bb3_scpi_result_number(req, coupling_i_mon(channel_state.i_mon.last));
 }
 
 bb3_scpi_result_t scpi_cmd_measureScalarPowerDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_number(req, cpl_u_mon(channel_state.u_mon.last) * cpl_i_mon(channel_state.i_mon.last));
+    return bb3_scpi_result_number(req, coupling_u_mon(channel_state.u_mon.last) * coupling_i_mon(channel_state.i_mon.last));
 }
 
 bb3_scpi_result_t scpi_cmd_measureScalarTemperatureDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
@@ -1341,7 +1341,7 @@ bb3_scpi_result_t scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int
     if (bb3_trigger_is_locked()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
-    channel_state.trigger_on_list_stop = (bb3_list_stop_t)condition;
+    channel_state.list_stop = (bb3_list_stop_t)condition;
     return BB3_SCPI_RESULT_OK;
 }
 
@@ -1349,7 +1349,7 @@ bb3_scpi_result_t scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, bb
     if (!bb3_scpi_check_channel(req, chanlist, 0)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_choice(req, channel_state.trigger_on_list_stop);
+    return bb3_scpi_result_choice(req, channel_state.list_stop);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1499,68 +1499,3 @@ bb3_scpi_result_t scpi_cmd_systemTemperatureProtectionHighLevelQ(bb3_scpi_req_t 
     }
     return bb3_scpi_result_number(req, channel_state.otp.level);
 }
-
-////////////////////////////////////////////////////////////////////////////////
-// Simulator, the commands are implemented in src/simulator/module.c. The
-// module project has one command list for the firmware and the simulator, so
-// the firmware has them too and answers as for an unknown command.
-
-#ifndef DCP405_SIMULATOR
-
-bb3_scpi_result_t scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t resistance) {
-    (void)channel;
-    (void)resistance;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    (void)channel;
-    (void)value;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorTemperature(bb3_scpi_req_t *req, bb3_scpi_number_t temperature, bb3_scpi_channel_list_t sensor) {
-    (void)temperature;
-    (void)sensor;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t sensor) {
-    (void)sensor;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorPwrgood(bb3_scpi_req_t *req, uint8_t channel, bool state) {
-    (void)channel;
-    (void)state;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorPwrgoodQ(bb3_scpi_req_t *req, uint8_t channel) {
-    (void)channel;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorExternalVoltage(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage) {
-    (void)channel;
-    (void)voltage;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorExternalVoltageQ(bb3_scpi_req_t *req, uint8_t channel) {
-    (void)channel;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorVoltageProgramExternal(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t voltage) {
-    (void)channel;
-    (void)voltage;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorVoltageProgramExternalQ(bb3_scpi_req_t *req, uint8_t channel) {
-    (void)channel;
-    return bb3_scpi_error(req, BB3_SCPI_ERROR_UNDEFINED_HEADER);
-}
-
-#endif

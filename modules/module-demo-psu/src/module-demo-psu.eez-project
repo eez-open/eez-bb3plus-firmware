@@ -6,7 +6,7 @@
       "objID": "fd434352-2277-c4a8-e87e-e96cfcbf2305",
       "projectVersion": "v3",
       "projectType": "firmware",
-      "masterProject": "..\\..\\src\\bb3-plus-shared.eez-project",
+      "masterProject": "..\\..\\..\\src\\bb3-plus-shared.eez-project",
       "extensions": [],
       "imports": [],
       "flowSupport": true,
@@ -37,32 +37,32 @@
       "files": [
         {
           "objID": "aff564fb-7760-21b3-77eb-25a9ffc7ca8e",
-          "fileName": "src/module_assets.h",
+          "fileName": "module_assets.h",
           "template": "#include <stdint.h>\n\n//${eez-studio GUI_ASSETS_DECL_COMPRESSED}\n"
         },
         {
           "objID": "1cc9aae6-a588-d56b-2532-8bc0f671da17",
-          "fileName": "src/module_assets.c",
+          "fileName": "module_assets.c",
           "template": "#include \"module_assets.h\"\n\n//${eez-studio GUI_ASSETS_DEF_COMPRESSED}\n"
         },
         {
           "objID": "b51ca877-318b-5ed0-b7a4-93c77a233c4e",
-          "fileName": "src/module_scpi.h",
+          "fileName": "module_scpi.h",
           "template": "#ifndef MODULE_SCPI_H\n#define MODULE_SCPI_H\n\n#include <bb3-module.h>\n\n//${eez-studio BB3_MODULE_SCPI_DECL}\n\n#endif // MODULE_SCPI_H\n"
         },
         {
           "objID": "fc138efc-f20c-5ca6-8f22-cbf92657f0eb",
-          "fileName": "src/module_scpi.c",
+          "fileName": "module_scpi.c",
           "template": "#include \"module_scpi.h\"\n\n//${eez-studio BB3_MODULE_SCPI_DEF}\n"
         },
         {
           "objID": "e76f4bf9-e7f3-4bda-bcd2-cdbecc72797a",
-          "fileName": "src/module_fields.h",
+          "fileName": "module_fields.h",
           "template": "#ifndef MODULE_FIELDS_H\n#define MODULE_FIELDS_H\n\n#include <bb3-module.h>\n\n//${eez-studio BB3_MODULE_FIELDS_DECL}\n\n#endif // MODULE_FIELDS_H\n"
         },
         {
           "objID": "d7480fa0-cbd1-4147-92f0-7e09c5e35311",
-          "fileName": "src/module_fields.c",
+          "fileName": "module_fields.c",
           "template": "#include \"module_fields.h\"\n\n//${eez-studio BB3_MODULE_FIELDS_DEF}\n"
         }
       ],
@@ -144,21 +144,6 @@
         "bb3ModuleFieldMax": 1000
       },
       {
-        "objID": "a7b019fe-b94d-5900-a8f9-3528bd261d18",
-        "name": "trigger_mode",
-        "tags": "trigger",
-        "description": "Trigger mode of the voltage and the current (the page has one): 0 fixed, 1 list, 2 step, 3 function generator. Setting it sets both, it shows the voltage mode, or the current mode if the voltage is fixed",
-        "type": "integer",
-        "defaultValue": "0",
-        "persistent": true,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
-        "bb3ModuleFieldTrackingRole": "u_trigger_mode",
-        "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 3
-      },
-      {
         "objID": "1d80f857-11cb-43f4-b471-a01991575378",
         "name": "list_stop",
         "tags": "lists, trigger",
@@ -175,7 +160,7 @@
       },
       {
         "objID": "3f3fb68f-9b69-5264-8017-b6aaaec9623a",
-        "name": "yt_rate",
+        "name": "yt_view_rate",
         "tags": "yt-view",
         "description": "Seconds per sample of the YT graph. It is the YT rate field in the module metadata.",
         "type": "float",
@@ -190,9 +175,9 @@
       },
       {
         "objID": "7726a2c4-741c-5f83-bbec-19d3ccd829b6",
-        "name": "state",
+        "name": "status",
         "tags": "output, status",
-        "description": "For the pages: 0 off, 1 CV, 2 CC, 3 OVP tripped, 4 OCP tripped",
+        "description": "For the pages: the flags of the enum Channel_status",
         "type": "integer",
         "defaultValue": "0",
         "persistent": false,
@@ -351,6 +336,18 @@
             "bb3ModuleFieldMax": 40
           },
           {
+            "objID": "e4377416-5b78-4b25-8fb6-d832b509810d",
+            "name": "trigger_mode",
+            "description": "Trigger mode of the voltage: the values of the enum Channel_trigger_mode",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldTrackingRole": "u_trigger_mode",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 3
+          },
+          {
             "objID": "4c27c839-ecea-44e8-8293-22f38ed4b976",
             "name": "funcgen",
             "type": "struct:funcgen"
@@ -391,6 +388,18 @@
             "bb3ModuleFieldTrackingRole": "i_set",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 5
+          },
+          {
+            "objID": "edc73078-f78e-4557-8166-0decfbe8f3f1",
+            "name": "trigger_mode",
+            "description": "Trigger mode of the current: the values of the enum Channel_trigger_mode",
+            "type": "integer",
+            "defaultValue": "0",
+            "persistent": true,
+            "bb3ModuleFieldDirection": "input-output",
+            "bb3ModuleFieldTrackingRole": "i_trigger_mode",
+            "bb3ModuleFieldMin": 0,
+            "bb3ModuleFieldMax": 3
           },
           {
             "objID": "82dc56ef-9862-43c7-8199-b9885d84e6cf",
@@ -532,6 +541,37 @@
     ],
     "enums": [
       {
+        "objID": "25004d52-e310-49b9-95d6-5c805ca9e9dc",
+        "name": "Channel_trigger_mode",
+        "tags": "trigger",
+        "members": [
+          {
+            "objID": "2f6c0b72-5503-4fb0-b69f-e8c7d76fe7ba",
+            "name": "Fixed",
+            "automaticValue": false,
+            "specificValue": 0
+          },
+          {
+            "objID": "2b677c78-2871-479b-98f3-36ff37a07903",
+            "name": "List",
+            "automaticValue": false,
+            "specificValue": 1
+          },
+          {
+            "objID": "9488c0b1-e13c-4e76-adae-daa29776fc28",
+            "name": "Step",
+            "automaticValue": false,
+            "specificValue": 2
+          },
+          {
+            "objID": "4200c86b-4008-47a0-a090-750799b70cb6",
+            "name": "Function generator",
+            "automaticValue": false,
+            "specificValue": 3
+          }
+        ]
+      },
+      {
         "objID": "80ede414-3248-557f-8851-44e197ea70b1",
         "name": "SlotViewConfigurationDisplayMode",
         "tags": "slot-view",
@@ -557,9 +597,63 @@
             "automaticValue": true
           }
         ]
+      },
+      {
+        "objID": "e35df9af-b161-427d-8f26-98e0b2abf42b",
+        "name": "Channel_status",
+        "tags": "status",
+        "members": [
+          {
+            "objID": "c8e3fdad-f2bd-4543-9f57-1f41ae3618bb",
+            "name": "OutputEnabled",
+            "automaticValue": false,
+            "specificValue": 1
+          },
+          {
+            "objID": "2f5ee344-d33f-401a-87e7-0f13187d8b6b",
+            "name": "CV",
+            "automaticValue": false,
+            "specificValue": 2
+          },
+          {
+            "objID": "e6cf3b43-e478-42eb-a0dd-8a1e0bc10e7a",
+            "name": "CC",
+            "automaticValue": false,
+            "specificValue": 4
+          },
+          {
+            "objID": "f54a6e17-cee7-44b9-b367-dbdd07f69b54",
+            "name": "OvpTripped",
+            "automaticValue": false,
+            "specificValue": 8
+          },
+          {
+            "objID": "343ee515-7a64-4631-b0df-82a039937b19",
+            "name": "OcpTripped",
+            "automaticValue": false,
+            "specificValue": 16
+          },
+          {
+            "objID": "37ebe685-6c31-46f2-84ec-c49bfb5f7a63",
+            "name": "Inhibited",
+            "automaticValue": false,
+            "specificValue": 16384
+          }
+        ]
       }
     ],
-    "namedExpressions": []
+    "namedExpressions": [
+      {
+        "objID": "5ef2f5c7-b976-4543-b1c6-6e164b64e7b5",
+        "name": "CHANNEL_STATUS_ALL_PROTECTIONS",
+        "expression": "Channel_status.OvpTripped | Channel_status.OcpTripped"
+      },
+      {
+        "objID": "a7d441bb-3671-46a8-a797-359ad62bc14f",
+        "name": "CHANNEL_IS_TRIPPED",
+        "expression": "(status & CHANNEL_STATUS_ALL_PROTECTIONS) != 0"
+      }
+    ]
   },
   "actions": [
     {
@@ -587,7 +681,7 @@
           "tests": [
             {
               "objID": "585cd262-256e-5f45-a9e4-c28e05fee2df",
-              "condition": "output_enable && trigger_mode != 0",
+              "condition": "output_enable && (u.trigger_mode != Channel_trigger_mode.Fixed || i.trigger_mode != Channel_trigger_mode.Fixed)",
               "outputName": "abort_and_off",
               "outputValue": ""
             },
@@ -599,13 +693,13 @@
             },
             {
               "objID": "a9c7dd1b-b531-59bb-9c06-997ff55e9da0",
-              "condition": "state >= 3",
+              "condition": "CHANNEL_IS_TRIPPED",
               "outputName": "tripped",
               "outputValue": ""
             },
             {
               "objID": "502d9374-b11f-53cf-a2da-04596bd222ae",
-              "condition": "trigger_mode == 0",
+              "condition": "u.trigger_mode == Channel_trigger_mode.Fixed && i.trigger_mode == Channel_trigger_mode.Fixed",
               "outputName": "on",
               "outputValue": ""
             },
@@ -778,7 +872,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "toggle_output",
+      "name": "channel_toggle_output",
       "tags": "output",
       "description": "Output button: turns the output on or off. In a trigger mode it starts the trigger, and the module turns the output on when the run starts.",
       "implementationType": "flow"
@@ -794,6 +888,54 @@
       "tags": "protection",
       "description": "Clears the tripped protections (module action, the module runs it in on_action)",
       "implementationType": "native"
+    },
+    {
+      "objID": "49d85d55-81d0-47b4-82c5-2916ae3c2dec",
+      "components": [
+        {
+          "objID": "80bd9eb1-09a8-4b13-b374-aeabdedb57e1",
+          "type": "StartActionComponent",
+          "left": -194,
+          "top": -28,
+          "width": 87,
+          "height": 24,
+          "customInputs": [],
+          "customOutputs": []
+        },
+        {
+          "objID": "dd055975-20ed-4383-8701-4ffb7b9cd35d",
+          "type": "SetVariableActionComponent",
+          "left": -44,
+          "top": -28,
+          "width": 239,
+          "height": 57,
+          "customInputs": [],
+          "customOutputs": [],
+          "entries": [
+            {
+              "objID": "df8d1cf9-b318-4451-9439-268a006b2323",
+              "variable": "i.trigger_mode",
+              "value": "u.trigger_mode"
+            }
+          ]
+        }
+      ],
+      "connectionLines": [
+        {
+          "objID": "0a66ba68-ea8c-4b10-9b23-c4105e32ab33",
+          "source": "80bd9eb1-09a8-4b13-b374-aeabdedb57e1",
+          "output": "@seqout",
+          "target": "dd055975-20ed-4383-8701-4ffb7b9cd35d",
+          "input": "@seqin"
+        }
+      ],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "settings_trigger_mode_changed",
+      "tags": "trigger",
+      "description": "Trigger mode row of the settings page: the current gets the trigger mode of the voltage",
+      "implementationType": "flow"
     }
   ],
   "userPages": [
@@ -833,7 +975,7 @@
               "height": 50,
               "customInputs": [],
               "customOutputs": [],
-              "data": "state == 0 ? channel_off_label : state == 1 ? \"CV\" : state == 2 ? \"CC\" : state == 3 ? \"OVP\" : \"OCP\"",
+              "data": "CHANNEL_IS_TRIPPED ? ((status & Channel_status.OvpTripped) != 0 ? \"OVP\" : \"OCP\") : (status & Channel_status.CC) != 0 ? \"CC\" : (status & Channel_status.CV) != 0 ? \"CV\" : channel_off_label",
               "style": {
                 "isStateStyle": false,
                 "objID": "9adf94a6-273f-558c-87ef-054a98d540fb",
@@ -847,7 +989,7 @@
                   "objID": "1bbdd0b0-2b4b-5291-9378-68571f4efefb",
                   "eventName": "CLICKED",
                   "handlerType": "action",
-                  "action": "toggle_output",
+                  "action": "channel_toggle_output",
                   "userData": 0
                 }
               ],
@@ -1023,7 +1165,7 @@
                       "objID": "c895a9f5-fe38-507a-8104-78db276ab337",
                       "eventName": "CLICKED",
                       "handlerType": "action",
-                      "action": "toggle_output",
+                      "action": "channel_toggle_output",
                       "userData": 0
                     }
                   ],
@@ -1369,7 +1511,7 @@
               "height": 86,
               "customInputs": [],
               "customOutputs": [],
-              "data": "state == 0 ? channel_off_label : state == 1 ? \"CV\" : state == 2 ? \"CC\" : state == 3 ? \"OVP\" : \"OCP\"",
+              "data": "CHANNEL_IS_TRIPPED ? ((status & Channel_status.OvpTripped) != 0 ? \"OVP\" : \"OCP\") : (status & Channel_status.CC) != 0 ? \"CC\" : (status & Channel_status.CV) != 0 ? \"CV\" : channel_off_label",
               "style": {
                 "isStateStyle": false,
                 "objID": "a9cfe060-be19-43fa-9b38-74914d333447",
@@ -1383,7 +1525,7 @@
                   "objID": "5cac3ee5-841d-4ee3-8dae-053b5e751b21",
                   "eventName": "CLICKED",
                   "handlerType": "action",
-                  "action": "toggle_output",
+                  "action": "channel_toggle_output",
                   "userData": 0
                 }
               ],
@@ -1559,7 +1701,7 @@
                       "objID": "5f511160-59a3-4c94-8963-741eadf6e233",
                       "eventName": "CLICKED",
                       "handlerType": "action",
-                      "action": "toggle_output",
+                      "action": "channel_toggle_output",
                       "userData": 0
                     }
                   ],
@@ -1964,7 +2106,7 @@
               "height": 60,
               "customInputs": [],
               "customOutputs": [],
-              "data": "state == 0 ? channel_off_label : state == 1 ? \"CV\" : state == 2 ? \"CC\" : state == 3 ? \"OVP\" : \"OCP\"",
+              "data": "CHANNEL_IS_TRIPPED ? ((status & Channel_status.OvpTripped) != 0 ? \"OVP\" : \"OCP\") : (status & Channel_status.CC) != 0 ? \"CC\" : (status & Channel_status.CV) != 0 ? \"CV\" : channel_off_label",
               "style": {
                 "isStateStyle": false,
                 "objID": "32f4bfb0-cf38-456f-acf2-62f090c9b000",
@@ -1978,7 +2120,7 @@
                   "objID": "bc4d6f00-77d2-4b52-9961-a695bbcb95a6",
                   "eventName": "CLICKED",
                   "handlerType": "action",
-                  "action": "toggle_output",
+                  "action": "channel_toggle_output",
                   "userData": 0
                 }
               ],
@@ -2155,7 +2297,7 @@
                       "objID": "b9aecb26-e1e9-4d64-b4ac-457a9f9865ec",
                       "eventName": "CLICKED",
                       "handlerType": "action",
-                      "action": "toggle_output",
+                      "action": "channel_toggle_output",
                       "userData": 0
                     }
                   ],
@@ -2694,7 +2836,7 @@
                               "userData": 0
                             }
                           ],
-                          "enabled": "state >= 3"
+                          "enabled": "CHANNEL_IS_TRIPPED"
                         }
                       ],
                       "layout": "vertical",
@@ -2779,7 +2921,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "trigger_mode",
+                          "data": "u.trigger_mode",
                           "preset": "Dropdown row",
                           "style": {
                             "isStateStyle": false,
@@ -2789,7 +2931,15 @@
                             "childStyles": []
                           },
                           "timeline": [],
-                          "eventHandlers": [],
+                          "eventHandlers": [
+                            {
+                              "objID": "e32f5300-5df2-4f2a-8314-b5f2aba372e6",
+                              "eventName": "ON_CHANGE",
+                              "handlerType": "action",
+                              "action": "settings_trigger_mode_changed",
+                              "userData": 0
+                            }
+                          ],
                           "options": "[\"Fixed\", \"List\", \"Step\", \"Func. gen.\"]",
                           "label": "\"Trigger mode\"",
                           "labelStyle": {
@@ -2812,7 +2962,7 @@
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "\"Edit lists\"",
-                          "visible": "trigger_mode == 1",
+                          "visible": "u.trigger_mode == Channel_trigger_mode.List || i.trigger_mode == Channel_trigger_mode.List",
                           "preset": "Navigation row",
                           "style": {
                             "isStateStyle": false,
@@ -2896,7 +3046,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "yt_rate",
+                          "data": "yt_view_rate",
                           "preset": "Value row",
                           "style": {
                             "isStateStyle": false,
@@ -3210,7 +3360,7 @@
     "moduleRevision": "0001",
     "firmwareVersion": "0001",
     "scpiMaxMessageSize": 1024,
-    "ytRateField": "yt_rate",
+    "ytRateField": "yt_view_rate",
     "couplingCommonGround": true,
     "couplingSplitRails": true,
     "couplingParallel": true
@@ -3226,7 +3376,7 @@
         "commands": [
           {
             "objID": "b2b7ac91-701d-566d-943e-e8ad805dbb9a",
-            "name": "[SOURce#]:VOLTage[:LEVel]",
+            "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]",
             "tags": "source",
             "description": "Sets the output voltage of the channel.\n\nFrom 0 to 40 V. Refused with error 150 when the voltage times the set current is above 100 W, error 308 while the trigger is initiated, and error 312 on the follower of a coupling. `*RST`: 5 V.",
             "parameters": [
@@ -3259,7 +3409,7 @@
           },
           {
             "objID": "10a34953-70c0-5aff-aafe-a41bfa408dda",
-            "name": "[SOURce#]:VOLTage[:LEVel]?",
+            "name": "[SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?",
             "tags": "source",
             "description": "The output voltage of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
@@ -3297,7 +3447,7 @@
           },
           {
             "objID": "9af76ec9-46d4-588c-8eb3-7c4457c596ef",
-            "name": "[SOURce#]:CURRent[:LEVel]",
+            "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]",
             "tags": "source",
             "description": "Sets the output current of the channel.\n\nFrom 0 to 5 A. Refused with error 150 when the set voltage times the current is above 100 W, error 308 while the trigger is initiated, and error 312 on the follower of a coupling. `*RST`: 1 A.",
             "parameters": [
@@ -3330,7 +3480,7 @@
           },
           {
             "objID": "5ba47cd2-0e71-5fd2-bf03-c096a28d483b",
-            "name": "[SOURce#]:CURRent[:LEVel]?",
+            "name": "[SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?",
             "tags": "source",
             "description": "The output current of the channel, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
@@ -3368,7 +3518,7 @@
           },
           {
             "objID": "358724a5-2494-5da4-8ad2-62d05fe8eafa",
-            "name": "[SOURce#]:VOLTage:LIMit?",
+            "name": "[SOURce#]:VOLTage:LIMit[:POSitive][:IMMediate][:AMPLitude]?",
             "tags": "source",
             "description": "The voltage limit of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nThe limit is the highest voltage of the channel, 40 V. BB3+ checks the lists against it.",
             "parameters": [
@@ -3406,7 +3556,7 @@
           },
           {
             "objID": "ceefea1c-a29a-5388-933e-cea5f4a300b4",
-            "name": "[SOURce#]:CURRent:LIMit?",
+            "name": "[SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]?",
             "tags": "source",
             "description": "The current limit of the channel, or its `MIN`, `MAX` or `DEF` value.\n\nThe limit is the highest current of the channel, 5 A. BB3+ checks the lists against it.",
             "parameters": [
@@ -4281,7 +4431,7 @@
           },
           {
             "objID": "85c2ecf7-77df-517e-b56a-7384298ce4b1",
-            "name": "[SOURce#]:VOLTage:TRIGgered",
+            "name": "[SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]",
             "tags": "trigger",
             "description": "Sets the voltage that the trigger sets in the `STEP` mode. After the output delay (`OUTPut:DELay:DURation`) the output goes to it in the ramp duration (`VOLTage:RAMP:DURation`).\n\nFrom 0 to 40 V. The ramp starts from 0 V. `*RST`: 0 V.",
             "parameters": [
@@ -4314,7 +4464,7 @@
           },
           {
             "objID": "b53ab981-f566-5119-9a15-879604255d0d",
-            "name": "[SOURce#]:VOLTage:TRIGgered?",
+            "name": "[SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]?",
             "tags": "trigger",
             "description": "The voltage that the trigger sets in the `STEP` mode, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [
@@ -4352,7 +4502,7 @@
           },
           {
             "objID": "c88a5487-98ad-5fed-8ecd-5633b6f8a651",
-            "name": "[SOURce#]:CURRent:TRIGgered",
+            "name": "[SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]",
             "tags": "trigger",
             "description": "Sets the current that the trigger sets in the `STEP` mode. After the output delay (`OUTPut:DELay:DURation`) the output goes to it in the ramp duration (`CURRent:RAMP:DURation`).\n\nFrom 0 to 5 A. The ramp starts from 0 A. `*RST`: 0 A.",
             "parameters": [
@@ -4385,7 +4535,7 @@
           },
           {
             "objID": "2ebde7c1-256d-5845-a3bf-7e84c8a8de9f",
-            "name": "[SOURce#]:CURRent:TRIGgered?",
+            "name": "[SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]?",
             "tags": "trigger",
             "description": "The current that the trigger sets in the `STEP` mode, or its `MIN`, `MAX` or `DEF` value.",
             "parameters": [

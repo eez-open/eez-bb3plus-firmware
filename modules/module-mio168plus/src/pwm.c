@@ -18,7 +18,7 @@
 
 #include <math.h>
 
-#include "mio168.h"
+#include "module.h"
 #include "hw.h"
 
 // PWM1, PWM2 outputs on TIM4, see pwm_tim4.c. TIM4 is a 16-bit timer: the

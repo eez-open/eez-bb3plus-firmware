@@ -49,7 +49,7 @@ enum ModuleFieldIndex {
     // 12 u.funcgen.amplitude: input-output, persistent, float [volt]
     // 13 u.funcgen.offset: input-output, persistent, float [volt]
     // 14 u.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
-    // 15 u.funcgen.freq_max: output, float [hertz]
+    // 15 u.funcgen.frequency_max: output, float [hertz]
     // 16 u.mon: output, float [volt], every 20 ms, sampled up to 128000 S/s
     // 17 u.max: output, float [volt]
     // 18 i.limit: input-output, persistent, float [amper]
@@ -65,7 +65,7 @@ enum ModuleFieldIndex {
     // 28 i.funcgen.amplitude: input-output, persistent, float [amper]
     // 29 i.funcgen.offset: input-output, persistent, float [amper]
     // 30 i.funcgen.duty: input-output, persistent, float [percent], 0 .. 100
-    // 31 i.funcgen.freq_max: output, float [hertz]
+    // 31 i.funcgen.frequency_max: output, float [hertz]
     // 32 i.mon: output, float [amper], every 20 ms, sampled up to 128000 S/s
     // 33 i.max_limit: output, float [amper]
     // 34 p.limit: input-output, persistent, float [watt]
@@ -87,7 +87,7 @@ enum ModuleFieldIndex {
     MODULE_FIELD_CAL_ENABLED = 50, // input-output, boolean
     MODULE_FIELD_OUTPUT_DELAY = 51, // input-output, persistent, float [second], 0 .. 10
     MODULE_FIELD_TRIGGER_OUTPUT_STATE = 52, // input-output, persistent, boolean
-    MODULE_FIELD_TRIGGER_ON_LIST_STOP = 53, // input-output, persistent, integer, 0 .. 3
+    MODULE_FIELD_LIST_STOP = 53, // input-output, persistent, integer, 0 .. 3
     // 54 dv[0].type: input-output, persistent, integer, 0 .. 2
     // 55 dv[0].scale: input-output, persistent, integer, 0 .. 2
     // 56 dv[0].range: input-output, persistent, float
@@ -137,7 +137,7 @@ typedef struct {
     float amplitude;
     float offset;
     float duty;
-    float freq_max;
+    float frequency_max;
 } module_funcgen_t;
 #define MODULE_FUNCGEN_WAVEFORM 0
 #define MODULE_FUNCGEN_FREQUENCY 1
@@ -145,7 +145,7 @@ typedef struct {
 #define MODULE_FUNCGEN_AMPLITUDE 3
 #define MODULE_FUNCGEN_OFFSET 4
 #define MODULE_FUNCGEN_DUTY 5
-#define MODULE_FUNCGEN_FREQ_MAX 6
+#define MODULE_FUNCGEN_FREQUENCY_MAX 6
 #define MODULE_FUNCGEN_NUM_FIELDS 7
 
 // structure u
@@ -420,7 +420,7 @@ typedef struct {
     bool cal_enabled;
     float output_delay;
     bool trigger_output_state;
-    int32_t trigger_on_list_stop;
+    int32_t list_stop;
     module_dv_t dv[MODULE_FIELD_DV_COUNT];
     float yt_view_rate;
     bool output_enable;

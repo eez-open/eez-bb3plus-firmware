@@ -18,7 +18,7 @@
 
 #include <math.h>
 
-#include "mio168.h"
+#include "module.h"
 #include "hw.h"
 
 // Analog outputs. The calibration (cal.c) is applied when the DAC code is

@@ -150,7 +150,7 @@ static void select_execution_range(float max_current) {
     }
     trigger_state.range_modified = true;
     // the module's own share on the leader of a coupling
-    channel_set_current_range_selection_mode(cpl_share_i(max_current) > channel_params.I_LOW_RANGE_MAX ?
+    channel_set_current_range_selection_mode(coupling_share_i(max_current) > channel_params.I_LOW_RANGE_MAX ?
         CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH : CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW);
 }
 
@@ -349,7 +349,7 @@ static void finish(void) {
 
 // BB3 onTriggerFinished
 static void list_stop_action(void) {
-    switch (channel_state.trigger_on_list_stop) {
+    switch (channel_state.list_stop) {
     case BB3_LIST_STOP_SET_TO_FIRST_STEP:
         list_set_value(trigger_state.list_first_u, trigger_state.list_first_i);
         break;
@@ -778,7 +778,7 @@ void trigger_reset(void) {
     channel_state.ramp_duration[CH_RESOURCE_I] = CH_RAMP_DURATION_DEF_VALUE_I;
     channel_state.output_delay = 0;
     channel_state.trigger_output_state = true;
-    channel_state.trigger_on_list_stop = BB3_LIST_STOP_OUTPUT_OFF;
+    channel_state.list_stop = BB3_LIST_STOP_OUTPUT_OFF;
 }
 
 void trigger_init(void) {

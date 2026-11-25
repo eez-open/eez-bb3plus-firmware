@@ -43,7 +43,7 @@ response to the assets request frame.
 #include <time.h>
 #endif
 
-#include "mio168.h"
+#include "module.h"
 #include "hw.h"
 #include "module_fields.h"
 

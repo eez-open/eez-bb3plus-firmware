@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "mio168.h"
+#include "module.h"
 #include "hw.h"
 
 #include <math.h>
@@ -344,9 +344,11 @@ static void update_fields(void) {
         func->amplitude = params->amplitude;
         func->offset = params->offset;
         func->duty = params->duty;
+        // the limits of the function generator (funcgen.c)
+        float min, def;
+        funcgen_get_limits(resource, FUNCGEN_PARAMETER_FREQUENCY, &min, &func->frequency_max, &def);
+        funcgen_get_limits(resource, FUNCGEN_PARAMETER_AMPLITUDE, &func->amplitude_min, &func->amplitude_max, &def);
     }
-    float freq_min, freq_def;
-    funcgen_get_limits(FUNCGEN_RESOURCE_DOUT1, FUNCGEN_PARAMETER_FREQUENCY, &freq_min, &f->dout_func_freq_max, &freq_def);
 
     int32_t running = 0;
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {
@@ -411,10 +413,6 @@ static void update_fields(void) {
         a->output_enabled = aout_is_output_enabled(aout);
         a->voltage = get_reported_set_value(aout, AOUT_MODE_VOLTAGE);
         aout_get_voltage_limits(aout, &a->u_min, &a->u_max);
-        // the limits of the function generator (funcgen.c)
-        float min, def;
-        funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_FREQUENCY, &min, &a->func_freq_max, &def);
-        funcgen_get_limits(FUNCGEN_RESOURCE_AOUT1 + aout, FUNCGEN_PARAMETER_AMPLITUDE, &a->func_amp_min, &a->func_amp_max, &def);
     }
 
     f->pwm_frequency = pwm_get_frequency();
@@ -482,7 +480,7 @@ static void on_reset(void) {
     acan_set_pair(ACAN_PAIR_P1);
 }
 
-// in the order of the module channel indexes (mio168.h)
+// in the order of the module channel indexes (module.h)
 static const bb3_channel_type_t channel_types[MIO168_NUM_CHANNELS] = {
     [CHANNEL_DIN] = BB3_CHANNEL_TYPE_DIGITAL_INPUT,
     [CHANNEL_DOUT] = BB3_CHANNEL_TYPE_DIGITAL_OUTPUT,

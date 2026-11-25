@@ -227,7 +227,7 @@ const master = readProject(REPO_ROOT, "src", "bb3-plus-shared.eez-project");
 const MODULE_PROJECTS = {
     dcp405plus: readProject(REPO_ROOT, "modules", "module-dcp405plus", "src", "module-dcp405plus.eez-project"),
     mio168plus: readProject(REPO_ROOT, "modules", "module-mio168plus", "src", "module-mio168plus.eez-project"),
-    "demo-psu": readProject(REPO_ROOT, "modules", "module-demo-psu", "module-demo-psu.eez-project")
+    "demo-psu": readProject(REPO_ROOT, "modules", "module-demo-psu", "src", "module-demo-psu.eez-project")
 };
 
 // the field color of the item of the module in the slot, per theme, as BB3+

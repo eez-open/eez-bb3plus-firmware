@@ -16,8 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef MIO168_H
-#define MIO168_H
+#ifndef MODULE_H
+#define MODULE_H
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module channels, in the order of the SYSTem:CHANnel:CATalog? response
@@ -629,5 +629,5 @@ bb3_scpi_error_t cal_clear(uint8_t channel);
 typedef void (*cal_line_t)(void *ctx, const char *text);
 bool cal_diag_lines(uint8_t channel, cal_line_t line, void *ctx);
 
-#endif // MIO168_H
+#endif // MODULE_H
 

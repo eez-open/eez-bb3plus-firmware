@@ -448,7 +448,7 @@ bool channel_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, fl
         }
     }
 
-    cpl_mon_transform(resource, offset, scale);
+    coupling_mon_transform(resource, offset, scale);
     return true;
 }
 
@@ -457,11 +457,11 @@ bool channel_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, fl
 
 // the share of the module's own hardware of a coupled value (coupling.c)
 float channel_voltage_to_dac(float value) {
-    return channel_remap(get_calibrated_voltage(cpl_share_u(value)), 0.0f, 0.0f, CH_U_DAC_FULL_SCALE, CH_DAC_MAX);
+    return channel_remap(get_calibrated_voltage(coupling_share_u(value)), 0.0f, 0.0f, CH_U_DAC_FULL_SCALE, CH_DAC_MAX);
 }
 
 float channel_current_to_dac(float value, uint8_t range) {
-    return channel_remap(get_calibrated_current(cpl_share_i(value), range), 0.0f, 0.0f, channel_i_dac_full_scale(range), CH_DAC_MAX);
+    return channel_remap(get_calibrated_current(coupling_share_i(value), range), 0.0f, 0.0f, channel_i_dac_full_scale(range), CH_DAC_MAX);
 }
 
 uint16_t channel_dac_clamp(float dac) {
@@ -477,11 +477,11 @@ uint16_t channel_dac_clamp(float dac) {
 
 // the DAC codes of the set values (of the module's share)
 static uint16_t u_set_dac(void) {
-    return to_dac(get_calibrated_voltage(cpl_set_share_u(channel_state.u_set)), CH_U_DAC_FULL_SCALE);
+    return to_dac(get_calibrated_voltage(coupling_set_share_u(channel_state.u_set)), CH_U_DAC_FULL_SCALE);
 }
 
 static uint16_t i_set_dac(void) {
-    return to_dac(get_calibrated_current(cpl_set_share_i(channel_state.i_set), channel_state.current_range), channel_i_dac_full_scale(channel_state.current_range));
+    return to_dac(get_calibrated_current(coupling_set_share_i(channel_state.i_set), channel_state.current_range), channel_i_dac_full_scale(channel_state.current_range));
 }
 
 // the I DAC code while the output is off (the U DAC is 0)
@@ -549,7 +549,7 @@ static void oe_ramp_tick(void) {
 void channel_apply_dacs(void) {
     // the leader of a coupling changes its share at the sync pulse, together
     // with the follower
-    if (channel_state.output_enabled && !channel_state.inhibited && cpl_defer_dacs()) {
+    if (channel_state.output_enabled && !channel_state.inhibited && coupling_defer_dacs()) {
         return;
     }
     channel_write_dacs();
@@ -560,7 +560,7 @@ static bool is_hw_ovp_enabled(void) {
 }
 
 static bool is_over_hw_ovp_threshold(void) {
-    return cpl_share_u(channel_state.u_set) > HW_OVP_VOLTAGE_THRESHOLD;
+    return coupling_share_u(channel_state.u_set) > HW_OVP_VOLTAGE_THRESHOLD;
 }
 
 // The HW OVP comparator trips when U_MON is above U_SET as the DAC outputs it
@@ -697,7 +697,7 @@ void channel_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t typ
     // channel_all_outputs_off latches it)
     channel_all_outputs_off();
     hw_set_coupled_led(role != BB3_COUPLING_ROLE_NONE);
-    cpl_set_role(role, type);
+    coupling_set_role(role, type);
 }
 
 bool channel_is_ok(void) {
@@ -809,7 +809,7 @@ void channel_set_voltage(float value) {
 static void do_set_current(float value) {
     if (!cal_is_active()) {
         if (channel_state.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_USE_BOTH) {
-            channel_state.current_range = cpl_share_i(value) > channel_params.I_LOW_RANGE_MAX ? CH_CURRENT_RANGE_HIGH : CH_CURRENT_RANGE_LOW;
+            channel_state.current_range = coupling_share_i(value) > channel_params.I_LOW_RANGE_MAX ? CH_CURRENT_RANGE_HIGH : CH_CURRENT_RANGE_LOW;
         } else if (channel_state.current_range_selection_mode == CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH) {
             channel_state.current_range = CH_CURRENT_RANGE_HIGH;
         } else {
@@ -964,7 +964,7 @@ void channel_clear_protection(void) {
     clear_protection(&channel_state.ocp, BB3_QUES_OCP);
     clear_protection(&channel_state.opp, BB3_QUES_OPP);
     clear_protection(&channel_state.otp, BB3_QUES_TEMP);
-    cpl_on_clear_protection();
+    coupling_on_clear_protection();
 }
 
 void channel_clear_otp(void) {
@@ -1005,7 +1005,7 @@ static void protection_enter(channel_protection_t *protection, uint16_t ques_bit
     }
 
     // ~DIB_FAULT for the other module of a coupled pair
-    cpl_on_trip();
+    coupling_on_trip();
 }
 
 void channel_trip(uint32_t status_bits) {
@@ -1050,8 +1050,8 @@ static void protections_check(void) {
     bool ovp_state = (u_rprog || channel_state.ovp.state) && !(channel_state.ovp_type == CH_OVP_TYPE_HW && !u_rprog);
     // the leader of a coupling checks its own measurement against its share of
     // the levels of the coupled channel
-    float u_factor = cpl_u_factor();
-    float i_factor = cpl_i_factor();
+    float u_factor = coupling_u_factor();
+    float i_factor = coupling_i_factor();
     bool ovp_condition = !channel_state.falling_edge && channel_state.u_mon.last * u_factor > channel_state.ovp.level;
     protection_check(&channel_state.ovp, BB3_QUES_OVP, ovp_state, ovp_condition, channel_state.ovp.delay - PROT_DELAY_CORRECTION);
 
@@ -1087,7 +1087,7 @@ static void otp_check(void) {
 // Remote sense and programming
 
 void channel_set_remote_sense(bool enable) {
-    if (enable && (!channel_is_ok() || !cpl_is_remote_sense_allowed())) {
+    if (enable && (!channel_is_ok() || !coupling_is_remote_sense_allowed())) {
         return;
     }
     channel_state.rsense_enabled = enable;
@@ -1311,7 +1311,7 @@ static void hw_ovp_tick(void) {
         channel_state.falling_edge =
             (int32_t)(channel_state.falling_edge_timeout_ms - hw_tick_ms()) > 0 ||
             channel_state.falling_edge_prev_u_mon > channel_state.u_mon.last ||
-            channel_state.u_mon.last > cpl_share_u(channel_state.u_set) * (1.0f + FALLING_EDGE_OVP_PERCENTAGE / 100.0f);
+            channel_state.u_mon.last > coupling_share_u(channel_state.u_set) * (1.0f + FALLING_EDGE_OVP_PERCENTAGE / 100.0f);
         if (channel_state.falling_edge) {
             channel_state.falling_edge_prev_u_mon = channel_state.u_mon.last;
         }
@@ -1370,9 +1370,9 @@ void channel_tick(void) {
 
     hw_ovp_tick();
 
-    cpl_tick();
+    coupling_tick();
 
-    // after cpl_tick: the DACs the leader of a coupling writes at the same
+    // after coupling_tick: the DACs the leader of a coupling writes at the same
     // sync pulse stay at the off values
     oe_ramp_tick();
 

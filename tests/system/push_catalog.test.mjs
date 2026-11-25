@@ -41,7 +41,7 @@ const master = readProject(REPO_ROOT, "src", "bb3-plus-shared.eez-project");
 const MODULE_PROJECTS = {
     1: readProject(REPO_ROOT, "modules", "module-dcp405plus", "src", "module-dcp405plus.eez-project"),
     2: readProject(REPO_ROOT, "modules", "module-mio168plus", "src", "module-mio168plus.eez-project"),
-    3: readProject(REPO_ROOT, "modules", "module-demo-psu", "module-demo-psu.eez-project")
+    3: readProject(REPO_ROOT, "modules", "module-demo-psu", "src", "module-demo-psu.eez-project")
 };
 
 // the value of the master color in each theme, as BB3+ sends it

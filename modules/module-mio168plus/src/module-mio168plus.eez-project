@@ -270,18 +270,6 @@
         ]
       },
       {
-        "objID": "5af53547-90f6-4b74-a7a3-6bea263bc830",
-        "name": "dout_func_freq_max",
-        "tags": "dout, funcgen",
-        "type": "float",
-        "defaultValue": "0",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
-        "bb3ModuleFieldUnit": "hertz"
-      },
-      {
         "objID": "528f97aa-35af-498e-8158-3fbf1568ef78",
         "name": "funcgen_running",
         "tags": "funcgen",
@@ -642,6 +630,34 @@
             "bb3ModuleFieldUnit": "percent",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 100
+          },
+          {
+            "objID": "66841279-e7a2-4756-ba8b-d20619d09a69",
+            "name": "frequency_max",
+            "description": "The highest frequency of the function generator (Hz)",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output",
+            "bb3ModuleFieldUnit": "hertz"
+          },
+          {
+            "objID": "629e8af3-4d1f-46d1-9e54-21b6dd5f60e1",
+            "name": "amplitude_min",
+            "description": "The lowest amplitude of the function generator, in the unit of the output (V or A; 0 for a DOUT pin)",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output"
+          },
+          {
+            "objID": "a912fcc7-7ee0-4124-810d-0b1e78afacb2",
+            "name": "amplitude_max",
+            "description": "The highest amplitude of the function generator, in the unit of the output (V or A; 1 for a DOUT pin)",
+            "type": "float",
+            "defaultValue": "0",
+            "persistent": false,
+            "bb3ModuleFieldDirection": "output"
           }
         ]
       },
@@ -801,31 +817,6 @@
             "persistent": false,
             "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "amper"
-          },
-          {
-            "objID": "1336bc4c-6704-4db2-856a-6c19daf2a92f",
-            "name": "func_freq_max",
-            "type": "float",
-            "defaultValue": "0",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "output",
-            "bb3ModuleFieldUnit": "hertz"
-          },
-          {
-            "objID": "8ae371b5-06c2-4c55-903b-b9ee046c8a90",
-            "name": "func_amp_min",
-            "type": "float",
-            "defaultValue": "0",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "output"
-          },
-          {
-            "objID": "04010656-b688-450d-8f12-e4d2facc90e9",
-            "name": "func_amp_max",
-            "type": "float",
-            "defaultValue": "0",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "output"
           }
         ]
       },

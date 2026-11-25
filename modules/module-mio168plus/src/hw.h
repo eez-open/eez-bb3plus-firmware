@@ -21,9 +21,9 @@
 
 // The boundary to the hardware: the code of src/ reaches the hardware only
 // through these functions. src/hw/ implements them on the board and
-// src/simulator/module.c in the simulator. The hardware calls back into src/:
+// src/simulator/hw_sim.c in the simulator. The hardware calls back into src/:
 // the ADC interrupt puts the readings to readings.c (readings_set, ...), the
-// TIM7 interrupt calls funcgen_on_sample() (mio168.h).
+// TIM7 interrupt calls funcgen_on_sample() (module.h).
 
 #include <stdbool.h>
 #include <stdint.h>

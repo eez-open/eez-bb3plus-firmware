@@ -127,12 +127,17 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         channel_state.ocp_enabled = value->b;
         return true;
 
-    case MODULE_FIELD_TRIGGER_MODE:
+    case MODULE_FIELD_U(MODULE_U_TRIGGER_MODE):
         if (bb3_trigger_is_locked()) {
             return false; // refused: the field keeps its old value
         }
-        // the page has one trigger mode for the channel
         trigger_settings.u_mode = (bb3_trigger_mode_t)value->i32;
+        return true;
+
+    case MODULE_FIELD_I(MODULE_I_TRIGGER_MODE):
+        if (bb3_trigger_is_locked()) {
+            return false;
+        }
         trigger_settings.i_mode = (bb3_trigger_mode_t)value->i32;
         return true;
 
@@ -144,7 +149,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         return true;
 
     default:
-        // load_r and yt_rate: the runtime stores them, and that is all they need
+        // load_r and yt_view_rate: the runtime stores them, and that is all they need
         return true;
     }
 }
@@ -159,24 +164,17 @@ static void on_action(uint16_t action, int32_t index) {
     }
 }
 
-// The values of the field state, for the pages
-#define STATE_OFF 0
-#define STATE_CV 1
-#define STATE_CC 2
-#define STATE_OVP_TRIPPED 3
-#define STATE_OCP_TRIPPED 4
-
-static int32_t get_state(void) {
-    if (channel_state.ovp_tripped) {
-        return STATE_OVP_TRIPPED;
-    }
-    if (channel_state.ocp_tripped) {
-        return STATE_OCP_TRIPPED;
-    }
-    if (!channel_state.output_enabled || channel_state.inhibited) {
-        return STATE_OFF;
-    }
-    return hw_is_cc() ? STATE_CC : STATE_CV;
+// The status field, for the pages: the flags of the enum Channel_status of
+// the project. CV or CC only while the output is on.
+static uint32_t get_status_flags(void) {
+    bool on = channel_state.output_enabled && !channel_state.inhibited;
+    return
+        (channel_state.output_enabled ? MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED : 0) |
+        (on && !hw_is_cc() ? MODULE_ENUM_CHANNEL_STATUS_CV : 0) |
+        (on && hw_is_cc() ? MODULE_ENUM_CHANNEL_STATUS_CC : 0) |
+        (channel_state.ovp_tripped ? MODULE_ENUM_CHANNEL_STATUS_OVP_TRIPPED : 0) |
+        (channel_state.ocp_tripped ? MODULE_ENUM_CHANNEL_STATUS_OCP_TRIPPED : 0) |
+        (channel_state.inhibited ? MODULE_ENUM_CHANNEL_STATUS_INHIBITED : 0);
 }
 
 static void update_fields(void) {
@@ -186,7 +184,8 @@ static void update_fields(void) {
     module_fields.ovp.state = channel_state.ovp_enabled;
     module_fields.ovp.level = channel_state.ovp_level;
     module_fields.ocp.state = channel_state.ocp_enabled;
-    module_fields.trigger_mode = trigger_get_mode();
+    module_fields.u.trigger_mode = trigger_settings.u_mode;
+    module_fields.i.trigger_mode = trigger_settings.i_mode;
     module_fields.list_stop = trigger_settings.list_stop;
     module_fields.u.funcgen.waveform = trigger_settings.funcgen.waveform;
     module_fields.u.funcgen.frequency = trigger_settings.funcgen.frequency;
@@ -194,7 +193,7 @@ static void update_fields(void) {
     module_fields.u.funcgen.amplitude = trigger_settings.funcgen.amplitude;
     module_fields.u.funcgen.offset = trigger_settings.funcgen.offset;
     module_fields.u.funcgen.duty = trigger_settings.funcgen.duty;
-    module_fields.state = get_state();
+    module_fields.status = get_status_flags();
     // one decimal is enough for the pages, and the field changes less often
     module_fields.temperature = roundf(hw_read_temperature() * 10.0f) / 10.0f;
     // u.mon, i.mon, p.mon and din are set in streams.c

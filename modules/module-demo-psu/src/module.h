@@ -166,7 +166,7 @@ void output_tick(void);
 void trigger_on_output_disabled(void);
 
 // The mode of the run: the voltage mode, or the current mode if the voltage
-// is fixed. Also the value of the field trigger_mode, which sets both.
+// is fixed.
 bb3_trigger_mode_t trigger_get_mode(void);
 // a resource isn't in the fixed mode: the channel takes part in the run
 bool trigger_is_armed_mode(void);

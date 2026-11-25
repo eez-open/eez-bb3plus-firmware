@@ -16,8 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#ifndef DCP405_H
-#define DCP405_H
+#ifndef MODULE_H
+#define MODULE_H
 
 // The main header of the DCP405+ firmware, the part of the firmware and of the
 // simulator (src/). The other files get the module runtime (bb3-module.h) and
@@ -82,4 +82,4 @@ void dac_compute_values(uint16_t *u_dac, uint16_t *i_dac);
 // advances
 uint16_t dac_get_value(uint8_t resource);
 
-#endif // DCP405_H
+#endif // MODULE_H

@@ -50,35 +50,35 @@ bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *
 // bb3-module.h. They return BB3_SCPI_RESULT_OK, or BB3_SCPI_RESULT_ERROR after
 // they pushed the error. A query handler puts the items of its response with
 // bb3_scpi_result_..., in order.
-// [SOURce#]:VOLTage[:LEVel]
+// [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER
-bb3_scpi_result_t scpi_cmd_sourceVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
 
-// [SOURce#]:VOLTage[:LEVel]?
+// [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER, optional (NULL if not given)
-bb3_scpi_result_t scpi_cmd_sourceVoltageLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
 
-// [SOURce#]:CURRent[:LEVel]
+// [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER
-bb3_scpi_result_t scpi_cmd_sourceCurrentLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+bb3_scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
 
-// [SOURce#]:CURRent[:LEVel]?
+// [SOURce#]:CURRent[:LEVel][:IMMediate][:AMPLitude]?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER, optional (NULL if not given)
-bb3_scpi_result_t scpi_cmd_sourceCurrentLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
+bb3_scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
 
-// [SOURce#]:VOLTage:LIMit?
+// [SOURce#]:VOLTage:LIMit[:POSitive][:IMMediate][:AMPLitude]?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER, optional (NULL if not given)
-bb3_scpi_result_t scpi_cmd_sourceVoltageLimitQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
+bb3_scpi_result_t scpi_cmd_sourceVoltageLimitPositiveImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
 
-// [SOURce#]:CURRent:LIMit?
+// [SOURce#]:CURRent:LIMit[:POSitive][:IMMediate][:AMPLitude]?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER, optional (NULL if not given)
-bb3_scpi_result_t scpi_cmd_sourceCurrentLimitQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
+bb3_scpi_result_t scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
 
 // [SOURce#]:POWer:LIMit?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
@@ -191,25 +191,25 @@ bb3_scpi_result_t scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channe
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 bb3_scpi_result_t scpi_cmd_sourceCurrentModeQ(bb3_scpi_req_t *req, uint8_t channel);
 
-// [SOURce#]:VOLTage:TRIGgered
+// [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER
-bb3_scpi_result_t scpi_cmd_sourceVoltageTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelTriggeredAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
 
-// [SOURce#]:VOLTage:TRIGgered?
+// [SOURce#]:VOLTage[:LEVel]:TRIGgered[:AMPLitude]?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER, optional (NULL if not given)
-bb3_scpi_result_t scpi_cmd_sourceVoltageTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelTriggeredAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
 
-// [SOURce#]:CURRent:TRIGgered
+// [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER
-bb3_scpi_result_t scpi_cmd_sourceCurrentTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
+bb3_scpi_result_t scpi_cmd_sourceCurrentLevelTriggeredAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value);
 
-// [SOURce#]:CURRent:TRIGgered?
+// [SOURce#]:CURRent[:LEVel]:TRIGgered[:AMPLitude]?
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: NUMBER, optional (NULL if not given)
-bb3_scpi_result_t scpi_cmd_sourceCurrentTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
+bb3_scpi_result_t scpi_cmd_sourceCurrentLevelTriggeredAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value);
 
 // [SOURce#]:VOLTage:RAMP:DURation
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none

@@ -8,7 +8,7 @@ and parallel coupling of two modules, and the sample streams for the YT graphs a
 logging. The MCU is an STM32H503.
 
 The same code runs in the BB3+ simulator: `simulator/` builds it as a module library,
-with `src/simulator/module.c` in place of the hardware.
+with `src/simulator/hw_sim.c` in place of the hardware.
 
 To make a module of your own, start from the
 [Demo PSU](../module-demo-psu/README.md) and
@@ -46,7 +46,7 @@ The module library for the simulator: see [simulator/README.md](simulator/README
 
 | File | What it does |
 |---|---|
-| `src/dcp405.h` | The main header: the declarations the firmware and the simulator share |
+| `src/module.h` | The main header: the declarations the firmware and the simulator share |
 | `src/hw.h` | What the code of `src` needs from the hardware |
 | `src/module.c` | `module_init` and `module_tick`: the runtime and the channel |
 | `src/protocol.c` | The fields, runtime initialization, and callbacks |
@@ -65,7 +65,8 @@ The module library for the simulator: see [simulator/README.md](simulator/README
 | `src/hw/ioexp.c` | The IO expander PCAL9722 |
 | `src/hw/spi3.c` | SPI3, shared by the IO expander, the temperature sensor and the DAC |
 | `src/hw/spi.c`, `src/hw/usb.c` | The links with BB3+: SPI and USB CDC |
-| `src/simulator/module.c` | The simulated hardware and the module library |
+| `src/hw/scpi_simulator.c` | The `SIMUlator` commands on the board, which answer as an unknown command |
+| `src/simulator/hw_sim.c` | The simulated hardware and the module library |
 
 ## Ownership and License
 

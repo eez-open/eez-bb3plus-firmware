@@ -43,7 +43,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // The set values and their limits
 
-bb3_scpi_result_t scpi_cmd_sourceVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (channel_is_follower()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
     }
@@ -61,11 +61,11 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageLevel(bb3_scpi_req_t *req, uint8_t chann
     return BB3_SCPI_RESULT_OK;
 }
 
-bb3_scpi_result_t scpi_cmd_sourceVoltageLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return bb3_scpi_result_value(req, value, channel_state.u_set, 0, U_MAX, U_DEF);
 }
 
-bb3_scpi_result_t scpi_cmd_sourceCurrentLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+bb3_scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     if (channel_is_follower()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
     }
@@ -83,15 +83,15 @@ bb3_scpi_result_t scpi_cmd_sourceCurrentLevel(bb3_scpi_req_t *req, uint8_t chann
     return BB3_SCPI_RESULT_OK;
 }
 
-bb3_scpi_result_t scpi_cmd_sourceCurrentLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+bb3_scpi_result_t scpi_cmd_sourceCurrentLevelImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return bb3_scpi_result_value(req, value, channel_state.i_set, 0, I_MAX, I_DEF);
 }
 
-bb3_scpi_result_t scpi_cmd_sourceVoltageLimitQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+bb3_scpi_result_t scpi_cmd_sourceVoltageLimitPositiveImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return bb3_scpi_result_value(req, value, U_MAX, 0, U_MAX, U_MAX);
 }
 
-bb3_scpi_result_t scpi_cmd_sourceCurrentLimitQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+bb3_scpi_result_t scpi_cmd_sourceCurrentLimitPositiveImmediateAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return bb3_scpi_result_value(req, value, I_MAX, 0, I_MAX, I_MAX);
 }
 
@@ -280,19 +280,19 @@ bb3_scpi_result_t scpi_cmd_sourceCurrentModeQ(bb3_scpi_req_t *req, uint8_t chann
     return bb3_scpi_result_choice(req, trigger_settings.i_mode);
 }
 
-bb3_scpi_result_t scpi_cmd_sourceVoltageTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelTriggeredAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     return bb3_scpi_get_number(req, &value, &trigger_settings.u_level, 0, U_MAX, U_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
-bb3_scpi_result_t scpi_cmd_sourceVoltageTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelTriggeredAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return bb3_scpi_result_value(req, value, trigger_settings.u_level, 0, U_MAX, U_DEF);
 }
 
-bb3_scpi_result_t scpi_cmd_sourceCurrentTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+bb3_scpi_result_t scpi_cmd_sourceCurrentLevelTriggeredAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     return bb3_scpi_get_number(req, &value, &trigger_settings.i_level, 0, I_MAX, I_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
-bb3_scpi_result_t scpi_cmd_sourceCurrentTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+bb3_scpi_result_t scpi_cmd_sourceCurrentLevelTriggeredAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return bb3_scpi_result_value(req, value, trigger_settings.i_level, 0, I_MAX, I_DEF);
 }
 

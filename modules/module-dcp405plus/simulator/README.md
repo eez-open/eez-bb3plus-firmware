@@ -7,7 +7,7 @@ Builds the DCP405+ firmware as a dynamic library (`module-dcp405plus.dll`,
 The STM32 firmware part that doesn't depend on the STM32 HAL is reused
 unchanged, the hardware is replaced by a simple model:
 
-| Reused from `src`                                               | Replaced in `src/simulator/module.c`           |
+| Reused from `src`                                               | Replaced in `src/simulator/hw_sim.c`           |
 |-----------------------------------------------------------------|----------------------------------------------------|
 | `module.c` - `module_init`, `module_tick` | `board_init`, `board_tick` of `src/hw/board.c` (`init` and `transmit` of the library call `module_init` and `module_tick`) |
 | `protocol.c` - frame parsing/building, power state and settings fields | the functions of `src/hw.h` (DAC, IOEXP outputs and inputs, ADC, EEPROM) |
@@ -20,10 +20,10 @@ unchanged, the hardware is replaced by a simple model:
 
 The files in `src/hw` (`board.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`,
 `spi3.c`, `usb.c`, the ADC driver) and in `cube-ide` depend on the STM32 HAL,
-so they are not compiled. `src/simulator/module.c` implements `src/hw.h`, the boundary to the
-hardware. `dcp405.h` has no HAL, the declarations of the board are in `src/hw/board.h`.
+so they are not compiled. `src/simulator/hw_sim.c` implements `src/hw.h`, the boundary to the
+hardware. `module.h` has no HAL, the declarations of the board are in `src/hw/board.h`.
 
-Power stage model (see `update_model` in `src/simulator/module.c`): 40 V / 5 A,
+Power stage model (see `update_model` in `src/simulator/hw_sim.c`): 40 V / 5 A,
 resistive load, so CV/CC is decided by the load and the current limit,
 I_MON is on the scale of the current range in use. The load is 10 ohm at
 the start, `SIMUlator:LOAD <ohm>` changes it (0 to 10 Mohm, `INF` for an open

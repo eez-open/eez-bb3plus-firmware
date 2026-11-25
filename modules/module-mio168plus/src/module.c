@@ -19,9 +19,9 @@
 // The module as the board and the simulator start and run it: the inputs and
 // outputs and the runtime. On the board board_init and board_tick
 // (src/hw/board.c) call these functions between the drivers and the links, in
-// the simulator the module library (src/simulator/module.c).
+// the simulator the module library (src/simulator/hw_sim.c).
 
-#include "mio168.h"
+#include "module.h"
 
 void module_report_init_error(bool ok, uint8_t channel, const char *text) {
     if (!ok) {

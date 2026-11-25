@@ -20,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "mio168.h"
+#include "module.h"
 #include "hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////

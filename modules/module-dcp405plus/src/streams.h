@@ -30,7 +30,7 @@
 // CH_MON_READING_RATE_DEFAULT unless a stream needs a faster one
 // (streams_update_rate).
 
-#include "dcp405.h"
+#include "module.h"
 
 // All streams stopped (until BB3+ asks for them), at the current ADC rate
 // (hw_mon_reading_rate). Called by protocol_init.

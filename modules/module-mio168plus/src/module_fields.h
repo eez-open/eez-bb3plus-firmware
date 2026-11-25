@@ -45,188 +45,211 @@ enum ModuleFieldIndex {
     // 8 funcgen[0].amplitude: input-output, persistent, float
     // 9 funcgen[0].offset: input-output, persistent, float
     // 10 funcgen[0].duty: input-output, persistent, float [percent], 0 .. 100
-    // 11 funcgen[1].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 12 funcgen[1].waveform: input-output, persistent, integer, 1 .. 8
-    // 13 funcgen[1].frequency: input-output, persistent, float [hertz]
-    // 14 funcgen[1].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 15 funcgen[1].amplitude: input-output, persistent, float
-    // 16 funcgen[1].offset: input-output, persistent, float
-    // 17 funcgen[1].duty: input-output, persistent, float [percent], 0 .. 100
-    // 18 funcgen[2].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 19 funcgen[2].waveform: input-output, persistent, integer, 1 .. 8
-    // 20 funcgen[2].frequency: input-output, persistent, float [hertz]
-    // 21 funcgen[2].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 22 funcgen[2].amplitude: input-output, persistent, float
-    // 23 funcgen[2].offset: input-output, persistent, float
-    // 24 funcgen[2].duty: input-output, persistent, float [percent], 0 .. 100
-    // 25 funcgen[3].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 26 funcgen[3].waveform: input-output, persistent, integer, 1 .. 8
-    // 27 funcgen[3].frequency: input-output, persistent, float [hertz]
-    // 28 funcgen[3].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 29 funcgen[3].amplitude: input-output, persistent, float
-    // 30 funcgen[3].offset: input-output, persistent, float
-    // 31 funcgen[3].duty: input-output, persistent, float [percent], 0 .. 100
-    // 32 funcgen[4].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 33 funcgen[4].waveform: input-output, persistent, integer, 1 .. 8
-    // 34 funcgen[4].frequency: input-output, persistent, float [hertz]
-    // 35 funcgen[4].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 36 funcgen[4].amplitude: input-output, persistent, float
-    // 37 funcgen[4].offset: input-output, persistent, float
-    // 38 funcgen[4].duty: input-output, persistent, float [percent], 0 .. 100
-    // 39 funcgen[5].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 40 funcgen[5].waveform: input-output, persistent, integer, 1 .. 8
-    // 41 funcgen[5].frequency: input-output, persistent, float [hertz]
-    // 42 funcgen[5].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 43 funcgen[5].amplitude: input-output, persistent, float
-    // 44 funcgen[5].offset: input-output, persistent, float
-    // 45 funcgen[5].duty: input-output, persistent, float [percent], 0 .. 100
-    // 46 funcgen[6].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 47 funcgen[6].waveform: input-output, persistent, integer, 1 .. 8
-    // 48 funcgen[6].frequency: input-output, persistent, float [hertz]
-    // 49 funcgen[6].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 50 funcgen[6].amplitude: input-output, persistent, float
-    // 51 funcgen[6].offset: input-output, persistent, float
-    // 52 funcgen[6].duty: input-output, persistent, float [percent], 0 .. 100
-    // 53 funcgen[7].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 54 funcgen[7].waveform: input-output, persistent, integer, 1 .. 8
-    // 55 funcgen[7].frequency: input-output, persistent, float [hertz]
-    // 56 funcgen[7].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 57 funcgen[7].amplitude: input-output, persistent, float
-    // 58 funcgen[7].offset: input-output, persistent, float
-    // 59 funcgen[7].duty: input-output, persistent, float [percent], 0 .. 100
-    // 60 funcgen[8].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 61 funcgen[8].waveform: input-output, persistent, integer, 1 .. 8
-    // 62 funcgen[8].frequency: input-output, persistent, float [hertz]
-    // 63 funcgen[8].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 64 funcgen[8].amplitude: input-output, persistent, float
-    // 65 funcgen[8].offset: input-output, persistent, float
-    // 66 funcgen[8].duty: input-output, persistent, float [percent], 0 .. 100
-    // 67 funcgen[9].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 68 funcgen[9].waveform: input-output, persistent, integer, 1 .. 8
-    // 69 funcgen[9].frequency: input-output, persistent, float [hertz]
-    // 70 funcgen[9].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 71 funcgen[9].amplitude: input-output, persistent, float
-    // 72 funcgen[9].offset: input-output, persistent, float
-    // 73 funcgen[9].duty: input-output, persistent, float [percent], 0 .. 100
-    // 74 funcgen[10].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 75 funcgen[10].waveform: input-output, persistent, integer, 1 .. 8
-    // 76 funcgen[10].frequency: input-output, persistent, float [hertz]
-    // 77 funcgen[10].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 78 funcgen[10].amplitude: input-output, persistent, float [volt]
-    // 79 funcgen[10].offset: input-output, persistent, float [volt]
-    // 80 funcgen[10].duty: input-output, persistent, float [percent], 0 .. 100
-    // 81 funcgen[11].trigger_mode: input-output, persistent, integer, 0 .. 3
-    // 82 funcgen[11].waveform: input-output, persistent, integer, 1 .. 8
-    // 83 funcgen[11].frequency: input-output, persistent, float [hertz]
-    // 84 funcgen[11].phase_shift: input-output, persistent, float [degree], 0 .. 360
-    // 85 funcgen[11].amplitude: input-output, persistent, float [volt]
-    // 86 funcgen[11].offset: input-output, persistent, float [volt]
-    // 87 funcgen[11].duty: input-output, persistent, float [percent], 0 .. 100
-    MODULE_FIELD_DOUT_FUNC_FREQ_MAX = 88, // output, float [hertz]
-    MODULE_FIELD_FUNCGEN_RUNNING = 89, // output, integer
-    // 90 ain[0].value: output, float [volt], every 100 ms, sampled up to 64000 S/s
-    // 91 ain[0].range: input-output, persistent, integer
-    // 92 ain[0].active_range: output, integer
-    // 93 ain[0].nplc: input-output, persistent, float, 0 .. 25
-    // 94 ain[1].value: output, float [amper], every 100 ms, sampled up to 64000 S/s
-    // 95 ain[1].range: input-output, persistent, integer
-    // 96 ain[1].active_range: output, integer
-    // 97 ain[1].nplc: input-output, persistent, float, 0 .. 25
-    // 98 ain[2].value: output, float [volt], every 100 ms, sampled up to 64000 S/s
-    // 99 ain[2].range: input-output, persistent, integer
-    // 100 ain[2].active_range: output, integer
-    // 101 ain[2].nplc: input-output, persistent, float, 0 .. 25
-    // 102 ain[3].value: output, float [amper], every 100 ms, sampled up to 64000 S/s
-    // 103 ain[3].range: input-output, persistent, integer
-    // 104 ain[3].active_range: output, integer
-    // 105 ain[3].nplc: input-output, persistent, float, 0 .. 25
-    MODULE_FIELD_AIN_LINE_FREQUENCY = 106, // input-output, persistent, integer, 50 .. 60
-    MODULE_FIELD_AIN_OVERFLOW = 107, // output, integer
-    MODULE_FIELD_AFE_ID = 108, // output, integer
-    MODULE_FIELD_AIN_EFFICIENCY_FORMULA = 109, // input-output, persistent, boolean
-    // 110 acan.enabled: input-output, boolean
-    // 111 acan.pair: input-output, persistent, integer, 0 .. 1
-    // 112 acan.efficiency_formula: input-output, persistent, boolean
-    // 113 acan.valid: output, boolean
-    // 114 acan.voltage_rms: output, float [volt], every 100 ms
-    // 115 acan.current_rms: output, float [amper], every 100 ms
-    // 116 acan.active_power: output, float [watt], every 100 ms
-    // 117 acan.reactive_power: output, float, every 100 ms
-    // 118 acan.apparent_power: output, float, every 100 ms
-    // 119 acan.power_factor: output, float, every 100 ms
-    // 120 acan.charge_ah: output, float, every 100 ms
-    // 121 acan.energy_wh: output, float, every 100 ms
-    // 122 acan.running_time: output, float [second], every 100 ms
-    // 123 acan.efficiency: output, float [percent], every 100 ms
-    // 124 aout[0].mode: input-output, persistent, integer, 0 .. 1
-    // 125 aout[0].voltage_range: input-output, persistent, integer, 0 .. 3
-    // 126 aout[0].current_range: input-output, persistent, integer, 0 .. 2
-    // 127 aout[0].voltage: input-output, persistent, float [volt]
-    // 128 aout[0].current: input-output, persistent, float [amper]
-    // 129 aout[0].output_enabled: input-output, boolean
-    // 130 aout[0].output_range: input-output, integer, 0 .. 7
-    // 131 aout[0].u_min: output, float [volt]
-    // 132 aout[0].u_max: output, float [volt]
-    // 133 aout[0].i_min: output, float [amper]
-    // 134 aout[0].i_max: output, float [amper]
-    // 135 aout[0].func_freq_max: output, float [hertz]
-    // 136 aout[0].func_amp_min: output, float
-    // 137 aout[0].func_amp_max: output, float
-    // 138 aout[1].mode: input-output, persistent, integer, 0 .. 1
-    // 139 aout[1].voltage_range: input-output, persistent, integer, 0 .. 3
-    // 140 aout[1].current_range: input-output, persistent, integer, 0 .. 2
-    // 141 aout[1].voltage: input-output, persistent, float [volt]
-    // 142 aout[1].current: input-output, persistent, float [amper]
-    // 143 aout[1].output_enabled: input-output, boolean
-    // 144 aout[1].output_range: input-output, integer, 0 .. 7
-    // 145 aout[1].u_min: output, float [volt]
-    // 146 aout[1].u_max: output, float [volt]
-    // 147 aout[1].i_min: output, float [amper]
-    // 148 aout[1].i_max: output, float [amper]
-    // 149 aout[1].func_freq_max: output, float [hertz]
-    // 150 aout[1].func_amp_min: output, float
-    // 151 aout[1].func_amp_max: output, float
-    // 152 aout[2].mode: output, integer, 0 .. 1
-    // 153 aout[2].voltage_range: output, integer, 0 .. 3
-    // 154 aout[2].current_range: output, integer, 0 .. 2
-    // 155 aout[2].voltage: input-output, persistent, float [volt]
-    // 156 aout[2].current: output, float [amper]
-    // 157 aout[2].output_enabled: output, boolean
-    // 158 aout[2].output_range: output, integer, 0 .. 7
-    // 159 aout[2].u_min: output, float [volt]
-    // 160 aout[2].u_max: output, float [volt]
-    // 161 aout[2].i_min: output, float [amper]
-    // 162 aout[2].i_max: output, float [amper]
-    // 163 aout[2].func_freq_max: output, float [hertz]
-    // 164 aout[2].func_amp_min: output, float
-    // 165 aout[2].func_amp_max: output, float
-    // 166 aout[3].mode: output, integer, 0 .. 1
-    // 167 aout[3].voltage_range: output, integer, 0 .. 3
-    // 168 aout[3].current_range: output, integer, 0 .. 2
-    // 169 aout[3].voltage: input-output, persistent, float [volt]
-    // 170 aout[3].current: output, float [amper]
-    // 171 aout[3].output_enabled: output, boolean
-    // 172 aout[3].output_range: output, integer, 0 .. 7
-    // 173 aout[3].u_min: output, float [volt]
-    // 174 aout[3].u_max: output, float [volt]
-    // 175 aout[3].i_min: output, float [amper]
-    // 176 aout[3].i_max: output, float [amper]
-    // 177 aout[3].func_freq_max: output, float [hertz]
-    // 178 aout[3].func_amp_min: output, float
-    // 179 aout[3].func_amp_max: output, float
-    MODULE_FIELD_PWM_FREQUENCY = 180, // input-output, persistent, float [hertz], 0.1 .. 1000000
-    // 181 pwm[0].duty: input-output, persistent, float [percent], 0 .. 100
-    // 182 pwm[0].state: input-output, persistent, boolean
-    // 183 pwm[1].duty: input-output, persistent, float [percent], 0 .. 100
-    // 184 pwm[1].state: input-output, persistent, boolean
-    MODULE_FIELD_BIAS_ENABLED = 185, // input-output, persistent, boolean
-    MODULE_FIELD_CAL_VALID = 186, // output, integer
-    MODULE_FIELD_CAL_ENABLED = 187, // output, integer
-    MODULE_FIELD_CAL_CHANNEL = 188, // output, integer
-    MODULE_FIELD_YT_VIEW_RATE = 189, // input-output, persistent, float, 0.001 .. 300
+    // 11 funcgen[0].frequency_max: output, float [hertz]
+    // 12 funcgen[0].amplitude_min: output, float
+    // 13 funcgen[0].amplitude_max: output, float
+    // 14 funcgen[1].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 15 funcgen[1].waveform: input-output, persistent, integer, 1 .. 8
+    // 16 funcgen[1].frequency: input-output, persistent, float [hertz]
+    // 17 funcgen[1].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 18 funcgen[1].amplitude: input-output, persistent, float
+    // 19 funcgen[1].offset: input-output, persistent, float
+    // 20 funcgen[1].duty: input-output, persistent, float [percent], 0 .. 100
+    // 21 funcgen[1].frequency_max: output, float [hertz]
+    // 22 funcgen[1].amplitude_min: output, float
+    // 23 funcgen[1].amplitude_max: output, float
+    // 24 funcgen[2].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 25 funcgen[2].waveform: input-output, persistent, integer, 1 .. 8
+    // 26 funcgen[2].frequency: input-output, persistent, float [hertz]
+    // 27 funcgen[2].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 28 funcgen[2].amplitude: input-output, persistent, float
+    // 29 funcgen[2].offset: input-output, persistent, float
+    // 30 funcgen[2].duty: input-output, persistent, float [percent], 0 .. 100
+    // 31 funcgen[2].frequency_max: output, float [hertz]
+    // 32 funcgen[2].amplitude_min: output, float
+    // 33 funcgen[2].amplitude_max: output, float
+    // 34 funcgen[3].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 35 funcgen[3].waveform: input-output, persistent, integer, 1 .. 8
+    // 36 funcgen[3].frequency: input-output, persistent, float [hertz]
+    // 37 funcgen[3].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 38 funcgen[3].amplitude: input-output, persistent, float
+    // 39 funcgen[3].offset: input-output, persistent, float
+    // 40 funcgen[3].duty: input-output, persistent, float [percent], 0 .. 100
+    // 41 funcgen[3].frequency_max: output, float [hertz]
+    // 42 funcgen[3].amplitude_min: output, float
+    // 43 funcgen[3].amplitude_max: output, float
+    // 44 funcgen[4].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 45 funcgen[4].waveform: input-output, persistent, integer, 1 .. 8
+    // 46 funcgen[4].frequency: input-output, persistent, float [hertz]
+    // 47 funcgen[4].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 48 funcgen[4].amplitude: input-output, persistent, float
+    // 49 funcgen[4].offset: input-output, persistent, float
+    // 50 funcgen[4].duty: input-output, persistent, float [percent], 0 .. 100
+    // 51 funcgen[4].frequency_max: output, float [hertz]
+    // 52 funcgen[4].amplitude_min: output, float
+    // 53 funcgen[4].amplitude_max: output, float
+    // 54 funcgen[5].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 55 funcgen[5].waveform: input-output, persistent, integer, 1 .. 8
+    // 56 funcgen[5].frequency: input-output, persistent, float [hertz]
+    // 57 funcgen[5].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 58 funcgen[5].amplitude: input-output, persistent, float
+    // 59 funcgen[5].offset: input-output, persistent, float
+    // 60 funcgen[5].duty: input-output, persistent, float [percent], 0 .. 100
+    // 61 funcgen[5].frequency_max: output, float [hertz]
+    // 62 funcgen[5].amplitude_min: output, float
+    // 63 funcgen[5].amplitude_max: output, float
+    // 64 funcgen[6].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 65 funcgen[6].waveform: input-output, persistent, integer, 1 .. 8
+    // 66 funcgen[6].frequency: input-output, persistent, float [hertz]
+    // 67 funcgen[6].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 68 funcgen[6].amplitude: input-output, persistent, float
+    // 69 funcgen[6].offset: input-output, persistent, float
+    // 70 funcgen[6].duty: input-output, persistent, float [percent], 0 .. 100
+    // 71 funcgen[6].frequency_max: output, float [hertz]
+    // 72 funcgen[6].amplitude_min: output, float
+    // 73 funcgen[6].amplitude_max: output, float
+    // 74 funcgen[7].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 75 funcgen[7].waveform: input-output, persistent, integer, 1 .. 8
+    // 76 funcgen[7].frequency: input-output, persistent, float [hertz]
+    // 77 funcgen[7].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 78 funcgen[7].amplitude: input-output, persistent, float
+    // 79 funcgen[7].offset: input-output, persistent, float
+    // 80 funcgen[7].duty: input-output, persistent, float [percent], 0 .. 100
+    // 81 funcgen[7].frequency_max: output, float [hertz]
+    // 82 funcgen[7].amplitude_min: output, float
+    // 83 funcgen[7].amplitude_max: output, float
+    // 84 funcgen[8].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 85 funcgen[8].waveform: input-output, persistent, integer, 1 .. 8
+    // 86 funcgen[8].frequency: input-output, persistent, float [hertz]
+    // 87 funcgen[8].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 88 funcgen[8].amplitude: input-output, persistent, float
+    // 89 funcgen[8].offset: input-output, persistent, float
+    // 90 funcgen[8].duty: input-output, persistent, float [percent], 0 .. 100
+    // 91 funcgen[8].frequency_max: output, float [hertz]
+    // 92 funcgen[8].amplitude_min: output, float
+    // 93 funcgen[8].amplitude_max: output, float
+    // 94 funcgen[9].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 95 funcgen[9].waveform: input-output, persistent, integer, 1 .. 8
+    // 96 funcgen[9].frequency: input-output, persistent, float [hertz]
+    // 97 funcgen[9].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 98 funcgen[9].amplitude: input-output, persistent, float
+    // 99 funcgen[9].offset: input-output, persistent, float
+    // 100 funcgen[9].duty: input-output, persistent, float [percent], 0 .. 100
+    // 101 funcgen[9].frequency_max: output, float [hertz]
+    // 102 funcgen[9].amplitude_min: output, float
+    // 103 funcgen[9].amplitude_max: output, float
+    // 104 funcgen[10].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 105 funcgen[10].waveform: input-output, persistent, integer, 1 .. 8
+    // 106 funcgen[10].frequency: input-output, persistent, float [hertz]
+    // 107 funcgen[10].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 108 funcgen[10].amplitude: input-output, persistent, float [volt]
+    // 109 funcgen[10].offset: input-output, persistent, float [volt]
+    // 110 funcgen[10].duty: input-output, persistent, float [percent], 0 .. 100
+    // 111 funcgen[10].frequency_max: output, float [hertz]
+    // 112 funcgen[10].amplitude_min: output, float
+    // 113 funcgen[10].amplitude_max: output, float
+    // 114 funcgen[11].trigger_mode: input-output, persistent, integer, 0 .. 3
+    // 115 funcgen[11].waveform: input-output, persistent, integer, 1 .. 8
+    // 116 funcgen[11].frequency: input-output, persistent, float [hertz]
+    // 117 funcgen[11].phase_shift: input-output, persistent, float [degree], 0 .. 360
+    // 118 funcgen[11].amplitude: input-output, persistent, float [volt]
+    // 119 funcgen[11].offset: input-output, persistent, float [volt]
+    // 120 funcgen[11].duty: input-output, persistent, float [percent], 0 .. 100
+    // 121 funcgen[11].frequency_max: output, float [hertz]
+    // 122 funcgen[11].amplitude_min: output, float
+    // 123 funcgen[11].amplitude_max: output, float
+    MODULE_FIELD_FUNCGEN_RUNNING = 124, // output, integer
+    // 125 ain[0].value: output, float [volt], every 100 ms, sampled up to 64000 S/s
+    // 126 ain[0].range: input-output, persistent, integer
+    // 127 ain[0].active_range: output, integer
+    // 128 ain[0].nplc: input-output, persistent, float, 0 .. 25
+    // 129 ain[1].value: output, float [amper], every 100 ms, sampled up to 64000 S/s
+    // 130 ain[1].range: input-output, persistent, integer
+    // 131 ain[1].active_range: output, integer
+    // 132 ain[1].nplc: input-output, persistent, float, 0 .. 25
+    // 133 ain[2].value: output, float [volt], every 100 ms, sampled up to 64000 S/s
+    // 134 ain[2].range: input-output, persistent, integer
+    // 135 ain[2].active_range: output, integer
+    // 136 ain[2].nplc: input-output, persistent, float, 0 .. 25
+    // 137 ain[3].value: output, float [amper], every 100 ms, sampled up to 64000 S/s
+    // 138 ain[3].range: input-output, persistent, integer
+    // 139 ain[3].active_range: output, integer
+    // 140 ain[3].nplc: input-output, persistent, float, 0 .. 25
+    MODULE_FIELD_AIN_LINE_FREQUENCY = 141, // input-output, persistent, integer, 50 .. 60
+    MODULE_FIELD_AIN_OVERFLOW = 142, // output, integer
+    MODULE_FIELD_AFE_ID = 143, // output, integer
+    MODULE_FIELD_AIN_EFFICIENCY_FORMULA = 144, // input-output, persistent, boolean
+    // 145 acan.enabled: input-output, boolean
+    // 146 acan.pair: input-output, persistent, integer, 0 .. 1
+    // 147 acan.efficiency_formula: input-output, persistent, boolean
+    // 148 acan.valid: output, boolean
+    // 149 acan.voltage_rms: output, float [volt], every 100 ms
+    // 150 acan.current_rms: output, float [amper], every 100 ms
+    // 151 acan.active_power: output, float [watt], every 100 ms
+    // 152 acan.reactive_power: output, float, every 100 ms
+    // 153 acan.apparent_power: output, float, every 100 ms
+    // 154 acan.power_factor: output, float, every 100 ms
+    // 155 acan.charge_ah: output, float, every 100 ms
+    // 156 acan.energy_wh: output, float, every 100 ms
+    // 157 acan.running_time: output, float [second], every 100 ms
+    // 158 acan.efficiency: output, float [percent], every 100 ms
+    // 159 aout[0].mode: input-output, persistent, integer, 0 .. 1
+    // 160 aout[0].voltage_range: input-output, persistent, integer, 0 .. 3
+    // 161 aout[0].current_range: input-output, persistent, integer, 0 .. 2
+    // 162 aout[0].voltage: input-output, persistent, float [volt]
+    // 163 aout[0].current: input-output, persistent, float [amper]
+    // 164 aout[0].output_enabled: input-output, boolean
+    // 165 aout[0].output_range: input-output, integer, 0 .. 7
+    // 166 aout[0].u_min: output, float [volt]
+    // 167 aout[0].u_max: output, float [volt]
+    // 168 aout[0].i_min: output, float [amper]
+    // 169 aout[0].i_max: output, float [amper]
+    // 170 aout[1].mode: input-output, persistent, integer, 0 .. 1
+    // 171 aout[1].voltage_range: input-output, persistent, integer, 0 .. 3
+    // 172 aout[1].current_range: input-output, persistent, integer, 0 .. 2
+    // 173 aout[1].voltage: input-output, persistent, float [volt]
+    // 174 aout[1].current: input-output, persistent, float [amper]
+    // 175 aout[1].output_enabled: input-output, boolean
+    // 176 aout[1].output_range: input-output, integer, 0 .. 7
+    // 177 aout[1].u_min: output, float [volt]
+    // 178 aout[1].u_max: output, float [volt]
+    // 179 aout[1].i_min: output, float [amper]
+    // 180 aout[1].i_max: output, float [amper]
+    // 181 aout[2].mode: output, integer, 0 .. 1
+    // 182 aout[2].voltage_range: output, integer, 0 .. 3
+    // 183 aout[2].current_range: output, integer, 0 .. 2
+    // 184 aout[2].voltage: input-output, persistent, float [volt]
+    // 185 aout[2].current: output, float [amper]
+    // 186 aout[2].output_enabled: output, boolean
+    // 187 aout[2].output_range: output, integer, 0 .. 7
+    // 188 aout[2].u_min: output, float [volt]
+    // 189 aout[2].u_max: output, float [volt]
+    // 190 aout[2].i_min: output, float [amper]
+    // 191 aout[2].i_max: output, float [amper]
+    // 192 aout[3].mode: output, integer, 0 .. 1
+    // 193 aout[3].voltage_range: output, integer, 0 .. 3
+    // 194 aout[3].current_range: output, integer, 0 .. 2
+    // 195 aout[3].voltage: input-output, persistent, float [volt]
+    // 196 aout[3].current: output, float [amper]
+    // 197 aout[3].output_enabled: output, boolean
+    // 198 aout[3].output_range: output, integer, 0 .. 7
+    // 199 aout[3].u_min: output, float [volt]
+    // 200 aout[3].u_max: output, float [volt]
+    // 201 aout[3].i_min: output, float [amper]
+    // 202 aout[3].i_max: output, float [amper]
+    MODULE_FIELD_PWM_FREQUENCY = 203, // input-output, persistent, float [hertz], 0.1 .. 1000000
+    // 204 pwm[0].duty: input-output, persistent, float [percent], 0 .. 100
+    // 205 pwm[0].state: input-output, persistent, boolean
+    // 206 pwm[1].duty: input-output, persistent, float [percent], 0 .. 100
+    // 207 pwm[1].state: input-output, persistent, boolean
+    MODULE_FIELD_BIAS_ENABLED = 208, // input-output, persistent, boolean
+    MODULE_FIELD_CAL_VALID = 209, // output, integer
+    MODULE_FIELD_CAL_ENABLED = 210, // output, integer
+    MODULE_FIELD_CAL_CHANNEL = 211, // output, integer
+    MODULE_FIELD_YT_VIEW_RATE = 212, // input-output, persistent, float, 0.001 .. 300
 };
 
-#define MODULE_NUM_FIELDS 190
+#define MODULE_NUM_FIELDS 213
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -242,6 +265,9 @@ typedef struct {
     float amplitude;
     float offset;
     float duty;
+    float frequency_max;
+    float amplitude_min;
+    float amplitude_max;
 } module_funcgen_t;
 #define MODULE_FUNCGEN_TRIGGER_MODE 0
 #define MODULE_FUNCGEN_WAVEFORM 1
@@ -250,7 +276,10 @@ typedef struct {
 #define MODULE_FUNCGEN_AMPLITUDE 4
 #define MODULE_FUNCGEN_OFFSET 5
 #define MODULE_FUNCGEN_DUTY 6
-#define MODULE_FUNCGEN_NUM_FIELDS 7
+#define MODULE_FUNCGEN_FREQUENCY_MAX 7
+#define MODULE_FUNCGEN_AMPLITUDE_MIN 8
+#define MODULE_FUNCGEN_AMPLITUDE_MAX 9
+#define MODULE_FUNCGEN_NUM_FIELDS 10
 
 // structure ain
 typedef struct {
@@ -311,9 +340,6 @@ typedef struct {
     float u_max;
     float i_min;
     float i_max;
-    float func_freq_max;
-    float func_amp_min;
-    float func_amp_max;
 } module_aout_t;
 #define MODULE_AOUT_MODE 0
 #define MODULE_AOUT_VOLTAGE_RANGE 1
@@ -326,10 +352,7 @@ typedef struct {
 #define MODULE_AOUT_U_MAX 8
 #define MODULE_AOUT_I_MIN 9
 #define MODULE_AOUT_I_MAX 10
-#define MODULE_AOUT_FUNC_FREQ_MAX 11
-#define MODULE_AOUT_FUNC_AMP_MIN 12
-#define MODULE_AOUT_FUNC_AMP_MAX 13
-#define MODULE_AOUT_NUM_FIELDS 14
+#define MODULE_AOUT_NUM_FIELDS 11
 
 // structure pwm
 typedef struct {
@@ -348,30 +371,30 @@ typedef struct {
 #define MODULE_FIELD_FUNCGEN_FIRST 4
 #define MODULE_FIELD_FUNCGEN_COUNT 12
 #define MODULE_FIELD_FUNCGEN(i, field) (MODULE_FIELD_FUNCGEN_FIRST + (i) * MODULE_FUNCGEN_NUM_FIELDS + (field))
-#define MODULE_FIELD_FUNCGEN_LAST 87
+#define MODULE_FIELD_FUNCGEN_LAST 123
 
 // ain: array:struct:ain
-#define MODULE_FIELD_AIN_FIRST 90
+#define MODULE_FIELD_AIN_FIRST 125
 #define MODULE_FIELD_AIN_COUNT 4
 #define MODULE_FIELD_AIN(i, field) (MODULE_FIELD_AIN_FIRST + (i) * MODULE_AIN_NUM_FIELDS + (field))
-#define MODULE_FIELD_AIN_LAST 105
+#define MODULE_FIELD_AIN_LAST 140
 
 // acan: struct:acan
-#define MODULE_FIELD_ACAN_FIRST 110
+#define MODULE_FIELD_ACAN_FIRST 145
 #define MODULE_FIELD_ACAN(field) (MODULE_FIELD_ACAN_FIRST + (field))
-#define MODULE_FIELD_ACAN_LAST 123
+#define MODULE_FIELD_ACAN_LAST 158
 
 // aout: array:struct:aout
-#define MODULE_FIELD_AOUT_FIRST 124
+#define MODULE_FIELD_AOUT_FIRST 159
 #define MODULE_FIELD_AOUT_COUNT 4
 #define MODULE_FIELD_AOUT(i, field) (MODULE_FIELD_AOUT_FIRST + (i) * MODULE_AOUT_NUM_FIELDS + (field))
-#define MODULE_FIELD_AOUT_LAST 179
+#define MODULE_FIELD_AOUT_LAST 202
 
 // pwm: array:struct:pwm
-#define MODULE_FIELD_PWM_FIRST 181
+#define MODULE_FIELD_PWM_FIRST 204
 #define MODULE_FIELD_PWM_COUNT 2
 #define MODULE_FIELD_PWM(i, field) (MODULE_FIELD_PWM_FIRST + (i) * MODULE_PWM_NUM_FIELDS + (field))
-#define MODULE_FIELD_PWM_LAST 184
+#define MODULE_FIELD_PWM_LAST 207
 
 // The enums of the project (Variables): the values of the fields that hold
 // one, the same values the flows of the project use.
@@ -389,7 +412,6 @@ typedef struct {
     bool din_speed;
     int32_t dout;
     module_funcgen_t funcgen[MODULE_FIELD_FUNCGEN_COUNT];
-    float dout_func_freq_max;
     int32_t funcgen_running;
     module_ain_t ain[MODULE_FIELD_AIN_COUNT];
     int32_t ain_line_frequency;

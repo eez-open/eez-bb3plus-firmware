@@ -21,14 +21,14 @@
 
 // The boundary to the hardware: the code of src/ reaches the hardware only
 // through these functions. src/hw/ implements them on the board and
-// src/simulator/module.c in the simulator, except the DAC outputs, which
+// src/simulator/hw_sim.c in the simulator, except the DAC outputs, which
 // dac_output.c implements for both: the DAC tick of each writes what
-// dac_compute_values() gives (dcp405.h).
+// dac_compute_values() gives (module.h).
 
 #include <stdbool.h>
 #include <stdint.h>
 
-#include "dcp405.h"
+#include "module.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Time
@@ -57,7 +57,7 @@ void hw_set_dac_waveform(uint8_t resource, const bb3_waveform_params_t *params);
 bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *params, float *value);
 
 ////////////////////////////////////////////////////////////////////////////////
-// The DAC tick (src/hw/dac.c, src/simulator/module.c)
+// The DAC tick (src/hw/dac.c, src/simulator/hw_sim.c)
 
 // the U code the DAC tick wrote last, i.e. what the DAC outputs now
 uint16_t hw_get_u_dac(void);

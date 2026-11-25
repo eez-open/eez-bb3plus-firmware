@@ -19,9 +19,9 @@
 // The module as the board and the simulator start and run it: the runtime and
 // the channel. On the board board_init and board_tick (src/hw/board.c) call
 // these functions between the drivers and the links, in the simulator the
-// module library (src/simulator/module.c).
+// module library (src/simulator/hw_sim.c).
 
-#include "dcp405.h"
+#include "module.h"
 #include "channel.h"
 
 bool module_init(void) {

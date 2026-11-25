@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "dcp405.h"
+#include "module.h"
 
 #include <math.h>
 #include <string.h>
@@ -28,12 +28,12 @@
 ////////////////////////////////////////////////////////////////////////////////
 // Series and parallel coupling: the leader (BB3_COUPLING_ROLE_LEADER) is the
 // coupled channel, channel_state holds its values (e.g. 80 V in series) and the
-// hardware of the leader gets its share (cpl_share_u, cpl_share_i at the DAC).
-// The follower gets its share from the leader through the coupling fields,
-// which BB3+ copies from one module to the other, and it sends back its
+// hardware of the leader gets its share (coupling_share_u, coupling_share_i at
+// the DAC). The follower gets its share from the leader through the coupling
+// fields, which BB3+ copies from one module to the other, and it sends back its
 // measurement and its trips. Both apply a change of the set values at the same
 // sync pulse: the leader's DAC waits for the pulse it requests
-// (cpl_defer_dacs), the follower takes its share at that pulse. The output
+// (coupling_defer_dacs), the follower takes its share at that pulse. The output
 // enable latches at the pulse anyway (do_output_enable requests the sync).
 //
 // ~DIB_FAULT: a module of the pair that trips pulls the line low (it is
@@ -60,8 +60,8 @@
 // there is no balancing. A follower that stops early (e.g. a list underrun)
 // switches the pair off.
 
-static bb3_coupling_role_t cpl_role;
-static bb3_coupling_type_t cpl_type;
+static bb3_coupling_role_t coupling_role;
+static bb3_coupling_type_t coupling_type;
 
 static channel_rating_t rating;
 
@@ -107,8 +107,8 @@ static bool follower_output_seen;
 static bool leader_output_was_on;
 
 static void update_rating(void) {
-    float u = cpl_u_factor();
-    float i = cpl_i_factor();
+    float u = coupling_u_factor();
+    float i = coupling_i_factor();
     float p = u * i;
     rating.U_MIN = channel_params.U_MIN * u;
     rating.U_DEF = channel_params.U_DEF * u;
@@ -128,60 +128,60 @@ const channel_rating_t *channel_rating(void) {
     return &rating;
 }
 
-bool cpl_is_leader(void) {
-    return cpl_role == BB3_COUPLING_ROLE_LEADER;
+bool coupling_is_leader(void) {
+    return coupling_role == BB3_COUPLING_ROLE_LEADER;
 }
 
-bool cpl_is_follower(void) {
-    return cpl_role == BB3_COUPLING_ROLE_FOLLOWER;
+bool coupling_is_follower(void) {
+    return coupling_role == BB3_COUPLING_ROLE_FOLLOWER;
 }
 
-float cpl_u_factor(void) {
-    return cpl_is_leader() && cpl_type == BB3_COUPLING_TYPE_SERIES ? 2.0f : 1.0f;
+float coupling_u_factor(void) {
+    return coupling_is_leader() && coupling_type == BB3_COUPLING_TYPE_SERIES ? 2.0f : 1.0f;
 }
 
-float cpl_i_factor(void) {
-    return cpl_is_leader() && cpl_type == BB3_COUPLING_TYPE_PARALLEL ? 2.0f : 1.0f;
+float coupling_i_factor(void) {
+    return coupling_is_leader() && coupling_type == BB3_COUPLING_TYPE_PARALLEL ? 2.0f : 1.0f;
 }
 
-float cpl_share_u(float value) {
-    return value / cpl_u_factor();
+float coupling_share_u(float value) {
+    return value / coupling_u_factor();
 }
 
-float cpl_share_i(float value) {
-    return value / cpl_i_factor();
+float coupling_share_i(float value) {
+    return value / coupling_i_factor();
 }
 
-float cpl_set_share_u(float u_set) {
-    if (balanced == BALANCED_LEADER && cpl_type == BB3_COUPLING_TYPE_SERIES) {
+float coupling_set_share_u(float u_set) {
+    if (balanced == BALANCED_LEADER && coupling_type == BB3_COUPLING_TYPE_SERIES) {
         return balanced_value;
     }
-    return cpl_share_u(u_set);
+    return coupling_share_u(u_set);
 }
 
-float cpl_set_share_i(float i_set) {
-    if (balanced == BALANCED_LEADER && cpl_type == BB3_COUPLING_TYPE_PARALLEL) {
+float coupling_set_share_i(float i_set) {
+    if (balanced == BALANCED_LEADER && coupling_type == BB3_COUPLING_TYPE_PARALLEL) {
         return balanced_value;
     }
-    return cpl_share_i(i_set);
+    return coupling_share_i(i_set);
 }
 
-void cpl_mon_transform(uint8_t resource, float *offset, float *scale) {
-    float factor = resource == CH_RESOURCE_U ? cpl_u_factor() : cpl_i_factor();
+void coupling_mon_transform(uint8_t resource, float *offset, float *scale) {
+    float factor = resource == CH_RESOURCE_U ? coupling_u_factor() : coupling_i_factor();
     *offset *= factor;
     *scale *= factor;
 }
 
-bool cpl_is_remote_sense_allowed(void) {
-    return cpl_type != BB3_COUPLING_TYPE_SERIES || (!cpl_is_leader() && !cpl_is_follower());
+bool coupling_is_remote_sense_allowed(void) {
+    return coupling_type != BB3_COUPLING_TYPE_SERIES || (!coupling_is_leader() && !coupling_is_follower());
 }
 
-float cpl_u_mon(float own) {
-    return cpl_is_leader() && cpl_type == BB3_COUPLING_TYPE_SERIES ? own + module_fields.coupling.u_mon : own;
+float coupling_u_mon(float own) {
+    return coupling_is_leader() && coupling_type == BB3_COUPLING_TYPE_SERIES ? own + module_fields.coupling.u_mon : own;
 }
 
-float cpl_i_mon(float own) {
-    return cpl_is_leader() && cpl_type == BB3_COUPLING_TYPE_PARALLEL ? own + module_fields.coupling.i_mon : own;
+float coupling_i_mon(float own) {
+    return coupling_is_leader() && coupling_type == BB3_COUPLING_TYPE_PARALLEL ? own + module_fields.coupling.i_mon : own;
 }
 
 static void set_dib_fault(bool pull) {
@@ -191,12 +191,12 @@ static void set_dib_fault(bool pull) {
     }
 }
 
-void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
+void coupling_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     bool pair = role == BB3_COUPLING_ROLE_LEADER || role == BB3_COUPLING_ROLE_FOLLOWER;
-    bool was_pair = cpl_is_leader() || cpl_is_follower();
+    bool was_pair = coupling_is_leader() || coupling_is_follower();
 
-    cpl_role = role;
-    cpl_type = type;
+    coupling_role = role;
+    coupling_type = type;
     update_rating();
 
     bb3_sync_action_cancel(&dac_sync);
@@ -230,25 +230,25 @@ void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     }
 }
 
-bool cpl_defer_dacs(void) {
+bool coupling_defer_dacs(void) {
     // a transient runs in both modules from the same pulse
-    if (!cpl_is_leader() || trigger_is_running()) {
+    if (!coupling_is_leader() || trigger_is_running()) {
         return false;
     }
-    // the follower gets its share in the same sync (cpl_tick)
+    // the follower gets its share in the same sync (coupling_tick)
     bb3_sync_action_request(&dac_sync);
     bb3_sync_request();
     return true;
 }
 
-void cpl_on_trip(void) {
-    if (cpl_is_leader() || cpl_is_follower()) {
+void coupling_on_trip(void) {
+    if (coupling_is_leader() || coupling_is_follower()) {
         set_dib_fault(true);
     }
 }
 
-void cpl_on_clear_protection(void) {
-    if (cpl_is_leader()) {
+void coupling_on_clear_protection(void) {
+    if (coupling_is_leader()) {
         // the follower clears its trips too
         module_fields.coupling.clear = ++clear_count;
         clear_pending = true;
@@ -256,8 +256,8 @@ void cpl_on_clear_protection(void) {
     set_dib_fault(false);
 }
 
-bool cpl_on_coupling_field(uint16_t index, bb3_field_value_t *value) {
-    if (!cpl_is_follower()) {
+bool coupling_on_field(uint16_t index, bb3_field_value_t *value) {
+    if (!coupling_is_follower()) {
         return true;
     }
     switch (index) {
@@ -348,7 +348,7 @@ static void end_balancing(void) {
 
 // the other module than the one that sinks gets the average
 static void balance(int sinking) {
-    bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
+    bool series = coupling_type == BB3_COUPLING_TYPE_SERIES;
     float value = series ? (channel_state.u_mon.avg + module_fields.coupling.u_mon) / 2 : (channel_state.i_mon.avg + module_fields.coupling.i_mon) / 2;
     if (value < 0) {
         value = 0;
@@ -363,7 +363,7 @@ static void balance(int sinking) {
 }
 
 static void balancing_tick(void) {
-    bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
+    bool series = coupling_type == BB3_COUPLING_TYPE_SERIES;
     uint32_t status = (uint32_t)module_fields.coupling.status;
     bool active = channel_state.output_enabled && (status & MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED) && !trigger_is_running();
 
@@ -431,9 +431,9 @@ static void follower_output_tick(void) {
 }
 
 static void leader_tick(void) {
-    bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
-    float u_set = cpl_share_u(channel_state.u_set);
-    float i_set = cpl_share_i(channel_state.i_set);
+    bool series = coupling_type == BB3_COUPLING_TYPE_SERIES;
+    float u_set = coupling_share_u(channel_state.u_set);
+    float i_set = coupling_share_i(channel_state.i_set);
     float ovp_level = series ? channel_state.ovp.level / 2 : channel_state.ovp.level;
     float opp_level = channel_state.opp.level / 2;
 
@@ -470,12 +470,12 @@ static void leader_tick(void) {
     module_fields.coupling.ocp_delay = channel_state.ocp.delay;
     module_fields.coupling.opp_state = channel_state.opp.state;
     module_fields.coupling.opp_delay = channel_state.opp.delay;
-    module_fields.coupling.u_trigger_level = cpl_share_u(channel_state.trigger_level[CH_RESOURCE_U]);
-    module_fields.coupling.i_trigger_level = cpl_share_i(channel_state.trigger_level[CH_RESOURCE_I]);
-    module_fields.coupling.u_func_amplitude = cpl_share_u(channel_state.funcgen[CH_RESOURCE_U].amplitude);
-    module_fields.coupling.u_func_offset = cpl_share_u(channel_state.funcgen[CH_RESOURCE_U].offset);
-    module_fields.coupling.i_func_amplitude = cpl_share_i(channel_state.funcgen[CH_RESOURCE_I].amplitude);
-    module_fields.coupling.i_func_offset = cpl_share_i(channel_state.funcgen[CH_RESOURCE_I].offset);
+    module_fields.coupling.u_trigger_level = coupling_share_u(channel_state.trigger_level[CH_RESOURCE_U]);
+    module_fields.coupling.i_trigger_level = coupling_share_i(channel_state.trigger_level[CH_RESOURCE_I]);
+    module_fields.coupling.u_func_amplitude = coupling_share_u(channel_state.funcgen[CH_RESOURCE_U].amplitude);
+    module_fields.coupling.u_func_offset = coupling_share_u(channel_state.funcgen[CH_RESOURCE_U].offset);
+    module_fields.coupling.i_func_amplitude = coupling_share_i(channel_state.funcgen[CH_RESOURCE_I].amplitude);
+    module_fields.coupling.i_func_offset = coupling_share_i(channel_state.funcgen[CH_RESOURCE_I].offset);
 
     if (bb3_sync_action_take(&dac_sync)) {
         channel_write_dacs();
@@ -507,8 +507,8 @@ static void follower_tick(void) {
         (channel_state.cc_mode ? MODULE_ENUM_CHANNEL_STATUS_CC : 0));
 }
 
-void cpl_tick(void) {
-    if (!cpl_is_leader() && !cpl_is_follower()) {
+void coupling_tick(void) {
+    if (!coupling_is_leader() && !coupling_is_follower()) {
         return;
     }
 
@@ -517,7 +517,7 @@ void cpl_tick(void) {
         channel_all_outputs_off();
     }
 
-    if (cpl_is_leader()) {
+    if (coupling_is_leader()) {
         leader_tick();
     } else {
         follower_tick();

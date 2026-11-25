@@ -36,7 +36,7 @@ response to the assets request frame.
 #include <stdlib.h>
 #include <string.h>
 
-#include "dcp405.h"
+#include "module.h"
 #include "channel.h"
 #include "hw.h"
 #include "module_scpi.h"

@@ -237,7 +237,7 @@ test("tracking: entering takes the function generator of the first channel", opt
 
 test("tracking: a page sets the exit condition of the group", options, async bb3 => {
     await bb3.write("OUTP:TRAC (@101,201)");
-    await setFieldAsPage(bb3, 1, "trigger_on_list_stop", 2);
+    await setFieldAsPage(bb3, 1, "list_stop", 2);
     await bb3.write("INST:SEL CH2");
     assert.equal(await bb3.query("TRIG:EXIT:COND?"), "LAST");
 });

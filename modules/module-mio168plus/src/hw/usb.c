@@ -24,7 +24,7 @@
 #include "usbd_cdc_if.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// USB CDC link with BB3+, see "USB CDC link with BB3+" in mio168.h. The
+// USB CDC link with BB3+, see "USB CDC link with BB3+" in module.h. The
 // frames are built, wrapped, unwrapped and handled by the module runtime
 // (bb3_link_build_frame, bb3_usb_wrap, bb3_usb_receive and bb3_link_on_frame_received
 // in bb3-module.c).

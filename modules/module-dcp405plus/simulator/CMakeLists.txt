@@ -11,7 +11,7 @@ get_filename_component(SRC_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../src" ABSOLUTE)
 set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../interface")
 
 # The sources of the module: everything in src/ except src/hw/, the files that use
-# the STM32 HAL (the hardware and the links with BB3+). src/simulator/module.c
+# the STM32 HAL (the hardware and the links with BB3+). src/simulator/hw_sim.c
 # replaces them.
 file(GLOB_RECURSE SOURCES RELATIVE "${SRC_DIR}" CONFIGURE_DEPENDS "${SRC_DIR}/*.c")
 list(FILTER SOURCES EXCLUDE REGEX "^hw/")

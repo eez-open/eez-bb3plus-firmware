@@ -32,8 +32,8 @@ const REPO = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MODULES = [
     path.join(REPO, "modules/module-dcp405plus/simulator"),
     path.join(REPO, "modules/module-mio168plus/simulator"),
-    path.join(REPO, "modules/module-demo-psu"),
-    path.join(REPO, "modules/module-custom1"),
+    path.join(REPO, "modules/module-demo-psu/simulator"),
+    path.join(REPO, "modules/module-custom1/simulator"),
 ];
 
 const jobs = String(os.availableParallelism());

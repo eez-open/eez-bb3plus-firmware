@@ -11,7 +11,7 @@ set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../interface")
 
 # The sources of the module: everything in src/ except src/hw/, the hardware
 # drivers (ADC, DIN, DOUT, DACs, PWM, SPI, USB, ...) that use the STM32 HAL.
-# src/simulator/module.c replaces them.
+# src/simulator/hw_sim.c replaces them.
 file(GLOB_RECURSE SOURCES RELATIVE "${SRC_DIR}" CONFIGURE_DEPENDS "${SRC_DIR}/*.c")
 list(FILTER SOURCES EXCLUDE REGEX "^hw/")
 list(TRANSFORM SOURCES PREPEND "${SRC_DIR}/")

@@ -21,7 +21,7 @@
 #include <string.h>
 
 ////////////////////////////////////////////////////////////////////////////////
-// SPI2 link with BB3+, see "SPI link with BB3+" in mio168.h. The frames are
+// SPI2 link with BB3+, see "SPI link with BB3+" in module.h. The frames are
 // built and handled by the module runtime (bb3_link_build_frame and
 // bb3_link_on_frame_received in bb3-module.c).
 //

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "dcp405.h"
+#include "module.h"
 
 #include <math.h>
 #include <string.h>
@@ -134,7 +134,7 @@ static bool on_funcgen_field(uint8_t resource, uint16_t member, bb3_field_value_
 
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     if (index >= MODULE_FIELD_COUPLING_FIRST && index <= MODULE_FIELD_COUPLING_LAST) {
-        return cpl_on_coupling_field(index, value);
+        return coupling_on_field(index, value);
     }
     if (index >= U_FUNCGEN_FIRST && index < U_FUNCGEN_FIRST + MODULE_FUNCGEN_NUM_FIELDS) {
         return on_funcgen_field(CH_RESOURCE_U, index - U_FUNCGEN_FIRST, value);
@@ -304,12 +304,12 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     case MODULE_FIELD_TRIGGER_OUTPUT_STATE:
         channel_state.trigger_output_state = value->b;
         return true;
-    case MODULE_FIELD_TRIGGER_ON_LIST_STOP:
+    case MODULE_FIELD_LIST_STOP:
         // as TRIGger:SEQuence:EXIT:CONDition
         if (bb3_trigger_is_locked()) {
             return false;
         }
-        channel_state.trigger_on_list_stop = (bb3_list_stop_t)value->i32;
+        channel_state.list_stop = (bb3_list_stop_t)value->i32;
         return true;
     case MODULE_FIELD_DV(0, MODULE_DV_RANGE):
     case MODULE_FIELD_DV(1, MODULE_DV_RANGE):
@@ -343,7 +343,7 @@ static void update_funcgen_fields(module_funcgen_t *fields, uint8_t resource) {
     fields->offset = params->offset;
     fields->duty = params->duty;
     // the frequency limit of the BB3+ function generator page
-    fields->freq_max = trigger_get_frequency_max();
+    fields->frequency_max = trigger_get_frequency_max();
 }
 
 static void update_fields(void) {
@@ -382,7 +382,7 @@ static void update_fields(void) {
     module_fields.i.ramp_duration = channel_state.ramp_duration[CH_RESOURCE_I];
     module_fields.output_delay = channel_state.output_delay;
     module_fields.trigger_output_state = channel_state.trigger_output_state;
-    module_fields.trigger_on_list_stop = channel_state.trigger_on_list_stop;
+    module_fields.list_stop = channel_state.list_stop;
 
     update_funcgen_fields(&module_fields.u.funcgen, CH_RESOURCE_U);
     update_funcgen_fields(&module_fields.i.funcgen, CH_RESOURCE_I);
@@ -390,8 +390,8 @@ static void update_fields(void) {
     // output fields
     module_fields.status = (int32_t)get_status_flags();
     // the coupled channel on the leader of a coupling
-    module_fields.u.mon = cpl_u_mon(channel_state.u_mon.avg);
-    module_fields.i.mon = cpl_i_mon(channel_state.i_mon.avg);
+    module_fields.u.mon = coupling_u_mon(channel_state.u_mon.avg);
+    module_fields.i.mon = coupling_i_mon(channel_state.i_mon.avg);
     module_fields.p.mon = module_fields.u.mon * module_fields.i.mon;
     module_fields.temperature = channel_state.temperature;
     module_fields.i.max_limit = channel_get_max_current_limit();

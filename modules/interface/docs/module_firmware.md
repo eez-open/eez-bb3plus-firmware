@@ -135,7 +135,7 @@ cd src/simulator
 cmake --preset win64
 cmake --build --preset win64-debug
 
-cd ../../modules/module-demo-psu
+cd ../../modules/module-demo-psu/simulator
 cmake -S . -B build/win64 -A x64
 cmake --build build/win64 --config Debug
 ```
@@ -171,7 +171,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 static void update_fields(void) {
     ...
     module_fields.output_enable = channel_state.output_enabled;
-    module_fields.state = get_state();
+    module_fields.status = get_status_flags();
     ...
 }
 ```
@@ -184,16 +184,16 @@ When the button is clicked:
    anything.
 4. The function returns `true`, so the runtime stores the new `output_enable`.
 5. Before the next frame, the runtime calls `update_fields`, which copies the
-   state of the module to `module_fields`. The runtime sees that `state` changed
+   state of the module to `module_fields`. The runtime sees that `status` changed
    and sends it.
-6. The page shows the new `state` as `CV`.
+6. The page shows the new `status` as `CV`.
 
 All modules use this mechanism. In a module with hardware, step 3 switches the real
 output. The measured values reach the page the same way: `src/streams.c` writes them
 to `module_fields` continuously.
 
-`src/hw_sim.c` simulates the hardware and connects the module to the
-simulator, see [Running in the simulator](#running-in-the-simulator). The README of
+`src/simulator/hw_sim.c` simulates the hardware and connects the module to
+the simulator, see [Running in the simulator](#running-in-the-simulator). The README of
 the example lists more things to try and where each feature is in the code.
 
 ## Create your own module
@@ -214,10 +214,10 @@ these:
   module can use; BB3+ imports it). A module uses the master items with an id
   (exported); the other ones are only for BB3+. The module project can have its
   own colors, with a value for each theme of the master project.
-- In `CMakeLists.txt`: `PROJECT_NAME`, the include directory of `bb3-module.h` and
-  `SIMULATOR_DIR`. Keep the `module-` prefix in the name, because the simulator
-  looks for it. Without a new name you overwrite `module-demo-psu.dll`.
-- In `src/hw_sim.c`: `.name`.
+- In `simulator/CMakeLists.txt`: `PROJECT_NAME`, `BB3_INTERFACE_DIR` (the folder of
+  `bb3-module.h`) and `SIMULATOR_DIR`. Keep the `module-` prefix in the name, because
+  the simulator looks for it. Without a new name you overwrite `module-demo-psu.dll`.
+- In `src/simulator/hw_sim.c`: `.name`.
 
 Then remove the features the module doesn't need.
 
@@ -996,11 +996,11 @@ The channel checks push `BB3_SCPI_ERROR_HARDWARE_MISSING` and return `false` if
 the list doesn't match. A query and a command of `module-demo-psu`:
 
 ```c
-bb3_scpi_result_t scpi_cmd_sourceVoltageTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelTriggeredAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
     return bb3_scpi_get_number(req, &value, &trigger_settings.u_level, 0, U_MAX, U_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
-bb3_scpi_result_t scpi_cmd_sourceVoltageTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
+bb3_scpi_result_t scpi_cmd_sourceVoltageLevelTriggeredAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     return bb3_scpi_result_value(req, value, trigger_settings.u_level, 0, U_MAX, U_DEF);
 }
 ```
@@ -1702,7 +1702,7 @@ BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {
 Requirements:
 
 - The file name has to start with `module-`, and the file has to be next to the
-  simulator executable. The `CMakeLists.txt` of the example copies it there.
+  simulator executable. The `simulator/CMakeLists.txt` of the example copies it there.
 - `module_type` is the module type from the metadata (`MODULE_INFO_TYPE` of
   `module_fields.h`). The simulator stores it for the slot.
 - `transmit` behaves like SPI: it returns the frame built in the previous exchange.
@@ -1767,7 +1767,7 @@ call, like an edge interrupt.
 The library has its own link with BB3+, `sim_link`, where the board has
 `spi_link`, next to the frame exchange of `transmit`. `init` and `transmit`
 call `module_init` and `module_tick`, as `board_init` and `board_tick` do on
-the board. The link and `init` of `module-demo-psu`, in `hw_sim.c`:
+the board. The link and `init` of `module-demo-psu`, in `src/simulator/hw_sim.c`:
 
 ```c
 static struct {
@@ -1809,13 +1809,14 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
 
 A module with hardware runs its own firmware in the simulator. The DCP405+ and the
 MIO168+ keep the code that runs only on the board in `src/hw`, and
-`simulator/CMakeLists.txt` compiles the rest of `src`, with `src/simulator/module.c`
+`simulator/CMakeLists.txt` compiles the rest of `src`, with `src/simulator/hw_sim.c`
 that replaces the hardware with simulated values. The protocol, the SCPI commands
 and the module logic are the same code that runs on the board. `src/hw.h` is the
 boundary: the functions the code of `src` calls to reach the hardware, implemented
-in `src/hw` on the board and in `src/simulator/module.c` in the simulator.
-`module-demo-psu` is split the same way: `hw.h` is the boundary, and `hw_sim.c`
-simulates the hardware and connects the module to the simulator.
+in `src/hw` on the board and in `src/simulator/hw_sim.c` in the simulator.
+`module-demo-psu` has the same folders without `src/hw`: `src/hw.h` is the
+boundary, and `src/simulator/hw_sim.c` simulates the hardware and connects the
+module to the simulator.
 
 ## Build without CubeIDE
 

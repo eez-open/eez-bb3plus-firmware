@@ -324,7 +324,7 @@
       },
       {
         "objID": "429d0e18-af31-4660-b312-8eebe8e81e8c",
-        "name": "trigger_on_list_stop",
+        "name": "list_stop",
         "tags": "trigger, lists",
         "type": "integer",
         "defaultValue": "0",
@@ -727,7 +727,7 @@
           },
           {
             "objID": "517ef6eb-9781-46ce-80f1-92114dbf6845",
-            "name": "freq_max",
+            "name": "frequency_max",
             "description": "The highest frequency of the function generator (Hz)",
             "type": "float",
             "defaultValue": "0",
@@ -1462,7 +1462,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "ch_select_current_range",
+      "name": "channel_select_current_range",
       "tags": "ranges",
       "implementationType": "flow"
     },
@@ -1503,7 +1503,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "show_ch_settings_prot_ocp",
+      "name": "show_settings_prot_ocp",
       "tags": "protection, slot-settings",
       "implementationType": "flow"
     },
@@ -1544,7 +1544,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "show_ch_settings_prot_opp",
+      "name": "show_settings_prot_opp",
       "tags": "protection, slot-settings",
       "implementationType": "flow"
     },
@@ -1585,7 +1585,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "show_ch_settings_prot_otp",
+      "name": "show_settings_prot_otp",
       "tags": "protection, temperature, slot-settings",
       "implementationType": "flow"
     },
@@ -1626,7 +1626,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "show_ch_settings_prot_ovp",
+      "name": "show_settings_prot_ovp",
       "tags": "protection, slot-settings",
       "implementationType": "flow"
     },
@@ -1667,7 +1667,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "show_ch_settings_trigger",
+      "name": "show_settings_trigger",
       "tags": "trigger, slot-settings",
       "implementationType": "flow"
     },
@@ -1726,7 +1726,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "ch_settings_trigger_mode_changed",
+      "name": "settings_trigger_mode_changed",
       "tags": "trigger",
       "implementationType": "flow"
     },
@@ -1767,7 +1767,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "show_ch_settings_adv_options",
+      "name": "show_settings_adv_options",
       "tags": "remote-sense, remote-prog, slot-settings",
       "implementationType": "flow"
     },
@@ -1808,7 +1808,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "show_ch_settings_adv_view",
+      "name": "show_settings_adv_view",
       "tags": "display-view, slot-settings",
       "implementationType": "flow"
     },
@@ -1849,7 +1849,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "show_ch_settings_info",
+      "name": "show_settings_info",
       "tags": "slot-settings, info",
       "implementationType": "flow"
     },
@@ -1896,7 +1896,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "toggle_ch_ovp_type",
+      "name": "channel_toggle_ovp_type",
       "tags": "protection",
       "description": "toggle OVP type (HW/SW)",
       "implementationType": "flow"
@@ -2194,7 +2194,7 @@
       "localVariables": [],
       "componentGroups": [],
       "userProperties": [],
-      "name": "edit_ch_yt_view_rate",
+      "name": "edit_yt_view_rate",
       "tags": "yt-view",
       "description": "edit yt_view_rate with the keypad",
       "implementationType": "flow"
@@ -5122,7 +5122,7 @@
                               "objID": "ba958d0e-f438-4441-bd16-23f6abf8e358",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_ovp",
+                              "action": "show_settings_prot_ovp",
                               "userData": 0
                             }
                           ],
@@ -5281,7 +5281,7 @@
                               "objID": "978a566e-0595-41a8-97df-8fa609ba9be6",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_ocp",
+                              "action": "show_settings_prot_ocp",
                               "userData": 0
                             }
                           ],
@@ -5440,7 +5440,7 @@
                               "objID": "737cc896-caa1-4aa3-8b2a-6549638a7618",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_opp",
+                              "action": "show_settings_prot_opp",
                               "userData": 0
                             }
                           ],
@@ -5679,7 +5679,7 @@
                               "objID": "41a02e51-bff3-4826-a751-0e2e96e942ca",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_trigger",
+                              "action": "show_settings_trigger",
                               "userData": 0
                             }
                           ],
@@ -5778,7 +5778,7 @@
                               "objID": "6bf16216-2ecb-4273-bdfb-73fa27700c7f",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_trigger",
+                              "action": "show_settings_trigger",
                               "userData": 0
                             }
                           ],
@@ -5877,7 +5877,7 @@
                               "objID": "835a19db-a806-470c-a640-badeff2b5f97",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_trigger",
+                              "action": "show_settings_trigger",
                               "userData": 0
                             }
                           ],
@@ -6049,7 +6049,7 @@
                           "objID": "30dfd3a8-f0aa-4593-a341-1d532aa9641a",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "show_ch_settings_trigger",
+                          "action": "show_settings_trigger",
                           "userData": 0
                         }
                       ],
@@ -6206,7 +6206,7 @@
                               "objID": "fffd9031-6695-46b0-922a-293102e72aa9",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_trigger",
+                              "action": "show_settings_trigger",
                               "userData": 0
                             }
                           ],
@@ -6305,7 +6305,7 @@
                               "objID": "e995d499-36ca-4981-885c-aac2a4642300",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_trigger",
+                              "action": "show_settings_trigger",
                               "userData": 0
                             }
                           ],
@@ -6404,7 +6404,7 @@
                               "objID": "913daa1f-b2ad-4dfb-be80-ffa4f91d1281",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_trigger",
+                              "action": "show_settings_trigger",
                               "userData": 0
                             }
                           ],
@@ -6576,7 +6576,7 @@
                           "objID": "cb3de286-dca2-49a8-82e5-bed042072cf7",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "show_ch_settings_trigger",
+                          "action": "show_settings_trigger",
                           "userData": 0
                         }
                       ],
@@ -8972,7 +8972,7 @@
                               "objID": "1a49258d-c438-4c5f-ae19-605d42791ea6",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_ovp",
+                              "action": "show_settings_prot_ovp",
                               "userData": 0
                             }
                           ],
@@ -9123,7 +9123,7 @@
                               "objID": "36023fde-da72-4924-b39c-b5dda850c531",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_ocp",
+                              "action": "show_settings_prot_ocp",
                               "userData": 0
                             }
                           ],
@@ -9274,7 +9274,7 @@
                               "objID": "e3da5b99-2a41-4c95-8e69-640d19cfa362",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_opp",
+                              "action": "show_settings_prot_opp",
                               "userData": 0
                             }
                           ],
@@ -9525,7 +9525,7 @@
                                   "objID": "c6cbaffe-686b-4912-ad0c-dc4857999a4d",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_trigger",
+                                  "action": "show_settings_trigger",
                                   "userData": 0
                                 }
                               ],
@@ -9624,7 +9624,7 @@
                                   "objID": "2c65a1c8-f0df-4d04-95f8-2cc9c6da6e12",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_trigger",
+                                  "action": "show_settings_trigger",
                                   "userData": 0
                                 }
                               ],
@@ -9723,7 +9723,7 @@
                                   "objID": "531642b5-8783-4dcc-aa5a-fb6052285a27",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_trigger",
+                                  "action": "show_settings_trigger",
                                   "userData": 0
                                 }
                               ],
@@ -9895,7 +9895,7 @@
                               "objID": "d4a799d5-fea6-4d9c-995a-eec241173b65",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_trigger",
+                              "action": "show_settings_trigger",
                               "userData": 0
                             }
                           ],
@@ -10052,7 +10052,7 @@
                                   "objID": "577b2932-6c5c-468d-921f-c6cd25ce057f",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_trigger",
+                                  "action": "show_settings_trigger",
                                   "userData": 0
                                 }
                               ],
@@ -10151,7 +10151,7 @@
                                   "objID": "d0c61cdc-1af0-46ab-8ae6-88d6b9a3069d",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_trigger",
+                                  "action": "show_settings_trigger",
                                   "userData": 0
                                 }
                               ],
@@ -10250,7 +10250,7 @@
                                   "objID": "a82bb61e-ad32-4bb9-a9d6-37995559418f",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_trigger",
+                                  "action": "show_settings_trigger",
                                   "userData": 0
                                 }
                               ],
@@ -10422,7 +10422,7 @@
                               "objID": "bd32fa54-66f1-4abd-affb-f4b579700964",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_trigger",
+                              "action": "show_settings_trigger",
                               "userData": 0
                             }
                           ],
@@ -13076,7 +13076,7 @@
                               "objID": "9346d9b3-4ece-41a0-95b3-8a48dd15dbb4",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_ovp",
+                              "action": "show_settings_prot_ovp",
                               "userData": 0
                             }
                           ],
@@ -13213,7 +13213,7 @@
                               "objID": "c4cd81a9-9344-4e56-abf0-8f40ac7ee153",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_ocp",
+                              "action": "show_settings_prot_ocp",
                               "userData": 0
                             }
                           ],
@@ -13350,7 +13350,7 @@
                               "objID": "47e980ec-0206-4e4d-bbd8-fabc3b328520",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_opp",
+                              "action": "show_settings_prot_opp",
                               "userData": 0
                             }
                           ],
@@ -13949,7 +13949,7 @@
                                       "objID": "eebead98-2e27-4311-b4ce-c31a16ba1e78",
                                       "eventName": "CLICKED",
                                       "handlerType": "action",
-                                      "action": "show_ch_settings_trigger",
+                                      "action": "show_settings_trigger",
                                       "userData": 0
                                     }
                                   ],
@@ -14048,7 +14048,7 @@
                                       "objID": "2bc3f7cc-5f3d-4a8d-a31f-f86781f2ceae",
                                       "eventName": "CLICKED",
                                       "handlerType": "action",
-                                      "action": "show_ch_settings_trigger",
+                                      "action": "show_settings_trigger",
                                       "userData": 0
                                     }
                                   ],
@@ -14147,7 +14147,7 @@
                                       "objID": "6ec80645-4094-4fa4-a42f-1ede2c5439b6",
                                       "eventName": "CLICKED",
                                       "handlerType": "action",
-                                      "action": "show_ch_settings_trigger",
+                                      "action": "show_settings_trigger",
                                       "userData": 0
                                     }
                                   ],
@@ -14319,7 +14319,7 @@
                                   "objID": "e564c638-a634-4a7c-a2e9-63505a9be546",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_trigger",
+                                  "action": "show_settings_trigger",
                                   "userData": 0
                                 }
                               ],
@@ -14540,7 +14540,7 @@
                                       "objID": "41a22d11-67f5-41de-90fc-1625792526a0",
                                       "eventName": "CLICKED",
                                       "handlerType": "action",
-                                      "action": "show_ch_settings_trigger",
+                                      "action": "show_settings_trigger",
                                       "userData": 0
                                     }
                                   ],
@@ -14639,7 +14639,7 @@
                                       "objID": "c4eb412a-b789-4622-9cd3-684627e14844",
                                       "eventName": "CLICKED",
                                       "handlerType": "action",
-                                      "action": "show_ch_settings_trigger",
+                                      "action": "show_settings_trigger",
                                       "userData": 0
                                     }
                                   ],
@@ -14738,7 +14738,7 @@
                                       "objID": "d38f3c23-c8be-42ac-b5bd-52fc459d085c",
                                       "eventName": "CLICKED",
                                       "handlerType": "action",
-                                      "action": "show_ch_settings_trigger",
+                                      "action": "show_settings_trigger",
                                       "userData": 0
                                     }
                                   ],
@@ -14910,7 +14910,7 @@
                                   "objID": "12245c2e-78f1-47fc-a1d3-c7bcbb93e2b7",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_trigger",
+                                  "action": "show_settings_trigger",
                                   "userData": 0
                                 }
                               ],
@@ -15208,7 +15208,7 @@
                               "objID": "f5803a0b-e551-4313-b0ee-5278e807dc48",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_ovp",
+                              "action": "show_settings_prot_ovp",
                               "userData": 0
                             }
                           ],
@@ -15250,7 +15250,7 @@
                               "objID": "2b420e04-4075-49fc-b1dc-b906a0183c86",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "toggle_ch_ovp_type",
+                              "action": "channel_toggle_ovp_type",
                               "userData": 0
                             }
                           ],
@@ -15309,7 +15309,7 @@
                           "objID": "5cc8b577-caf4-4541-8ac2-fde41f21343b",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "show_ch_settings_prot_ocp",
+                          "action": "show_settings_prot_ocp",
                           "userData": 0
                         }
                       ],
@@ -15350,7 +15350,7 @@
                           "objID": "fbbe5bad-78b9-4c70-9123-aa442ba8d621",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "ch_select_current_range",
+                          "action": "channel_select_current_range",
                           "userData": 0
                         }
                       ],
@@ -15440,7 +15440,7 @@
                               "objID": "2d730f81-38e4-49f5-b44e-72594c97f18c",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_ch_settings_prot_opp",
+                              "action": "show_settings_prot_opp",
                               "userData": 0
                             }
                           ],
@@ -15523,7 +15523,7 @@
                           "objID": "e4324a29-f4bb-4ffb-8988-57e4c5d6014b",
                           "eventName": "CLICKED",
                           "handlerType": "action",
-                          "action": "show_ch_settings_prot_otp",
+                          "action": "show_settings_prot_otp",
                           "userData": 0
                         }
                       ],
@@ -15823,7 +15823,7 @@
                                           "objID": "47ef57ae-533f-419f-bdc1-5e89861243f6",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "show_ch_settings_prot_ocp",
+                                          "action": "show_settings_prot_ocp",
                                           "userData": 0
                                         }
                                       ],
@@ -15855,7 +15855,7 @@
                                           "objID": "9a1a8bcb-3966-4394-8e5c-503569e4d4c6",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "show_ch_settings_prot_ocp",
+                                          "action": "show_settings_prot_ocp",
                                           "userData": 0
                                         }
                                       ],
@@ -15887,7 +15887,7 @@
                                           "objID": "fd72433d-3c68-42e4-f8c1-fb3a160db4af",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "show_ch_settings_prot_ocp",
+                                          "action": "show_settings_prot_ocp",
                                           "userData": 0
                                         }
                                       ],
@@ -15985,7 +15985,7 @@
                                           "objID": "ab185606-e548-4531-8863-25cb659fbdb4",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "show_ch_settings_prot_ovp",
+                                          "action": "show_settings_prot_ovp",
                                           "userData": 0
                                         }
                                       ],
@@ -16017,7 +16017,7 @@
                                           "objID": "e8e2e186-92d0-458d-eeb0-cdbd644c10e2",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "show_ch_settings_prot_ovp",
+                                          "action": "show_settings_prot_ovp",
                                           "userData": 0
                                         }
                                       ],
@@ -16049,7 +16049,7 @@
                                           "objID": "dc9ac7a0-8e04-4054-ecc4-5e1ce94e47c9",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "show_ch_settings_prot_ovp",
+                                          "action": "show_settings_prot_ovp",
                                           "userData": 0
                                         }
                                       ],
@@ -16147,7 +16147,7 @@
                                           "objID": "d5c20484-ee43-47b7-99b7-57574b46e49a",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "show_ch_settings_prot_opp",
+                                          "action": "show_settings_prot_opp",
                                           "userData": 0
                                         }
                                       ],
@@ -16179,7 +16179,7 @@
                                           "objID": "800d4d0e-236b-44ca-b450-5a209a159b33",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "show_ch_settings_prot_opp",
+                                          "action": "show_settings_prot_opp",
                                           "userData": 0
                                         }
                                       ],
@@ -16211,7 +16211,7 @@
                                           "objID": "24297f80-21f6-445a-f226-61fa99fe3318",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "show_ch_settings_prot_opp",
+                                          "action": "show_settings_prot_opp",
                                           "userData": 0
                                         }
                                       ],
@@ -16352,7 +16352,7 @@
                                               "objID": "ff0978e2-5fe0-44bc-8572-4386d3749854",
                                               "eventName": "CLICKED",
                                               "handlerType": "action",
-                                              "action": "show_ch_settings_prot_otp",
+                                              "action": "show_settings_prot_otp",
                                               "userData": 0
                                             }
                                           ],
@@ -16384,7 +16384,7 @@
                                               "objID": "d064cc36-a89e-43ae-e0d1-2e8d9cc30de3",
                                               "eventName": "CLICKED",
                                               "handlerType": "action",
-                                              "action": "show_ch_settings_prot_otp",
+                                              "action": "show_settings_prot_otp",
                                               "userData": 0
                                             }
                                           ],
@@ -16416,7 +16416,7 @@
                                               "objID": "3d9c1b61-8dc3-4d6a-e2ba-4abb29eb949e",
                                               "eventName": "CLICKED",
                                               "handlerType": "action",
-                                              "action": "show_ch_settings_prot_otp",
+                                              "action": "show_settings_prot_otp",
                                               "userData": 0
                                             }
                                           ],
@@ -16546,7 +16546,7 @@
                                   "objID": "da7b056c-1cb6-4f88-ce8e-985266015138",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_trigger",
+                                  "action": "show_settings_trigger",
                                   "userData": 0
                                 }
                               ],
@@ -17072,7 +17072,7 @@
                                   "objID": "67cefcf7-0649-4a14-b325-494b5b6fd79c",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_adv_view",
+                                  "action": "show_settings_adv_view",
                                   "userData": 0
                                 }
                               ],
@@ -17220,7 +17220,7 @@
                                   "objID": "74c38ffe-27bf-40f0-c96d-96a45f2f98be",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "show_ch_settings_info",
+                                  "action": "show_settings_info",
                                   "userData": 0
                                 }
                               ],
@@ -17332,7 +17332,7 @@
                                       "objID": "093f9849-ad57-41dc-94dd-29dd9156fb84",
                                       "eventName": "CLICKED",
                                       "handlerType": "action",
-                                      "action": "show_ch_settings_adv_options",
+                                      "action": "show_settings_adv_options",
                                       "userData": 0
                                     }
                                   ],
@@ -18734,7 +18734,7 @@
                               "objID": "0fd33d2c-c8b2-4756-996a-e8044eb04e97",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "edit_ch_yt_view_rate",
+                              "action": "edit_yt_view_rate",
                               "userData": 0
                             }
                           ],
@@ -22069,7 +22069,7 @@
                                           "objID": "1a18009b-8002-4231-d98f-5f4b9206c9ee",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "toggle_ch_ovp_type",
+                                          "action": "channel_toggle_ovp_type",
                                           "userData": 0
                                         }
                                       ],
@@ -22142,7 +22142,7 @@
                                           "objID": "3dc6347a-0851-4c6e-828f-cca38e955c72",
                                           "eventName": "CLICKED",
                                           "handlerType": "action",
-                                          "action": "toggle_ch_ovp_type",
+                                          "action": "channel_toggle_ovp_type",
                                           "userData": 0
                                         }
                                       ],
@@ -22596,7 +22596,7 @@
                               "objID": "4dcd9598-99b1-4cb6-a945-8c4da8acc8cd",
                               "eventName": "ON_CHANGE",
                               "handlerType": "action",
-                              "action": "ch_settings_trigger_mode_changed",
+                              "action": "settings_trigger_mode_changed",
                               "userData": 0
                             }
                           ],

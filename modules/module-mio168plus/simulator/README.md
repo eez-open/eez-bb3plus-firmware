@@ -9,7 +9,7 @@ commands between BB3+ and MIO168+, not to emulate the hardware. So the protocol
 and the logic part of the STM32 firmware are reused unchanged, and only the
 hardware drivers are replaced:
 
-| Reused from `src`                    | Replaced in `src/simulator/module.c`             |
+| Reused from `src`                    | Replaced in `src/simulator/hw_sim.c`             |
 |--------------------------------------|------------------------------------------------------|
 | `module.c` - `module_init`, `module_tick` | `board_init`, `board_tick` of `src/hw/board.c` (`init` and `transmit` of the library call `module_init` and `module_tick`) |
 | `protocol.c` - frame parsing/building | SPI frame exchange (`transmit` = one frame)          |
@@ -23,8 +23,8 @@ hardware drivers are replaced:
 | `cal.c` - calibration                | EEPROM: the file `mio168plus-slot<n>-eeprom.bin` of the slot in the simulator directory (delete it to clear the calibration) |
 
 The files in `src/hw` (`board.c`, `spi.c`, `usb.c` and the drivers) and in
-`cube-ide` depend on the STM32 HAL, so they are not compiled. `src/simulator/module.c` implements
-`src/hw.h`, the boundary to the hardware. `mio168.h` has no HAL, the declarations of the board are in
+`cube-ide` depend on the STM32 HAL, so they are not compiled. `src/simulator/hw_sim.c` implements
+`src/hw.h`, the boundary to the hardware. `module.h` has no HAL, the declarations of the board are in
 `src/hw/board.h`.
 
 Simulated inputs, so the outputs (and the function generator) can be checked

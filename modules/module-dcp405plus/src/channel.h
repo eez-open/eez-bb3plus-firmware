@@ -31,7 +31,7 @@
 #include <stdint.h>
 
 // the module runtime (bb3-module.h) and its options
-#include "dcp405.h"
+#include "module.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Parameters: the DCP405+ ratings and defaults (channel_params in channel.c), the
@@ -306,7 +306,7 @@ typedef struct {
     float ramp_duration[2];
     float output_delay;
     bool trigger_output_state;
-    bb3_list_stop_t trigger_on_list_stop;
+    bb3_list_stop_t list_stop;
     bb3_waveform_params_t funcgen[2]; // function generator, by CH_RESOURCE_...
 
     // status
@@ -517,39 +517,39 @@ double channel_mon_exact_rate(uint32_t rate);
 // Series and parallel coupling (coupling.c): the leader is the coupled channel,
 // the follower gets its share through the coupling fields
 
-void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
-bool cpl_is_leader(void);
-bool cpl_is_follower(void);
+void coupling_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
+bool coupling_is_leader(void);
+bool coupling_is_follower(void);
 // the coupled value per the module's own share: 2 on the leader (U in series,
 // I in parallel), else 1
-float cpl_u_factor(void);
-float cpl_i_factor(void);
+float coupling_u_factor(void);
+float coupling_i_factor(void);
 // the module's own share of a value of the coupled channel
-float cpl_share_u(float value);
-float cpl_share_i(float value);
+float coupling_share_u(float value);
+float coupling_share_i(float value);
 // the share of the set values for the DACs: on the leader the value of the
 // balancing while it runs
-float cpl_set_share_u(float u_set);
-float cpl_set_share_i(float i_set);
+float coupling_set_share_u(float u_set);
+float coupling_set_share_i(float i_set);
 // the mon transform of the coupled channel on the leader: the own reading
 // times the factor (the pair is balanced, the follower measures the same)
-void cpl_mon_transform(uint8_t resource, float *offset, float *scale);
+void coupling_mon_transform(uint8_t resource, float *offset, float *scale);
 // remote sense is refused in series (the sense of the leader would see the
 // top of the stack)
-bool cpl_is_remote_sense_allowed(void);
+bool coupling_is_remote_sense_allowed(void);
 // the measurement of the coupled channel from the module's own (the sum with
 // the follower's on the leader)
-float cpl_u_mon(float own);
-float cpl_i_mon(float own);
+float coupling_u_mon(float own);
+float coupling_i_mon(float own);
 // channel_apply_dacs: true if the DACs wait for the sync pulse (the leader)
-bool cpl_defer_dacs(void);
+bool coupling_defer_dacs(void);
 // a protection tripped, the protections are cleared
-void cpl_on_trip(void);
-void cpl_on_clear_protection(void);
+void coupling_on_trip(void);
+void coupling_on_clear_protection(void);
 // a coupling field received from BB3+ (on_field_set), returns true to store it
-bool cpl_on_coupling_field(uint16_t index, bb3_field_value_t *value);
+bool coupling_on_field(uint16_t index, bb3_field_value_t *value);
 // main loop
-void cpl_tick(void);
+void coupling_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibration data storage and procedure (cal.c)
