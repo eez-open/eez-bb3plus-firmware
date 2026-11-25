@@ -35,9 +35,9 @@
 // How long the channel can stay in constant current before the OCP trips
 #define OCP_DELAY_MS 100
 
-channel_t ch;
+channel_t channel_state;
 
-// OUTPut[:STATe] waits for the sync pulse, ch_tick() applies the change
+// OUTPut[:STATe] waits for the sync pulse, channel_tick() applies the change
 static bb3_sync_action_t output_sync;
 static bool output_sync_value;
 
@@ -52,19 +52,19 @@ static bool cc_active;
 // The hardware output is off while BB3+ inhibits the outputs, but the output
 // stays enabled, so it comes back on after that.
 static void apply_output(void) {
-    hw_set_output(ch.output_enabled && !ch.inhibited);
+    hw_set_output(channel_state.output_enabled && !channel_state.inhibited);
 
     // BB3+ learns that the output is off only from this bit
-    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_OE_OFF, !ch.output_enabled);
+    bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_OE_OFF, !channel_state.output_enabled);
 }
 
-bool ch_output_enable(bool enable) {
-    if (enable && ch_is_tripped()) {
-        return false;
+bb3_scpi_error_t channel_output_enable(bool enable) {
+    if (enable && channel_is_tripped()) {
+        return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
     }
 
-    if (enable != ch.output_enabled) {
-        ch.output_enabled = enable;
+    if (enable != channel_state.output_enabled) {
+        channel_state.output_enabled = enable;
         apply_output();
 
         if (!enable) {
@@ -72,13 +72,13 @@ bool ch_output_enable(bool enable) {
         }
     }
 
-    return true;
+    return 0;
 }
 
 // The runtime takes care of the sync: the change is due at the pulse that
 // follows the next SYNC record. A module that switches the output in hardware
 // at the pulse would do it in its sync interrupt instead.
-void ch_output_enable_on_sync(bool enable) {
+void channel_output_enable_on_sync(bool enable) {
     output_sync_value = enable;
     bb3_sync_action_request(&output_sync);
     // the follower switches at the same pulse: the command has "Apply on sync",
@@ -89,18 +89,18 @@ void ch_output_enable_on_sync(bool enable) {
 }
 
 // OUTPut? right after OUTPut has to see the new state
-bool ch_is_output_enabled(void) {
-    return bb3_sync_action_is_requested(&output_sync) ? output_sync_value : ch.output_enabled;
+bool channel_is_output_enabled(void) {
+    return bb3_sync_action_is_requested(&output_sync) ? output_sync_value : channel_state.output_enabled;
 }
 
-void ch_set_inhibited(bool inhibited) {
-    ch.inhibited = inhibited;
+void channel_set_inhibited(bool inhibited) {
+    channel_state.inhibited = inhibited;
     apply_output();
 }
 
-void ch_all_outputs_off(void) {
+void channel_all_outputs_off(void) {
     bb3_sync_action_cancel(&output_sync);
-    ch_output_enable(false);
+    channel_output_enable(false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -120,33 +120,33 @@ static float coupling_sent_i_set;
 // follower: the share received, due at the pulse
 static bb3_sync_action_t coupling_sync;
 
-void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
+void channel_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     // the demo supports only parallel (its metadata)
     (void)type;
     // the mainboard relays switch only while the output is off
-    ch_all_outputs_off();
+    channel_all_outputs_off();
     bb3_sync_action_cancel(&coupling_sync);
     coupling_role = role;
     coupling_sent = false;
     module_fields.coupling.output = false;
 }
 
-bool ch_is_follower(void) {
+bool channel_is_follower(void) {
     return coupling_role == BB3_COUPLING_ROLE_FOLLOWER;
 }
 
-float ch_get_i_set_share(void) {
-    return coupling_role == BB3_COUPLING_ROLE_LEADER ? ch.i_set / 2 : ch.i_set;
+float channel_get_i_set_share(void) {
+    return coupling_role == BB3_COUPLING_ROLE_LEADER ? channel_state.i_set / 2 : channel_state.i_set;
 }
 
-float ch_get_i_mon(float own) {
+float channel_get_i_mon(float own) {
     if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER) {
         module_fields.coupling.i_mon = own;
     }
     return coupling_role == BB3_COUPLING_ROLE_LEADER ? own + module_fields.coupling.i_mon : own;
 }
 
-void ch_on_coupling_field(void) {
+void channel_on_coupling_field(void) {
     if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER) {
         bb3_sync_action_request(&coupling_sync);
     }
@@ -154,26 +154,26 @@ void ch_on_coupling_field(void) {
 
 static void coupling_tick(void) {
     if (coupling_role == BB3_COUPLING_ROLE_LEADER) {
-        float i_share = ch.i_set / 2;
-        if (!coupling_sent || coupling_sent_u_set != ch.u_set || coupling_sent_i_set != i_share) {
+        float i_share = channel_state.i_set / 2;
+        if (!coupling_sent || coupling_sent_u_set != channel_state.u_set || coupling_sent_i_set != i_share) {
             coupling_sent = true;
-            coupling_sent_u_set = ch.u_set;
+            coupling_sent_u_set = channel_state.u_set;
             coupling_sent_i_set = i_share;
-            module_fields.coupling.u_set = ch.u_set;
+            module_fields.coupling.u_set = channel_state.u_set;
             module_fields.coupling.i_set = i_share;
             bb3_sync_request();
         }
         // the output changed from the page or by a trip (OUTPut sets
-        // coupling.output when it is requested, see ch_output_enable_on_sync)
-        bool output = ch_is_output_enabled();
+        // coupling.output when it is requested, see channel_output_enable_on_sync)
+        bool output = channel_is_output_enabled();
         if (module_fields.coupling.output != output) {
             module_fields.coupling.output = output;
             bb3_sync_request();
         }
     } else if (coupling_role == BB3_COUPLING_ROLE_FOLLOWER && bb3_sync_action_take(&coupling_sync)) {
-        ch.u_set = module_fields.coupling.u_set;
-        ch.i_set = module_fields.coupling.i_set;
-        ch_output_enable(module_fields.coupling.output);
+        channel_state.u_set = module_fields.coupling.u_set;
+        channel_state.i_set = module_fields.coupling.i_set;
+        channel_output_enable(module_fields.coupling.output);
     }
 }
 
@@ -181,60 +181,60 @@ static void coupling_tick(void) {
 // The power limit depends on both of the set values, so the fields can't declare
 // it in the project.
 
-float ch_get_max_voltage(void) {
-    if (ch.i_set * U_MAX <= P_MAX) {
+float channel_get_max_voltage(void) {
+    if (channel_state.i_set * U_MAX <= P_MAX) {
         return U_MAX;
     }
-    return P_MAX / ch.i_set;
+    return P_MAX / channel_state.i_set;
 }
 
-float ch_get_max_current(void) {
-    if (ch.u_set * I_MAX <= P_MAX) {
+float channel_get_max_current(void) {
+    if (channel_state.u_set * I_MAX <= P_MAX) {
         return I_MAX;
     }
-    return P_MAX / ch.u_set;
+    return P_MAX / channel_state.u_set;
 }
 
 // A profile sends the two values one after the other. So each one has to go
 // through as it is, whatever the other value is at that moment, and the pair
 // ends up as it was saved.
-void ch_set_voltage(float voltage) {
-    ch.u_set = voltage;
-    if (ch.i_set > ch_get_max_current()) {
-        ch.i_set = ch_get_max_current();
+void channel_set_voltage(float voltage) {
+    channel_state.u_set = voltage;
+    if (channel_state.i_set > channel_get_max_current()) {
+        channel_state.i_set = channel_get_max_current();
     }
-    if (ch.ovp_level < ch.u_set) {
-        ch.ovp_level = ch.u_set;
+    if (channel_state.ovp_level < channel_state.u_set) {
+        channel_state.ovp_level = channel_state.u_set;
     }
 }
 
-void ch_set_current(float current) {
-    ch.i_set = current;
-    if (ch.u_set > ch_get_max_voltage()) {
-        ch.u_set = ch_get_max_voltage();
+void channel_set_current(float current) {
+    channel_state.i_set = current;
+    if (channel_state.u_set > channel_get_max_voltage()) {
+        channel_state.u_set = channel_get_max_voltage();
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Protections
 
-void ch_set_ovp_level(float level) {
-    ch.ovp_level = level < ch.u_set ? ch.u_set : level > U_MAX ? U_MAX : level;
+void channel_set_ovp_level(float level) {
+    channel_state.ovp_level = level < channel_state.u_set ? channel_state.u_set : level > U_MAX ? U_MAX : level;
 }
 
-bool ch_is_tripped(void) {
-    return ch.ovp_tripped || ch.ocp_tripped;
+bool channel_is_tripped(void) {
+    return channel_state.ovp_tripped || channel_state.ocp_tripped;
 }
 
-void ch_clear_protection(void) {
-    ch.ovp_tripped = false;
-    ch.ocp_tripped = false;
+void channel_clear_protection(void) {
+    channel_state.ovp_tripped = false;
+    channel_state.ocp_tripped = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_OVP | BB3_QUES_OCP, false);
 }
 
 static void trip(bool *tripped, uint16_t ques_bit, const char *text) {
     *tripped = true;
-    ch_output_enable(false);
+    channel_output_enable(false);
 
     bb3_status_set_ques(CHANNEL_POWER, ques_bit, true);
 
@@ -243,31 +243,31 @@ static void trip(bool *tripped, uint16_t ques_bit, const char *text) {
 }
 
 static void check_protections(bool cc) {
-    if (ch.ovp_enabled && module_fields.u.mon > ch.ovp_level && !ch.ovp_tripped) {
-        trip(&ch.ovp_tripped, BB3_QUES_OVP, "OVP tripped");
+    if (channel_state.ovp_enabled && module_fields.u.mon > channel_state.ovp_level && !channel_state.ovp_tripped) {
+        trip(&channel_state.ovp_tripped, BB3_QUES_OVP, "OVP tripped");
     }
 
     uint32_t now = hw_tick_ms();
-    if (!cc || !ch.ocp_enabled) {
+    if (!cc || !channel_state.ocp_enabled) {
         cc_active = false;
     } else if (!cc_active) {
         cc_active = true;
         cc_start_ms = now;
-    } else if (now - cc_start_ms >= OCP_DELAY_MS && !ch.ocp_tripped) {
-        trip(&ch.ocp_tripped, BB3_QUES_OCP, "OCP tripped");
+    } else if (now - cc_start_ms >= OCP_DELAY_MS && !channel_state.ocp_tripped) {
+        trip(&channel_state.ocp_tripped, BB3_QUES_OCP, "OCP tripped");
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void ch_tick(void) {
+void channel_tick(void) {
     if (bb3_sync_action_take(&output_sync)) {
-        ch_output_enable(output_sync_value);
+        channel_output_enable(output_sync_value);
     }
 
     coupling_tick();
 
-    bool output_on = ch.output_enabled && !ch.inhibited;
+    bool output_on = channel_state.output_enabled && !channel_state.inhibited;
     bool cc = output_on && hw_is_cc();
     bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_CC, cc);
     bb3_status_set_oper(CHANNEL_POWER, BB3_OPER_CV, output_on && !cc);
@@ -276,22 +276,22 @@ void ch_tick(void) {
 }
 
 // *RST and the start of the module
-void ch_reset(void) {
+void channel_reset(void) {
     bb3_sync_action_cancel(&output_sync);
-    ch_output_enable(false);
-    ch_clear_protection();
+    channel_output_enable(false);
+    channel_clear_protection();
 
-    ch.u_set = U_DEF;
-    ch.i_set = I_DEF;
-    ch.ovp_enabled = false;
-    ch.ovp_level = U_MAX;
-    ch.ocp_enabled = false;
+    channel_state.u_set = U_DEF;
+    channel_state.i_set = I_DEF;
+    channel_state.ovp_enabled = false;
+    channel_state.ovp_level = U_MAX;
+    channel_state.ocp_enabled = false;
 
     trigger_reset();
 }
 
-void ch_init(void) {
+void channel_init(void) {
     // the output starts disabled, the status has to say so
     apply_output();
-    ch_reset();
+    channel_reset();
 }

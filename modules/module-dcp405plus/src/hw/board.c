@@ -1,3 +1,21 @@
+/*
+ * EEZ DIB DCP405+ firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 #include "board.h"
 
 dcp405_global_vars_t global_vars;
@@ -71,7 +89,7 @@ void board_init(void) {
 
     dac_init();
 
-    // the DAC tick, before the channel sets the DACs (ch_init)
+    // the DAC tick, before the channel sets the DACs (channel_init)
     dac_start();
 
     // the runtime and the channel

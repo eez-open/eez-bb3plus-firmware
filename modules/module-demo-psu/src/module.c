@@ -35,7 +35,7 @@ bool module_init(void) {
     }
 
     // the channel, with the *RST settings
-    ch_init();
+    channel_init();
 
     return true;
 }
@@ -43,6 +43,6 @@ bool module_init(void) {
 void module_tick(void) {
     streams_tick();
     bb3_tick();
-    ch_tick();
+    channel_tick();
     trigger_tick();
 }

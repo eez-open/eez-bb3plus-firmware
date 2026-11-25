@@ -27,14 +27,14 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // Series and parallel coupling: the leader (BB3_COUPLING_ROLE_LEADER) is the
-// coupled channel, ch holds its values (e.g. 80 V in series) and the hardware
-// of the leader gets its share (cpl_share_u, cpl_share_i at the DAC). The
-// follower gets its share from the leader through the coupling fields, which
-// BB3+ copies from one module to the other, and it sends back its measurement
-// and its trips. Both apply a change of the set values at the same sync pulse:
-// the leader's DAC waits for the pulse it requests (cpl_defer_dacs), the
-// follower takes its share at that pulse. The output enable latches at the
-// pulse anyway (do_output_enable requests the sync).
+// coupled channel, channel_state holds its values (e.g. 80 V in series) and the
+// hardware of the leader gets its share (cpl_share_u, cpl_share_i at the DAC).
+// The follower gets its share from the leader through the coupling fields,
+// which BB3+ copies from one module to the other, and it sends back its
+// measurement and its trips. Both apply a change of the set values at the same
+// sync pulse: the leader's DAC waits for the pulse it requests
+// (cpl_defer_dacs), the follower takes its share at that pulse. The output
+// enable latches at the pulse anyway (do_output_enable requests the sync).
 //
 // ~DIB_FAULT: a module of the pair that trips pulls the line low (it is
 // shared by all the slots), the other one switches its output off when it
@@ -63,7 +63,7 @@
 static bb3_coupling_role_t cpl_role;
 static bb3_coupling_type_t cpl_type;
 
-static ch_rating_t rating;
+static channel_rating_t rating;
 
 // leader: the follower's share sent last, the counter of the clears
 static bool coupling_sent;
@@ -110,18 +110,18 @@ static void update_rating(void) {
     float u = cpl_u_factor();
     float i = cpl_i_factor();
     float p = u * i;
-    rating.U_MIN = ch_params.U_MIN * u;
-    rating.U_DEF = ch_params.U_DEF * u;
-    rating.U_MAX = ch_params.U_MAX * u;
-    rating.I_MIN = ch_params.I_MIN * i;
-    rating.I_DEF = ch_params.I_DEF * i;
-    rating.I_MAX = ch_params.I_MAX * i;
-    rating.PTOT = ch_params.PTOT * p;
-    rating.OPP_MIN_LEVEL = ch_params.OPP_MIN_LEVEL * p;
-    rating.OPP_DEFAULT_LEVEL = ch_params.OPP_DEFAULT_LEVEL * p;
+    rating.U_MIN = channel_params.U_MIN * u;
+    rating.U_DEF = channel_params.U_DEF * u;
+    rating.U_MAX = channel_params.U_MAX * u;
+    rating.I_MIN = channel_params.I_MIN * i;
+    rating.I_DEF = channel_params.I_DEF * i;
+    rating.I_MAX = channel_params.I_MAX * i;
+    rating.PTOT = channel_params.PTOT * p;
+    rating.OPP_MIN_LEVEL = channel_params.OPP_MIN_LEVEL * p;
+    rating.OPP_DEFAULT_LEVEL = channel_params.OPP_DEFAULT_LEVEL * p;
 }
 
-const ch_rating_t *ch_rating(void) {
+const channel_rating_t *channel_rating(void) {
     if (rating.U_MAX == 0) {
         update_rating();
     }
@@ -212,27 +212,27 @@ void cpl_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
     leader_output_was_on = false;
 
     // the follower's down programmer would sink the leader's current
-    ch_set_dp_coupling_off(role == BB3_COUPLING_ROLE_FOLLOWER && type == BB3_COUPLING_TYPE_PARALLEL);
+    channel_set_dp_coupling_off(role == BB3_COUPLING_ROLE_FOLLOWER && type == BB3_COUPLING_TYPE_PARALLEL);
 
     // a pair starts and ends from the reset state, the output off
     if (pair || was_pair) {
-        ch_reset();
+        channel_reset();
     }
 
     if (role == BB3_COUPLING_ROLE_LEADER) {
         // the coupled channel: the limits and the protection levels of the pair
-        ch.u_limit = rating.U_MAX;
-        ch.i_limit = rating.I_MAX;
-        ch.i_limit_user = rating.I_MAX;
-        ch.p_limit = rating.PTOT;
-        ch.ovp.level = rating.U_MAX;
-        ch.opp.level = rating.OPP_DEFAULT_LEVEL;
+        channel_state.u_limit = rating.U_MAX;
+        channel_state.i_limit = rating.I_MAX;
+        channel_state.i_limit_user = rating.I_MAX;
+        channel_state.p_limit = rating.PTOT;
+        channel_state.ovp.level = rating.U_MAX;
+        channel_state.opp.level = rating.OPP_DEFAULT_LEVEL;
     }
 }
 
 bool cpl_defer_dacs(void) {
     // a transient runs in both modules from the same pulse
-    if (!cpl_is_leader() || tr_is_running()) {
+    if (!cpl_is_leader() || trigger_is_running()) {
         return false;
     }
     // the follower gets its share in the same sync (cpl_tick)
@@ -268,59 +268,59 @@ bool cpl_on_coupling_field(uint16_t index, bb3_field_value_t *value) {
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OUTPUT):
         // latched at the sync pulse, together with the leader
-        ch_output_enable(value->b);
+        channel_output_enable(value->b);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OVP_STATE):
-        ch_set_ovp_state(value->b);
+        channel_set_ovp_state(value->b);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OVP_TYPE):
-        ch_set_ovp_type((uint8_t)value->i32);
+        channel_set_ovp_type((uint8_t)value->i32);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OVP_LEVEL):
-        ch_set_ovp_level(value->f);
+        channel_set_ovp_level(value->f);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OVP_DELAY):
-        ch_set_ovp_delay(value->f);
+        channel_set_ovp_delay(value->f);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OCP_STATE):
-        ch_set_ocp_state(value->b);
+        channel_set_ocp_state(value->b);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OCP_DELAY):
-        ch_set_ocp_delay(value->f);
+        channel_set_ocp_delay(value->f);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OPP_STATE):
-        ch_set_opp_state(value->b);
+        channel_set_opp_state(value->b);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OPP_LEVEL):
-        ch_set_opp_level(value->f);
+        channel_set_opp_level(value->f);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OPP_DELAY):
-        ch_set_opp_delay(value->f);
+        channel_set_opp_delay(value->f);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_CLEAR):
-        ch_clear_protection();
+        channel_clear_protection();
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_U_TRIGGER_LEVEL):
-        ch.trigger_level[CH_RESOURCE_U] = value->f;
+        channel_state.trigger_level[CH_RESOURCE_U] = value->f;
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_I_TRIGGER_LEVEL):
-        ch.trigger_level[CH_RESOURCE_I] = value->f;
+        channel_state.trigger_level[CH_RESOURCE_I] = value->f;
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_U_FUNC_AMPLITUDE):
-        ch.funcgen[CH_RESOURCE_U].amplitude = value->f;
-        tr_funcgen_changed(CH_RESOURCE_U);
+        channel_state.funcgen[CH_RESOURCE_U].amplitude = value->f;
+        trigger_funcgen_changed(CH_RESOURCE_U);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_U_FUNC_OFFSET):
-        ch.funcgen[CH_RESOURCE_U].offset = value->f;
-        tr_funcgen_changed(CH_RESOURCE_U);
+        channel_state.funcgen[CH_RESOURCE_U].offset = value->f;
+        trigger_funcgen_changed(CH_RESOURCE_U);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_I_FUNC_AMPLITUDE):
-        ch.funcgen[CH_RESOURCE_I].amplitude = value->f;
-        tr_funcgen_changed(CH_RESOURCE_I);
+        channel_state.funcgen[CH_RESOURCE_I].amplitude = value->f;
+        trigger_funcgen_changed(CH_RESOURCE_I);
         return true;
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_I_FUNC_OFFSET):
-        ch.funcgen[CH_RESOURCE_I].offset = value->f;
-        tr_funcgen_changed(CH_RESOURCE_I);
+        channel_state.funcgen[CH_RESOURCE_I].offset = value->f;
+        trigger_funcgen_changed(CH_RESOURCE_I);
         return true;
     default:
         return true;
@@ -331,10 +331,10 @@ bool cpl_on_coupling_field(uint16_t index, bb3_field_value_t *value) {
     MODULE_ENUM_CHANNEL_STATUS_OPP_TRIPPED | MODULE_ENUM_CHANNEL_STATUS_OTP_TRIPPED)
 
 static uint32_t tripped_bits(void) {
-    return (ch.ovp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OVP_TRIPPED : 0) |
-        (ch.ocp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OCP_TRIPPED : 0) |
-        (ch.opp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OPP_TRIPPED : 0) |
-        (ch.otp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OTP_TRIPPED : 0);
+    return (channel_state.ovp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OVP_TRIPPED : 0) |
+        (channel_state.ocp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OCP_TRIPPED : 0) |
+        (channel_state.opp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OPP_TRIPPED : 0) |
+        (channel_state.otp.tripped ? MODULE_ENUM_CHANNEL_STATUS_OTP_TRIPPED : 0);
 }
 
 static void end_balancing(void) {
@@ -342,38 +342,38 @@ static void end_balancing(void) {
     balanced = BALANCED_NONE;
     sink_start_ms[0] = sink_start_ms[1] = 0;
     if (was == BALANCED_LEADER) {
-        ch_write_dacs();
+        channel_write_dacs();
     }
 }
 
 // the other module than the one that sinks gets the average
 static void balance(int sinking) {
     bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
-    float value = series ? (ch.u_mon.avg + module_fields.coupling.u_mon) / 2 : (ch.i_mon.avg + module_fields.coupling.i_mon) / 2;
+    float value = series ? (channel_state.u_mon.avg + module_fields.coupling.u_mon) / 2 : (channel_state.i_mon.avg + module_fields.coupling.i_mon) / 2;
     if (value < 0) {
         value = 0;
     }
     balanced = sinking == 0 ? BALANCED_FOLLOWER : BALANCED_LEADER;
     balanced_value = value;
-    balanced_u_set = ch.u_set;
-    balanced_i_set = ch.i_set;
+    balanced_u_set = channel_state.u_set;
+    balanced_i_set = channel_state.i_set;
     if (balanced == BALANCED_LEADER) {
-        ch_write_dacs();
+        channel_write_dacs();
     }
 }
 
 static void balancing_tick(void) {
     bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
     uint32_t status = (uint32_t)module_fields.coupling.status;
-    bool active = ch.output_enabled && (status & MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED) && !tr_is_running();
+    bool active = channel_state.output_enabled && (status & MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED) && !trigger_is_running();
 
-    if (balanced != BALANCED_NONE && (!active || ch.u_set != balanced_u_set || ch.i_set != balanced_i_set)) {
+    if (balanced != BALANCED_NONE && (!active || channel_state.u_set != balanced_u_set || channel_state.i_set != balanced_i_set)) {
         end_balancing();
     }
 
     // the module that sank leaves CV or CC: the other one gets its value back
     bool mode[2] = {
-        series ? ch.cv_mode : ch.cc_mode,
+        series ? channel_state.cv_mode : channel_state.cc_mode,
         (status & (series ? MODULE_ENUM_CHANNEL_STATUS_CV : MODULE_ENUM_CHANNEL_STATUS_CC)) != 0
     };
     for (int m = 0; m < 2; m++) {
@@ -390,7 +390,7 @@ static void balancing_tick(void) {
     }
 
     float power[2] = {
-        ch.u_mon.avg * ch.i_mon.avg,
+        channel_state.u_mon.avg * channel_state.i_mon.avg,
         module_fields.coupling.u_mon * module_fields.coupling.i_mon
     };
     uint32_t now = hw_tick_ms();
@@ -414,7 +414,7 @@ static void balancing_tick(void) {
 // off from before doesn't count)
 static void follower_output_tick(void) {
     bool follower_on = ((uint32_t)module_fields.coupling.status & MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED) != 0;
-    if (!ch.output_enabled) {
+    if (!channel_state.output_enabled) {
         leader_output_was_on = false;
         return;
     }
@@ -426,16 +426,16 @@ static void follower_output_tick(void) {
         follower_output_seen = true;
     } else if (follower_output_seen) {
         follower_output_seen = false;
-        ch_output_enable(false);
+        channel_output_enable(false);
     }
 }
 
 static void leader_tick(void) {
     bool series = cpl_type == BB3_COUPLING_TYPE_SERIES;
-    float u_set = cpl_share_u(ch.u_set);
-    float i_set = cpl_share_i(ch.i_set);
-    float ovp_level = series ? ch.ovp.level / 2 : ch.ovp.level;
-    float opp_level = ch.opp.level / 2;
+    float u_set = cpl_share_u(channel_state.u_set);
+    float i_set = cpl_share_i(channel_state.i_set);
+    float ovp_level = series ? channel_state.ovp.level / 2 : channel_state.ovp.level;
+    float opp_level = channel_state.opp.level / 2;
 
     follower_output_tick();
     balancing_tick();
@@ -448,7 +448,7 @@ static void leader_tick(void) {
     }
 
     // while a transient runs, both modules set their values themselves
-    if (!tr_is_running() && (!coupling_sent || u_set != sent_u_set || i_set != sent_i_set)) {
+    if (!trigger_is_running() && (!coupling_sent || u_set != sent_u_set || i_set != sent_i_set)) {
         coupling_sent = true;
         sent_u_set = u_set;
         sent_i_set = i_set;
@@ -462,23 +462,23 @@ static void leader_tick(void) {
         module_fields.coupling.ovp_level = ovp_level;
         module_fields.coupling.opp_level = opp_level;
     }
-    module_fields.coupling.output = ch.output_enabled;
-    module_fields.coupling.ovp_state = ch.ovp.state;
-    module_fields.coupling.ovp_type = ch.ovp_type;
-    module_fields.coupling.ovp_delay = ch.ovp.delay;
-    module_fields.coupling.ocp_state = ch.ocp.state;
-    module_fields.coupling.ocp_delay = ch.ocp.delay;
-    module_fields.coupling.opp_state = ch.opp.state;
-    module_fields.coupling.opp_delay = ch.opp.delay;
-    module_fields.coupling.u_trigger_level = cpl_share_u(ch.trigger_level[CH_RESOURCE_U]);
-    module_fields.coupling.i_trigger_level = cpl_share_i(ch.trigger_level[CH_RESOURCE_I]);
-    module_fields.coupling.u_func_amplitude = cpl_share_u(ch.funcgen[CH_RESOURCE_U].amplitude);
-    module_fields.coupling.u_func_offset = cpl_share_u(ch.funcgen[CH_RESOURCE_U].offset);
-    module_fields.coupling.i_func_amplitude = cpl_share_i(ch.funcgen[CH_RESOURCE_I].amplitude);
-    module_fields.coupling.i_func_offset = cpl_share_i(ch.funcgen[CH_RESOURCE_I].offset);
+    module_fields.coupling.output = channel_state.output_enabled;
+    module_fields.coupling.ovp_state = channel_state.ovp.state;
+    module_fields.coupling.ovp_type = channel_state.ovp_type;
+    module_fields.coupling.ovp_delay = channel_state.ovp.delay;
+    module_fields.coupling.ocp_state = channel_state.ocp.state;
+    module_fields.coupling.ocp_delay = channel_state.ocp.delay;
+    module_fields.coupling.opp_state = channel_state.opp.state;
+    module_fields.coupling.opp_delay = channel_state.opp.delay;
+    module_fields.coupling.u_trigger_level = cpl_share_u(channel_state.trigger_level[CH_RESOURCE_U]);
+    module_fields.coupling.i_trigger_level = cpl_share_i(channel_state.trigger_level[CH_RESOURCE_I]);
+    module_fields.coupling.u_func_amplitude = cpl_share_u(channel_state.funcgen[CH_RESOURCE_U].amplitude);
+    module_fields.coupling.u_func_offset = cpl_share_u(channel_state.funcgen[CH_RESOURCE_U].offset);
+    module_fields.coupling.i_func_amplitude = cpl_share_i(channel_state.funcgen[CH_RESOURCE_I].amplitude);
+    module_fields.coupling.i_func_offset = cpl_share_i(channel_state.funcgen[CH_RESOURCE_I].offset);
 
     if (bb3_sync_action_take(&dac_sync)) {
-        ch_write_dacs();
+        channel_write_dacs();
     }
 
     // a trip of the follower is a trip of the coupled channel
@@ -488,23 +488,23 @@ static void leader_tick(void) {
     } else {
         uint32_t follower_tripped = follower_trips & ~tripped_bits();
         if (follower_tripped) {
-            ch_trip(follower_tripped);
+            channel_trip(follower_tripped);
         }
     }
 }
 
 static void follower_tick(void) {
     // while a transient runs, it sets the values
-    if (bb3_sync_action_take(&coupling_sync) && !tr_is_running()) {
-        ch_set_voltage(module_fields.coupling.u_set);
-        ch_set_current(module_fields.coupling.i_set);
+    if (bb3_sync_action_take(&coupling_sync) && !trigger_is_running()) {
+        channel_set_voltage(module_fields.coupling.u_set);
+        channel_set_current(module_fields.coupling.i_set);
     }
-    module_fields.coupling.u_mon = ch.u_mon.avg;
-    module_fields.coupling.i_mon = ch.i_mon.avg;
+    module_fields.coupling.u_mon = channel_state.u_mon.avg;
+    module_fields.coupling.i_mon = channel_state.i_mon.avg;
     module_fields.coupling.status = (int32_t)(tripped_bits() |
-        (ch.output_enabled ? MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED : 0) |
-        (ch.cv_mode ? MODULE_ENUM_CHANNEL_STATUS_CV : 0) |
-        (ch.cc_mode ? MODULE_ENUM_CHANNEL_STATUS_CC : 0));
+        (channel_state.output_enabled ? MODULE_ENUM_CHANNEL_STATUS_OUTPUT_ENABLED : 0) |
+        (channel_state.cv_mode ? MODULE_ENUM_CHANNEL_STATUS_CV : 0) |
+        (channel_state.cc_mode ? MODULE_ENUM_CHANNEL_STATUS_CC : 0));
 }
 
 void cpl_tick(void) {
@@ -514,7 +514,7 @@ void cpl_tick(void) {
 
     // the other module of the pair tripped
     if (hw_take_dib_fault_edge() && !dib_fault_pulled) {
-        ch_all_outputs_off();
+        channel_all_outputs_off();
     }
 
     if (cpl_is_leader()) {

@@ -69,49 +69,49 @@ typedef struct {
     bool ocp_tripped;
 } channel_t;
 
-extern channel_t ch;
+extern channel_t channel_state;
 
-void ch_init(void);
-void ch_reset(void);
-void ch_tick(void);
+void channel_init(void);
+void channel_reset(void);
+void channel_tick(void);
 
 // The highest values the power limit allows with the other set value
-float ch_get_max_voltage(void);
-float ch_get_max_current(void);
+float channel_get_max_voltage(void);
+float channel_get_max_current(void);
 
 // The new value wins, and the other one gives way (the power limit). The OVP
 // level is at least the set voltage, as in the DCP405+.
-void ch_set_voltage(float voltage);
-void ch_set_current(float current);
-void ch_set_ovp_level(float level);
+void channel_set_voltage(float voltage);
+void channel_set_current(float current);
+void channel_set_ovp_level(float level);
 
-bool ch_is_tripped(void);
-void ch_clear_protection(void);
+bool channel_is_tripped(void);
+void channel_clear_protection(void);
 
-// Returns false if the output can't turn on (a tripped protection)
-bool ch_output_enable(bool enable);
+// Returns 0, or the error why the output can't turn on (a tripped protection)
+bb3_scpi_error_t channel_output_enable(bool enable);
 
 // OUTPut[:STATe] has "Apply on sync": the output changes at the sync pulse
-void ch_output_enable_on_sync(bool enable);
-bool ch_is_output_enabled(void);
+void channel_output_enable_on_sync(bool enable);
+bool channel_is_output_enabled(void);
 
-void ch_set_inhibited(bool inhibited);
-void ch_all_outputs_off(void);
+void channel_set_inhibited(bool inhibited);
+void channel_all_outputs_off(void);
 // BB3_RECORD_TAG_COUPLING: the coupling role changed, the output off (the demo
 // has no coupled LED)
-void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
+void channel_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
 
 // Parallel coupling (the demo supports it as the example of the coupling
 // fields): the leader is the channel, the follower is driven by it.
-bool ch_is_follower(void);
+bool channel_is_follower(void);
 // the current of the module's own power stage: half of the set current on the
 // leader
-float ch_get_i_set_share(void);
+float channel_get_i_set_share(void);
 // the measured current of the channel: the sum of both on the leader
-float ch_get_i_mon(float own);
+float channel_get_i_mon(float own);
 // a coupling field received from the leader (the follower applies it at the
 // pulse)
-void ch_on_coupling_field(void);
+void channel_on_coupling_field(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // trigger.c: the trigger, ramps, lists and the function generator
@@ -151,7 +151,7 @@ typedef struct {
     bb3_waveform_params_t funcgen;
 } trigger_settings_t;
 
-extern trigger_settings_t trg;
+extern trigger_settings_t trigger_settings;
 
 // The runtime keeps the trigger state (bb3_trigger_...), trigger.c runs the
 // outputs. The set values and the trigger mode can't change while
@@ -175,9 +175,9 @@ bool trigger_is_armed_mode(void);
 bb3_scpi_error_t trigger_set_funcgen(const bb3_waveform_params_t *params);
 
 // LIST:BUFFer:DEFine and :DATA return 0 or a SCPI error
-bb3_scpi_error_t list_define(uint32_t steps, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);
-bb3_scpi_error_t list_data(uint32_t first_step, const uint8_t *data, uint32_t length);
-void list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free_steps, bool *underrun);
+bb3_scpi_error_t trigger_list_define(uint32_t steps, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);
+bb3_scpi_error_t trigger_list_data(uint32_t first_step, const uint8_t *data, uint32_t length);
+void trigger_list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free_steps, bool *underrun);
 
 ////////////////////////////////////////////////////////////////////////////////
 // streams.c: the sample streams

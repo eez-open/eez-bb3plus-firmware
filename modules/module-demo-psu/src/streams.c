@@ -112,7 +112,7 @@ void streams_tick(void) {
     float u = get_value(READING_U);
     float i = get_value(READING_I);
 
-    i = ch_get_i_mon(i);
+    i = channel_get_i_mon(i);
 
     module_fields.u.mon = u;
     module_fields.i.mon = i;

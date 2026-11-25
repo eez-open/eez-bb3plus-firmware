@@ -1,3 +1,21 @@
+/*
+ * EEZ DIB DCP405+ firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 #include "streams.h"
 
 #include "channel.h"
@@ -29,7 +47,7 @@ static bool get_raw(uint8_t source, uint32_t reading, int32_t *raw) {
 ////////////////////////////////////////////////////////////////////////////////
 // ADC rate for the streams
 
-// The ADC rates (ch_mon_rate), from CH_MON_READING_RATE_DEFAULT up. The lower
+// The ADC rates (channel_mon_rate), from CH_MON_READING_RATE_DEFAULT up. The lower
 // the rate, the better the resolution (ADS131A04 datasheet SBAS590E, table 1,
 // gain 1: 21.4 effective bits at 1 kSPS, 19.4 at 16 kSPS, 18.8 at 32 kSPS,
 // 17.7 at 64 kSPS, 15.6 at 128 kSPS), also of the average of more readings
@@ -66,7 +84,7 @@ static uint32_t get_needed_rate(double period) {
     double errors[CH_MON_NUM_RATES];
     double min_error = INFINITY;
     for (uint8_t i = 0; i < CH_MON_NUM_RATES; i++) {
-        double readings_per_second = ch_mon_exact_rate(ch_mon_rate(i));
+        double readings_per_second = channel_mon_exact_rate(channel_mon_rate(i));
         errors[i] = period * readings_per_second >= MIN_READINGS ? get_period_error(period, readings_per_second) : INFINITY;
         if (errors[i] < min_error) {
             min_error = errors[i];
@@ -82,7 +100,7 @@ static uint32_t get_needed_rate(double period) {
         // shorter than one reading at the fastest rate
         i = CH_MON_NUM_RATES - 1;
     }
-    return ch_mon_rate(i);
+    return channel_mon_rate(i);
 }
 
 static bb3_sample_format_t get_raw_format(uint32_t rate) {
@@ -100,7 +118,7 @@ static void streams_update_rate(float min_raw_period) {
     // the end only after a successful begin (see hw_mon_rate_switch_begin)
     uint32_t reading;
     if (hw_mon_rate_switch_begin(rate, &reading)) {
-        bb3_streams_change_rate(ch_mon_exact_rate(rate), reading, get_raw_format(rate));
+        bb3_streams_change_rate(channel_mon_exact_rate(rate), reading, get_raw_format(rate));
         hw_mon_rate_switch_end();
     }
 }
@@ -111,12 +129,12 @@ static const bb3_streams_callbacks_t callbacks = {
     .get_readings_taken = hw_mon_readings_taken,
     .get_oldest_reading = hw_mon_oldest_reading,
     .get_raw = get_raw,
-    .get_transform = ch_get_mon_transform,
+    .get_transform = channel_get_mon_transform,
     .on_streams_changed = streams_update_rate,
     .get_sync_position = hw_mon_sync_position,
 };
 
 void streams_init(void) {
     uint32_t rate = hw_mon_reading_rate();
-    bb3_streams_init(stream_states, stream_defs, DCP405_NUM_STREAMS, &callbacks, ch_mon_exact_rate(rate), CH_MON_RAW_BITS, get_raw_format(rate));
+    bb3_streams_init(stream_states, stream_defs, DCP405_NUM_STREAMS, &callbacks, channel_mon_exact_rate(rate), CH_MON_RAW_BITS, get_raw_format(rate));
 }

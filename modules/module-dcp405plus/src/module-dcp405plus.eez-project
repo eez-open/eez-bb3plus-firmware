@@ -1413,7 +1413,7 @@
       {
         "objID": "7a82e97e-33e5-4cc1-a9e0-6b4edeb6abc9",
         "name": "CHANNEL_CURRENT_RANGE_LOCKED",
-        "description": "True while a transient mode of the channel (step, list, function generator) is initiated or runs: the module refuses a change of the current range (tr_is_current_range_locked in transient.c, SCPI error 308), the pages show the range read-only.",
+        "description": "True while a transient mode of the channel (step, list, function generator) is initiated or runs: the module refuses a change of the current range (trigger_is_current_range_locked in trigger.c, SCPI error 308), the pages show the range read-only.",
         "expression": "trigger_state != Trigger_state.Idle && i.trigger_mode != Channel_trigger_mode.Fixed"
       }
     ]

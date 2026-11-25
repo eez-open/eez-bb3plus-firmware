@@ -1,3 +1,21 @@
+/*
+ * EEZ DIB DCP405+ firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 #include "channel.h"
 #include "hw.h"
 
@@ -80,13 +98,13 @@ static struct {
     // 64-bit time from hw_tick_us()
     uint32_t last_us;
     uint64_t now_us;
-} tr;
+} trigger_state;
 
 static uint64_t now_us(void) {
     uint32_t us = hw_tick_us();
-    tr.now_us += (uint32_t)(us - tr.last_us);
-    tr.last_us = us;
-    return tr.now_us;
+    trigger_state.now_us += (uint32_t)(us - trigger_state.last_us);
+    trigger_state.last_us = us;
+    return trigger_state.now_us;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -95,11 +113,11 @@ static uint64_t now_us(void) {
 // BB3 getFunctionGeneratorAmplitudeInfo
 static void get_amplitude_limits(uint8_t resource, float *min, float *max) {
     if (resource == CH_RESOURCE_U) {
-        *min = ch_rating()->U_MIN;
-        *max = ch_rating()->U_MAX;
+        *min = channel_rating()->U_MIN;
+        *max = channel_rating()->U_MAX;
     } else {
-        *min = ch_rating()->I_MIN;
-        *max = ch_rating()->I_MAX;
+        *min = channel_rating()->I_MIN;
+        *max = channel_rating()->I_MAX;
     }
 }
 
@@ -108,7 +126,7 @@ static void set_default_funcgen(uint8_t resource) {
     float min, max;
     get_amplitude_limits(resource, &min, &max);
 
-    bb3_waveform_params_t *params = &ch.funcgen[resource];
+    bb3_waveform_params_t *params = &channel_state.funcgen[resource];
     params->waveform = BB3_WAVEFORM_DC;
     params->frequency = FUNCGEN_FREQUENCY_DEF;
     params->phase_shift = 0;
@@ -122,24 +140,24 @@ static void set_default_funcgen(uint8_t resource) {
 // be changed while a transient mode is initiated or runs (the DAC codes of a
 // ramp or a waveform are for one range).
 
-bool tr_is_current_range_locked(void) {
-    return ch.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED && bb3_trigger_is_locked();
+bool trigger_is_current_range_locked(void) {
+    return channel_state.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED && bb3_trigger_is_locked();
 }
 
 static void select_execution_range(float max_current) {
-    if (ch.current_range_selection_mode != CH_CURRENT_RANGE_SELECTION_USE_BOTH || tr.range_modified) {
+    if (channel_state.current_range_selection_mode != CH_CURRENT_RANGE_SELECTION_USE_BOTH || trigger_state.range_modified) {
         return;
     }
-    tr.range_modified = true;
+    trigger_state.range_modified = true;
     // the module's own share on the leader of a coupling
-    ch_set_current_range_selection_mode(cpl_share_i(max_current) > ch_params.I_LOW_RANGE_MAX ?
+    channel_set_current_range_selection_mode(cpl_share_i(max_current) > channel_params.I_LOW_RANGE_MAX ?
         CH_CURRENT_RANGE_SELECTION_ALWAYS_HIGH : CH_CURRENT_RANGE_SELECTION_ALWAYS_LOW);
 }
 
 static void restore_execution_range(void) {
-    if (tr.range_modified) {
-        tr.range_modified = false;
-        ch_set_current_range_selection_mode(CH_CURRENT_RANGE_SELECTION_USE_BOTH);
+    if (trigger_state.range_modified) {
+        trigger_state.range_modified = false;
+        channel_set_current_range_selection_mode(CH_CURRENT_RANGE_SELECTION_USE_BOTH);
     }
 }
 
@@ -147,13 +165,13 @@ static void restore_execution_range(void) {
 // Function generator execution
 
 static float value_to_dac(uint8_t resource, float value) {
-    return resource == CH_RESOURCE_U ? ch_voltage_to_dac(value) : ch_current_to_dac(value, ch.current_range);
+    return resource == CH_RESOURCE_U ? channel_voltage_to_dac(value) : channel_current_to_dac(value, channel_state.current_range);
 }
 
 // The DAC outputs the waveform in DAC codes. The conversion is linear (a scale
 // and an offset), so only the amplitude and the offset are converted.
 static void funcgen_apply(uint8_t resource) {
-    const bb3_waveform_params_t *params = &ch.funcgen[resource];
+    const bb3_waveform_params_t *params = &channel_state.funcgen[resource];
 
     bb3_waveform_params_t dac_params = *params;
     dac_params.offset = value_to_dac(resource, params->offset);
@@ -168,33 +186,33 @@ static void funcgen_apply(uint8_t resource) {
 
 static void funcgen_start(void) {
     float min, max;
-    bb3_waveform_get_range(&ch.funcgen[CH_RESOURCE_I], &min, &max);
+    bb3_waveform_get_range(&channel_state.funcgen[CH_RESOURCE_I], &min, &max);
     select_execution_range(max);
 
     hw_start_dac_waveforms();
     for (uint8_t resource = 0; resource < 2; resource++) {
-        ch.transient_dac[resource] = true;
+        channel_state.transient_dac[resource] = true;
         funcgen_apply(resource);
     }
 }
 
-void tr_funcgen_changed(uint8_t resource) {
-    if (tr.running && tr.mode == BB3_TRIGGER_MODE_FUNCGEN && ch.output_enabled) {
+void trigger_funcgen_changed(uint8_t resource) {
+    if (trigger_state.running && trigger_state.mode == BB3_TRIGGER_MODE_FUNCGEN && channel_state.output_enabled) {
         funcgen_apply(resource);
     }
 }
 
-bool tr_get_funcgen_value(uint8_t resource, float *value) {
-    if (!tr.running || tr.mode != BB3_TRIGGER_MODE_FUNCGEN || !ch.transient_dac[resource]) {
+bool trigger_get_funcgen_value(uint8_t resource, float *value) {
+    if (!trigger_state.running || trigger_state.mode != BB3_TRIGGER_MODE_FUNCGEN || !channel_state.transient_dac[resource]) {
         return false;
     }
 
-    if (!hw_get_dac_waveform_value(resource, &ch.funcgen[resource], value)) {
+    if (!hw_get_dac_waveform_value(resource, &channel_state.funcgen[resource], value)) {
         // e.g. inhibited
         return false;
     }
 
-    *value = resource == CH_RESOURCE_U ? ch_round_voltage(*value) : ch_round_current(*value);
+    *value = resource == CH_RESOURCE_U ? channel_round_voltage(*value) : channel_round_current(*value);
     return true;
 }
 
@@ -202,25 +220,25 @@ bool tr_get_funcgen_value(uint8_t resource, float *value) {
 // STEP execution (BB3 ramp.cpp)
 
 static bool step_has_ramp(uint8_t resource) {
-    return ch.output_delay > 0 || ch.ramp_duration[resource] > 0;
+    return channel_state.output_delay > 0 || channel_state.ramp_duration[resource] > 0;
 }
 
 static void step_set_level(uint8_t resource) {
     if (resource == CH_RESOURCE_U) {
-        ch_set_voltage(ch.trigger_level[CH_RESOURCE_U]);
+        channel_set_voltage(channel_state.trigger_level[CH_RESOURCE_U]);
     } else {
-        ch_set_current(ch.trigger_level[CH_RESOURCE_I]);
+        channel_set_current(channel_state.trigger_level[CH_RESOURCE_I]);
     }
 }
 
 static void step_start(void) {
-    tr.step_started = false;
+    trigger_state.step_started = false;
     for (uint8_t resource = 0; resource < 2; resource++) {
-        tr.step_done[resource] = !step_has_ramp(resource);
-        if (!tr.step_done[resource]) {
+        trigger_state.step_done[resource] = !step_has_ramp(resource);
+        if (!trigger_state.step_done[resource]) {
             // the set value is the trigger level, the DAC stays at 0 until the
             // ramp starts (the output is enabled)
-            ch.transient_dac[resource] = true;
+            channel_state.transient_dac[resource] = true;
             if (resource == CH_RESOURCE_U) {
                 hw_set_u_dac(0);
             } else {
@@ -234,35 +252,35 @@ static void step_start(void) {
 // returns true when finished
 static bool step_tick(void) {
     // the ramps start when the output is enabled
-    if (!ch.output_enabled) {
+    if (!channel_state.output_enabled) {
         return false;
     }
 
     uint32_t now = hw_tick_ms();
 
-    if (!tr.step_started) {
-        tr.step_started = true;
-        tr.step_start_ms = now;
+    if (!trigger_state.step_started) {
+        trigger_state.step_started = true;
+        trigger_state.step_start_ms = now;
         for (uint8_t resource = 0; resource < 2; resource++) {
-            if (!tr.step_done[resource]) {
+            if (!trigger_state.step_done[resource]) {
                 float dac = resource == CH_RESOURCE_U ?
-                    ch_voltage_to_dac(ch.trigger_level[resource]) :
-                    ch_current_to_dac(ch.trigger_level[resource], ch.current_range);
-                hw_set_dac_ramp(resource, ch.output_delay, ch.ramp_duration[resource], ch_dac_clamp(dac));
+                    channel_voltage_to_dac(channel_state.trigger_level[resource]) :
+                    channel_current_to_dac(channel_state.trigger_level[resource], channel_state.current_range);
+                hw_set_dac_ramp(resource, channel_state.output_delay, channel_state.ramp_duration[resource], channel_dac_clamp(dac));
             }
         }
     }
 
-    float elapsed = (now - tr.step_start_ms) / 1000.0f;
+    float elapsed = (now - trigger_state.step_start_ms) / 1000.0f;
     for (uint8_t resource = 0; resource < 2; resource++) {
-        if (!tr.step_done[resource] && elapsed >= ch.output_delay + ch.ramp_duration[resource]) {
-            tr.step_done[resource] = true;
-            ch.transient_dac[resource] = false;
-            ch_apply_dacs();
+        if (!trigger_state.step_done[resource] && elapsed >= channel_state.output_delay + channel_state.ramp_duration[resource]) {
+            trigger_state.step_done[resource] = true;
+            channel_state.transient_dac[resource] = false;
+            channel_apply_dacs();
         }
     }
 
-    return tr.step_done[CH_RESOURCE_U] && tr.step_done[CH_RESOURCE_I];
+    return trigger_state.step_done[CH_RESOURCE_U] && trigger_state.step_done[CH_RESOURCE_I];
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -272,47 +290,47 @@ static bool step_tick(void) {
 // them.
 
 static void list_reset(void) {
-    tr.list_defined = false;
-    tr.list_next_needed = 0;
-    tr.list_step = 0;
-    tr.list_applied = false;
+    trigger_state.list_defined = false;
+    trigger_state.list_next_needed = 0;
+    trigger_state.list_step = 0;
+    trigger_state.list_applied = false;
 }
 
 static list_point_t *list_point(uint32_t step) {
-    if (tr.list_cyclic_length > 0) {
-        return &tr.ring[step % tr.list_cyclic_length];
+    if (trigger_state.list_cyclic_length > 0) {
+        return &trigger_state.ring[step % trigger_state.list_cyclic_length];
     }
-    return &tr.ring[step % LIST_RING_SIZE];
+    return &trigger_state.ring[step % LIST_RING_SIZE];
 }
 
 // the step is in the ring
 static bool list_has_step(uint32_t step) {
-    if (tr.list_cyclic_length > 0) {
-        return tr.list_next_needed >= tr.list_cyclic_length;
+    if (trigger_state.list_cyclic_length > 0) {
+        return trigger_state.list_next_needed >= trigger_state.list_cyclic_length;
     }
-    return step < tr.list_next_needed;
+    return step < trigger_state.list_next_needed;
 }
 
 static void list_start(void) {
-    tr.list_step = 0;
-    tr.list_applied = false;
-    if (tr.list_defined) {
-        select_execution_range(tr.list_max_i);
+    trigger_state.list_step = 0;
+    trigger_state.list_applied = false;
+    if (trigger_state.list_defined) {
+        select_execution_range(trigger_state.list_max_i);
     }
-    ch_set_voltage(0);
-    ch_set_current(0);
+    channel_set_voltage(0);
+    channel_set_current(0);
 }
 
 // BB3 setListValue, returns false if a limit is exceeded
 static bool list_set_value(float u, float i) {
-    if (ch_is_voltage_limit_exceeded(u) || ch_is_current_limit_exceeded(i) || ch_is_power_limit_exceeded(u, i)) {
+    if (channel_is_voltage_limit_exceeded(u) || channel_is_current_limit_exceeded(i) || channel_is_power_limit_exceeded(u, i)) {
         return false;
     }
-    if (ch.u_set != u) {
-        ch_set_voltage(u);
+    if (channel_state.u_set != u) {
+        channel_set_voltage(u);
     }
-    if (ch.i_set != i) {
-        ch_set_current(i);
+    if (channel_state.i_set != i) {
+        channel_set_current(i);
     }
     return true;
 }
@@ -320,29 +338,29 @@ static bool list_set_value(float u, float i) {
 static void stop(bool output_off);
 
 static void finish(void) {
-    tr.running = false;
+    trigger_state.running = false;
     bb3_trigger_finish();
     for (uint8_t resource = 0; resource < 2; resource++) {
-        ch.transient_dac[resource] = false;
+        channel_state.transient_dac[resource] = false;
     }
     restore_execution_range();
-    ch_apply_dacs();
+    channel_apply_dacs();
 }
 
 // BB3 onTriggerFinished
 static void list_stop_action(void) {
-    switch (ch.trigger_on_list_stop) {
+    switch (channel_state.trigger_on_list_stop) {
     case BB3_LIST_STOP_SET_TO_FIRST_STEP:
-        list_set_value(tr.list_first_u, tr.list_first_i);
+        list_set_value(trigger_state.list_first_u, trigger_state.list_first_i);
         break;
     case BB3_LIST_STOP_SET_TO_LAST_STEP:
-        list_set_value(tr.list_last_u, tr.list_last_i);
+        list_set_value(trigger_state.list_last_u, trigger_state.list_last_i);
         break;
     default:
         // OUTPUT_OFF and STANDBY (BB3+ goes to the standby)
-        ch_set_voltage(0);
-        ch_set_current(0);
-        ch_output_enable(false);
+        channel_set_voltage(0);
+        channel_set_current(0);
+        channel_output_enable(false);
         break;
     }
 }
@@ -350,9 +368,9 @@ static void list_stop_action(void) {
 // The next step is not in the ring when it is needed: the run is aborted with
 // the list stop action, BB3+ sees the QUES bit and the event.
 static void list_underrun(void) {
-    tr.list_underrun = true;
+    trigger_state.list_underrun = true;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, true);
-    ch_push_event(BB3_EVENT_TYPE_ERROR, "List underrun");
+    channel_push_event(BB3_EVENT_TYPE_ERROR, "List underrun");
     finish();
     list_stop_action();
 }
@@ -362,34 +380,34 @@ static bool list_tick(void) {
     uint64_t now = now_us();
 
     for (int n = 0; n < LIST_RING_SIZE; n++) {
-        if (!tr.list_applied) {
-            if (!tr.list_defined || !list_has_step(tr.list_step)) {
+        if (!trigger_state.list_applied) {
+            if (!trigger_state.list_defined || !list_has_step(trigger_state.list_step)) {
                 list_underrun();
                 return false;
             }
 
-            const list_point_t *point = list_point(tr.list_step);
+            const list_point_t *point = list_point(trigger_state.list_step);
             if (!list_set_value(point->u, point->i)) {
                 stop(true);
                 return false;
             }
-            tr.list_applied = true;
+            trigger_state.list_applied = true;
 
             uint64_t dwell_us = (uint64_t)(point->dwell * 1000000.0f);
-            tr.list_dwell_end_us = (tr.list_step == 0 ? now : tr.list_dwell_end_us) + dwell_us;
+            trigger_state.list_dwell_end_us = (trigger_state.list_step == 0 ? now : trigger_state.list_dwell_end_us) + dwell_us;
         }
 
-        if ((int64_t)(now - tr.list_dwell_end_us) < 0) {
+        if ((int64_t)(now - trigger_state.list_dwell_end_us) < 0) {
             return false;
         }
 
-        uint32_t next = tr.list_step + 1;
-        if (tr.list_num_steps != 0 && next >= tr.list_num_steps) {
+        uint32_t next = trigger_state.list_step + 1;
+        if (trigger_state.list_num_steps != 0 && next >= trigger_state.list_num_steps) {
             return true;
         }
 
-        tr.list_step = next;
-        tr.list_applied = false;
+        trigger_state.list_step = next;
+        trigger_state.list_applied = false;
     }
 
     return false;
@@ -403,7 +421,7 @@ static float read_f32(const uint8_t *p) {
 
 #define LIST_POINT_SIZE (3U * 4U)
 
-bb3_scpi_error_t tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
+bb3_scpi_error_t trigger_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length) {
     if (bb3_trigger_get_state() == BB3_TRIGGER_STATE_EXECUTING) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
@@ -412,19 +430,19 @@ bb3_scpi_error_t tr_list_define(uint32_t num_steps, float max_i, float first_u, 
     }
 
     list_reset();
-    tr.list_defined = true;
-    tr.list_num_steps = num_steps;
-    tr.list_cyclic_length = cyclic_length;
-    tr.list_max_i = max_i;
-    tr.list_first_u = first_u;
-    tr.list_first_i = first_i;
-    tr.list_last_u = last_u;
-    tr.list_last_i = last_i;
+    trigger_state.list_defined = true;
+    trigger_state.list_num_steps = num_steps;
+    trigger_state.list_cyclic_length = cyclic_length;
+    trigger_state.list_max_i = max_i;
+    trigger_state.list_first_u = first_u;
+    trigger_state.list_first_i = first_i;
+    trigger_state.list_last_u = last_u;
+    trigger_state.list_last_i = last_i;
     return 0;
 }
 
-bb3_scpi_error_t tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t length) {
-    if (!tr.list_defined) {
+bb3_scpi_error_t trigger_list_data(uint32_t first_step, const uint8_t *data, uint32_t length) {
+    if (!trigger_state.list_defined) {
         return BB3_SCPI_ERROR_EXECUTION_ERROR;
     }
     if (length % LIST_POINT_SIZE != 0) {
@@ -434,15 +452,15 @@ bb3_scpi_error_t tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t
     uint32_t n = length / LIST_POINT_SIZE;
     for (uint32_t j = 0; j < n; j++, data += LIST_POINT_SIZE) {
         uint32_t step = first_step + j;
-        if (step != tr.list_next_needed) {
+        if (step != trigger_state.list_next_needed) {
             // sent before, or a gap
             continue;
         }
-        if (tr.list_cyclic_length > 0 ? step >= tr.list_cyclic_length : step - tr.list_step >= LIST_RING_SIZE) {
+        if (trigger_state.list_cyclic_length > 0 ? step >= trigger_state.list_cyclic_length : step - trigger_state.list_step >= LIST_RING_SIZE) {
             // no room
             break;
         }
-        if (tr.list_num_steps != 0 && step >= tr.list_num_steps) {
+        if (trigger_state.list_num_steps != 0 && step >= trigger_state.list_num_steps) {
             break;
         }
         float dwell = read_f32(data + 8);
@@ -453,24 +471,24 @@ bb3_scpi_error_t tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t
         point->u = read_f32(data);
         point->i = read_f32(data + 4);
         point->dwell = dwell;
-        tr.list_next_needed++;
+        trigger_state.list_next_needed++;
     }
     return 0;
 }
 
-void tr_list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free, bool *underrun) {
-    *step = tr.list_step;
-    *next_step = tr.list_next_needed;
-    if (tr.list_cyclic_length > 0) {
-        *free = tr.list_cyclic_length - (tr.list_next_needed < tr.list_cyclic_length ? tr.list_next_needed : tr.list_cyclic_length);
+void trigger_list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free, bool *underrun) {
+    *step = trigger_state.list_step;
+    *next_step = trigger_state.list_next_needed;
+    if (trigger_state.list_cyclic_length > 0) {
+        *free = trigger_state.list_cyclic_length - (trigger_state.list_next_needed < trigger_state.list_cyclic_length ? trigger_state.list_next_needed : trigger_state.list_cyclic_length);
     } else {
-        uint32_t held = tr.list_next_needed - tr.list_step;
+        uint32_t held = trigger_state.list_next_needed - trigger_state.list_step;
         *free = held < LIST_RING_SIZE ? LIST_RING_SIZE - held : 0;
     }
-    *underrun = tr.list_underrun;
+    *underrun = trigger_state.list_underrun;
 }
 
-void tr_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell) {
+void trigger_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell) {
     *size = LIST_RING_SIZE;
     *min_dwell = LIST_DWELL_MIN;
     *max_dwell = LIST_DWELL_MAX;
@@ -479,8 +497,8 @@ void tr_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell) 
 ////////////////////////////////////////////////////////////////////////////////
 // Execution
 
-bool tr_is_armed_mode(void) {
-    return ch.trigger_mode[CH_RESOURCE_U] != BB3_TRIGGER_MODE_FIXED || ch.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED;
+bool trigger_is_armed_mode(void) {
+    return channel_state.trigger_mode[CH_RESOURCE_U] != BB3_TRIGGER_MODE_FIXED || channel_state.trigger_mode[CH_RESOURCE_I] != BB3_TRIGGER_MODE_FIXED;
 }
 
 // The trigger started the execution (bb3_trigger_callbacks_t start), the state
@@ -489,97 +507,97 @@ static void start(void) {
     // BB3 outputEnableOnNextSync(triggerOutputState): disabled before the
     // start (it would stop the execution), enabled after the start values are
     // set
-    if (!ch.trigger_output_state && ch.output_enabled) {
-        ch_output_enable(false);
+    if (!channel_state.trigger_output_state && channel_state.output_enabled) {
+        channel_output_enable(false);
     }
 
-    tr.mode = ch.trigger_mode[CH_RESOURCE_U];
-    tr.running = true;
+    trigger_state.mode = channel_state.trigger_mode[CH_RESOURCE_U];
+    trigger_state.running = true;
 
-    if (tr.mode == BB3_TRIGGER_MODE_STEP) {
+    if (trigger_state.mode == BB3_TRIGGER_MODE_STEP) {
         step_start();
-    } else if (tr.mode == BB3_TRIGGER_MODE_LIST) {
+    } else if (trigger_state.mode == BB3_TRIGGER_MODE_LIST) {
         list_start();
-    } else if (tr.mode == BB3_TRIGGER_MODE_FUNCGEN) {
+    } else if (trigger_state.mode == BB3_TRIGGER_MODE_FUNCGEN) {
         funcgen_start();
     }
 
-    if (ch.trigger_output_state && !ch.output_enabled) {
-        ch_output_enable(true);
+    if (channel_state.trigger_output_state && !channel_state.output_enabled) {
+        channel_output_enable(true);
     }
 }
 
 // Stops the execution in progress (ABORt, list value can't be set), with the
 // output disabled as in BB3 trigger::abort.
 static void stop(bool output_off) {
-    if (!tr.running) {
+    if (!trigger_state.running) {
         return;
     }
     finish();
-    if (output_off && ch.output_enabled) {
-        ch_output_enable(false);
+    if (output_off && channel_state.output_enabled) {
+        channel_output_enable(false);
     }
 }
 
-void tr_on_output_disabled(void) {
+void trigger_on_output_disabled(void) {
     // as BB3 aborts the trigger when the output is disabled
     stop(false);
 }
 
-bool tr_is_running(void) {
-    return tr.running;
+bool trigger_is_running(void) {
+    return trigger_state.running;
 }
 
 // BB3 checkTrigger for this channel (the lists are checked by BB3+)
 static bb3_scpi_error_t get_init_error(void) {
-    if (ch_is_tripped()) {
+    if (channel_is_tripped()) {
         return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
     }
 
-    if (!ch.output_enabled && ch.u_mon.avg > CH_EXTERNAL_VOLTAGE_MAX) {
+    if (!channel_state.output_enabled && channel_state.u_mon.avg > CH_EXTERNAL_VOLTAGE_MAX) {
         return CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED;
     }
 
-    if (!tr_is_armed_mode()) {
+    if (!trigger_is_armed_mode()) {
         return 0;
     }
 
     // the commands of the channel are refused the same way (scpi.c
     // check_power_channel), the output couldn't be turned on
-    if (!ch.test_ok) {
+    if (!channel_state.test_ok) {
         return BB3_SCPI_ERROR_HARDWARE_ERROR;
     }
-    if (!ch.power_ok) {
+    if (!channel_state.power_ok) {
         return CH_ERROR_CH1_FAULT_DETECTED;
     }
 
-    if (ch.trigger_mode[CH_RESOURCE_U] != ch.trigger_mode[CH_RESOURCE_I]) {
+    if (channel_state.trigger_mode[CH_RESOURCE_U] != channel_state.trigger_mode[CH_RESOURCE_I]) {
         return BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
     }
 
-    if (ch.rprog != CH_RPROG_OFF) {
+    if (channel_state.rprog != CH_RPROG_OFF) {
         return CH_ERROR_CANNOT_INIT_TRIGGER_WHILE_RPROG_IS_ENABLED;
     }
 
     float u, i;
-    if (ch.trigger_mode[CH_RESOURCE_U] == BB3_TRIGGER_MODE_STEP) {
-        u = ch.trigger_level[CH_RESOURCE_U];
-        i = ch.trigger_level[CH_RESOURCE_I];
-    } else if (ch.trigger_mode[CH_RESOURCE_U] == BB3_TRIGGER_MODE_FUNCGEN) {
+    if (channel_state.trigger_mode[CH_RESOURCE_U] == BB3_TRIGGER_MODE_STEP) {
+        u = channel_state.trigger_level[CH_RESOURCE_U];
+        i = channel_state.trigger_level[CH_RESOURCE_I];
+    } else if (channel_state.trigger_mode[CH_RESOURCE_U] == BB3_TRIGGER_MODE_FUNCGEN) {
         float min;
-        bb3_waveform_get_range(&ch.funcgen[CH_RESOURCE_U], &min, &u);
-        bb3_waveform_get_range(&ch.funcgen[CH_RESOURCE_I], &min, &i);
+        bb3_waveform_get_range(&channel_state.funcgen[CH_RESOURCE_U], &min, &u);
+        bb3_waveform_get_range(&channel_state.funcgen[CH_RESOURCE_I], &min, &i);
     } else {
         return 0;
     }
 
-    if (ch_is_voltage_limit_exceeded(u)) {
+    if (channel_is_voltage_limit_exceeded(u)) {
         return CH_ERROR_VOLTAGE_LIMIT_EXCEEDED;
     }
-    if (ch_is_current_limit_exceeded(i)) {
+    if (channel_is_current_limit_exceeded(i)) {
         return CH_ERROR_CURRENT_LIMIT_EXCEEDED;
     }
-    if (ch_is_power_limit_exceeded(u, i)) {
+    if (channel_is_power_limit_exceeded(u, i)) {
         return BB3_SCPI_ERROR_POWER_LIMIT_EXCEEDED;
     }
 
@@ -596,15 +614,15 @@ static bb3_scpi_error_t initiate(uint32_t *channels) {
 
     // the list steps come again (LIST:BUFFer:DEFine and :DATA after INITiate)
     list_reset();
-    tr.list_underrun = false;
+    trigger_state.list_underrun = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
-    *channels = tr_is_armed_mode() ? 1 : 0;
+    *channels = trigger_is_armed_mode() ? 1 : 0;
     return 0;
 }
 
 // ABORt (bb3_trigger_callbacks_t abort), the state is IDLE already
-static void abort_execution(void) {
+static void abort_run(void) {
     stop(true);
     list_reset();
 }
@@ -612,19 +630,19 @@ static void abort_execution(void) {
 static const bb3_trigger_callbacks_t trigger_callbacks = {
     .initiate = initiate,
     .start = start,
-    .abort = abort_execution,
+    .abort = abort_run,
 };
 
-void tr_tick(void) {
-    if (!tr.running) {
+void trigger_tick(void) {
+    if (!trigger_state.running) {
         return;
     }
 
-    if (tr.mode == BB3_TRIGGER_MODE_STEP) {
+    if (trigger_state.mode == BB3_TRIGGER_MODE_STEP) {
         if (step_tick()) {
             finish();
         }
-    } else if (tr.mode == BB3_TRIGGER_MODE_LIST) {
+    } else if (trigger_state.mode == BB3_TRIGGER_MODE_LIST) {
         if (list_tick()) {
             finish();
             list_stop_action();
@@ -635,42 +653,42 @@ void tr_tick(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // SCPI
 
-bb3_scpi_error_t tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode) {
+bb3_scpi_error_t trigger_set_mode(uint8_t resource, bb3_trigger_mode_t mode) {
     if (bb3_trigger_is_locked()) {
         return BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER;
     }
-    ch.trigger_mode[resource] = mode;
+    channel_state.trigger_mode[resource] = mode;
     return 0;
 }
 
-bb3_scpi_error_t tr_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
-    bb3_waveform_params_t *params = &ch.funcgen[resource];
+bb3_scpi_error_t trigger_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform) {
+    bb3_waveform_params_t *params = &channel_state.funcgen[resource];
     if (params->waveform != waveform) {
         bb3_waveform_set_shape(params, waveform);
-        tr_funcgen_changed(resource);
+        trigger_funcgen_changed(resource);
     }
     return 0;
 }
 
-float tr_get_frequency_max(void) {
+float trigger_get_frequency_max(void) {
     return FUNCGEN_FREQUENCY_MAX;
 }
 
-bb3_scpi_error_t tr_set_frequency(uint8_t resource, float frequency) {
+bb3_scpi_error_t trigger_set_frequency(uint8_t resource, float frequency) {
     if (!(frequency >= FUNCGEN_FREQUENCY_MIN - LIMIT_TOLERANCE && frequency <= FUNCGEN_FREQUENCY_MAX + LIMIT_TOLERANCE)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
-    ch.funcgen[resource].frequency = frequency;
-    tr_funcgen_changed(resource);
+    channel_state.funcgen[resource].frequency = frequency;
+    trigger_funcgen_changed(resource);
     return 0;
 }
 
-bb3_scpi_error_t tr_set_phase_shift(uint8_t resource, float phase_shift) {
+bb3_scpi_error_t trigger_set_phase_shift(uint8_t resource, float phase_shift) {
     if (!(phase_shift >= 0 && phase_shift <= 360.0f)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
-    ch.funcgen[resource].phase_shift = phase_shift;
-    tr_funcgen_changed(resource);
+    channel_state.funcgen[resource].phase_shift = phase_shift;
+    trigger_funcgen_changed(resource);
     return 0;
 }
 
@@ -682,19 +700,19 @@ static bb3_scpi_error_t set_funcgen(uint8_t resource, const bb3_waveform_params_
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
 
-    ch.funcgen[resource] = *params;
-    tr_funcgen_changed(resource);
+    channel_state.funcgen[resource] = *params;
+    trigger_funcgen_changed(resource);
     return 0;
 }
 
-bb3_scpi_error_t tr_set_amplitude(uint8_t resource, float amplitude) {
-    bb3_waveform_params_t params = ch.funcgen[resource];
+bb3_scpi_error_t trigger_set_amplitude(uint8_t resource, float amplitude) {
+    bb3_waveform_params_t params = channel_state.funcgen[resource];
     params.amplitude = amplitude;
     return set_funcgen(resource, &params);
 }
 
-bb3_scpi_error_t tr_set_offset(uint8_t resource, float offset) {
-    bb3_waveform_params_t params = ch.funcgen[resource];
+bb3_scpi_error_t trigger_set_offset(uint8_t resource, float offset) {
+    bb3_waveform_params_t params = channel_state.funcgen[resource];
 
     if (params.waveform == BB3_WAVEFORM_DC) {
         return BB3_SCPI_ERROR_EXECUTION_ERROR;
@@ -704,12 +722,12 @@ bb3_scpi_error_t tr_set_offset(uint8_t resource, float offset) {
     return set_funcgen(resource, &params);
 }
 
-bb3_scpi_error_t tr_set_duty(uint8_t resource, float duty) {
+bb3_scpi_error_t trigger_set_duty(uint8_t resource, float duty) {
     if (!(duty >= 0 && duty <= 100.0f)) {
         return BB3_SCPI_ERROR_DATA_OUT_OF_RANGE;
     }
-    ch.funcgen[resource].duty = duty;
-    tr_funcgen_changed(resource);
+    channel_state.funcgen[resource].duty = duty;
+    trigger_funcgen_changed(resource);
     return 0;
 }
 
@@ -717,7 +735,7 @@ bb3_scpi_error_t tr_set_duty(uint8_t resource, float duty) {
 
 // MIN, MAX and DEF of the function generator parameters (SCPI), the
 // amplitude and the offset are within the limits of the resource
-void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def) {
+void trigger_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def) {
     switch (parameter) {
     case TR_FUNCGEN_FREQUENCY:
         *min = FUNCGEN_FREQUENCY_MIN;
@@ -745,27 +763,27 @@ void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, floa
     }
 }
 
-void tr_reset(void) {
+void trigger_reset(void) {
     bb3_trigger_abort();
-    tr.list_underrun = false;
+    trigger_state.list_underrun = false;
     bb3_status_set_ques(CHANNEL_POWER, BB3_QUES_LIST_UNDERRUN, false);
 
     for (uint8_t resource = 0; resource < 2; resource++) {
-        ch.trigger_mode[resource] = BB3_TRIGGER_MODE_FIXED;
+        channel_state.trigger_mode[resource] = BB3_TRIGGER_MODE_FIXED;
         set_default_funcgen(resource);
     }
-    ch.trigger_level[CH_RESOURCE_U] = ch_params.U_MIN;
-    ch.trigger_level[CH_RESOURCE_I] = ch_params.I_MIN;
-    ch.ramp_duration[CH_RESOURCE_U] = CH_RAMP_DURATION_DEF_VALUE_U;
-    ch.ramp_duration[CH_RESOURCE_I] = CH_RAMP_DURATION_DEF_VALUE_I;
-    ch.output_delay = 0;
-    ch.trigger_output_state = true;
-    ch.trigger_on_list_stop = BB3_LIST_STOP_OUTPUT_OFF;
+    channel_state.trigger_level[CH_RESOURCE_U] = channel_params.U_MIN;
+    channel_state.trigger_level[CH_RESOURCE_I] = channel_params.I_MIN;
+    channel_state.ramp_duration[CH_RESOURCE_U] = CH_RAMP_DURATION_DEF_VALUE_U;
+    channel_state.ramp_duration[CH_RESOURCE_I] = CH_RAMP_DURATION_DEF_VALUE_I;
+    channel_state.output_delay = 0;
+    channel_state.trigger_output_state = true;
+    channel_state.trigger_on_list_stop = BB3_LIST_STOP_OUTPUT_OFF;
 }
 
-void tr_init(void) {
-    memset(&tr, 0, sizeof(tr));
-    tr.last_us = hw_tick_us();
-    // before tr_reset, which aborts the trigger
+void trigger_init(void) {
+    memset(&trigger_state, 0, sizeof(trigger_state));
+    trigger_state.last_us = hw_tick_us();
+    // before trigger_reset, which aborts the trigger
     bb3_trigger_init(&trigger_callbacks);
 }

@@ -13,7 +13,7 @@ unchanged, the hardware is replaced by a simple model:
 | `protocol.c` - frame parsing/building, power state and settings fields | the functions of `src/hw.h` (DAC, IOEXP outputs and inputs, ADC, EEPROM) |
 | `channel.c` - power channel core (set values, limits, protections, current ranges, measurement) | DAC tick timer (done in `transmit`) |
 | `cal.c` - calibration (EEPROM storage and procedure)            | power stage model                                  |
-| `transient.c` - transient modes (STEP, LIST, function generator) | `hw_tick_us`                                       |
+| `trigger.c` - transient modes (STEP, LIST, function generator) | `hw_tick_us`                                       |
 | `scpi.c`, `module_scpi.c` - SCPI commands                          | SPI frame exchange (`transmit` = one frame)        |
 | `dac_output.c` - FIXED / RAMP / WAVEFORM execution, `module_assets.c` - module assets | |
 | `streams.c` - field sample streams (YT graphs, data logging) | sync pulse (`sync_pulse` of the library) |

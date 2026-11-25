@@ -1,3 +1,21 @@
+/*
+ * EEZ DIB DCP405+ firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 #include "board.h"
 
 #include <stdio.h>
@@ -209,7 +227,7 @@ void HAL_GPIO_EXTI_Rising_Callback(uint16_t GPIO_Pin) {
 // command on MOSI through an isolation resistor to SIO and reads the data on
 // MISO, which is connected to SIO directly (datasheet section 9.2). It
 // converts once per second (the default), the reading here is every
-// TEMP_READ_INTERVAL_MS, ch_tick gets the last one.
+// TEMP_READ_INTERVAL_MS, channel_tick gets the last one.
 
 #define TMP126_REG_TEMP_RESULT 0x00
 #define TMP126_REG_DEVICE_ID 0x0C

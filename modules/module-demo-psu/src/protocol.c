@@ -50,7 +50,7 @@ static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
 // structure funcgen: one parameter changes in a copy, as the SCPI commands do,
 // refused if the waveform would leave the output range.
 static bool on_funcgen_field(uint16_t member, bb3_field_value_t *value) {
-    bb3_waveform_params_t params = trg.funcgen;
+    bb3_waveform_params_t params = trigger_settings.funcgen;
     switch (member) {
     case MODULE_FUNCGEN_WAVEFORM:
         bb3_waveform_set_shape(&params, (bb3_waveform_shape_t)value->i32);
@@ -82,7 +82,7 @@ static bool on_funcgen_field(uint16_t member, bb3_field_value_t *value) {
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     // the follower of a coupling is driven by the leader, its page can't
     // change it
-    if (ch_is_follower() && (index == MODULE_FIELD_U(MODULE_U_SET) || index == MODULE_FIELD_I(MODULE_I_SET) || index == MODULE_FIELD_OUTPUT_ENABLE)) {
+    if (channel_is_follower() && (index == MODULE_FIELD_U(MODULE_U_SET) || index == MODULE_FIELD_I(MODULE_I_SET) || index == MODULE_FIELD_OUTPUT_ENABLE)) {
         return false;
     }
 
@@ -96,35 +96,35 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_I_SET):
     case MODULE_FIELD_COUPLING(MODULE_COUPLING_OUTPUT):
         // stored, the follower applies them at the next pulse
-        ch_on_coupling_field();
+        channel_on_coupling_field();
         return true;
 
     case MODULE_FIELD_U(MODULE_U_SET):
         // The power limit depends on the module state, so the project can't
         // declare it. update_fields() sends the other value if it had to change.
-        ch_set_voltage(value->f);
+        channel_set_voltage(value->f);
         return true;
 
     case MODULE_FIELD_I(MODULE_I_SET):
-        ch_set_current(value->f);
+        channel_set_current(value->f);
         return true;
 
     case MODULE_FIELD_OUTPUT_ENABLE:
-        ch_output_enable(value->b);
-        value->b = ch.output_enabled; // stays false if a protection is tripped
+        channel_output_enable(value->b);
+        value->b = channel_state.output_enabled; // stays false if a protection is tripped
         return true;
 
     case MODULE_FIELD_OVP(MODULE_OVP_STATE):
-        ch.ovp_enabled = value->b;
+        channel_state.ovp_enabled = value->b;
         return true;
 
     case MODULE_FIELD_OVP(MODULE_OVP_LEVEL):
-        ch_set_ovp_level(value->f);
-        value->f = ch.ovp_level;
+        channel_set_ovp_level(value->f);
+        value->f = channel_state.ovp_level;
         return true;
 
     case MODULE_FIELD_OCP(MODULE_OCP_STATE):
-        ch.ocp_enabled = value->b;
+        channel_state.ocp_enabled = value->b;
         return true;
 
     case MODULE_FIELD_TRIGGER_MODE:
@@ -132,15 +132,15 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
             return false; // refused: the field keeps its old value
         }
         // the page has one trigger mode for the channel
-        trg.u_mode = (bb3_trigger_mode_t)value->i32;
-        trg.i_mode = (bb3_trigger_mode_t)value->i32;
+        trigger_settings.u_mode = (bb3_trigger_mode_t)value->i32;
+        trigger_settings.i_mode = (bb3_trigger_mode_t)value->i32;
         return true;
 
     case MODULE_FIELD_LIST_STOP:
         if (bb3_trigger_is_locked()) {
             return false;
         }
-        trg.list_stop = (bb3_list_stop_t)value->i32;
+        trigger_settings.list_stop = (bb3_list_stop_t)value->i32;
         return true;
 
     default:
@@ -154,7 +154,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 static void on_action(uint16_t action, int32_t index) {
     switch (action) {
     case MODULE_ACTION_CLEAR_PROTECTION:
-        ch_clear_protection();
+        channel_clear_protection();
         break;
     }
 }
@@ -167,33 +167,33 @@ static void on_action(uint16_t action, int32_t index) {
 #define STATE_OCP_TRIPPED 4
 
 static int32_t get_state(void) {
-    if (ch.ovp_tripped) {
+    if (channel_state.ovp_tripped) {
         return STATE_OVP_TRIPPED;
     }
-    if (ch.ocp_tripped) {
+    if (channel_state.ocp_tripped) {
         return STATE_OCP_TRIPPED;
     }
-    if (!ch.output_enabled || ch.inhibited) {
+    if (!channel_state.output_enabled || channel_state.inhibited) {
         return STATE_OFF;
     }
     return hw_is_cc() ? STATE_CC : STATE_CV;
 }
 
 static void update_fields(void) {
-    module_fields.u.set = ch.u_set;
-    module_fields.i.set = ch.i_set;
-    module_fields.output_enable = ch.output_enabled;
-    module_fields.ovp.state = ch.ovp_enabled;
-    module_fields.ovp.level = ch.ovp_level;
-    module_fields.ocp.state = ch.ocp_enabled;
+    module_fields.u.set = channel_state.u_set;
+    module_fields.i.set = channel_state.i_set;
+    module_fields.output_enable = channel_state.output_enabled;
+    module_fields.ovp.state = channel_state.ovp_enabled;
+    module_fields.ovp.level = channel_state.ovp_level;
+    module_fields.ocp.state = channel_state.ocp_enabled;
     module_fields.trigger_mode = trigger_get_mode();
-    module_fields.list_stop = trg.list_stop;
-    module_fields.u.funcgen.waveform = trg.funcgen.waveform;
-    module_fields.u.funcgen.frequency = trg.funcgen.frequency;
-    module_fields.u.funcgen.phase_shift = trg.funcgen.phase_shift;
-    module_fields.u.funcgen.amplitude = trg.funcgen.amplitude;
-    module_fields.u.funcgen.offset = trg.funcgen.offset;
-    module_fields.u.funcgen.duty = trg.funcgen.duty;
+    module_fields.list_stop = trigger_settings.list_stop;
+    module_fields.u.funcgen.waveform = trigger_settings.funcgen.waveform;
+    module_fields.u.funcgen.frequency = trigger_settings.funcgen.frequency;
+    module_fields.u.funcgen.phase_shift = trigger_settings.funcgen.phase_shift;
+    module_fields.u.funcgen.amplitude = trigger_settings.funcgen.amplitude;
+    module_fields.u.funcgen.offset = trigger_settings.funcgen.offset;
+    module_fields.u.funcgen.duty = trigger_settings.funcgen.duty;
     module_fields.state = get_state();
     // one decimal is enough for the pages, and the field changes less often
     module_fields.temperature = roundf(hw_read_temperature() * 10.0f) / 10.0f;
@@ -204,19 +204,19 @@ static void update_fields(void) {
 // The runtime events, done by the channel (channel.c)
 
 static void on_inhibit(bool inhibited) {
-    ch_set_inhibited(inhibited);
+    channel_set_inhibited(inhibited);
 }
 
 static void on_all_outputs_off(void) {
-    ch_all_outputs_off();
+    channel_all_outputs_off();
 }
 
 static void on_coupling(bb3_coupling_role_t role, bb3_coupling_type_t type) {
-    ch_set_coupling_role(role, type);
+    channel_set_coupling_role(role, type);
 }
 
 static void on_reset(void) {
-    ch_reset();
+    channel_reset();
 }
 
 static const bb3_callbacks_t callbacks = {

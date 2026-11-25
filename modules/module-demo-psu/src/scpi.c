@@ -44,7 +44,7 @@
 // The set values and their limits
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    if (ch_is_follower()) {
+    if (channel_is_follower()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
     }
     float voltage;
@@ -54,19 +54,19 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageLevel(bb3_scpi_req_t *req, uint8_t chann
     if (bb3_trigger_is_locked()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
-    if (voltage > ch_get_max_voltage()) {
+    if (voltage > channel_get_max_voltage()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_POWER_LIMIT_EXCEEDED);
     }
-    ch_set_voltage(voltage);
+    channel_set_voltage(voltage);
     return BB3_SCPI_RESULT_OK;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, ch.u_set, 0, U_MAX, U_DEF);
+    return bb3_scpi_result_value(req, value, channel_state.u_set, 0, U_MAX, U_DEF);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    if (ch_is_follower()) {
+    if (channel_is_follower()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
     }
     float current;
@@ -76,15 +76,15 @@ bb3_scpi_result_t scpi_cmd_sourceCurrentLevel(bb3_scpi_req_t *req, uint8_t chann
     if (bb3_trigger_is_locked()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
-    if (current > ch_get_max_current()) {
+    if (current > channel_get_max_current()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_POWER_LIMIT_EXCEEDED);
     }
-    ch.i_set = current;
+    channel_state.i_set = current;
     return BB3_SCPI_RESULT_OK;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, ch.i_set, 0, I_MAX, I_DEF);
+    return bb3_scpi_result_value(req, value, channel_state.i_set, 0, I_MAX, I_DEF);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageLimitQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
@@ -104,44 +104,44 @@ bb3_scpi_result_t scpi_cmd_sourcePowerLimitQ(bb3_scpi_req_t *req, uint8_t channe
 
 // from the set voltage to the maximum voltage, as in the DCP405+
 bb3_scpi_result_t scpi_cmd_sourceVoltageProtectionLevel(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_get_number(req, &value, &ch.ovp_level, ch.u_set, U_MAX, U_MAX, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
+    return bb3_scpi_get_number(req, &value, &channel_state.ovp_level, channel_state.u_set, U_MAX, U_MAX, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageProtectionLevelQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, ch.ovp_level, ch.u_set, U_MAX, U_MAX);
+    return bb3_scpi_result_value(req, value, channel_state.ovp_level, channel_state.u_set, U_MAX, U_MAX);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageProtectionState(bb3_scpi_req_t *req, uint8_t channel, bool state) {
-    ch.ovp_enabled = state;
+    channel_state.ovp_enabled = state;
     return BB3_SCPI_RESULT_OK;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageProtectionStateQ(bb3_scpi_req_t *req, uint8_t channel) {
-    return bb3_scpi_result_bool(req, ch.ovp_enabled);
+    return bb3_scpi_result_bool(req, channel_state.ovp_enabled);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channel) {
-    return bb3_scpi_result_bool(req, ch.ovp_tripped);
+    return bb3_scpi_result_bool(req, channel_state.ovp_tripped);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentProtectionState(bb3_scpi_req_t *req, uint8_t channel, bool state) {
-    ch.ocp_enabled = state;
+    channel_state.ocp_enabled = state;
     return BB3_SCPI_RESULT_OK;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentProtectionStateQ(bb3_scpi_req_t *req, uint8_t channel) {
-    return bb3_scpi_result_bool(req, ch.ocp_enabled);
+    return bb3_scpi_result_bool(req, channel_state.ocp_enabled);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentProtectionTrippedQ(bb3_scpi_req_t *req, uint8_t channel) {
-    return bb3_scpi_result_bool(req, ch.ocp_tripped);
+    return bb3_scpi_result_bool(req, channel_state.ocp_tripped);
 }
 
 bb3_scpi_result_t scpi_cmd_outputProtectionClear(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    ch_clear_protection();
+    channel_clear_protection();
     return BB3_SCPI_RESULT_OK;
 }
 
@@ -155,20 +155,20 @@ bb3_scpi_result_t scpi_cmd_outputState(bb3_scpi_req_t *req, bool enable, bb3_scp
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    if (ch_is_follower()) {
+    if (channel_is_follower()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED);
     }
-    if (enable && ch_is_tripped()) {
+    if (enable && channel_is_tripped()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION);
     }
     // the rules of the trigger, the same in all the modules
-    if (enable != ch_is_output_enabled()) {
+    if (enable != channel_is_output_enabled()) {
         bb3_scpi_error_t err = bb3_trigger_check_output_enable(trigger_is_armed_mode(), enable);
         if (err) {
             return bb3_scpi_error(req, err);
         }
     }
-    ch_output_enable_on_sync(enable);
+    channel_output_enable_on_sync(enable);
     return BB3_SCPI_RESULT_OK;
 }
 
@@ -176,7 +176,7 @@ bb3_scpi_result_t scpi_cmd_outputStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_li
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_bool(req, ch_is_output_enabled());
+    return bb3_scpi_result_bool(req, channel_is_output_enabled());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -265,72 +265,72 @@ static bb3_scpi_result_t set_trigger_mode(bb3_scpi_req_t *req, bb3_trigger_mode_
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode) {
-    return set_trigger_mode(req, &trg.u_mode, mode);
+    return set_trigger_mode(req, &trigger_settings.u_mode, mode);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageModeQ(bb3_scpi_req_t *req, uint8_t channel) {
-    return bb3_scpi_result_choice(req, trg.u_mode);
+    return bb3_scpi_result_choice(req, trigger_settings.u_mode);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode) {
-    return set_trigger_mode(req, &trg.i_mode, mode);
+    return set_trigger_mode(req, &trigger_settings.i_mode, mode);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentModeQ(bb3_scpi_req_t *req, uint8_t channel) {
-    return bb3_scpi_result_choice(req, trg.i_mode);
+    return bb3_scpi_result_choice(req, trigger_settings.i_mode);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_get_number(req, &value, &trg.u_level, 0, U_MAX, U_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
+    return bb3_scpi_get_number(req, &value, &trigger_settings.u_level, 0, U_MAX, U_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.u_level, 0, U_MAX, U_DEF);
+    return bb3_scpi_result_value(req, value, trigger_settings.u_level, 0, U_MAX, U_DEF);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_get_number(req, &value, &trg.i_level, 0, I_MAX, I_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
+    return bb3_scpi_get_number(req, &value, &trigger_settings.i_level, 0, I_MAX, I_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.i_level, 0, I_MAX, I_DEF);
+    return bb3_scpi_result_value(req, value, trigger_settings.i_level, 0, I_MAX, I_DEF);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageRampDuration(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_get_number(req, &value, &trg.u_ramp, RAMP_DURATION_MIN, RAMP_DURATION_MAX, RAMP_DURATION_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
+    return bb3_scpi_get_number(req, &value, &trigger_settings.u_ramp, RAMP_DURATION_MIN, RAMP_DURATION_MAX, RAMP_DURATION_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageRampDurationQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.u_ramp, RAMP_DURATION_MIN, RAMP_DURATION_MAX, RAMP_DURATION_DEF);
+    return bb3_scpi_result_value(req, value, trigger_settings.u_ramp, RAMP_DURATION_MIN, RAMP_DURATION_MAX, RAMP_DURATION_DEF);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentRampDuration(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_get_number(req, &value, &trg.i_ramp, RAMP_DURATION_MIN, RAMP_DURATION_MAX, RAMP_DURATION_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
+    return bb3_scpi_get_number(req, &value, &trigger_settings.i_ramp, RAMP_DURATION_MIN, RAMP_DURATION_MAX, RAMP_DURATION_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentRampDurationQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.i_ramp, RAMP_DURATION_MIN, RAMP_DURATION_MAX, RAMP_DURATION_DEF);
+    return bb3_scpi_result_value(req, value, trigger_settings.i_ramp, RAMP_DURATION_MIN, RAMP_DURATION_MAX, RAMP_DURATION_DEF);
 }
 
 bb3_scpi_result_t scpi_cmd_outputDelayDuration(bb3_scpi_req_t *req, bb3_scpi_number_t duration, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_get_number(req, &duration, &trg.output_delay, 0, OUTPUT_DELAY_MAX, 0, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
+    return bb3_scpi_get_number(req, &duration, &trigger_settings.output_delay, 0, OUTPUT_DELAY_MAX, 0, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
 bb3_scpi_result_t scpi_cmd_outputDelayDurationQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, const bb3_scpi_number_t *value) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_value(req, value, trg.output_delay, 0, OUTPUT_DELAY_MAX, 0);
+    return bb3_scpi_result_value(req, value, trigger_settings.output_delay, 0, OUTPUT_DELAY_MAX, 0);
 }
 
 bb3_scpi_result_t scpi_cmd_outputStateTriggered(bb3_scpi_req_t *req, bool enable, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    trg.output_state = enable;
+    trigger_settings.output_state = enable;
     return BB3_SCPI_RESULT_OK;
 }
 
@@ -338,7 +338,7 @@ bb3_scpi_result_t scpi_cmd_outputStateTriggeredQ(bb3_scpi_req_t *req, bb3_scpi_c
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_bool(req, trg.output_state);
+    return bb3_scpi_result_bool(req, trigger_settings.output_state);
 }
 
 bb3_scpi_result_t scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int32_t condition, bb3_scpi_channel_list_t chanlist) {
@@ -348,7 +348,7 @@ bb3_scpi_result_t scpi_cmd_triggerSequenceExitCondition(bb3_scpi_req_t *req, int
     if (bb3_trigger_is_locked()) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER);
     }
-    trg.list_stop = (bb3_list_stop_t)condition;
+    trigger_settings.list_stop = (bb3_list_stop_t)condition;
     return BB3_SCPI_RESULT_OK;
 }
 
@@ -356,7 +356,7 @@ bb3_scpi_result_t scpi_cmd_triggerSequenceExitConditionQ(bb3_scpi_req_t *req, bb
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_POWER)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_choice(req, trg.list_stop);
+    return bb3_scpi_result_choice(req, trigger_settings.list_stop);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -376,7 +376,7 @@ bb3_scpi_result_t scpi_cmd_sourceListBufferDefine(bb3_scpi_req_t *req, uint8_t c
     if (steps < 0 || (cyclicLength && *cyclicLength < 0)) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
-    return bb3_scpi_check_error(req, list_define((uint32_t)steps, (float)firstVoltage.value, (float)firstCurrent.value,
+    return bb3_scpi_check_error(req, trigger_list_define((uint32_t)steps, (float)firstVoltage.value, (float)firstCurrent.value,
         (float)lastVoltage.value, (float)lastCurrent.value, cyclicLength ? (uint32_t)*cyclicLength : 0));
 }
 
@@ -384,13 +384,13 @@ bb3_scpi_result_t scpi_cmd_sourceListBufferData(bb3_scpi_req_t *req, uint8_t cha
     if (firstStep < 0) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
     }
-    return bb3_scpi_check_error(req, list_data((uint32_t)firstStep, data.data, data.length));
+    return bb3_scpi_check_error(req, trigger_list_data((uint32_t)firstStep, data.data, data.length));
 }
 
 bb3_scpi_result_t scpi_cmd_sourceListBufferStateQ(bb3_scpi_req_t *req, uint8_t channel) {
     uint32_t step, next_step, free_steps;
     bool underrun;
-    list_get_state(&step, &next_step, &free_steps, &underrun);
+    trigger_list_get_state(&step, &next_step, &free_steps, &underrun);
     bb3_scpi_result_int32(req, (int32_t)step);
     bb3_scpi_result_int32(req, (int32_t)next_step);
     bb3_scpi_result_int32(req, (int32_t)free_steps);
@@ -413,17 +413,17 @@ bb3_scpi_result_t scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, bb
 // The handlers change one parameter in a copy, trigger_set_funcgen() checks it
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionShape(bb3_scpi_req_t *req, uint8_t channel, int32_t shape) {
-    bb3_waveform_params_t params = trg.funcgen;
+    bb3_waveform_params_t params = trigger_settings.funcgen;
     bb3_waveform_set_shape(&params, (bb3_waveform_shape_t)shape);
     return bb3_scpi_check_error(req, trigger_set_funcgen(&params));
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionShapeQ(bb3_scpi_req_t *req, uint8_t channel) {
-    return bb3_scpi_result_choice(req, trg.funcgen.waveform);
+    return bb3_scpi_result_choice(req, trigger_settings.funcgen.waveform);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionFrequency(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    bb3_waveform_params_t params = trg.funcgen;
+    bb3_waveform_params_t params = trigger_settings.funcgen;
     if (!bb3_scpi_get_number(req, &value, &params.frequency, FUNCGEN_FREQUENCY_MIN, FUNCGEN_FREQUENCY_MAX, FUNCGEN_FREQUENCY_DEF, 0)) {
         return BB3_SCPI_RESULT_ERROR;
     }
@@ -431,11 +431,11 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionFrequency(bb3_scpi_req_t *req, u
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionFrequencyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.funcgen.frequency, FUNCGEN_FREQUENCY_MIN, FUNCGEN_FREQUENCY_MAX, FUNCGEN_FREQUENCY_DEF);
+    return bb3_scpi_result_value(req, value, trigger_settings.funcgen.frequency, FUNCGEN_FREQUENCY_MIN, FUNCGEN_FREQUENCY_MAX, FUNCGEN_FREQUENCY_DEF);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionPhaseshift(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    bb3_waveform_params_t params = trg.funcgen;
+    bb3_waveform_params_t params = trigger_settings.funcgen;
     if (!bb3_scpi_get_number(req, &value, &params.phase_shift, 0, 360.0f, 0, 0)) {
         return BB3_SCPI_RESULT_ERROR;
     }
@@ -443,11 +443,11 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionPhaseshift(bb3_scpi_req_t *req, 
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionPhaseshiftQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.funcgen.phase_shift, 0, 360.0f, 0);
+    return bb3_scpi_result_value(req, value, trigger_settings.funcgen.phase_shift, 0, 360.0f, 0);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionAmplitude(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    bb3_waveform_params_t params = trg.funcgen;
+    bb3_waveform_params_t params = trigger_settings.funcgen;
     if (!bb3_scpi_get_number(req, &value, &params.amplitude, 0, U_MAX, U_MAX / 2.0f, 0)) {
         return BB3_SCPI_RESULT_ERROR;
     }
@@ -455,11 +455,11 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionAmplitude(bb3_scpi_req_t *req, u
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionAmplitudeQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.funcgen.amplitude, 0, U_MAX, U_MAX / 2.0f);
+    return bb3_scpi_result_value(req, value, trigger_settings.funcgen.amplitude, 0, U_MAX, U_MAX / 2.0f);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionOffset(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    bb3_waveform_params_t params = trg.funcgen;
+    bb3_waveform_params_t params = trigger_settings.funcgen;
     // the DC level is the amplitude, as in the other modules
     if (params.waveform == BB3_WAVEFORM_DC) {
         return bb3_scpi_error(req, BB3_SCPI_ERROR_EXECUTION_ERROR);
@@ -471,11 +471,11 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionOffset(bb3_scpi_req_t *req, uint
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionOffsetQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.funcgen.offset, 0, U_MAX, 0);
+    return bb3_scpi_result_value(req, value, trigger_settings.funcgen.offset, 0, U_MAX, 0);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionDuty(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    bb3_waveform_params_t params = trg.funcgen;
+    bb3_waveform_params_t params = trigger_settings.funcgen;
     if (!bb3_scpi_get_number(req, &value, &params.duty, 0, 100.0f, FUNCGEN_DUTY_DEF, 0)) {
         return BB3_SCPI_RESULT_ERROR;
     }
@@ -483,5 +483,5 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionDuty(bb3_scpi_req_t *req, uint8_
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageFunctionDutyQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.funcgen.duty, 0, 100.0f, FUNCGEN_DUTY_DEF);
+    return bb3_scpi_result_value(req, value, trigger_settings.funcgen.duty, 0, 100.0f, FUNCGEN_DUTY_DEF);
 }

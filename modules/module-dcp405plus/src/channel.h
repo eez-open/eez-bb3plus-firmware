@@ -1,3 +1,21 @@
+/*
+ * EEZ DIB DCP405+ firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 #ifndef CHANNEL_H
 #define CHANNEL_H
 
@@ -16,13 +34,13 @@
 #include "dcp405.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// Parameters: the DCP405+ ratings and defaults (ch_params in channel.c), the
+// Parameters: the DCP405+ ratings and defaults (channel_params in channel.c), the
 // source of truth
 
 #define CH_MAX_CALIBRATION_POINTS 20
 // Points the calibration editor takes. The values are converted with the
 // line through the first and the last point (cal_remap_value, cal_remap_adc
-// and the transform of the field sample streams, ch_get_mon_transform), so
+// and the transform of the field sample streams, channel_get_mon_transform), so
 // more points would not be used. The record keeps room for
 // CH_MAX_CALIBRATION_POINTS (the EEPROM layout).
 #define CH_CAL_EDIT_MAX_POINTS 2
@@ -76,11 +94,11 @@ typedef struct {
     float OCP_TRIP_LEVEL_PERCENT;
     float OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_HIGH_RANGE;
     float OCP_TRIP_LEVEL_PERCENT_MIN_VALUE_LOW_RANGE;
-} ch_params_t;
+} channel_params_t;
 
-extern const ch_params_t ch_params;
+extern const channel_params_t channel_params;
 
-// The ratings of the channel as BB3+ sees it: ch_params, or those of the
+// The ratings of the channel as BB3+ sees it: channel_params, or those of the
 // coupled channel on the leader of a series (U, P x 2) or parallel (I, P x 2)
 // coupling (coupling.c). The range checks of the set values use them.
 typedef struct {
@@ -88,15 +106,15 @@ typedef struct {
     float I_MIN, I_DEF, I_MAX;
     float PTOT;
     float OPP_MIN_LEVEL, OPP_DEFAULT_LEVEL;
-} ch_rating_t;
+} channel_rating_t;
 
-const ch_rating_t *ch_rating(void);
+const channel_rating_t *channel_rating(void);
 
 // Full scale of the DAC (set) and of the ADC (mon) values, both with the
 // 2.5 V reference, from the post-regulator: U 2.5 V * 124K / 7.5K, I_mon
 // 2.5 V / (0R010 * 36K / 750R), measured U_mon 41.37 V and I_mon 5.204 A, the
-// GND offsets (ch_params) apply to both. The current values are of the high
-// range, see ch_i_dac_full_scale and ch_i_mon_full_scale.
+// GND offsets (channel_params) apply to both. The current values are of the high
+// range, see channel_i_dac_full_scale and channel_i_mon_full_scale.
 #define CH_U_DAC_FULL_SCALE 41.333f
 #define CH_I_DAC_FULL_SCALE 5.0f
 #define CH_U_MON_FULL_SCALE 41.333f
@@ -144,7 +162,7 @@ const ch_rating_t *ch_rating(void);
 #define CH_RESOURCE_U 0
 #define CH_RESOURCE_I 1
 
-// Remote programming (ch.rprog): the set voltage (AUX_USET_SW) or the set
+// Remote programming (channel_state.rprog): the set voltage (AUX_USET_SW) or the set
 // current (AUX_ISET_SW) comes from the RProg input on the front panel, 0 to
 // 2.5 V for 0 to the full scale. The two share the input, so only one of them
 // can be on. The hardware gives the control loop the lower of the DAC value
@@ -174,12 +192,12 @@ typedef struct {
     float dac;
     float value;
     float adc;
-} ch_cal_point_t;
+} channel_cal_point_t;
 
 typedef struct {
     uint8_t num_points; // 0 or 1 - not calibrated
-    ch_cal_point_t points[CH_MAX_CALIBRATION_POINTS];
-} ch_cal_value_t;
+    channel_cal_point_t points[CH_MAX_CALIBRATION_POINTS];
+} channel_cal_value_t;
 
 #define CH_CAL_VALUE_U 0
 #define CH_CAL_VALUE_I_HIGH 1
@@ -187,10 +205,10 @@ typedef struct {
 #define CH_NUM_CAL_VALUES 3
 
 typedef struct {
-    ch_cal_value_t values[CH_NUM_CAL_VALUES];
+    channel_cal_value_t values[CH_NUM_CAL_VALUES];
     uint32_t date; // seconds since 1970, BB3+ local time
     char remark[CH_CALIBRATION_REMARK_MAX_LENGTH + 1];
-} ch_cal_conf_t;
+} channel_cal_conf_t;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Protection
@@ -213,7 +231,7 @@ typedef struct {
     bool tripped;
     bool alarmed;  // condition is present, waiting for the delay
     uint32_t alarm_start_ms;
-} ch_protection_t;
+} channel_protection_t;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Measured value: last (one measurement window), calibrated and rounded to the
@@ -232,7 +250,7 @@ typedef struct {
     float values[CH_MON_AVERAGING_VALUES];
     uint8_t num_values;
     uint8_t next_value;
-} ch_mon_t;
+} channel_mon_t;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Display view settings of the GUI (module pages), only stored by the module
@@ -266,11 +284,11 @@ typedef struct {
     float i_limit_user;
     float p_limit;
 
-    ch_protection_t ovp;
+    channel_protection_t ovp;
     uint8_t ovp_type; // CH_OVP_TYPE_...
-    ch_protection_t ocp;
-    ch_protection_t opp;
-    ch_protection_t otp;
+    channel_protection_t ocp;
+    channel_protection_t opp;
+    channel_protection_t otp;
 
     bool output_enabled;
     bool rsense_enabled;
@@ -280,9 +298,9 @@ typedef struct {
     uint8_t current_range; // CH_CURRENT_RANGE_..., in use
 
     bool cal_enabled;
-    ch_cal_conf_t cal_conf;
+    channel_cal_conf_t cal_conf;
 
-    // transient modes (transient.c), [CH_RESOURCE_U], [CH_RESOURCE_I]
+    // transient modes (trigger.c), [CH_RESOURCE_U], [CH_RESOURCE_I]
     bb3_trigger_mode_t trigger_mode[2];
     float trigger_level[2];
     float ramp_duration[2];
@@ -298,8 +316,8 @@ typedef struct {
     bool power_ok; // pre-regulator PWRGOOD
     bool test_ok;  // module test: the IOEXP answered (hw_is_test_ok)
 
-    ch_mon_t u_mon;
-    ch_mon_t i_mon;
+    channel_mon_t u_mon;
+    channel_mon_t i_mon;
     // last measured values before the calibration (DIAG:INFO:ADC?)
     float u_mon_adc;
     float i_mon_adc;
@@ -329,106 +347,106 @@ typedef struct {
     bool falling_edge;
     uint32_t falling_edge_timeout_ms;
     float falling_edge_prev_u_mon;
-} ch_t;
+} channel_t;
 
-extern ch_t ch;
+extern channel_t channel_state;
 
 ////////////////////////////////////////////////////////////////////////////////
-// Core API. The ch_set_... setters don't check the values (the SCPI handlers
+// Core API. The channel_set_... setters don't check the values (the SCPI handlers
 // and on_field_set in protocol.c check them, with BB3 errors), they apply them
 // to the hardware. Values are rounded to the resolution (except while
 // calibrating). The cal_... and tr_... functions below check the values and
 // the state themselves and return the SCPI error.
 
-void ch_init(void);
+void channel_init(void);
 
 // BB3 *RST: output off, values to min, protections to the defaults, remote
 // sense/programming off, current range selection BEST, calibration enabled if
 // it exists.
-void ch_reset(void);
+void channel_reset(void);
 
 // Called from the main loop, handles the measurement, protections, CC/CV and
 // the automatic current range.
-void ch_tick(void);
+void channel_tick(void);
 
-bool ch_is_ok(void);
+bool channel_is_ok(void);
 
-float ch_get_voltage_resolution(void);
-float ch_get_current_resolution(float value);
-float ch_get_current_resolution_of_range(void);
-float ch_round_voltage(float value);
-float ch_round_current(float value);
-float ch_round_power(float value);
+float channel_get_voltage_resolution(void);
+float channel_get_current_resolution(float value);
+float channel_get_current_resolution_of_range(void);
+float channel_round_voltage(float value);
+float channel_round_current(float value);
+float channel_round_power(float value);
 
-void ch_set_voltage(float value);
-void ch_set_current(float value);
-void ch_set_voltage_step(float step);
-void ch_set_current_step(float step);
-void ch_set_voltage_limit(float limit);
-void ch_set_current_limit(float limit);
-void ch_set_power_limit(float limit);
-float ch_get_max_current_limit(void);
+void channel_set_voltage(float value);
+void channel_set_current(float value);
+void channel_set_voltage_step(float step);
+void channel_set_current_step(float step);
+void channel_set_voltage_limit(float limit);
+void channel_set_current_limit(float limit);
+void channel_set_power_limit(float limit);
+float channel_get_max_current_limit(void);
 
-bool ch_is_voltage_limit_exceeded(float u);
-bool ch_is_current_limit_exceeded(float i);
-bool ch_is_power_limit_exceeded(float u, float i);
+bool channel_is_voltage_limit_exceeded(float u);
+bool channel_is_current_limit_exceeded(float i);
+bool channel_is_power_limit_exceeded(float u, float i);
 
 // BB3_RECORD_TAG_INHIBIT
-void ch_set_inhibited(bool inhibited);
+void channel_set_inhibited(bool inhibited);
 // BB3_RECORD_TAG_ALL_OUTPUTS_OFF
-void ch_all_outputs_off(void);
+void channel_all_outputs_off(void);
 // BB3_RECORD_TAG_COUPLING: the output off, the coupled LED (the output LED red
 // instead of green) for a role other than NONE, the leader or the follower
 // of a series or parallel coupling (coupling.c)
-void ch_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
+void channel_set_coupling_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
 // the down programmer off on the follower in parallel (coupling.c), see
 // dp_tick in channel.c for the other reason it is off
-void ch_set_dp_coupling_off(bool off);
+void channel_set_dp_coupling_off(bool off);
 
 // A protection of the other module of a coupled pair tripped (the ..._TRIPPED
 // bits of the status field, MODULE_ENUM_CHANNEL_STATUS_... in module_fields.h):
 // the same protection trips here.
-void ch_trip(uint32_t status_bits);
+void channel_trip(uint32_t status_bits);
 
 // The status bits of the channel (BB3_QUES_..., BB3_OPER_...) for BB3+ are set
 // with bb3_status_set_ques/_oper(CHANNEL_POWER, ...).
 // Event of the channel for BB3+, e.g. "OCP tripped".
-void ch_push_event(bb3_event_type_t type, const char *text);
+void channel_push_event(bb3_event_type_t type, const char *text);
 
 // Returns 0 or the SCPI error, e.g. tripped protection (BB3 testOutputEnable
 // without the trigger). For the module itself (the trigger, the calibration)
 // and the field output_enable: the page's flow action
 // channel_toggle_output handles the trigger before it sets the field, as BB3
 // doChannelToggleOutput.
-bb3_scpi_error_t ch_output_enable(bool enable);
-// OUTPut[:STATe]: ch_output_enable, but while the trigger is INITIATED or
+bb3_scpi_error_t channel_output_enable(bool enable);
+// OUTPut[:STATe]: channel_output_enable, but while the trigger is INITIATED or
 // EXECUTING a channel in a non-fixed trigger mode follows
 // bb3_trigger_check_output_enable: enabling the output is refused, disabling
 // it aborts the trigger first.
-bb3_scpi_error_t ch_output_enable_command(bool enable);
+bb3_scpi_error_t channel_output_enable_command(bool enable);
 
-void ch_set_ovp_state(bool state);
-void ch_set_ovp_type(uint8_t type);
-void ch_set_ovp_level(float level);
-void ch_set_ovp_delay(float delay);
-void ch_set_ocp_state(bool state);
-void ch_set_ocp_delay(float delay);
-void ch_set_opp_state(bool state);
-void ch_set_opp_level(float level);
-void ch_set_opp_delay(float delay);
-void ch_set_otp_state(bool state);
-void ch_set_otp_level(float level);
-void ch_set_otp_delay(float delay);
-bool ch_is_tripped(void);
+void channel_set_ovp_state(bool state);
+void channel_set_ovp_type(uint8_t type);
+void channel_set_ovp_level(float level);
+void channel_set_ovp_delay(float delay);
+void channel_set_ocp_state(bool state);
+void channel_set_ocp_delay(float delay);
+void channel_set_opp_state(bool state);
+void channel_set_opp_level(float level);
+void channel_set_opp_delay(float delay);
+void channel_set_otp_state(bool state);
+void channel_set_otp_level(float level);
+void channel_set_otp_delay(float delay);
+bool channel_is_tripped(void);
 // all the protections, also of the follower of a coupling
-void ch_clear_protection(void);
-// SYSTem:TEMPerature:PROTection:CLEar: ch_clear_protection if only the OTP
+void channel_clear_protection(void);
+// SYSTem:TEMPerature:PROTection:CLEar: channel_clear_protection if only the OTP
 // has tripped, otherwise only the OTP of this module
-void ch_clear_otp(void);
+void channel_clear_otp(void);
 // max OVP level: U_MAX
-float ch_get_u_max_ovp_level(void);
+float channel_get_u_max_ovp_level(void);
 
-void ch_set_remote_sense(bool enable);
+void channel_set_remote_sense(bool enable);
 // Remote programming of the voltage or the current (CH_RESOURCE_...) on or off
 // (nothing if the other one is on), returns 0 or the SCPI error: settings
 // conflict if the other one is on or while calibrating, the fault while the
@@ -440,39 +458,39 @@ void ch_set_remote_sense(bool enable);
 // limit. While it is on, the programmed value follows its limit: the limit is
 // the max of the input. Off: the programmed value to its min. *RST, a power
 // fault and (of the voltage) a tripped OVP turn it off.
-bb3_scpi_error_t ch_set_remote_programming(uint8_t resource, bool on);
+bb3_scpi_error_t channel_set_remote_programming(uint8_t resource, bool on);
 // the value of the resource (CH_RESOURCE_...) is programmed remotely
-bool ch_is_rprog(uint8_t resource);
+bool channel_is_rprog(uint8_t resource);
 
 // With remote programming of the current (only a fixed range) the current
 // limit and the current go to the max of the range.
-void ch_set_current_range_selection_mode(uint8_t mode);
+void channel_set_current_range_selection_mode(uint8_t mode);
 // Used by the calibration procedure to select the range directly.
-void ch_set_current_range(uint8_t range);
+void channel_set_current_range(uint8_t range);
 
 // The value of x on the line through (x1, y1) and (x2, y2)
-float ch_remap(float x, float x1, float y1, float x2, float y2);
+float channel_remap(float x, float x1, float y1, float x2, float y2);
 
 // Set value to the DAC value (calibrated), not clamped to the DAC range.
-float ch_voltage_to_dac(float value);
-float ch_current_to_dac(float value, uint8_t range);
+float channel_voltage_to_dac(float value);
+float channel_current_to_dac(float value, uint8_t range);
 // The DAC code of a DAC value, rounded and clamped to 0 .. CH_DAC_MAX (NAN
 // gives 0). Also used by the DAC tick (dac_output.c).
-uint16_t ch_dac_clamp(float dac);
+uint16_t channel_dac_clamp(float dac);
 // full scale of the DAC and of the ADC value of the current in a range
 // (CH_CURRENT_RANGE_...)
-float ch_i_dac_full_scale(uint8_t range);
-float ch_i_mon_full_scale(uint8_t range);
+float channel_i_dac_full_scale(uint8_t range);
+float channel_i_mon_full_scale(uint8_t range);
 // Writes the set values to the DAC (for the resources not driven by a
 // transient mode) and the current range to the hardware; the leader of a
-// coupling at the next sync pulse (ch_write_dacs then).
-void ch_apply_dacs(void);
-void ch_write_dacs(void);
+// coupling at the next sync pulse (channel_write_dacs then).
+void channel_apply_dacs(void);
+void channel_write_dacs(void);
 
-bool ch_is_voltage_calibration_exists(void);
-bool ch_is_current_calibration_exists(uint8_t range);
-bool ch_is_calibration_exists(void);
-void ch_set_calibration_enabled(bool enable);
+bool channel_is_voltage_calibration_exists(void);
+bool channel_is_current_calibration_exists(uint8_t range);
+bool channel_is_calibration_exists(void);
+void channel_set_calibration_enabled(bool enable);
 
 // Raw ADC reading (see hw_get_mon_reading) of U (CH_RESOURCE_U) or I
 // (CH_RESOURCE_I) to the calibrated value, as measured by the channel:
@@ -480,20 +498,20 @@ void ch_set_calibration_enabled(bool enable);
 // effect at it). The transform is the same up to *end_seq (the next current
 // range change), if *has_end. The calibration is the line through its first
 // and last point, as in measure() (cal_remap_adc).
-bool ch_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
+bool channel_get_mon_transform(uint8_t resource, uint32_t seq, float *offset, float *scale, uint32_t *end_seq, bool *has_end);
 
 // "CV", "CC" or "UR"
-const char *ch_get_mode_str(void);
+const char *channel_get_mode_str(void);
 
 // The ADS131A04 data rates (the ADS131_Sps values of the driver): fMOD / OSR
 // for OSR 4096 .. 32, rounded down, slowest first.
 #define CH_MON_F_MOD 4096000U
 #define CH_MON_NUM_RATES 16
 // the rate of the index (0 .. CH_MON_NUM_RATES - 1)
-uint32_t ch_mon_rate(uint8_t index);
+uint32_t channel_mon_rate(uint8_t index);
 // readings per second of the rate (fMOD / OSR, not rounded), 0 if the ADC
 // doesn't have the rate
-double ch_mon_exact_rate(uint32_t rate);
+double channel_mon_exact_rate(uint32_t rate);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Series and parallel coupling (coupling.c): the leader is the coupled channel,
@@ -523,7 +541,7 @@ bool cpl_is_remote_sense_allowed(void);
 // the follower's on the leader)
 float cpl_u_mon(float own);
 float cpl_i_mon(float own);
-// ch_apply_dacs: true if the DACs wait for the sync pulse (the leader)
+// channel_apply_dacs: true if the DACs wait for the sync pulse (the leader)
 bool cpl_defer_dacs(void);
 // a protection tripped, the protections are cleared
 void cpl_on_trip(void);
@@ -540,8 +558,8 @@ void cpl_tick(void);
 // enabled flag.
 bool cal_init(void);
 // mapping of the value to the DAC value and of the measured value (ADC)
-float cal_remap_value(float value, const ch_cal_value_t *cal);
-float cal_remap_adc(float value, const ch_cal_value_t *cal);
+float cal_remap_value(float value, const channel_cal_value_t *cal);
+float cal_remap_adc(float value, const channel_cal_value_t *cal);
 
 // Calibration procedure (BB3 CalibrationEditor) in progress
 bool cal_is_active(void);
@@ -592,7 +610,7 @@ bb3_scpi_error_t cal_set_point_data(float data);
 bb3_scpi_error_t cal_delete_point(void);
 // points of the value: while calibrating the edited ones, else the saved
 // ones (none if the value is not calibrated), NULL if there is no such value
-const ch_cal_value_t *cal_get_points(int type);
+const channel_cal_value_t *cal_get_points(int type);
 // the value measured by the module (not calibrated while calibrating)
 float cal_get_measured_value(int type);
 // of the saved calibration, seconds since 1970 (0 if unknown)
@@ -609,56 +627,56 @@ bb3_scpi_error_t cal_clear(void);
 void cal_diag_lines(diag_line_t line, void *ctx);
 
 ////////////////////////////////////////////////////////////////////////////////
-// Transient modes (transient.c): STEP (trigger levels, ramps, output delay),
+// Transient modes (trigger.c): STEP (trigger levels, ramps, output delay),
 // LIST (steps streamed from BB3+) and the function generator, run by the BB3+
 // trigger (the internal SCPI commands INITiate, *TRG, ABORt, TRIGger:STATe?,
 // see "Trigger" in docs/module_protocol.md). The module runtime keeps the
 // trigger state (bb3_trigger_... in bb3-module.h).
 
-void tr_init(void);
-void tr_reset(void);
-void tr_tick(void);
+void trigger_init(void);
+void trigger_reset(void);
+void trigger_tick(void);
 
 // LIST:BUFFer commands, return 0 or the SCPI error
-bb3_scpi_error_t tr_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);
-bb3_scpi_error_t tr_list_data(uint32_t first_step, const uint8_t *data, uint32_t length);
-void tr_list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free, bool *underrun);
-void tr_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell);
+bb3_scpi_error_t trigger_list_define(uint32_t num_steps, float max_i, float first_u, float first_i, float last_u, float last_i, uint32_t cyclic_length);
+bb3_scpi_error_t trigger_list_data(uint32_t first_step, const uint8_t *data, uint32_t length);
+void trigger_list_get_state(uint32_t *step, uint32_t *next_step, uint32_t *free, bool *underrun);
+void trigger_list_get_capability(uint32_t *size, float *min_dwell, float *max_dwell);
 
 // The output is disabled (e.g. protection), the transient execution stops.
-void tr_on_output_disabled(void);
+void trigger_on_output_disabled(void);
 // The transient modes are running (trigger EXECUTING, not finished)
-bool tr_is_running(void);
+bool trigger_is_running(void);
 // a resource is in a non-fixed trigger mode
-bool tr_is_armed_mode(void);
+bool trigger_is_armed_mode(void);
 
 // SCPI, return 0 or the SCPI error
-bb3_scpi_error_t tr_set_trigger_mode(uint8_t resource, bb3_trigger_mode_t mode);
-bb3_scpi_error_t tr_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform);
+bb3_scpi_error_t trigger_set_mode(uint8_t resource, bb3_trigger_mode_t mode);
+bb3_scpi_error_t trigger_set_waveform(uint8_t resource, bb3_waveform_shape_t waveform);
 // max. function generator frequency (Hz)
-float tr_get_frequency_max(void);
-bb3_scpi_error_t tr_set_frequency(uint8_t resource, float frequency);
-bb3_scpi_error_t tr_set_phase_shift(uint8_t resource, float phase_shift);
-bb3_scpi_error_t tr_set_amplitude(uint8_t resource, float amplitude);
-bb3_scpi_error_t tr_set_offset(uint8_t resource, float offset);
-bb3_scpi_error_t tr_set_duty(uint8_t resource, float duty);
+float trigger_get_frequency_max(void);
+bb3_scpi_error_t trigger_set_frequency(uint8_t resource, float frequency);
+bb3_scpi_error_t trigger_set_phase_shift(uint8_t resource, float phase_shift);
+bb3_scpi_error_t trigger_set_amplitude(uint8_t resource, float amplitude);
+bb3_scpi_error_t trigger_set_offset(uint8_t resource, float offset);
+bb3_scpi_error_t trigger_set_duty(uint8_t resource, float duty);
 // MIN, MAX and DEF of a function generator parameter (TR_FUNCGEN_...)
 #define TR_FUNCGEN_FREQUENCY 0
 #define TR_FUNCGEN_PHASE_SHIFT 1
 #define TR_FUNCGEN_AMPLITUDE 2
 #define TR_FUNCGEN_OFFSET 3
 #define TR_FUNCGEN_DUTY 4
-void tr_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def);
+void trigger_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min, float *max, float *def);
 // the function generator parameters of the resource were changed directly
 // (BB3+ module fields), applied if running
-void tr_funcgen_changed(uint8_t resource);
+void trigger_funcgen_changed(uint8_t resource);
 // The current range selection can't be changed: a transient mode of the
 // channel (step, list, function generator) is initiated or runs (SCPI error
 // 308, the module page shows the range read-only)
-bool tr_is_current_range_locked(void);
+bool trigger_is_current_range_locked(void);
 // Value (V or A) the DAC outputs now while the function generator runs, it is
 // reported as the set value (as BB3 set it in the function generator tick),
 // false if the function generator doesn't drive the resource
-bool tr_get_funcgen_value(uint8_t resource, float *value);
+bool trigger_get_funcgen_value(uint8_t resource, float *value);
 
 #endif // CHANNEL_H

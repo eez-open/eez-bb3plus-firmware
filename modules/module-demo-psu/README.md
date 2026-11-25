@@ -142,14 +142,14 @@ The three `SIMUlator` commands show the kinds of addressing:
 | Receiving a field, refusing a value, a limit that depends on the state | `on_field_set` in `protocol.c` |
 | A module action (a button that makes the module do something) | The native action `clear_protection` of the project, `on_action` in `protocol.c` |
 | Copying your state to the fields | `update_fields` in `protocol.c` |
-| Inhibit, all outputs off | `callbacks` in `protocol.c`, `ch_set_inhibited` in `channel.c` |
+| Inhibit, all outputs off | `callbacks` in `protocol.c`, `channel_set_inhibited` in `channel.c` |
 | A SCPI command and its query | `scpi.c`, and the SCPI section of the project |
 | `MIN`, `MAX` and `DEF` | `bb3_scpi_get_number` and `bb3_scpi_result_value` in the handlers of `scpi.c` |
 | Apply on sync | `scpi_cmd_outputState` in `scpi.c`, the sync action `output_sync` in `channel.c` |
-| Status bits and events | `apply_output`, `trip` and `ch_tick` in `channel.c` |
+| Status bits and events | `apply_output`, `trip` and `channel_tick` in `channel.c` |
 | The trigger | The callbacks `initiate`, `start` and `abort_run` in `trigger.c`, the handlers of the trigger modes and the triggered values in `scpi.c` |
 | Ramps | `step_output` in `trigger.c` |
-| Lists | `list_output`, `list_define` and `list_data` in `trigger.c` |
+| Lists | `list_output`, `trigger_list_define` and `trigger_list_data` in `trigger.c` |
 | The function generator | `trigger_set_funcgen` and `output_tick` in `trigger.c` |
 | Both kinds of sample stream, the readings kept with `bb3-readings.c` | `streams.c` |
 | The sync pulse | `sync_pulse` in `hw_sim.c` |

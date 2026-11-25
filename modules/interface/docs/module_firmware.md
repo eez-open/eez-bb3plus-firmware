@@ -161,8 +161,8 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     switch (index) {
     ...
     case MODULE_FIELD_OUTPUT_ENABLE:
-        ch_output_enable(value->b);
-        value->b = ch.output_enabled; // stays false if a protection is tripped
+        channel_output_enable(value->b);
+        value->b = channel_state.output_enabled; // stays false if a protection is tripped
         return true;
     ...
     }
@@ -170,7 +170,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 
 static void update_fields(void) {
     ...
-    module_fields.output_enable = ch.output_enabled;
+    module_fields.output_enable = channel_state.output_enabled;
     module_fields.state = get_state();
     ...
 }
@@ -180,7 +180,7 @@ When the button is clicked:
 
 1. BB3+ sends the new value of `output_enable` to the module.
 2. The runtime calls `on_field_set`.
-3. The function turns the output on with `ch_output_enable`. It doesn't send
+3. The function turns the output on with `channel_output_enable`. It doesn't send
    anything.
 4. The function returns `true`, so the runtime stores the new `output_enable`.
 5. Before the next frame, the runtime calls `update_fields`, which copies the
@@ -665,12 +665,12 @@ Your function decides what happens to the value:
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     switch (index) {
     case MODULE_FIELD_U(MODULE_U_SET):
-        if (ch_is_rprog(CH_RESOURCE_U)) {
+        if (channel_is_rprog(CH_RESOURCE_U)) {
             return false;       // refused: the field keeps its old value
         }
         // this limit depends on the module state, so Studio can't declare it
-        ch_set_voltage(clamp(value->f, ch_params.U_MIN, ch.u_limit));
-        value->f = ch.u_set;    // store the value the channel actually took
+        channel_set_voltage(clamp(value->f, channel_params.U_MIN, channel_state.u_limit));
+        value->f = channel_state.u_set;    // store the value the channel actually took
         return true;
 
     default:
@@ -738,7 +738,7 @@ callback:
 static void on_action(uint16_t action, int32_t index) {
     switch (action) {
     case MODULE_ACTION_CLEAR_PROTECTION:
-        ch_clear_protection();
+        channel_clear_protection();
         break;
     }
 }
@@ -997,11 +997,11 @@ the list doesn't match. A query and a command of `module-demo-psu`:
 
 ```c
 bb3_scpi_result_t scpi_cmd_sourceVoltageTriggered(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    return bb3_scpi_get_number(req, &value, &trg.u_level, 0, U_MAX, U_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
+    return bb3_scpi_get_number(req, &value, &trigger_settings.u_level, 0, U_MAX, U_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
 }
 
 bb3_scpi_result_t scpi_cmd_sourceVoltageTriggeredQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
-    return bb3_scpi_result_value(req, value, trg.u_level, 0, U_MAX, U_DEF);
+    return bb3_scpi_result_value(req, value, trigger_settings.u_level, 0, U_MAX, U_DEF);
 }
 ```
 
@@ -1059,20 +1059,20 @@ static bb3_sync_action_t output_sync;
 static bool output_sync_value;
 
 // from the handler of OUTPut[:STATe]
-void ch_output_enable_on_sync(bool enable) {
+void channel_output_enable_on_sync(bool enable) {
     output_sync_value = enable;
     bb3_sync_action_request(&output_sync);
 }
 
 // OUTPut? right after OUTPut has to see the new state
-bool ch_is_output_enabled(void) {
-    return bb3_sync_action_is_requested(&output_sync) ? output_sync_value : ch.output_enabled;
+bool channel_is_output_enabled(void) {
+    return bb3_sync_action_is_requested(&output_sync) ? output_sync_value : channel_state.output_enabled;
 }
 
 // from the main loop
-void ch_tick(void) {
+void channel_tick(void) {
     if (bb3_sync_action_take(&output_sync)) {
-        ch_output_enable(output_sync_value);
+        channel_output_enable(output_sync_value);
     }
     ...
 }
@@ -1163,8 +1163,8 @@ applied by both at the same pulse:
 
 ```c
 // leader, when the set values changed
-module_fields.coupling.u_set = ch.u_set;
-module_fields.coupling.i_set = ch.i_set / 2; // parallel: half each
+module_fields.coupling.u_set = channel_state.u_set;
+module_fields.coupling.i_set = channel_state.i_set / 2; // parallel: half each
 bb3_sync_request();
 
 // follower, on_field_set of a coupling field: due at the next pulse
@@ -1174,7 +1174,7 @@ case MODULE_FIELD_COUPLING(MODULE_COUPLING_U_SET):
 
 // follower, main loop
 if (bb3_sync_action_take(&coupling_sync)) {
-    ch.u_set = module_fields.coupling.u_set;
+    channel_state.u_set = module_fields.coupling.u_set;
     ...
 }
 ```
@@ -1340,11 +1340,11 @@ Your module checks its channels and runs its outputs, in three callbacks. From
 // INITiate: check the channels in a non-fixed trigger mode, prepare the run
 static bb3_scpi_error_t initiate(uint32_t *channels) {
     if (trigger_is_armed_mode()) {
-        if (ch_is_tripped()) {
+        if (channel_is_tripped()) {
             return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
         }
         // the voltage and the current run in the same mode
-        if (trg.u_mode != trg.i_mode) {
+        if (trigger_settings.u_mode != trigger_settings.i_mode) {
             return BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
         }
     }
@@ -1360,7 +1360,7 @@ static void start(void) { ... }
 // ABORt, the state is IDLE already: stop the run if it is in progress
 static void abort_run(void) { ... }
 
-static const bb3_trigger_callbacks_t callbacks = {
+static const bb3_trigger_callbacks_t trigger_callbacks = {
     .initiate = initiate,
     .start = start,
     .abort = abort_run,
@@ -1368,7 +1368,7 @@ static const bb3_trigger_callbacks_t callbacks = {
 
 // called once, in protocol_init
 void trigger_init(void) {
-    bb3_trigger_init(&callbacks);
+    bb3_trigger_init(&trigger_callbacks);
 }
 ```
 

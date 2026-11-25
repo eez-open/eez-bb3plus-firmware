@@ -1,3 +1,21 @@
+/*
+ * EEZ DIB DCP405+ firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 #ifndef DCP405_H
 #define DCP405_H
 
@@ -30,7 +48,7 @@ typedef void (*diag_line_t)(void *ctx, const char *text);
 ////////////////////////////////////////////////////////////////////////////////
 // module.c: the module as the board and the simulator start and run it
 
-// Once at the start: the runtime (protocol_init) and the channel (ch_init).
+// Once at the start: the runtime (protocol_init) and the channel (channel_init).
 // The board calls it after its drivers and before its links (board_init), the
 // simulator from the init of the module library. Returns false if the runtime
 // refused its configuration (bb3_init).
@@ -46,7 +64,7 @@ void module_tick(void);
 // Comm protocol with BB3+ (bb3-module.h): the frames received over a link go
 // to bb3_link_on_frame_received, the frames to send are built by bb3_link_build_frame.
 // Called by module_init: the runtime (bb3_init), the sample streams
-// (streams_init) and the trigger (tr_init), before the links are used.
+// (streams_init) and the trigger (trigger_init), before the links are used.
 // Returns false if the runtime refused its configuration (bb3_init).
 bool protocol_init(void);
 

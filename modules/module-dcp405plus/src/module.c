@@ -31,7 +31,7 @@ bool module_init(void) {
     }
 
     // the channel, with the *RST settings
-    ch_init();
+    channel_init();
 
     return true;
 }
@@ -40,5 +40,5 @@ void module_tick(void) {
     // trigger start after the sync pulse and the pending SCPI command
     bb3_tick();
 
-    ch_tick();
+    channel_tick();
 }

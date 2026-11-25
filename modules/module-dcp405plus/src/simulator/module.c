@@ -1,4 +1,22 @@
 /*
+ * EEZ DIB DCP405+ firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+/*
 DCP405+ firmware as a dynamic library for the BB3+ simulator.
 
 The part of the STM32 firmware that doesn't depend on the STM32 HAL is reused
@@ -153,7 +171,7 @@ static uint32_t mon_read_seq;
 
 static void set_adc_rate(uint32_t rate, uint64_t time_us, uint32_t seq) {
     adc_nominal_rate = rate;
-    adc_rate = ch_mon_exact_rate(rate) * (1.0 + adc_ppm * 1e-6);
+    adc_rate = channel_mon_exact_rate(rate) * (1.0 + adc_ppm * 1e-6);
     rate_start_us = time_us;
     rate_start_seq = seq;
 }
@@ -188,7 +206,7 @@ static float range_switch_i_max;
 
 void hw_set_current_range(uint8_t range) {
     if (range != hw.current_range && hw.output_enabled) {
-        float i = hw.i_dac * ch_i_dac_full_scale(range) / CH_DAC_MAX;
+        float i = hw.i_dac * channel_i_dac_full_scale(range) / CH_DAC_MAX;
         if (i > range_switch_i_max) {
             range_switch_i_max = i;
         }
@@ -272,7 +290,7 @@ static void take_adc_readings(uint64_t time_us) {
         raw_write_seq = seq - RAW_RING_SIZE;
     }
 
-    int32_t i_raw = (int32_t)(hw.i_out / ch_i_mon_full_scale(hw.current_range) * CH_MON_RAW_MAX);
+    int32_t i_raw = (int32_t)(hw.i_out / channel_i_mon_full_scale(hw.current_range) * CH_MON_RAW_MAX);
     // the ADC saturates at the full scale (e.g. an external voltage above it)
     float u_out = fmaxf(-CH_U_MON_FULL_SCALE, fminf(hw.u_out, CH_U_MON_FULL_SCALE));
     int32_t u_raw = (int32_t)(u_out / CH_U_MON_FULL_SCALE * CH_MON_RAW_MAX);
@@ -318,7 +336,7 @@ uint32_t hw_mon_reading_rate(void) {
 static void update_model(void);
 
 bool hw_mon_rate_switch_begin(uint32_t rate, uint32_t *reading) {
-    if (!(ch_mon_exact_rate(rate) > 0)) {
+    if (!(channel_mon_exact_rate(rate) > 0)) {
         return false;
     }
     // the readings so far at the old rate, from the last DAC tick on at the
@@ -403,7 +421,7 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
 // this module.
 static void update_power_stage(void) {
     float u_set = hw.u_dac * CH_U_DAC_FULL_SCALE / CH_DAC_MAX;
-    float i_set = hw.i_dac * ch_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
+    float i_set = hw.i_dac * channel_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
 
     // remote programming: the switch of the value gives the loop the lower of
     // the DAC value and the input
@@ -411,7 +429,7 @@ static void update_power_stage(void) {
     if (hw.rprog == CH_RPROG_VOLTAGE) {
         u_set = fminf(u_set, rprog * CH_U_DAC_FULL_SCALE);
     } else if (hw.rprog == CH_RPROG_CURRENT) {
-        i_set = fminf(i_set, rprog * ch_i_dac_full_scale(hw.current_range));
+        i_set = fminf(i_set, rprog * channel_i_dac_full_scale(hw.current_range));
     }
 
     if (bb3_sim_board) {
@@ -540,7 +558,7 @@ bb3_scpi_result_t scpi_cmd_simulatorTemperatureQ(bb3_scpi_req_t *req, bb3_scpi_c
     return bb3_scpi_result_number(req, sim_temperature);
 }
 
-// ch_tick reads it, as on the module
+// channel_tick reads it, as on the module
 bb3_scpi_result_t scpi_cmd_simulatorPwrgood(bb3_scpi_req_t *req, uint8_t channel, bool state) {
     (void)req;
     (void)channel;

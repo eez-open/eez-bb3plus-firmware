@@ -1,3 +1,21 @@
+/*
+ * EEZ DIB MIO168+ firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
 #include "mio168.h"
 #include "hw.h"
 
@@ -53,12 +71,12 @@ static int32_t get_aout_output_range(uint8_t aout) {
 // stored have no case: yt_view_rate, and acan.efficiency_formula, which
 // update_fields reads.
 
-// field: MODULE_FUNCGEN_..., the position in the element of the resource
-static bool on_func_field(uint8_t resource, uint16_t field, bb3_field_value_t *value) {
+// member: MODULE_FUNCGEN_..., the position in the element of the resource
+static bool on_funcgen_field(uint8_t resource, uint16_t member, bb3_field_value_t *value) {
     const bb3_waveform_params_t *params = funcgen_get_params(resource);
     int32_t i = value->i32;
 
-    switch (field) {
+    switch (member) {
     case MODULE_FUNCGEN_TRIGGER_MODE:
         if ((i == BB3_TRIGGER_MODE_FIXED || i == BB3_TRIGGER_MODE_FUNCGEN) && i != funcgen_get_trigger_mode(resource)) {
             funcgen_set_trigger_mode(resource, (bb3_trigger_mode_t)i);
@@ -105,9 +123,9 @@ static bool on_func_field(uint8_t resource, uint16_t field, bb3_field_value_t *v
     return true;
 }
 
-// field: MODULE_AIN_...
-static bool on_ain_field(uint8_t ain, uint16_t field, bb3_field_value_t *value) {
-    if (field == MODULE_AIN_RANGE) {
+// member: MODULE_AIN_...
+static bool on_ain_field(uint8_t ain, uint16_t member, bb3_field_value_t *value) {
+    if (member == MODULE_AIN_RANGE) {
         int32_t i = value->i32;
         // also the same setting if the range is not set (a failed switch, the
         // setting reads as auto), to set it again
@@ -115,7 +133,7 @@ static bool on_ain_field(uint8_t ain, uint16_t field, bb3_field_value_t *value) 
             ain_set_range_setting(ain, i);
         }
         value->i32 = ain_get_range_setting(ain);
-    } else if (field == MODULE_AIN_NPLC) {
+    } else if (member == MODULE_AIN_NPLC) {
         if (fabsf(value->f - ain_get_nplc(ain)) > 1E-6f) {
             ain_set_nplc(ain, value->f);
         }
@@ -124,12 +142,12 @@ static bool on_ain_field(uint8_t ain, uint16_t field, bb3_field_value_t *value) 
     return true;
 }
 
-// field: MODULE_AOUT_..., an input field (AOUT3/4 have only the voltage)
-static bool on_aout_field(uint8_t aout, uint16_t field, bb3_field_value_t *value) {
+// member: MODULE_AOUT_..., an input field (AOUT3/4 have only the voltage)
+static bool on_aout_field(uint8_t aout, uint16_t member, bb3_field_value_t *value) {
     int32_t i = value->i32;
     float min, max;
 
-    switch (field) {
+    switch (member) {
     case MODULE_AOUT_MODE:
         if (i == AOUT_MODE_CURRENT || i == AOUT_MODE_VOLTAGE) {
             funcgen_set_aout_mode(aout, (uint8_t)i);
@@ -192,7 +210,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     // a field of a group: the element and the position of the field in it
     if (index >= MODULE_FIELD_FUNCGEN_FIRST && index <= MODULE_FIELD_FUNCGEN_LAST) {
         uint16_t offset = index - MODULE_FIELD_FUNCGEN_FIRST;
-        return on_func_field((uint8_t)(offset / MODULE_FUNCGEN_NUM_FIELDS), offset % MODULE_FUNCGEN_NUM_FIELDS, value);
+        return on_funcgen_field((uint8_t)(offset / MODULE_FUNCGEN_NUM_FIELDS), offset % MODULE_FUNCGEN_NUM_FIELDS, value);
     }
 
     if (index >= MODULE_FIELD_AIN_FIRST && index <= MODULE_FIELD_AIN_LAST) {
@@ -283,7 +301,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
 
 // Set value reported to BB3+: the value written by the function generator
 // while it runs (the waveform is in the units of the source mode)
-static float aout_reported_value(uint8_t aout, uint8_t mode) {
+static float get_reported_set_value(uint8_t aout, uint8_t mode) {
     float value;
     uint8_t aout_mode = aout_is_dac7760(aout) ? aout_get_mode(aout) : AOUT_MODE_VOLTAGE;
     if (aout_mode == mode && funcgen_get_value(FUNCGEN_RESOURCE_AOUT1 + aout, &value)) {
@@ -383,7 +401,7 @@ static void update_fields(void) {
             a->mode = aout_get_mode(aout);
             a->voltage_range = aout_get_voltage_range(aout);
             a->current_range = aout_get_current_range(aout);
-            a->current = aout_reported_value(aout, AOUT_MODE_CURRENT);
+            a->current = get_reported_set_value(aout, AOUT_MODE_CURRENT);
             a->output_range = get_aout_output_range(aout);
             aout_get_current_limits(aout, &a->i_min, &a->i_max);
         } else {
@@ -391,7 +409,7 @@ static void update_fields(void) {
         }
         // AOUT3, AOUT4 have no output enable, always on (aout_init)
         a->output_enabled = aout_is_output_enabled(aout);
-        a->voltage = aout_reported_value(aout, AOUT_MODE_VOLTAGE);
+        a->voltage = get_reported_set_value(aout, AOUT_MODE_VOLTAGE);
         aout_get_voltage_limits(aout, &a->u_min, &a->u_max);
         // the limits of the function generator (funcgen.c)
         float min, def;

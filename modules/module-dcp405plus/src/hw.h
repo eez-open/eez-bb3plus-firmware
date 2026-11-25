@@ -113,7 +113,7 @@ bool hw_is_test_ok(void);
 // full scale (-1 .. 1), returns false if there are no new readings.
 bool hw_read_mon(float *u_mon, float *i_mon);
 
-// ADC readings per second of hw_read_mon (one of the ch_mon_rate values):
+// ADC readings per second of hw_read_mon (one of the channel_mon_rate values):
 // CH_MON_READING_RATE_DEFAULT from the start, the field sample streams switch
 // to faster ones when they need them (streams.c).
 #define CH_MON_READING_RATE_DEFAULT 1000U
