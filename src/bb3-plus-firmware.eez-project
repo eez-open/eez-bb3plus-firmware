@@ -58601,7 +58601,7 @@
             "objID": "98a34c7e-8891-25d5-b396-01d2e469f262",
             "name": "*RST",
             "tags": "ieee488",
-            "description": "Resets the BB3+ to the reset settings (see Reset Settings): switches all the outputs off, selects the first power channel and the root directory, resets the coupling, the tracking, the labels and colors, the trigger system, the lists, the data logging, the I/O pins and the function generator, and sends `*RST` to every module. The power is switched on (`SYSTem:POWer` `ON`). The device settings are not changed. The status registers, the enable registers and the error queue are not changed (they are cleared at power on, `*CLS` clears the event registers and the error queue); a waiting `*OPC` is cancelled.",
+            "description": "Resets the BB3+ to the reset settings (see Reset Settings): switches all the outputs off, selects the first power channel and the root directory, resets the coupling, the tracking, the labels and colors, the trigger system, the lists, the data logging, the I/O pins and the function generator, and resets every module: the module aborts its trigger and sets its channels to the default settings. The power is switched on (`SYSTem:POWer` `ON`). The device settings are not changed. The status registers, the enable registers and the error queue are not changed (they are cleared at power on, `*CLS` clears the event registers and the error queue); a waiting `*OPC` is cancelled.",
             "helpLink": "EEZ BB3 SCPI reference 4 - common comand reference.html#rst",
             "parameters": [],
             "response": {
@@ -67375,7 +67375,7 @@
             "objID": "ec6d8391-b8ba-fbf1-7f51-f49b1f0a239f",
             "name": "SYSTem:SLOT:SNO?",
             "tags": "slots",
-            "description": "The serial number of the module in the slot, as the module reported it at boot (`SYSTem:SNO?` of the module).",
+            "description": "The serial number of the module in the slot, read from the module at boot: the unique device ID of its MCU as 24 hexadecimal digits.",
             "helpLink": "EEZ BB3 SCPI reference 5.18 - SYSTem.html#syst_slot_sno",
             "parameters": [
               {
