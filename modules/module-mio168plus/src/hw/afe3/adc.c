@@ -973,6 +973,6 @@ void adc_tick(void) {
         // included. Only once per timeout: START command restarts the
         // conversion, so sending it repeatedly would keep DRDY high forever.
         adc_diag.resets++;
-        mio168_io_reset();
+        board_io_reset();
     }
 }

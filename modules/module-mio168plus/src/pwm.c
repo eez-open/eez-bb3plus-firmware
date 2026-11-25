@@ -59,7 +59,7 @@ static void set_defaults(void) {
 
 void pwm_init(void) {
     set_defaults();
-    // IOEXP1 is initialized later, with the bias off (din_init)
+    // the board initializes IOEXP1 with the bias off (din_init)
     update();
 }
 

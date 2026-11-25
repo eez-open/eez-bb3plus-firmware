@@ -382,26 +382,54 @@ All the callbacks are listed in [Callbacks](#callbacks).
 
 ### Step 7: Write the main loop
 
-Initialize the runtime once, then call it from your main loop. `main.c` calls
-`module_init()` once, after the initialization that CubeMX generates, and
-`module_tick()` in its loop:
+Initialize the runtime once, then call it from your main loop. The reference
+modules do it in two parts:
+
+- `src/module.c` is the part that the firmware and the simulator share:
+  `module_init` sets up the runtime (`protocol_init`) and the module logic,
+  `module_tick` runs them in the main loop.
+- `src/hw/board.c` is the part of the board: `board_init` and `board_tick`
+  set up and run the drivers and the links, with `module_init` and
+  `module_tick` between them. `main.c` calls `board_init()` once, after the
+  initialization that CubeMX generates, and `board_tick()` in its loop.
 
 ```c
-void module_init(void) {
-    // your drivers: the DACs, the ADC, ...
-
+// src/module.c
+bool module_init(void) {
+    // the runtime, the sample streams and the trigger
     if (!protocol_init()) {
-        Error_Handler(); // the configuration of the runtime lacks something
+        return false;    // the configuration of the runtime lacks something
     }
-    spi_init();
+    // your logic, e.g. the outputs at their default settings
+    return true;
 }
 
 void module_tick(void) {
-    // your drivers and logic, e.g. the ADC readings
     bb3_tick();          // runs pending SCPI commands and trigger start
+    // your logic, e.g. the readings of the ADC to the fields
+}
+
+// src/hw/board.c
+void board_init(void) {
+    // your drivers: the DACs, the ADC, ...
+    if (!module_init()) {
+        Error_Handler();
+    }
+    spi_init();          // the link, after the runtime, see the next step
+}
+
+void board_tick(void) {
+    // your drivers
+    module_tick();
     spi_tick();          // exchanges the frames, see the next step
 }
 ```
+
+In the reference modules `protocol_init` calls `bb3_init`, `streams_init` and
+the init of the trigger, so the runtime and everything it is told about are set
+up in one function. The simulator library calls `module_init` and
+`module_tick` too, see [Running in the simulator](#running-in-the-simulator), so
+the simulator runs the module code of the firmware.
 
 Call all the runtime functions from the main loop, not from interrupts. The
 callbacks run inside these calls, so they run in the main loop too. The
@@ -1338,8 +1366,9 @@ static const bb3_trigger_callbacks_t callbacks = {
     .abort = abort_run,
 };
 
+// called once, in protocol_init
 void trigger_init(void) {
-    bb3_trigger_init(&callbacks); // once
+    bb3_trigger_init(&callbacks);
 }
 ```
 
@@ -1735,11 +1764,37 @@ if (bb3_sim_board) {
 it, and `take_dib_fault_edge` tells whether the line went low since the last
 call, like an edge interrupt.
 
-`transmit` of `module-demo-psu`, in `hw_sim.c`:
+The library has its own link with BB3+, `sim_link`, where the board has
+`spi_link`, next to the frame exchange of `transmit`. `init` and `transmit`
+call `module_init` and `module_tick`, as `board_init` and `board_tick` do on
+the board. The link and `init` of `module-demo-psu`, in `hw_sim.c`:
+
+```c
+static struct {
+    bb3_sim_exchange_t exchange;
+    bb3_link_t link;
+    uint8_t field_versions[MODULE_NUM_FIELDS];
+    bb3_stream_link_state_t stream_states[DEMO_NUM_STREAMS];
+} sim_link;
+
+static bool init(const bb3_sim_board_t *board, int slot_index) {
+    bb3_sim_instance_init("demo-psu", board, slot_index);
+
+    // the simulated hardware
+    ...
+
+    memset(&sim_link, 0, sizeof(sim_link));
+    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, DEMO_NUM_STREAMS);
+
+    return module_init();
+}
+```
+
+And its `transmit`:
 
 ```c
 static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
-    if (!bb3_sim_receive(&sim.exchange, &module_link, in_data, out_data, data_length)) {
+    if (!bb3_sim_receive(&sim_link.exchange, &sim_link.link, in_data, out_data, data_length)) {
         return -1;
     }
 
@@ -1747,7 +1802,7 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
     update_hardware();
     module_tick();
 
-    bb3_sim_build(&sim.exchange, &module_link, data_length);
+    bb3_sim_build(&sim_link.exchange, &sim_link.link, data_length);
     return 0;
 }
 ```

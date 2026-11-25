@@ -11,6 +11,7 @@ hardware drivers are replaced:
 
 | Reused from `src`                    | Replaced in `src/simulator/module.c`             |
 |--------------------------------------|------------------------------------------------------|
+| `module.c` - `module_init`, `module_tick` | `board_init`, `board_tick` of `src/hw/board.c` (`init` and `transmit` of the library call `module_init` and `module_tick`) |
 | `protocol.c` - frame parsing/building | SPI frame exchange (`transmit` = one frame)          |
 | `module_assets.c` - module assets    | ADC (`hw_adc_set_gain`, samples at 1 kSPS passed to `ain_on_samples`, see inputs below) |
 | `scpi.c`, `module_scpi.c` - SCPI commands | IOEXP1 (`hw_din_read` = DOUT, port 1 outputs in memory, AFE3+ ID) |
@@ -21,7 +22,7 @@ hardware drivers are replaced:
 | `acan.c` - AC analysis               | |
 | `cal.c` - calibration                | EEPROM: the file `mio168plus-slot<n>-eeprom.bin` of the slot in the simulator directory (delete it to clear the calibration) |
 
-The files in `src/hw` (`mio168.c`, `spi.c`, `usb.c` and the drivers) and in
+The files in `src/hw` (`board.c`, `spi.c`, `usb.c` and the drivers) and in
 `cube-ide` depend on the STM32 HAL, so they are not compiled. `src/simulator/module.c` implements
 `src/hw.h`, the boundary to the hardware. `mio168.h` has no HAL, the declarations of the board are in
 `src/hw/board.h`.

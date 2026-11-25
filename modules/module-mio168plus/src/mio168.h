@@ -40,12 +40,30 @@
 #include "streams.h"
 
 ////////////////////////////////////////////////////////////////////////////////
+// module.c - the module as the board and the simulator start and run it
+
+// Once at the start: the inputs and outputs and the runtime (protocol_init).
+// The board calls it after its drivers and before its links (board_init), the
+// simulator from the init of the module library. Returns false if the runtime
+// refused its configuration (bb3_init).
+bool module_init(void);
+
+// From the main loop: the readings, the pending SCPI command and the trigger
+// start.
+void module_tick(void);
+
+// A device that didn't answer at the start (ok false), to the BB3+ event log.
+// After protocol_init, which starts the runtime.
+void module_report_init_error(bool ok, uint8_t channel, const char *text);
+
+////////////////////////////////////////////////////////////////////////////////
 // protocol.c
 
 // Comm protocol with BB3+ (bb3-module.h): the frames received over a link go
 // to bb3_link_on_frame_received, the frames to send are built by bb3_link_build_frame.
-// Call before the links are used. Returns false if the runtime refused its
-// configuration (bb3_init).
+// Called by module_init: the runtime (bb3_init), the sample streams
+// (streams_init) and the function generator (funcgen_init), before the links
+// are used. Returns false if the runtime refused its configuration (bb3_init).
 bool protocol_init(void);
 
 // SCPI commands forwarded by BB3+ are received by the runtime (bb3-module.c,
@@ -245,7 +263,7 @@ bool aout_init(void);
 // *RST: the settings of aout_init, written to the DACs (not reset). The
 // function generator must not drive the outputs.
 bool aout_reset(void);
-// After IO_RESET (mio168_io_reset), the DACs are at their power-on state: the
+// After IO_RESET (board_io_reset), the DACs are at their power-on state: the
 // settings are written to them again, the ranges of the function generator
 // too. Returns false on SPI error.
 bool aout_restore(void);

@@ -48,7 +48,7 @@ extern I2C_HandleTypeDef hi2c1;
 extern TIM_HandleTypeDef htim6;
 
 ////////////////////////////////////////////////////////////////////////////////
-// The state shared by the files of src/hw/ (defined in dcp405.c)
+// The state shared by the files of src/hw/ (defined in board.c)
 
 typedef struct {
     // the codes the DACs output (dac.c)
@@ -118,13 +118,14 @@ extern dcp405_global_vars_t global_vars;
 #define INPUT_RESERVED_1     (1 << 5)
 
 ////////////////////////////////////////////////////////////////////////////////
-// dcp405.c, called from main.c
+// board.c, called from main.c: the drivers and the links, around module_init
+// and module_tick (module.c)
 
-void dcp405_init(void);
-void dcp405_tick(void);
+void board_init(void);
+void board_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// hw.c, besides the hw_... functions of channel.h
+// hw.c, besides the hw_... functions of hw.h
 
 // From the main loop, after ioexp_tick: the LEDs.
 void hw_tick(void);

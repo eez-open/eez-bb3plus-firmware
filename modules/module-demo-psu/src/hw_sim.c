@@ -69,9 +69,6 @@ static struct {
 
     // the ADC: the number of the readings taken
     uint32_t readings;
-
-    // the frame for the next exchange, built in the previous one
-    bb3_sim_exchange_t exchange;
 } sim;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -159,6 +156,15 @@ static void update_hardware(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // The module library
 
+// The link with BB3+ (bb3-module.h), and the frame for the next exchange,
+// built in the previous one.
+static struct {
+    bb3_sim_exchange_t exchange;
+    bb3_link_t link;
+    uint8_t field_versions[MODULE_NUM_FIELDS];
+    bb3_stream_link_state_t stream_states[DEMO_NUM_STREAMS];
+} sim_link;
+
 // The module in the slot slot_index. The library is one module: for the same
 // module in another slot the simulator loads a copy of it.
 static bool init(const bb3_sim_board_t *board, int slot_index) {
@@ -168,13 +174,16 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     sim.start_us = bb3_sim_time_us();
     sim.temperature = sim_ambient_temperature;
 
+    memset(&sim_link, 0, sizeof(sim_link));
+    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, DEMO_NUM_STREAMS);
+
     return module_init();
 }
 
 // One exchange of frames. As on the SPI link, the frame that goes out was built
 // before the frame that comes in was seen, so a reply comes one exchange later.
 static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
-    if (!bb3_sim_receive(&sim.exchange, &module_link, in_data, out_data, data_length)) {
+    if (!bb3_sim_receive(&sim_link.exchange, &sim_link.link, in_data, out_data, data_length)) {
         return -1;
     }
 
@@ -182,7 +191,7 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
     update_hardware();
     module_tick();
 
-    bb3_sim_build(&sim.exchange, &module_link, data_length);
+    bb3_sim_build(&sim_link.exchange, &sim_link.link, data_length);
     return 0;
 }
 

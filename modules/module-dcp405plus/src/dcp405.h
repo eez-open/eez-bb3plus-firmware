@@ -28,12 +28,26 @@
 typedef void (*diag_line_t)(void *ctx, const char *text);
 
 ////////////////////////////////////////////////////////////////////////////////
+// module.c: the module as the board and the simulator start and run it
+
+// Once at the start: the runtime (protocol_init) and the channel (ch_init).
+// The board calls it after its drivers and before its links (board_init), the
+// simulator from the init of the module library. Returns false if the runtime
+// refused its configuration (bb3_init).
+bool module_init(void);
+
+// From the main loop: the pending SCPI command, the trigger start and the
+// channel.
+void module_tick(void);
+
+////////////////////////////////////////////////////////////////////////////////
 // protocol.c
 
 // Comm protocol with BB3+ (bb3-module.h): the frames received over a link go
 // to bb3_link_on_frame_received, the frames to send are built by bb3_link_build_frame.
-// Call before the links are used. Returns false if the runtime refused its
-// configuration (bb3_init).
+// Called by module_init: the runtime (bb3_init), the sample streams
+// (streams_init) and the trigger (tr_init), before the links are used.
+// Returns false if the runtime refused its configuration (bb3_init).
 bool protocol_init(void);
 
 ////////////////////////////////////////////////////////////////////////////////

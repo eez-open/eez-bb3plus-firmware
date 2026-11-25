@@ -518,5 +518,6 @@ bool protocol_init(void) {
     }
 
     streams_init();
+    funcgen_init();
     return true;
 }

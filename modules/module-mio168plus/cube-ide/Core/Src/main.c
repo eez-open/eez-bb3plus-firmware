@@ -121,7 +121,7 @@ int main(void)
   MX_TIM4_Init();
   MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 2 */
-  mio168_init();
+  board_init();
 
   /* USER CODE END 2 */
 
@@ -132,7 +132,7 @@ int main(void)
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
-    mio168_tick();
+    board_tick();
   }
   /* USER CODE END 3 */
 }

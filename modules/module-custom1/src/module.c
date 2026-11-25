@@ -58,19 +58,21 @@
 
 // one library is one module, so the state can be global
 static struct {
-    // the frame to be sent in the next exchange, built in the previous one
-    bb3_sim_exchange_t exchange;
-
-    // the storage for the change detection of the fields, and the link with
-    // BB3+
+    // the storage for the change detection of the fields
     BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
-    bb3_link_t link;
-    uint8_t link_field_versions[MODULE_NUM_FIELDS];
 
     // the requests and the responses of the runtime commands, no channels
     uint8_t scpi_request_buffer[BB3_SCPI_RUNTIME_MESSAGE_SIZE(0)];
     uint8_t scpi_response_buffer[BB3_SCPI_RUNTIME_MESSAGE_SIZE(0)];
 } module;
+
+// the link with BB3+, and the frame to be sent in the next exchange, built in
+// the previous one
+static struct {
+    bb3_sim_exchange_t exchange;
+    bb3_link_t link;
+    uint8_t field_versions[MODULE_NUM_FIELDS];
+} sim_link;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Module logic
@@ -103,6 +105,7 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     (void)slot_index;
 
     memset(&module, 0, sizeof(module));
+    memset(&sim_link, 0, sizeof(sim_link));
 
     const bb3_config_t config = {
         .callbacks = &callbacks,
@@ -114,7 +117,7 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     if (!bb3_init(&config)) {
         return false;
     }
-    bb3_link_init(&module.link, module.link_field_versions, MODULE_NUM_FIELDS, NULL, 0);
+    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, NULL, 0);
 
     return true;
 }
@@ -122,7 +125,7 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
 static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
     // out_data gets the frame built in the previous exchange (empty in the
     // first one), the runtime gets in_data
-    if (!bb3_sim_receive(&module.exchange, &module.link, in_data, out_data, data_length)) {
+    if (!bb3_sim_receive(&sim_link.exchange, &sim_link.link, in_data, out_data, data_length)) {
         return -1;
     }
 
@@ -131,7 +134,7 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
     bb3_tick();
 
     // the frame for the next exchange
-    bb3_sim_build(&module.exchange, &module.link, data_length);
+    bb3_sim_build(&sim_link.exchange, &sim_link.link, data_length);
     return 0;
 }
 

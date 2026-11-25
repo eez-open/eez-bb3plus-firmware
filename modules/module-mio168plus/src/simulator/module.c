@@ -427,8 +427,8 @@ static void take_readings(uint64_t time_us) {
     readings_publish(reading_seq);
 }
 
-// Main loop of the firmware (mio168_tick): the readings so far to the AIN
-// samples and the field sample streams.
+// The readings so far to the AIN samples and the field sample streams
+// (readings_tick of the main loop).
 static void update_inputs(void) {
     take_readings(bb3_sim_time_us());
     readings_tick();
@@ -475,17 +475,12 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     reading_seq = 0;
     funcgen_samples = 0;
 
-    // same as in mio168_init()
-    readings_init();
-    cal_init();
-    pwm_init();
-    aout_init();
-    ain_init();
-    funcgen_init();
-    return protocol_init();
+    // the inputs and outputs and the runtime, as on the board (board_init)
+    return module_init();
 }
 
 static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
+    // the readings with the settings before the received frame
     update_inputs();
 
     // out_data gets the frame built in the previous exchange, the runtime the
@@ -494,9 +489,10 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
         return -1;
     }
 
-    // same as in mio168_tick(), the response goes in the next frame
-    bb3_tick();
-    update_inputs();
+    // main loop of the firmware (board_tick), the response goes in the next
+    // frame
+    take_readings(bb3_sim_time_us());
+    module_tick();
 
     // the frame for the next exchange, zero filled after the records
     // (BB3_RECORD_TAG_NONE) as in spi.c

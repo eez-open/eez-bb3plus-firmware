@@ -35,15 +35,11 @@
 // button) comes to on_action(), and update_fields() copies the module state
 // back to the fields. The runtime sends only what changed.
 
-bb3_link_t module_link;
-
 static const bb3_channel_type_t channel_types[DEMO_NUM_CHANNELS] = {
     [CHANNEL_POWER] = BB3_CHANNEL_TYPE_POWER,
     [CHANNEL_DIN] = BB3_CHANNEL_TYPE_DIGITAL_INPUT,
 };
 static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
-static uint8_t link_field_versions[MODULE_NUM_FIELDS];
-static bb3_stream_link_state_t link_stream_states[DEMO_NUM_STREAMS];
 static uint8_t scpi_request_buffer[MODULE_SCPI_MAX_MESSAGE_SIZE];
 static uint8_t scpi_response_buffer[MODULE_SCPI_MAX_MESSAGE_SIZE];
 static bb3_channel_status_t status_channels[DEMO_NUM_CHANNELS];
@@ -236,9 +232,9 @@ static const bb3_callbacks_t callbacks = {
 };
 
 ////////////////////////////////////////////////////////////////////////////////
-// What main() does on a real board
+// The runtime and what it is told about: the sample streams and the trigger
 
-bool module_init(void) {
+bool protocol_init(void) {
     const bb3_config_t config = {
         .callbacks = &callbacks,
         MODULE_PROJECT_CONFIG(fields_storage),
@@ -254,17 +250,8 @@ bool module_init(void) {
     if (!bb3_init(&config)) {
         return false;
     }
-    bb3_link_init(&module_link, link_field_versions, MODULE_NUM_FIELDS, link_stream_states, DEMO_NUM_STREAMS);
 
     streams_init();
     trigger_init();
-    ch_init();
     return true;
-}
-
-void module_tick(void) {
-    streams_tick();
-    bb3_tick();
-    ch_tick();
-    trigger_tick();
 }

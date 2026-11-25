@@ -18,59 +18,45 @@ void hw_get_unique_id(uint32_t id[3]) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Init, the IO reset and the main loop
+// Init, the IO reset and the main loop: the drivers and the links, around the
+// module (module.c)
 
-// for the BB3+ event log (after protocol_init, which starts the runtime)
-static void report_init_error(bool ok, uint8_t channel, const char *text) {
-    if (!ok) {
-        bb3_status_push_event(BB3_EVENT_TYPE_ERROR, channel, text);
-    }
-}
-
-void mio168_init(void) {
+void board_init(void) {
     // the ADC and the SPI4 devices are held in reset (IO_RESET low since
     // MX_GPIO_Init)
     HAL_Delay(10);
     HAL_GPIO_WritePin(IO_RESET_GPIO_Port, IO_RESET_Pin, GPIO_PIN_SET);
 
     pwm_tim4_init();
-    pwm_init();
 
     delay_init();
     cs_set_code(CS_CODE_NONE);
 
-    // the time base of the field sample streams, before the ranges are set
-    readings_init();
-
-    // calibration first, the outputs are set calibrated
-    cal_init();
-
     bool dout_ok = dout_hw_init();
-    // IOEXP1 first, AFE ID is read from it
+    // IOEXP1 before the module, the AFE ID is read from it (ain_init)
     bool din_ok = din_init();
-    bool aout_ok = aout_init();
-    // analog inputs are not available if the AFE is missing
-    bool ain_ok = ain_init();
-    bool adc_ok = ain_is_afe_present() ? adc_init() : true;
 
-    funcgen_init();
-    funcgen_tim7_init();
-
-    if (!protocol_init()) {
+    // the inputs and outputs and the runtime
+    if (!module_init()) {
         Error_Handler();
     }
+
+    // after the AFE ranges are set (ain_init)
+    bool adc_ok = ain_is_afe_present() ? adc_init() : true;
+
+    funcgen_tim7_init();
+
+    // after the runtime: the first frame is built in spi_init
     spi_init();
     usb_init();
 
-    // the devices that didn't answer, a missing AFE is not an error
-    report_init_error(dout_ok, CHANNEL_DOUT, "DOUT switch not responding");
-    report_init_error(din_ok, CHANNEL_DIN, "DIN IOEXP not responding");
-    report_init_error(aout_ok, BB3_SCPI_NO_CHANNEL, "AOUT DACs not responding");
-    report_init_error(ain_ok || !ain_is_afe_present(), BB3_SCPI_NO_CHANNEL, "AFE not responding");
-    report_init_error(adc_ok, BB3_SCPI_NO_CHANNEL, "ADC not responding");
+    // the devices that didn't answer
+    module_report_init_error(dout_ok, CHANNEL_DOUT, "DOUT switch not responding");
+    module_report_init_error(din_ok, CHANNEL_DIN, "DIN IOEXP not responding");
+    module_report_init_error(adc_ok, BB3_SCPI_NO_CHANNEL, "ADC not responding");
 }
 
-void mio168_io_reset(void) {
+void board_io_reset(void) {
     HAL_GPIO_WritePin(IO_RESET_GPIO_Port, IO_RESET_Pin, GPIO_PIN_RESET);
     HAL_Delay(10);
     HAL_GPIO_WritePin(IO_RESET_GPIO_Port, IO_RESET_Pin, GPIO_PIN_SET);
@@ -101,17 +87,13 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     }
 }
 
-void mio168_tick(void) {
+void board_tick(void) {
     // the TEST1 test point blinks (1 s period) while the main loop runs
     HAL_GPIO_WritePin(TEST1_GPIO_Port, TEST1_Pin, HAL_GetTick() % 1000 < 500 ? GPIO_PIN_SET : GPIO_PIN_RESET);
 
     adc_tick();
 
-    // the AIN samples and the field sample streams from the ADC readings
-    readings_tick();
-
-    // trigger start after sync pulse (funcgen.c) and pending SCPI command
-    bb3_tick();
+    module_tick();
 
     spi_tick();
 

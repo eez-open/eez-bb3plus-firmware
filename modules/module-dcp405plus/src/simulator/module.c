@@ -644,11 +644,9 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     mon_read_seq = 0;
     memset(&hw, 0, sizeof(hw));
     hw.load_ohm = LOAD_OHM_DEF;
-    if (!protocol_init()) {
-        return false;
-    }
-    ch_init();
-    return true;
+
+    // the runtime and the channel, as on the board (board_init)
+    return module_init();
 }
 
 static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) {
@@ -658,10 +656,9 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
         return -1;
     }
 
-    // main loop of the firmware (dcp405_tick)
+    // main loop of the firmware (board_tick)
     update_model();
-    bb3_tick();
-    ch_tick();
+    module_tick();
     update_model();
 
     // the frame for the next exchange, the rest of the frame after the

@@ -9,6 +9,7 @@ unchanged, the hardware is replaced by a simple model:
 
 | Reused from `src`                                               | Replaced in `src/simulator/module.c`           |
 |-----------------------------------------------------------------|----------------------------------------------------|
+| `module.c` - `module_init`, `module_tick` | `board_init`, `board_tick` of `src/hw/board.c` (`init` and `transmit` of the library call `module_init` and `module_tick`) |
 | `protocol.c` - frame parsing/building, power state and settings fields | the functions of `src/hw.h` (DAC, IOEXP outputs and inputs, ADC, EEPROM) |
 | `channel.c` - power channel core (set values, limits, protections, current ranges, measurement) | DAC tick timer (done in `transmit`) |
 | `cal.c` - calibration (EEPROM storage and procedure)            | power stage model                                  |
@@ -17,7 +18,7 @@ unchanged, the hardware is replaced by a simple model:
 | `dac_output.c` - FIXED / RAMP / WAVEFORM execution, `module_assets.c` - module assets | |
 | `streams.c` - field sample streams (YT graphs, data logging) | sync pulse (`sync_pulse` of the library) |
 
-The files in `src/hw` (`dcp405.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`,
+The files in `src/hw` (`board.c`, `hw.c`, `dac.c`, `adc.c`, `ioexp.c`, `spi.c`,
 `spi3.c`, `usb.c`, the ADC driver) and in `cube-ide` depend on the STM32 HAL,
 so they are not compiled. `src/simulator/module.c` implements `src/hw.h`, the boundary to the
 hardware. `dcp405.h` has no HAL, the declarations of the board are in `src/hw/board.h`.

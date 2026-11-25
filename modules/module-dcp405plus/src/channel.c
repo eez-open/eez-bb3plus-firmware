@@ -1448,8 +1448,7 @@ void ch_init(void) {
 
     bool cal_enabled = cal_init();
 
-    tr_init();
-
+    // the trigger is set up (tr_init in protocol_init), ch_reset aborts it
     ch_reset();
 
     // the calibration enabled flag saved with the calibration (CAL:STATe)

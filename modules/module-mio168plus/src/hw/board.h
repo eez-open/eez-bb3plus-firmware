@@ -58,15 +58,17 @@ void usb_init(void);
 void usb_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// mio168.c, besides the hw_... functions of hw.h
+// board.c, besides the hw_... functions of hw.h
 
-void mio168_init(void);
-void mio168_tick(void);
+// Called from main.c: the drivers and the links, around module_init and
+// module_tick (module.c).
+void board_init(void);
+void board_tick(void);
 
 // Pulses IO_RESET (the ADC and all the SPI4 devices lose their state, the
 // DACs too) and initializes them again with the last set state. Called by
 // adc_tick() when the ADC stops converting.
-void mio168_io_reset(void);
+void board_io_reset(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // cs.c, besides hw_io_lock and hw_io_unlock (hw.h)
@@ -136,7 +138,7 @@ bool tle7500x_write_outputs(uint8_t cs_code, uint8_t outputs);
 
 // Initializes the ADC and starts the conversion at the rate set last
 // (AIN_READINGS_PER_SECOND at the start, the same rate again after
-// mio168_io_reset), read in the DRDY interrupt and put to readings.c. Returns
+// board_io_reset), read in the DRDY interrupt and put to readings.c. Returns
 // false if the ADC registers couldn't be written.
 bool adc_init(void);
 // the conversion is started (adc_init), until the ADC stops converting

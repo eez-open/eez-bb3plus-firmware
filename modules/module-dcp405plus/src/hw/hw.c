@@ -14,7 +14,7 @@ uint32_t hw_tick_ms(void) {
     return HAL_GetTick();
 }
 
-// DWT cycle counter, accumulated (it wraps around in seconds). dcp405_init
+// DWT cycle counter, accumulated (it wraps around in seconds). board_init
 // starts it from 0.
 uint32_t hw_tick_us(void) {
     static uint32_t last_cycles;
@@ -302,7 +302,7 @@ void hw_get_unique_id(uint32_t id[3]) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Diagnostics (global_vars.diag, see update_measurements in dcp405.c)
+// Diagnostics (global_vars.diag, see update_measurements in board.c)
 
 void hw_diag_adc_lines(diag_line_t line, void *ctx) {
     char buffer[64];

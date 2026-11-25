@@ -1,13 +1,11 @@
 #include "board.h"
 
-#include "channel.h"
-
 dcp405_global_vars_t global_vars;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Measurements for DIAG:INFO:ADC? and DIAG:INFO:CPU?
 
-// main loop iterations (dcp405_tick), for the CPU load
+// main loop iterations (board_tick), for the CPU load
 static uint32_t main_loop_count;
 
 // Updates the measured rates (the power channel measurement is in channel.c).
@@ -56,9 +54,10 @@ static void update_measurements(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Init and the main loop
+// Init and the main loop: the drivers and the links, around the module
+// (module.c)
 
-void dcp405_init(void) {
+void board_init(void) {
     // DWT cycle counter for the CPU load (update_measurements) and hw_tick_us
     DCB->DEMCR |= DCB_DEMCR_TRCENA_Msk;
     DWT->CYCCNT = 0;
@@ -72,18 +71,20 @@ void dcp405_init(void) {
 
     dac_init();
 
-    if (!protocol_init()) {
-        Error_Handler();
-    }
-    spi_init();
-    usb_init();
-
+    // the DAC tick, before the channel sets the DACs (ch_init)
     dac_start();
 
-    ch_init();
+    // the runtime and the channel
+    if (!module_init()) {
+        Error_Handler();
+    }
+
+    // after the runtime: the first frame is built in spi_init
+    spi_init();
+    usb_init();
 }
 
-void dcp405_tick(void) {
+void board_tick(void) {
     main_loop_count++;
 
     ioexp_tick();
@@ -94,9 +95,7 @@ void dcp405_tick(void) {
 
     update_measurements();
 
-    bb3_tick();
-
-    ch_tick();
+    module_tick();
 
     spi_tick();
 

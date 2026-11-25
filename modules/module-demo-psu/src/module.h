@@ -190,9 +190,14 @@ void streams_tick(void);
 void streams_on_reading(int32_t u_raw, int32_t i_raw, uint8_t din);
 
 ////////////////////////////////////////////////////////////////////////////////
-// protocol.c: what main() does on a real board
+// protocol.c: the runtime
 
-extern bb3_link_t module_link;
+// The runtime (bb3_init), the sample streams and the trigger, before the link
+// is used. Returns false if the runtime refused its configuration.
+bool protocol_init(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// module.c: what main() does on a real board
 
 // module_init returns false if the runtime refused its configuration
 // (bb3_init): a firmware stops in its error handler then.

@@ -442,6 +442,7 @@ bool protocol_init(void) {
     }
 
     streams_init();
+    tr_init();
 
     // the display view settings of the module pages, only stored (not changed
     // by *RST)
