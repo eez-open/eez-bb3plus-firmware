@@ -20,6 +20,8 @@
 
 #include <stdio.h>
 
+#include <mutex>
+
 #include <bb3/firmware.h>
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
@@ -43,8 +45,12 @@ namespace eez {
 namespace scripting {
 
 State g_state;
-char *g_scriptPath;
 bool g_backgroundAllowed = true;
+
+// The path of the running script. The GUI and the SCPI threads read it while
+// the script ends in the background thread: only with the mutex locked.
+static std::mutex g_scriptPathMutex;
+static char g_scriptPath[MAX_PATH_LENGTH + 1];
 
 // the plugin of the running script, nullptr for an app (.app, an EEZ Flow app
 // that runs in BB3+)
@@ -55,6 +61,22 @@ static int g_hiddenAppPageId;
 
 ////////////////////////////////////////////////////////////////////////////////
 
+void getScriptPath(char *filePath, size_t size) {
+	std::lock_guard<std::mutex> lock(g_scriptPathMutex);
+	stringCopy(filePath, size, g_scriptPath);
+}
+
+void getScriptName(char *fileName, size_t size) {
+	char scriptPath[MAX_PATH_LENGTH + 1];
+	getScriptPath(scriptPath, sizeof(scriptPath));
+	getFileName(scriptPath, fileName, (unsigned)size);
+}
+
+static void setScriptPath(const char *filePath) {
+	std::lock_guard<std::mutex> lock(g_scriptPathMutex);
+	stringCopy(g_scriptPath, sizeof(g_scriptPath), filePath);
+}
+
 void setStateIdle() {
 	g_state = STATE_IDLE;
 	g_scriptPlugin = nullptr;
@@ -63,11 +85,7 @@ void setStateIdle() {
 
 	autoStartCleanup();
 
-	if (g_scriptPath) {
-		free(g_scriptPath);
-		g_scriptPath = nullptr;
-	}
-
+	setScriptPath("");
 
 	sendMessageToGuiThread(eez::gui::GUI_QUEUE_MESSAGE_UNLOAD_SCRIPT_EXTERNAL_ASSETS);
 }
@@ -87,7 +105,9 @@ static bool loadPluginScript(int *err) {
 		err = &localErr;
 	}
 
-	if (!startPluginScript(g_scriptPath, g_scriptPlugin, err)) {
+	char scriptPath[MAX_PATH_LENGTH + 1];
+	getScriptPath(scriptPath, sizeof(scriptPath));
+	if (!startPluginScript(scriptPath, g_scriptPlugin, err)) {
 		setStateIdle();
 		if (err == &localErr) {
 			scpi::generateError(*err);
@@ -121,13 +141,11 @@ bool startScript(const char *filePath, int *err) {
 		return false;
 	}
 
-	auto scriptPathSize = strlen(filePath) + 1;
-	g_scriptPath = (char *)alloc(scriptPathSize, 0xc4b6e523);
-	if (!g_scriptPath) {
-		reportError(err, SCPI_ERROR_OUT_OF_DEVICE_MEMORY);
+	if (strlen(filePath) > MAX_PATH_LENGTH) {
+		reportError(err, SCPI_ERROR_FILE_NAME_ERROR);
 		return false;
 	}
-	stringCopy(g_scriptPath, scriptPathSize, filePath);
+	setScriptPath(filePath);
 	g_scriptPlugin = plugin;
 	g_backgroundAllowed = true;
 	g_hiddenAppPageId = 0;
@@ -181,7 +199,7 @@ void doStopScript() {
 	gui::clearTextMessage();
 
 	char scriptName[64];
-	getFileName(g_scriptPath, scriptName, sizeof(scriptName));
+	getScriptName(scriptName, sizeof(scriptName));
 	DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script stopped: %s", scriptName);
 
 	setStateIdle();
@@ -255,7 +273,7 @@ void hideGui() {
 	}
 
 	char scriptName[64];
-	getFileName(g_scriptPath, scriptName, sizeof(scriptName));
+	getScriptName(scriptName, sizeof(scriptName));
 	DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script in the background: %s", scriptName);
 
 	gui::showMainPage();
@@ -344,12 +362,10 @@ void data_script_is_started(DataOperationEnum operation, const WidgetCursor &wid
 
 void data_script_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        // get script file name
-        const char *p = scripting::g_scriptPath + strlen(scripting::g_scriptPath) - 1;
-        while (p >= scripting::g_scriptPath && *p != '/' && *p != '\\') {
-            p--;
-        }
-        value = p + 1;
+        // a copy: the script ends in the background thread
+        char scriptName[MAX_PATH_LENGTH + 1];
+        scripting::getScriptName(scriptName, sizeof(scriptName));
+        value = Value::makeStringRef(scriptName, -1, 0x6e41b7d9);
     }
 }
 

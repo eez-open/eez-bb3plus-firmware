@@ -286,8 +286,9 @@ static bool getFilePath(const ShownItem &item, char *filePath, size_t size) {
 }
 
 static bool isRunning(const ShownItem &item) {
-    const char *scriptPath = scripting::g_scriptPath;
-    if (scripting::isIdle() || !scriptPath) {
+    char scriptPath[MAX_PATH_LENGTH + 1];
+    scripting::getScriptPath(scriptPath, sizeof(scriptPath));
+    if (scripting::isIdle() || !scriptPath[0]) {
         return false;
     }
     char filePath[MAX_PATH_LENGTH + 1];

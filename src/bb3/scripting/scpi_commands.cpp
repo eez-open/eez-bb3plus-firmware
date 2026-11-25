@@ -48,11 +48,10 @@ scpi_result_t scpi_cmd_scriptRun(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_scriptRunQ(scpi_t *context) {
-	if (!isIdle()) {
-		SCPI_ResultText(context, g_scriptPath);
-	} else {
-		SCPI_ResultText(context, "");
-	}
+	// an empty string when no script runs
+	char scriptPath[MAX_PATH_LENGTH + 1];
+	getScriptPath(scriptPath, sizeof(scriptPath));
+	SCPI_ResultText(context, scriptPath);
 	return SCPI_RES_OK;
 }
 

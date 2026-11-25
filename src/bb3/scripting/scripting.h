@@ -37,7 +37,12 @@ enum State {
 };
 
 extern State g_state;
-extern char *g_scriptPath;
+
+// The path and the file name of the running script, an empty string when no
+// script runs. From any thread: the caller gets a copy, the script ends in the
+// background thread.
+void getScriptPath(char *filePath, size_t size);
+void getScriptName(char *fileName, size_t size);
 
 // Starts a script: an app (.app) or a script of a plugin (script-plugin.h).
 // err is nullptr: an error goes to the error queue.

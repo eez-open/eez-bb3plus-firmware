@@ -45,9 +45,11 @@ bool loadFlowScript(int *err) {
 		err = &localErr;
 	}
 
-	if (!eez::loadScriptExternalAssets(g_scriptPath, err)) {
+	char scriptPath[MAX_PATH_LENGTH + 1];
+	getScriptPath(scriptPath, sizeof(scriptPath));
+	if (!eez::loadScriptExternalAssets(scriptPath, err)) {
 		char scriptName[64];
-		getFileName(g_scriptPath, scriptName, sizeof(scriptName));
+		getFileName(scriptPath, scriptName, sizeof(scriptName));
 		DebugLogError(debug_log::LEVEL_BASIC, "flow", "App error: %s", scriptName);
 
 		afterScriptCleanup(true);
@@ -65,8 +67,9 @@ bool loadFlowScript(int *err) {
 	return true;
 }
 
-// the file name of the running app, for the messages (g_scriptPath is freed
-// in the background thread while the GUI thread can still report errors)
+// the file name of the running app, for the messages (the script path is
+// cleared in the background thread while the GUI thread can still report
+// errors)
 static char g_appName[64];
 static bool g_flowErrorReported;
 
@@ -76,7 +79,7 @@ void startFlowScript() {
 		return;
 	}
 
-	getFileName(g_scriptPath, g_appName, sizeof(g_appName));
+	getScriptName(g_appName, sizeof(g_appName));
 	g_flowErrorReported = false;
 	DebugLogInfo(debug_log::LEVEL_BASIC, "flow", "App started: %s", g_appName);
 
