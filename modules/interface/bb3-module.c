@@ -1045,49 +1045,42 @@ static int bb3_runtime_command_execute(bb3_scpi_req_t *req, const bb3_scpi_comma
 // Handles BB3_RECORD_TAG_SCPI_REQUEST: takes a chunk of a request.
 // bb3_scpi_poll executes the request when it is complete.
 static void bb3_scpi_on_request(const uint8_t *value, uint32_t length) {
-    if (length < BB3_SCPI_CHUNK_HEADER_SIZE) {
+    bb3_scpi_chunk_header_t chunk;
+    if (length < sizeof(chunk)) {
         return;
     }
+    memcpy(&chunk, value, sizeof(chunk));
 
-    uint16_t request_id;
-    uint8_t chunk_flags;
-    uint32_t total_length;
-    uint32_t offset;
-    memcpy(&request_id, value, sizeof(request_id));
-    chunk_flags = value[2];
-    memcpy(&total_length, value + 4, sizeof(total_length));
-    memcpy(&offset, value + 8, sizeof(offset));
+    const uint8_t *data = value + sizeof(chunk);
+    uint32_t data_length = length - (uint32_t)sizeof(chunk);
 
-    const uint8_t *data = value + BB3_SCPI_CHUNK_HEADER_SIZE;
-    uint32_t data_length = length - BB3_SCPI_CHUNK_HEADER_SIZE;
-
-    if (chunk_flags & BB3_SCPI_CHUNK_FIRST) {
+    if (chunk.flags & BB3_SCPI_CHUNK_FIRST) {
         if (bb3_scpi_state == BB3_SCPI_STATE_READY || bb3_scpi_state == BB3_SCPI_STATE_RESPONDING) {
             // BB3+ sends a new request only after the response, this one
             // is dropped and BB3+ will report a timeout
             return;
         }
-        if (total_length > bb3_scpi_max_message_size) {
+        if (chunk.total_length > bb3_scpi_max_message_size) {
             bb3_scpi_state = BB3_SCPI_STATE_IDLE;
             return;
         }
-        bb3_scpi_request_id = request_id;
-        bb3_scpi_request_length = total_length;
+        bb3_scpi_request_id = chunk.request_id;
+        bb3_scpi_request_length = chunk.total_length;
         bb3_scpi_request_received = 0;
         bb3_scpi_state = BB3_SCPI_STATE_RECEIVING;
-    } else if (bb3_scpi_state != BB3_SCPI_STATE_RECEIVING || request_id != bb3_scpi_request_id) {
+    } else if (bb3_scpi_state != BB3_SCPI_STATE_RECEIVING || chunk.request_id != bb3_scpi_request_id) {
         return;
     }
 
-    if (offset != bb3_scpi_request_received || offset + data_length > bb3_scpi_request_length) {
+    if (chunk.offset != bb3_scpi_request_received || chunk.offset + data_length > bb3_scpi_request_length) {
         bb3_scpi_state = BB3_SCPI_STATE_IDLE;
         return;
     }
 
-    memcpy(bb3_scpi_request + offset, data, data_length);
+    memcpy(bb3_scpi_request + chunk.offset, data, data_length);
     bb3_scpi_request_received += data_length;
 
-    if (chunk_flags & BB3_SCPI_CHUNK_LAST) {
+    if (chunk.flags & BB3_SCPI_CHUNK_LAST) {
         bb3_scpi_state = bb3_scpi_request_received == bb3_scpi_request_length
             ? BB3_SCPI_STATE_READY
             : BB3_SCPI_STATE_IDLE;
@@ -1173,38 +1166,34 @@ static void bb3_scpi_put_response(bb3_writer_t *writer) {
         return;
     }
 
-    uint32_t header_length = BB3_RECORD_HEADER_SIZE + BB3_SCPI_CHUNK_HEADER_SIZE;
+    uint32_t header_length = BB3_RECORD_HEADER_SIZE + sizeof(bb3_scpi_chunk_header_t);
     uint32_t max_length = writer->size - writer->pos;
     if (max_length <= header_length) {
         return;
     }
 
-    uint32_t offset = bb3_scpi_response_sent;
-    uint32_t chunk_length = bb3_scpi_response_length - offset;
+    bb3_scpi_chunk_header_t chunk = {
+        .request_id = bb3_scpi_request_id,
+        .total_length = bb3_scpi_response_length,
+        .offset = bb3_scpi_response_sent
+    };
+    uint32_t chunk_length = bb3_scpi_response_length - chunk.offset;
     if (chunk_length > max_length - header_length) {
         chunk_length = max_length - header_length;
     }
-
-    uint8_t chunk_flags = 0;
-    if (offset == 0) {
-        chunk_flags |= BB3_SCPI_CHUNK_FIRST;
+    if (chunk.offset == 0) {
+        chunk.flags |= BB3_SCPI_CHUNK_FIRST;
     }
-    if (offset + chunk_length == bb3_scpi_response_length) {
-        chunk_flags |= BB3_SCPI_CHUNK_LAST;
+    if (chunk.offset + chunk_length == bb3_scpi_response_length) {
+        chunk.flags |= BB3_SCPI_CHUNK_LAST;
     }
 
-    uint8_t *p = bb3_put_record_header(writer, BB3_RECORD_TAG_SCPI_RESPONSE, BB3_SCPI_CHUNK_HEADER_SIZE + chunk_length);
-    memcpy(p, &bb3_scpi_request_id, sizeof(uint16_t));
-    p[2] = chunk_flags;
-    p[3] = 0;
-    memcpy(p + 4, &bb3_scpi_response_length, sizeof(uint32_t));
-    memcpy(p + 8, &offset, sizeof(uint32_t));
-    p += BB3_SCPI_CHUNK_HEADER_SIZE;
-
-    memcpy(p, bb3_scpi_response + bb3_scpi_response_start + offset, chunk_length);
+    uint8_t *p = bb3_put_record_header(writer, BB3_RECORD_TAG_SCPI_RESPONSE, (uint32_t)sizeof(chunk) + chunk_length);
+    memcpy(p, &chunk, sizeof(chunk));
+    memcpy(p + sizeof(chunk), bb3_scpi_response + bb3_scpi_response_start + chunk.offset, chunk_length);
 
     bb3_scpi_response_sent += chunk_length;
-    if (chunk_flags & BB3_SCPI_CHUNK_LAST) {
+    if (chunk.flags & BB3_SCPI_CHUNK_LAST) {
         bb3_scpi_state = BB3_SCPI_STATE_IDLE;
     }
 }
@@ -1356,38 +1345,34 @@ static void bb3_streams_handle_pulse(void) {
 
 // Handles BB3_RECORD_TAG_FIELD_STREAM: BB3+ starts or stops a stream.
 static void bb3_streams_on_stream_record(const uint8_t *value, uint32_t length) {
-    // u16 field index, u8 generation, u8 flags, f32 period
-    if (length != 2 * sizeof(uint16_t) + sizeof(float)) {
+    bb3_field_stream_record_t record;
+    if (length != sizeof(record)) {
         return;
     }
 
     bb3_streams_handle_pulse();
 
-    uint16_t field_index;
-    float period;
-    memcpy(&field_index, value, sizeof(field_index));
-    uint8_t flags = value[3];
-    memcpy(&period, value + 4, sizeof(period));
+    memcpy(&record, value, sizeof(record));
 
     for (uint8_t i = 0; i < bb3_num_streams; i++) {
         bb3_stream_state_t *stream = &bb3_streams[i];
-        if (stream->def.field_index != field_index) {
+        if (stream->def.field_index != record.field_index) {
             continue;
         }
 
         // restart: the samples not sent yet are dropped, the links see the
         // new generation and start from the sample 0
-        stream->generation = value[2];
+        stream->generation = record.generation;
         stream->state = BB3_STREAM_STATE_STOPPED;
 
-        if (!(period > 0) || !(bb3_streams_readings_per_second > 0)) {
+        if (!(record.period > 0) || !(bb3_streams_readings_per_second > 0)) {
             stream->requested_period = 0;
             return;
         }
 
-        stream->requested_period = period;
+        stream->requested_period = record.period;
 
-        if (flags & BB3_FIELD_STREAM_FLAG_START_ON_SYNC) {
+        if (record.flags & BB3_FIELD_STREAM_FLAG_START_ON_SYNC) {
             stream->state = BB3_STREAM_STATE_ARMED;
             stream->sync_seen = false;
         } else {
@@ -1516,9 +1501,8 @@ static void bb3_streams_put_chunk(bb3_link_t *link, uint8_t i, uint32_t availabl
     uint32_t sample_size;
     // the low bits of a reading that a 16-bit sample doesn't have
     uint32_t shift = 0;
-    uint32_t header_size = BB3_RECORD_HEADER_SIZE + BB3_FIELD_SAMPLES_HEADER_SIZE;
-    float offset = 0;
-    float scale = 1.0f;
+    uint32_t header_size = BB3_RECORD_HEADER_SIZE + sizeof(bb3_field_samples_header_t);
+    bb3_field_samples_transform_t transform = { .offset = 0, .scale = 1.0f };
 
     if (stream->def.kind == BB3_STREAM_KIND_BITS) {
         format = BB3_SAMPLE_FORMAT_UINT8;
@@ -1526,7 +1510,7 @@ static void bb3_streams_put_chunk(bb3_link_t *link, uint8_t i, uint32_t availabl
     } else {
         uint32_t end_reading;
         bool has_end;
-        if (!bb3_streams_callbacks->get_transform(source, reading, &offset, &scale, &end_reading, &has_end)) {
+        if (!bb3_streams_callbacks->get_transform(source, reading, &transform.offset, &transform.scale, &end_reading, &has_end)) {
             ls->next_sample = sample + 1;
             return;
         }
@@ -1543,7 +1527,7 @@ static void bb3_streams_put_chunk(bb3_link_t *link, uint8_t i, uint32_t availabl
         } else {
             sample_size = 3;
         }
-        header_size += BB3_FIELD_SAMPLES_TRANSFORM_SIZE;
+        header_size += (uint32_t)sizeof(transform);
     }
 
     uint32_t pos = writer->pos;
@@ -1592,26 +1576,26 @@ static void bb3_streams_put_chunk(bb3_link_t *link, uint8_t i, uint32_t availabl
         return;
     }
 
-    // the record header and the samples header, before the samples
+    // the record header, the samples header and the transform, before the
+    // samples
     uint8_t *q = writer->buffer + pos;
     bb3_write_record_header(q, BB3_RECORD_TAG_FIELD_SAMPLES, (uint32_t)(p - q) - BB3_RECORD_HEADER_SIZE);
     q += BB3_RECORD_HEADER_SIZE;
-    uint16_t count16 = (uint16_t)n;
-    memcpy(q, &stream->def.field_index, sizeof(uint16_t));
-    q[2] = stream->generation;
-    q[3] = (uint8_t)format;
-    q[4] = 0; // flags
-    q[5] = 0; // reserved
-    memcpy(q + 6, &count16, sizeof(count16));
-    memcpy(q + 8, &sample, sizeof(sample));
-    memcpy(q + 12, &stream->period, sizeof(float));
-    q += BB3_FIELD_SAMPLES_HEADER_SIZE;
+    bb3_field_samples_header_t header = {
+        .field_index = stream->def.field_index,
+        .generation = stream->generation,
+        .format = (uint8_t)format,
+        .count = (uint16_t)n,
+        .first_sample = sample,
+        .period = stream->period
+    };
+    memcpy(q, &header, sizeof(header));
+    q += sizeof(header);
     if (format != BB3_SAMPLE_FORMAT_UINT8) {
         // the scale is for the reading, a sample without its low bits is
         // that many times smaller
-        scale *= (float)(1U << shift);
-        memcpy(q, &offset, sizeof(float));
-        memcpy(q + sizeof(float), &scale, sizeof(float));
+        transform.scale *= (float)(1U << shift);
+        memcpy(q, &transform, sizeof(transform));
     }
 
     ls->next_sample = sample + n;
@@ -1624,26 +1608,22 @@ static void bb3_streams_put_samples(bb3_link_t *link, bb3_writer_t *writer) {
     bb3_streams_handle_pulse();
 
     if (link->stream_sync_pending) {
-        uint8_t *p = bb3_put_record_header(writer, BB3_RECORD_TAG_FIELD_SYNC, BB3_FIELD_SYNC_HEADER_SIZE + link->stream_sync_count * BB3_FIELD_SYNC_ENTRY_SIZE);
+        bb3_field_sync_header_t header = {
+            .sync_seq = link->stream_sync_seq,
+            .count = link->stream_sync_count
+        };
+        uint32_t length = (uint32_t)(sizeof(header) + header.count * sizeof(bb3_field_sync_entry_t));
+        uint8_t *p = bb3_put_record_header(writer, BB3_RECORD_TAG_FIELD_SYNC, length);
         if (p) {
-            memcpy(p, &link->stream_sync_seq, sizeof(uint32_t));
-            p[4] = link->stream_sync_count;
-            p[5] = 0;
-            p[6] = 0;
-            p[7] = 0;
-            p += BB3_FIELD_SYNC_HEADER_SIZE;
+            memcpy(p, &header, sizeof(header));
+            p += sizeof(header);
 
             for (uint8_t i = 0; i < bb3_num_streams; i++) {
                 if (!link->streams[i].sync_valid) {
                     continue;
                 }
-                const bb3_streams_sync_entry_t *entry = &link->streams[i].sync;
-                memcpy(p, &entry->field_index, sizeof(uint16_t));
-                p[2] = entry->generation;
-                p[3] = entry->flags;
-                memcpy(p + 4, &entry->sample, sizeof(uint32_t));
-                memcpy(p + 8, &entry->fraction, sizeof(float));
-                p += BB3_FIELD_SYNC_ENTRY_SIZE;
+                memcpy(p, &link->streams[i].sync, sizeof(bb3_field_sync_entry_t));
+                p += sizeof(bb3_field_sync_entry_t);
             }
 
             link->stream_sync_pending = false;

@@ -38,25 +38,6 @@ namespace modules {
 // message size of the module, a response can be this much larger.
 static const uint32_t MAX_RESPONSE_HEAD_SIZE = 64;
 
-void encodeScpiChunkHeader(const ScpiChunkHeader &header, uint8_t *chunk) {
-    memcpy(chunk, &header.requestId, sizeof(header.requestId));
-    chunk[2] = header.flags;
-    chunk[3] = 0;
-    memcpy(chunk + 4, &header.totalLength, sizeof(header.totalLength));
-    memcpy(chunk + 8, &header.offset, sizeof(header.offset));
-}
-
-bool decodeScpiChunkHeader(const uint8_t *chunk, uint32_t length, ScpiChunkHeader &header) {
-    if (length < BB3_SCPI_CHUNK_HEADER_SIZE) {
-        return false;
-    }
-    memcpy(&header.requestId, chunk, sizeof(header.requestId));
-    header.flags = chunk[2];
-    memcpy(&header.totalLength, chunk + 4, sizeof(header.totalLength));
-    memcpy(&header.offset, chunk + 8, sizeof(header.offset));
-    return true;
-}
-
 ModuleScpiTransport::Result ModuleScpiTransport::transact(const std::vector<uint8_t> &request_, uint32_t timeoutMs, std::vector<uint8_t> &response_) {
     if (request_.size() > maxMessageSize) {
         return RESULT_TOO_LARGE;
@@ -107,28 +88,27 @@ void ModuleScpiTransport::queueChunk(ModuleComm &comm) {
             return;
         }
 
-        ScpiChunkHeader header;
-        header.requestId = requestId;
-        header.totalLength = (uint32_t)request.size();
+        bb3_scpi_chunk_header_t header = {};
+        header.request_id = requestId;
+        header.total_length = (uint32_t)request.size();
         header.offset = requestSent;
 
-        uint32_t maxData = comm.bridge->frameSize - BB3_RECORD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
-        uint32_t dataLength = header.totalLength - requestSent;
+        uint32_t maxData = comm.bridge->frameSize - BB3_RECORD_HEADER_SIZE - sizeof(header);
+        uint32_t dataLength = header.total_length - requestSent;
         if (dataLength > maxData) {
             dataLength = maxData;
         }
 
-        header.flags = 0;
         if (requestSent == 0) {
             header.flags |= BB3_SCPI_CHUNK_FIRST;
         }
-        if (requestSent + dataLength == header.totalLength) {
+        if (requestSent + dataLength == header.total_length) {
             header.flags |= BB3_SCPI_CHUNK_LAST;
         }
 
-        chunk.resize(BB3_SCPI_CHUNK_HEADER_SIZE + dataLength);
-        encodeScpiChunkHeader(header, chunk.data());
-        memcpy(chunk.data() + BB3_SCPI_CHUNK_HEADER_SIZE, request.data() + requestSent, dataLength);
+        chunk.resize(sizeof(header) + dataLength);
+        memcpy(chunk.data(), &header, sizeof(header));
+        memcpy(chunk.data() + sizeof(header), request.data() + requestSent, dataLength);
 
         requestSent += dataLength;
     }
@@ -138,28 +118,29 @@ void ModuleScpiTransport::queueChunk(ModuleComm &comm) {
 }
 
 void ModuleScpiTransport::onResponseRecord(const uint8_t *value, uint32_t length) {
-    ScpiChunkHeader header;
-    if (!decodeScpiChunkHeader(value, length, header)) {
+    bb3_scpi_chunk_header_t header;
+    if (length < sizeof(header)) {
         return;
     }
+    memcpy(&header, value, sizeof(header));
 
-    const uint8_t *data = value + BB3_SCPI_CHUNK_HEADER_SIZE;
-    uint32_t dataLength = length - BB3_SCPI_CHUNK_HEADER_SIZE;
+    const uint8_t *data = value + sizeof(header);
+    uint32_t dataLength = length - (uint32_t)sizeof(header);
 
     std::lock_guard<std::mutex> lock(stateMutex);
 
-    if (!active || done || header.requestId != requestId) {
+    if (!active || done || header.request_id != requestId) {
         // response of the request that timed out
         return;
     }
 
     if (header.flags & BB3_SCPI_CHUNK_FIRST) {
-        if (header.totalLength > maxMessageSize + MAX_RESPONSE_HEAD_SIZE) {
+        if (header.total_length > maxMessageSize + MAX_RESPONSE_HEAD_SIZE) {
             return;
         }
-        responseLength = header.totalLength;
+        responseLength = header.total_length;
         responseReceivedLength = 0;
-        response.resize(header.totalLength);
+        response.resize(header.total_length);
         responseStarted = true;
     } else if (!responseStarted) {
         return;

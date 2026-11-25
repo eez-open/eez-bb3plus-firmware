@@ -1773,13 +1773,12 @@ float Module::getFieldStreamsFieldValue(int fieldIndex) {
 }
 
 void Module::requestFieldStream(uint16_t fieldIndex, uint8_t generation, uint8_t flags, float period) {
-    // u16 field index, u8 generation, u8 flags, f32 period
-    uint8_t value[8];
-    memcpy(value, &fieldIndex, sizeof(uint16_t));
-    value[2] = generation;
-    value[3] = flags;
-    memcpy(value + 4, &period, sizeof(float));
-    comm.queueRecord(BB3_RECORD_TAG_FIELD_STREAM, value, sizeof(value));
+    bb3_field_stream_record_t record;
+    record.field_index = fieldIndex;
+    record.generation = generation;
+    record.flags = flags;
+    record.period = period;
+    comm.queueRecord(BB3_RECORD_TAG_FIELD_STREAM, &record, sizeof(record));
 }
 
 void Module::setModuleField(int fieldIndex, const Value &sourceValue) {

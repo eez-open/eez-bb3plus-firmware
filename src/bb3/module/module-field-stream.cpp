@@ -357,40 +357,35 @@ void FieldStreams::stopDlog(int fieldIndex) {
 }
 
 uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLength, uint32_t &lostSamples) {
-    if (valueLength < BB3_FIELD_SAMPLES_HEADER_SIZE) {
+    bb3_field_samples_header_t header;
+    if (valueLength < sizeof(header)) {
         modules::reportModuleError(slotIndex, "invalid field samples length %u", (unsigned)valueLength);
         return 0;
     }
+    memcpy(&header, value, sizeof(header));
 
-    uint16_t fieldIndex;
-    uint16_t count;
-    uint32_t seq;
-    float period;
-    memcpy(&fieldIndex, value, sizeof(fieldIndex));
-    uint8_t generation = value[2];
-    bb3_sample_format_t format = (bb3_sample_format_t)value[3];
-    memcpy(&count, value + 6, sizeof(count));
-    memcpy(&seq, value + 8, sizeof(seq));
-    memcpy(&period, value + 12, sizeof(period));
+    uint16_t fieldIndex = header.field_index;
+    uint8_t generation = header.generation;
+    bb3_sample_format_t format = (bb3_sample_format_t)header.format;
+    uint16_t count = header.count;
+    uint32_t seq = header.first_sample;
+    float period = header.period;
 
-    const uint8_t *samples = value + BB3_FIELD_SAMPLES_HEADER_SIZE;
-    uint32_t samplesLength = valueLength - BB3_FIELD_SAMPLES_HEADER_SIZE;
+    const uint8_t *samples = value + sizeof(header);
+    uint32_t samplesLength = valueLength - (uint32_t)sizeof(header);
 
     // raw formats: value = offset + scale * raw
-    float offset = 0;
-    float scale = 1.0f;
+    bb3_field_samples_transform_t transform = { 0, 1.0f };
     uint32_t sampleSize;
     if (format == BB3_SAMPLE_FORMAT_UINT8) {
         sampleSize = 1;
     } else if (format == BB3_SAMPLE_FORMAT_INT16 || format == BB3_SAMPLE_FORMAT_INT24) {
-        // the transform: f32 offset, f32 scale
-        if (samplesLength < BB3_FIELD_SAMPLES_TRANSFORM_SIZE) {
+        if (samplesLength < sizeof(transform)) {
             return 0;
         }
-        memcpy(&offset, samples, sizeof(float));
-        memcpy(&scale, samples + sizeof(float), sizeof(float));
-        samples += BB3_FIELD_SAMPLES_TRANSFORM_SIZE;
-        samplesLength -= BB3_FIELD_SAMPLES_TRANSFORM_SIZE;
+        memcpy(&transform, samples, sizeof(transform));
+        samples += sizeof(transform);
+        samplesLength -= (uint32_t)sizeof(transform);
         sampleSize = format == BB3_SAMPLE_FORMAT_INT16 ? 2 : 3;
     } else {
         modules::reportModuleError(slotIndex, "unknown field samples format %d", (int)format);
@@ -414,11 +409,11 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
         } else if (format == BB3_SAMPLE_FORMAT_INT16) {
             int16_t raw;
             memcpy(&raw, samples, sizeof(int16_t));
-            g_values[i] = offset + scale * raw;
+            g_values[i] = transform.offset + transform.scale * raw;
         } else {
             // sign extended i24, little endian
             int32_t raw = (int32_t)((uint32_t)samples[0] << 8 | (uint32_t)samples[1] << 16 | (uint32_t)samples[2] << 24) >> 8;
-            g_values[i] = offset + scale * raw;
+            g_values[i] = transform.offset + transform.scale * raw;
         }
         samples += sampleSize;
     }
@@ -429,8 +424,8 @@ uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLen
     if (format != BB3_SAMPLE_FORMAT_UINT8) {
         float rawMin = format == BB3_SAMPLE_FORMAT_INT16 ? -32768.0f : -8388608.0f;
         float rawMax = format == BB3_SAMPLE_FORMAT_INT16 ? 32767.0f : 8388607.0f;
-        float a = offset + scale * rawMin;
-        float b = offset + scale * rawMax;
+        float a = transform.offset + transform.scale * rawMin;
+        float b = transform.offset + transform.scale * rawMax;
         rangeMin = a < b ? a : b;
         rangeMax = a < b ? b : a;
     }
@@ -490,28 +485,20 @@ uint32_t FieldStreams::addSamples(uint16_t fieldIndex, uint8_t generation, uint3
 }
 
 void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
-    // u32 seq, u8 count, u8 reserved[3], count x (u16 field index, u8
-    // generation, u8 flags, u32 seq, f32 fraction)
-    if (valueLength < BB3_FIELD_SYNC_HEADER_SIZE || valueLength != BB3_FIELD_SYNC_HEADER_SIZE + value[4] * BB3_FIELD_SYNC_ENTRY_SIZE) {
+    bb3_field_sync_header_t header = {};
+    if (valueLength >= sizeof(header)) {
+        memcpy(&header, value, sizeof(header));
+    }
+    if (valueLength < sizeof(header) || valueLength != sizeof(header) + header.count * sizeof(bb3_field_sync_entry_t)) {
         modules::reportModuleError(slotIndex, "invalid field sync length %u", (unsigned)valueLength);
         return;
     }
 
-    uint32_t syncSeq;
-    memcpy(&syncSeq, value, sizeof(syncSeq));
-    uint8_t count = value[4];
-
-    const uint8_t *entry = value + BB3_FIELD_SYNC_HEADER_SIZE;
-    for (uint8_t i = 0; i < count; i++, entry += BB3_FIELD_SYNC_ENTRY_SIZE) {
-        uint16_t fieldIndex;
-        uint32_t seq;
-        float fraction;
-        memcpy(&fieldIndex, entry, sizeof(fieldIndex));
-        uint8_t generation = entry[2];
-        uint8_t flags = entry[3];
-        memcpy(&seq, entry + 4, sizeof(seq));
-        memcpy(&fraction, entry + 8, sizeof(fraction));
-        addSync(fieldIndex, generation, syncSeq, seq, fraction, (flags & BB3_FIELD_SYNC_FLAG_STARTED) != 0);
+    const uint8_t *p = value + sizeof(header);
+    for (uint8_t i = 0; i < header.count; i++, p += sizeof(bb3_field_sync_entry_t)) {
+        bb3_field_sync_entry_t entry;
+        memcpy(&entry, p, sizeof(entry));
+        addSync(entry.field_index, entry.generation, header.sync_seq, entry.sample, entry.fraction, (entry.flags & BB3_FIELD_SYNC_FLAG_STARTED) != 0);
     }
 }
 

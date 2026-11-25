@@ -34,6 +34,11 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+// Checks at compile time that a layout on the wire has the size the protocol
+// gives it: the array has the size -1 if not. A typedef and not
+// _Static_assert: this file needs no more than C99.
+#define BB3_CHECK_WIRE_SIZE(type, size) typedef char type##_wire_size_check[sizeof(type) == (size) ? 1 : -1]
+
 ////////////////////////////////////////////////////////////////////////////////
 // Firmware info
 
@@ -78,6 +83,12 @@ typedef struct {
 // the value, little endian. BB3_RECORD_TAG_NONE or the end of the frame ends
 // the sequence. "Records" in docs/module_protocol.md has the values that are
 // not described here.
+//
+// The fixed parts of the values are structs (bb3_scpi_chunk_header_t, ...).
+// Each member is at an offset that is a multiple of its size, so a struct has
+// no padding and is the layout on the wire for a little endian CPU, as BB3+
+// and the modules are. A value can start at any byte of a frame: copy it into
+// a struct with memcpy, don't cast the pointer.
 #define BB3_RECORD_HEADER_SIZE (sizeof(uint16_t) + sizeof(uint32_t))
 
 #define BB3_RECORD_TAG_NONE            0
@@ -272,11 +283,38 @@ typedef enum {
 // The records BB3_RECORD_TAG_FIELD_STREAM, _FIELD_SAMPLES and _FIELD_SYNC, see
 // "Field sample streams" in docs/module_protocol.md.
 
+// The value of BB3_RECORD_TAG_FIELD_STREAM: BB3+ starts or stops the stream
+// of a field.
+typedef struct {
+    uint16_t field_index;
+    uint8_t generation; // BB3+ increments it for every FIELD_STREAM of the field
+    uint8_t flags;      // BB3_FIELD_STREAM_FLAG_...
+    float period;       // seconds between the samples BB3+ needs, 0 stops the stream
+} bb3_field_stream_record_t;
+BB3_CHECK_WIRE_SIZE(bb3_field_stream_record_t, 8);
+
 #define BB3_FIELD_STREAM_FLAG_START_ON_SYNC (1U << 0)
 
-#define BB3_FIELD_SAMPLES_HEADER_SIZE 16
-// f32 offset and f32 scale, after the samples header of a raw format.
-#define BB3_FIELD_SAMPLES_TRANSFORM_SIZE 8
+// The value of BB3_RECORD_TAG_FIELD_SAMPLES is this header, the transform for
+// a raw format, then count samples.
+typedef struct {
+    uint16_t field_index;
+    uint8_t generation; // of the FIELD_STREAM the samples belong to
+    uint8_t format;     // bb3_sample_format_t
+    uint8_t flags;      // 0
+    uint8_t reserved;
+    uint16_t count;        // of the samples
+    uint32_t first_sample; // the number of the first sample
+    float period;          // seconds between the samples, as produced
+} bb3_field_samples_header_t;
+BB3_CHECK_WIRE_SIZE(bb3_field_samples_header_t, 16);
+
+// The transform of a raw format: value = offset + scale * sample.
+typedef struct {
+    float offset;
+    float scale;
+} bb3_field_samples_transform_t;
+BB3_CHECK_WIRE_SIZE(bb3_field_samples_transform_t, 8);
 
 typedef enum {
     BB3_SAMPLE_FORMAT_INT16 = 1, // raw: i16, with the transform
@@ -284,8 +322,23 @@ typedef enum {
     BB3_SAMPLE_FORMAT_UINT8 = 3  // u8 bit pattern of a bit field
 } bb3_sample_format_t;
 
-#define BB3_FIELD_SYNC_HEADER_SIZE 8
-#define BB3_FIELD_SYNC_ENTRY_SIZE 12
+// The value of BB3_RECORD_TAG_FIELD_SYNC is this header, then count entries.
+typedef struct {
+    uint32_t sync_seq; // the sequence number of the SYNC record
+    uint8_t count;     // of the entries, one for each stream
+    uint8_t reserved[3];
+} bb3_field_sync_header_t;
+BB3_CHECK_WIRE_SIZE(bb3_field_sync_header_t, 8);
+
+// Where a stream was at the sync pulse.
+typedef struct {
+    uint16_t field_index;
+    uint8_t generation;
+    uint8_t flags;   // BB3_FIELD_SYNC_FLAG_...
+    uint32_t sample; // the number of the sample in progress at the pulse
+    float fraction;  // the part of the period of that sample before the pulse, 0 to 1
+} bb3_field_sync_entry_t;
+BB3_CHECK_WIRE_SIZE(bb3_field_sync_entry_t, 12);
 
 #define BB3_FIELD_SYNC_FLAG_STARTED (1U << 0)
 
@@ -295,7 +348,18 @@ typedef enum {
 // The records BB3_RECORD_TAG_SCPI_REQUEST and _SCPI_RESPONSE, see "SCPI
 // transport" in docs/module_protocol.md.
 
-#define BB3_SCPI_CHUNK_HEADER_SIZE 12
+// The value of BB3_RECORD_TAG_SCPI_REQUEST and _SCPI_RESPONSE is this header,
+// then the data of the chunk. A message larger than a frame goes in more
+// chunks.
+typedef struct {
+    uint16_t request_id;
+    uint8_t flags; // BB3_SCPI_CHUNK_FIRST, BB3_SCPI_CHUNK_LAST
+    uint8_t reserved;
+    uint32_t total_length; // of the whole message
+    uint32_t offset;       // of this chunk in the message
+} bb3_scpi_chunk_header_t;
+BB3_CHECK_WIRE_SIZE(bb3_scpi_chunk_header_t, 12);
+
 #define BB3_SCPI_CHUNK_FIRST (1U << 0)
 #define BB3_SCPI_CHUNK_LAST  (1U << 1)
 

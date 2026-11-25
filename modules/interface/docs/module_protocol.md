@@ -964,6 +964,11 @@ and the point is refused:
 The rest of this document describes the data on the wire. The runtime implements
 it, except the hardware part of the links. All the values are little endian.
 
+The fixed parts of the record values are structs in `bb3-protocol.h`, named below.
+Each member is at an offset that is a multiple of its size, so a struct has no padding
+and is the layout on the wire. A value can start at any byte of a frame: copy it into
+the struct with `memcpy`.
+
 ### Links
 
 A link is a connection between BB3+ and a module. All the links carry the same
@@ -1247,11 +1252,11 @@ from the metadata.
 #### Chunks
 
 A message can be larger than a frame, so it is sent in one or more chunks. Each chunk
-is one record, with this value:
+is one record. Its value is the header `bb3_scpi_chunk_header_t`, then the data:
 
 ```
 u16 request_id
-u8  chunk_flags    BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST
+u8  flags          BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST
 u8  reserved
 u32 total_length   length of the whole message
 u32 offset         offset of this chunk in the message
@@ -1378,10 +1383,10 @@ BB3+                                    module
 #### FIELD_STREAM
 
 BB3+ sends this after it connects, after a reconnect, and when the period it needs
-changes.
+changes. The value is `bb3_field_stream_record_t`:
 
 ```
-u16 field index    module field index (tag - BB3_RECORD_TAG_MODULE_FIELD_START)
+u16 field_index    module field index (tag - BB3_RECORD_TAG_MODULE_FIELD_START)
 u8  generation     incremented by BB3+ for every FIELD_STREAM of the field
 u8  flags          BB3_FIELD_STREAM_FLAG_...
 f32 period         seconds between the samples
@@ -1406,16 +1411,17 @@ at the same moment. Data logging uses this.
 #### FIELD_SAMPLES
 
 The module sends consecutive samples of one field, as many as fit in the frame. The
-header is `BB3_FIELD_SAMPLES_HEADER_SIZE` bytes.
+value is the header `bb3_field_samples_header_t`, the transform
+`bb3_field_samples_transform_t` for a raw format, then the samples:
 
 ```
-u16 field index
+u16 field_index
 u8  generation     of the FIELD_STREAM these samples belong to
 u8  format         BB3_SAMPLE_FORMAT_...
 u8  flags          reserved, 0
 u8  reserved
 u16 count          number of samples
-u32 sample         number of the first sample
+u32 first_sample   number of the first sample
 f32 period         seconds between the samples, as produced
 [f32 offset, f32 scale]   raw formats only
 count x sample
@@ -1446,14 +1452,16 @@ the first pin. Its samples are `BB3_SAMPLE_FORMAT_UINT8`.
 
 Each module has its own clock, so streams of different modules slowly drift apart. BB3+
 uses this record to keep them aligned. The module sends it once, after the sync pulse
-that followed a `SYNC` record. It says where the streams were at that pulse.
+that followed a `SYNC` record. It says where the streams were at that pulse. The
+value is the header `bb3_field_sync_header_t`, then one `bb3_field_sync_entry_t` for
+each stream:
 
 ```
 u32 sync_seq       sequence number from the SYNC record
 u8  count          number of streams
 u8  reserved[3]
 count x {
-    u16 field index
+    u16 field_index
     u8  generation
     u8  flags      BB3_FIELD_SYNC_FLAG_...
     u32 sample     number of the sample in progress at the pulse

@@ -805,20 +805,13 @@ struct bb3_sync_action {
     uint32_t sync_records; // the SYNC records received before the request
 };
 
-// The position of a stream at a sync pulse (BB3_RECORD_TAG_FIELD_SYNC).
-typedef struct {
-    uint16_t field_index;
-    uint8_t generation;
-    uint8_t flags;   // BB3_FIELD_SYNC_FLAG_...
-    uint32_t sample; // the sample at the pulse
-    float fraction;
-} bb3_streams_sync_entry_t;
-
 struct bb3_stream_link_state {
     uint32_t next_sample;
     uint8_t generation;
     bool sync_valid;
-    bb3_streams_sync_entry_t sync;
+    // the position of the stream at the last sync pulse, as the FIELD_SYNC
+    // record has it
+    bb3_field_sync_entry_t sync;
     // the samples not sent yet, while a frame is built
     uint32_t available;
 };

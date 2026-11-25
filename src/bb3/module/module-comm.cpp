@@ -196,24 +196,23 @@ bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::
         return false;
     }
 
-    uint32_t maxData = bridge->frameSize - BB3_RECORD_HEADER_SIZE - BB3_SCPI_CHUNK_HEADER_SIZE;
+    uint32_t maxData = bridge->frameSize - BB3_RECORD_HEADER_SIZE - sizeof(bb3_scpi_chunk_header_t);
     if (request.size() > maxData) {
         reportError("error", "SCPI request at boot too large: %u", (unsigned)request.size());
         return false;
     }
 
     // the request, one chunk
-    ScpiChunkHeader requestHeader;
-    requestHeader.requestId = BOOT_SCPI_REQUEST_ID;
+    bb3_scpi_chunk_header_t requestHeader = {};
+    requestHeader.request_id = BOOT_SCPI_REQUEST_ID;
     requestHeader.flags = BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST;
-    requestHeader.totalLength = (uint32_t)request.size();
-    requestHeader.offset = 0;
-    uint32_t recordLength = BB3_SCPI_CHUNK_HEADER_SIZE + requestHeader.totalLength;
+    requestHeader.total_length = (uint32_t)request.size();
+    uint32_t recordLength = (uint32_t)sizeof(requestHeader) + requestHeader.total_length;
     memset(txFrame, 0, bridge->frameSize);
     writeRecordHeader(txFrame, BB3_RECORD_TAG_SCPI_REQUEST, recordLength);
     uint8_t *chunk = txFrame + BB3_RECORD_HEADER_SIZE;
-    encodeScpiChunkHeader(requestHeader, chunk);
-    memcpy(chunk + BB3_SCPI_CHUNK_HEADER_SIZE, request.data(), request.size());
+    memcpy(chunk, &requestHeader, sizeof(requestHeader));
+    memcpy(chunk + sizeof(requestHeader), request.data(), request.size());
 
     uint32_t txFrameLength = BB3_RECORD_HEADER_SIZE + recordLength;
     if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
@@ -265,35 +264,39 @@ bool ModuleComm::transactScpiBlocking(const std::vector<uint8_t> &request, std::
             if (length > (uint32_t)rxFrameLength - pos) {
                 break;
             }
-
-            ScpiChunkHeader header;
-            if (recordTag == BB3_RECORD_TAG_SCPI_RESPONSE && decodeScpiChunkHeader(rxFrame + pos, length, header) &&
-                header.requestId == BOOT_SCPI_REQUEST_ID) {
-                const uint8_t *data = rxFrame + pos + BB3_SCPI_CHUNK_HEADER_SIZE;
-                uint32_t dataLength = length - BB3_SCPI_CHUNK_HEADER_SIZE;
-
-                if (header.flags & BB3_SCPI_CHUNK_FIRST) {
-                    if (header.totalLength > MAX_BOOT_SCPI_RESPONSE_SIZE) {
-                        reportError("error", "SCPI response at boot too large: %u", (unsigned)header.totalLength);
-                        return false;
-                    }
-                    responseLength = header.totalLength;
-                    responseReceivedLength = 0;
-                    response.assign(header.totalLength, 0);
-                    responseStarted = true;
-                }
-                if (responseStarted && header.offset == responseReceivedLength && header.offset + dataLength <= responseLength) {
-                    memcpy(response.data() + header.offset, data, dataLength);
-                    responseReceivedLength += dataLength;
-                    if ((header.flags & BB3_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
-                        return true;
-                    }
-                } else {
-                    responseStarted = false;
-                }
-            }
-
+            const uint8_t *value = rxFrame + pos;
             pos += length;
+
+            bb3_scpi_chunk_header_t header;
+            if (recordTag != BB3_RECORD_TAG_SCPI_RESPONSE || length < sizeof(header)) {
+                continue;
+            }
+            memcpy(&header, value, sizeof(header));
+            if (header.request_id != BOOT_SCPI_REQUEST_ID) {
+                continue;
+            }
+            const uint8_t *data = value + sizeof(header);
+            uint32_t dataLength = length - (uint32_t)sizeof(header);
+
+            if (header.flags & BB3_SCPI_CHUNK_FIRST) {
+                if (header.total_length > MAX_BOOT_SCPI_RESPONSE_SIZE) {
+                    reportError("error", "SCPI response at boot too large: %u", (unsigned)header.total_length);
+                    return false;
+                }
+                responseLength = header.total_length;
+                responseReceivedLength = 0;
+                response.assign(header.total_length, 0);
+                responseStarted = true;
+            }
+            if (responseStarted && header.offset == responseReceivedLength && header.offset + dataLength <= responseLength) {
+                memcpy(response.data() + header.offset, data, dataLength);
+                responseReceivedLength += dataLength;
+                if ((header.flags & BB3_SCPI_CHUNK_LAST) && responseReceivedLength == responseLength) {
+                    return true;
+                }
+            } else {
+                responseStarted = false;
+            }
         }
     }
 

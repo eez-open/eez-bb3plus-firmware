@@ -145,15 +145,15 @@ Response query(uint16_t command) {
     requestId++;
 
     const uint32_t REQUEST_LENGTH = sizeof(uint16_t) + 3 * sizeof(uint8_t);
+    bb3_scpi_chunk_header_t chunk = {};
+    chunk.request_id = requestId;
+    chunk.flags = BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST;
+    chunk.total_length = REQUEST_LENGTH;
     uint8_t frame[FRAME_SIZE] = {};
     uint8_t *p = frame;
     put<uint16_t>(p, BB3_RECORD_TAG_SCPI_REQUEST);
-    put<uint32_t>(p, BB3_SCPI_CHUNK_HEADER_SIZE + REQUEST_LENGTH);
-    put<uint16_t>(p, requestId);
-    put<uint8_t>(p, BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST);
-    put<uint8_t>(p, 0);
-    put<uint32_t>(p, REQUEST_LENGTH); // the length of the whole request
-    put<uint32_t>(p, 0);              // the offset of this chunk
+    put<uint32_t>(p, sizeof(chunk) + REQUEST_LENGTH);
+    put(p, chunk);
     put<uint16_t>(p, command);
     put<uint8_t>(p, BB3_SCPI_NO_CHANNEL);
     put<uint8_t>(p, 0); // suffixes
@@ -171,9 +171,11 @@ Response query(uint16_t command) {
         uint32_t length = get<uint32_t>(q);
         if (tag == BB3_RECORD_TAG_SCPI_RESPONSE) {
             const uint8_t *r = q;
-            CHECK_EQ(get<uint16_t>(r), requestId);
-            CHECK_EQ(get<uint8_t>(r), BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST);
-            r += sizeof(uint8_t) + 2 * sizeof(uint32_t);
+            bb3_scpi_chunk_header_t responseChunk = get<bb3_scpi_chunk_header_t>(r);
+            CHECK_EQ(responseChunk.request_id, requestId);
+            CHECK_EQ(responseChunk.flags, BB3_SCPI_CHUNK_FIRST | BB3_SCPI_CHUNK_LAST);
+            CHECK_EQ(responseChunk.offset, 0u);
+            CHECK_EQ(responseChunk.total_length, length - sizeof(responseChunk));
 
             response.received = true;
             uint8_t numErrors = get<uint8_t>(r);
