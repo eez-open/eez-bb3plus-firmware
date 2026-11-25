@@ -23809,7 +23809,7 @@
     "moduleBrand": "Envox",
     "moduleType": "999A",
     "moduleRevision": "0001",
-    "firmwareVersion": "0013",
+    "firmwareVersion": "0014",
     "scpiMaxMessageSize": 1024,
     "ytRateField": "yt_view_rate",
     "couplingCommonGround": true,
