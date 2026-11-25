@@ -30,7 +30,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { enterOnKeypad, touch } from "../lib/gui.mjs";
+import { enterOnKeypad, touch, waitForGui } from "../lib/gui.mjs";
 
 const options = {
     slots: { 1: "mio168plus" },
@@ -49,8 +49,7 @@ for (const [from, to, keypad, query, expected] of [
     ["CURR", "VOLT", "2", "VOLT?", 2],
 ]) {
     test(`slot view: AOUT2 keeps the focus when its mode changes to ${to}`, options, async bb3 => {
-        // the first touch after the start can be lost while the GUI starts
-        await sleep(3000);
+        await waitForGui(bb3);
         await bb3.write("OUTP ON,(@107,108)");
         await bb3.write(`SOUR:FUNC ${from},(@108)`);
         await sleep(1000);

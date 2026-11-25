@@ -27,18 +27,18 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { USER_SWITCH_2, touch, touchWindow } from "../lib/gui.mjs";
+import { PAGE, USER_SWITCH_2, touch, touchWindow, waitForGui, waitForPage } from "../lib/gui.mjs";
 
 // display coordinates: the tiles of the slot_view_configuration page
 const LAYOUT_3_COLUMNS = [124, 146];
 const LAYOUT_FULL_SIZE = [676, 146];
 const DISPLAY_MODE_BAR = [314, 286];
 
-// the front panel button, from the main page (the first touch after the
-// start can be lost while the GUI starts)
+// the front panel button, from the main page after the start of the GUI
 async function openSlotViewConfiguration(bb3) {
-    await sleep(2000);
+    await waitForGui(bb3);
     await touchWindow(bb3, USER_SWITCH_2);
+    await waitForPage(bb3, page => page === PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
 }
 
 async function view(bb3) {

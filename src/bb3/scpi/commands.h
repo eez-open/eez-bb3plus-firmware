@@ -393,7 +393,8 @@
     SCPI_COMMAND("DEBUg:MODule:RELoad", scpi_cmd_debugModuleReload) \
     SCPI_COMMAND("DEBUg:MODule:RESYnc", scpi_cmd_debugModuleResync) \
     SCPI_COMMAND("DEBUg:LOG:LEVel", scpi_cmd_debugLogLevel) \
-    SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ)
+    SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ) \
+    SCPI_COMMAND("DEBUg:PAGE?", scpi_cmd_debugPageQ)
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -761,6 +762,7 @@
     SCPI_COMMAND("DEBUg:MODule:RELoad", scpi_cmd_debugModuleReload) \
     SCPI_COMMAND("DEBUg:MODule:RESYnc", scpi_cmd_debugModuleResync) \
     SCPI_COMMAND("DEBUg:LOG:LEVel", scpi_cmd_debugLogLevel) \
-    SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ)
+    SCPI_COMMAND("DEBUg:LOG:LEVel?", scpi_cmd_debugLogLevelQ) \
+    SCPI_COMMAND("DEBUg:PAGE?", scpi_cmd_debugPageQ)
 
 #endif

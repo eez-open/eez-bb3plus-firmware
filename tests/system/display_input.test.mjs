@@ -30,7 +30,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { MENU_SETTINGS } from "../lib/gui.mjs";
+import { MENU_SETTINGS, waitForGui } from "../lib/gui.mjs";
 import { DisplayImage, PushClient } from "../lib/push.mjs";
 
 const options = { simOnly: true };
@@ -112,8 +112,7 @@ async function enabledMqttConfig(bb3) {
 test("remote input: a user switch, taps, the encoder and its switch change the MQTT settings", options, async bb3 => {
     const push = await connect(bb3);
     try {
-        // the GUI starts (as openMainMenu of lib/gui.mjs)
-        await sleep(2000);
+        await waitForGui(bb3);
 
         // user switch 1: the main menu
         await clickUserSwitch(push, 1);
@@ -146,7 +145,7 @@ test("remote input: a user switch, taps, the encoder and its switch change the M
 // released: a click while it stays pressed has no press and its release ends
 // the long press.
 test("remote input: what a closed connection pressed is released", options, async bb3 => {
-    await sleep(2000);
+    await waitForGui(bb3);
     const clicks = await connect(bb3);
     try {
         // user switch 1 held, the connection closes
@@ -182,8 +181,8 @@ test("remote input: what a closed connection pressed is released", options, asyn
 });
 
 test("remote input: the parameters", options, async bb3 => {
-    // the GUI starts: before it shows the display a touch is error -200
-    await sleep(2000);
+    // before the GUI shows the display a touch is error -200
+    await waitForGui(bb3);
 
     for (const command of [
         "DISP:TOUC -1,0,1",
@@ -242,8 +241,8 @@ function iconPixels(push) {
 test("remote display: the icon of the notifications bar", options, async bb3 => {
     const push = await connect(bb3);
     try {
-        // the GUI starts (as openMainMenu of lib/gui.mjs), the main page
-        await sleep(2000);
+        // the main page
+        await waitForGui(bb3);
         await command(push, "SUBS:DISP 30");
         await sleep(1000);
         const viewed = iconPixels(push);

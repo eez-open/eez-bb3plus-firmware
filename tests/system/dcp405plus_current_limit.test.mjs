@@ -28,7 +28,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { enterOnKeypad, touch } from "../lib/gui.mjs";
+import { enterOnKeypad, touch, waitForGui } from "../lib/gui.mjs";
 
 const options = { slots: { 1: "dcp405plus" }, simOnly: true };
 
@@ -120,8 +120,7 @@ test("dcp405+ current limit: exactly 50 mA in the 50 mA range", options, async b
 });
 
 test("dcp405+ current limit: 50 mA on the keypad in the 50 mA range", options, async bb3 => {
-    // the first touch after the start can be lost while the GUI starts
-    await sleep(3000);
+    await waitForGui(bb3);
     await bb3.write("INST CH1");
     await bb3.write("CURR 0.01");
     await bb3.write("SENS:CURR:RANG 0.05");

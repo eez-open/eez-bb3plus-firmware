@@ -27,7 +27,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { REPO_ROOT, assertNear, test } from "../lib/bb3test.mjs";
-import { enterOnKeypad, touch } from "../lib/gui.mjs";
+import { enterOnKeypad, touch, waitForGui } from "../lib/gui.mjs";
 
 const SCRIPTS = path.join(REPO_ROOT, "scripts");
 
@@ -66,10 +66,9 @@ async function waitFor(condition, timeoutMs = 10000) {
     assert.fail("timeout");
 }
 
-// runs the script and waits until it shows its GUI (the first touch after
-// the start of the simulator can be lost while the GUI starts)
+// runs the script after the start of the GUI and waits until it shows its GUI
 async function run(bb3, file) {
-    await sleep(2000);
+    await waitForGui(bb3);
     await bb3.write(`SCR:RUN "/Scripts/${file}"`);
     await sleep(2500);
     assert.equal(await bb3.queryStr("SCR:RUN?"), `/Scripts/${file}`);

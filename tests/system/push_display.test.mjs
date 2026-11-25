@@ -27,6 +27,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
+import { waitForGui } from "../lib/gui.mjs";
 import { DISPLAY_ENCODING_QOI, DISPLAY_FLAG_ON, DisplayImage, PushClient } from "../lib/push.mjs";
 
 const options = { simOnly: true };
@@ -137,9 +138,8 @@ test("push display: a change sends only the rectangles that changed", options, a
     try {
         await push.command("SUBS:DISP 30");
         await waitForDisplayFrames(push);
-        // the GUI starts (as openMainMenu of lib/gui.mjs), then the text
-        // message page opens
-        await sleep(2000);
+        // the text message page opens after the start of the GUI
+        await waitForGui(bb3);
         await bb3.write('DISP:TEXT "Hello"');
         await waitForIdleDisplay(push);
 
@@ -162,6 +162,11 @@ test("push display: the image of a client is the frame BB3+ shows, also after re
     try {
         await slow.command("SUBS:DISP 60");
         await waitForDisplayFrames(slow);
+        // the text message page opens after the start of the GUI: both are
+        // animations of whole frames
+        await waitForGui(bb3);
+        await bb3.write('DISP:TEXT "The first text"');
+        await waitForIdleDisplay(slow);
 
         // BB3+ skips frames while the client doesn't read
         slow.socket.pause();

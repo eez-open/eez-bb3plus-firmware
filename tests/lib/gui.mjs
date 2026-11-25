@@ -20,7 +20,12 @@
 // simulator window has the front panel, the display is at DISPLAY_X,
 // DISPLAY_Y in it. A touch lands in the next frames, so every touch waits.
 
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+
+import { REPO_ROOT } from "./bb3test.mjs";
 
 export const DISPLAY_X = 178;
 export const DISPLAY_Y = 97;
@@ -70,9 +75,41 @@ export async function enterOnKeypad(bb3, text) {
     await touch(bb3, KEYPAD_OK);
 }
 
-// The main menu, from the main page. The first touch after the start can be
-// lost while the GUI starts, so it waits first.
+// The ids of the BB3+ pages by name, e.g. PAGE.MAIN_MENU: PAGE_ID_MAIN_MENU of
+// src/bb3/gui/document.h, what DEBUg:PAGE? answers.
+export const PAGE = Object.fromEntries(
+    [...fs.readFileSync(path.join(REPO_ROOT, "src", "bb3", "gui", "document.h"), "utf8").matchAll(/\bPAGE_ID_(\w+) = (\d+)/g)]
+        .map(([, name, id]) => [name, parseInt(id)])
+);
+
+// The id of the active page of the GUI (as of the last frame).
+export async function activePage(bb3) {
+    return await bb3.queryInt("DEBU:PAGE?");
+}
+
+// Waits until the active page is one for which condition(page id) is true.
+// Returns the page id.
+export async function waitForPage(bb3, condition, what, timeoutMs = 30000) {
+    for (const end = Date.now() + timeoutMs; ; ) {
+        const page = await activePage(bb3);
+        if (condition(page)) {
+            return page;
+        }
+        assert.ok(Date.now() < end, `${what}: the active page is still ${page}`);
+        await sleep(50);
+    }
+}
+
+// Waits until the GUI has started: BB3+ shows the welcome page first, longer
+// while the PC is busy, and a touch or a user switch there only closes it.
+export async function waitForGui(bb3) {
+    await waitForPage(bb3, page => page !== 0 && page !== PAGE.WELCOME, "the welcome page");
+}
+
+// The main menu: after the start of the GUI the user switch, then it waits for
+// the menu.
 export async function openMainMenu(bb3) {
-    await sleep(2000);
+    await waitForGui(bb3);
     await touchWindow(bb3, USER_SWITCH_1);
+    await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
 }

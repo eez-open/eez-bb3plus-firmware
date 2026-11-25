@@ -27,7 +27,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_MODULE_SETTINGS, USER_SWITCH_1, openMainMenu, touch, touchWindow } from "../lib/gui.mjs";
+import { MENU_MODULE_SETTINGS, USER_SWITCH_1, openMainMenu, touch, touchWindow, waitForGui } from "../lib/gui.mjs";
 import { PushClient } from "../lib/push.mjs";
 
 const slots = { 1: "dcp405plus", 2: "demo-psu" };
@@ -102,6 +102,7 @@ test("module reload: the module works after it, its settings and the other modul
     assert.ok((await bb3.queryInt("SIMU2:READ?")) > readings);
 
     // the module flow of the new assets: a tap on the output turns it on
+    await waitForGui(bb3);
     await sleep(2000);
     await touch(bb3, OUTPUT_TILE_1);
     assert.equal(await bb3.queryInt("OUTP? (@101)"), 1);

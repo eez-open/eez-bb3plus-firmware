@@ -235,5 +235,14 @@ scpi_result_t scpi_cmd_debugLogLevelQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// DEBUg:PAGE?
+// The id of the active page of the GUI as of the last frame (PAGE_ID_* of
+// gui/document.h, negative for a page of a module or a script), for the GUI
+// tests: they wait for a page instead of a fixed time.
+scpi_result_t scpi_cmd_debugPageQ(scpi_t *context) {
+    SCPI_ResultInt32(context, gui::getLastActivePageId());
+    return SCPI_RES_OK;
+}
+
 } // namespace scpi
 } // namespace eez

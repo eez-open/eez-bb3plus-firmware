@@ -26,7 +26,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { REPO_ROOT, assertNear, test } from "../lib/bb3test.mjs";
-import { enterOnKeypad, touch } from "../lib/gui.mjs";
+import { enterOnKeypad, touch, waitForGui } from "../lib/gui.mjs";
 
 const EXAMPLE = path.join(REPO_ROOT, "scripts", "demo-py-script");
 const SCRIPT_PATH = "/Scripts/demo-py-script.py";
@@ -70,10 +70,9 @@ async function channelQuery(bb3, query) {
 const voltage = async bb3 => parseFloat(await channelQuery(bb3, "VOLT?"));
 const outputOn = async bb3 => (await channelQuery(bb3, "OUTP?")) === "1";
 
-// runs the script and waits until its GUI is shown (the first touch after the
-// start of the simulator can be lost while the GUI starts)
+// runs the script after the start of the GUI and waits until its GUI is shown
 async function runExample(bb3) {
-    await sleep(2000);
+    await waitForGui(bb3);
     await bb3.write(`SCR:RUN "${SCRIPT_PATH}"`);
     await sleep(1500);
     assert.equal(await bb3.queryStr("SCR:RUN?"), SCRIPT_PATH);

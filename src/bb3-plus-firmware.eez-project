@@ -70471,6 +70471,28 @@
               "objID": "7e2db4d3-f4fd-4e5a-8f68-911fc4210b5d",
               "kind": "auto"
             }
+          },
+          {
+            "objID": "2121a68e-6678-436f-8d55-3c8cb7df34ca",
+            "name": "DEBUg:PAGE?",
+            "tags": "debug",
+            "description": "The active page of the BB3+ GUI as of the last display frame, for the GUI tests: they wait for a page instead of a fixed time. Read in the GUI thread once per frame, so a page change is seen at most one frame later.",
+            "parameters": [],
+            "response": {
+              "objID": "290db3d2-1423-4201-9f26-971dc01ff6b8",
+              "type": [
+                {
+                  "objID": "1e088b1b-e1f8-404e-b64c-602a3dd74111",
+                  "type": "nr1"
+                }
+              ],
+              "items": [],
+              "description": "The page id: `PAGE_ID_*` of `src/bb3/gui/document.h` for a BB3+ page, a negative id for a page of a module or of a script, above 32000 for a page of the framework (keypads, messages)."
+            },
+            "addressing": {
+              "objID": "f17b1d72-5bd8-4a3f-82df-214771c1297b",
+              "kind": "auto"
+            }
           }
         ]
       }

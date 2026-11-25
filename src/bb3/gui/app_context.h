@@ -264,6 +264,10 @@ inline int getActivePageId() {
     return g_deviceAppContext.getActivePageId();
 }
 
+// The active page as of the last frame, from any thread (DEBUg:PAGE?): the
+// page stack changes only in the GUI thread, which writes it once per frame.
+int getLastActivePageId();
+
 inline Page *getActivePage() {
     return g_deviceAppContext.getActivePage();
 }

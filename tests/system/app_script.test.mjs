@@ -38,7 +38,8 @@ import {
     openMainMenu,
     scriptsItem,
     touch,
-    touchWindow
+    touchWindow,
+    waitForGui
 } from "../lib/gui.mjs";
 
 const APPS = [
@@ -91,10 +92,10 @@ async function channelQuery(bb3, query) {
     return bb3.query(query);
 }
 
-// runs the app and waits until its flow has read the module (the first touch
-// after the start of the simulator can be lost while the GUI starts)
+// runs the app after the start of the GUI and waits until its flow has read
+// the module
 async function runApp(bb3) {
-    await sleep(2000);
+    await waitForGui(bb3);
     await bb3.write(`SCR:RUN "${APP_PATH}"`);
     await sleep(1000);
     assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
@@ -291,7 +292,7 @@ for (const [name, message] of [
 ]) {
     test(`app: the error of ${name} stops the app and is reported`, options, async bb3 => {
         await bb3.write("DEBU:LOG:LEV 1");
-        await sleep(2000);
+        await waitForGui(bb3);
         await bb3.write(`SCR:RUN "/Scripts/${name}.app"`);
         await sleep(1500);
         assert.equal(await bb3.queryStr("SCR:RUN?"), "");

@@ -37,7 +37,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_SETTINGS, USER_SWITCH_1, USER_SWITCH_4, touch, touchWindow } from "../lib/gui.mjs";
+import { MENU_SETTINGS, USER_SWITCH_1, USER_SWITCH_4, touch, touchWindow, waitForGui } from "../lib/gui.mjs";
 
 const options = {
     slots: { 1: "dcp405plus" },
@@ -68,8 +68,7 @@ async function turn(bb3, detents) {
 }
 
 async function start(bb3) {
-    // the first touch after the start can be lost while the GUI starts
-    await sleep(3000);
+    await waitForGui(bb3);
     await bb3.write("INST:SEL CH1");
 }
 

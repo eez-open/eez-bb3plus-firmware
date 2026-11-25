@@ -20,6 +20,8 @@
 
 #include <assert.h>
 
+#include <atomic>
+
 #include <eez/core/sound.h>
 
 #include <bb3/module/module.h>
@@ -146,7 +148,17 @@ DeviceAppContext::DeviceAppContext() {
     m_inputPageId = PAGE_ID_NONE;
 }
 
+static std::atomic<int> g_lastActivePageId;
+
+int getLastActivePageId() {
+    return g_lastActivePageId;
+}
+
 void DeviceAppContext::stateManagment() {
+    // the page of this frame: the touches of the frame have been processed
+    // (guiTick), a page change of the code below is seen in the next frame
+    g_lastActivePageId = getActivePageId();
+
     AppContext::stateManagment();
 
     // the GUI of a script that was taken off the page stack is closed

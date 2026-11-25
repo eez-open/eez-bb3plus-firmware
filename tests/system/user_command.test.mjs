@@ -27,7 +27,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { MENU_MODULE_SETTINGS, USER_SWITCH_4, openMainMenu, touch, touchWindow } from "../lib/gui.mjs";
+import { MENU_MODULE_SETTINGS, USER_SWITCH_4, openMainMenu, touch, touchWindow, waitForGui } from "../lib/gui.mjs";
 
 const slots = { 1: "dcp405plus", 2: "dcp405plus" };
 const options = { slots, simOnly: true };
@@ -86,7 +86,7 @@ test("list editor, series: the follower's exit condition can't be changed", opti
 
 test("user switch output enable, series: the leader switches the pair", userSwitchOptions, async bb3 => {
     await bb3.write("INST:COUP:TRAC SER");
-    await sleep(2000);
+    await waitForGui(bb3);
 
     await touchWindow(bb3, USER_SWITCH_4);
     assert.equal(await bb3.query("OUTP? (@101,201)"), "1,1");
@@ -98,7 +98,7 @@ test("user switch output enable, series: the leader switches the pair", userSwit
 
 test("user switch output enable, tracking: all the tracked channels", userSwitchOptions, async bb3 => {
     await bb3.write("OUTP:TRAC (@101,201)");
-    await sleep(2000);
+    await waitForGui(bb3);
 
     await touchWindow(bb3, USER_SWITCH_4);
     assert.equal(await bb3.query("OUTP? (@101,201)"), "1,1");

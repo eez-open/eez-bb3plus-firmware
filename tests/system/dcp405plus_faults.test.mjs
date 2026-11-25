@@ -31,7 +31,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_FUNCTION_GENERATOR, openMainMenu, touch } from "../lib/gui.mjs";
+import { MENU_FUNCTION_GENERATOR, openMainMenu, touch, waitForGui } from "../lib/gui.mjs";
 
 const slots = { 1: "dcp405plus", 2: "dcp405plus" };
 
@@ -48,9 +48,9 @@ const options = {
 // the main page, by slot
 const OUTPUT_TILE = { 1: [133, 225], 2: [400, 225] };
 
-// the first touch after the start can be lost while the GUI starts
+// after the start of the GUI
 async function tapOutput(bb3, slot) {
-    await sleep(2000);
+    await waitForGui(bb3);
     await touch(bb3, OUTPUT_TILE[slot]);
 }
 
