@@ -33,7 +33,7 @@
 // The memory barrier between the ADC interrupt and the main loop (readings.c):
 // the DMB instruction, as __DMB() of CMSIS. In the simulator the readings are
 // taken in the thread that reads them.
-#ifdef MIO168_SIMULATOR
+#ifdef BB3_MODULE_SIMULATOR
 #define MEMORY_BARRIER()
 #else
 #define MEMORY_BARRIER() __asm volatile("dmb 0xF" ::: "memory")

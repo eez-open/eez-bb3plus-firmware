@@ -31,9 +31,9 @@
 #define CHANNEL_PWM1 10 // PWM1, PWM2
 
 // sampled module fields: ain1 .. ain4 and din (streams.c)
-#define MIO168_NUM_STREAMS 5
+#define NUM_STREAMS 5
 // total module channels (PWM_NUM_CHANNELS is defined in the pwm.c section below)
-#define MIO168_NUM_CHANNELS (CHANNEL_PWM1 + PWM_NUM_CHANNELS)
+#define NUM_CHANNELS (CHANNEL_PWM1 + PWM_NUM_CHANNELS)
 
 ////////////////////////////////////////////////////////////////////////////////
 // Includes
@@ -44,7 +44,7 @@
 // hw/board.h, and the logic reaches the hardware through the functions of
 // hw.h.
 //
-// MIO168_SIMULATOR: built as a dynamic library for the BB3+ simulator
+// BB3_MODULE_SIMULATOR: built as a dynamic library for the BB3+ simulator
 // (simulator/CMakeLists.txt): src/ without src/hw/.
 
 #include <stdbool.h>

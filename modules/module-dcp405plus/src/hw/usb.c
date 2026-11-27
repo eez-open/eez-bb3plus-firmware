@@ -52,7 +52,7 @@ USBD_HandleTypeDef hUsbDeviceFS;
 
 static bb3_link_t usb_link;
 static uint8_t usb_field_versions[MODULE_NUM_FIELDS];
-static bb3_stream_link_state_t usb_stream_states[DCP405_NUM_STREAMS];
+static bb3_stream_link_state_t usb_stream_states[NUM_STREAMS];
 
 // The largest payload of a sent frame, the capacity of the TX frame buffers.
 // The field samples and the asset chunks fill a frame up to it. Frames are not
@@ -288,7 +288,7 @@ void on_usb_reset(void) {
 }
 
 void usb_init(void) {
-    bb3_link_init(&usb_link, usb_field_versions, MODULE_NUM_FIELDS, usb_stream_states, DCP405_NUM_STREAMS);
+    bb3_link_init(&usb_link, usb_field_versions, MODULE_NUM_FIELDS, usb_stream_states, NUM_STREAMS);
     bb3_usb_receiver_init(&usb_rx, usb_rx_frame, sizeof(usb_rx_frame));
 }
 

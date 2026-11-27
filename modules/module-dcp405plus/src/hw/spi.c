@@ -54,7 +54,7 @@ static uint8_t spi_cur;
 
 static bb3_link_t spi_link;
 static uint8_t spi_field_versions[MODULE_NUM_FIELDS];
-static bb3_stream_link_state_t spi_stream_states[DCP405_NUM_STREAMS];
+static bb3_stream_link_state_t spi_stream_states[NUM_STREAMS];
 
 void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     if (hspi == &hspi1) {
@@ -78,7 +78,7 @@ static void spi_build_tx(uint8_t idx) {
 }
 
 void spi_init(void) {
-    bb3_link_init(&spi_link, spi_field_versions, MODULE_NUM_FIELDS, spi_stream_states, DCP405_NUM_STREAMS);
+    bb3_link_init(&spi_link, spi_field_versions, MODULE_NUM_FIELDS, spi_stream_states, NUM_STREAMS);
     spi_state = SPI_STATE_IDLE;
     spi_cur = 0;
     // The first transfer goes out with a frame built here, every later one is

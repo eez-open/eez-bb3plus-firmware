@@ -26,10 +26,11 @@
 /*
     The simulated hardware of the Demo PSU, and the module as a shared library
     for the BB3+ simulator. Everything that a real board does differently is in
-    this file. It has three parts:
+    this file. It has four parts:
 
       - the hw_... functions of hw.h
       - a model of a power stage with a resistive load
+      - the SIMUlator commands, which only the simulator has
       - the bb3_module_library_t, which replaces the SPI link and main()
 */
 
@@ -51,7 +52,8 @@
 // At this many readings the simulated pins count up
 #define DIN_PERIOD_READINGS 1000U
 
-float sim_ambient_temperature = 25.0f;
+// SIMUlator:TEMPerature:AMBient
+static float ambient_temperature = 25.0f;
 
 static struct {
     uint64_t start_us;
@@ -129,7 +131,7 @@ static void update_power_stage(void) {
         sim.cc = false;
     }
 
-    float target = sim_ambient_temperature + THERMAL_RESISTANCE * sim.u_out * sim.i_out;
+    float target = ambient_temperature + THERMAL_RESISTANCE * sim.u_out * sim.i_out;
     sim.temperature += (target - sim.temperature) / (THERMAL_TIME_CONSTANT * READINGS_PER_SECOND);
 }
 
@@ -154,6 +156,44 @@ static void update_hardware(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// The SIMUlator commands. The project has one command list for the simulator
+// and a board, so a board needs these handlers too: there they answer as for an
+// unknown command (see "Moving to real hardware" in README.md). They also show
+// the addressing kinds, see "Addressing" in docs/module_firmware.md.
+
+// Auto addressing: no channel list and no # suffix, so this is for the selected
+// channel (INSTrument CH1, then SIMUlator:LOAD 10)
+bb3_scpi_result_t scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
+    if (channel != CHANNEL_POWER) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
+    }
+    // writing a field is enough, the runtime sends the change to BB3+
+    return bb3_scpi_get_number(req, &value, &module_fields.load_r, LOAD_MIN, LOAD_MAX, LOAD_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
+}
+
+bb3_scpi_result_t scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel) {
+    if (channel != CHANNEL_POWER) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
+    }
+    return bb3_scpi_result_number(req, module_fields.load_r);
+}
+
+// Module addressing: this is about the whole module, so there is no channel
+bb3_scpi_result_t scpi_cmd_simulatorTemperatureAmbient(bb3_scpi_req_t *req, bb3_scpi_number_t value) {
+    ambient_temperature = (float)value.value;
+    return BB3_SCPI_RESULT_OK;
+}
+
+bb3_scpi_result_t scpi_cmd_simulatorTemperatureAmbientQ(bb3_scpi_req_t *req) {
+    return bb3_scpi_result_number(req, ambient_temperature);
+}
+
+// Slot suffix addressing: SIMUlator1:READings? is for the module in slot 1
+bb3_scpi_result_t scpi_cmd_simulatorReadingsQ(bb3_scpi_req_t *req) {
+    return bb3_scpi_result_int32(req, (int32_t)bb3_readings_taken());
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // The module library
 
 // The link with BB3+ (bb3-module.h), and the frame for the next exchange,
@@ -162,7 +202,7 @@ static struct {
     bb3_sim_exchange_t exchange;
     bb3_link_t link;
     uint8_t field_versions[MODULE_NUM_FIELDS];
-    bb3_stream_link_state_t stream_states[DEMO_NUM_STREAMS];
+    bb3_stream_link_state_t stream_states[NUM_STREAMS];
 } sim_link;
 
 // The module in the slot slot_index. The library is one module: for the same
@@ -172,10 +212,10 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
 
     memset(&sim, 0, sizeof(sim));
     sim.start_us = bb3_sim_time_us();
-    sim.temperature = sim_ambient_temperature;
+    sim.temperature = ambient_temperature;
 
     memset(&sim_link, 0, sizeof(sim_link));
-    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, DEMO_NUM_STREAMS);
+    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, NUM_STREAMS);
 
     return module_init();
 }

@@ -22,6 +22,9 @@ add_library(${PROJECT_NAME} SHARED
     ${BB3_INTERFACE_DIR}/bb3-module-sim.c
 )
 
+# The code of src/ that is different in the simulator tests BB3_MODULE_SIMULATOR
+target_compile_definitions(${PROJECT_NAME} PRIVATE BB3_MODULE_SIMULATOR)
+
 target_include_directories(${PROJECT_NAME} PRIVATE
     "${SRC_DIR}"
     "${BB3_INTERFACE_DIR}"

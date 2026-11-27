@@ -35,10 +35,10 @@
 // The module channels, in the order of the response of SYSTem:CHANnel:CATalog?
 #define CHANNEL_POWER 0
 #define CHANNEL_DIN 1
-#define DEMO_NUM_CHANNELS 2
+#define NUM_CHANNELS 2
 
 // Sampled fields streamed to BB3+ (u.mon, i.mon, din in streams.c)
-#define DEMO_NUM_STREAMS 3
+#define NUM_STREAMS 3
 
 // What the power channel can do. The ranges of the fields in the project are
 // the same.
@@ -203,10 +203,5 @@ bool protocol_init(void);
 // (bb3_init): a firmware stops in its error handler then.
 bool module_init(void);
 void module_tick(void);
-
-////////////////////////////////////////////////////////////////////////////////
-// hw_sim.c: a setting of the simulation
-
-extern float sim_ambient_temperature;
 
 #endif // MODULE_H

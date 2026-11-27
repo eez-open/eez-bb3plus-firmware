@@ -23,9 +23,12 @@ add_library(${PROJECT_NAME} SHARED
     ${BB3_INTERFACE_DIR}/bb3-waveform.c
 )
 
+# The code of src/ that is different in the simulator tests BB3_MODULE_SIMULATOR
+target_compile_definitions(${PROJECT_NAME} PRIVATE BB3_MODULE_SIMULATOR)
+
 # The readings are kept for 1 s (64 ms in the firmware), the frame exchanges
 # with BB3+ are not as regular as the firmware main loop.
-target_compile_definitions(${PROJECT_NAME} PRIVATE MIO168_SIMULATOR READINGS_RING_SIZE=16384)
+target_compile_definitions(${PROJECT_NAME} PRIVATE READINGS_RING_SIZE=16384)
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     "${SRC_DIR}"

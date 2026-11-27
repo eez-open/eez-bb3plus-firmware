@@ -213,42 +213,6 @@ bb3_scpi_result_t scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, bb3_scpi_cha
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The simulation. These commands also show the addressing kinds, see "Addressing"
-// in docs/module_firmware.md.
-
-// Auto addressing: no channel list and no # suffix, so this is for the selected
-// channel (INSTrument CH1, then SIMUlator:LOAD 10)
-bb3_scpi_result_t scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t value) {
-    if (channel != CHANNEL_POWER) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
-    }
-    // writing a field is enough, the runtime sends the change to BB3+
-    return bb3_scpi_get_number(req, &value, &module_fields.load_r, LOAD_MIN, LOAD_MAX, LOAD_DEF, 0) ? BB3_SCPI_RESULT_OK : BB3_SCPI_RESULT_ERROR;
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel) {
-    if (channel != CHANNEL_POWER) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
-    }
-    return bb3_scpi_result_number(req, module_fields.load_r);
-}
-
-// Module addressing: this is about the whole module, so there is no channel
-bb3_scpi_result_t scpi_cmd_simulatorTemperatureAmbient(bb3_scpi_req_t *req, bb3_scpi_number_t value) {
-    sim_ambient_temperature = (float)value.value;
-    return BB3_SCPI_RESULT_OK;
-}
-
-bb3_scpi_result_t scpi_cmd_simulatorTemperatureAmbientQ(bb3_scpi_req_t *req) {
-    return bb3_scpi_result_number(req, sim_ambient_temperature);
-}
-
-// Slot suffix addressing: SIMUlator1:READings? is for the module in slot 1
-bb3_scpi_result_t scpi_cmd_simulatorReadingsQ(bb3_scpi_req_t *req) {
-    return bb3_scpi_result_int32(req, (int32_t)bb3_readings_taken());
-}
-
-////////////////////////////////////////////////////////////////////////////////
 // The trigger settings
 //
 // A CHOICE parameter is the value of a member of its enum (SCPI_... in

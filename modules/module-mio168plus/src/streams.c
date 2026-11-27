@@ -26,9 +26,9 @@
 // (the sources 0 to 3)
 #define READING_DIN AIN_NUM_CHANNELS
 
-static bb3_stream_state_t stream_states[MIO168_NUM_STREAMS];
+static bb3_stream_state_t stream_states[NUM_STREAMS];
 
-static const bb3_stream_def_t stream_defs[MIO168_NUM_STREAMS] = {
+static const bb3_stream_def_t stream_defs[NUM_STREAMS] = {
     { MODULE_FIELD_AIN(0, MODULE_AIN_VALUE), BB3_STREAM_KIND_RAW, 0 },
     { MODULE_FIELD_AIN(1, MODULE_AIN_VALUE), BB3_STREAM_KIND_RAW, 1 },
     { MODULE_FIELD_AIN(2, MODULE_AIN_VALUE), BB3_STREAM_KIND_RAW, 2 },
@@ -122,5 +122,5 @@ static const bb3_streams_callbacks_t callbacks = {
 };
 
 void streams_init(void) {
-    bb3_streams_init(stream_states, stream_defs, MIO168_NUM_STREAMS, &callbacks, AIN_READINGS_PER_SECOND, ADC_RAW_BITS, BB3_SAMPLE_FORMAT_INT24);
+    bb3_streams_init(stream_states, stream_defs, NUM_STREAMS, &callbacks, AIN_READINGS_PER_SECOND, ADC_RAW_BITS, BB3_SAMPLE_FORMAT_INT24);
 }

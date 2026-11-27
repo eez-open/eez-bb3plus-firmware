@@ -50,7 +50,7 @@
             "defines": [
                 "WIN32",
                 "_WINDOWS",
-                "DCP405_SIMULATOR",
+                "BB3_MODULE_SIMULATOR",
                 "_CRT_SECURE_NO_WARNINGS"
             ],
             "browse": {

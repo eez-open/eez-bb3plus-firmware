@@ -18,7 +18,7 @@
 
 #include "board.h"
 
-dcp405_global_vars_t global_vars;
+global_vars_t global_vars;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Measurements for DIAG:INFO:ADC? and DIAG:INFO:CPU?

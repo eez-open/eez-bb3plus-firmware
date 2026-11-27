@@ -46,7 +46,7 @@ static uint8_t spi_rx_frame[SPI_FRAME_SIZE];
 // the state of the link in the runtime (bb3-module.h)
 static bb3_link_t spi_link;
 static uint8_t spi_field_versions[MODULE_NUM_FIELDS];
-static bb3_stream_link_state_t spi_stream_states[MIO168_NUM_STREAMS];
+static bb3_stream_link_state_t spi_stream_states[NUM_STREAMS];
 
 void HAL_SPI_TxRxCpltCallback(SPI_HandleTypeDef *hspi) {
     if (hspi == &hspi2) {
@@ -90,7 +90,7 @@ static bool spi_start_transfer(void) {
 }
 
 void spi_init(void) {
-    bb3_link_init(&spi_link, spi_field_versions, MODULE_NUM_FIELDS, spi_stream_states, MIO168_NUM_STREAMS);
+    bb3_link_init(&spi_link, spi_field_versions, MODULE_NUM_FIELDS, spi_stream_states, NUM_STREAMS);
     // busy until the first transfer is started
     HAL_GPIO_WritePin(DIB_IRQ_GPIO_Port, DIB_IRQ_Pin, GPIO_PIN_SET);
     spi_state = SPI_STATE_IDLE;

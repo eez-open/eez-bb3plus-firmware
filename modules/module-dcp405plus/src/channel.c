@@ -115,7 +115,7 @@ channel_t channel_state;
 // from the OVP and OCP delays to correct the error (BB3 PROT_DELAY_CORRECTION).
 // The simulator adds 2 ms instead, the value BB3 has for its simulator
 // (conf_advanced.h in modular-psu-firmware doesn't say why).
-#ifndef DCP405_SIMULATOR
+#ifndef BB3_MODULE_SIMULATOR
 #define PROT_DELAY_CORRECTION 0.002f
 #else
 #define PROT_DELAY_CORRECTION -0.002f
@@ -198,7 +198,7 @@ float channel_i_mon_full_scale(uint8_t range) {
 }
 
 static float range_gnd_offset(uint8_t range) {
-#ifndef DCP405_SIMULATOR
+#ifndef BB3_MODULE_SIMULATOR
     return range == CH_CURRENT_RANGE_LOW ? channel_params.CURRENT_GND_OFFSET / CH_I_LOW_RANGE_DIVIDER : channel_params.CURRENT_GND_OFFSET;
 #else
     (void)range;
@@ -207,7 +207,7 @@ static float range_gnd_offset(uint8_t range) {
 }
 
 static float voltage_gnd_offset(void) {
-#ifndef DCP405_SIMULATOR
+#ifndef BB3_MODULE_SIMULATOR
     return channel_params.VOLTAGE_GND_OFFSET;
 #else
     return 0.0f;

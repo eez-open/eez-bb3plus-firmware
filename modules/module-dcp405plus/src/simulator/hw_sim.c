@@ -482,7 +482,7 @@ static void update_output(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// SIMUlator commands, on the module they are an undefined header (scpi.c)
+// SIMUlator commands, on the board they are an undefined header (hw/scpi_simulator.c)
 
 // The load, on the simulated mainboard if there is one (the load of the slot
 // stays when the module restarts).
@@ -634,13 +634,13 @@ static struct {
     bb3_sim_exchange_t exchange;
     bb3_link_t link;
     uint8_t field_versions[MODULE_NUM_FIELDS];
-    bb3_stream_link_state_t stream_states[DCP405_NUM_STREAMS];
+    bb3_stream_link_state_t stream_states[NUM_STREAMS];
 } sim_link;
 
 static bool init(const bb3_sim_board_t *board, int slot_index) {
     bb3_sim_instance_init("dcp405plus", board, slot_index);
     memset(&sim_link, 0, sizeof(sim_link));
-    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, DCP405_NUM_STREAMS);
+    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, NUM_STREAMS);
     adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
     test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");
     u_offset = (float)bb3_sim_get_env_number("_U_OFFSET");

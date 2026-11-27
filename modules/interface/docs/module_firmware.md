@@ -1774,7 +1774,7 @@ static struct {
     bb3_sim_exchange_t exchange;
     bb3_link_t link;
     uint8_t field_versions[MODULE_NUM_FIELDS];
-    bb3_stream_link_state_t stream_states[DEMO_NUM_STREAMS];
+    bb3_stream_link_state_t stream_states[NUM_STREAMS];
 } sim_link;
 
 static bool init(const bb3_sim_board_t *board, int slot_index) {
@@ -1784,7 +1784,7 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     ...
 
     memset(&sim_link, 0, sizeof(sim_link));
-    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, DEMO_NUM_STREAMS);
+    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, NUM_STREAMS);
 
     return module_init();
 }
@@ -1817,6 +1817,17 @@ in `src/hw` on the board and in `src/simulator/hw_sim.c` in the simulator.
 `module-demo-psu` has the same folders without `src/hw`: `src/hw.h` is the
 boundary, and `src/simulator/hw_sim.c` simulates the hardware and connects the
 module to the simulator.
+
+`simulator/CMakeLists.txt` defines `BB3_MODULE_SIMULATOR`. Code of `src` that is
+different in the simulator can test it, but a function of `src/hw.h` is better
+where one fits. The MIO168+ uses it for its memory barrier, which the simulator
+doesn't need.
+
+The `SIMUlator` commands are for the simulator only, so their handlers are in
+`src/simulator/hw_sim.c`. The project has one command list for the simulator and
+the board, so the board needs these handlers too: in the DCP405+,
+`src/hw/scpi_simulator.c` answers them as an unknown command
+(`BB3_SCPI_ERROR_UNDEFINED_HEADER`).
 
 ## Build without CubeIDE
 

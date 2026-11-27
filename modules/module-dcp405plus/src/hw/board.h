@@ -71,9 +71,9 @@ typedef struct {
         uint32_t adc_errors;
         uint32_t adc_stalls;
     } diag;
-} dcp405_global_vars_t;
+} global_vars_t;
 
-extern dcp405_global_vars_t global_vars;
+extern global_vars_t global_vars;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Links with BB3+: SPI1 (spi.c) and USB CDC (usb.c). The wire format is in

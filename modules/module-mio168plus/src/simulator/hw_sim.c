@@ -462,14 +462,14 @@ static struct {
     bb3_sim_exchange_t exchange;
     bb3_link_t link;
     uint8_t field_versions[MODULE_NUM_FIELDS];
-    bb3_stream_link_state_t stream_states[MIO168_NUM_STREAMS];
+    bb3_stream_link_state_t stream_states[NUM_STREAMS];
 } sim_link;
 
 static bool init(const bb3_sim_board_t *board, int slot_index) {
     bb3_sim_instance_init("mio168plus", board, slot_index);
 
     memset(&sim_link, 0, sizeof(sim_link));
-    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, MIO168_NUM_STREAMS);
+    bb3_link_init(&sim_link.link, sim_link.field_versions, MODULE_NUM_FIELDS, sim_link.stream_states, NUM_STREAMS);
 
     adc_ppm = bb3_sim_get_env_number("_ADC_PPM");
     test_sine_hz = bb3_sim_get_env_number("_TEST_SINE_HZ");

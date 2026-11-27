@@ -51,7 +51,7 @@ extern USBD_HandleTypeDef hUsbDeviceHS;
 // the state of the link in the runtime (bb3-module.h)
 static bb3_link_t usb_link;
 static uint8_t usb_field_versions[MODULE_NUM_FIELDS];
-static bb3_stream_link_state_t usb_stream_states[MIO168_NUM_STREAMS];
+static bb3_stream_link_state_t usb_stream_states[NUM_STREAMS];
 
 // Capacity of the TX frame buffers, smaller than BB3_USB_MAX_PAYLOAD_SIZE (the
 // limit of the protocol). The assets are sent in several frames. Frames are
@@ -229,7 +229,7 @@ void on_usb_reset(void) {
 }
 
 void usb_init(void) {
-    bb3_link_init(&usb_link, usb_field_versions, MODULE_NUM_FIELDS, usb_stream_states, MIO168_NUM_STREAMS);
+    bb3_link_init(&usb_link, usb_field_versions, MODULE_NUM_FIELDS, usb_stream_states, NUM_STREAMS);
     bb3_usb_receiver_init(&usb_receiver, usb_rx_payload, sizeof(usb_rx_payload));
 }
 

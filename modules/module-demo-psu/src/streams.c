@@ -48,9 +48,9 @@
 #define READING_DIN 2
 #define NUM_SOURCES 3
 
-static bb3_stream_state_t stream_states[DEMO_NUM_STREAMS];
+static bb3_stream_state_t stream_states[NUM_STREAMS];
 
-static const bb3_stream_def_t stream_defs[DEMO_NUM_STREAMS] = {
+static const bb3_stream_def_t stream_defs[NUM_STREAMS] = {
     { MODULE_FIELD_U(MODULE_U_MON), BB3_STREAM_KIND_RAW, READING_U },
     { MODULE_FIELD_I(MODULE_I_MON), BB3_STREAM_KIND_RAW, READING_I },
     { MODULE_FIELD_DIN, BB3_STREAM_KIND_BITS, READING_DIN },
@@ -139,5 +139,5 @@ void streams_init(void) {
     bb3_readings_set_transform(READING_U, 0, full_scale(READING_U) / RAW_MAX);
     bb3_readings_set_transform(READING_I, 0, full_scale(READING_I) / RAW_MAX);
 
-    bb3_streams_init(stream_states, stream_defs, DEMO_NUM_STREAMS, &callbacks, READINGS_PER_SECOND, RAW_BITS, BB3_SAMPLE_FORMAT_INT24);
+    bb3_streams_init(stream_states, stream_defs, NUM_STREAMS, &callbacks, READINGS_PER_SECOND, RAW_BITS, BB3_SAMPLE_FORMAT_INT24);
 }

@@ -421,14 +421,14 @@ static void on_reset(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static const bb3_channel_type_t channel_types[DCP405_NUM_CHANNELS] = {
+static const bb3_channel_type_t channel_types[NUM_CHANNELS] = {
     [CHANNEL_POWER] = BB3_CHANNEL_TYPE_POWER,
 };
 
 static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
 static uint8_t scpi_request_buffer[MODULE_SCPI_MAX_MESSAGE_SIZE];
 static uint8_t scpi_response_buffer[MODULE_SCPI_MAX_MESSAGE_SIZE];
-static bb3_channel_status_t status_channels[DCP405_NUM_CHANNELS];
+static bb3_channel_status_t status_channels[NUM_CHANNELS];
 static bb3_status_event_t status_events[BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE];
 
 static const bb3_callbacks_t callbacks = {
@@ -449,7 +449,7 @@ bool protocol_init(void) {
         MODULE_PROJECT_CONFIG(fields_storage),
         .channel_types = channel_types,
         .status_channels = status_channels,
-        .num_channels = DCP405_NUM_CHANNELS,
+        .num_channels = NUM_CHANNELS,
         .status_events = status_events,
         .status_event_queue_size = BB3_STATUS_EVENT_QUEUE_DEFAULT_SIZE,
         .scpi_request = scpi_request_buffer,

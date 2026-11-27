@@ -53,7 +53,7 @@
             "defines": [
                 "WIN32",
                 "_WINDOWS",
-                "MIO168_SIMULATOR",
+                "BB3_MODULE_SIMULATOR",
                 "READINGS_RING_SIZE=16384",
                 "_CRT_SECURE_NO_WARNINGS"
             ],

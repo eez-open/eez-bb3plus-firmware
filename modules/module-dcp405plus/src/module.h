@@ -25,7 +25,7 @@
 // HAL handles, the drivers, the links with BB3+) is in hw/board.h, and the code
 // in src/ reaches the hardware through the functions of hw.h.
 //
-// DCP405_SIMULATOR: built as a dynamic library for the BB3+ simulator
+// BB3_MODULE_SIMULATOR: built as a dynamic library for the BB3+ simulator
 // (simulator/CMakeLists.txt): src/ without src/hw/.
 
 #include <stdbool.h>
@@ -33,9 +33,9 @@
 #include <stdint.h>
 
 // sampled fields u.mon and i.mon (streams.c)
-#define DCP405_NUM_STREAMS 2
+#define NUM_STREAMS 2
 // DCP405+ has one module channel (the power channel)
-#define DCP405_NUM_CHANNELS 1
+#define NUM_CHANNELS 1
 #define CHANNEL_POWER 0
 
 // module runtime and generated module fields

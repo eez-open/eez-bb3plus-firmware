@@ -24,9 +24,9 @@
 
 #include <math.h>
 
-static bb3_stream_state_t stream_states[DCP405_NUM_STREAMS];
+static bb3_stream_state_t stream_states[NUM_STREAMS];
 
-static const bb3_stream_def_t stream_defs[DCP405_NUM_STREAMS] = {
+static const bb3_stream_def_t stream_defs[NUM_STREAMS] = {
     { MODULE_FIELD_U(MODULE_U_MON), BB3_STREAM_KIND_RAW, CH_RESOURCE_U },
     { MODULE_FIELD_I(MODULE_I_MON), BB3_STREAM_KIND_RAW, CH_RESOURCE_I },
 };
@@ -136,5 +136,5 @@ static const bb3_streams_callbacks_t callbacks = {
 
 void streams_init(void) {
     uint32_t rate = hw_mon_reading_rate();
-    bb3_streams_init(stream_states, stream_defs, DCP405_NUM_STREAMS, &callbacks, channel_mon_exact_rate(rate), CH_MON_RAW_BITS, get_raw_format(rate));
+    bb3_streams_init(stream_states, stream_defs, NUM_STREAMS, &callbacks, channel_mon_exact_rate(rate), CH_MON_RAW_BITS, get_raw_format(rate));
 }
