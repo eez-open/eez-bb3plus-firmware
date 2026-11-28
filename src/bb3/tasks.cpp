@@ -178,7 +178,7 @@ void sendMessageToControlThread(ControlThreadMessage messageType, uint32_t messa
 
     // queued only now: queued before the lock, the control thread could take
     // it while this thread waits for the lock, e.g. SHUTDOWN from the
-    // background thread (SIMulator:EXIT), and shutdown() in the control
+    // background thread (SIMUlator:EXIT), and shutdown() in the control
     // thread then waits for the background thread forever
     g_controlMessageQueue.put({ messageType, messageParam });
 

@@ -69,7 +69,7 @@ Each test gets a new simulator:
   beeps) and profile auto-recall off.
 - The test starts when every module of the test answers
   `SYSTem:SLOT:MODel?` and every power channel can be selected (a module
-  answers before its power channels are ready), and ends with `SIMulator:EXIT`.
+  answers before its power channels are ready), and ends with `SIMUlator:EXIT`.
 
 The simulator command line options used for this:
 
@@ -145,7 +145,7 @@ test("load", { slots, simOnly: true }, async bb3 => {
 | Option | |
 |---|---|
 | `slots` | The modules in the slots. Module names: `dcp405plus`, `mio168plus`, `demo-psu`, `custom1` (`MODULE_TYPES` in `lib/simulator.mjs`). |
-| `simOnly` | The test needs the simulator, e.g. the `SIMulator` commands. It is skipped with `--target hw`. |
+| `simOnly` | The test needs the simulator, e.g. the `SIMUlator` commands. It is skipped with `--target hw`. |
 | `args` | More command line options of the simulator, e.g. `["--safe-mode"]`. |
 | `changeSimulator` | Function that changes the files of an own copy of the simulator, e.g. a module library (`lib/firmware.mjs`). |
 | `timeout` | ms, default 120000. |

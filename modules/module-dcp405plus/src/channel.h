@@ -149,7 +149,7 @@ const channel_rating_t *channel_rating(void);
 #define CH_ERROR_VOLTAGE_LIMIT_EXCEEDED 151
 #define CH_ERROR_CURRENT_LIMIT_EXCEEDED 152
 #define CH_ERROR_CANNOT_INIT_TRIGGER_WHILE_RPROG_IS_ENABLED 202
-// the errors of CH1, BB3+ changes them to the CHn of the channel
+// the errors of CH1; BB3+ adds the channel as "(@101)" to the error text
 #define CH_ERROR_CH1_FAULT_DETECTED -260
 #define CH_ERROR_EXTERNAL_VOLTAGE_ON_CH1_DETECTED 510
 

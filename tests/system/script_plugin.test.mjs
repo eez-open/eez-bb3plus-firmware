@@ -211,7 +211,7 @@ test("script plugin: the shutdown stops a running script", options, async bb3 =>
     await sleep(300);
     assert.equal(await bb3.queryStr("SCR:RUN?"), "/Scripts/wait.bb3test");
 
-    // SIMulator:EXIT; the simulator would be killed after the timeout
+    // SIMUlator:EXIT; the simulator would be killed after the timeout
     const start = Date.now();
     await bb3.sim.stop(bb3, 8000);
     assert.ok(Date.now() - start < 6000, `the simulator took ${Date.now() - start} ms to exit`);

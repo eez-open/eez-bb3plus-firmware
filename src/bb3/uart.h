@@ -39,7 +39,7 @@ void reinit();
 void disable();
 
 // The bytes received by the UART, from the thread of the platform (CM5) or
-// SIMulator:UART.
+// SIMUlator:UART.
 void onReceived(const uint8_t *data, size_t size);
 
 // called from SCPI

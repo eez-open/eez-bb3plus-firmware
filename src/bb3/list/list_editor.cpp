@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The list editor (page settings_lists), opened from the page of a module
+// The list editor (page edit_list), opened from the page of a module
 // with the edit_lists action. It edits the lists of the power channel of the
 // selected slot: the page edits a copy and sets the whole list, the list files
 // are imported and exported here, and the exit condition of the list is the

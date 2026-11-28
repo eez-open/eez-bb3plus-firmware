@@ -298,7 +298,7 @@ bool readDinSamplerSync(uint32_t &syncSeq, uint32_t &seq, float &fraction) {
     return true;
 }
 
-// the UART: SIMulator:UART receives, SIMulator:UART? returns what was sent
+// the UART: SIMUlator:UART receives, SIMUlator:UART? returns what was sent
 static std::mutex g_uartMutex;
 static bool g_uartOpen;
 static std::string g_uartTransmitted;

@@ -49,7 +49,8 @@ struct ModuleChannel;
 /// - runs the module readers (addModuleReader), e.g. the function generator
 ///   (function_generator.h): after connect, after a command forwarded to the
 ///   module and periodically,
-/// - sends the date and time after connect and every minute,
+/// - requests the date and time after connect (dateTimeRequested; the
+///   control thread sends it, Module::queueDateTime),
 /// - polls the trigger state (every 10 ms) while the trigger runs,
 /// - runs the jobs other threads give it (post), e.g. the control thread, which
 ///   can't wait for the module.

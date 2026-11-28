@@ -76,9 +76,10 @@
 //     script  messages of the scripting (apps)
 //     event   event queue event: "id"
 //     scpi    command line executed in a SCPI context: "src" ("serial",
-//             "ethernet1" .. "ethernet4" (SCPI port connections), "uart", "push1" .. "push4" (push port
-//             connections) or "flow", "slot" if it is the flow of a
-//             module), "cmd", "out" (output
+//             "ethernet1" .. "ethernet4" (SCPI port connections), "uart",
+//             "push1" .. "push4" (push port connections), "flow" (the SCPI
+//             component of a flow, "slot" if it is the flow of a module) or
+//             "script" (a script of a script plugin)), "cmd", "out" (output
 //             of the queries), "errors" (array of the SCPI error numbers),
 //             "durationUs"; "cmdLength" and "outLength" are added if "cmd"
 //             or "out" is truncated

@@ -58,7 +58,7 @@ bool getSysmcuVersion(int &major, int &minor);
 
 // The pins of the IO port (io_pins.h: DIN1 .. DIN3, DOUT1 .. DOUT3), 1 is
 // high. CM5: the RP1 GPIOs (src/cm5/io_port.cpp). Simulator: the inputs are
-// set with SIMulator:PIN1 .. PIN3, the outputs are kept for the queries.
+// set with SIMUlator:PIN1 .. PIN3, the outputs are kept for the queries.
 int readPin(int pin);
 void writePin(int pin, int state);
 
@@ -75,7 +75,7 @@ static const int NUM_DIN_SAMPLER_INPUTS = 3;
 // the first, 1 is high, the polarity of the pin is not applied). From the
 // control thread. CM5: the RP1 PIO (src/cm5/din_sampler.cpp), the inputs on
 // the GPIOs it reaches (not DIN3 of r1B2, not DIN2 of r1B3). Simulator: the
-// states set with SIMulator:PIN1 .. PIN3, or a binary counter incremented
+// states set with SIMUlator:PIN1 .. PIN3, or a binary counter incremented
 // BB3PLUS_TEST_DIN_HZ times a second (the environment variable, for the
 // tests).
 // The inputs it samples (DIN1 ..) in the order of the bits, returns their
@@ -109,8 +109,8 @@ bool readDinSamplerSync(uint32_t &syncSeq, uint32_t &seq, float &fraction);
 
 // The UART of the IO port: DIN1 is RX, DOUT1 is TX (uart.h). CM5: bit-banged
 // on the GPIOs, the received bytes go to uart::onReceived from a thread of the
-// platform. Simulator: the received bytes come from SIMulator:UART, the
-// transmitted bytes are kept for SIMulator:UART?.
+// platform. Simulator: the received bytes come from SIMUlator:UART, the
+// transmitted bytes are kept for SIMUlator:UART?.
 struct UartFormat {
     uint32_t baudRate;
     uint8_t dataBits; // 6 .. 8
@@ -160,7 +160,7 @@ bool getCouplingRelays(uint8_t &relays);
 // Celsius, NAN if not known, from the control thread. CM5: SYSMCU sends its
 // temperature in every frame (NAN without frames or with a SYSMCU firmware
 // without it), the CPU temperature is /sys/class/thermal/thermal_zone0/temp.
-// Simulator: SIMulator:TEMPerature.
+// Simulator: SIMUlator:TEMPerature.
 float readTemperature(int sensor);
 
 // The fan (fan.h), from the control thread. CM5: SYSMCU drives it with the

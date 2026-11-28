@@ -99,8 +99,8 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     if (GPIO_Pin == AFE_DRDY_Pin) {
         adc_on_drdy();
     } else if (GPIO_Pin == DIB_OE_SYNC_Pin) {
-        // the field sample streams take the reading at the pulse as its time
-        // sample streams and sync actions (*TRG starts the waveforms at the pulse)
+        // the sample streams take their position at the pulse, the sync
+        // actions become due (*TRG starts the waveforms at the pulse)
         bb3_sync_on_pulse();
     }
 }

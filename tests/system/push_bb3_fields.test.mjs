@@ -17,7 +17,7 @@
  */
 
 // The fields of BB3+ itself, the push port slot 0 (src/bb3/bb3_fields.h): the
-// catalog with the din field, its value from the input pins (SIMulator:PIN1
+// catalog with the din field, its value from the input pins (SIMUlator:PIN1
 // .. PIN3), and its samples from the DIN sampler of the simulator, here the
 // test counter (BB3PLUS_TEST_DIN_HZ): the readings count up by one every
 // millisecond, bit 0 is DIN1.

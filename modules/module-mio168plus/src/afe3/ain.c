@@ -79,7 +79,7 @@ AIN3
 AIN4
     +-24mA ISEL5#4=0, ISEL#4=1, ISEL_LOW#4=1, ISEL_MID#4=0   gain x1
     +-1A   ISEL5#4=0, ISEL#4=1, ISEL_LOW#4=0, ISEL_MID#4=1   gain x2
-    +-5A   ISEL5#4=1, ISEL#4=0, ISEL_LOW#4=1, ISEL_MID#4=0   gain x12
+    +-5A   ISEL5#4=1, ISEL#4=0, ISEL_LOW#4=0, ISEL_MID#4=1   gain x12
 
 Gains are from the AFE3+ schematic notes. The full scale constants are not
 final yet (to be checked with the hardware).

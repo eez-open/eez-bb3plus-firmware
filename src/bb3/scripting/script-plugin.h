@@ -211,7 +211,8 @@ typedef struct {
     // Runs the script and returns when it has ended.
     void (*run)(bb3_script_t *script, const bb3_script_host_t *host);
 
-    // The script is to stop (SCRipt:STOP, the file manager, the shutdown):
+    // The script is to stop (SCRipt:STOP, Stop on the Scripts page, the
+    // shutdown):
     // run() must return soon. Called from another thread while run() runs.
     // NULL if the plugin only checks is_stopping() and the result of sleep().
     void (*stop)(bb3_script_t *script);

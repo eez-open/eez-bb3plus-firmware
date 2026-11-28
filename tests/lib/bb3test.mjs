@@ -165,7 +165,7 @@ async function runOnHardware(t, slots, fn) {
 // Defines a test. options:
 // - slots: the modules in the slots, e.g. { 1: "dcp405plus", 2: "dcp405plus" }
 //   (module names: MODULE_TYPES of simulator.mjs)
-// - simOnly: the test needs the simulator (SIMulator commands), it is
+// - simOnly: the test needs the simulator (SIMUlator commands), it is
 //   skipped with --target hw
 // - env: environment variables of the simulator, e.g. the test settings of
 //   the module simulators ({ DCP405PLUS_SLOT2_U_OFFSET: "0.5" })

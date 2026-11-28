@@ -23,8 +23,8 @@
 namespace eez {
 namespace event_queue {
 
-// 1 was EVENT_TYPE_DEBUG, the debug traces are in the debug log now (see
-// bb3/debug_log.h)
+// The value is the index of the type name and the number in the name of the
+// index file of the type (event_queue.cpp). 1 is not a type.
 static const int EVENT_TYPE_NONE = 0;
 static const int EVENT_TYPE_INFO = 2;
 static const int EVENT_TYPE_WARNING = 3;

@@ -24,8 +24,9 @@
 
 The GUI of the script (a "BB3+ Script" project of EEZ Studio): bb3.gui.
 
-BB3+ runs a script with SCRipt:RUN or from the file manager. The stop
-(SCRipt:STOP, the file manager) raises KeyboardInterrupt in the script, and
+BB3+ runs a script with SCRipt:RUN, from the Scripts page or as the auto
+start script. The stop (SCRipt:STOP, Stop on the Scripts page) raises
+KeyboardInterrupt in the script, and
 its cleanup code (finally) can still use bb3.scpi(); 2 s after the stop BB3+
 ends the script. print() and sys.stderr go to the debug log of BB3+.
 

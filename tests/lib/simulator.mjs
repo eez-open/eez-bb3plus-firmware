@@ -308,7 +308,7 @@ export class Simulator {
         }
     }
 
-    // Ends the simulator with SIMulator:EXIT over the connection scpi, kills it
+    // Ends the simulator with SIMUlator:EXIT over the connection scpi, kills it
     // if it is still running after timeout ms.
     async stop(scpi = null, timeout = 10000) {
         if (this.process === null) {

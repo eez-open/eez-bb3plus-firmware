@@ -378,7 +378,7 @@ test("python plugin: the shutdown ends a script that ignores the stop", options,
     await bb3.write('SCR:RUN "/Scripts/ignore.py"');
     await waitFor(() => readLines(bb3, "ignore.txt").includes("running"));
 
-    // SIMulator:EXIT; the simulator would be killed after the timeout
+    // SIMUlator:EXIT; the simulator would be killed after the timeout
     const start = Date.now();
     await bb3.sim.stop(bb3, 8000);
     assert.ok(Date.now() - start < 6000, `the simulator took ${Date.now() - start} ms to exit`);

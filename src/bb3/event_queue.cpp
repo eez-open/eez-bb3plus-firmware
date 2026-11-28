@@ -63,14 +63,14 @@ static const int CONF_EVENT_LINE_WIDTH_PX = 746;
 
 static const char *LOG_FILE_NAME = "log.txt";
 
-// index1 was for the debug events
+// index<n>, n = EVENT_TYPE_...
 static const char *LOG_INFO_INDEX_FILE_NAME    = "index2";
 static const char *LOG_WARNING_INDEX_FILE_NAME = "index3";
 static const char *LOG_ERROR_INDEX_FILE_NAME   = "index4";
 
 static const char *EVENT_TYPE_NAMES[] = {
     "NONE",
-    "DEBUG", // not used anymore
+    "DEBUG", // 1 is not a type
     "INFO",
     "WARNING",
     "ERROR"

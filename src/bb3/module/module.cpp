@@ -233,9 +233,9 @@ static const char *findMissingPage(Assets *assets) {
     return nullptr;
 }
 
-// For a module that has not responded so far: from boot() (main thread, the
-// other threads are not running yet) and from resync() (GUI thread, while the
-// other threads run). It waits for the module, with the blocking exchanges of
+// For a module that has not responded so far: from boot() (main thread,
+// before the control, background and SCPI threads start) and from resync()
+// (GUI thread, while the other threads run). It waits for the module, with the blocking exchanges of
 // ModuleComm (the assets and the SCPI queries at boot). That is safe while the
 // other threads run: tick() and the client thread don't touch the module until
 // started is set, which is the last thing set, so nobody sees it half done.
