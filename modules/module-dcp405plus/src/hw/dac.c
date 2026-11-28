@@ -18,6 +18,7 @@
 
 #include "board.h"
 #include "../channel.h"
+#include "../dac_output.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // DAC on SPI3 (spi3.c): the codes of the U and I outputs

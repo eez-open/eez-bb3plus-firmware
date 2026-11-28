@@ -22,7 +22,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // IOEXP PCAL9722 on SPI3 (spi3.c): output ports 0 and 1, input port 2 (the
-// pins are in module.h). hw.c sets the outputs and reads the inputs.
+// pins are in board.h). hw.c sets the outputs and reads the inputs.
 
 #define REG_INPUT_PORT_0     0x00
 #define REG_INPUT_PORT_1     0x01

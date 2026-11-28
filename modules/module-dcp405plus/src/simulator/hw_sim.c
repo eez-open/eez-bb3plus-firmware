@@ -39,6 +39,7 @@ response to the assets request frame.
 #include "../module.h"
 #include "../channel.h"
 #include "../hw.h"
+#include "../dac_output.h"
 #include "../module_scpi.h"
 
 // the helpers for the simulator libraries: the time, the module instance, the

@@ -68,18 +68,4 @@ void module_tick(void);
 // Returns false if the runtime refused its configuration (bb3_init).
 bool protocol_init(void);
 
-////////////////////////////////////////////////////////////////////////////////
-// dac_output.c
-
-// Period of dac_tick(), the ramps and waveforms are computed in these steps.
-#define DAC_TICK_PERIOD_SEC (200.0e-6f)
-
-// The DAC values the outputs should have in this tick, then the ramps and the
-// waveforms advance by one tick. What the DACs output is set with the hw_...
-// functions in hw.h.
-void dac_compute_values(uint16_t *u_dac, uint16_t *i_dac);
-// The DAC value of the resource (CH_RESOURCE_...) in this tick, nothing
-// advances
-uint16_t dac_get_value(uint8_t resource);
-
 #endif // MODULE_H

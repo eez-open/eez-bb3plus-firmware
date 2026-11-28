@@ -23,7 +23,7 @@
 // through these functions. src/hw/ implements them on the board and
 // src/simulator/hw_sim.c in the simulator, except the DAC outputs, which
 // dac_output.c implements for both: the DAC tick of each writes what
-// dac_compute_values() gives (module.h).
+// dac_compute_values() gives (dac_output.h).
 
 #include <stdbool.h>
 #include <stdint.h>

@@ -22,7 +22,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // SPI1 link with BB3+ (BB3+ is the SPI master, the module the slave), see
-// "Links with BB3+" in module.h. The frames are built and handled by the
+// "Links with BB3+" in board.h. The frames are built and handled by the
 // runtime (bb3-module.c).
 //
 // The reference for a new module is spi.c of MIO168+, whose order
