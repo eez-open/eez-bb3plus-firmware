@@ -158,6 +158,31 @@ test("module reload: an unknown slot or a slot without a module", options, async
     await bb3.expectError("DEBU:MOD:REL 6", -222);
 });
 
+// The broken SPI link of slot 3 on a BB3+ (ISSUES BB3-23): nothing of the
+// assets of the reload comes (from the second assets request on the first
+// frame of the assets is lost, module-bridge-local.cpp). The module keeps its
+// assets and the description of its firmware, it works after the resync.
+test(
+    "module reload: assets that don't arrive keep the assets and the description of the firmware",
+    { ...options, env: { EEZ_BB3_SIM_ASSETS_LOST: "1:2:1" } },
+    async bb3 => {
+        const before = await bb3.query("SYST:UPD:MOD? 1");
+        assert.match(before, /"DCP405\+"/);
+        await bb3.write("INST:SEL CH1");
+        await bb3.write("VOLT 6");
+
+        await reload(bb3);
+
+        assert.equal(await bb3.query("SYST:UPD:MOD? 1"), before);
+        assert.equal(await bb3.queryStr("SYST:SLOT:MOD? 1"), "DCP405+");
+        await bb3.write("INST:SEL CH1");
+        assertNear(await bb3.queryFloat("VOLT?"), 6);
+        const messages = debugLog(bb3, "module").map(record => record.msg ?? "");
+        assert.equal(messages.filter(msg => /assets reloaded/.test(msg)).length, 0);
+        assert.deepEqual(await bb3.errors(), []);
+    }
+);
+
 ////////////////////////////////////////////////////////////////////////////////
 // Push port
 

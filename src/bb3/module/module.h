@@ -300,7 +300,7 @@ struct Module : FieldStreamsOwner {
     void boot();
     void start();
     const char *queryAtStart(ScpiResult &catalog, ScpiResult &serialNumberResult, int &serialNumberErr);
-    const char *getAssetsFailure();
+    const char *getAssetsFailure(const AssetsRead &read);
     // the identity of the module and the default label of the slot, from the
     // description of its firmware
     void setIdentity();

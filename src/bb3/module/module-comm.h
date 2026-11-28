@@ -39,6 +39,21 @@ struct Module;
 // progress. If there are more, queueRecord waits for the exchange to finish.
 static const int TX_QUEUE_SIZE = 4;
 
+// What one read of the assets got (ModuleComm::readAssets).
+struct AssetsRead {
+    // the assets came, also the ones readAssets doesn't return (a layout BB3+
+    // doesn't know, the safe mode, assets that can't be loaded)
+    bool received = false;
+    // the description of the firmware came (BB3_RECORD_TAG_FIRMWARE_INFO)
+    bool hasFirmwareInfo = false;
+    system_update::FirmwareInfo firmwareInfo;
+    // of the received assets data
+    uint32_t crc32 = 0;
+
+    // the layout of the assets is the one BB3+ knows (MODULE_METADATA_VERSION)
+    bool isLayoutKnown() const;
+};
+
 // Communication with the module is non blocking (except while reading the
 // assets and the SCPI queries at boot, see Module::start): tick() checks the
 // exchange in progress and, when it is finished, handles the received frame
@@ -125,24 +140,24 @@ struct ModuleComm {
 
     // The assets from the module, blocking: at boot and for a reload
     // (Module::reloadIfAssetsChanged), while the control thread doesn't
-    // exchange the frames with the module (not started, link stopped).
-    // readAssets keeps the CRC32 of the received assets data in assetsCrc32.
-    // It returns nullptr also for assets with a layout BB3+ doesn't know
-    // (isLayoutKnown) and in the safe mode: then nothing in them is used.
-    Assets *readAssets();
-    uint32_t assetsCrc32 = 0;
+    // exchange the frames with the module (not started, link stopped). read
+    // gets what came. It returns nullptr also for assets with a layout BB3+
+    // doesn't know and in the safe mode: then nothing in them is used. A read
+    // that got the assets or the description stores the description
+    // (getFirmwareInfo); one that got neither (a broken link) says nothing
+    // about the firmware and keeps the description the module sent before.
+    Assets *readAssets(AssetsRead &read);
     // the assets data, malloc'ed, nullptr on an error (reported)
-    uint8_t *readAssetsData(uint32_t &length);
-    // The last readAssetsData: the assets came, and the description of the
-    // firmware (BB3_RECORD_TAG_FIRMWARE_INFO). Other threads (GUI, SCPI) read
-    // the description with getFirmwareInfo, false if there is none.
-    bool assetsReceived = false;
+    uint8_t *readAssetsData(uint32_t &length, AssetsRead &read);
+    // the CRC32 of the assets in use (Module::start, Module::reload)
+    uint32_t assetsCrc32 = 0;
+    // The latest description of its firmware the module sent
+    // (BB3_RECORD_TAG_FIRMWARE_INFO), see readAssets. Other threads (GUI,
+    // SCPI) read it with getFirmwareInfo, false if there is none.
+    bool getFirmwareInfo(system_update::FirmwareInfo &info);
     bool hasFirmwareInfo = false;
     system_update::FirmwareInfo firmwareInfo;
     std::mutex firmwareInfoMutex;
-    bool getFirmwareInfo(system_update::FirmwareInfo &info);
-    // the layout of the assets is the one BB3+ knows (MODULE_METADATA_VERSION)
-    bool isLayoutKnown();
     // Sends the SCPI request (one chunk, it has to fit in the frame) and
     // waits for the response, blocking like readAssets: for the queries at
     // boot, before the control thread exchanges the frames with the

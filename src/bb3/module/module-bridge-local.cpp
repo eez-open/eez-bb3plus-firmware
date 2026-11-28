@@ -28,6 +28,7 @@
 #include <bb3/platform/simulator/board.h>
 #endif
 
+#include <limits.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -298,9 +299,12 @@ struct ModuleBridgeLocalContext {
     uint8_t txBuffer[FRAME_SIZE];
     uint8_t rxBuffer[FRAME_SIZE];
 
-    // the module sent the first frame of its assets since the last request
-    // (EEZ_BB3_SIM_ASSETS_LOST)
-    bool assetsStarted;
+    // EEZ_BB3_SIM_ASSETS_LOST: the assets requests sent to the module, a frame
+    // of the assets of the last one is to be lost, the frames of these assets
+    // so far
+    unsigned assetsRequests;
+    bool assetsLost;
+    unsigned assetsFrames;
 };
 
 // a module type without library, e.g. MODULE_TYPE_UNKNOWN, is a module without
@@ -445,31 +449,68 @@ static bool isScpiDeaf(uint8_t slotIndex, const uint8_t *frame, int length) {
     return hook.isActive(slotIndex) && hasRecord(frame, length, BB3_RECORD_TAG_SCPI_REQUEST);
 }
 
-// EEZ_BB3_SIM_ASSETS_LOST: after the first frame of the assets (the firmware
-// description and the start of the assets record) every exchange fails until
-// the next assets request: BB3+ gets the description of the module, but not
-// its assets, as with a broken SPI link.
-static const SimTestHook &getAssetsLostHook() {
-    static const SimTestHook hook("EEZ_BB3_SIM_ASSETS_LOST");
+// EEZ_BB3_SIM_ASSETS_LOST=<slot>:<first>[-<last>][:<frame>]: the assets the
+// module in the slot sends for the assets requests <first> to <last> (counted
+// from 1, the request at the boot; without <last> all from <first> on) are
+// lost, as with a broken SPI link: the exchange of their frame <frame> fails.
+// Frame 1 has the firmware description and the start of the assets record,
+// so with 1 nothing of the module comes; with 2 (the default) BB3+ gets the
+// description, but not the assets.
+struct AssetsLostHook {
+    int slotIndex = -1;
+    unsigned long first = 0;
+    unsigned long last = 0;
+    unsigned long frame = 2;
+
+    AssetsLostHook() {
+        const char *value = getenv("EEZ_BB3_SIM_ASSETS_LOST");
+        if (!value) {
+            return;
+        }
+        char *end;
+        long slot = strtol(value, &end, 10);
+        if (*end != ':') {
+            return;
+        }
+        first = strtoul(end + 1, &end, 10);
+        last = ULONG_MAX;
+        if (*end == '-') {
+            last = strtoul(end + 1, &end, 10);
+        }
+        if (*end == ':') {
+            frame = strtoul(end + 1, &end, 10);
+        }
+        slotIndex = (int)slot - 1;
+    }
+};
+
+static const AssetsLostHook &getAssetsLostHook() {
+    static const AssetsLostHook hook;
     return hook;
 }
 
 // the frame sent to the module (txBuffer) can be an assets request
 static void onAssetsLostTransmit(ModuleBridgeLocalContext *context, int length) {
-    if (getAssetsLostHook().isActive(context->slotIndex) && hasRecord(context->txBuffer, length, BB3_RECORD_TAG_ASSETS)) {
-        context->assetsStarted = false;
+    const AssetsLostHook &hook = getAssetsLostHook();
+    if (hook.slotIndex == context->slotIndex && hasRecord(context->txBuffer, length, BB3_RECORD_TAG_ASSETS)) {
+        context->assetsRequests++;
+        context->assetsLost = context->assetsRequests >= hook.first && context->assetsRequests <= hook.last;
+        context->assetsFrames = 0;
     }
 }
 
 // the frame from the module (rxBuffer) doesn't reach BB3+
 static bool isAssetsFrameLost(ModuleBridgeLocalContext *context) {
-    if (!getAssetsLostHook().isActive(context->slotIndex)) {
+    if (!context->assetsLost) {
         return false;
     }
-    if (context->assetsStarted) {
+    if (context->assetsFrames > 0 || hasRecord(context->rxBuffer, FRAME_SIZE, BB3_RECORD_TAG_ASSETS)) {
+        context->assetsFrames++;
+    }
+    if (context->assetsFrames == getAssetsLostHook().frame) {
+        context->assetsLost = false;
         return true;
     }
-    context->assetsStarted = hasRecord(context->rxBuffer, FRAME_SIZE, BB3_RECORD_TAG_ASSETS);
     return false;
 }
 #endif

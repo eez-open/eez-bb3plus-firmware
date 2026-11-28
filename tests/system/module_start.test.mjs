@@ -33,10 +33,6 @@ import { ScpiError } from "../lib/scpi.mjs";
 // started (module-bridge-local.cpp)
 const SCPI_DEAF_MS = 8000;
 
-// the frames of the assets of the module in slot 1 after the first one are
-// lost for the first 8 s after BB3+ started (module-bridge-local.cpp)
-const ASSETS_LOST_MS = 8000;
-
 async function scpiError(promise) {
     try {
         await promise;
@@ -80,13 +76,12 @@ test(
 );
 
 // The broken SPI link of slot 3 on a BB3+ (ISSUES BB3-22): the description of
-// the firmware came, the assets didn't.
+// the firmware came, the assets didn't. The assets of the first two requests
+// (at the boot and at the first Resync) are lost (module-bridge-local.cpp).
 test(
     "a module whose assets don't arrive is not started, Resync starts it",
-    { slots: { 1: "dcp405plus", 2: "demo-psu" }, simOnly: true, env: { EEZ_BB3_SIM_ASSETS_LOST: `1:${ASSETS_LOST_MS}` } },
+    { slots: { 1: "dcp405plus", 2: "demo-psu" }, simOnly: true, env: { EEZ_BB3_SIM_ASSETS_LOST: "1:1-2" } },
     async bb3 => {
-        const startTime = Date.now();
-
         assert.equal(await bb3.queryInt("SYST:CHAN:COUN?"), 1);
         assert.equal(await bb3.queryInt("SYST:CHAN:SLOT? CH1"), 2);
 
@@ -101,7 +96,6 @@ test(
         assert.deepEqual(await bb3.errors(), []);
 
         // the assets arrive now
-        await sleep(Math.max(0, ASSETS_LOST_MS + 1000 - (Date.now() - startTime)));
         await bb3.write("DEBU:MOD:RESY 1");
         for (let i = 0; (await bb3.queryInt("SYST:CHAN:COUN?")) != 2; i++) {
             assert.ok(i < 100, "the module is not started");

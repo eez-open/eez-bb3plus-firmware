@@ -606,15 +606,13 @@ void ModuleComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLeng
 // the last frame is zero filled. With variable frame size bridge the request
 // frame contains only the assets record and the frames with the response can
 // be of any size.
-uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
+uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength, AssetsRead &read) {
     if (!txFrame) {
         return nullptr;
     }
 
     uint8_t *assetsData = nullptr;
     bool received = false;
-    bool infoReceived = false;
-    system_update::FirmwareInfo info;
 
     writeRecordHeader(txFrame, BB3_RECORD_TAG_ASSETS, 0);
     if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
@@ -668,7 +666,8 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
                 break;
             }
             if (tag == BB3_RECORD_TAG_FIRMWARE_INFO) {
-                infoReceived = system_update::decodeFirmwareInfo(rxFrame + framePos, length, info) && info.target == BB3_FIRMWARE_TARGET_MODULE;
+                read.hasFirmwareInfo = system_update::decodeFirmwareInfo(rxFrame + framePos, length, read.firmwareInfo) &&
+                    read.firmwareInfo.target == BB3_FIRMWARE_TARGET_MODULE;
             }
             framePos += length;
         }
@@ -717,12 +716,7 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
         }
     }
 
-    {
-        std::lock_guard<std::mutex> lock(firmwareInfoMutex);
-        assetsReceived = received;
-        hasFirmwareInfo = infoReceived;
-        firmwareInfo = info;
-    }
+    read.received = received;
 
     if (!received) {
         // use global free, eez::free belongs to the eez allocator
@@ -734,17 +728,25 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength) {
     return assetsData;
 }
 
-Assets *ModuleComm::readAssets() {
-    uint32_t length;
-    uint8_t *assetsData = readAssetsData(length);
+Assets *ModuleComm::readAssets(AssetsRead &read) {
+    read = AssetsRead();
+    uint32_t length = 0;
+    uint8_t *assetsData = readAssetsData(length, read);
+
+    if (read.received || read.hasFirmwareInfo) {
+        std::lock_guard<std::mutex> lock(firmwareInfoMutex);
+        hasFirmwareInfo = read.hasFirmwareInfo;
+        firmwareInfo = read.firmwareInfo;
+    }
+
     if (!assetsData) {
         return nullptr;
     }
 
-    assetsCrc32 = crc32(assetsData, length);
+    read.crc32 = crc32(assetsData, length);
 
-    if (!isLayoutKnown()) {
-        reportError("error", "The layout of the assets is %d, BB3+ knows %d", (int)firmwareInfo.metadataVersion, (int)MODULE_METADATA_VERSION);
+    if (!read.isLayoutKnown()) {
+        reportError("error", "The layout of the assets is %d, BB3+ knows %d", (int)read.firmwareInfo.metadataVersion, (int)MODULE_METADATA_VERSION);
         ::free(assetsData);
         return nullptr;
     }
@@ -770,9 +772,8 @@ bool ModuleComm::getFirmwareInfo(system_update::FirmwareInfo &info) {
     return hasFirmwareInfo;
 }
 
-bool ModuleComm::isLayoutKnown() {
-    system_update::FirmwareInfo info;
-    return getFirmwareInfo(info) && info.metadataVersion == MODULE_METADATA_VERSION;
+bool AssetsRead::isLayoutKnown() const {
+    return hasFirmwareInfo && firmwareInfo.metadataVersion == MODULE_METADATA_VERSION;
 }
 
 bool ModuleComm::finishExchange() {

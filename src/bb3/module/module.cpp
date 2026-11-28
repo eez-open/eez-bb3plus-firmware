@@ -250,14 +250,15 @@ void Module::start() {
     }
 
     Assets *moduleAssets = nullptr;
+    AssetsRead read;
     if (comm.bridgeContext) {
         if (comm.slotInError) {
             comm.resync();
         }
-        moduleAssets = comm.readAssets();
+        moduleAssets = comm.readAssets(read);
     }
 
-    firmwareUpdateNeeded = comm.bridgeContext && comm.assetsReceived && !comm.isLayoutKnown();
+    firmwareUpdateNeeded = read.received && !read.isLayoutKnown();
     setIdentity();
 
     // the channels and the serial number, from the module
@@ -278,7 +279,7 @@ void Module::start() {
             moduleAssets = nullptr;
         }
     } else if (comm.bridgeContext && !platform::isSafeMode()) {
-        failure = getAssetsFailure();
+        failure = getAssetsFailure(read);
     }
 
     // the slot is in error, Resync starts the module again
@@ -353,6 +354,7 @@ void Module::start() {
         moduleAssets->reserved = slotIndex;
 
         assets = moduleAssets;
+        comm.assetsCrc32 = read.crc32;
 
         registerScpiCommands();
 
@@ -431,10 +433,10 @@ const char *Module::queryAtStart(ScpiResult &catalog, ScpiResult &serialNumberRe
 // module can't be started (the end of the event text "Slot <n>: <module name>
 // ..."), nullptr for assets with a layout BB3+ doesn't know: the slot shows
 // "Update needed".
-const char *Module::getAssetsFailure() {
-    if (!comm.assetsReceived) {
+const char *Module::getAssetsFailure(const AssetsRead &read) {
+    if (!read.received) {
         // the description comes in the first frame of the assets
-        return comm.hasFirmwareInfo ? "sent no assets" : "doesn't respond";
+        return read.hasFirmwareInfo ? "sent no assets" : "doesn't respond";
     }
     if (firmwareUpdateNeeded) {
         return nullptr;
@@ -666,27 +668,24 @@ Module::ReloadResult Module::reloadIfAssetsChanged(bool force, uint32_t retryTim
         return RELOAD_DLOG_RUNNING;
     }
 
-    uint32_t oldCrc32 = comm.assetsCrc32;
     Assets *newAssets = nullptr;
+    AssetsRead read;
     uint32_t startTime = millis();
     for (;;) {
-        newAssets = comm.readAssets();
-        if (comm.assetsReceived || millis() - startTime >= retryTimeoutMs) {
+        newAssets = comm.readAssets(read);
+        if (read.received || millis() - startTime >= retryTimeoutMs) {
             break;
         }
         sleepMs(500);
     }
 
-    if (!comm.assetsReceived) {
+    if (!read.received) {
         return RELOAD_NO_RESPONSE;
     }
 
-    // readAssets keeps the CRC32 of the received assets, it stays the one of
-    // the assets in use until reload()
-    uint32_t newCrc32 = comm.assetsCrc32;
-    comm.assetsCrc32 = oldCrc32;
-
-    if (newCrc32 == oldCrc32 && !force) {
+    // comm.assetsCrc32 is the one of the assets in use until reload()
+    uint32_t newCrc32 = read.crc32;
+    if (newCrc32 == comm.assetsCrc32 && !force) {
         if (newAssets) {
             free(newAssets);
         }
