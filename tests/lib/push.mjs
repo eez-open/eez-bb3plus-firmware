@@ -180,6 +180,34 @@ export class DisplayImage {
         }
         this.frame = frame.frame;
     }
+
+    // the pixel at x, y: 0xRRGGBB
+    pixel(x, y) {
+        return this.pixels.readUIntBE((y * this.width + x) * 3, 3);
+    }
+}
+
+// The display image of a client subscribed to the display (SUBS:DISP), once
+// no display frame has come for 500 ms; fails when the display keeps changing
+// for 10 s.
+export async function stableDisplayImage(push) {
+    let count = -1;
+    let changedAt = Date.now();
+    for (const start = Date.now(); Date.now() - start < 10000; ) {
+        const frames = push.displayFrames();
+        if (frames.length !== count) {
+            count = frames.length;
+            changedAt = Date.now();
+        } else if (count > 0 && Date.now() - changedAt >= 500) {
+            const image = new DisplayImage();
+            for (const frame of frames) {
+                image.apply(frame);
+            }
+            return image;
+        }
+        await sleep(50);
+    }
+    throw new Error("the display keeps changing");
 }
 
 // the SCPI errors of FRAME_SCPI_DONE

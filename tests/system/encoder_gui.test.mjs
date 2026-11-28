@@ -38,41 +38,18 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
 import { MENU_MODULE_SETTINGS, MENU_SETTINGS, enterOnKeypad, openMainMenu, touch } from "../lib/gui.mjs";
-import { DisplayImage, PushClient } from "../lib/push.mjs";
-
-// The display image over the push port, once it hasn't changed for 500 ms.
-async function displayImage(push) {
-    let count = -1;
-    let changedAt = Date.now();
-    for (const start = Date.now(); Date.now() - start < 10000; ) {
-        const frames = push.displayFrames();
-        if (frames.length !== count) {
-            count = frames.length;
-            changedAt = Date.now();
-        } else if (count > 0 && Date.now() - changedAt >= 500) {
-            const image = new DisplayImage();
-            for (const frame of frames) {
-                image.apply(frame);
-            }
-            return image;
-        }
-        await sleep(50);
-    }
-    assert.fail("the display keeps changing");
-}
-
-const pixel = (image, x, y) => image.pixels.readUIntBE((y * image.width + x) * 3, 3);
+import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 
 // The scroll indicator at the right edge of a list as wide as the display:
 // its first row and its thickness there (the pixels from x = 788 on that
 // differ from the background at x = 790 when the indicator is thin).
 function scrollIndicator(image) {
     for (let y = 0; y < image.height; y++) {
-        const background = pixel(image, 788, y);
-        if (pixel(image, 796, y) !== background) {
+        const background = image.pixel(788, y);
+        if (image.pixel(796, y) !== background) {
             let thickness = 0;
             for (let x = 788; x < 800; x++) {
-                if (pixel(image, x, y + 4) !== background) {
+                if (image.pixel(x, y + 4) !== background) {
                     thickness++;
                 }
             }
@@ -170,7 +147,7 @@ test("DCP405+ trigger settings: the presses go through the fields, then to the l
     await touch(bb3, MENU_MODULE_SETTINGS[1]);
     await touch(bb3, DCP_TRIGGER);
     // the first field has the focus: the indicator of the container is thin
-    assert.equal(scrollIndicator(await displayImage(push)).thickness, 3);
+    assert.equal(scrollIndicator(await stableDisplayImage(push)).thickness, 3);
 
     // past the five fields: the scrolling container (its indicator twice as
     // thick), a turn scrolls it to the end (in the simulator a negative count)
@@ -178,7 +155,7 @@ test("DCP405+ trigger settings: the presses go through the fields, then to the l
     for (let i = 0; i < 5; i++) {
         await click(bb3);
     }
-    assert.equal(scrollIndicator(await displayImage(push)).thickness, 6);
+    assert.equal(scrollIndicator(await stableDisplayImage(push)).thickness, 6);
     push.close();
     await turn(bb3, -2);
     assertNear(await bb3.queryFloat("VOLT:TRIG?"), 0);
@@ -207,18 +184,18 @@ test("Ethernet settings: the only list scrolls with the encoder, its focus isn't
     await openMainMenu(bb3);
     await touch(bb3, MENU_SETTINGS);
     await touch(bb3, SETTINGS_ETHERNET);
-    const start = scrollIndicator(await displayImage(push));
+    const start = scrollIndicator(await stableDisplayImage(push));
     assert.equal(start.thickness, 3);
 
     // a turn scrolls the container (the indicator goes down), still thin
     await turn(bb3, -1);
-    const scrolled = scrollIndicator(await displayImage(push));
+    const scrolled = scrollIndicator(await stableDisplayImage(push));
     assert.ok(scrolled.top > start.top, `indicator at ${scrolled.top}, before ${start.top}`);
     assert.equal(scrolled.thickness, 3);
 
     // a press has no other widget to move the focus to
     await click(bb3);
-    assert.equal(scrollIndicator(await displayImage(push)).thickness, 3);
+    assert.equal(scrollIndicator(await stableDisplayImage(push)).thickness, 3);
     push.close();
     assert.deepEqual(await bb3.errors(), []);
 });
