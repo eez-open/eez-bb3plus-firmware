@@ -17,6 +17,8 @@
  */
 
 #include "board.h"
+#include "../afe3/ain.h"
+#include "../aout.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // The hw_... functions of hw.h

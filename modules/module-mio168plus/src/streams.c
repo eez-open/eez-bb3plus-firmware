@@ -18,6 +18,9 @@
 
 #include "module.h"
 #include "hw.h"
+#include "afe3/ain.h"
+#include "readings.h"
+#include "streams.h"
 
 
 #include <math.h>

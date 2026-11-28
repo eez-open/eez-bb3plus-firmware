@@ -20,6 +20,8 @@
 #include <string.h>
 
 #include "module.h"
+#include "afe3/ain.h"
+#include "acan.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // AC power analysis of one input pair, as in BB3 MIO168 (acPowerCalc in

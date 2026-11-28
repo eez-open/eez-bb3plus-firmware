@@ -24,7 +24,7 @@
 #include "usbd_cdc_if.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// USB CDC link with BB3+, see "Links with BB3+" in module.h. The runtime
+// USB CDC link with BB3+, see "Links with BB3+" in board.h. The runtime
 // (bb3-module.c) builds and handles the frames, and
 // wraps and unwraps them (SOF, LENGTH, CRC, see "USB CDC" in
 // docs/module_protocol.md): bb3_usb_wrap and bb3_usb_receive. This file moves

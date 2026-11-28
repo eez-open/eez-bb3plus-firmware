@@ -18,6 +18,13 @@
 
 #include "module.h"
 #include "hw.h"
+#include "afe3/ain.h"
+#include "aout.h"
+#include "pwm.h"
+#include "funcgen.h"
+#include "acan.h"
+#include "cal.h"
+#include "streams.h"
 
 #include <math.h>
 #include <string.h>
@@ -497,7 +504,7 @@ static const bb3_channel_type_t channel_types[NUM_CHANNELS] = {
 };
 _Static_assert(CHANNEL_AOUT1 - CHANNEL_AIN1 == AIN_NUM_CHANNELS, "AIN channels");
 _Static_assert(CHANNEL_PWM1 - CHANNEL_AOUT1 == AOUT_NUM_CHANNELS, "AOUT channels");
-_Static_assert(PWM_NUM_CHANNELS == 2, "PWM channels");
+_Static_assert(NUM_CHANNELS - CHANNEL_PWM1 == PWM_NUM_CHANNELS, "PWM channels");
 
 static BB3_FIELDS_STORAGE(module_fields_t, MODULE_NUM_FIELDS) fields_storage;
 static uint8_t scpi_request_buffer[MODULE_SCPI_MAX_MESSAGE_SIZE];

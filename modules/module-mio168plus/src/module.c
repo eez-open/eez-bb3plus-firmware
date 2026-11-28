@@ -22,6 +22,11 @@
 // the simulator the module library (src/simulator/hw_sim.c).
 
 #include "module.h"
+#include "afe3/ain.h"
+#include "readings.h"
+#include "aout.h"
+#include "pwm.h"
+#include "cal.h"
 
 void module_report_init_error(bool ok, uint8_t channel, const char *text) {
     if (!ok) {

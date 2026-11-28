@@ -17,6 +17,7 @@
  */
 
 #include "board.h"
+#include "../funcgen.h"
 
 // Function generator sample timer: TIM7 (basic timer, APB1_TIMER_CLOCK)
 // update interrupt at FUNCGEN_SAMPLE_RATE. Not configured in CubeMX, so the

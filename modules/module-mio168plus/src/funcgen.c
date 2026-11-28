@@ -20,6 +20,8 @@
 
 #include "module.h"
 #include "hw.h"
+#include "aout.h"
+#include "funcgen.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Function generator, same waveforms, parameters, limits and errors as BB3

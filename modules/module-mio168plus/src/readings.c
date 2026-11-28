@@ -18,6 +18,8 @@
 
 #include "module.h"
 #include "hw.h"
+#include "afe3/ain.h"
+#include "readings.h"
 
 #include <math.h>
 #include <string.h>

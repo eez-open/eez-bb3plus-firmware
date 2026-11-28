@@ -20,6 +20,9 @@
 
 #include "module.h"
 #include "hw.h"
+#include "aout.h"
+#include "funcgen.h"
+#include "cal.h"
 
 // Analog outputs. The calibration (cal.c) is applied when the DAC code is
 // computed from the set value.

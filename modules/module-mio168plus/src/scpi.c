@@ -22,6 +22,12 @@
 
 #include "module.h"
 #include "hw.h"
+#include "afe3/ain.h"
+#include "aout.h"
+#include "pwm.h"
+#include "funcgen.h"
+#include "acan.h"
+#include "cal.h"
 
 #include "module_scpi.h"
 
@@ -35,8 +41,8 @@
 
 // The enums of the SCPI section of the project are in module_scpi.h
 // (SCPI_...). The handlers give these three to the module as they are, so
-// their values are the ones of module.h. The trigger mode and waveform enums
-// have the values of bb3-protocol.h (EEZ Studio checks them).
+// their values are the ones of aout.h and acan.h. The trigger mode and
+// waveform enums have the values of bb3-protocol.h (EEZ Studio checks them).
 _Static_assert(SCPI_SOURCE_MODE_CURRENT == AOUT_MODE_CURRENT && SCPI_SOURCE_MODE_VOLTAGE == AOUT_MODE_VOLTAGE, "SourceMode");
 _Static_assert(SCPI_AC_PAIR_P1 == ACAN_PAIR_P1 && SCPI_AC_PAIR_P2 == ACAN_PAIR_P2, "AcPair");
 _Static_assert(SCPI_AC_EFFICIENCY_ACDC == ACAN_EFFICIENCY_ACDC && SCPI_AC_EFFICIENCY_DCAC == ACAN_EFFICIENCY_DCAC, "AcEfficiency");

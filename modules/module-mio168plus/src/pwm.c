@@ -20,6 +20,7 @@
 
 #include "module.h"
 #include "hw.h"
+#include "pwm.h"
 
 // PWM1, PWM2 outputs on TIM4, see pwm_tim4.c. TIM4 is a 16-bit timer: the
 // prescaler is the smallest one with which the period fits in 16 bits, so

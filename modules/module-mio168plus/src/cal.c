@@ -22,6 +22,9 @@
 
 #include "module.h"
 #include "hw.h"
+#include "afe3/ain.h"
+#include "aout.h"
+#include "cal.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Calibration, as in BB3 MIO168 (dib-mio168.cpp and psu/calibration.cpp in

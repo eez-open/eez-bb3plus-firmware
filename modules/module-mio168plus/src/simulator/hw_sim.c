@@ -45,6 +45,9 @@ response to the assets request frame.
 
 #include "../module.h"
 #include "../hw.h"
+#include "../afe3/ain.h"
+#include "../readings.h"
+#include "../funcgen.h"
 #include "../module_fields.h"
 
 // the helpers for the simulator libraries: the time, the module instance, the

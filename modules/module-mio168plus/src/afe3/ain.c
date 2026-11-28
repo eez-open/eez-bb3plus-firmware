@@ -20,8 +20,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "module.h"
-#include "hw.h"
+#include "../module.h"
+#include "../hw.h"
+#include "ain.h"
+#include "../readings.h"
+#include "../acan.h"
+#include "../cal.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Analog inputs AIN1 .. AIN4 of AFE3+: ranges (AFE outputs and ADC PGA gain),
