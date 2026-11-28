@@ -257,12 +257,15 @@ struct Module : FieldStreamsOwner {
 
     // An error in the module flow that the flow didn't catch (onFlowError):
     // the flow stops, the module gets *RST and the slot is put in error.
-    // Set in the GUI thread, cleared by the resync in tick(), then the module
-    // pages start the flow again.
+    // Set in the GUI thread, cleared by the resync in tick(), which has the
+    // GUI thread start the flow again (flowRestartPending).
     std::atomic<bool> flowError{false};
     char flowErrorMessage[256];
     // GUI thread: stopFlowAfterError is to be called
     bool flowStopPending = false;
+    // the resync after a flow error: the GUI thread starts the flow again (the
+    // global variables have their initial values, as after *RST the module)
+    std::atomic<bool> flowRestartPending{false};
     // the module thread sent *RST and the sync after it, tick() puts the slot
     // in error
     std::atomic<bool> flowErrorResetDone{false};
@@ -457,8 +460,8 @@ int findModuleSlot(Assets *assets);
 // if the flow is not of a module
 bool onFlowError(Assets *assets, const char *errorMessage);
 // GUI thread, before the flow tick and not while rendering: the rest of
-// Module::onFlowError
-void stopFlowsAfterError();
+// Module::onFlowError, and the start of the flow after the resync
+void updateFlowsAfterError();
 // GUI thread, before the flow tick and not while rendering: Module::reload of
 // the modules whose new assets are received
 void reloadPendingModules();

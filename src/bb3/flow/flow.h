@@ -42,12 +42,9 @@ void onDebuggerInputAvailable();
 
 // The flow states of the external assets (e.g. of a module) execute no more
 // components, also those already queued in this flow tick. Safe while
-// rendering.
+// rendering (flow::stop is not: a page that is still shown keeps its flow
+// state).
 void setExternalFlowError(Assets *assets);
-// setExternalFlowError and the flow states are deleted at the end of the next
-// flow tick. Not while rendering: a page that is still shown keeps its flow
-// state.
-void stopExternalFlow(Assets *assets);
 
 } // namespace flow
 } // namespace eez

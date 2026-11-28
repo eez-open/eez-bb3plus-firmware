@@ -137,27 +137,19 @@ void setExternalFlowError(Assets *assets) {
     setFlowStatesError(g_firstFlowState, assets);
 }
 
-void stopExternalFlow(Assets *assets) {
-    setExternalFlowError(assets);
-    stop(assets);
-}
-
-// The framework calls stopScriptHook right after onFlowErrorHook, without the
-// flow state. An error in the flow of a module stops only that module
-// (modules::onFlowError), the app script keeps running. Any other error is
-// an error of the app script, it stops the app.
-static bool g_moduleFlowError;
-
+// An error in the flow of a module stops only that module
+// (modules::onFlowError), any other error is an error of the app script.
 static void flowError(FlowState *flowState, int componentIndex, const char *errorMessage) {
-    g_moduleFlowError = modules::onFlowError(flowState->assets, errorMessage);
-    if (!g_moduleFlowError) {
+    if (!modules::onFlowError(flowState->assets, errorMessage)) {
         scripting::onFlowError(errorMessage);
     }
 }
 
-static void onStopScript() {
-    if (g_moduleFlowError) {
-        g_moduleFlowError = false;
+// An End component outside an action flow, or an error nothing caught (after
+// flowError): the app script stops, a module flow doesn't stop it (its error
+// stops the module, modules::onFlowError).
+static void onStopScript(FlowState *flowState) {
+    if (modules::findModuleSlot(flowState->assets) != -1) {
         return;
     }
     stopScript();

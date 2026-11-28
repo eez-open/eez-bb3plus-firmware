@@ -162,7 +162,8 @@ void getInfoText(char *infoText, int count) {
     int16_t dataId;
     getEditTarget(widgetCursor, dataId);
 
-    const char *dataName = getName(widgetCursor, dataId);
+    Value nameValue = getName(widgetCursor, dataId);
+    const char *dataName = nameValue.getString();
 
     Value minValue = eez::gui::getMin(widgetCursor, dataId);
     Value maxValue = eez::gui::getMax(widgetCursor, dataId);
@@ -263,8 +264,8 @@ void onSetInfinityValue() {
 }
 
 static void onSetStringValue(char *value) {
-	const char *errMessage = isValidValue(g_editValueWidgetCursor, g_editValueDataId, value);
-    if (!errMessage) {
+	Value errMessage = isValidValue(g_editValueWidgetCursor, g_editValueDataId, value);
+    if (errMessage.isUndefinedOrNull()) {
         popPage();
         set(g_editValueWidgetCursor, g_editValueDataId, value);
         clearEditValue();

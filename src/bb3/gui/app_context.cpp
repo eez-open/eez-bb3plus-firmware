@@ -695,7 +695,8 @@ void DeviceAppContext::showAsyncOperationInProgress(const char *message, void (*
 void DeviceAppContext::doShowAsyncOperationInProgress() {
     set(WidgetCursor(), DATA_ID_ALERT_MESSAGE, Value(m_asyncOperationInProgressParams.message));
 
-    if (getActivePageId() != PAGE_ID_ASYNC_OPERATION_IN_PROGRESS) {
+    // a toast can be above the page
+    if (!isPageOnStack(PAGE_ID_ASYNC_OPERATION_IN_PROGRESS)) {
         m_asyncOperationInProgressParams.startTime = millis();
         pushPage(PAGE_ID_ASYNC_OPERATION_IN_PROGRESS);
     }
@@ -1636,7 +1637,7 @@ void stateManagmentHook() {
 
 	// before the flow tick of the frame (guiTick ticks the flow after this
 	// hook), which deletes the stopped flow states
-	modules::stopFlowsAfterError();
+	modules::updateFlowsAfterError();
 	modules::reloadPendingModules();
 
 	// the Date functions of the flows use the time zone of the OS (its offset

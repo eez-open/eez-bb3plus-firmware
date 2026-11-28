@@ -560,7 +560,9 @@ void Module::tick() {
         dateTimeRequested = true;
         fieldStreams.resetSentState();
         setTestResult(TEST_OK);
-        flowError = false;
+        if (flowError.exchange(false) && assets) {
+            flowRestartPending = true;
+        }
         if (assets) {
             registerScpiCommands();
         }
@@ -831,7 +833,7 @@ void Module::reload() {
     // the pages of the old assets and their flow states (deleted at the next
     // flow tick)
     gui::g_deviceAppContext.removeExternalPagesFromTheStack(oldAssets);
-    flow::stopExternalFlow(oldAssets);
+    flow::stop(oldAssets);
     forgetExternalAssets(oldAssets);
 
     // The new module fields, with the values of the old fields of the same
@@ -1046,11 +1048,17 @@ bool onFlowError(Assets *assets, const char *errorMessage) {
     return true;
 }
 
-void stopFlowsAfterError() {
+void updateFlowsAfterError() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         Module *module = getModule(slotIndex);
-        if (module && module->flowStopPending) {
+        if (!module) {
+            continue;
+        }
+        if (module->flowStopPending) {
             module->stopFlowAfterError();
+        }
+        if (module->flowRestartPending.exchange(false) && module->assets) {
+            flow::start(module->assets);
         }
     }
 }
@@ -1097,7 +1105,7 @@ void Module::stopFlowAfterError() {
         appContext.showPage(PAGE_ID_SLOT_SETTINGS);
     }
 
-    flow::stopExternalFlow(assets);
+    flow::stop(assets);
 
     char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
     snprintf(text, sizeof(text), "Slot %d flow error: ", slotIndex + 1);
