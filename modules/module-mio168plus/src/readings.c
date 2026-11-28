@@ -57,8 +57,8 @@ _Static_assert((RING_SIZE & (RING_SIZE - 1)) == 0, "RING_SIZE must be a power of
 // every RATE_INTERVAL_MS, until the first result of this length every
 // RATE_FIRST_INTERVAL_MS. After RATE_MAX_MS the measurement continues from a
 // point RATE_MAX_MS / 2 later (the reading numbers wrap after 74 hours).
-#define RATE_FIRST_INTERVAL_MS 2000
-#define RATE_INTERVAL_MS 10000
+#define RATE_FIRST_INTERVAL_MS 2000U
+#define RATE_INTERVAL_MS 10000U
 #define RATE_MAX_MS (2U * 3600U * 1000U)
 
 typedef struct {
