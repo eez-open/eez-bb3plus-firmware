@@ -76,11 +76,11 @@ void setSlotColor(int slotIndex, uint8_t color);
 // such channel, no color, no such pin).
 
 /// The default labels are made here, not on demand, because they are read from
-/// several threads. At boot, when the module of the slot is created: the
-/// default label of the slot from the module type alone ("None #1", "Unknown #2"),
-/// for the slots whose module is never started (an empty slot, a module
-/// without firmware).
-void onModuleCreated(int slotIndex);
+/// several threads. The default label of the slot from the module name
+/// ("None #1", "Unknown #2", "DCP405+ #3"): at boot, when the module of the
+/// slot is created, and when the module sent the description of its firmware
+/// (Module::setIdentity), also if it is not started.
+void onModuleNameChanged(int slotIndex);
 /// The channels of the module were created and the power channels registered
 /// (Module::start): the default labels of the slot (with the module name), of
 /// its channels and of its pins.

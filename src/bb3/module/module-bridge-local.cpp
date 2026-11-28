@@ -297,6 +297,10 @@ struct ModuleBridgeLocalContext {
     int transmitResult;
     uint8_t txBuffer[FRAME_SIZE];
     uint8_t rxBuffer[FRAME_SIZE];
+
+    // the module sent the first frame of its assets since the last request
+    // (EEZ_BB3_SIM_ASSETS_LOST)
+    bool assetsStarted;
 };
 
 // a module type without library, e.g. MODULE_TYPE_UNKNOWN, is a module without
@@ -386,34 +390,34 @@ static void *module_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
 }
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-// For the tests, EEZ_BB3_SIM_SCPI_DEAF=<slot>:<ms>: the module in the slot
-// doesn't get the frames with a SCPI request (it gets empty frames instead) for
-// <ms> from the first frame sent to a module, the other frames go through: a
-// module that talks but doesn't answer SCPI.
-struct ScpiDeaf {
+// A test hook, the environment variable <name>=<slot>:<ms>: it acts on the
+// module in the slot for <ms> from the first frame sent to a module.
+struct SimTestHook {
     int slotIndex = -1;
     uint32_t ms = 0;
     uint32_t startTime = eez::millis();
-};
 
-static bool isScpiDeaf(uint8_t slotIndex, const uint8_t *frame, int length) {
-    static const ScpiDeaf deaf = [] {
-        ScpiDeaf result;
-        const char *value = getenv("EEZ_BB3_SIM_SCPI_DEAF");
+    explicit SimTestHook(const char *name) {
+        const char *value = getenv(name);
         int slot;
-        unsigned ms;
-        if (value && sscanf(value, "%d:%u", &slot, &ms) == 2) {
-            result.slotIndex = slot - 1;
-            result.ms = ms;
+        unsigned n;
+        if (value && sscanf(value, "%d:%u", &slot, &n) == 2) {
+            slotIndex = slot - 1;
+            ms = n;
         }
-        return result;
-    }();
-    if (deaf.slotIndex != slotIndex || eez::millis() - deaf.startTime >= deaf.ms) {
-        return false;
     }
 
-    int pos = 0;
-    while (pos + (int)BB3_RECORD_HEADER_SIZE <= length) {
+    bool isActive(uint8_t slot) const {
+        return slotIndex == slot && eez::millis() - startTime < ms;
+    }
+};
+
+// The frame has a record with the tag (the records up to the first one that
+// goes past the end of the frame). A frame from the module can be the data of
+// the assets, not records.
+static bool hasRecord(const uint8_t *frame, int length, uint16_t recordTag) {
+    uint32_t pos = 0;
+    while (pos + BB3_RECORD_HEADER_SIZE <= (uint32_t)length) {
         uint16_t tag;
         uint32_t recordLength;
         memcpy(&tag, frame + pos, sizeof(tag));
@@ -421,11 +425,51 @@ static bool isScpiDeaf(uint8_t slotIndex, const uint8_t *frame, int length) {
         if (tag == BB3_RECORD_TAG_NONE) {
             break;
         }
-        if (tag == BB3_RECORD_TAG_SCPI_REQUEST) {
+        if (tag == recordTag) {
             return true;
         }
-        pos += (int)BB3_RECORD_HEADER_SIZE + (int)recordLength;
+        pos += BB3_RECORD_HEADER_SIZE;
+        if (recordLength > (uint32_t)length - pos) {
+            break;
+        }
+        pos += recordLength;
     }
+    return false;
+}
+
+// EEZ_BB3_SIM_SCPI_DEAF: the module doesn't get the frames with a SCPI request
+// (it gets empty frames instead), the other frames go through: a module that
+// talks but doesn't answer SCPI.
+static bool isScpiDeaf(uint8_t slotIndex, const uint8_t *frame, int length) {
+    static const SimTestHook hook("EEZ_BB3_SIM_SCPI_DEAF");
+    return hook.isActive(slotIndex) && hasRecord(frame, length, BB3_RECORD_TAG_SCPI_REQUEST);
+}
+
+// EEZ_BB3_SIM_ASSETS_LOST: after the first frame of the assets (the firmware
+// description and the start of the assets record) every exchange fails until
+// the next assets request: BB3+ gets the description of the module, but not
+// its assets, as with a broken SPI link.
+static const SimTestHook &getAssetsLostHook() {
+    static const SimTestHook hook("EEZ_BB3_SIM_ASSETS_LOST");
+    return hook;
+}
+
+// the frame sent to the module (txBuffer) can be an assets request
+static void onAssetsLostTransmit(ModuleBridgeLocalContext *context, int length) {
+    if (getAssetsLostHook().isActive(context->slotIndex) && hasRecord(context->txBuffer, length, BB3_RECORD_TAG_ASSETS)) {
+        context->assetsStarted = false;
+    }
+}
+
+// the frame from the module (rxBuffer) doesn't reach BB3+
+static bool isAssetsFrameLost(ModuleBridgeLocalContext *context) {
+    if (!getAssetsLostHook().isActive(context->slotIndex)) {
+        return false;
+    }
+    if (context->assetsStarted) {
+        return true;
+    }
+    context->assetsStarted = hasRecord(context->rxBuffer, FRAME_SIZE, BB3_RECORD_TAG_ASSETS);
     return false;
 }
 #endif
@@ -441,6 +485,7 @@ static int module_bridge_local_transmit_start(void *context_, const uint8_t *in_
     if (isScpiDeaf(context->slotIndex, context->txBuffer, data_length)) {
         memset(context->txBuffer, 0, data_length);
     }
+    onAssetsLostTransmit(context, data_length);
 #endif
     context->transmitResult = context->moduleLibrary->transmit(context->txBuffer, context->rxBuffer, data_length);
     context->transmitStarted = true;
@@ -456,6 +501,11 @@ static int module_bridge_local_transmit_poll(void *context_, uint8_t *out_data, 
     if (context->transmitResult != 0) {
         return -1;
     }
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    if (isAssetsFrameLost(context)) {
+        return -1;
+    }
+#endif
     memcpy(out_data, context->rxBuffer, data_length);
     return 1;
 }

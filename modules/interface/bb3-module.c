@@ -1795,8 +1795,8 @@ void bb3_link_init(
 
 // Returns true if the runtime is initialized and the link has room for all
 // the fields and all the streams of the module (bb3_link_init). Nothing goes
-// over another link: BB3+ then shows the slot as having no firmware, and not
-// a module whose fields never change.
+// over another link: BB3+ then doesn't start the module ("Start failed"), and
+// doesn't show a module whose fields never change.
 static bool bb3_link_is_ready(const bb3_link_t *link) {
     return bb3_initialized && link->field_versions_count >= bb3_num_fields && link->streams_count >= bb3_num_streams;
 }

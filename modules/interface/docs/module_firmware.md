@@ -444,8 +444,8 @@ The runtime doesn't access the hardware. Your link code passes it each received
 frame and asks it for each frame to send. Each link has its own `bb3_link_t`,
 initialized once with `bb3_link_init()` (pass `NULL, 0` for the stream buffer
 if the module has no sample streams). A link without it, or with room for fewer
-fields or streams than the module has, doesn't run at all: BB3+ shows the slot
-as having no firmware.
+fields or streams than the module has, doesn't run at all: BB3+ doesn't start
+the module, and the slot shows "Start failed".
 
 ```c
 static bb3_link_t spi_link;
@@ -1999,7 +1999,8 @@ To build without the Studio window, for example on a build server, run
 | Problem | Check this |
 |---|---|
 | BB3+ shows the slot as empty | Does your board have the 10 kΩ pull-down on BOOT0? See [Step 9](#step-9-run-it). |
-| BB3+ shows the slot as having no firmware | BB3+ got no assets within 1 second. Is `bb3_init` called, and does it return `true`? Is `bb3_link_init` called on the link, with room for all the fields and streams? Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
+| BB3+ shows the slot as having no firmware | The module doesn't answer at all. Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
+| The slot shows "Start failed", with the event "... doesn't respond" or "... sent no assets" | BB3+ got no assets within 1 second, or a frame of them was lost. Is `bb3_init` called, and does it return `true`? Is `bb3_link_init` called on the link, with room for all the fields and streams? On SPI, are there transfer errors in the debug log (level 1)? |
 | Linker error about `scpi_cmd_...` | A command in your project has no handler. Copy its prototype from `module_scpi.h`. |
 | A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the Direction of the field is Output. |
 | A change on the module doesn't reach the GUI | Is the new value written to `module_fields`? Does the field have an update period? |

@@ -1121,7 +1121,9 @@ and when a slot that has never answered is tried again. A running module that
 recovers from a link error is not asked again. The module answers from the next
 frame on. The `ASSETS` record header has the total length, and the data continues
 over as many frames as needed. BB3+ waits 1 second for the start of the response.
-After a request, the runtime sends all the module fields again.
+After a request, the runtime sends all the module fields again. If the assets
+don't arrive (no response, a lost frame, or assets BB3+ can't load), BB3+ doesn't
+start the module: the slot shows "Start failed", and Resync asks again.
 
 ##### Firmware info
 

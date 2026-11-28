@@ -185,7 +185,7 @@ static const char *getTypeLabel(bb3_channel_type_t channelType) {
     }
 }
 
-void onModuleCreated(int slotIndex) {
+void onModuleNameChanged(int slotIndex) {
     if (isValidSlotIndex(slotIndex)) {
         snprintf(g_defaultSlotLabels[slotIndex], sizeof(g_defaultSlotLabels[slotIndex]), "%s #%d", g_slots[slotIndex]->moduleName, slotIndex + 1);
         onChanged(slotIndex);

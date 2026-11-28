@@ -242,8 +242,10 @@ struct Module : FieldStreamsOwner {
     // firmware update is needed, the rest of BB3+ takes it as a module that is
     // not started.
     std::atomic<bool> firmwareUpdateNeeded{false};
-    // The module sent its assets, but it didn't answer SYSTem:CHANnel:CATalog?
-    // or SYSTem:SNO? (or sent channels BB3+ doesn't know), see queryAtStart.
+    // The bridge found the firmware, but its assets didn't arrive or can't be
+    // loaded (getAssetsFailure), or the module didn't answer
+    // SYSTem:CHANnel:CATalog? or SYSTem:SNO? (or sent channels BB3+ doesn't
+    // know, see queryAtStart), or its assets lack a page every module has.
     // It isn't started, the slot is in error, Resync starts it again.
     std::atomic<bool> startFailed{false};
     // one more at the end of each start()
@@ -298,7 +300,9 @@ struct Module : FieldStreamsOwner {
     void boot();
     void start();
     const char *queryAtStart(ScpiResult &catalog, ScpiResult &serialNumberResult, int &serialNumberErr);
-    // the identity of the module, from the description of its firmware
+    const char *getAssetsFailure();
+    // the identity of the module and the default label of the slot, from the
+    // description of its firmware
     void setIdentity();
     // The Resync button (GUI thread). A started module in error with
     // checkAssets (the button, DEBUg:MODule:RESYnc) is checked for other

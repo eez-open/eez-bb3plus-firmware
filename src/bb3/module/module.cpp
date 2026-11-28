@@ -264,24 +264,29 @@ void Module::start() {
     ScpiResult catalog;
     ScpiResult serialNumberResult;
     int serialNumberErr = SCPI_ERROR_HARDWARE_MISSING;
-    startFailed = false;
+    const char *failure = nullptr;
     if (moduleAssets) {
-        const char *failure = queryAtStart(catalog, serialNumberResult, serialNumberErr);
+        failure = queryAtStart(catalog, serialNumberResult, serialNumberErr);
         if (!failure) {
             failure = findMissingPage(moduleAssets);
         }
         if (failure) {
             // Not started with no channels: its outputs would be shown but
             // every command for them would fail (-224). Not started without a
-            // page BB3+ shows for every module. The slot is in error, Resync
-            // starts it again.
+            // page BB3+ shows for every module.
             free(moduleAssets);
             moduleAssets = nullptr;
-            startFailed = true;
-            char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
-            snprintf(text, sizeof(text), "Slot %d: %s %s", slotIndex + 1, moduleName, failure);
-            event_queue::pushModuleEvent(event_queue::EVENT_TYPE_ERROR, text);
         }
+    } else if (comm.bridgeContext && !platform::isSafeMode()) {
+        failure = getAssetsFailure();
+    }
+
+    // the slot is in error, Resync starts the module again
+    startFailed = failure != nullptr;
+    if (failure) {
+        char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
+        snprintf(text, sizeof(text), "Slot %d: %s %s", slotIndex + 1, moduleName, failure);
+        event_queue::pushModuleEvent(event_queue::EVENT_TYPE_ERROR, text);
     }
 
     if (moduleAssets) {
@@ -422,6 +427,22 @@ const char *Module::queryAtStart(ScpiResult &catalog, ScpiResult &serialNumberRe
     return nullptr;
 }
 
+// The bridge found the firmware, but readAssets gave no assets. Returns why the
+// module can't be started (the end of the event text "Slot <n>: <module name>
+// ..."), nullptr for assets with a layout BB3+ doesn't know: the slot shows
+// "Update needed".
+const char *Module::getAssetsFailure() {
+    if (!comm.assetsReceived) {
+        // the description comes in the first frame of the assets
+        return comm.hasFirmwareInfo ? "sent no assets" : "doesn't respond";
+    }
+    if (firmwareUpdateNeeded) {
+        return nullptr;
+    }
+    // loadExternalAssets failed
+    return "sent invalid assets";
+}
+
 void Module::setIdentity() {
     system_update::FirmwareInfo info;
     if (!comm.getFirmwareInfo(info)) {
@@ -439,6 +460,9 @@ void Module::setIdentity() {
     moduleName = moduleNameBuffer;
     stringCopy(moduleBrandBuffer, sizeof(moduleBrandBuffer), info.brand.c_str());
     moduleBrand = moduleBrandBuffer;
+
+    // also for a module that is not started
+    labels_and_colors::onModuleNameChanged(slotIndex);
 }
 
 bool isFirmwareUpdateNeeded() {
