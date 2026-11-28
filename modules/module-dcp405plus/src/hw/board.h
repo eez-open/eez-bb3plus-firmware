@@ -26,8 +26,8 @@
 
 #include "main.h"
 
-#include "module.h"
-#include "hw.h"
+#include "../module.h"
+#include "../hw.h"
 #include "ADS131A04/ADS131A04.h"
 
 ////////////////////////////////////////////////////////////////////////////////

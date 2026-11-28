@@ -43,9 +43,9 @@ response to the assets request frame.
 #include <time.h>
 #endif
 
-#include "module.h"
-#include "hw.h"
-#include "module_fields.h"
+#include "../module.h"
+#include "../hw.h"
+#include "../module_fields.h"
 
 // the helpers for the simulator libraries: the time, the module instance, the
 // frame exchange, the EEPROM file

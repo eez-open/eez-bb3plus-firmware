@@ -36,10 +36,10 @@ response to the assets request frame.
 #include <stdlib.h>
 #include <string.h>
 
-#include "module.h"
-#include "channel.h"
-#include "hw.h"
-#include "module_scpi.h"
+#include "../module.h"
+#include "../channel.h"
+#include "../hw.h"
+#include "../module_scpi.h"
 
 // the helpers for the simulator libraries: the time, the module instance, the
 // frame exchange, the EEPROM file

@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "hw/board.h"
+#include "../board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // AFE3 relay driver TLE75004 (tle7500x.c)

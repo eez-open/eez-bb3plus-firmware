@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "hw/board.h"
+#include "../board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // ADS131E04 (same commands and registers as ADS1294 in the old MIO168, see

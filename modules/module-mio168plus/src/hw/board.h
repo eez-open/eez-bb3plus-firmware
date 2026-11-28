@@ -27,8 +27,8 @@
 
 #include "main.h"
 
-#include "module.h"
-#include "hw.h"
+#include "../module.h"
+#include "../hw.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // HAL handles (main.c)

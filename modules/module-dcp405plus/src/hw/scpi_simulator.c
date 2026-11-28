@@ -21,7 +21,7 @@
 // too, and they answer as for an unknown command. src/simulator/hw_sim.c
 // implements the commands in the simulator.
 
-#include "module_scpi.h"
+#include "../module_scpi.h"
 
 bb3_scpi_result_t scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t resistance) {
     (void)channel;

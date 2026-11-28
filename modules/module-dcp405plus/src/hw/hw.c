@@ -21,7 +21,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "channel.h"
+#include "../channel.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // Hardware of the power channel core (channel.h) on the STM32: IOEXP outputs

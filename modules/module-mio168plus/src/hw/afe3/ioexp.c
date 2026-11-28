@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include "hw/board.h"
+#include "../board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
 // AFE3 IO expander PCAL9714 (pcal9714.c)

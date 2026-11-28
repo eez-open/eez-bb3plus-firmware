@@ -36,8 +36,8 @@
 
 #include <string.h>
 
-#include "module.h"
-#include "hw.h"
+#include "../module.h"
+#include "../hw.h"
 
 // the helpers for the simulator libraries: the time, the module instance, the
 // frame exchange
