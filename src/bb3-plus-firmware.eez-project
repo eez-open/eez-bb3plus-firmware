@@ -1732,9 +1732,9 @@
         "objID": "fbc36c81-0028-4016-a93e-19c1b4b4226b",
         "name": "FILE_MANAGER_SORT_OPTIONS",
         "tags": "file-manager",
-        "description": "The sort orders of the file manager in the order of SortFilesOption, the options of the sort dropdown.",
+        "description": "The sort orders of the file manager in the order of SortFilesOption, the options of the sort dropdown: the icon of the order (Icons_Ui24, as FILE_MANAGER_SORT_ICONS) and its name.",
         "type": "array:string",
-        "defaultValue": "[\"Name, ascending\", \"Name, descending\", \"Size, ascending\", \"Size, descending\", \"Time, ascending\", \"Time, descending\"]",
+        "defaultValue": "[\"<font name='Icons_Ui24'>\\u00aa</font> Name, ascending\", \"<font name='Icons_Ui24'>\\u00ab</font> Name, descending\", \"<font name='Icons_Ui24'>\\u00ac</font> Size, ascending\", \"<font name='Icons_Ui24'>\\u00ad</font> Size, descending\", \"<font name='Icons_Ui24'>\\u00ae</font> Time, ascending\", \"<font name='Icons_Ui24'>\\u00af</font> Time, descending\"]",
         "native": false
       },
       {
