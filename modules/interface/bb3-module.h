@@ -336,8 +336,8 @@ void bb3_link_init(
 void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t frame_size);
 
 // The smallest frame_size of bb3_link_build_frame: the firmware description
-// and the start of the assets have to fit in one frame.
-#define BB3_MIN_FRAME_SIZE 128
+// and the first chunk of the assets have to fit in one frame.
+#define BB3_MIN_FRAME_SIZE 256
 
 // Builds the next frame to send over the link and returns its length. The rest
 // of the buffer is not touched: zero fill it if the frame has a fixed size.

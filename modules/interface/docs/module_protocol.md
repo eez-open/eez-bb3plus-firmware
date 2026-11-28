@@ -1058,7 +1058,9 @@ u32 length   the length of the value
 ```
 
 The frame ends at the tag `BB3_RECORD_TAG_NONE` (0) or at the frame size. So the
-unused end of a fixed size frame is filled with zeros.
+unused end of a fixed size frame is filled with zeros. A record never goes past
+the end of its frame: what is larger than a frame, like the assets or a long SCPI
+message, goes in chunks, a record in each frame.
 
 #### Example: a frame
 
@@ -1093,7 +1095,7 @@ Tags are `BB3_RECORD_TAG_...`.
 
 | Tag | Name | Sent by | Value |
 |---|---|---|---|
-| 1 | `ASSETS` | BB3+: the request, module: the assets | Blob, can span frames |
+| 1 | `ASSETS` | BB3+: the request, module: a chunk of the assets | BB3+: none. Module: `bb3_assets_chunk_header_t` and the chunk, see [Assets](#assets) |
 | 2 | `SYNC` | BB3+ | u32 sequence number |
 | 3 | `SYNC_ACK` | Module | u32 sequence number from `SYNC` |
 | 4 | `SCPI_REQUEST` | BB3+ | See [SCPI transport](#scpi-transport) |
@@ -1119,20 +1121,39 @@ Tags are `BB3_RECORD_TAG_...`.
 BB3+ requests the assets with an `ASSETS` record with no value. It does this at boot,
 and when a slot that has never answered is tried again. A running module that
 recovers from a link error is not asked again. The module answers from the next
-frame on. The `ASSETS` record header has the total length, and the data continues
-over as many frames as needed. BB3+ waits 1 second for the start of the response.
-After a request, the runtime sends all the module fields again. If the assets
-don't arrive (no response, a lost frame, or assets BB3+ can't load), BB3+ doesn't
-start the module: the slot shows "Start failed", and Resync asks again.
+frame on, and starts from the beginning if it was already sending them. The assets
+go in chunks, one `ASSETS` record in each frame, in order. The value of the record
+is `bb3_assets_chunk_header_t` and then the chunk:
+
+```
+u32 total_length   the length of the assets
+u32 offset         where the chunk is in the assets
+    data           as much of the assets as fits in the frame
+```
+
+The first frame has `FIRMWARE_INFO` and the chunk with the offset 0. The frames with
+the assets have nothing else, and after the last one the runtime sends all the
+module fields again. BB3+ waits 1 second for the first chunk and skips everything
+before it: the frames the module built before it got the request can have other
+records, or chunks of assets it sent before. A chunk with the offset 0 starts the
+assets again.
+
+If the assets don't arrive (no response, a lost frame, or assets BB3+ can't load),
+BB3+ doesn't start the module: the slot shows "Start failed", and Resync asks again.
+A chunk that doesn't continue the assets means a lost frame. The module goes on
+sending the rest of the assets, and BB3+ skips these `ASSETS` records when the link
+runs again.
 
 ##### Firmware info
 
-The module sends `FIRMWARE_INFO` in the same frame, before the `ASSETS` record: the
-[firmware description](module_firmware.md#firmware-description) that is also in its
-image. Its layout never changes, so every BB3+ can read it. BB3+ uses the assets only if
-their layout, `metadata_version`, is the one it knows. Otherwise the slot shows "Update
-needed", and BB3+ uses nothing of the module until its firmware is updated. The same
-happens if the module doesn't send the record.
+The module sends `FIRMWARE_INFO` in the same frame, before the first `ASSETS` record:
+the [firmware description](module_firmware.md#firmware-description) that is also in
+its image. Its layout never changes, so every BB3+ can read it. Its `metadata_version`
+is the version of the module interface: the layout of the assets and the records of
+the frames. BB3+ starts the module only if it is the number BB3+ knows. Otherwise the
+slot shows "Update needed", also if BB3+ can't read the assets, and BB3+ uses nothing
+of the module until its firmware is updated. The same happens if the module doesn't
+send the record.
 
 ##### Sync
 

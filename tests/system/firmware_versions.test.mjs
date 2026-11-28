@@ -94,6 +94,25 @@ for (const garbage of [false, true]) test(
     }
 );
 
+// The description of the firmware comes, the assets don't (the second frame of
+// every assets request is lost, module-bridge-local.cpp): the description alone
+// tells that the module needs an update, also when BB3+ can't read its assets.
+test(
+    "a module with another layout of the assets is not started, the assets don't arrive",
+    {
+        slots: { 1: "demo-psu", 2: "dcp405plus" }, simOnly: true, beforeStart: withFiles({}),
+        env: { ...env, EEZ_BB3_SIM_ASSETS_LOST: "1:1" }, changeSimulator: incompatibleDemoPsu
+    },
+    async bb3 => {
+        const demo = await info(bb3, "SYST:UPD:MOD? 1");
+        assert.deepEqual([demo.state, demo.name], ["NEED", "Demo PSU"]);
+        assert.equal(await bb3.queryInt("SYST:CHAN:COUN?"), 1);
+        // "Update needed", not a failed start: no Resync
+        await bb3.expectError("DEBU:MOD:RESY 1", -241);
+        assert.deepEqual(await bb3.errors(), []);
+    }
+);
+
 test(
     "a module with another layout can be updated",
     {

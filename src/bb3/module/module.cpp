@@ -258,7 +258,7 @@ void Module::start() {
         moduleAssets = comm.readAssets(read);
     }
 
-    firmwareUpdateNeeded = read.received && !read.isLayoutKnown();
+    firmwareUpdateNeeded = read.isUpdateNeeded();
     setIdentity();
 
     // the channels and the serial number, from the module
@@ -431,15 +431,15 @@ const char *Module::queryAtStart(ScpiResult &catalog, ScpiResult &serialNumberRe
 
 // The bridge found the firmware, but readAssets gave no assets. Returns why the
 // module can't be started (the end of the event text "Slot <n>: <module name>
-// ..."), nullptr for assets with a layout BB3+ doesn't know: the slot shows
-// "Update needed".
+// ..."), nullptr for a firmware for another BB3+ (firmwareUpdateNeeded): the
+// slot shows "Update needed".
 const char *Module::getAssetsFailure(const AssetsRead &read) {
+    if (firmwareUpdateNeeded) {
+        return nullptr;
+    }
     if (!read.received) {
         // the description comes in the first frame of the assets
         return read.hasFirmwareInfo ? "sent no assets" : "doesn't respond";
-    }
-    if (firmwareUpdateNeeded) {
-        return nullptr;
     }
     // loadExternalAssets failed
     return "sent invalid assets";
@@ -673,10 +673,15 @@ Module::ReloadResult Module::reloadIfAssetsChanged(bool force, uint32_t retryTim
     uint32_t startTime = millis();
     for (;;) {
         newAssets = comm.readAssets(read);
-        if (read.received || millis() - startTime >= retryTimeoutMs) {
+        if (read.received || read.isUpdateNeeded() || millis() - startTime >= retryTimeoutMs) {
             break;
         }
         sleepMs(500);
+    }
+
+    // a firmware for another BB3+ (no assets)
+    if (read.isUpdateNeeded()) {
+        return RELOAD_RESTART_NEEDED;
     }
 
     if (!read.received) {
@@ -692,7 +697,7 @@ Module::ReloadResult Module::reloadIfAssetsChanged(bool force, uint32_t retryTim
         return RELOAD_SAME;
     }
 
-    // a layout BB3+ doesn't know, the safe mode
+    // the safe mode, assets that can't be loaded
     if (!newAssets) {
         return RELOAD_RESTART_NEEDED;
     }

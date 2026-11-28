@@ -1761,10 +1761,10 @@ void bb3_streams_init(
 // Links and frames
 
 // Checks BB3_MIN_FRAME_SIZE at compile time: the first frame of the assets
-// has the firmware info, the header of the assets record and at least a byte
-// of its value (bb3_put_assets).
+// has the firmware info and a chunk with at least a byte of the assets
+// (bb3_put_assets).
 typedef char bb3_min_frame_size_check[
-    BB3_MIN_FRAME_SIZE > 2 * BB3_RECORD_HEADER_SIZE + sizeof(bb3_firmware_info_t) ? 1 : -1
+    BB3_MIN_FRAME_SIZE > 2 * BB3_RECORD_HEADER_SIZE + sizeof(bb3_firmware_info_t) + sizeof(bb3_assets_chunk_header_t) ? 1 : -1
 ];
 
 // Makes the link send all the fields again.
@@ -1915,26 +1915,29 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
     }
 }
 
-// Puts the next part of the assets in the frame. The first frame starts with
-// the firmware info and the header of the assets record: a frame of
-// BB3_MIN_FRAME_SIZE bytes has room for both. The value of the record
-// continues over as many frames as it needs. The frames with the assets have
-// nothing else.
+// Puts the next chunk of the assets in the frame: an ASSETS record with
+// bb3_assets_chunk_header_t and as much of the assets as fits. The first frame
+// starts with the firmware info: a frame of BB3_MIN_FRAME_SIZE bytes has room
+// for it and a chunk. The frames with the assets have nothing else.
 static void bb3_put_assets(bb3_writer_t *writer, bb3_link_t *link) {
     if (link->assets_pos == 0) {
         bb3_put_record(writer, BB3_RECORD_TAG_FIRMWARE_INFO, bb3_firmware_info, sizeof(*bb3_firmware_info));
-        // the length of the whole record, the rest goes in the next frames
-        bb3_write_record_header(writer->buffer + writer->pos, BB3_RECORD_TAG_ASSETS, bb3_assets_size);
-        writer->pos += BB3_RECORD_HEADER_SIZE;
     }
 
+    bb3_assets_chunk_header_t header;
+    header.total_length = bb3_assets_size;
+    header.offset = link->assets_pos;
+
     uint32_t n = bb3_assets_size - link->assets_pos;
-    if (n > writer->size - writer->pos) {
-        n = writer->size - writer->pos;
+    uint32_t room = writer->size - writer->pos - BB3_RECORD_HEADER_SIZE - (uint32_t)sizeof(header);
+    if (n > room) {
+        n = room;
     }
-    memcpy(writer->buffer + writer->pos, bb3_assets + link->assets_pos, n);
+
+    uint8_t *p = bb3_put_record_header(writer, BB3_RECORD_TAG_ASSETS, (uint32_t)sizeof(header) + n);
+    memcpy(p, &header, sizeof(header));
+    memcpy(p + sizeof(header), bb3_assets + link->assets_pos, n);
     link->assets_pos += n;
-    writer->pos += n;
 
     if (link->assets_pos == bb3_assets_size) {
         link->assets_sending = false;

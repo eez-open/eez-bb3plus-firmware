@@ -205,6 +205,61 @@ Response query(uint16_t command) {
     return response;
 }
 
+// BB3+ asks for the assets.
+void requestAssets() {
+    uint8_t frame[FRAME_SIZE] = {};
+    uint8_t *p = frame;
+    put<uint16_t>(p, BB3_RECORD_TAG_ASSETS);
+    put<uint32_t>(p, 0);
+    bb3_link_on_frame_received(&link, frame, FRAME_SIZE);
+}
+
+// The records of a frame built with frameSize bytes, as BB3+ reads them.
+struct AssetsFrame {
+    bool firmwareInfo = false;
+    int chunks = 0; // ASSETS records
+    bb3_assets_chunk_header_t chunk = {};
+    std::vector<uint8_t> data;
+    int otherRecords = 0;
+};
+
+AssetsFrame buildAssetsFrame(uint32_t frameSize) {
+    uint8_t frame[FRAME_SIZE];
+    memset(frame, 0, sizeof(frame));
+    uint32_t frameLength = bb3_link_build_frame(&link, frame, frameSize);
+    CHECK(frameLength <= frameSize);
+
+    AssetsFrame result;
+    const uint8_t *q = frame;
+    const uint8_t *end = frame + frameLength;
+    while (q + BB3_RECORD_HEADER_SIZE <= end) {
+        uint16_t tag = get<uint16_t>(q);
+        uint32_t length = get<uint32_t>(q);
+        if (tag == BB3_RECORD_TAG_NONE) {
+            break;
+        }
+        // every record in its frame
+        CHECK(length <= (uint32_t)(end - q));
+        if (length > (uint32_t)(end - q)) {
+            break;
+        }
+        if (tag == BB3_RECORD_TAG_FIRMWARE_INFO) {
+            CHECK_EQ(length, sizeof(bb3_firmware_info_t));
+            result.firmwareInfo = true;
+        } else if (tag == BB3_RECORD_TAG_ASSETS) {
+            CHECK(length > sizeof(bb3_assets_chunk_header_t));
+            const uint8_t *r = q;
+            result.chunk = get<bb3_assets_chunk_header_t>(r);
+            result.data.assign(r, q + length);
+            result.chunks++;
+        } else {
+            result.otherRecords++;
+        }
+        q += length;
+    }
+    return result;
+}
+
 // The one INT32 of the response, -1 if the response is something else.
 int32_t queryInt(uint16_t command) {
     Response response = query(command);
@@ -415,6 +470,71 @@ TEST(module_runtime_no_frames_after_refused_init) {
     CHECK(bb3_init(&config));
     initLink();
     CHECK_EQ(queryInt(BB3_RUNTIME_COMMAND_STB), 0);
+}
+
+// The assets after a request: the firmware info and the chunk at the offset 0
+// in the first frame, then one chunk in each frame, in order, and nothing
+// else. Also in the smallest frame.
+TEST(module_runtime_assets_chunks) {
+    static uint8_t largeAssets[3000];
+    for (unsigned i = 0; i < sizeof(largeAssets); i++) {
+        largeAssets[i] = (uint8_t)(i * 7 + 1);
+    }
+    bb3_config_t config = validConfig();
+    config.assets = largeAssets;
+    config.assets_size = sizeof(largeAssets);
+    CHECK(bb3_init(&config));
+
+    const uint32_t frameSizes[] = { BB3_MIN_FRAME_SIZE, FRAME_SIZE };
+    for (uint32_t frameSize : frameSizes) {
+        initLink();
+        requestAssets();
+
+        std::vector<uint8_t> received;
+        for (int frames = 0; received.size() < sizeof(largeAssets); frames++) {
+            if (frames == 100) {
+                FAIL("the assets don't end, frame size %u", (unsigned)frameSize);
+                break;
+            }
+            AssetsFrame frame = buildAssetsFrame(frameSize);
+            CHECK_EQ(frame.firmwareInfo, frames == 0);
+            CHECK_EQ(frame.chunks, 1);
+            CHECK_EQ(frame.otherRecords, 0);
+            CHECK_EQ(frame.chunk.total_length, sizeof(largeAssets));
+            CHECK_EQ(frame.chunk.offset, received.size());
+            if (frame.chunks != 1 || frame.chunk.offset != received.size()) {
+                break;
+            }
+            received.insert(received.end(), frame.data.begin(), frame.data.end());
+        }
+        CHECK_EQ(received.size(), sizeof(largeAssets));
+        CHECK(received.size() == sizeof(largeAssets) && memcmp(received.data(), largeAssets, sizeof(largeAssets)) == 0);
+
+        // then the fields
+        AssetsFrame next = buildAssetsFrame(frameSize);
+        CHECK_EQ(next.chunks, 0);
+        CHECK(next.otherRecords > 0);
+    }
+}
+
+// A request while the assets are being sent starts them again.
+TEST(module_runtime_assets_request_again) {
+    static uint8_t largeAssets[3000];
+    bb3_config_t config = validConfig();
+    config.assets = largeAssets;
+    config.assets_size = sizeof(largeAssets);
+    CHECK(bb3_init(&config));
+    initLink();
+
+    requestAssets();
+    CHECK_EQ(buildAssetsFrame(FRAME_SIZE).chunk.offset, 0u);
+    CHECK(buildAssetsFrame(FRAME_SIZE).chunk.offset > 0);
+
+    requestAssets();
+    AssetsFrame frame = buildAssetsFrame(FRAME_SIZE);
+    CHECK(frame.firmwareInfo);
+    CHECK_EQ(frame.chunks, 1);
+    CHECK_EQ(frame.chunk.offset, 0u);
 }
 
 TEST(module_runtime_status_commands) {

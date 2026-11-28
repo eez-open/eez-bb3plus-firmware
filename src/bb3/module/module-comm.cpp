@@ -502,7 +502,8 @@ void ModuleComm::sendFramesVariableSize(bool sendTxFrame) {
 
 // Received frame contains records (tag, length, data) until
 // BB3_RECORD_TAG_NONE or the end of the frame. Each record must fit in one
-// frame.
+// frame. The chunks of the assets are skipped: the module goes on sending
+// them after a read of the assets that ended before them (readAssetsData).
 void ModuleComm::onFrameReceived(uint32_t frameLength) {
     rxRateBytes += frameLength;
 
@@ -598,21 +599,20 @@ void ModuleComm::onFieldSamplesReceived(const uint8_t *value, uint32_t valueLeng
 }
 
 // Assets are requested by sending an empty assets record (tag with zero
-// length) in the first frame. The module responds, starting in one of the
-// following frames, with the assets record (tag, length, data) which can span
-// multiple frames. Until the assets record is received, all the other records
-// but the firmware info are ignored, for up to ASSETS_RESPONSE_TIMEOUT_MS. The
-// assets data continues from the start of each following frame. Unused rest of
-// the last frame is zero filled. With variable frame size bridge the request
-// frame contains only the assets record and the frames with the response can
-// be of any size.
+// length) in the first frame. The module answers, from one of the following
+// frames on, with the firmware info and the assets in chunks: an assets record
+// in each frame, bb3_assets_chunk_header_t and a part of the assets, in order.
+// Until the first chunk (the offset 0) comes, for up to
+// ASSETS_RESPONSE_TIMEOUT_MS, the other records are skipped: the frames the
+// module built before it got the request can have any records, also chunks of
+// the assets it sent before. A chunk with the offset 0 starts the assets
+// again. A chunk that doesn't continue the assets (a frame was lost) ends the
+// read. With variable frame size bridge the request frame contains only the
+// assets record and the frames with the response can be of any size.
 uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength, AssetsRead &read) {
     if (!txFrame) {
         return nullptr;
     }
-
-    uint8_t *assetsData = nullptr;
-    bool received = false;
 
     writeRecordHeader(txFrame, BB3_RECORD_TAG_ASSETS, 0);
     if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
@@ -631,95 +631,103 @@ uint8_t *ModuleComm::readAssetsData(uint32_t &assetsLength, AssetsRead &read) {
     // all the following frames sent to the module are empty
     memset(txFrame, 0, bridge->frameSize);
 
-    bool found = false;
-    uint32_t length = 0;
-    uint32_t framePos = 0;
-    int rxFrameLength = 0;
+    uint8_t *assetsData = nullptr;
+    uint32_t length = 0;    // of the assets, from the chunks
+    uint32_t assetsPos = 0; // bytes of the assets so far
+    bool started = false;   // the chunk with the offset 0 came
+    bool done = !ok;        // a request not sent is already reported
     uint32_t requestTime = millis();
-    while (ok && !found) {
-        uint32_t elapsed = millis() - requestTime;
-        if (elapsed >= ASSETS_RESPONSE_TIMEOUT_MS) {
+    // the request, then the last chunk
+    uint32_t waitStartTime = requestTime;
+    while (!done) {
+        uint32_t timeout = started ? ASSETS_FRAME_TIMEOUT_MS : ASSETS_RESPONSE_TIMEOUT_MS;
+        uint32_t elapsed = millis() - waitStartTime;
+        if (elapsed >= timeout) {
+            reportError("error", started ? "Assets frame timeout" : "Missing assets record");
             break;
         }
 
-        rxFrameLength = receiveFrameBlocking(ASSETS_RESPONSE_TIMEOUT_MS - elapsed);
-        ok = rxFrameLength >= 0;
+        int rxFrameLength = receiveFrameBlocking(timeout - elapsed);
+        if (rxFrameLength < 0) {
+            // already reported
+            break;
+        }
 
-        if (ok && DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
+        if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
             logFrame(false, rxFrame, getRecordsLength(rxFrame, rxFrameLength));
         }
 
-        // look for the firmware info and the assets record, skip all the other
-        // records
-        framePos = 0;
-        while (ok && framePos + BB3_RECORD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
+        uint32_t pos = 0;
+        while (!done && pos + BB3_RECORD_HEADER_SIZE <= (uint32_t)rxFrameLength) {
             uint16_t tag;
-            readRecordHeader(rxFrame + framePos, tag, length);
-            framePos += BB3_RECORD_HEADER_SIZE;
-
-            if (tag == BB3_RECORD_TAG_ASSETS) {
-                found = true;
+            uint32_t recordLength;
+            readRecordHeader(rxFrame + pos, tag, recordLength);
+            pos += BB3_RECORD_HEADER_SIZE;
+            if (tag == BB3_RECORD_TAG_NONE || recordLength > (uint32_t)rxFrameLength - pos) {
                 break;
             }
+            const uint8_t *value = rxFrame + pos;
+            pos += recordLength;
 
-            if (tag == BB3_RECORD_TAG_NONE || length > (uint32_t)rxFrameLength - framePos) {
-                break;
-            }
             if (tag == BB3_RECORD_TAG_FIRMWARE_INFO) {
-                read.hasFirmwareInfo = system_update::decodeFirmwareInfo(rxFrame + framePos, length, read.firmwareInfo) &&
+                read.hasFirmwareInfo = system_update::decodeFirmwareInfo(value, recordLength, read.firmwareInfo) &&
                     read.firmwareInfo.target == BB3_FIRMWARE_TARGET_MODULE;
+                continue;
             }
-            framePos += length;
-        }
-    }
 
-    if (!ok) {
-        // already reported
-    } else if (!found) {
-        reportError("error", "Missing assets record");
-    } else if (length == 0 || length > MAX_ASSETS_SIZE) {
-        reportError("error", "Invalid assets record length: %u", (unsigned)length);
-    } else if (!(assetsData = (uint8_t *)malloc(length))) {
-        reportError("error", "Memory allocation failed for assets");
-    } else {
-        uint32_t assetsPos = 0;
-        while (true) {
-            uint32_t n = length - assetsPos;
-            if (n > (uint32_t)rxFrameLength - framePos) {
-                n = (uint32_t)rxFrameLength - framePos;
+            bb3_assets_chunk_header_t chunk;
+            if (tag != BB3_RECORD_TAG_ASSETS || recordLength < sizeof(chunk)) {
+                continue;
             }
-            memcpy(assetsData + assetsPos, rxFrame + framePos, n);
+            memcpy(&chunk, value, sizeof(chunk));
+            uint32_t n = recordLength - (uint32_t)sizeof(chunk);
+
+            if (chunk.offset == 0) {
+                if (chunk.total_length == 0 || chunk.total_length > MAX_ASSETS_SIZE) {
+                    reportError("error", "Invalid assets length: %u", (unsigned)chunk.total_length);
+                    done = true;
+                    break;
+                }
+                if (chunk.total_length != length) {
+                    // use global free, eez::free belongs to the eez allocator
+                    ::free(assetsData);
+                    assetsData = (uint8_t *)malloc(chunk.total_length);
+                    if (!assetsData) {
+                        reportError("error", "Memory allocation failed for assets");
+                        done = true;
+                        break;
+                    }
+                    length = chunk.total_length;
+                }
+                assetsPos = 0;
+                started = true;
+            } else if (!started) {
+                // the assets the module sent before the request
+                continue;
+            }
+
+            if (chunk.total_length != length || chunk.offset != assetsPos || n > length - assetsPos) {
+                reportError("error", "Assets frame lost: the chunk at %u, expected %u", (unsigned)chunk.offset, (unsigned)assetsPos);
+                done = true;
+                break;
+            }
+
+            memcpy(assetsData + assetsPos, value + sizeof(chunk), n);
             assetsPos += n;
+            waitStartTime = millis();
 
             if (assetsPos == length) {
                 if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
                     logComm(debug_log::LEVEL_MODULE, nullptr, "Assets received, %u bytes in %u ms",
                         (unsigned)length, (unsigned)(millis() - requestTime));
                 }
-                received = true;
-                break;
-            }
-
-            rxFrameLength = receiveFrameBlocking(ASSETS_FRAME_TIMEOUT_MS);
-            if (rxFrameLength <= 0) {
-                if (rxFrameLength == 0) {
-                    reportError("error", "Assets frame timeout");
-                }
-                break;
-            }
-            framePos = 0;
-
-            // assets data from the start of the frame
-            if (DebugLogEnabled(debug_log::LEVEL_MODULE_FRAMES)) {
-                logFrame(false, rxFrame, rxFrameLength);
+                read.received = true;
+                done = true;
             }
         }
     }
 
-    read.received = received;
-
-    if (!received) {
-        // use global free, eez::free belongs to the eez allocator
+    if (!read.received) {
         ::free(assetsData);
         return nullptr;
     }
@@ -739,17 +747,19 @@ Assets *ModuleComm::readAssets(AssetsRead &read) {
         firmwareInfo = read.firmwareInfo;
     }
 
+    // also when the assets didn't arrive: the module can send them in a way
+    // this BB3+ can't read
+    if (read.isUpdateNeeded()) {
+        reportError("error", "The layout of the assets is %d, BB3+ knows %d", (int)read.firmwareInfo.metadataVersion, (int)MODULE_METADATA_VERSION);
+        ::free(assetsData);
+        return nullptr;
+    }
+
     if (!assetsData) {
         return nullptr;
     }
 
     read.crc32 = crc32(assetsData, length);
-
-    if (!read.isLayoutKnown()) {
-        reportError("error", "The layout of the assets is %d, BB3+ knows %d", (int)read.firmwareInfo.metadataVersion, (int)MODULE_METADATA_VERSION);
-        ::free(assetsData);
-        return nullptr;
-    }
 
     if (platform::isSafeMode()) {
         ::free(assetsData);
@@ -774,6 +784,10 @@ bool ModuleComm::getFirmwareInfo(system_update::FirmwareInfo &info) {
 
 bool AssetsRead::isLayoutKnown() const {
     return hasFirmwareInfo && firmwareInfo.metadataVersion == MODULE_METADATA_VERSION;
+}
+
+bool AssetsRead::isUpdateNeeded() const {
+    return (received || hasFirmwareInfo) && !isLayoutKnown();
 }
 
 bool ModuleComm::finishExchange() {
@@ -811,7 +825,7 @@ static const char *getRecordTagName(uint16_t tag) {
 }
 
 // Length of the records in the frame (up to BB3_RECORD_TAG_NONE), the whole
-// frame if a record is longer than the rest of the frame (e.g. assets).
+// frame if a record is longer than the rest of the frame (a broken frame).
 static uint32_t getRecordsLength(const uint8_t *frame, uint32_t frameLength) {
     uint32_t pos = 0;
     while (pos + BB3_RECORD_HEADER_SIZE <= frameLength) {

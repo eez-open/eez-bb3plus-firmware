@@ -237,10 +237,11 @@ struct Module : FieldStreamsOwner {
     // firmware: a module without it is never started.
     std::atomic<bool> started{false};
 
-    // The module answered, but it isn't started: the layout of its assets isn't
-    // the one BB3+ knows (MODULE_METADATA_VERSION). The slot shows that a
-    // firmware update is needed, the rest of BB3+ takes it as a module that is
-    // not started.
+    // The module answered, but it isn't started: its firmware description has
+    // another layout than the one BB3+ knows (MODULE_METADATA_VERSION), or its
+    // assets came without a description (AssetsRead::isUpdateNeeded). The slot
+    // shows that a firmware update is needed, the rest of BB3+ takes it as a
+    // module that is not started.
     std::atomic<bool> firmwareUpdateNeeded{false};
     // The bridge found the firmware, but its assets didn't arrive or can't be
     // loaded (getAssetsFailure), or the module didn't answer

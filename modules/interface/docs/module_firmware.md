@@ -466,8 +466,8 @@ memset(tx_frame, 0, FRAME_SIZE); // the unused part of the frame has to be zero
 bb3_link_build_frame(&spi_link, tx_frame, FRAME_SIZE);
 ```
 
-A frame to send has at least `BB3_MIN_FRAME_SIZE` (128) bytes: the firmware
-description and the start of the assets have to fit in one frame. The runtime
+A frame to send has at least `BB3_MIN_FRAME_SIZE` (256) bytes: the firmware
+description and the first chunk of the assets have to fit in one frame. The runtime
 builds nothing in a smaller one.
 
 SPI is the default link, so a module needs the SPI link. `spi.c` of a reference
@@ -1922,11 +1922,14 @@ constants of `module_fields.h`), and `MODULE_PROJECT_CONFIG` passes it to
 refuses the firmware of SYSMCU, of another module type or of another version of
 BB3+. An image without a description is accepted.
 
-The module also sends the description before its assets. One number in it is the layout
-of the assets (`MODULE_INFO_METADATA_VERSION`), which belongs to the version of Studio
-that built the project. BB3+ starts the module only if it is the number BB3+ knows.
-Otherwise the slot shows "Update needed". After a new BB3+ with another layout, build the
-project with the Studio of that version, build the firmware and upload it.
+The module also sends the description before its assets. One number in it is the
+version of the module interface, the layout of the assets and the records of the
+frames (`MODULE_INFO_METADATA_VERSION`). It belongs to the version of Studio that
+built the project and to the runtime in `modules/interface` of the same BB3+. BB3+
+starts the module only if it is the number BB3+ knows. Otherwise the slot shows
+"Update needed". After a new BB3+ with another interface, build the project with the
+Studio of that version, build the firmware with the runtime of that BB3+ and upload
+it.
 
 In a build with CubeIDE the description has the date and the time of the build of
 `module_fields.c`. To have something else there, define `BB3_FIRMWARE_BUILD`, for

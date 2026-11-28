@@ -416,10 +416,9 @@ struct SimTestHook {
     }
 };
 
-// The frame has a record with the tag (the records up to the first one that
-// goes past the end of the frame). A frame from the module can be the data of
-// the assets, not records.
-static bool hasRecord(const uint8_t *frame, int length, uint16_t recordTag) {
+// The value of the first record with the tag in the frame, nullptr if there is
+// none. The records up to the first one that goes past the end of the frame.
+static const uint8_t *findRecord(const uint8_t *frame, int length, uint16_t recordTag, uint32_t &valueLength) {
     uint32_t pos = 0;
     while (pos + BB3_RECORD_HEADER_SIZE <= (uint32_t)length) {
         uint16_t tag;
@@ -429,16 +428,22 @@ static bool hasRecord(const uint8_t *frame, int length, uint16_t recordTag) {
         if (tag == BB3_RECORD_TAG_NONE) {
             break;
         }
-        if (tag == recordTag) {
-            return true;
-        }
         pos += BB3_RECORD_HEADER_SIZE;
         if (recordLength > (uint32_t)length - pos) {
             break;
         }
+        if (tag == recordTag) {
+            valueLength = recordLength;
+            return frame + pos;
+        }
         pos += recordLength;
     }
-    return false;
+    return nullptr;
+}
+
+static bool hasRecord(const uint8_t *frame, int length, uint16_t recordTag) {
+    uint32_t valueLength;
+    return findRecord(frame, length, recordTag, valueLength) != nullptr;
 }
 
 // EEZ_BB3_SIM_SCPI_DEAF: the module doesn't get the frames with a SCPI request
@@ -453,8 +458,8 @@ static bool isScpiDeaf(uint8_t slotIndex, const uint8_t *frame, int length) {
 // module in the slot sends for the assets requests <first> to <last> (counted
 // from 1, the request at the boot; without <last> all from <first> on) are
 // lost, as with a broken SPI link: the exchange of their frame <frame> fails.
-// Frame 1 has the firmware description and the start of the assets record,
-// so with 1 nothing of the module comes; with 2 (the default) BB3+ gets the
+// Frame 1 has the firmware description and the first chunk of the assets, so
+// with 1 nothing of the module comes; with 2 (the default) BB3+ gets the
 // description, but not the assets.
 struct AssetsLostHook {
     int slotIndex = -1;
@@ -499,12 +504,25 @@ static void onAssetsLostTransmit(ModuleBridgeLocalContext *context, int length) 
     }
 }
 
+// The frame from the module has the first chunk of the assets. The frames
+// right after a request can have chunks of the assets sent before it.
+static bool isFirstAssetsFrame(const uint8_t *frame) {
+    uint32_t valueLength;
+    const uint8_t *value = findRecord(frame, FRAME_SIZE, BB3_RECORD_TAG_ASSETS, valueLength);
+    bb3_assets_chunk_header_t chunk;
+    if (!value || valueLength < sizeof(chunk)) {
+        return false;
+    }
+    memcpy(&chunk, value, sizeof(chunk));
+    return chunk.offset == 0;
+}
+
 // the frame from the module (rxBuffer) doesn't reach BB3+
 static bool isAssetsFrameLost(ModuleBridgeLocalContext *context) {
     if (!context->assetsLost) {
         return false;
     }
-    if (context->assetsFrames > 0 || hasRecord(context->rxBuffer, FRAME_SIZE, BB3_RECORD_TAG_ASSETS)) {
+    if (context->assetsFrames > 0 || isFirstAssetsFrame(context->rxBuffer)) {
         context->assetsFrames++;
     }
     if (context->assetsFrames == getAssetsLostHook().frame) {

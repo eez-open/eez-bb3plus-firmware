@@ -183,6 +183,29 @@ test(
     }
 );
 
+// The read of the assets of the reload ends at a lost frame (ISSUES BB3-24, the
+// second frame of the second assets request, module-bridge-local.cpp). The
+// module goes on sending the rest of its assets when the link runs again: BB3+
+// skips them, nothing of them is taken for a record.
+test(
+    "module reload: the rest of the assets after a lost frame is not taken for records",
+    { ...options, env: { EEZ_BB3_SIM_ASSETS_LOST: "1:2-2:2" } },
+    async bb3 => {
+        await bb3.write("INST:SEL CH1");
+        await bb3.write("VOLT 6");
+
+        await reload(bb3);
+        await sleep(500);
+
+        await bb3.write("INST:SEL CH1");
+        assertNear(await bb3.queryFloat("VOLT?"), 6);
+        const messages = debugLog(bb3, "module").map(record => record.msg ?? "");
+        assert.equal(messages.filter(msg => /assets reloaded/.test(msg)).length, 0);
+        assert.deepEqual(messages.filter(msg => /Invalid record/.test(msg)), []);
+        assert.deepEqual(await bb3.errors(), []);
+    }
+);
+
 ////////////////////////////////////////////////////////////////////////////////
 // Push port
 

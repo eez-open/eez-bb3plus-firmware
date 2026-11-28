@@ -52,6 +52,9 @@ struct AssetsRead {
 
     // the layout of the assets is the one BB3+ knows (MODULE_METADATA_VERSION)
     bool isLayoutKnown() const;
+    // the firmware is for another BB3+: the description has another layout,
+    // also if the assets didn't arrive, or the assets came without it
+    bool isUpdateNeeded() const;
 };
 
 // Communication with the module is non blocking (except while reading the
