@@ -27,6 +27,7 @@
 
 #include <bb3/firmware.h>
 #include <eez/core/util.h>
+#include <eez/flow/flow.h>
 
 #include <bb3/ethernet_scpi.h>
 #include <bb3/mqtt.h>
@@ -164,29 +165,11 @@ void action_show_sys_settings_ramp_and_delay() {
 ////////////////////////////////////////////////////////////////////////////////
 // Date and time (PAGE_ID_SYS_SETTINGS_DATE_TIME)
 
-EnumItem g_enumDefinition_DATE_TIME_FORMAT[] = {
-    { datetime::FORMAT_DMY_24, "DD-MM-YY 24H" },
-    { datetime::FORMAT_MDY_24, "MM-DD-YY 24H" },
-    { datetime::FORMAT_DMY_12, "DD-MM-YY 12H" },
-    { datetime::FORMAT_MDY_12, "MM-DD-YY 12H" },
-    { 0, 0 }
-};
-
 // The date, the time, the time zone and the daylight saving time are those of
 // the OS (os_settings_gui.cpp sets them), only the format is a setting of BB3+.
 
 void SysSettingsDateTimePage::pageAlloc() {
     dateTimeFormat = origDateTimeFormat = (datetime::Format)persist_conf::devConf.dateTimeFormat;
-}
-
-void SysSettingsDateTimePage::onDateTimeFormatSet(uint16_t value) {
-    popPage();
-    SysSettingsDateTimePage *page = (SysSettingsDateTimePage *)getActivePage();
-    page->dateTimeFormat = (datetime::Format)value;
-}
-
-void SysSettingsDateTimePage::selectFormat() {
-    pushSelectFromEnumPage(ENUM_DEFINITION_DATE_TIME_FORMAT, dateTimeFormat, 0, onDateTimeFormatSet);
 }
 
 int SysSettingsDateTimePage::getDirty() {
@@ -257,17 +240,21 @@ void data_date_time_dst(DataOperationEnum operation, const WidgetCursor &widgetC
     }
 }
 
+// the Format dropdown of the page; its options (DATE_TIME_FORMATS of the
+// project) are in the order of datetime::Format
 void data_date_time_format(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto page = getDateTimePage();
+    if (!page) {
+        return;
+    }
     if (operation == DATA_OPERATION_GET) {
-        auto page = getDateTimePage();
-        if (page) {
-            value = g_enumDefinitions[ENUM_DEFINITION_DATE_TIME_FORMAT][page->dateTimeFormat].menuLabel;
+        value = (int)page->dateTimeFormat;
+    } else if (operation == DATA_OPERATION_SET) {
+        int format = value.getInt();
+        if (format >= datetime::FORMAT_DMY_24 && format <= datetime::FORMAT_MDY_12) {
+            page->dateTimeFormat = (datetime::Format)format;
         }
     }
-}
-
-void action_date_time_select_format() {
-    ((SysSettingsDateTimePage *)getActivePage())->selectFormat();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -317,30 +304,8 @@ bool SysSettingsEthernetPage::isHostNameDirty() {
     return m_isLoaded && strcmp(m_hostName, m_hostNameOrig) != 0;
 }
 
-static EnumItem g_ethernetMethods[] = {
-    { 0, "DHCP", nullptr },
-    { 1, "Fixed", nullptr },
-    { 0, nullptr, nullptr }
-};
-
-void SysSettingsEthernetPage::onSetMethod(uint16_t value) {
-    popPage();
-    auto page = getEthernetPage();
-    auto &network = page->m_network;
-    network.isDhcp = value == 0;
-    if (!network.isDhcp && network.ipAddress == 0) {
-        // begin with those of now
-        network.ipAddress = platform::ethernet::localIP();
-        network.subnetMask = platform::ethernet::subnetMask();
-        network.gateway = platform::ethernet::gatewayIP();
-        network.dns = platform::ethernet::dnsServerIP();
-        if (network.subnetMask == 0) {
-            network.subnetMask = getIpAddress(255, 255, 255, 0);
-        }
-    }
-}
-
-void SysSettingsEthernetPage::selectMethod() {
+// the IP settings dropdown of the page: DHCP or a fixed address
+void SysSettingsEthernetPage::setMethod(bool isDhcp) {
     if (!m_isLoaded) {
         return;
     }
@@ -349,7 +314,17 @@ void SysSettingsEthernetPage::selectMethod() {
         g_deviceAppContext.errorMessage("There is no wired network interface.");
         return;
     }
-    pushSelectFromEnumPage(g_ethernetMethods, m_network.isDhcp ? 0 : 1, nullptr, onSetMethod, false, true);
+    m_network.isDhcp = isDhcp;
+    if (!isDhcp && m_network.ipAddress == 0) {
+        // begin with those of now
+        m_network.ipAddress = platform::ethernet::localIP();
+        m_network.subnetMask = platform::ethernet::subnetMask();
+        m_network.gateway = platform::ethernet::gatewayIP();
+        m_network.dns = platform::ethernet::dnsServerIP();
+        if (m_network.subnetMask == 0) {
+            m_network.subnetMask = getIpAddress(255, 255, 255, 0);
+        }
+    }
 }
 
 void SysSettingsEthernetPage::editAddress(const char *label, uint32_t value, void (*ok)(uint32_t)) {
@@ -555,9 +530,16 @@ void data_ethernet_is_fixed(DataOperationEnum operation, const WidgetCursor &wid
     }
 }
 
+// the IP settings dropdown of the page (options ETHERNET_METHODS of the
+// project): 0 DHCP, 1 a fixed address
 void data_ethernet_method(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = g_ethernetMethods[getFixedEthernetPage() ? 1 : 0].menuLabel;
+        value = getFixedEthernetPage() ? 1 : 0;
+    } else if (operation == DATA_OPERATION_SET) {
+        auto page = getEthernetPage();
+        if (page) {
+            page->setMethod(value.getInt() == 0);
+        }
     }
 }
 
@@ -623,10 +605,6 @@ void data_ethernet_mac(DataOperationEnum operation, const WidgetCursor &widgetCu
         macAddressToString(macAddress, text);
         value = text;
     }
-}
-
-void action_ethernet_select_method() {
-    ((SysSettingsEthernetPage *)getActivePage())->selectMethod();
 }
 
 void action_ethernet_edit_ip_address() {
@@ -1099,18 +1077,6 @@ void data_sys_sound_is_click_enabled(DataOperationEnum operation, const WidgetCu
 ////////////////////////////////////////////////////////////////////////////////
 // Encoder and user switch (PAGE_ID_SYS_SETTINGS_ENCODER)
 
-EnumItem g_enumDefinition_USER_SWITCH_ACTION[] = {
-	{ persist_conf::USER_SWITCH_ACTION_NONE, "None" },
-    { persist_conf::USER_SWITCH_ACTION_ENCODER_STEP, "Encoder Step" },
-    { persist_conf::USER_SWITCH_ACTION_SCREENSHOT, "Screenshot" },
-    { persist_conf::USER_SWITCH_ACTION_MANUAL_TRIGGER, "Manual Trigger" },
-    { persist_conf::USER_SWITCH_ACTION_OUTPUT_ENABLE, "Output Enable" },
-    { persist_conf::USER_SWITCH_ACTION_HOME, "Home/Back" },
-    { persist_conf::USER_SWITCH_ACTION_INHIBIT, "Inhibit" },
-    { persist_conf::USER_SWITCH_ACTION_STANDBY, "Standby" },
-    { 0, 0 }
-};
-
 void SysSettingsEncoderPage::pageAlloc() {
     origConfirmationMode = confirmationMode = persist_conf::devConf.encoderConfirmationMode;
     origMovingSpeedDown = movingSpeedDown = persist_conf::devConf.encoderMovingSpeedDown;
@@ -1180,14 +1146,10 @@ void data_sys_encoder_moving_down_speed(DataOperationEnum operation, const Widge
     }
 }
 
-void data_user_switch_action(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = MakeEnumDefinitionValue(persist_conf::devConf.userSwitchAction, ENUM_DEFINITION_USER_SWITCH_ACTION);
-    }
-}
-
-static void onSetUserSwitchAction(uint16_t value) {
-    popPage();
+// the action from the dropdown of the page or from the select page of the
+// user switch: every action but Inhibit turns all outputs off and ends the
+// inhibit by the user switch
+static void setUserSwitchAction(uint16_t value) {
     persist_conf::setUserSwitchAction((persist_conf::UserSwitchAction)value);
     if (value != persist_conf::USER_SWITCH_ACTION_INHIBIT) {
 		modules::allOutputsOff();
@@ -1195,6 +1157,51 @@ static void onSetUserSwitchAction(uint16_t value) {
     }
 }
 
+// the User switch action dropdown of the page; its options
+// (USER_SWITCH_ACTIONS of the project) are in the order of
+// persist_conf::UserSwitchAction
+void data_user_switch_action(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = (int)persist_conf::devConf.userSwitchAction;
+    } else if (operation == DATA_OPERATION_SET) {
+        int action = value.getInt();
+        if (action >= persist_conf::USER_SWITCH_ACTION_NONE && action <= persist_conf::USER_SWITCH_ACTION_STANDBY) {
+            setUserSwitchAction((uint16_t)action);
+        }
+    }
+}
+
+// the items of the select page of the user switch action: the options of the
+// dropdown (USER_SWITCH_ACTIONS), the value of an item is the action
+static void userSwitchActions(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    Value actions = flow::getGlobalVariable(FLOW_GLOBAL_VARIABLE_USER_SWITCH_ACTIONS);
+    if (!actions.isArray()) {
+        return;
+    }
+    auto array = actions.getArray();
+    int cursor = widgetCursor.cursor;
+    if (cursor < 0 || cursor >= (int)array->arraySize) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET_VALUE) {
+        value = (uint8_t)cursor;
+    } else if (operation == DATA_OPERATION_GET_LABEL) {
+        value = array->values[cursor];
+    }
+}
+
+static void onSetUserSwitchAction(uint16_t value) {
+    popPage();
+    setUserSwitchAction(value);
+}
+
+bool isUserSwitchActionSelectActive() {
+    return SelectFromEnumPage::getActiveSelectEnumDefinitionFunc() == userSwitchActions;
+}
+
+// the select page of the user switch action: a long press of the user switch
+// (also on the front panel of the simulator) or a click while its action is
+// None; while the page is open it closes it
 void action_select_user_switch_action() {
     if (
         getActivePageId() == PAGE_ID_STAND_BY_MENU ||
@@ -1209,42 +1216,22 @@ void action_select_user_switch_action() {
         return;
     }
 
-    if (SelectFromEnumPage::getActiveSelectEnumDefinition() == g_enumDefinitions[ENUM_DEFINITION_USER_SWITCH_ACTION]) {
+    if (isUserSwitchActionSelectActive()) {
 		SelectFromEnumPage::popSelectFromEnumPage();
     } else {
         clearFoundWidgetAtDown();
-		pushSelectFromEnumPage(ENUM_DEFINITION_USER_SWITCH_ACTION, persist_conf::devConf.userSwitchAction, nullptr, onSetUserSwitchAction);
+		pushSelectFromEnumPage(userSwitchActions, persist_conf::devConf.userSwitchAction, nullptr, onSetUserSwitchAction);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // Trigger (PAGE_ID_SYS_SETTINGS_TRIGGER)
 
-EnumItem g_enumDefinition_TRIGGER_SOURCE[] = {
-    { trigger::SOURCE_BUS, "Bus" },
-    { trigger::SOURCE_IMMEDIATE, "Immediate" },
-    { trigger::SOURCE_MANUAL, "Manual" },
-    { trigger::SOURCE_PIN1, "Pin1" },
-    { trigger::SOURCE_PIN2, "Pin2" },
-    { trigger::SOURCE_PIN3, "Pin3" },
-    { 0, 0 }
-};
-
 void SysSettingsTriggerPage::pageAlloc() {
     m_sourceOrig = m_source = trigger::g_triggerSource;
     m_delayOrig = m_delay = trigger::g_triggerDelay;
     m_initiateContinuouslyOrig = m_initiateContinuously = trigger::g_triggerContinuousInitializationEnabled;
     m_initiateAllOrig = m_initiateAll = trigger::g_triggerInitiateAll;
-}
-
-void SysSettingsTriggerPage::onTriggerSourceSet(uint16_t value) {
-    popPage();
-    SysSettingsTriggerPage *page = (SysSettingsTriggerPage *)getActivePage();
-    page->m_source = (trigger::Source)value;
-}
-
-void SysSettingsTriggerPage::selectSource() {
-    pushSelectFromEnumPage(ENUM_DEFINITION_TRIGGER_SOURCE, m_source, 0, onTriggerSourceSet);
 }
 
 void SysSettingsTriggerPage::onDelaySet(float value) {
@@ -1287,11 +1274,20 @@ void SysSettingsTriggerPage::set() {
     }
 }
 
+// the Source dropdown of the page; its options (TRIGGER_SOURCES of the
+// project) are in the order of trigger::Source, so the index is also the
+// source, which the Select of the page shows a child by
 void data_trigger_source(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto page = getTriggerPage();
+    if (!page) {
+        return;
+    }
     if (operation == DATA_OPERATION_GET) {
-        auto page = getTriggerPage();
-        if (page) {
-            value = MakeEnumDefinitionValue(page->m_source, ENUM_DEFINITION_TRIGGER_SOURCE);
+        value = (int)page->m_source;
+    } else if (operation == DATA_OPERATION_SET) {
+        int source = value.getInt();
+        if (source >= trigger::SOURCE_BUS && source <= trigger::SOURCE_PIN3) {
+            page->m_source = (trigger::Source)source;
         }
     }
 }
@@ -1347,10 +1343,6 @@ void data_trigger_is_manual(DataOperationEnum operation, const WidgetCursor &wid
     }
 }
 
-void action_trigger_select_source() {
-    ((SysSettingsTriggerPage *)getActivePage())->selectSource();
-}
-
 void action_trigger_edit_delay() {
     ((SysSettingsTriggerPage *)getActivePage())->editDelay();
 }
@@ -1366,104 +1358,55 @@ void action_trigger_show_general_settings() {
 ////////////////////////////////////////////////////////////////////////////////
 // Digital I/O pins (PAGE_ID_SYS_SETTINGS_IO)
 
-EnumItem g_enumDefinition_IO_PINS_POLARITY[] = {
-    { io_pins::POLARITY_NEGATIVE, "Negative" },
-    { io_pins::POLARITY_POSITIVE, "Positive" },
-    { 0, 0 }
+// The functions of the function dropdown of a pin, in the order of its options
+// (IO_PIN_FUNCTIONS[pin] of the project). The UART is only a function of DIN1
+// and DOUT1, the last one of their lists.
+static const io_pins::Function INPUT_FUNCTIONS[] = {
+    io_pins::FUNCTION_NONE,
+    io_pins::FUNCTION_INPUT,
+    io_pins::FUNCTION_INHIBIT,
+    io_pins::FUNCTION_SYSTRIG,
+    io_pins::FUNCTION_DLOGTRIG,
+    io_pins::FUNCTION_UART
 };
 
-EnumItem g_enumDefinition_IO_PINS_INPUT1_FUNCTION[] = {
-    { io_pins::FUNCTION_NONE, "None" },
-    { io_pins::FUNCTION_INPUT, "Input" },
-    { io_pins::FUNCTION_INHIBIT, "Inhibit" },
-    { io_pins::FUNCTION_SYSTRIG, "System trigger", "SysTrig" },
-    { io_pins::FUNCTION_UART, "UART RX" },
-    { 0, 0 }
+// no PWM: BB3+ has no PWM driver for the IO port yet
+static const io_pins::Function OUTPUT_FUNCTIONS[] = {
+    io_pins::FUNCTION_NONE,
+    io_pins::FUNCTION_OUTPUT,
+    io_pins::FUNCTION_FAULT,
+    io_pins::FUNCTION_ON_COUPLE,
+    io_pins::FUNCTION_TOUTPUT,
+    io_pins::FUNCTION_UART
 };
 
-EnumItem g_enumDefinition_IO_PINS_INPUT1_FUNCTION_WITH_DLOG_TRIGGER[] = {
-    { io_pins::FUNCTION_NONE, "None" },
-    { io_pins::FUNCTION_INPUT, "Input" },
-    { io_pins::FUNCTION_INHIBIT, "Inhibit" },
-    { io_pins::FUNCTION_SYSTRIG, "System trigger", "SysTrig" },
-    { io_pins::FUNCTION_UART, "UART RX" },
-    { io_pins::FUNCTION_DLOGTRIG, "DLOG trigger", "DlogTrig" },
-    { 0, 0 }
-};
+static const io_pins::Function *getPinFunctions(int pin, int &numFunctions) {
+    if (pin < DOUT1) {
+        numFunctions = sizeof(INPUT_FUNCTIONS) / sizeof(INPUT_FUNCTIONS[0]) - (pin == DIN1 ? 0 : 1);
+        return INPUT_FUNCTIONS;
+    }
+    numFunctions = sizeof(OUTPUT_FUNCTIONS) / sizeof(OUTPUT_FUNCTIONS[0]) - (pin == DOUT1 ? 0 : 1);
+    return OUTPUT_FUNCTIONS;
+}
 
-EnumItem g_enumDefinition_IO_PINS_INPUT2_FUNCTION[] = {
-    { io_pins::FUNCTION_NONE, "None" },
-    { io_pins::FUNCTION_INPUT, "Input" },
-    { io_pins::FUNCTION_INHIBIT, "Inhibit" },
-    { io_pins::FUNCTION_SYSTRIG, "System trigger", "SysTrig" },
-    { 0, 0 }
-};
+// The rows of the UART dropdowns, in the order of their options
+// (UART_BAUD_RATES, UART_DATA_BITS, UART_PARITIES, UART_STOP_BITS of the
+// project). The baud rates are uart::BAUD_RATES, the parities 0 none, 1 even,
+// 2 odd.
+static const uint32_t UART_DATA_BITS[] = { 6, 7, 8 };
+static const uint32_t UART_STOP_BITS[] = { 1, 2 };
+static const uint32_t NUM_UART_PARITIES = 3;
+static_assert(uart::NUM_BAUD_RATES == 4, "UART_BAUD_RATES of the project has the labels of uart::BAUD_RATES");
 
-EnumItem g_enumDefinition_IO_PINS_INPUT2_FUNCTION_WITH_DLOG_TRIGGER[] = {
-    { io_pins::FUNCTION_NONE, "None" },
-    { io_pins::FUNCTION_INPUT, "Input" },
-    { io_pins::FUNCTION_INHIBIT, "Inhibit" },
-    { io_pins::FUNCTION_SYSTRIG, "System trigger", "SysTrig" },
-    { io_pins::FUNCTION_DLOGTRIG, "DLOG trigger", "DlogTrig" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_IO_PINS_OUTPUT1_FUNCTION[] = {
-    { io_pins::FUNCTION_NONE, "None" },
-    { io_pins::FUNCTION_OUTPUT, "Output" },
-    { io_pins::FUNCTION_FAULT, "Fault" },
-    { io_pins::FUNCTION_ON_COUPLE, "Channel ON couple", "ONcoup" },
-    { io_pins::FUNCTION_TOUTPUT, "Trigger output", "Toutput" },
-    { io_pins::FUNCTION_UART, "UART TX" },
-    { 0, 0 }
-};
-
-// DOUT2 and DOUT3; no PWM: BB3+ has no PWM driver for the IO port yet
-EnumItem g_enumDefinition_IO_PINS_OUTPUT2_FUNCTION[] = {
-    { io_pins::FUNCTION_NONE, "None" },
-    { io_pins::FUNCTION_OUTPUT, "Output" },
-    { io_pins::FUNCTION_FAULT, "Fault" },
-    { io_pins::FUNCTION_ON_COUPLE, "Channel ON couple", "ONcoup" },
-    { io_pins::FUNCTION_TOUTPUT, "Trigger output", "Toutput" },
-    { 0, 0 }
-};
-
-EnumItem g_enumDefinition_UART_MODE[] = {
-	{ uart::UART_MODE_BUFFER, "Buffer" },
-	{ uart::UART_MODE_SCPI, "SCPI" },
-	{ uart::UART_MODE_BOOKMARK, "Bookmark" },
-	{ 0, 0 }
-};
-
-// the values are the indexes into uart::BAUD_RATES, the labels its baud rates
-EnumItem g_enumDefinition_UART_BAUD_RATE[] = {
-    { 0, "9600" },
-    { 1, "14400" },
-    { 2, "19200" },
-    { 3, "38400" },
-    { 0, 0 }
-};
-static_assert(sizeof(g_enumDefinition_UART_BAUD_RATE) / sizeof(EnumItem) == uart::NUM_BAUD_RATES + 1, "a label for each of uart::BAUD_RATES");
-
-EnumItem g_enumDefinition_UART_DATA_BITS[] = {
-	{ 6, "6" },
-	{ 7, "7" },
-	{ 8, "8" },
-	{ 0, 0 }
-};
-
-EnumItem g_enumDefinition_UART_STOP_BITS[] = {
-	{ 1, "1" },
-	{ 2, "2" },
-	{ 0, 0 }
-};
-
-EnumItem g_enumDefinition_UART_PARITY[] = {
-	{ 0, "None" },
-	{ 1, "Even" },
-	{ 2, "Odd" },
-	{ 0, 0 }
-};
+// the index of the value in the values, -1 if it is not one of them
+static int getOptionIndex(const uint32_t *values, int numValues, uint32_t value) {
+    for (int i = 0; i < numValues; i++) {
+        if (values[i] == value) {
+            return i;
+        }
+    }
+    return -1;
+}
 
 void SysSettingsIOPinsPage::pageAlloc() {
     for (int i = 0; i < NUM_IO_PINS; i++) {
@@ -1479,20 +1422,10 @@ void SysSettingsIOPinsPage::pageAlloc() {
     m_uartParity = m_uartParityOrig = io_pins::g_uartParity;
 }
 
-void SysSettingsIOPinsPage::togglePolarity() {
-    int i = getFoundWidgetAtDown().cursor;
-    m_polarity[i] = m_polarity[i] == io_pins::POLARITY_NEGATIVE ? io_pins::POLARITY_POSITIVE : io_pins::POLARITY_NEGATIVE;
-}
-
-void SysSettingsIOPinsPage::onFunctionSet(uint16_t value) {
-    popPage();
-
-	SysSettingsIOPinsPage *page = (SysSettingsIOPinsPage *)getActivePage();
-
-    auto pin = page->m_pinNumber;
-    auto function = (io_pins::Function)value;
-
-    if (page->m_function[pin] != function) {
+// the function of the pin from its dropdown, with the functions of the other
+// pins that follow from it
+void SysSettingsIOPinsPage::setFunction(int pin, io_pins::Function function) {
+    if (m_function[pin] != function) {
 		using namespace io_pins;
 
         // the GPIO line of the pin (both for the UART) couldn't be requested
@@ -1506,101 +1439,33 @@ void SysSettingsIOPinsPage::onFunctionSet(uint16_t value) {
             }
         }
 
-        if (pin == DIN1 && page->m_function[DIN1] == FUNCTION_UART) {
-            page->m_function[DOUT1] = FUNCTION_NONE;
+        if (pin == DIN1 && m_function[DIN1] == FUNCTION_UART) {
+            m_function[DOUT1] = FUNCTION_NONE;
         }
 
-        if (pin == DOUT1 && page->m_function[DOUT1] == FUNCTION_UART) {
-            page->m_function[DIN1] = FUNCTION_NONE;
+        if (pin == DOUT1 && m_function[DOUT1] == FUNCTION_UART) {
+            m_function[DIN1] = FUNCTION_NONE;
         }
 
-        page->m_function[pin] = function;
+        m_function[pin] = function;
 
         if (pin == DIN1 && function == FUNCTION_UART) {
-            page->m_function[DOUT1] = FUNCTION_UART;
+            m_function[DOUT1] = FUNCTION_UART;
         }
 
         if (pin == DOUT1 && function == FUNCTION_UART) {
-            page->m_function[DIN1] = FUNCTION_UART;
+            m_function[DIN1] = FUNCTION_UART;
         }
 
-        if (value == io_pins::FUNCTION_SYSTRIG) {
+        // one input at most is the system trigger or the DLOG trigger
+        if (function == FUNCTION_SYSTRIG || function == FUNCTION_DLOGTRIG) {
             for (int otherPin = DIN1; otherPin < DOUT1; otherPin++) {
-                if (otherPin != pin && page->m_function[otherPin] == io_pins::FUNCTION_SYSTRIG) {
-                    page->m_function[otherPin] = io_pins::FUNCTION_NONE;
+                if (otherPin != pin && m_function[otherPin] == function) {
+                    m_function[otherPin] = FUNCTION_NONE;
                 }
             }
         }
     }
-}
-
-void SysSettingsIOPinsPage::selectFunction() {
-    m_pinNumber = getFoundWidgetAtDown().cursor;
-    if (m_pinNumber == DIN1) {
-        pushSelectFromEnumPage(ENUM_DEFINITION_IO_PINS_INPUT1_FUNCTION, m_function[m_pinNumber], 0, onFunctionSet);
-    } else if (m_pinNumber < DOUT1) {
-		pushSelectFromEnumPage(ENUM_DEFINITION_IO_PINS_INPUT2_FUNCTION, m_function[m_pinNumber], 0, onFunctionSet);
-	} else if (m_pinNumber == DOUT1) {
-        pushSelectFromEnumPage(ENUM_DEFINITION_IO_PINS_OUTPUT1_FUNCTION, m_function[m_pinNumber], 0, onFunctionSet);
-    } else {
-        pushSelectFromEnumPage(ENUM_DEFINITION_IO_PINS_OUTPUT2_FUNCTION, m_function[m_pinNumber], 0, onFunctionSet);
-    }
-}
-
-void SysSettingsIOPinsPage::onUartModeSet(uint16_t value) {
-	popPage();
-
-	SysSettingsIOPinsPage *page = (SysSettingsIOPinsPage *)getActivePage();
-	page->m_uartMode = (uart::UartMode)value;
-}
-
-void SysSettingsIOPinsPage::selectUartMode() {
-	pushSelectFromEnumPage(ENUM_DEFINITION_UART_MODE, m_uartMode, 0, onUartModeSet);
-}
-
-void SysSettingsIOPinsPage::onUartBaudRateSet(uint16_t value) {
-	popPage();
-
-	SysSettingsIOPinsPage *page = (SysSettingsIOPinsPage *)getActivePage();
-    page->m_uartBaudRate = uart::BAUD_RATES[value < uart::NUM_BAUD_RATES ? value : 0];
-}
-
-void SysSettingsIOPinsPage::selectUartBaudRate() {
-    int index = uart::getBaudRateIndex(m_uartBaudRate);
-	pushSelectFromEnumPage(ENUM_DEFINITION_UART_BAUD_RATE, index != -1 ? index : 0, 0, onUartBaudRateSet);
-}
-
-void SysSettingsIOPinsPage::onUartDataBitsSet(uint16_t value) {
-	popPage();
-
-	SysSettingsIOPinsPage *page = (SysSettingsIOPinsPage *)getActivePage();
-	page->m_uartDataBits = value;
-}
-
-void SysSettingsIOPinsPage::selectUartDataBits() {
-	pushSelectFromEnumPage(ENUM_DEFINITION_UART_DATA_BITS, m_uartDataBits, 0, onUartDataBitsSet);
-}
-
-void SysSettingsIOPinsPage::onUartParitySet(uint16_t value) {
-	popPage();
-
-	SysSettingsIOPinsPage *page = (SysSettingsIOPinsPage *)getActivePage();
-	page->m_uartParity = value;
-}
-
-void SysSettingsIOPinsPage::selectUartParity() {
-	pushSelectFromEnumPage(ENUM_DEFINITION_UART_PARITY, m_uartParity, 0, onUartParitySet);
-}
-
-void SysSettingsIOPinsPage::onUartStopBitsSet(uint16_t value) {
-	popPage();
-
-	SysSettingsIOPinsPage *page = (SysSettingsIOPinsPage *)getActivePage();
-	page->m_uartStopBits = value;
-}
-
-void SysSettingsIOPinsPage::selectUartStopBits() {
-	pushSelectFromEnumPage(ENUM_DEFINITION_UART_STOP_BITS, m_uartStopBits, 0, onUartStopBitsSet);
 }
 
 int SysSettingsIOPinsPage::getDirty() {
@@ -1656,24 +1521,33 @@ void data_io_pin_label(DataOperationEnum operation, const WidgetCursor &widgetCu
     }
 }
 
+// the polarity dropdown of the pin; its options (IO_PIN_POLARITIES of the
+// project) are in the order of io_pins::Polarity
 void data_io_pin_polarity(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
+    auto page = getIOPinsPage();
+    if (!page) {
+        return;
+    }
+    int pin = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
-        auto page = getIOPinsPage();
-        if (page) {
-            value = MakeEnumDefinitionValue(page->m_polarity[cursor], ENUM_DEFINITION_IO_PINS_POLARITY);
+        value = (int)page->m_polarity[pin];
+    } else if (operation == DATA_OPERATION_SET) {
+        int polarity = value.getInt();
+        if (polarity == io_pins::POLARITY_NEGATIVE || polarity == io_pins::POLARITY_POSITIVE) {
+            page->m_polarity[pin] = (io_pins::Polarity)polarity;
         }
     }
 }
 
-// the children of the Select widget io_pin_function: the settings of the pin
+// the children of the Select widget io_pin_function_view: the settings of the
+// pin
 enum IoPinFunctionView {
     IO_PIN_FUNCTION_VIEW_PWM,
     IO_PIN_FUNCTION_VIEW_UART,
     IO_PIN_FUNCTION_VIEW_POLARITY_AND_STATE
 };
 
-void data_io_pin_function(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_io_pin_function_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
     if (operation == DATA_OPERATION_GET) {
         auto page = getIOPinsPage();
@@ -1689,20 +1563,28 @@ void data_io_pin_function(DataOperationEnum operation, const WidgetCursor &widge
     }
 }
 
-void data_io_pin_function_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
+// the function dropdown of the pin (options IO_PIN_FUNCTIONS[pin] of the
+// project); no option is selected for a function the dropdown doesn't offer
+// (e.g. PWM from SCPI)
+void data_io_pin_function(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto page = getIOPinsPage();
+    if (!page) {
+        return;
+    }
+    int pin = widgetCursor.cursor;
+    int numFunctions;
+    const io_pins::Function *functions = getPinFunctions(pin, numFunctions);
     if (operation == DATA_OPERATION_GET) {
-        auto page = getIOPinsPage();
-        if (page) {
-            if (cursor == DIN1) {
-                value = MakeEnumDefinitionValue(page->m_function[cursor], ENUM_DEFINITION_IO_PINS_INPUT1_FUNCTION_WITH_DLOG_TRIGGER);
-            } else if (cursor < DOUT1) {
-				value = MakeEnumDefinitionValue(page->m_function[cursor], ENUM_DEFINITION_IO_PINS_INPUT2_FUNCTION_WITH_DLOG_TRIGGER);
-			} else if (cursor == DOUT1) {
-				value = MakeEnumDefinitionValue(page->m_function[cursor], ENUM_DEFINITION_IO_PINS_OUTPUT1_FUNCTION);
-			} else {
-                value = MakeEnumDefinitionValue(page->m_function[cursor], ENUM_DEFINITION_IO_PINS_OUTPUT2_FUNCTION);
+        value = -1;
+        for (int i = 0; i < numFunctions; i++) {
+            if (functions[i] == page->m_function[pin]) {
+                value = i;
             }
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        int index = value.getInt();
+        if (index >= 0 && index < numFunctions) {
+            page->setFunction(pin, functions[index]);
         }
     }
 }
@@ -1744,13 +1626,21 @@ void data_io_pin_state(DataOperationEnum operation, const WidgetCursor &widgetCu
     }
 }
 
+// the UART mode dropdown, in the row of DIN1 while it is the UART; its options
+// (IO_PIN_UART_MODES of the project) are in the order of uart::UartMode
 void data_io_pin_uart_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		auto page = getIOPinsPage();
-		if (page) {
-			value = MakeEnumDefinitionValue(page->m_uartMode, ENUM_DEFINITION_UART_MODE);
-		}
-	}
+    auto page = getIOPinsPage();
+    if (!page) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET) {
+        value = (int)page->m_uartMode;
+    } else if (operation == DATA_OPERATION_SET) {
+        int uartMode = value.getInt();
+        if (uartMode >= uart::UART_MODE_BUFFER && uartMode <= uart::UART_MODE_BOOKMARK) {
+            page->m_uartMode = (uart::UartMode)uartMode;
+        }
+    }
 }
 
 void data_io_pin_is_uart_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1762,73 +1652,73 @@ void data_io_pin_is_uart_enabled(DataOperationEnum operation, const WidgetCursor
 	}
 }
 
+// the dropdowns of the UART rows
+
 void data_io_pin_uart_baud(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		auto page = getIOPinsPage();
-		if (page) {
-			value = (int)page->m_uartBaudRate;
-		}
-	}
+    auto page = getIOPinsPage();
+    if (!page) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET) {
+        value = uart::getBaudRateIndex(page->m_uartBaudRate);
+    } else if (operation == DATA_OPERATION_SET) {
+        int index = value.getInt();
+        if (index >= 0 && index < uart::NUM_BAUD_RATES) {
+            page->m_uartBaudRate = uart::BAUD_RATES[index];
+        }
+    }
 }
 
 void data_io_pin_uart_data_bits(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		auto page = getIOPinsPage();
-		if (page) {
-			value = (int)page->m_uartDataBits;
-		}
-	}
+    auto page = getIOPinsPage();
+    if (!page) {
+        return;
+    }
+    int numValues = (int)(sizeof(UART_DATA_BITS) / sizeof(UART_DATA_BITS[0]));
+    if (operation == DATA_OPERATION_GET) {
+        value = getOptionIndex(UART_DATA_BITS, numValues, page->m_uartDataBits);
+    } else if (operation == DATA_OPERATION_SET) {
+        int index = value.getInt();
+        if (index >= 0 && index < numValues) {
+            page->m_uartDataBits = UART_DATA_BITS[index];
+        }
+    }
 }
 
 void data_io_pin_uart_parity(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		auto page = getIOPinsPage();
-		if (page) {
-			value = page->m_uartParity == 0 ? "None" : page->m_uartParity == 1 ? "Even" : "Odd";
-		}
-	}
+    auto page = getIOPinsPage();
+    if (!page) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET) {
+        value = (int)page->m_uartParity;
+    } else if (operation == DATA_OPERATION_SET) {
+        int parity = value.getInt();
+        if (parity >= 0 && parity < (int)NUM_UART_PARITIES) {
+            page->m_uartParity = (uint32_t)parity;
+        }
+    }
 }
 
 void data_io_pin_uart_stop_bits(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		auto page = getIOPinsPage();
-		if (page) {
-			value = (int)page->m_uartStopBits;
-		}
-	}
-}
-
-void action_io_pin_toggle_polarity() {
-    ((SysSettingsIOPinsPage *)getActivePage())->togglePolarity();
+    auto page = getIOPinsPage();
+    if (!page) {
+        return;
+    }
+    int numValues = (int)(sizeof(UART_STOP_BITS) / sizeof(UART_STOP_BITS[0]));
+    if (operation == DATA_OPERATION_GET) {
+        value = getOptionIndex(UART_STOP_BITS, numValues, page->m_uartStopBits);
+    } else if (operation == DATA_OPERATION_SET) {
+        int index = value.getInt();
+        if (index >= 0 && index < numValues) {
+            page->m_uartStopBits = UART_STOP_BITS[index];
+        }
+    }
 }
 
 void action_io_pin_toggle_state() {
     int pin = getFoundWidgetAtDown().cursor;
     io_pins::setPinState(pin, io_pins::getPinState(pin) ? 0 : 1);
-}
-
-void action_io_pin_select_function() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectFunction();
-}
-
-void action_io_pin_select_uart_mode() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartMode();
-}
-
-void action_io_pin_select_uart_baud() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartBaudRate();
-}
-
-void action_io_pin_select_uart_data_bits() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartDataBits();
-}
-
-void action_io_pin_select_uart_parity() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartParity();
-}
-
-void action_io_pin_select_uart_stop_bits() {
-    ((SysSettingsIOPinsPage *)getActivePage())->selectUartStopBits();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2246,9 +2136,29 @@ void action_channel_toggle_ramp_state() {
 ////////////////////////////////////////////////////////////////////////////////
 // Display (PAGE_ID_SYS_SETTINGS_DISPLAY, PAGE_ID_SYS_SETTINGS_DISPLAY_TEST)
 
+// the Theme dropdown of the page: the index of the theme in themes
 void data_selected_theme(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
-		value = getThemeName(persist_conf::devConf.selectedThemeIndex);
+		value = (int)persist_conf::devConf.selectedThemeIndex;
+	} else if (operation == DATA_OPERATION_SET) {
+		int themeIndex = value.getInt();
+		if (themeIndex >= 0 && themeIndex < (int)getThemesCount() && themeIndex != persist_conf::devConf.selectedThemeIndex) {
+			persist_conf::setSelectedThemeIndex((uint8_t)themeIndex);
+			display::onThemeChanged();
+			refreshScreen();
+		}
+	}
+}
+
+// the names of the themes of the assets, the options of the Theme dropdown
+void data_themes(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+	if (operation == DATA_OPERATION_GET) {
+		// the themes don't change: made once, in the GUI thread
+		static Value g_themes;
+		if (!g_themes.isArray()) {
+			g_themes = makeOptions((int)getThemesCount(), [](int i) { return Value(getThemeName(i)); });
+		}
+		value = g_themes;
 	}
 }
 
@@ -2256,28 +2166,6 @@ void data_animations_duration(DataOperationEnum operation, const WidgetCursor &w
     if (operation == DATA_OPERATION_GET) {
         value = Value(persist_conf::devConf.animationsDuration, UNIT_SECOND);
     }
-}
-
-static void themesEnumDefinition(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    auto cursor = widgetCursor.cursor;
-    if (operation == DATA_OPERATION_GET_VALUE) {
-        value = (uint8_t)cursor;
-    } else if (operation == DATA_OPERATION_GET_LABEL) {
-		if (cursor < getThemesCount()) {
-			value = getThemeName(cursor);
-		}
-    }
-}
-
-static void onSetSelectedThemeIndex(uint16_t value) {
-    popPage();
-	persist_conf::setSelectedThemeIndex((uint8_t)value);
-    display::onThemeChanged();
-	refreshScreen();
-}
-
-void action_select_theme() {
-	pushSelectFromEnumPage(themesEnumDefinition, persist_conf::devConf.selectedThemeIndex, NULL, onSetSelectedThemeIndex);
 }
 
 static void onSetAnimationsDuration(float value) {

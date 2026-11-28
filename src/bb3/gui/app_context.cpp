@@ -1360,18 +1360,6 @@ void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*n
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void pushSelectFromEnumPage(
-    AppContext *appContext,
-    EnumDefinition enumDefinition,
-    uint16_t currentValue,
-    bool (*disabledCallback)(uint16_t value),
-    void (*onSet)(uint16_t),
-    bool smallFont,
-    bool showRadioButtonIcon
-) {
-	SelectFromEnumPage::pushSelectFromEnumPage(appContext, g_enumDefinitions[enumDefinition], currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
-}
-
 void showMainPage() {
     showPage(PAGE_ID_MAIN);
 }

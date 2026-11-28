@@ -19,6 +19,7 @@
 #pragma once
 
 #include <eez/gui/data.h>
+#include <eez/flow/flow_defs_v3.h>
 
 #include <bb3/event_queue.h>
 
@@ -26,36 +27,21 @@ namespace eez {
 
 namespace gui {
 
-#define ENUM_DEFINITIONS \
-    ENUM_DEFINITION(TRIGGER_SOURCE) \
-    ENUM_DEFINITION(IO_PINS_POLARITY) \
-    ENUM_DEFINITION(IO_PINS_INPUT1_FUNCTION) \
-    ENUM_DEFINITION(IO_PINS_INPUT1_FUNCTION_WITH_DLOG_TRIGGER) \
-    ENUM_DEFINITION(IO_PINS_INPUT2_FUNCTION) \
-    ENUM_DEFINITION(IO_PINS_INPUT2_FUNCTION_WITH_DLOG_TRIGGER) \
-    ENUM_DEFINITION(IO_PINS_OUTPUT1_FUNCTION) \
-    ENUM_DEFINITION(IO_PINS_OUTPUT2_FUNCTION) \
-    ENUM_DEFINITION(DATE_TIME_FORMAT) \
-    ENUM_DEFINITION(USER_SWITCH_ACTION) \
-    ENUM_DEFINITION(FILE_MANAGER_SORT_BY) \
-    ENUM_DEFINITION(QUEUE_FILTER) \
-    ENUM_DEFINITION(MODULE_TYPE) \
-    ENUM_DEFINITION(DLOG_VIEW_LEGEND_VIEW_OPTION) \
-    ENUM_DEFINITION(UART_MODE) \
-    ENUM_DEFINITION(UART_BAUD_RATE) \
-    ENUM_DEFINITION(UART_DATA_BITS) \
-    ENUM_DEFINITION(UART_STOP_BITS) \
-    ENUM_DEFINITION(UART_PARITY)
-
-#define ENUM_DEFINITION(NAME) ENUM_DEFINITION_##NAME,
-enum EnumDefinition {
-	ENUM_DEFINITIONS
-};
-#undef ENUM_DEFINITION
-
-#define ENUM_DEFINITION(NAME) extern EnumItem g_enumDefinition_##NAME[];
-ENUM_DEFINITIONS
-#undef ENUM_DEFINITION
+// The options of a Dropdown widget made at run time, in a native data item:
+// an array of the labels of the options, getLabel(i) gives the label of the
+// option i (a Value of a string). The data of the widget is the index of the
+// selected option. Without memory the value is null (no options).
+template <typename GetLabel>
+Value makeOptions(int numOptions, GetLabel getLabel) {
+    Value options = Value::makeArrayRef(numOptions, flow::defs_v3::ARRAY_TYPE_STRING, 0x5b2e7d41);
+    auto array = options.getArray();
+    if (array) {
+        for (int i = 0; i < numOptions; i++) {
+            array->values[i] = getLabel(i);
+        }
+    }
+    return options;
+}
 
 } // namespace gui
 } // namespace eez

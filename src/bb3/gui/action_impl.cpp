@@ -27,6 +27,7 @@
 
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
+#include <bb3/gui/page_sys_settings.h>
 #include <bb3/gui/screenshot.h>
 
 #include <bb3/gui/document.h>
@@ -190,7 +191,7 @@ void action_user_switch4_clicked() {
         return;
     }
 
-    if (SelectFromEnumPage::getActiveSelectEnumDefinition() == g_enumDefinitions[ENUM_DEFINITION_USER_SWITCH_ACTION]) {
+    if (isUserSwitchActionSelectActive()) {
 		SelectFromEnumPage::popSelectFromEnumPage();
         return;
     }

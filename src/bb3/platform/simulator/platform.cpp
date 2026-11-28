@@ -135,7 +135,7 @@ void init() {
     }
 
     loadDynamicModuleLibraries();
-    gui::initModuleTypeEnum();
+    gui::initModuleTypes();
 }
 
 void tick() {

@@ -176,21 +176,12 @@ public:
         gui::startTextKeypad(0, DlogParamsPage::g_parameters.filePath, 0, MAX_PATH_LENGTH, false, onSetFileName, 0);
     }
 
-    static void selectTriggerSource() {
-        gui::pushSelectFromEnumPage(ENUM_DEFINITION_TRIGGER_SOURCE, g_parameters.triggerSource, 0, onSelectTriggerSource);
-    }
-
 private:
     static Parameters g_parametersOrig;
 
     static void onSetFileName(char *value) {
         gui::popPage();
         stringCopy(g_parameters.filePath, sizeof(g_parameters.filePath), value);
-    }
-
-    static void onSelectTriggerSource(uint16_t value) {
-        gui::popPage();
-        g_parameters.triggerSource = (trigger::Source)value;
     }
 
 };
@@ -434,14 +425,17 @@ void action_dlog_toggle() {
     }
 }
 
+// the Trigger dropdown of the page; its options (TRIGGER_SOURCES of the
+// project) are in the order of trigger::Source
 void data_dlog_trigger_source(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = MakeEnumDefinitionValue(DlogParamsPage::g_parameters.triggerSource, ENUM_DEFINITION_TRIGGER_SOURCE);
+        value = (int)DlogParamsPage::g_parameters.triggerSource;
+    } else if (operation == DATA_OPERATION_SET) {
+        int source = value.getInt();
+        if (source >= trigger::SOURCE_BUS && source <= trigger::SOURCE_PIN3) {
+            DlogParamsPage::g_parameters.triggerSource = (trigger::Source)source;
+        }
     }
-}
-
-void action_dlog_trigger_select_source() {
-    DlogParamsPage::selectTriggerSource();
 }
 
 void action_show_dlog_params() {

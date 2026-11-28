@@ -30,22 +30,14 @@
 
 #include <bb3/gui/document.h>
 
-// The enum definitions of the BB3+ GUI and the data handlers of the pages that
-// have no code of their own: the general pages (progress, messages, the page
-// stack), the welcome page, the main page and the main menu. The data and
-// action handlers of the other pages are next to their code (page_*.cpp,
-// file_manager.cpp, module/module-gui.cpp, dlog/, function-generator/, ...).
+// The data handlers of the pages that have no code of their own: the general
+// pages (progress, messages, the page stack), the welcome page, the main page
+// and the main menu. The data and action handlers of the other pages are next
+// to their code (page_*.cpp, file_manager.cpp, module/module-gui.cpp, dlog/,
+// function-generator/, ...).
 
 namespace eez {
 namespace gui {
-
-// The enum definitions by ENUM_DEFINITION_... (data.h). Each table is next to
-// the code of its page.
-#define ENUM_DEFINITION(NAME) g_enumDefinition_##NAME,
-const EnumItem *g_enumDefinitions[] = {
-    ENUM_DEFINITIONS
-};
-#undef ENUM_DEFINITION
 
 ////////////////////////////////////////////////////////////////////////////////
 // The pages

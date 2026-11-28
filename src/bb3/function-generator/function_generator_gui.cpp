@@ -76,32 +76,20 @@ namespace function_generator {
 	WAVEFORM(BB3_WAVEFORM_SAWTOOTH, "\u00c7", "Sawtooth") \
 	WAVEFORM(BB3_WAVEFORM_ARBITRARY, "\u00c8", "Arbitrary")
 
-// The label is the icon and the name. The icon is from the waveform font of the
-// text font: Icons_WaveformM (Oswald14) in the select page
-// (select_enum_item_popup_item_S) and in the function generator page,
-// Icons_WaveformS (RobotoCondensed) in the overlay.
-#define WAVEFORM_LABEL_M(waveform, icon, name) { waveform, FONT_TAG_ICONS_WAVEFORM_M icon FONT_TAG_END " " name },
-#define WAVEFORM_LABEL_S(waveform, icon, name) { waveform, FONT_TAG_ICONS_WAVEFORM_S icon FONT_TAG_END " " name },
-
-static EnumItem g_waveformEnumDefinition[] = {
-	WAVEFORMS(WAVEFORM_LABEL_M)
-	{ 0, 0 }
+// The label of a waveform is its icon and its name, the icon from
+// Icons_WaveformM (the waveform dropdowns and their lists).
+struct WaveformLabel {
+	bb3_waveform_shape_t waveform;
+	const char *label;
 };
 
-static EnumItem g_waveformLabelsS[] = {
-	WAVEFORMS(WAVEFORM_LABEL_S)
-	{ 0, 0 }
+#define WAVEFORM_LABEL(waveform, icon, name) { waveform, FONT_TAG_ICONS_WAVEFORM_M icon FONT_TAG_END " " name },
+
+static const WaveformLabel WAVEFORM_LABELS[] = {
+	WAVEFORMS(WAVEFORM_LABEL)
 };
 
-// nullptr for BB3_WAVEFORM_NONE
-static const char *getWaveformLabel(const EnumItem *labels, bb3_waveform_shape_t waveform) {
-	for (int i = 0; labels[i].menuLabel; i++) {
-		if (labels[i].value == waveform) {
-			return labels[i].menuLabel;
-		}
-	}
-	return nullptr;
-}
+static const int NUM_WAVEFORMS = (int)(sizeof(WAVEFORM_LABELS) / sizeof(WAVEFORM_LABELS[0]));
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -940,20 +928,67 @@ void action_function_generator_item_toggle_checked() {
 	}
 }
 
-void data_function_generator_waveform_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// The waveforms of the resource: a digital resource has only those of two
+// levels, no resource has an arbitrary waveform yet.
+static bool isWaveformOfResource(const Resource &resource, bb3_waveform_shape_t waveform) {
+	if (waveform == BB3_WAVEFORM_ARBITRARY) {
+		return false;
+	}
+	if (resource.activeType == RESOURCE_TYPE_DIGITAL) {
+		return waveform == BB3_WAVEFORM_DC || waveform == BB3_WAVEFORM_SQUARE || waveform == BB3_WAVEFORM_PULSE;
+	}
+	return true;
+}
+
+// the waveforms of the resource in the order of WAVEFORM_LABELS (the indexes
+// into it), the options of its waveform dropdown
+static int getWaveformsOfResource(const Resource &resource, int *waveformLabelIndexes) {
+	int numWaveforms = 0;
+	for (int i = 0; i < NUM_WAVEFORMS; i++) {
+		if (isWaveformOfResource(resource, WAVEFORM_LABELS[i].waveform)) {
+			waveformLabelIndexes[numWaveforms++] = i;
+		}
+	}
+	return numWaveforms;
+}
+
+// the waveform dropdown of the current item: the index of its waveform in
+// function_generator_waveforms (none for BB3_WAVEFORM_NONE)
+void data_function_generator_waveform(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+	Resource resource;
+	if (!getCurrentItemResource(resource)) {
+		return;
+	}
+	int waveformLabelIndexes[NUM_WAVEFORMS];
+	int numWaveforms = getWaveformsOfResource(resource, waveformLabelIndexes);
+	if (operation == DATA_OPERATION_GET) {
+		value = -1;
+		for (int i = 0; i < numWaveforms; i++) {
+			if (WAVEFORM_LABELS[waveformLabelIndexes[i]].waveform == resource.waveform) {
+				value = i;
+			}
+		}
+	} else if (operation == DATA_OPERATION_SET) {
+		int index = value.getInt();
+		if (index >= 0 && index < numWaveforms) {
+			auto waveform = WAVEFORM_LABELS[waveformLabelIndexes[index]].waveform;
+			if (resource.waveform != waveform) {
+				showError(function_generator::setWaveform(resource, waveform));
+				g_functionGeneratorPage.refresh();
+			}
+		}
+	}
+}
+
+// the labels of the waveforms of the current item, the options of its
+// waveform dropdown
+void data_function_generator_waveforms(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
 	if (operation == DATA_OPERATION_GET) {
 		Resource resource;
 		if (getCurrentItemResource(resource)) {
-			// the label for the font of the widget: the small icons with the small fonts
-			int font = getStyle(widgetCursor.widget->style)->font;
-			bool small = font == FONT_ID_ROBOTO_CONDENSED_MEDIUM14 || font == FONT_ID_ROBOTO_CONDENSED_MEDIUM11 ||
-				font == FONT_ID_ROBOTO_MEDIUM14 || font == FONT_ID_ROBOTO_REGULAR12;
-			const EnumItem *labels = small ? g_waveformLabelsS : g_waveformEnumDefinition;
-			// no label for BB3_WAVEFORM_NONE
-			const char *label = getWaveformLabel(labels, resource.waveform);
-			if (label) {
-				value = label;
-			}
+			int waveformLabelIndexes[NUM_WAVEFORMS];
+			int numWaveforms = getWaveformsOfResource(resource, waveformLabelIndexes);
+			value = makeOptions(numWaveforms, [&](int i) { return Value(WAVEFORM_LABELS[waveformLabelIndexes[i]].label); });
 		}
 	}
 }
@@ -962,38 +997,6 @@ void data_function_generator_waveform_label(DataOperationEnum operation, const W
 static void sendParameters(const Resource &resource) {
 	showError(setParameters(resource));
 	g_functionGeneratorPage.refresh();
-}
-
-// value: of g_waveformEnumDefinition
-static void onWaveformSelected(uint16_t value) {
-	popPage();
-
-	if (value > BB3_WAVEFORM_ARBITRARY) {
-		return;
-	}
-	auto waveform = static_cast<bb3_waveform_shape_t>(value);
-
-	Resource resource;
-	if (getCurrentItemResource(resource) && resource.waveform != waveform) {
-		showError(function_generator::setWaveform(resource, waveform));
-		g_functionGeneratorPage.refresh();
-	}
-}
-
-// in the select page of the waveform
-static bool isWaveformDisabled(uint16_t value) {
-	Resource resource;
-	if (getCurrentItemResource(resource) && resource.activeType == RESOURCE_TYPE_DIGITAL) {
-		return value == BB3_WAVEFORM_SINE || value == BB3_WAVEFORM_HALF_RECTIFIED || value == BB3_WAVEFORM_FULL_RECTIFIED || value == BB3_WAVEFORM_TRIANGLE || value == BB3_WAVEFORM_SAWTOOTH || value == BB3_WAVEFORM_ARBITRARY;
-	}
-	return value == BB3_WAVEFORM_ARBITRARY;
-}
-
-void action_function_generator_select_waveform() {
-	Resource resource;
-	if (getCurrentItemResource(resource)) {
-		pushSelectFromEnumPage(g_waveformEnumDefinition, resource.waveform, isWaveformDisabled, onWaveformSelected, true);
-	}
 }
 
 static void getFrequencyStepValues(StepValues *stepValues) {

@@ -39,9 +39,9 @@ protected:
 
 extern FrontPanelAppContext g_frontPanelAppContext;
 
-// the module types of the slot module choice, after the module libraries are
-// loaded
-void initModuleTypeEnum();
+// the module types of the module type dropdowns of the slots, after the module
+// libraries are loaded
+void initModuleTypes();
 
 } // namespace gui
 } // namespace eez

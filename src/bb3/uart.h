@@ -53,8 +53,9 @@ enum UartMode {
 };
 
 /// The baud rates of the UART (SYSTem:COMMunicate:UART:BAUD, the IO pins
-/// page), the index is the value of ENUM_DEFINITION_UART_BAUD_RATE. The UART
-/// is bit-banged on the CM5 GPIOs, above 38400 baud it loses bytes.
+/// page, whose baud rate dropdown has them as the options UART_BAUD_RATES of
+/// the project). The UART is bit-banged on the CM5 GPIOs, above 38400 baud it
+/// loses bytes.
 static const uint32_t BAUD_RATES[] = { 9600, 14400, 19200, 38400 };
 static const uint32_t DEFAULT_BAUD_RATE = 9600;
 static const int NUM_BAUD_RATES = (int)(sizeof(BAUD_RATES) / sizeof(BAUD_RATES[0]));

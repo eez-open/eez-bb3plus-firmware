@@ -25,7 +25,6 @@
 #include <eez/gui/gui.h>
 
 #include <bb3/firmware.h>
-#include <bb3/hmi.h>
 #include <bb3/slot_types.h>
 #include <bb3/module/module.h>
 #include <bb3/module/module-bridge-local.h>
@@ -38,15 +37,17 @@ namespace gui {
 
 FrontPanelAppContext g_frontPanelAppContext;
 
-// The module types of the slot module choice (selectSlotModuleType): None,
-// the types of the module libraries (initModuleTypeEnum) and the terminating
-// item.
-EnumItem g_enumDefinition_MODULE_TYPE[1 + MAX_MODULE_LIBRARIES + 1] = {
-    { MODULE_TYPE_NONE, "None" }
-};
+// The module types of the module type dropdowns of the slots: None and the
+// types of the module libraries (initModuleTypes), with their names.
+static uint16_t g_moduleTypes[1 + MAX_MODULE_LIBRARIES] = { MODULE_TYPE_NONE };
+static const char *g_moduleTypeNames[1 + MAX_MODULE_LIBRARIES] = { "None" };
+static int g_numModuleTypes = 1;
 
-void initModuleTypeEnum() {
-    int numItems = 1;
+// the module type of each slot from the slot types file (None if it has
+// none), what the dropdown of the slot shows
+static uint16_t g_slotModuleTypes[NUM_SLOTS];
+
+void initModuleTypes() {
     for (int i = 0; i < getNumModuleLibraries(); i++) {
         const bb3_module_library_t *library = getModuleLibrary(i);
         // a copy of a library is the same module type (see module_bridge_local_init)
@@ -57,10 +58,15 @@ void initModuleTypeEnum() {
             }
         }
         if (!copy) {
-            g_enumDefinition_MODULE_TYPE[numItems].value = library->module_type;
-            g_enumDefinition_MODULE_TYPE[numItems].menuLabel = library->name;
-            numItems++;
+            g_moduleTypes[g_numModuleTypes] = library->module_type;
+            g_moduleTypeNames[g_numModuleTypes] = library->name;
+            g_numModuleTypes++;
         }
+    }
+
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        g_slotModuleTypes[slotIndex] = MODULE_TYPE_NONE;
+        readSlotModuleType(slotIndex, g_slotModuleTypes[slotIndex]);
     }
 }
 
@@ -106,62 +112,66 @@ void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor 
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The module type of a slot, selected on the front panel (applied after a
-// restart)
+// The module type of a slot, selected with the dropdown of the slot on the
+// front panel (applied after a restart): the index of the module type in
+// front_panel_module_types
 
-static void onSetModuleType(uint16_t moduleType) {
-    g_frontPanelAppContext.popPage();
+static void slotModuleType(int slotIndex, DataOperationEnum operation, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = -1;
+        for (int i = 0; i < g_numModuleTypes; i++) {
+            if (g_moduleTypes[i] == g_slotModuleTypes[slotIndex]) {
+                value = i;
+            }
+        }
+    } else if (operation == DATA_OPERATION_SET) {
+        int index = value.getInt();
+        if (index < 0 || index >= g_numModuleTypes || g_moduleTypes[index] == g_slotModuleTypes[slotIndex]) {
+            return;
+        }
 
-    writeSlotModuleType(hmi::g_selectedSlotIndex, moduleType);
+        g_slotModuleTypes[slotIndex] = g_moduleTypes[index];
+        writeSlotModuleType(slotIndex, g_moduleTypes[index]);
 
 #ifdef __EMSCRIPTEN__
-    g_deviceAppContext.infoMessage("Reload page to apply change!");
+        g_deviceAppContext.infoMessage("Reload page to apply change!");
 #else
-	g_deviceAppContext.infoMessage("Restart program to apply change!");
+        g_deviceAppContext.infoMessage("Restart program to apply change!");
 #endif
+    }
 }
 
-static void selectSlotModuleType(int slotIndex) {
-    hmi::selectSlot(slotIndex);
-    uint16_t moduleType = MODULE_TYPE_NONE;
-    readSlotModuleType(slotIndex, moduleType);
-	pushSelectFromEnumPage(&g_frontPanelAppContext, ENUM_DEFINITION_MODULE_TYPE, moduleType, NULL, onSetModuleType);
+void data_front_panel_slot1_module_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotModuleType(0, operation, value);
 }
 
-void action_front_panel_select_slot1() {
-    selectSlotModuleType(0);
+void data_front_panel_slot2_module_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotModuleType(1, operation, value);
 }
 
-void action_front_panel_select_slot2() {
-    selectSlotModuleType(1);
+void data_front_panel_slot3_module_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotModuleType(2, operation, value);
 }
 
-void action_front_panel_select_slot3() {
-    selectSlotModuleType(2);
+void data_front_panel_slot4_module_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotModuleType(3, operation, value);
 }
 
-void action_front_panel_select_slot4() {
-    selectSlotModuleType(3);
+void data_front_panel_slot5_module_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    slotModuleType(4, operation, value);
 }
 
-void action_front_panel_select_slot5() {
-    selectSlotModuleType(4);
+// the names of the module types, the options of the dropdowns of the slots
+void data_front_panel_module_types(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        // the module types don't change: made once, in the GUI thread
+        static Value g_options;
+        if (!g_options.isArray()) {
+            g_options = makeOptions(g_numModuleTypes, [](int i) { return Value(g_moduleTypeNames[i]); });
+        }
+        value = g_options;
+    }
 }
-
-} // namespace gui
-} // namespace eez
-
-#else
-
-#include <eez/gui/gui.h>
-
-namespace eez {
-namespace gui {
-
-// the slot module choice is only on the simulator front panel
-EnumItem g_enumDefinition_MODULE_TYPE[] = {
-    { 0, 0 }
-};
 
 } // namespace gui
 } // namespace eez

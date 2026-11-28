@@ -100,8 +100,20 @@ static void browseForFirmwareFile() {
 static const int MAX_FIRMWARE_CHOICES = 8;
 static std::vector<system_update::FirmwareFile> g_firmwareChoices;
 static std::string g_firmwareChoiceLabels[MAX_FIRMWARE_CHOICES];
-// the file of the storage and the end of the list
-static EnumItem g_firmwareChoiceItems[MAX_FIRMWARE_CHOICES + 2];
+
+// the items of the choice: the firmware files, then a file of the storage
+static void firmwareChoices(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    int numFiles = (int)g_firmwareChoices.size();
+    int cursor = widgetCursor.cursor;
+    if (cursor < 0 || cursor > numFiles) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET_VALUE) {
+        value = (uint8_t)cursor;
+    } else if (operation == DATA_OPERATION_GET_LABEL) {
+        value = cursor < numFiles ? g_firmwareChoiceLabels[cursor].c_str() : "From a file";
+    }
+}
 
 static void onFirmwareChoiceSelected(uint16_t value) {
     popPage();
@@ -137,15 +149,11 @@ static void selectFirmwareFile(int target) {
         return;
     }
 
-    size_t i = 0;
-    for (; i < g_firmwareChoices.size(); i++) {
+    for (size_t i = 0; i < g_firmwareChoices.size(); i++) {
         const system_update::FirmwareInfo &info = g_firmwareChoices[i].info;
         g_firmwareChoiceLabels[i] = info.name + " " + system_update::getVersionText(info.firmwareVersion);
-        g_firmwareChoiceItems[i] = { (uint16_t)i, g_firmwareChoiceLabels[i].c_str(), nullptr };
     }
-    g_firmwareChoiceItems[i] = { (uint16_t)i, "From a file", nullptr };
-    g_firmwareChoiceItems[i + 1] = { 0, nullptr, nullptr };
-    pushSelectFromEnumPage(g_firmwareChoiceItems, 0xFFFF, nullptr, onFirmwareChoiceSelected, false, false);
+    pushSelectFromEnumPage(firmwareChoices, 0xFFFF, nullptr, onFirmwareChoiceSelected, false, false);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -180,6 +188,25 @@ enum SoftwareChoice {
     SOFTWARE_CHOICE_ROLLBACK
 };
 
+// the items of the choice, made by action_system_update_select_software
+struct SoftwareChoiceItem {
+    SoftwareChoice choice;
+    std::string label;
+};
+static std::vector<SoftwareChoiceItem> g_softwareChoices;
+
+static void softwareChoices(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    int cursor = widgetCursor.cursor;
+    if (cursor < 0 || cursor >= (int)g_softwareChoices.size()) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET_VALUE) {
+        value = (uint8_t)g_softwareChoices[cursor].choice;
+    } else if (operation == DATA_OPERATION_GET_LABEL) {
+        value = g_softwareChoices[cursor].label.c_str();
+    }
+}
+
 static void onSoftwareChoiceSelected(uint16_t value) {
     popPage();
     auto status = software_update::getStatus();
@@ -211,24 +238,18 @@ void action_system_update_select_software() {
         return;
     }
 
-    static std::string installLabel;
-    static std::string rollbackLabel;
-    static EnumItem items[5];
-    size_t i = 0;
+    g_softwareChoices.clear();
     if (!status.available.empty()) {
-        installLabel = "Install " + status.available;
-        items[i++] = { SOFTWARE_CHOICE_INSTALL, installLabel.c_str(), nullptr };
+        g_softwareChoices.push_back({ SOFTWARE_CHOICE_INSTALL, "Install " + status.available });
     }
-    items[i++] = { SOFTWARE_CHOICE_CHECK, "Check for updates", nullptr };
+    g_softwareChoices.push_back({ SOFTWARE_CHOICE_CHECK, "Check for updates" });
     if (status.needsRestart) {
-        items[i++] = { SOFTWARE_CHOICE_RESTART, "Restart BB3+", nullptr };
+        g_softwareChoices.push_back({ SOFTWARE_CHOICE_RESTART, "Restart BB3+" });
     }
     if (!status.previous.empty()) {
-        rollbackLabel = "Go back to " + status.previous;
-        items[i++] = { SOFTWARE_CHOICE_ROLLBACK, rollbackLabel.c_str(), nullptr };
+        g_softwareChoices.push_back({ SOFTWARE_CHOICE_ROLLBACK, "Go back to " + status.previous });
     }
-    items[i] = { 0, nullptr, nullptr };
-    pushSelectFromEnumPage(items, 0xFFFF, nullptr, onSoftwareChoiceSelected, true, false);
+    pushSelectFromEnumPage(softwareChoices, 0xFFFF, nullptr, onSoftwareChoiceSelected, true, false);
 }
 
 // e.g. "1.2.0, 1.3.0 available"

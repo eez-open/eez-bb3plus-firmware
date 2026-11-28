@@ -36,14 +36,10 @@ class SysSettingsDateTimePage : public SetPage {
     int getDirty();
     void set();
 
-    void selectFormat();
-
     datetime::Format dateTimeFormat;
 
   private:
     datetime::Format origDateTimeFormat;
-
-    static void onDateTimeFormatSet(uint16_t value);
 };
 
 class SysSettingsEthernetPage : public SetPage {
@@ -53,7 +49,7 @@ class SysSettingsEthernetPage : public SetPage {
     // the settings of the OS, once they are known
     void load();
 
-    void selectMethod();
+    void setMethod(bool isDhcp);
     void editIpAddress();
     void editSubnetMask();
     void editGateway();
@@ -88,7 +84,6 @@ class SysSettingsEthernetPage : public SetPage {
 
     void editAddress(const char *label, uint32_t value, void (*ok)(uint32_t));
 
-    static void onSetMethod(uint16_t value);
     static void onSetIpAddress(uint32_t value);
     static void onSetSubnetMask(uint32_t value);
     static void onSetGateway(uint32_t value);
@@ -147,7 +142,6 @@ class SysSettingsTriggerPage : public SetPage {
   public:
     void pageAlloc();
 
-    void selectSource();
     void editDelay();
 
     int getDirty();
@@ -164,7 +158,6 @@ class SysSettingsTriggerPage : public SetPage {
     bool m_initiateContinuouslyOrig;
     bool m_initiateAllOrig;
 
-    static void onTriggerSourceSet(uint16_t value);
     static void onDelaySet(float value);
 };
 
@@ -172,14 +165,7 @@ class SysSettingsIOPinsPage : public SetPage {
   public:
     void pageAlloc();
 
-    void togglePolarity();
-    void selectFunction();
-
-	  void selectUartMode();
-    void selectUartBaudRate();
-    void selectUartDataBits();
-    void selectUartStopBits();
-    void selectUartParity();
+    void setFunction(int pin, io_pins::Function function);
 
     int getDirty();
     void set();
@@ -194,9 +180,6 @@ class SysSettingsIOPinsPage : public SetPage {
     uint32_t m_uartParity;
 
   private:
-    // the pin of the function select page
-    int m_pinNumber;
-
     io_pins::Polarity m_polarityOrig[NUM_IO_PINS];
     io_pins::Function m_functionOrig[NUM_IO_PINS];
 
@@ -205,13 +188,6 @@ class SysSettingsIOPinsPage : public SetPage {
     uint32_t m_uartDataBitsOrig;
     uint32_t m_uartStopBitsOrig;
     uint32_t m_uartParityOrig;
-
-    static void onFunctionSet(uint16_t value);
-	  static void onUartModeSet(uint16_t value);
-    static void onUartBaudRateSet(uint16_t value);
-    static void onUartDataBitsSet(uint16_t value);
-    static void onUartStopBitsSet(uint16_t value);
-    static void onUartParitySet(uint16_t value);
 };
 
 class SysSettingsRampAndDelayPage : public SetPage {
@@ -259,6 +235,10 @@ private:
 
     void drawRamp(const WidgetCursor &widgetCursor, int powerChannelIndex, bool drawVoltageRamps, float T, float limit, int yOffset = 0);
 };
+
+// the select page of the user switch action (action_select_user_switch_action)
+// is the active page
+bool isUserSwitchActionSelectActive();
 
 } // namespace gui
 } // namespace eez

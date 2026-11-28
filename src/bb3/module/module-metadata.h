@@ -143,7 +143,7 @@ struct ScpiCommandMetadata {
 
 // The layout of the metadata and of the assets of a module that this BB3+ knows
 // (BB3_MODULE_METADATA_VERSION in EEZ Studio): changed when the layout changes.
-static const uint16_t MODULE_METADATA_VERSION = 4;
+static const uint16_t MODULE_METADATA_VERSION = 5;
 
 // The native action index of module action 0 in the module assets
 // (BB3_MODULE_ACTION_INDEX_FIRST in EEZ Studio). A module flow calls a module

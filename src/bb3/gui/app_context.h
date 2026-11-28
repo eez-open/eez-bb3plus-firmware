@@ -323,38 +323,10 @@ inline void hideProgressPage() {
     g_deviceAppContext.hideProgressPage();
 }
 
-void pushSelectFromEnumPage(
-    AppContext *appContext,
-    EnumDefinition enumDefinition,
-    uint16_t currentValue, 
-    bool (*disabledCallback)(uint16_t value), 
-    void (*onSet)(uint16_t),
-    bool smallFont = false,
-    bool showRadioButtonIcon = true
-);
-
-inline void pushSelectFromEnumPage(
-    EnumDefinition enumDefinition,
-    uint16_t currentValue, 
-    bool (*disabledCallback)(uint16_t value), 
-    void (*onSet)(uint16_t),
-    bool smallFont = false,
-    bool showRadioButtonIcon = true
-) {
-    pushSelectFromEnumPage(&g_deviceAppContext, enumDefinition, currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
-}
-
-inline void pushSelectFromEnumPage(
-    EnumItem *enumItems,
-    uint16_t currentValue, 
-    bool (*disabledCallback)(uint16_t value), 
-    void (*onSet)(uint16_t),
-    bool smallFont = false,
-    bool showRadioButtonIcon = true
-) {
-	SelectFromEnumPage::pushSelectFromEnumPage(&g_deviceAppContext, enumItems, currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
-}
-
+// A list to select from (a popup), the items from enumDefinitionFunc: the
+// label (DATA_OPERATION_GET_LABEL) and the value (DATA_OPERATION_GET_VALUE)
+// of the item at widgetCursor.cursor, an undefined label after the last item.
+// A field to select a value of has a Dropdown widget instead.
 inline void pushSelectFromEnumPage(
     void(*enumDefinitionFunc)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value),
     uint16_t currentValue,

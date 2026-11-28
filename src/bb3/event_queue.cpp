@@ -917,20 +917,18 @@ void data_event_queue_event_long_message_overlay(DataOperationEnum operation, co
     }
 }
 
-EnumItem g_enumDefinition_QUEUE_FILTER[] = {
-    { event_queue::EVENT_TYPE_INFO, "Info" },
-    { event_queue::EVENT_TYPE_WARNING, "Warning" },
-    { event_queue::EVENT_TYPE_ERROR, "Error" },
-    { 0, 0 }
-};
-
-static void onSetEventQueueFilter(uint16_t value) {
-    popPage();
-    event_queue::setFilter((int)value);
-}
-
-void action_event_queue_filter() {
-    pushSelectFromEnumPage(ENUM_DEFINITION_QUEUE_FILTER, (uint16_t)event_queue::getFilter(), NULL, onSetEventQueueFilter);
+// the filter dropdown of the status bar of the page: the events of the type
+// and the more severe ones; its options (EVENT_QUEUE_FILTERS of the project)
+// are the types from EVENT_TYPE_INFO to EVENT_TYPE_ERROR
+void data_event_queue_filter(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = event_queue::getFilter() - event_queue::EVENT_TYPE_INFO;
+    } else if (operation == DATA_OPERATION_SET) {
+        int filter = event_queue::EVENT_TYPE_INFO + value.getInt();
+        if (filter >= event_queue::EVENT_TYPE_INFO && filter <= event_queue::EVENT_TYPE_ERROR) {
+            event_queue::setFilter(filter);
+        }
+    }
 }
 
 void action_event_queue_select_event() {

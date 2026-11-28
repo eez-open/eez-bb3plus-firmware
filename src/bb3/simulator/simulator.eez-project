@@ -85,83 +85,84 @@
         "defaultValue": "0",
         "persistent": false,
         "native": true
+      },
+      {
+        "objID": "da10e67d-b0c4-4349-85cd-495c35a8f499",
+        "name": "front_panel_slot1_module_type",
+        "tags": "simulator, slots",
+        "usedIn": [
+          "simulator"
+        ],
+        "description": "The module type dropdown of slot 1: the index of the module type in front_panel_module_types, applied after a restart.",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "e6f3daab-c3e1-4a36-a5ed-4e8bb65022e9",
+        "name": "front_panel_slot2_module_type",
+        "tags": "simulator, slots",
+        "usedIn": [
+          "simulator"
+        ],
+        "description": "The module type dropdown of slot 2: the index of the module type in front_panel_module_types, applied after a restart.",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "8abeaf36-b887-4c4b-9eca-c6ebbf45fa76",
+        "name": "front_panel_slot3_module_type",
+        "tags": "simulator, slots",
+        "usedIn": [
+          "simulator"
+        ],
+        "description": "The module type dropdown of slot 3: the index of the module type in front_panel_module_types, applied after a restart.",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "2e4208ad-012d-431c-82a4-182ae14dfa76",
+        "name": "front_panel_slot4_module_type",
+        "tags": "simulator, slots",
+        "usedIn": [
+          "simulator"
+        ],
+        "description": "The module type dropdown of slot 4: the index of the module type in front_panel_module_types, applied after a restart.",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "a7c8f91d-6b44-436f-a0ec-81d3b43afde0",
+        "name": "front_panel_slot5_module_type",
+        "tags": "simulator, slots",
+        "usedIn": [
+          "simulator"
+        ],
+        "description": "The module type dropdown of slot 5: the index of the module type in front_panel_module_types, applied after a restart.",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "fea748e7-f1fa-4f54-88e4-b8ca9668b773",
+        "name": "front_panel_module_types",
+        "tags": "simulator, slots",
+        "usedIn": [
+          "simulator"
+        ],
+        "description": "The module types of the simulator (None and those of the module libraries), the options of the module type dropdowns of the slots.",
+        "type": "array:string",
+        "defaultValue": "[\"None\"]",
+        "native": true
       }
     ],
     "structures": [],
     "enums": []
   },
-  "actions": [
-    {
-      "objID": "aa20c3e7-6362-ac28-84d4-d5bbc788de23",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "front_panel_select_slot1",
-      "tags": "simulator, slots",
-      "implementationType": "native",
-      "usedIn": [
-        "simulator"
-      ]
-    },
-    {
-      "objID": "c603af25-921f-7c63-33c4-13db97cc4a9c",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "front_panel_select_slot2",
-      "tags": "simulator, slots",
-      "implementationType": "native",
-      "usedIn": [
-        "simulator"
-      ]
-    },
-    {
-      "objID": "5a8b2b80-c84f-660c-2200-68e9103b27d8",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "front_panel_select_slot3",
-      "tags": "simulator, slots",
-      "implementationType": "native",
-      "usedIn": [
-        "simulator"
-      ]
-    },
-    {
-      "objID": "9fd5a02d-aed3-4339-dd00-cbc8c4c16a8e",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "front_panel_select_slot4",
-      "tags": "simulator, slots",
-      "implementationType": "native",
-      "usedIn": [
-        "simulator"
-      ]
-    },
-    {
-      "objID": "7d331f8f-12aa-4c26-fe9b-8b6f9c2cbbe9",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "front_panel_select_slot5",
-      "tags": "simulator, slots",
-      "implementationType": "native",
-      "usedIn": [
-        "simulator"
-      ]
-    }
-  ],
+  "actions": [],
   "userPages": [
     {
       "objID": "2529087c-8d13-4057-a403-e098a7cd3ab9",
@@ -256,14 +257,14 @@
         },
         {
           "objID": "d4c69470-2b05-4766-edf2-229fe58c6b0d",
-          "type": "Text",
+          "type": "DropDownListWidget",
           "left": 1088,
           "top": 803,
           "width": 100,
           "height": 49,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"#1\"",
+          "data": "front_panel_slot1_module_type",
           "style": {
             "objID": "e61aa9df-3cf3-4f0d-f189-bcc49ecfe90b",
             "useStyle": "front_panel_select_slot_button",
@@ -271,27 +272,20 @@
             "childStyles": []
           },
           "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "23fff498-af4a-4ab4-92d9-637c582e3232",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "front_panel_select_slot1",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
+          "eventHandlers": [],
+          "options": "front_panel_module_types",
+          "icon": "\"#1\""
         },
         {
           "objID": "5a2d7f28-63a2-4af6-84b6-222682f715e7",
-          "type": "Text",
+          "type": "DropDownListWidget",
           "left": 1308,
           "top": 803,
           "width": 100,
           "height": 49,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"#2\"",
+          "data": "front_panel_slot2_module_type",
           "style": {
             "objID": "db597574-a6b7-4e03-df89-3bf7636fa2f6",
             "useStyle": "front_panel_select_slot_button",
@@ -299,27 +293,20 @@
             "childStyles": []
           },
           "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "9c255d88-3a06-4b3b-a614-ca85e85a74dc",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "front_panel_select_slot2",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
+          "eventHandlers": [],
+          "options": "front_panel_module_types",
+          "icon": "\"#2\""
         },
         {
           "objID": "ab984c6b-322e-49a0-b3af-f8136db86924",
-          "type": "Text",
+          "type": "DropDownListWidget",
           "left": 1473,
           "top": 803,
           "width": 100,
           "height": 49,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"#3\"",
+          "data": "front_panel_slot3_module_type",
           "style": {
             "objID": "7cee78e7-a691-49b0-e671-9373387aa67e",
             "useStyle": "front_panel_select_slot_button",
@@ -327,27 +314,20 @@
             "childStyles": []
           },
           "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "2b2dcf93-5792-46df-a684-90aac3e61a68",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "front_panel_select_slot3",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
+          "eventHandlers": [],
+          "options": "front_panel_module_types",
+          "icon": "\"#3\""
         },
         {
           "objID": "90e7e6cd-dbf8-4ec9-95f3-1b9f2a06912c",
-          "type": "Text",
+          "type": "DropDownListWidget",
           "left": 1583,
           "top": 803,
           "width": 100,
           "height": 49,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"#4\"",
+          "data": "front_panel_slot4_module_type",
           "style": {
             "objID": "a2abedff-e501-496e-ad92-eaacb6e2c94a",
             "useStyle": "front_panel_select_slot_button",
@@ -355,27 +335,20 @@
             "childStyles": []
           },
           "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "b885e6b5-34cc-4b65-f50a-67bf1e658ebc",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "front_panel_select_slot4",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
+          "eventHandlers": [],
+          "options": "front_panel_module_types",
+          "icon": "\"#4\""
         },
         {
           "objID": "0f9a13bf-d804-464a-ad50-ca039b11a6dd",
-          "type": "Text",
+          "type": "DropDownListWidget",
           "left": 1693,
           "top": 803,
           "width": 100,
           "height": 49,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"#5\"",
+          "data": "front_panel_slot5_module_type",
           "style": {
             "objID": "1e02ea88-fbd9-4798-8685-8d620524b780",
             "useStyle": "front_panel_select_slot_button",
@@ -383,16 +356,9 @@
             "childStyles": []
           },
           "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "07ad9b09-9ac8-44c2-9ecd-d68a21007f47",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "front_panel_select_slot5",
-              "userData": 0
-            }
-          ],
-          "fitToContent": "none"
+          "eventHandlers": [],
+          "options": "front_panel_module_types",
+          "icon": "\"#5\""
         },
         {
           "objID": "16755c97-9ee8-40d1-90e5-7417e8ac1750",

@@ -24,7 +24,7 @@
 
 // The module libraries (module-*.dll, .so next to the simulator) it loads at
 // most, also the number of the module types of the simulator front panel
-// (ENUM_DEFINITION_MODULE_TYPE) besides None.
+// (front_panel_module_types) besides None.
 static const int MAX_MODULE_LIBRARIES = 16;
 
 extern ModuleBridge g_moduleBridgeLocal;

@@ -212,22 +212,6 @@ void action_dlog_view_toggle_drawer() {
 	}
 }
 
-EnumItem g_enumDefinition_DLOG_VIEW_LEGEND_VIEW_OPTION[] = {
-    { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN, "Hidden" },
-    { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT, "Float" },
-    { persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK, "Dock" },
-    { 0, 0 }
-};
-
-static void onSelectDlogViewLegendViewOption(uint16_t value) {
-    popPage();
-    persist_conf::setDlogViewLegendViewOption((persist_conf::DlogViewLegendViewOption)value);
-}
-
-void action_dlog_view_select_legend_view_option() {
-	pushSelectFromEnumPage(ENUM_DEFINITION_DLOG_VIEW_LEGEND_VIEW_OPTION, persist_conf::devConf.dlogViewLegendViewOption, nullptr, onSelectDlogViewLegendViewOption);
-}
-
 void action_dlog_view_toggle_labels() {
     persist_conf::setDlogViewShowLabels(!persist_conf::devConf.dlogViewShowLabels);
 }
@@ -921,9 +905,17 @@ void data_dlog_file_length(DataOperationEnum operation, const WidgetCursor &widg
     }
 }
 
+// the Legend dropdown of the drawer and the Select of the page; the options of
+// the dropdown (DLOG_VIEW_LEGEND_VIEW_OPTIONS of the project) are in the order
+// of persist_conf::DlogViewLegendViewOption
 void data_dlog_view_legend_view_option(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = (int)persist_conf::devConf.dlogViewLegendViewOption;
+    } else if (operation == DATA_OPERATION_SET) {
+        int option = value.getInt();
+        if (option >= persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN && option <= persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK) {
+            persist_conf::setDlogViewLegendViewOption((persist_conf::DlogViewLegendViewOption)option);
+        }
     }
 }
 

@@ -52,7 +52,6 @@
 #include <bb3/libs/image/image.h>
 
 #include <bb3/gui/document.h>
-#include <bb3/gui/icon_fonts.h>
 
 using namespace eez::gui;
 
@@ -1047,9 +1046,16 @@ void data_file_manager_list_view(DataOperationEnum operation, const WidgetCursor
     }
 }
 
+// the sort dropdown of the status bar; its options (FILE_MANAGER_SORT_OPTIONS
+// of the project) are in the order of SortFilesOption
 void data_file_manager_sort_files_option(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = getSortFilesOption();
+    } else if (operation == DATA_OPERATION_SET) {
+        int option = value.getInt();
+        if (option >= SORT_FILES_BY_NAME_ASC && option <= SORT_FILES_BY_TIME_DESC) {
+            setSortFilesOption((SortFilesOption)option);
+        }
     }
 }
 
@@ -1125,27 +1131,6 @@ void action_file_manager_delete_file() {
 
 void action_file_manager_select_list_view() {
     toggleListViewOption();
-}
-
-// the icons are from Icons_MiscSmall (the icons for the Oswald14 texts,
-// Oswald14 is the font of the small select page select_enum_item_popup_item_S)
-EnumItem g_enumDefinition_FILE_MANAGER_SORT_BY[] = {
-    { SORT_FILES_BY_NAME_ASC,  FONT_TAG_ICONS_MISC_SMALL "\u00AA" FONT_TAG_END " Name" },
-    { SORT_FILES_BY_NAME_DESC, FONT_TAG_ICONS_MISC_SMALL "\u00AB" FONT_TAG_END " Name" },
-    { SORT_FILES_BY_SIZE_ASC,  FONT_TAG_ICONS_MISC_SMALL "\u00AC" FONT_TAG_END " Size" },
-    { SORT_FILES_BY_SIZE_DESC, FONT_TAG_ICONS_MISC_SMALL "\u00AD" FONT_TAG_END " Size" },
-    { SORT_FILES_BY_TIME_ASC,  FONT_TAG_ICONS_MISC_SMALL "\u00AE" FONT_TAG_END " Time" },
-    { SORT_FILES_BY_TIME_DESC, FONT_TAG_ICONS_MISC_SMALL "\u00AF" FONT_TAG_END " Time" },
-    { 0, 0 }
-};
-
-static void onSetFileManagerSortBy(uint16_t value) {
-    popPage();
-    setSortFilesOption((SortFilesOption)value);
-}
-
-void action_file_manager_sort_by() {
-	pushSelectFromEnumPage(ENUM_DEFINITION_FILE_MANAGER_SORT_BY, getSortFilesOption(), NULL, onSetFileManagerSortBy, true);
 }
 
 void action_file_manager_new_file() {

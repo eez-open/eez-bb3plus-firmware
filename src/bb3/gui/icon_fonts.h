@@ -21,12 +21,10 @@
 // Font tags for icons in C strings.
 //
 // The text fonts have no icons, the icons are in the icon fonts. Native strings
-// use these icon fonts: Icons_MiscSmall (the event types, the sort orders of
-// the file manager, the zoom of the calibration chart), Icons_MiscMedium (the
-// warning of the calibration page) and the waveform icons, Icons_WaveformS
-// with the small text fonts and Icons_WaveformM with the others (the waveform
-// labels of the function generator). The line icons of the pages are in
-// Icons_Ui24 and Icons_Ui32.
+// use these icon fonts: Icons_MiscSmall (the event types, the zoom of the
+// calibration chart), Icons_MiscMedium (the warning of the calibration page)
+// and Icons_WaveformM (the waveform labels of the function generator). The
+// line icons of the pages are in Icons_Ui24 and Icons_Ui32.
 //
 // In the project a text gets an icon with
 // <font name='Icons_MiscSmall'>\u00cd</font>. Studio replaces the tag with
@@ -43,5 +41,4 @@
 #define FONT_TAG_ICONS_MISC_SMALL "\uE000\x04"
 #define FONT_TAG_ICONS_MISC_MEDIUM "\uE000\x05"
 #define FONT_TAG_ICONS_MISC_LARGE "\uE000\x06"
-#define FONT_TAG_ICONS_WAVEFORM_S "\uE000\x08"
 #define FONT_TAG_ICONS_WAVEFORM_M "\uE000\x09"

@@ -1104,10 +1104,41 @@ void data_channel_calibration_value_type_is_selectable(DataOperationEnum operati
     }
 }
 
+// the name of the calibrated value (CALibration:VALue:CATalog? of the module)
 void data_channel_calibration_value_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         auto page = getPointsPage();
         value = page ? page->getCalibrationValueTypeName() : "";
+    }
+}
+
+// the dropdown of the calibrated value, if the module has more than one: the
+// index of the value in channel_calibration_value_types
+void data_channel_calibration_value_type_index(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    auto page = getPointsPage();
+    if (!page) {
+        return;
+    }
+    if (operation == DATA_OPERATION_GET) {
+        value = page->getCalibrationValueType();
+    } else if (operation == DATA_OPERATION_SET) {
+        int type = value.getInt();
+        if (type >= 0 && type < (int)page->getValueNames().size() && type != page->getCalibrationValueType()) {
+            page->setCalibrationValueType(type);
+        }
+    }
+}
+
+// the names of the values of the module, the options of the dropdown
+void data_channel_calibration_value_types(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto page = getPointsPage();
+        if (page) {
+            const std::vector<std::string> &names = page->getValueNames();
+            value = makeOptions((int)names.size(), [&](int i) {
+                return Value::makeStringRef(names[i].c_str(), (int)names[i].size(), 0x63d0a1f4);
+            });
+        }
     }
 }
 
@@ -1307,38 +1338,6 @@ void action_ch_settings_calibration_toggle_enable() {
 
 void action_ch_settings_calibration_view_points() {
     ChSettingsCalibrationViewPage::start();
-}
-
-static EnumItem g_valueTypeEnumItems[MAX_VALUE_TYPES + 1];
-
-static void onSetChannelCalibrationValueType(uint16_t value) {
-    popPage();
-
-    auto page = getPointsPage();
-    if (page) {
-        page->setCalibrationValueType(value);
-    }
-}
-
-void action_select_channel_calibration_value_type() {
-    auto page = getPointsPage();
-    if (!page) {
-        return;
-    }
-    const std::vector<std::string> *names = &page->getValueNames();
-    int currentValue = page->getCalibrationValueType();
-
-    size_t n = 0;
-    for (; n < names->size() && n < MAX_VALUE_TYPES; n++) {
-        g_valueTypeEnumItems[n].value = (uint16_t)n;
-        g_valueTypeEnumItems[n].menuLabel = (*names)[n].c_str();
-        g_valueTypeEnumItems[n].widgetLabel = (*names)[n].c_str();
-    }
-    g_valueTypeEnumItems[n].value = 0;
-    g_valueTypeEnumItems[n].menuLabel = nullptr;
-    g_valueTypeEnumItems[n].widgetLabel = nullptr;
-
-    pushSelectFromEnumPage(g_valueTypeEnumItems, (uint16_t)currentValue, nullptr, onSetChannelCalibrationValueType);
 }
 
 void action_channel_calibration_point_previous() {
