@@ -55,6 +55,7 @@ export const KEYPAD = {
     ".": [352, 352]
 };
 export const KEYPAD_OK = [493, 424];
+export const KEYPAD_CANCEL = [305, 424];
 
 // The front panel (window coordinates).
 export async function touchWindow(bb3, [x, y]) {
