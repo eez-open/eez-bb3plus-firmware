@@ -1,5 +1,5 @@
 /*
- * EEZ BB3+ Custom 1 module
+ * EEZ BB3+ Basic module
  *
  * MIT License
  * Copyright (C) 2026-present, Envox d.o.o.
@@ -99,7 +99,7 @@ static const bb3_callbacks_t callbacks = {
 ////////////////////////////////////////////////////////////////////////////////
 // Module library
 
-// Custom 1 has no simulated hardware: it needs neither the board nor the slot.
+// The Basic module has no simulated hardware: it needs neither the board nor the slot.
 static bool init(const bb3_sim_board_t *board, int slot_index) {
     (void)board;
     (void)slot_index;
@@ -140,7 +140,7 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
 
 static bb3_module_library_t module_library = {
     .module_type = MODULE_INFO_TYPE,
-    .name = "Custom 1",
+    .name = "Basic",
     .init = init,
     .transmit = transmit
 };

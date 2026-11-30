@@ -17,7 +17,7 @@
  */
 
 // The runtime commands (INITiate, ABORt, *RST, *STB?, ...) go to every module,
-// also to one without SCPI commands of its own (Custom 1): BB3+ takes the max.
+// also to one without SCPI commands of its own (Basic): BB3+ takes the max.
 // message size from its metadata too, otherwise each request was refused with
 // -223 "Too much data" and INITiate failed for all the modules.
 
