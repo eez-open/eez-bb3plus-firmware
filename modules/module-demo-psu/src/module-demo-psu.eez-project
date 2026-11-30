@@ -10,8 +10,8 @@
       "extensions": [],
       "imports": [],
       "flowSupport": true,
-      "displayWidth": 480,
-      "displayHeight": 272,
+      "displayWidth": 800,
+      "displayHeight": 480,
       "displayBorderRadius": 0,
       "colorBpp": "32",
       "bitmapColorFormat": "RGB",
@@ -662,7 +662,7 @@
         {
           "objID": "16814c61-c66c-5a19-a86b-8f40e03531f9",
           "type": "StartActionComponent",
-          "left": -428,
+          "left": -680,
           "top": -94,
           "width": 87,
           "height": 24,
@@ -672,9 +672,9 @@
         {
           "objID": "2ebdb1b4-f876-54a2-bed6-69d9f3632f48",
           "type": "SwitchActionComponent",
-          "left": -288,
+          "left": -540,
           "top": -94,
-          "width": 329,
+          "width": 802,
           "height": 130,
           "customInputs": [],
           "customOutputs": [],
@@ -714,7 +714,7 @@
         {
           "objID": "9c7b5431-b3f1-52eb-be8e-4f094189a173",
           "type": "SCPIActionComponent",
-          "left": 93,
+          "left": 344,
           "top": -169,
           "width": 87,
           "height": 54,
@@ -728,7 +728,7 @@
         {
           "objID": "fc34692e-3dee-5701-85cd-623b36cf3f6b",
           "type": "SetVariableActionComponent",
-          "left": 252,
+          "left": 503,
           "top": -134,
           "width": 177,
           "height": 57,
@@ -745,7 +745,7 @@
         {
           "objID": "5f4995c9-f339-52ad-8e9a-a47280bccb67",
           "type": "ShowMessageBoxActionComponent",
-          "left": 112,
+          "left": 363,
           "top": -34,
           "width": 200,
           "height": 54,
@@ -757,7 +757,7 @@
         {
           "objID": "ecc79015-9e92-55b6-bf97-8dd22c400eb8",
           "type": "SetVariableActionComponent",
-          "left": 112,
+          "left": 363,
           "top": 36,
           "width": 171,
           "height": 57,
@@ -774,7 +774,7 @@
         {
           "objID": "089fc449-e245-5516-a6d8-fc370548da29",
           "type": "SCPIActionComponent",
-          "left": 112,
+          "left": 363,
           "top": 116,
           "width": 90,
           "height": 54,
@@ -788,7 +788,7 @@
         {
           "objID": "55be9ca8-e14e-5b11-8024-629ea5808cc8",
           "type": "ShowMessageBoxActionComponent",
-          "left": 252,
+          "left": 503,
           "top": 116,
           "width": 175,
           "height": 54,
