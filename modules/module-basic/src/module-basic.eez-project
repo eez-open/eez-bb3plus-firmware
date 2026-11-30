@@ -305,7 +305,7 @@
               },
               "timeline": [],
               "eventHandlers": [],
-              "preview": "Custom1",
+              "preview": "Basic",
               "fitToContent": "none"
             }
           ],
@@ -856,7 +856,7 @@
               },
               "timeline": [],
               "eventHandlers": [],
-              "preview": "Custom1",
+              "preview": "Basic",
               "fitToContent": "width"
             }
           ],
@@ -3035,7 +3035,7 @@
   ],
   "bb3ModuleMetadata": {
     "objID": "91163d7e-9d39-4821-d6da-5233a3b0b730",
-    "moduleName": "Custom1",
+    "moduleName": "Basic",
     "moduleBrand": "Envox",
     "moduleType": "999B",
     "moduleRevision": "0001",

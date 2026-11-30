@@ -32,7 +32,7 @@
       - var1 (input field, 0 .. 100): set by BB3+, e.g. from the module GUI
       - var2 (output field): var1 / 2, computed by the module
 
-    The fields are the global variables of module-custom1.eez-project
+    The fields are the global variables of module-basic.eez-project
     with "BB3 module field" set, EEZ Studio generates module_fields.h / module_fields.c
     from them (and module_assets.h / module_assets.c with the module metadata
     and GUI).

@@ -8,7 +8,7 @@ the communication with BB3+. The module firmware contains only the code that is
 specific to the hardware.
 
 The interface (`modules/interface`) and the example modules
-(`modules/module-demo-psu` and `modules/module-custom1`) are under the MIT license.
+(`modules/module-demo-psu` and `modules/module-basic`) are under the MIT license.
 The files that Studio generates from your project belong to you: the license of
 Studio does not apply to them.
 Your firmware can have any license, and you don't have to publish its source. BB3+
@@ -376,7 +376,7 @@ answer them.
 module without SCPI commands of its own has no `module_scpi.h`, and its
 `MODULE_PROJECT_CONFIG` has no SCPI members. It gives buffers of
 `BB3_SCPI_RUNTIME_MESSAGE_SIZE(num_channels)` bytes and sets
-`scpi_max_message_size` to that, as `module-custom1` does.
+`scpi_max_message_size` to that, as `module-basic` does.
 
 All the callbacks are listed in [Callbacks](#callbacks).
 

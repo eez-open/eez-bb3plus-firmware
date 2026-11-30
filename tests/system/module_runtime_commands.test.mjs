@@ -29,7 +29,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { test } from "../lib/bb3test.mjs";
 
 const options = {
-    slots: { 1: "dcp405plus", 2: "custom1" },
+    slots: { 1: "dcp405plus", 2: "basic" },
     simOnly: true,
     // the module commands BB3+ sends are in the debug log (level 3)
     beforeStart: stateDir => {

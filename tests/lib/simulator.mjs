@@ -39,7 +39,7 @@ export const MODULE_TYPES = {
     dcp405plus: 0x999a,
     mio168plus: 0x9999,
     "demo-psu": 0x999c,
-    custom1: 0x999b,
+    basic: 0x999b,
 };
 
 // SYSTem:SLOT:MODel? of each module

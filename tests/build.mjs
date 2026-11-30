@@ -33,7 +33,7 @@ const MODULES = [
     path.join(REPO, "modules/module-dcp405plus/simulator"),
     path.join(REPO, "modules/module-mio168plus/simulator"),
     path.join(REPO, "modules/module-demo-psu/simulator"),
-    path.join(REPO, "modules/module-custom1/simulator"),
+    path.join(REPO, "modules/module-basic/simulator"),
 ];
 
 const jobs = String(os.availableParallelism());

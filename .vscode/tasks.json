@@ -91,13 +91,13 @@
             "problemMatcher": []
         },
         {
-            "label": "Build module-custom1",
+            "label": "Build module-basic",
             "type": "shell",
             "group": "build",
             "windows": {
                 "command": "cmake.exe -S . -B build/win64 -A x64 && cmake.exe --build build/win64 --config Debug",
                 "options": {
-                    "cwd": "${workspaceFolder}/modules/module-custom1/simulator",
+                    "cwd": "${workspaceFolder}/modules/module-basic/simulator",
                     "shell": {
                         "executable": "${env:ComSpec}",
                         "args": ["/d", "/c"]
@@ -108,14 +108,14 @@
             "linux": {
                 "command": "cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release && cmake --build build/linux -j$(nproc)",
                 "options": {
-                    "cwd": "${workspaceFolder}/modules/module-custom1/simulator"
+                    "cwd": "${workspaceFolder}/modules/module-basic/simulator"
                 },
                 "problemMatcher": "$gcc"
             },
             "osx": {
                 "command": "cmake -S . -B build/macos -DCMAKE_BUILD_TYPE=Release && cmake --build build/macos -j$(sysctl -n hw.ncpu)",
                 "options": {
-                    "cwd": "${workspaceFolder}/modules/module-custom1/simulator"
+                    "cwd": "${workspaceFolder}/modules/module-basic/simulator"
                 },
                 "problemMatcher": "$gcc"
             }
@@ -213,7 +213,7 @@
         {
             "label": "Build modules",
             "group": "build",
-            "dependsOn": ["Build module-custom1", "Build module-demo-psu", "Build module-mio168plus", "Build module-dcp405plus"],
+            "dependsOn": ["Build module-basic", "Build module-demo-psu", "Build module-mio168plus", "Build module-dcp405plus"],
             "dependsOrder": "sequence",
             "problemMatcher": []
         },

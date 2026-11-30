@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.12)
 
-set(PROJECT_NAME "module-custom1")
+set(PROJECT_NAME "module-basic")
 
 project(${PROJECT_NAME} C)
 
