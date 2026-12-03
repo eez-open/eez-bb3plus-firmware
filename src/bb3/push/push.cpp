@@ -69,6 +69,7 @@
 #include <bb3/push/push.h>
 #include <bb3/push/display_stream.h>
 #include <bb3/gui/remote_input.h>
+#include <bb3/platform/ethernet.h>
 #include <bb3/platform/platform.h>
 
 namespace eez {
@@ -1438,6 +1439,7 @@ static void acceptClient(SocketHandle listenSocket) {
     disableInheritance(s);
     int noDelay = 1;
     setsockopt(s, IPPROTO_TCP, TCP_NODELAY, (const char *)&noDelay, sizeof(noDelay));
+    platform::ethernet::enableKeepAlive((intptr_t)s);
     client->socket = s;
 
     // the SCPI context is initialized before the input of the connection

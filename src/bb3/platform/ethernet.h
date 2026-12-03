@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <stdint.h>
+
 #define DEBUGGER_TCP_PORT 3333
 
 // connections of the SCPI port at the same time, one more is closed at once
@@ -88,8 +90,14 @@ int writeDebuggerBuffer(const char *buffer, uint32_t length);
 
 void disconnectClients();
 
-void pushEvent(int16_t eventId, const char *text);
+// For a connection BB3+ accepted (SCPI port, debugger, push port): it is closed
+// in about 30 s once its client is gone without closing it (no FIN, no RST: e.g.
+// the DHCP server took the address of the client away), so its place is free
+// again. TCP keepalive while nothing is sent, and a limit on how long sent data
+// may stay unacknowledged. socket: the socket of the OS.
+void enableKeepAlive(intptr_t socket);
 
+void pushEvent(int16_t eventId, const char *text);
 
 }
 }

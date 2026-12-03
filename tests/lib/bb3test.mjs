@@ -31,6 +31,7 @@
 
 import { AssertionError } from "node:assert";
 import fs from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { test as nodeTest } from "node:test";
@@ -192,6 +193,24 @@ export function test(name, options, fn) {
         } else {
             await runOnSimulator(t, slots, { env, beforeStart, args }, changeSimulator, fn);
         }
+    });
+}
+
+// A new connection to a server of BB3+ (SCPI, push port) that has no free
+// place for it: BB3+ closes it at once. True if it was closed within the
+// time, false if it stayed open (it is closed then).
+export function isClosedAtOnce(host, port, timeout = 3000) {
+    return new Promise(resolve => {
+        const socket = net.connect({ host, port });
+        const timer = setTimeout(() => {
+            socket.destroy();
+            resolve(false);
+        }, timeout);
+        socket.on("close", () => {
+            clearTimeout(timer);
+            resolve(true);
+        });
+        socket.on("error", () => {});
     });
 }
 

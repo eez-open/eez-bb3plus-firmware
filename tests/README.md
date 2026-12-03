@@ -47,6 +47,14 @@ The test files run at the same time, each in its own process; the tests of a
 file run one after the other. `node --test "tests/system/*.test.mjs"` runs
 them without `run.mjs`, with the default options.
 
+Some tests need Linux and are skipped elsewhere. The tests in
+`tcp_keepalive.test.mjs` that take a client address away also need a network
+namespace of their own (no root needed):
+
+```sh
+unshare -rn node tests/run.mjs tests/system/tcp_keepalive.test.mjs
+```
+
 Each run gets a folder in `<temp>/bb3-tests` (printed at the start); the last
 three are kept. A failed test prints the path of its simulator folder and the
 end of the simulator output.

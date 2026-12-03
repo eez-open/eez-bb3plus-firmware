@@ -20,28 +20,11 @@
 // each with its own SCPI context.
 
 import assert from "node:assert/strict";
-import net from "node:net";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { Scpi, test } from "../lib/bb3test.mjs";
+import { Scpi, isClosedAtOnce, test } from "../lib/bb3test.mjs";
 
 const MAX_CLIENTS = 4;
-
-// A connection that the server closes: true if it was closed within the time.
-function isClosedAtOnce(host, port, timeout = 3000) {
-    return new Promise(resolve => {
-        const socket = net.connect({ host, port });
-        const timer = setTimeout(() => {
-            socket.destroy();
-            resolve(false);
-        }, timeout);
-        socket.on("close", () => {
-            clearTimeout(timer);
-            resolve(true);
-        });
-        socket.on("error", () => {});
-    });
-}
 
 // the first answer of a new connection waits for the power on errors (*WAI)
 async function connect(bb3) {

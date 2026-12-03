@@ -43,6 +43,7 @@
 #include <memory.h>
 #include <net/if.h>
 #include <netinet/in.h>
+#include <netinet/tcp.h>
 #include <arpa/inet.h>
 #include <poll.h>
 #include <sys/ioctl.h>
@@ -166,6 +167,48 @@ static void disableInheritance(SocketType s) {
     SetHandleInformation((HANDLE)s, HANDLE_FLAG_INHERIT, 0);
 #else
     fcntl(s, F_SETFD, FD_CLOEXEC);
+#endif
+}
+
+// A client that is gone: the first keepalive probe after KEEPALIVE_IDLE_S
+// without data, then one every KEEPALIVE_INTERVAL_S; the connection is closed
+// GONE_CLIENT_TIMEOUT_S after the last data from the client, or once sent data
+// stays unacknowledged that long (a connection that sends all the time, the
+// push port, never gets to the keepalive). A client alive but not reading for
+// that long is disconnected too, the SCPI port does it sooner
+// (WRITE_STALL_TIMEOUT_MS).
+static const int KEEPALIVE_IDLE_S = 15;
+static const int KEEPALIVE_INTERVAL_S = 5;
+static const int GONE_CLIENT_TIMEOUT_S = 30;
+static const int KEEPALIVE_COUNT = (GONE_CLIENT_TIMEOUT_S - KEEPALIVE_IDLE_S) / KEEPALIVE_INTERVAL_S;
+
+#ifndef TCP_KEEPIDLE
+// the name on macOS
+#define TCP_KEEPIDLE TCP_KEEPALIVE
+#endif
+
+void enableKeepAlive(intptr_t socket) {
+    SocketType s = (SocketType)socket;
+
+    int on = 1;
+    setsockopt(s, SOL_SOCKET, SO_KEEPALIVE, (const char *)&on, sizeof(on));
+    int idle = KEEPALIVE_IDLE_S;
+    setsockopt(s, IPPROTO_TCP, TCP_KEEPIDLE, (const char *)&idle, sizeof(idle));
+    int interval = KEEPALIVE_INTERVAL_S;
+    setsockopt(s, IPPROTO_TCP, TCP_KEEPINTVL, (const char *)&interval, sizeof(interval));
+    int count = KEEPALIVE_COUNT;
+    setsockopt(s, IPPROTO_TCP, TCP_KEEPCNT, (const char *)&count, sizeof(count));
+
+#if defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+    int maxRetransmissionTime = GONE_CLIENT_TIMEOUT_S;
+    setsockopt(s, IPPROTO_TCP, TCP_MAXRT, (const char *)&maxRetransmissionTime, sizeof(maxRetransmissionTime));
+#elif defined(__APPLE__)
+    int dropTime = GONE_CLIENT_TIMEOUT_S;
+    setsockopt(s, IPPROTO_TCP, TCP_RXT_CONNDROPTIME, &dropTime, sizeof(dropTime));
+#else
+    // ms; on Linux it also ends the keepalive probes at that time
+    unsigned int userTimeout = GONE_CLIENT_TIMEOUT_S * 1000;
+    setsockopt(s, IPPROTO_TCP, TCP_USER_TIMEOUT, &userTimeout, sizeof(userTimeout));
 #endif
 }
 
@@ -320,6 +363,7 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
     }
 
     disableInheritance(clientSocket);
+    enableKeepAlive(clientSocket);
 
     return true;
 #else
@@ -345,6 +389,7 @@ bool client_available(SocketType &listenSocket, SocketType &clientSocket) {
     }
 
     disableInheritance(clientSocket);
+    enableKeepAlive(clientSocket);
 
     if (!enable_non_blocking(clientSocket)) {
         DebugLogError(debug_log::LEVEL_BASIC, "ethernet", "ioctl on client socket failed with error %d", errno);

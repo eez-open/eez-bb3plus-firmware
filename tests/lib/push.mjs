@@ -222,13 +222,14 @@ function parseDoneErrors(payload) {
 
 // the frames of a push port connection: [type, payload]
 export class PushClient {
-    // the push thread opens the port a bit after the SCPI port
-    static async connect(host, port) {
+    // the push thread opens the port a bit after the SCPI port; localAddress:
+    // the address the connection is made from (default: the system chooses)
+    static async connect(host, port, localAddress) {
         for (let i = 0; ; i++) {
             try {
                 return await new Promise((resolve, reject) => {
                     const client = new PushClient();
-                    client.socket = net.connect({ host, port }, () => resolve(client));
+                    client.socket = net.connect({ host, port, localAddress }, () => resolve(client));
                     client.socket.on("error", reject);
                     client.socket.on("data", data => client.onData(data));
                 });
