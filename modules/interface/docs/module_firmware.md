@@ -891,19 +891,17 @@ notifications bar, 399 wide in two columns), 800 × 146 for a horizontal view
 800 × 441 for the max view (800 × 480). BB3+ resizes a page to its place: a
 child of a Row or a Column grows but never shrinks, so lay such a view out for
 the smallest place; children of a static Container move and grow or shrink in
-proportion unless they are pinned to its edges (Resizing). The examples keep
-their content at the size it had under the BB3+ title bar: their vertical view
-is 266 × 457 (the bar and 404 px of content) and BB3+ shrinks the content to
-the place, the bar keeps its height. BB3+ draws the same bar only around its
-own pages of a slot without a running module.
+proportion unless they are pinned to its edges (Resizing). Texts keep their
+size, so a page that BB3+ shrinks can overlap. Make each page the size of its
+place with the notifications bar: `slot_view_vert` 266 × 441, `slot_view_horz`
+800 × 146 and `slot_view_max` 800 × 441, as every module in this repository
+does. BB3+ draws the same bar only around its own pages of a slot without a
+running module.
 
 ![The places of the slot views on the 800 × 480 display: three columns of 266 × 441 in the vertical layouts, three rows of 800 × 146 in the horizontal layouts, one place of 800 × 441 in the max layout, all under the notifications bar of 39 px](images/slot-views.svg)
 
 Every slot view is a page of its own: the three views show the same values
-in very different arrangements, so they don't share their widgets. In the
-examples `slot_view_vert` is 266 × 457, `slot_view_horz` 800 × 140 and
-`slot_view_max` 800 × 480. The pages of `module-demo-scope` and of the DCP405+ have
-the sizes of the places: 266 × 441, 800 × 146 and 800 × 441.
+in very different arrangements, so they don't share their widgets.
 
 Your flows run on BB3+. If a flow error isn't caught, BB3+ stops the flow of your
 module. It sends `*RST` to the module, so nothing the flow did stays active, and

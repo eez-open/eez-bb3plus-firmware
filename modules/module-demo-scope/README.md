@@ -122,9 +122,11 @@ default signals don't show.
 7. **Autoscale.** Set wrong volts per division and time per division, then press
    **Auto**. After a few captures each signal fills most of the screen, with about
    three periods across it.
-8. **The settings page.** Click the icon in the colored band of the slot. Try
-   **Mode**, **Memory depth**, **Coupling**, **Probe** and **Bandwidth limit**. The
-   **Measurements** group chooses the four measurements.
+8. **The settings page.** Click the icon in the colored band of the slot. The tabs
+   at the top are the menus of a scope: **Acquire**, **Trigger**, a tab for each
+   channel (a 4-channel scope has one **Channels** tab with the channel to show),
+   **Measure** and **About**. Try **Mode**, **Memory depth**, **Coupling**, **Probe**
+   and **Bandwidth limit**. The **Measure** tab chooses the four measurements.
 
 ## Things to try over SCPI
 
