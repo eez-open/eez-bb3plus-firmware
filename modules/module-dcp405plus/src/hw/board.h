@@ -143,6 +143,9 @@ void usb_init(void);
 void usb_tick(void);
 // the frames sent over USB so far, for DIAG:INFO:CPU?
 uint32_t usb_get_frame_count(void);
+// the frames dropped so far because the host didn't take them in time, for
+// DIAG:INFO:CPU?
+uint32_t usb_get_tx_timeouts(void);
 // CPU cycles spent in the USB interrupt and in building the frames so far
 void usb_get_cycles(uint32_t *isr_cycles, uint32_t *build_cycles);
 void usb_on_irq_cycles(uint32_t cycles);

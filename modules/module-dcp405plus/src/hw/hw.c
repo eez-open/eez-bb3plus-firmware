@@ -358,6 +358,11 @@ void hw_diag_cpu_lines(diag_line_t line, void *ctx) {
     snprintf(buffer, sizeof(buffer), "LOOPS=%lu/s USB_FRAMES=%lu/s", (unsigned long)global_vars.diag.loops_per_second,
         (unsigned long)global_vars.diag.usb_frames_per_second);
     line(ctx, buffer);
+
+    // the USB frames dropped since the start because the host didn't take
+    // them in time (a lost transfer completion, or BB3+ had the port closed)
+    snprintf(buffer, sizeof(buffer), "USB_TX_TIMEOUTS=%lu", (unsigned long)usb_get_tx_timeouts());
+    line(ctx, buffer);
 }
 
 void hw_diag_regs_lines(diag_line_t line, void *ctx) {

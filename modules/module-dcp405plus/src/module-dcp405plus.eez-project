@@ -28609,7 +28609,7 @@
               ],
               "repeat": "list",
               "items": [],
-              "description": "A quoted string for each line:\n\n- `CPU_ADC_ISR=<n> %`: the ADC capture interrupts\n- `CPU_USB_ISR=<n> %`: the USB interrupt\n- `CPU_USB_BUILD=<n> %`: building the USB frames\n- `LOOPS=<n>/s USB_FRAMES=<n>/s`: the main loop passes and the USB frames sent.\n\nIn the simulator `CPU=NOT_MEASURED`."
+              "description": "A quoted string for each line:\n\n- `CPU_ADC_ISR=<n> %`: the ADC capture interrupts\n- `CPU_USB_ISR=<n> %`: the USB interrupt\n- `CPU_USB_BUILD=<n> %`: building the USB frames\n- `LOOPS=<n>/s USB_FRAMES=<n>/s`: the main loop passes and the USB frames sent.\n- `USB_TX_TIMEOUTS=<n>`: the USB frames dropped since the start because the host didn't take them in 0.5 s (a lost transfer completion, or BB3+ had the port closed, e.g. while it started).\n\nIn the simulator `CPU=NOT_MEASURED`."
             },
             "addressing": {
               "objID": "9da7f96d-6448-46c2-be57-c833ba63d79e",

@@ -43,7 +43,9 @@
 // TX: the main loop builds a new frame as soon as one of the two frame
 // buffers is free, i.e. frames are sent continuously as fast as the host reads
 // them. While one frame is being sent, the next one is built in the other
-// buffer and its transfer is started from on_usb_transmit_complete().
+// buffer and its transfer is started from on_usb_transmit_complete(). A frame
+// that isn't sent in USB_TX_TIMEOUT_MS is dropped (usb_tx_check_timeout), so a
+// lost transfer completion doesn't stop the sending for good.
 
 // USB device handle (usb_device.c), USB OTG HS with the external ULPI PHY
 extern USBD_HandleTypeDef hUsbDeviceHS;
@@ -66,6 +68,13 @@ static bb3_stream_link_state_t usb_stream_states[NUM_STREAMS];
 #define USB_RX_RING_SIZE 2048 // must be a power of 2
 _Static_assert((USB_RX_RING_SIZE & (USB_RX_RING_SIZE - 1)) == 0, "USB_RX_RING_SIZE must be a power of 2");
 _Static_assert(USB_RX_RING_SIZE >= 2 * USB_RX_PACKET_SIZE, "USB_RX_RING_SIZE too small");
+
+// The longest time a frame waits, from when it becomes the next one to send
+// until its transfer ends. The host takes a frame in a few milliseconds while
+// BB3+ reads the port. It stops taking them only while BB3+ doesn't read for
+// long or has the port closed (e.g. while it starts), then the frames are stale
+// anyway.
+#define USB_TX_TIMEOUT_MS 500
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -169,7 +178,15 @@ static uint8_t usb_tx_frames[2][BB3_USB_HEADER_SIZE + USB_TX_PAYLOAD_SIZE + BB3_
 static uint32_t usb_tx_lengths[2];
 static volatile uint32_t usb_tx_queued; // frames queued, free running, written by main loop
 static volatile uint32_t usb_tx_sent;   // frames sent (or dropped), free running, written by USB IRQ
+                                        // (and usb_tx_check_timeout with it disabled)
 static volatile bool usb_tx_active;     // IN transfer of frame usb_tx_sent in progress
+// HAL tick when the frame usb_tx_sent became the next one to send, written by
+// main loop and USB IRQ (see usb_tx_check_timeout)
+static volatile uint32_t usb_tx_wait_start;
+
+// The frames dropped by usb_tx_check_timeout. No SCPI query reports it, read
+// it with a debugger.
+static volatile uint32_t usb_tx_timeouts;
 
 // Starts the transfer of the next queued frame if idle. Called from the USB
 // IRQ or with the USB IRQ disabled.
@@ -192,8 +209,49 @@ void on_usb_transmit_complete(void) {
 
     usb_tx_active = false;
     usb_tx_sent++;
+    usb_tx_wait_start = HAL_GetTick();
 
     usb_tx_start();
+}
+
+// Drops the frame usb_tx_sent if it isn't sent USB_TX_TIMEOUT_MS after it
+// became the next one: its transfer didn't start (the CDC class stayed busy)
+// or didn't end (the completion of the IN transfer was lost, or the host
+// stopped taking it). Without this a lost completion stops the sending for
+// good, while the main loop goes on (ISSUES MIO-12). The IN endpoint is set to
+// NAK and disabled, so the host gets nothing more of the frame, the packets
+// already in its TX FIFO are flushed, and the CDC class is free for the next
+// one. A part of the frame the host already has fails the CRC in BB3+, which
+// then looks for the next frame. Called with the USB IRQ disabled.
+static void usb_tx_check_timeout(void) {
+    if (usb_tx_sent == usb_tx_queued || HAL_GetTick() - usb_tx_wait_start < USB_TX_TIMEOUT_MS) {
+        return;
+    }
+
+    if (usb_is_configured()) {
+        PCD_HandleTypeDef *hpcd = (PCD_HandleTypeDef *)hUsbDeviceHS.pData;
+        uint32_t USBx_BASE = (uint32_t)hpcd->Instance;
+        uint32_t epnum = CDC_IN_EP & 0xFU;
+
+        // SNAK and EPDIS, waits until the core disabled the endpoint
+        (void)HAL_PCD_EP_Abort(hpcd, CDC_IN_EP);
+        // the TX FIFO empty interrupt would go on writing the dropped frame
+        USBx_DEVICE->DIEPEMPMSK &= ~(1UL << epnum);
+        (void)USB_FlushTxFifo(hpcd->Instance, epnum);
+        // flushed now, not by the endpoint disabled interrupt, which could
+        // come after the next frame is in the FIFO
+        USBx_INEP(epnum)->DIEPINT = USB_OTG_DIEPINT_EPDISD;
+
+        USBD_CDC_HandleTypeDef *hcdc = (USBD_CDC_HandleTypeDef *)hUsbDeviceHS.pClassData;
+        hcdc->TxState = 0;
+        // no ZLP for the dropped frame (USBD_CDC_DataIn)
+        hUsbDeviceHS.ep_in[epnum].total_length = 0;
+    }
+
+    usb_tx_active = false;
+    usb_tx_sent++;
+    usb_tx_wait_start = HAL_GetTick();
+    usb_tx_timeouts++;
 }
 
 static void usb_tx_tick(void) {
@@ -205,13 +263,18 @@ static void usb_tx_tick(void) {
         usb_tx_lengths[i] = bb3_usb_wrap(frame, length);
 
         usb_irq_disable();
+        if (usb_tx_queued == usb_tx_sent) {
+            usb_tx_wait_start = HAL_GetTick();
+        }
         usb_tx_queued++;
         usb_irq_enable();
     }
 
     // Also when nothing was queued now: frames queued while USB was not
-    // configured (e.g. suspended) are started here once it is again.
+    // configured (e.g. suspended) are started here once it is again, if they
+    // aren't dropped by the timeout before.
     usb_irq_disable();
+    usb_tx_check_timeout();
     usb_tx_start();
     usb_irq_enable();
 }

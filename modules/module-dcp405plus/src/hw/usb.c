@@ -46,7 +46,9 @@
 // previous one, or right away while there is a backlog or shortly after a
 // frame was received from BB3+. While one frame is being sent, the next
 // one is built in the other buffer and its transfer is started from
-// on_usb_transmit_complete().
+// on_usb_transmit_complete(). A frame that isn't sent in USB_TX_TIMEOUT_MS is
+// dropped (usb_tx_check_timeout), so a lost transfer completion doesn't stop
+// the sending for good.
 
 USBD_HandleTypeDef hUsbDeviceFS;
 
@@ -75,6 +77,13 @@ _Static_assert((USB_RX_RING_SIZE & (USB_RX_RING_SIZE - 1)) == 0, "USB_RX_RING_SI
 //   something to send.
 #define USB_FRAME_INTERVAL_US 1000
 #define USB_RESPONSE_WINDOW_US 5000
+
+// The longest time a frame waits, from when it becomes the next one to send
+// until its transfer ends. The host takes a frame in a few milliseconds while
+// BB3+ reads the port. It stops taking them only while BB3+ doesn't read for
+// long or has the port closed (e.g. while it starts), then the frames are stale
+// anyway.
+#define USB_TX_TIMEOUT_MS 500
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -186,11 +195,18 @@ static uint8_t usb_tx_frames[2][BB3_USB_HEADER_SIZE + USB_TX_PAYLOAD_SIZE + BB3_
 static uint32_t usb_tx_lengths[2];
 static volatile uint32_t usb_tx_queued; // frames queued, free running, written by main loop
 static volatile uint32_t usb_tx_sent;   // frames sent (or dropped), free running, written by USB IRQ
+                                        // (and usb_tx_check_timeout with it disabled)
 static volatile bool usb_tx_active;     // IN transfer of frame usb_tx_sent in progress
+// HAL tick when the frame usb_tx_sent became the next one to send, written by
+// main loop and USB IRQ (see usb_tx_check_timeout)
+static volatile uint32_t usb_tx_wait_start;
 
 // Bumped once per frame sent to BB3+, used by update_measurements() to
 // report the real measured transfer rate.
 static volatile uint32_t usb_tx_frame_count;
+
+// The frames dropped by usb_tx_check_timeout, for DIAG:INFO:CPU?
+static volatile uint32_t usb_tx_timeouts;
 
 // CPU cycles spent in the USB interrupt and in building the frames, see
 // usb_get_cycles()
@@ -218,9 +234,37 @@ void on_usb_transmit_complete(void) {
 
     usb_tx_active = false;
     usb_tx_sent++;
+    usb_tx_wait_start = HAL_GetTick();
     usb_tx_frame_count++;
 
     usb_tx_start();
+}
+
+// Drops the frame usb_tx_sent if it isn't sent USB_TX_TIMEOUT_MS after it
+// became the next one: its transfer didn't start (the CDC class stayed busy)
+// or didn't end (the completion of the IN transfer was lost, or the host
+// stopped taking it). Without this a lost completion stops the sending for
+// good, while the main loop goes on (ISSUES DCP-13). The IN endpoint is set to
+// NAK, so the host gets nothing more of the frame, and the CDC class is free
+// for the next one. A part of the frame the host already has fails the CRC in
+// BB3+, which then looks for the next frame. Called with the USB IRQ disabled.
+static void usb_tx_check_timeout(void) {
+    if (usb_tx_sent == usb_tx_queued || HAL_GetTick() - usb_tx_wait_start < USB_TX_TIMEOUT_MS) {
+        return;
+    }
+
+    if (usb_is_configured()) {
+        (void)HAL_PCD_EP_Abort((PCD_HandleTypeDef *)hUsbDeviceFS.pData, CDC_IN_EP);
+        USBD_CDC_HandleTypeDef *hcdc = (USBD_CDC_HandleTypeDef *)hUsbDeviceFS.pClassData;
+        hcdc->TxState = 0;
+        // no ZLP for the dropped frame (USBD_CDC_DataIn)
+        hUsbDeviceFS.ep_in[CDC_IN_EP & 0xFU].total_length = 0;
+    }
+
+    usb_tx_active = false;
+    usb_tx_sent++;
+    usb_tx_wait_start = HAL_GetTick();
+    usb_tx_timeouts++;
 }
 
 // DWT cycle counter when the previous frame was built and its payload length
@@ -264,13 +308,18 @@ static void usb_tx_tick(void) {
         usb_build_cycles += DWT->CYCCNT - start;
 
         usb_irq_disable();
+        if (usb_tx_queued == usb_tx_sent) {
+            usb_tx_wait_start = HAL_GetTick();
+        }
         usb_tx_queued++;
         usb_irq_enable();
     }
 
     // Also when nothing was queued now: frames queued while USB was not
-    // configured (e.g. suspended) are started here once it is again.
+    // configured (e.g. suspended) are started here once it is again, if they
+    // aren't dropped by the timeout before.
     usb_irq_disable();
+    usb_tx_check_timeout();
     usb_tx_start();
     usb_irq_enable();
 }
@@ -299,6 +348,10 @@ void usb_tick(void) {
 
 uint32_t usb_get_frame_count(void) {
     return usb_tx_frame_count;
+}
+
+uint32_t usb_get_tx_timeouts(void) {
+    return usb_tx_timeouts;
 }
 
 // USB_DRD_FS_IRQHandler, the cycles spent in HAL_PCD_IRQHandler
