@@ -62,6 +62,7 @@
 #include <bb3/calibration/channel_calibration.h>
 #include <bb3/gui/password.h>
 #include <bb3/gui/file_manager.h>
+#include <eez/gui/touch.h>
 #include <eez/gui/touch_calibration.h>
 #include <eez/gui/scrolling.h>
 #include <eez/gui/widgets/input.h>
@@ -154,10 +155,31 @@ int getLastActivePageId() {
     return g_lastActivePageId;
 }
 
+static uint32_t g_userInputCount;
+
+uint32_t getUserInputCount() {
+    return g_userInputCount;
+}
+
+// The touch read in this frame (touch::tick, before guiTick) is on the
+// display: every touch has at least the frame of its touch down.
+static void countDisplayTouch() {
+    const Event &event = touch::getLastEvent();
+    const Rect &rect = g_deviceAppContext.rect;
+    if (event.type != EVENT_TYPE_TOUCH_NONE &&
+        event.x >= rect.x && event.x < rect.x + rect.w &&
+        event.y >= rect.y && event.y < rect.y + rect.h
+    ) {
+        g_userInputCount++;
+    }
+}
+
 void DeviceAppContext::stateManagment() {
     // the page of this frame: the touches of the frame have been processed
     // (guiTick), a page change of the code below is seen in the next frame
     g_lastActivePageId = getActivePageId();
+
+    countDisplayTouch();
 
     AppContext::stateManagment();
 
@@ -206,6 +228,7 @@ void DeviceAppContext::stateManagment() {
 
     if (counter != 0 || clicked) {
         eez::hmi::noteActivity();
+        g_userInputCount++;
     }
     onEncoder(counter, clicked);
 

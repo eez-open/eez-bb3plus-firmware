@@ -72,6 +72,11 @@ void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*n
 void showMainPage();
 void goBack();
 
+// Goes up in every frame in which the display is touched (in the simulator not
+// the front panel around it) and with every turn or click of the encoder. The
+// user switches are not counted.
+uint32_t getUserInputCount();
+
 extern Image g_customLogo;
 void loadCustomLogo();
 

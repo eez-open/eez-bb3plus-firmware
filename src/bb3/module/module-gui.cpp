@@ -34,6 +34,7 @@
 #include <bb3/power_channels.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/module/module.h>
+#include <bb3/module/module-gui.h>
 #include <bb3/platform/platform.h>
 
 #include <bb3/gui/app_context.h>
@@ -313,10 +314,26 @@ static int getSlotSettingsPageId(int slotIndex) {
     return g_slots[slotIndex]->getSlotSettingsPageId();
 }
 
-void action_show_slot_settings() {
-    hmi::selectSlot(getFoundWidgetAtDown().cursor);
+bool isSlotSettingsPage(int pageId) {
+    if (pageId == PAGE_ID_SLOT_SETTINGS) {
+        return true;
+    }
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        int slotSettingsPageId = g_slots[slotIndex]->getSlotSettingsPageId();
+        if (slotSettingsPageId != EEZ_PAGE_ID_NONE && slotSettingsPageId == pageId) {
+            return true;
+        }
+    }
+    return false;
+}
 
-    showPage(getSlotSettingsPageId(hmi::g_selectedSlotIndex));
+void showSlotSettings(int slotIndex) {
+    hmi::selectSlot(slotIndex);
+    showPage(getSlotSettingsPageId(slotIndex));
+}
+
+void action_show_slot_settings() {
+    showSlotSettings(getFoundWidgetAtDown().cursor);
 }
 
 // The firmware update of a module from the GUI is not implemented yet (the
@@ -491,6 +508,17 @@ void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor 
     } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
         setSlotsScrollPosition(value.toInt32());
     }
+}
+
+int getNextShownModuleSlot(int slotIndex) {
+    int position = getSlotsScrollPosition();
+    for (int visibleIndex = position; visibleIndex < position + getSlotsPerPage(); visibleIndex++) {
+        int shownSlotIndex = getVisibleSlotIndex(visibleIndex);
+        if (shownSlotIndex > slotIndex && g_slots[shownSlotIndex]->moduleType != MODULE_TYPE_NONE) {
+            return shownSlotIndex;
+        }
+    }
+    return -1;
 }
 
 void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {
