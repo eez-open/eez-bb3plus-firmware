@@ -114,6 +114,12 @@ static bool old_pending;
 static windows_t old_windows;
 static uint32_t old_end;
 
+// The origin of windows / old_windows is newer than the oldest reading kept:
+// only then a reading is compared with it (readings_get_din_at). readings_tick
+// clears them, long before the reading numbers wrap around.
+static bool origin_kept;
+static bool old_origin_kept;
+
 // measured / nominal rate, the error of the ADC clock (the same at all the
 // rates), and how long it was measured, at most RATE_INTERVAL_MS counts
 static double rate_ratio = 1.0;
@@ -138,6 +144,8 @@ void readings_init(void) {
     windows.origin = 0;
     windows.base = 0;
     old_pending = false;
+    origin_kept = false;
+    old_origin_kept = false;
     rate_ratio = 1.0;
     rate_ratio_ms = 0;
 }
@@ -271,11 +279,24 @@ uint8_t readings_get_din(void) {
     return din_state;
 }
 
+// Returns true if the reading seq, one taken, is at or after the origin of the
+// windows w: by the readings taken since them (now is write_seq), and only if
+// the origin is newer than the oldest reading kept (w_origin_kept), otherwise
+// every reading kept is after it.
+static bool is_after_origin(const windows_t *w, bool w_origin_kept, uint32_t now, uint32_t seq) {
+    return !w_origin_kept || now - seq <= now - w->origin;
+}
+
 bool readings_get_din_at(uint32_t seq, uint8_t *din) {
     // the window that ends at or before the reading, by the windows of the
     // reading after it
-    const windows_t *w = (int32_t)(seq + 1 - windows.origin) >= 0 ? &windows : &old_windows;
-    if ((int32_t)(seq + 1 - w->origin) < 0) {
+    uint32_t now = write_seq;
+    const windows_t *w;
+    if (is_after_origin(&windows, origin_kept, now, seq + 1)) {
+        w = &windows;
+    } else if (is_after_origin(&old_windows, old_origin_kept, now, seq + 1)) {
+        w = &old_windows;
+    } else {
         return false;
     }
     uint32_t window = window_number(w, seq + 1) - 1;
@@ -293,15 +314,18 @@ bool readings_get_din_at(uint32_t seq, uint8_t *din) {
         *din = held_din;
         return true;
     }
+    // An entry can be of any age: compared by the windows since it. A newer
+    // one is at most the windows of the ring after it.
     bool found = false;
-    uint32_t newest = 0;
+    uint32_t newest_age = 0;
     for (uint32_t i = 0; i < DIN_RING_SIZE; i++) {
         uint32_t entry = din_ring[i].window;
-        if (entry == UINT32_MAX || (int32_t)(window - entry) < 0) {
+        if (entry == UINT32_MAX || entry - window - 1 < DIN_RING_SIZE) {
             continue;
         }
-        if (!found || (int32_t)(entry - newest) > 0) {
-            newest = entry;
+        uint32_t age = window - entry;
+        if (!found || age < newest_age) {
+            newest_age = age;
             *din = din_ring[i].din;
             found = true;
         }
@@ -414,6 +438,14 @@ void readings_tick(void) {
 
     process_windows(&windows, seq);
 
+    // the origins no reading kept is before
+    if (seq - windows.origin > RING_SIZE - READ_MARGIN) {
+        origin_kept = false;
+        old_origin_kept = false;
+    } else if (seq - old_windows.origin > RING_SIZE - READ_MARGIN) {
+        old_origin_kept = false;
+    }
+
     end_invalid(seq);
     measure_rate(seq);
 }
@@ -422,8 +454,10 @@ void readings_on_rate_change(uint32_t new_rate, uint32_t seq) {
     // the windows below seq at the old rate are processed by readings_tick
     // (not here: the auto range switches the range from the windows)
     old_windows = windows;
+    old_origin_kept = origin_kept;
     old_end = seq;
     old_pending = true;
+    origin_kept = true;
 
     // numbered on after the last window at the old rate
     uint32_t n = windows.window_readings;

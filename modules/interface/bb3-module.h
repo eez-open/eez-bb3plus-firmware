@@ -711,7 +711,13 @@ typedef struct {
     // from one.
     uint32_t (*get_readings_taken)(void);
 
-    // Returns the oldest reading the module still keeps.
+    // Returns the oldest reading the module still keeps. The readings kept
+    // (get_readings_taken() - get_oldest_reading()) are fewer than 2^31. The
+    // runtime counts a reading that is more than that many readings away from
+    // the last one, before it or after it, as lost: a link that couldn't send
+    // its samples for long continues near the last reading. Only the first
+    // reading of a stream that starts at a sync pulse (get_sync_position) can
+    // be one not taken yet.
     uint32_t (*get_oldest_reading)(void);
 
     // Gets the value of a reading. Returns false if the reading is not valid
@@ -901,7 +907,10 @@ struct bb3_sync_action {
 
 struct bb3_stream_link_state {
     uint32_t next_sample;
+    // the generation of the stream and the number of rate changes the link
+    // has seen
     uint8_t generation;
+    uint8_t rate_changes;
     bool sync_valid;
     // the position of the stream at the last sync pulse, as the FIELD_SYNC
     // record has it

@@ -364,14 +364,16 @@ float hw_adc_get_conversion_fraction(void) {
     return sync_pulse_fraction;
 }
 
-// number of the ADC readings taken by the time
-static uint32_t adc_seq_at(uint64_t time_us) {
-    return rate_start_seq + (uint32_t)((double)(time_us - rate_start_us) * adc_rate / 1e6);
+// the readings taken since rate_start_seq by the time, 64 bits: the reading
+// numbers wrap around
+static uint64_t readings_since_rate_start(uint64_t time_us) {
+    return (uint64_t)((double)(time_us - rate_start_us) * adc_rate / 1e6);
 }
 
-// the time of the reading (seconds since adc_start_us)
-static double reading_time(uint32_t seq) {
-    return (double)(rate_start_us - adc_start_us) / 1e6 + (double)(int32_t)(seq - rate_start_seq) / adc_rate;
+// the time of the reading n readings after rate_start_seq (seconds since
+// adc_start_us)
+static double reading_time(uint64_t n) {
+    return (double)(rate_start_us - adc_start_us) / 1e6 + (double)n / adc_rate;
 }
 
 static void take_readings(uint64_t time_us);
@@ -406,17 +408,18 @@ bb3_sample_format_t hw_adc_get_raw_format(uint32_t rate) {
 // Takes the ADC readings (and the DIN state at the end of each window) up to
 // the time, as the ADC interrupt (afe3/adc.c).
 static void take_readings(uint64_t time_us) {
-    uint32_t seq_end = adc_seq_at(time_us);
+    uint64_t readings = readings_since_rate_start(time_us);
+    uint32_t seq_end = rate_start_seq + (uint32_t)readings;
 
     if (seq_end - reading_seq > READINGS_RING_SIZE) {
         // e.g. the simulator was paused, only the newest are kept anyway (the
         // readings meanwhile are lost)
         reading_seq = seq_end - READINGS_RING_SIZE;
-        funcgen_samples = (uint64_t)(reading_time(reading_seq) * FUNCGEN_SAMPLE_RATE);
+        funcgen_samples = (uint64_t)(reading_time(readings - READINGS_RING_SIZE) * FUNCGEN_SAMPLE_RATE);
     }
 
     for (; reading_seq != seq_end; reading_seq++) {
-        double seconds = reading_time(reading_seq);
+        double seconds = reading_time(readings - (seq_end - reading_seq));
 
         uint64_t funcgen_end = (uint64_t)(seconds * FUNCGEN_SAMPLE_RATE);
         if (funcgen_timer_enabled) {

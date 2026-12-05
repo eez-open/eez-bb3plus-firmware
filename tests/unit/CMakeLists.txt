@@ -26,6 +26,7 @@ add_executable(unit-tests
     readings_test.cpp
     ${INTERFACE}/bb3-readings.c
     module_runtime_test.cpp
+    module_streams_test.cpp
     ${INTERFACE}/bb3-module.c
 )
 

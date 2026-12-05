@@ -1181,7 +1181,8 @@ u32 offset         where the chunk is in the assets
 
 The first frame has `FIRMWARE_INFO` and the chunk with the offset 0. The frames with
 the assets have nothing else, and after the last one the runtime sends all the
-module fields again. BB3+ waits 1 second for the first chunk and skips everything
+module fields again. The request also stops the sample streams: BB3+ asks again for
+the ones it needs, with the generations from 1 (see [FIELD_STREAM](#field_stream)). BB3+ waits 1 second for the first chunk and skips everything
 before it: the frames the module built before it got the request can have other
 records, or chunks of assets it sent before. A chunk with the offset 0 starts the
 assets again.
@@ -1545,6 +1546,8 @@ What a sample means:
 - A jump in the sample number means the samples in between were lost: the module
   buffer overflowed, or the readings were not valid (e.g. while a range settles).
   BB3+ treats them as NaN.
+- The sample numbers wrap around after 2^32, e.g. after 9.3 hours at 128 kSPS. A
+  stream runs for any time.
 - A chunk never spans a change of the raw transform, e.g. of the current range. The
   module starts a new chunk.
 

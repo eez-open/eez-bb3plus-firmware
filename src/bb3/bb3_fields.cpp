@@ -82,6 +82,10 @@ static uint8_t g_dinGeneration;
 static float g_dinPeriod;
 static bool g_dinArmed;
 static uint32_t g_dinFirstReading;
+// The first reading of the stream is read: all the later readings are of the
+// stream. Only before it is a reading compared with g_dinFirstReading (the
+// reading numbers wrap around, after 71 minutes at 1 MS/s).
+static bool g_dinFirstRead;
 
 // the last reading taken from the sampler since its start
 static bool g_dinLastReadingValid;
@@ -96,13 +100,16 @@ void StreamsOwner::requestFieldStream(uint16_t fieldIndex, uint8_t generation, u
     g_dinPeriod = platform::startDinSampler(period);
     g_dinArmed = (flags & BB3_FIELD_STREAM_FLAG_START_ON_SYNC) != 0;
     g_dinFirstReading = 0;
+    g_dinFirstRead = false;
     g_dinLastReadingValid = false;
     DebugLog(debug_log::LEVEL_MODULE, "din", "sampler: generation %d, period %g s (asked for %g s)%s", (int)generation,
         (double)g_dinPeriod, (double)period, g_dinArmed ? ", starts at the next sync pulse" : "");
 }
 
 // The positions of the sync pulses the sampler found: the first one starts an
-// armed stream, all go to the data logging (FieldStreams::addSync).
+// armed stream, all go to the data logging (FieldStreams::addSync). The
+// sampler finds only the pulses since its start (startDinSampler), so they are
+// all at the first reading of the stream or after it.
 static void readSyncPositions() {
     uint32_t syncSeq;
     uint32_t reading;
@@ -114,7 +121,7 @@ static void readSyncPositions() {
             g_fieldStreams.addSync(DIN_FIELD_INDEX, g_dinGeneration, syncSeq, 0, fraction, true);
             DebugLog(debug_log::LEVEL_MODULE, "din", "sampler: generation %d started at the sync pulse %u (reading %u)",
                 (int)g_dinGeneration, (unsigned)syncSeq, (unsigned)reading);
-        } else if ((int32_t)(reading - g_dinFirstReading) >= 0) {
+        } else {
             g_fieldStreams.addSync(DIN_FIELD_INDEX, g_dinGeneration, syncSeq, reading - g_dinFirstReading, fraction, false);
         }
     }
@@ -194,8 +201,14 @@ void tick() {
                     values[numValues++] = g_dinLastReading;
                     valuesSeq = g_dinLastReadingSeq;
                 }
-                int32_t skip = (int32_t)(g_dinFirstReading - seq);
-                uint32_t first = skip <= 0 ? 0 : (uint32_t)skip < count ? (uint32_t)skip : count;
+                // the readings before the first one of the stream, in the
+                // chunks up to it
+                uint32_t first = 0;
+                if (!g_dinFirstRead) {
+                    int32_t skip = (int32_t)(g_dinFirstReading - seq);
+                    first = skip <= 0 ? 0 : (uint32_t)skip < count ? (uint32_t)skip : count;
+                    g_dinFirstRead = first < count;
+                }
                 if (numValues == 0) {
                     valuesSeq = seq + first;
                 }

@@ -255,6 +255,23 @@ static void add_range_history(void) {
     range_history_count++;
 }
 
+// Drops the ranges no reading kept has: the ones before the newest range set
+// before the oldest reading kept. So range_at compares a reading only with the
+// ranges set after the oldest reading kept, whatever the time since the last
+// range change (the reading numbers wrap around). channel_tick calls it.
+static void prune_range_history(void) {
+    uint32_t taken = hw_mon_readings_taken();
+    uint32_t kept = taken - hw_mon_oldest_reading();
+    int i = range_history_count - 1;
+    while (i > 0 && taken - range_history[i].seq <= kept) {
+        i--;
+    }
+    if (i > 0) {
+        memmove(range_history, range_history + i, (range_history_count - i) * sizeof(range_history[0]));
+        range_history_count -= (uint8_t)i;
+    }
+}
+
 // The same I DAC code is 100 times more current in the 5 A range than in the
 // 50 mA range, and the DAC takes a new code only at the next DAC tick (up to
 // DAC_TICK_PERIOD_SEC later). The new code is written at once: before the
@@ -358,15 +375,19 @@ static void dp_tick(void) {
     }
 }
 
-// Current range of the ADC reading seq and the first reading with the next
-// range (*end_seq), if any (*has_end).
+// Current range of the ADC reading seq, a reading taken and kept, and the
+// first reading with the next range (*end_seq), if any (*has_end). The readings
+// are compared by the readings taken since them: all the ranges but the first
+// one are newer than the oldest reading kept (prune_range_history).
 static uint8_t range_at(uint32_t seq, uint32_t *end_seq, bool *has_end) {
     *has_end = false;
     if (range_history_count == 0) {
         return CH_CURRENT_RANGE_HIGH;
     }
+    uint32_t taken = hw_mon_readings_taken();
+    uint32_t age = taken - seq;
     int i = range_history_count - 1;
-    while (i > 0 && (int32_t)(seq - range_history[i].seq) < 0) {
+    while (i > 0 && age > taken - range_history[i].seq) {
         i--;
     }
     if (i + 1 < range_history_count) {
@@ -1328,6 +1349,7 @@ static void hw_ovp_tick(void) {
 }
 
 void channel_tick(void) {
+    prune_range_history();
     range_off_tick();
 
     bool power_ok = hw_is_power_good();

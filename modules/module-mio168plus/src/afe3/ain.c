@@ -246,11 +246,41 @@ static void range_history_push(uint8_t channel, uint32_t begin, uint8_t range) {
     range_history_count[channel]++;
 }
 
-// The history entry of the reading and the next one, NULL if none.
+// Keeps the ranges only as far back as the readings kept: the newest range set
+// before the oldest reading kept begins at that reading, the ones before it are
+// dropped. So the readings and the begins range_history_find compares are less
+// than the readings kept apart, whatever the time since a range switch (the
+// reading numbers wrap around). ain_on_samples calls it.
+static void prune_range_history(void) {
+    uint32_t oldest = readings_oldest();
+    uint32_t taken = readings_taken();
+    uint32_t kept = taken - oldest;
+    for (uint8_t channel = 0; channel < AIN_NUM_CHANNELS; channel++) {
+        range_history_t *history = range_history[channel];
+        int i = range_history_count[channel] - 1;
+        while (i >= 0 && taken - history[i].begin <= kept) {
+            i--;
+        }
+        if (i < 0) {
+            continue;
+        }
+        history[i].begin = oldest;
+        if (i > 0) {
+            memmove(history, history + i, (range_history_count[channel] - i) * sizeof(range_history_t));
+            range_history_count[channel] -= (uint8_t)i;
+        }
+    }
+}
+
+// The history entry of the reading, one taken and kept, and the next one, NULL
+// if none. The readings are compared by the readings taken since them, the
+// begins are newer than the oldest reading kept (prune_range_history).
 static const range_history_t *range_history_find(uint8_t channel, uint32_t seq, const range_history_t **next) {
     *next = NULL;
+    uint32_t taken = readings_taken();
+    uint32_t age = taken - seq;
     int i = range_history_count[channel] - 1;
-    while (i >= 0 && (int32_t)(seq - range_history[channel][i].begin) < 0) {
+    while (i >= 0 && age > taken - range_history[channel][i].begin) {
         *next = &range_history[channel][i];
         i--;
     }
@@ -450,6 +480,8 @@ void ain_on_samples(const int32_t raw[AIN_NUM_CHANNELS], const bool valid[AIN_NU
     // the calibrated values of the sample for the AC analysis, NAN if not
     // valid
     float instant[AIN_NUM_CHANNELS];
+
+    prune_range_history();
 
     for (uint8_t i = 0; i < AIN_NUM_CHANNELS; i++) {
         ain_t *a = &ain[i];

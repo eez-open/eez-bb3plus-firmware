@@ -279,13 +279,20 @@ static double adc_position_at(uint64_t time_us) {
     return rate_start_seq + (double)(time_us - rate_start_us) * adc_rate / 1e6;
 }
 
+// the readings taken since rate_start_seq by the time, 64 bits: the reading
+// numbers wrap around
+static uint64_t adc_readings_since_rate_start(uint64_t time_us) {
+    return (uint64_t)((double)(time_us - rate_start_us) * adc_rate / 1e6);
+}
+
 static uint32_t adc_seq_at(uint64_t time_us) {
-    return rate_start_seq + (uint32_t)((double)(time_us - rate_start_us) * adc_rate / 1e6);
+    return rate_start_seq + (uint32_t)adc_readings_since_rate_start(time_us);
 }
 
 // Takes the ADC readings up to the time with the current output values.
 static void take_adc_readings(uint64_t time_us) {
-    uint32_t seq = adc_seq_at(time_us);
+    uint64_t readings = adc_readings_since_rate_start(time_us);
+    uint32_t seq = rate_start_seq + (uint32_t)readings;
     if (seq - raw_write_seq > RAW_RING_SIZE) {
         // only the newest are kept anyway
         raw_write_seq = seq - RAW_RING_SIZE;
@@ -297,7 +304,9 @@ static void take_adc_readings(uint64_t time_us) {
     int32_t u_raw = (int32_t)(u_out / CH_U_MON_FULL_SCALE * CH_MON_RAW_MAX);
     for (; raw_write_seq != seq; raw_write_seq++) {
         if (test_sine_hz > 0) {
-            double t = ((double)rate_start_us + (double)(int32_t)(raw_write_seq - rate_start_seq) * 1e6 / adc_rate) / 1e6;
+            // the reading raw_write_seq is this many after rate_start_seq
+            uint64_t n = readings - (seq - raw_write_seq);
+            double t = ((double)rate_start_us + (double)n * 1e6 / adc_rate) / 1e6;
             double u = 10.0 + 5.0 * sin(2 * 3.141592653589793 * test_sine_hz * fmod(t, 1000.0 / test_sine_hz));
             u_raw = (int32_t)(u / CH_U_MON_FULL_SCALE * CH_MON_RAW_MAX);
         }

@@ -1780,7 +1780,8 @@ than one reading.
 
 The module can't always send the readings as fast as it takes them. The samples
 not sent yet are the readings your buffer still holds. Older ones are lost, and
-BB3+ sees a jump in the sample numbers.
+BB3+ sees a jump in the sample numbers. A link that couldn't send for any time,
+even hours, continues near the newest reading.
 
 ## Traces
 
