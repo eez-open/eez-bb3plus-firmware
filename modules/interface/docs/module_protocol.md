@@ -1019,6 +1019,12 @@ frames.
 | USB CDC | Modules in BB3+, an alternative to SPI | Variable, at most 4096 bytes |
 | Function call | The simulator | Fixed, 4096 bytes |
 
+On every link, BB3+ also marks the slot as failed when the module stops answering.
+That happens after 3 requests in a row (SCPI requests, `SYNC`) get no answer in time,
+if the first of them was at least 2 s ago. Any `SCPI_RESPONSE` or `SYNC_ACK`, even a
+late one, starts the count again. On USB, writes succeed even while the module sends
+nothing, so this check is what finds a module that stopped sending.
+
 #### SPI
 
 BB3+ is the SPI master. It uses SPI mode 0, 8 bits per word and a 16 MHz clock.

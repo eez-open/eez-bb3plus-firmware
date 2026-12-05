@@ -68,6 +68,7 @@ ModuleScpiTransport::Result ModuleScpiTransport::transact(const std::vector<uint
     request.clear();
 
     if (!received) {
+        timeoutCount++;
         return RESULT_TIMEOUT;
     }
     if (cancelled) {

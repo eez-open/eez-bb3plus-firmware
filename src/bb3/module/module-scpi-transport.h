@@ -20,6 +20,7 @@
 
 #include <stdint.h>
 
+#include <atomic>
 #include <condition_variable>
 #include <mutex>
 #include <vector>
@@ -37,6 +38,10 @@ struct ModuleComm;
 struct ModuleScpiTransport {
     // max. request and response body size, from the module metadata
     uint32_t maxMessageSize = 0;
+
+    // The requests that got no response in time, since the start (it wraps).
+    // The control thread reads it, see ModuleComm::checkUnansweredRequests.
+    std::atomic<uint32_t> timeoutCount{0};
 
     enum Result {
         RESULT_OK,

@@ -45,6 +45,15 @@ namespace modules {
 // and there is no more communication with the module.
 static const unsigned MAX_CONSECUTIVE_TRANSMIT_ERRORS = 5;
 
+// A module that stops answering is declared in error too: when it hasn't
+// answered MAX_UNANSWERED_REQUESTS requests in a row (SCPI requests, SYNC) and
+// the first of them was UNANSWERED_REQUESTS_TIME_MS ago. On USB the writes
+// succeed while the module sends nothing, so the transmit errors don't
+// count it. The time keeps a short stall (a few SYNC_ACK timeouts of 100 ms
+// in a row) from putting the slot in error.
+static const unsigned MAX_UNANSWERED_REQUESTS = 3;
+static const uint32_t UNANSWERED_REQUESTS_TIME_MS = 2000;
+
 // The record header (BB3_RECORD_HEADER_SIZE bytes): uint16_t tag followed by
 // uint32_t length, see "Records" in docs/module_protocol.md
 static void writeRecordHeader(uint8_t *p, uint16_t tag, uint32_t length) {
@@ -170,8 +179,7 @@ bool ModuleComm::reportTransmitResult(bool ok) {
         }
         if (++consecutiveTransmitErrors >= MAX_CONSECUTIVE_TRANSMIT_ERRORS && !slotInError) {
             reportError("error", "Declared in error after %u consecutive transmit failures", consecutiveTransmitErrors);
-            setSlotInError();
-            event_queue::pushEvent(event_queue::EVENT_ERROR_SLOT1_COMM_ERROR + module->slotIndex);
+            declareInError();
         }
         return false;
     }
@@ -181,6 +189,41 @@ bool ModuleComm::reportTransmitResult(bool ok) {
     transmitFailed = false;
     consecutiveTransmitErrors = 0;
     return true;
+}
+
+// The module answered a request (SYNC_ACK, SCPI_RESPONSE), also one that came
+// too late: it is alive.
+void ModuleComm::onRequestAnswered() {
+    unansweredRequests = 0;
+}
+
+void ModuleComm::onRequestUnanswered(unsigned count) {
+    if (unansweredRequests == 0) {
+        firstUnansweredTime = millis();
+    }
+    unansweredRequests += count;
+}
+
+// Control thread, every tick: the SCPI timeouts of the other threads are
+// counted, then the slot is declared in error if the module stopped answering
+// (MAX_UNANSWERED_REQUESTS).
+void ModuleComm::checkUnansweredRequests() {
+    uint32_t scpiTimeouts = module->scpiTransport.timeoutCount.load();
+    if (scpiTimeouts != scpiTimeoutsCounted) {
+        onRequestUnanswered(scpiTimeouts - scpiTimeoutsCounted);
+        scpiTimeoutsCounted = scpiTimeouts;
+    }
+
+    if (slotInError || unansweredRequests < MAX_UNANSWERED_REQUESTS) {
+        return;
+    }
+    uint32_t elapsed = millis() - firstUnansweredTime;
+    if (elapsed < UNANSWERED_REQUESTS_TIME_MS) {
+        return;
+    }
+    reportError("error", "Declared in error, the module didn't answer %u requests in %u ms",
+        unansweredRequests, (unsigned)elapsed);
+    declareInError();
 }
 
 // The SCPI queries at boot (transactScpiBlocking): the request id is 0,
@@ -341,6 +384,13 @@ void ModuleComm::setSlotInError() {
     module->scpiTransport.cancel();
 }
 
+// The communication failed (reportError says how): the slot is put in error
+// and the user is told.
+void ModuleComm::declareInError() {
+    setSlotInError();
+    event_queue::pushEvent(event_queue::EVENT_ERROR_SLOT1_COMM_ERROR + module->slotIndex);
+}
+
 // Clears the error state, after communication with the module failed, so
 // that frames are exchanged again. Exchange in progress, if any, is finished
 // in the next tick().
@@ -362,6 +412,8 @@ void ModuleComm::resync() {
     }
     transmitFailed = false;
     consecutiveTransmitErrors = 0;
+    unansweredRequests = 0;
+    scpiTimeoutsCounted = module->scpiTransport.timeoutCount.load();
     syncAckReceived = true;
     slotInError = false;
 }
@@ -537,6 +589,7 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
         } else if (tag == BB3_RECORD_TAG_FIELD_SYNC) {
             module->fieldStreams.onSyncReceived(rxFrame + pos, length);
         } else if (tag == BB3_RECORD_TAG_SYNC_ACK) {
+            onRequestAnswered();
             uint32_t seq;
             if (length == sizeof(seq)) {
                 memcpy(&seq, rxFrame + pos, sizeof(seq));
@@ -549,6 +602,7 @@ void ModuleComm::onFrameReceived(uint32_t frameLength) {
         } else if (tag == BB3_RECORD_TAG_TRACE_DATA) {
             module->onTraceDataReceived(rxFrame + pos, length);
         } else if (tag == BB3_RECORD_TAG_SCPI_RESPONSE) {
+            onRequestAnswered();
             module->scpiTransport.onResponseRecord(rxFrame + pos, length);
         } else if (tag == BB3_RECORD_TAG_SYNC_REQUEST) {
             module->syncRequestSeq++;

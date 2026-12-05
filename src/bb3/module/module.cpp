@@ -578,6 +578,7 @@ void Module::tick() {
     // received frames are handled if there are no queued records)
     if (comm.bridgeContext) {
         comm.tick();
+        comm.checkUnansweredRequests();
         comm.updateRxRates();
     }
 
@@ -2363,6 +2364,7 @@ void tick() {
                 Module *module = getModule(i);
                 if (module && g_syncSlots[i] && !module->comm.slotInError && !module->comm.isSyncAckReceived()) {
                     modules::reportModuleError(i, "SYNC_ACK %u timeout", (unsigned)g_syncSeq);
+                    module->comm.onRequestUnanswered();
                 }
             }
         }

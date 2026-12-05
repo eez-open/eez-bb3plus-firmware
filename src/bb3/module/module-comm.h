@@ -68,6 +68,15 @@ struct ModuleComm {
     bool transmitFailed = false;
 
     unsigned consecutiveTransmitErrors = 0;
+
+    // The requests the module didn't answer in time since its last answer
+    // (SCPI requests and SYNC), the time of the first of them and the SCPI
+    // timeouts counted so far (ModuleScpiTransport::timeoutCount), see
+    // checkUnansweredRequests. Control thread.
+    unsigned unansweredRequests = 0;
+    uint32_t firstUnansweredTime = 0;
+    uint32_t scpiTimeoutsCounted = 0;
+
     // set in the control thread, read also by the push thread (bb3/push)
     std::atomic<bool> slotInError{false};
 
@@ -124,9 +133,13 @@ struct ModuleComm {
     void queueRecord(uint16_t tag, const void *value, uint32_t valueLength);
     void closeFrame();
     bool reportTransmitResult(bool ok);
+    void onRequestAnswered();
+    void onRequestUnanswered(unsigned count = 1);
+    void checkUnansweredRequests();
     bool transmitBlocking(uint8_t *txFrame, uint8_t *rxFrame);
     int receiveFrameBlocking(uint32_t timeoutMs);
     void setSlotInError();
+    void declareInError();
     void resync();
     void sendSyncRecord(uint32_t seq);
     bool isSyncAckReceived();

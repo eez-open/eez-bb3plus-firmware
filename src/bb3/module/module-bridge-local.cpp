@@ -394,25 +394,33 @@ static void *module_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
 }
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
-// A test hook, the environment variable <name>=<slot>:<ms>: it acts on the
-// module in the slot for <ms> from the first frame sent to a module.
+// A test hook, the environment variable <name>=<slot>:[<start>:]<ms>: it acts on
+// the module in the slot for <ms>, from <start> ms (default 0) after the first
+// frame sent to a module.
 struct SimTestHook {
     int slotIndex = -1;
+    uint32_t start = 0;
     uint32_t ms = 0;
     uint32_t startTime = eez::millis();
 
     explicit SimTestHook(const char *name) {
         const char *value = getenv(name);
-        int slot;
-        unsigned n;
-        if (value && sscanf(value, "%d:%u", &slot, &n) == 2) {
+        int slot = 0;
+        unsigned n1 = 0, n2 = 0;
+        int count = value ? sscanf(value, "%d:%u:%u", &slot, &n1, &n2) : 0;
+        if (count == 3) {
             slotIndex = slot - 1;
-            ms = n;
+            start = n1;
+            ms = n2;
+        } else if (count == 2) {
+            slotIndex = slot - 1;
+            ms = n1;
         }
     }
 
     bool isActive(uint8_t slot) const {
-        return slotIndex == slot && eez::millis() - startTime < ms;
+        uint32_t elapsed = eez::millis() - startTime;
+        return slotIndex == slot && elapsed >= start && elapsed - start < ms;
     }
 };
 
@@ -452,6 +460,14 @@ static bool hasRecord(const uint8_t *frame, int length, uint16_t recordTag) {
 static bool isScpiDeaf(uint8_t slotIndex, const uint8_t *frame, int length) {
     static const SimTestHook hook("EEZ_BB3_SIM_SCPI_DEAF");
     return hook.isActive(slotIndex) && hasRecord(frame, length, BB3_RECORD_TAG_SCPI_REQUEST);
+}
+
+// EEZ_BB3_SIM_MUTE: BB3+ gets empty frames from the module, the exchanges
+// succeed and the module still gets the frames of BB3+: a module that stopped
+// sending, as with a stuck USB IN transfer (ISSUES DCP-13).
+static bool isMuted(uint8_t slotIndex) {
+    static const SimTestHook hook("EEZ_BB3_SIM_MUTE");
+    return hook.isActive(slotIndex);
 }
 
 // EEZ_BB3_SIM_ASSETS_LOST=<slot>:<first>[-<last>][:<frame>]: the assets the
@@ -563,6 +579,10 @@ static int module_bridge_local_transmit_poll(void *context_, uint8_t *out_data, 
 #if defined(EEZ_PLATFORM_SIMULATOR)
     if (isAssetsFrameLost(context)) {
         return -1;
+    }
+    if (isMuted(context->slotIndex)) {
+        memset(out_data, 0, data_length);
+        return 1;
     }
 #endif
     memcpy(out_data, context->rxBuffer, data_length);
