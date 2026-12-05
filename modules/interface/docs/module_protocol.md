@@ -698,6 +698,11 @@ For the resources, BB3+ uses these commands, and their queries:
 | Digital pin | `SOURce:DIGital:MODE`, `SOURce:DIGital:FUNCtion:...`, with the pin as the first parameter |
 | `UI` resource | `SOURce:FUNCtion`, which selects voltage or current |
 
+The page sets the mode only of the resources the module lists. A power channel
+that lists `U` and `I`, like the DCP405+, gets both in the function generator
+together. One that lists only `U`, like the Demo PSU, gets `VOLT:MODE FUNC`
+alone, so its `INITiate` has to accept the current in `FIX`.
+
 The queries accept `MIN`, `MAX` and `DEF`. The limits depend on the current mode
 and range. The enum names follow the same rule as for the
 [power channels](#what-has-to-match), and Studio checks them:

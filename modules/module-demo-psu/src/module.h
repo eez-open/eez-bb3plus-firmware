@@ -131,9 +131,11 @@ void channel_on_coupling_field(void);
 #define LIST_DWELL_MAX 65535.0f
 
 typedef struct {
-    // VOLTage:MODE and CURRent:MODE. INITiate refuses different modes when
-    // one of them isn't fixed (BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES),
-    // so a run has one mode, trigger_get_mode().
+    // VOLTage:MODE and CURRent:MODE. A list or a ramp needs the same mode for
+    // both, the function generator drives only the voltage (the current
+    // can't be in FUNCgen and stays fixed), INITiate refuses anything else
+    // (BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES). So a run has one mode,
+    // trigger_get_mode().
     bb3_trigger_mode_t u_mode;
     bb3_trigger_mode_t i_mode;
 

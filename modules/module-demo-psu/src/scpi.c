@@ -237,6 +237,10 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageModeQ(bb3_scpi_req_t *req, uint8_t chann
 }
 
 bb3_scpi_result_t scpi_cmd_sourceCurrentMode(bb3_scpi_req_t *req, uint8_t channel, int32_t mode) {
+    // the function generator drives only the voltage
+    if (mode == BB3_TRIGGER_MODE_FUNCGEN) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    }
     return set_trigger_mode(req, &trigger_settings.i_mode, mode);
 }
 

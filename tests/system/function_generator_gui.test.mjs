@@ -16,15 +16,18 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The function generator page (src/bb3/function-generator) with a tracking
-// group of different module types, driven by touches (SIMUlator:TOUCH): a
-// change goes to the whole group, a value outside the range of one of them is
-// refused before anything is changed.
+// The function generator page (src/bb3/function-generator), driven by touches
+// (SIMUlator:TOUCH): a channel with only a voltage resource runs, and with a
+// tracking group of different module types a change goes to the whole group,
+// a value outside the range of one of them is refused before anything is
+// changed.
 
 import assert from "node:assert/strict";
 
+import { setTimeout as sleep } from "node:timers/promises";
+
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_FUNCTION_GENERATOR, enterOnKeypad, openMainMenu, touch } from "../lib/gui.mjs";
+import { MENU_FUNCTION_GENERATOR, PAGE, enterOnKeypad, openMainMenu, touch, waitForPage } from "../lib/gui.mjs";
 
 // CH1 the DCP405+ (function generator up to 200 Hz), CH2 the demo PSU (up to
 // 1 kHz)
@@ -33,6 +36,42 @@ const options = { slots: { 1: "dcp405plus", 3: "demo-psu" }, simOnly: true };
 // display coordinates
 const RESOURCE_ROWS = [[100, 235], [100, 287]]; // 101 Ch1 U, 301 Ch2 U
 const FREQUENCY = [497, 293]; // a touch opens the keypad
+const START = [603, 453];
+const SELECT_CHANNELS = [435, 453];
+// the select channels page
+const SELECT_CHANNELS_FIRST_ROW = [100, 30];
+const SELECT_CHANNELS_SET = [697, 453];
+
+// The demo PSU lists only the voltage (SYST:CHAN:FUNC?), so the page puts
+// only U in the function generator and the current stays fixed.
+test("function generator: Start runs a channel with only a voltage resource", { slots: { 1: "demo-psu" }, simOnly: true }, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT:FUNC:SHAP DC");
+    await bb3.write("VOLT:FUNC:AMPL 5");
+
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_FUNCTION_GENERATOR);
+    await touch(bb3, SELECT_CHANNELS);
+    await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_FUNCTION_GENERATOR_SELECT_CHANNELS, "the select channels page");
+    await touch(bb3, SELECT_CHANNELS_FIRST_ROW);
+    await touch(bb3, SELECT_CHANNELS_SET);
+    await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_FUNCTION_GENERATOR, "the function generator page");
+    assert.equal(await bb3.queryStr("VOLT:MODE?"), "FUNC");
+    assert.equal(await bb3.queryStr("CURR:MODE?"), "FIX");
+
+    await touch(bb3, START);
+    let voltage;
+    for (let i = 0; i < 20; i++) {
+        voltage = await bb3.queryFloat("MEAS:VOLT?");
+        if (Math.abs(voltage - 5) < 0.1) {
+            break;
+        }
+        await sleep(100);
+    }
+    assertNear(voltage, 5, { abs: 0.1 });
+    assert.equal(await bb3.queryInt("OUTP?"), 1);
+    assert.deepEqual(await bb3.errors(), []);
+});
 
 async function frequencies(bb3) {
     const result = [];

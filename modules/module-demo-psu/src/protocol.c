@@ -135,7 +135,8 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         return true;
 
     case MODULE_FIELD_I(MODULE_I_TRIGGER_MODE):
-        if (bb3_trigger_is_locked()) {
+        // the function generator drives only the voltage
+        if (bb3_trigger_is_locked() || value->i32 == BB3_TRIGGER_MODE_FUNCGEN) {
             return false;
         }
         trigger_settings.i_mode = (bb3_trigger_mode_t)value->i32;

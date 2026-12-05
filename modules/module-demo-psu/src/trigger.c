@@ -394,6 +394,16 @@ static bool is_over_power_limit(void) {
     return false;
 }
 
+// A list or a ramp runs the voltage and the current, as in the DCP405+. The
+// function generator drives only the voltage, the current stays at its set
+// value.
+static bool are_modes_compatible(void) {
+    if (trigger_settings.u_mode == BB3_TRIGGER_MODE_FUNCGEN) {
+        return trigger_settings.i_mode == BB3_TRIGGER_MODE_FIXED;
+    }
+    return trigger_settings.u_mode == trigger_settings.i_mode;
+}
+
 // INITiate, not while EXECUTING (the runtime checks that)
 static bb3_scpi_error_t initiate(uint32_t *channels) {
     // a channel in the fixed mode doesn't take part in the run
@@ -401,8 +411,7 @@ static bb3_scpi_error_t initiate(uint32_t *channels) {
         if (channel_is_tripped()) {
             return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
         }
-        // the voltage and the current run in the same mode, as in the DCP405+
-        if (trigger_settings.u_mode != trigger_settings.i_mode) {
+        if (!are_modes_compatible()) {
             return BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
         }
         if (is_over_power_limit()) {

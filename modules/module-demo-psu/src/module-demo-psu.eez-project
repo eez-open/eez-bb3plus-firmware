@@ -392,7 +392,7 @@
           {
             "objID": "edc73078-f78e-4557-8166-0decfbe8f3f1",
             "name": "trigger_mode",
-            "description": "Trigger mode of the current: the values of the enum Channel_trigger_mode",
+            "description": "Trigger mode of the current: the values of the enum Channel_trigger_mode, Function generator is refused (the function generator drives only the voltage)",
             "type": "integer",
             "defaultValue": "0",
             "persistent": true,
@@ -915,7 +915,7 @@
             {
               "objID": "df8d1cf9-b318-4451-9439-268a006b2323",
               "variable": "i.trigger_mode",
-              "value": "u.trigger_mode"
+              "value": "u.trigger_mode == Channel_trigger_mode.List || u.trigger_mode == Channel_trigger_mode.Step ? u.trigger_mode : Channel_trigger_mode.Fixed"
             }
           ]
         }
@@ -934,7 +934,7 @@
       "userProperties": [],
       "name": "settings_trigger_mode_changed",
       "tags": "trigger",
-      "description": "Trigger mode row of the settings page: the current gets the trigger mode of the voltage",
+      "description": "Trigger mode row of the settings page: the current gets the list or the step mode of the voltage. The function generator drives only the voltage, the current stays fixed.",
       "implementationType": "flow"
     }
   ],
@@ -4321,7 +4321,7 @@
             "objID": "6933299f-e92d-5197-a140-45298d523dde",
             "name": "[SOURce#]:VOLTage:MODE",
             "tags": "trigger",
-            "description": "Sets the trigger mode of the voltage of the channel.\n\n`INITiate` needs the same mode for the voltage and the current (`CURRent:MODE`), error 304 otherwise. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
+            "description": "Sets the trigger mode of the voltage of the channel.\n\n`INITiate` needs the same mode for the voltage and the current (`CURRent:MODE`) for a list or a ramp, and the current in `FIXed` for the function generator, error 304 otherwise. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
             "parameters": [
               {
                 "objID": "27f52aad-6248-5fa8-bcc8-82468b71831a",
@@ -4377,7 +4377,7 @@
             "objID": "f8cdf29a-546b-5220-a11a-28735a70a79e",
             "name": "[SOURce#]:CURRent:MODE",
             "tags": "trigger",
-            "description": "Sets the trigger mode of the current of the channel.\n\n`INITiate` needs the same mode for the voltage (`VOLTage:MODE`) and the current, error 304 otherwise. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
+            "description": "Sets the trigger mode of the current of the channel.\n\n`INITiate` needs the same mode for the voltage (`VOLTage:MODE`) and the current for a list or a ramp, and the current in `FIXed` for the function generator, error 304 otherwise. `FUNCgen` is refused with error -224: the function generator drives only the voltage. Refused with error 308 while the trigger is initiated. `*RST`: `FIXed`.",
             "parameters": [
               {
                 "objID": "88b1517d-6e5c-563f-9e5e-cfd67bb405b2",
@@ -4390,7 +4390,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "- `FIXed`: the trigger doesn't change the current.\n- `STEP`: the trigger sets the triggered current (`CURRent:TRIGgered`).\n- `LIST`: the trigger runs the list.\n- `FUNCgen`: the trigger starts the function generator."
+                "description": "- `FIXed`: the trigger doesn't change the current.\n- `STEP`: the trigger sets the triggered current (`CURRent:TRIGgered`).\n- `LIST`: the trigger runs the list.\n- `FUNCgen`: refused, the function generator drives only the voltage."
               }
             ],
             "response": {

@@ -199,7 +199,9 @@ A module for real hardware adds `src/hw`, the code that only runs on the board, 
   [Change the ADC rate](../interface/docs/module_firmware.md#change-the-adc-rate).
 - **The function generator on the current, or on digital pins.** It works the same
   way as on the voltage. Report another resource in
-  `SYSTem:CHANnel:FUNCtion[:CATalog]?` and add its commands.
+  `SYSTem:CHANnel:FUNCtion[:CATalog]?` and add its commands. For the current, also
+  let `CURRent:MODE` take `FUNC` (`scpi.c`, `protocol.c`) and change the check in
+  `are_modes_compatible` in `trigger.c`.
 - **OPP and calibration.** They would make the example longer and show nothing new
   about the interface. DCP405+ has both.
 - **A `slot_labels_and_colors` page.** BB3+ uses its own page.

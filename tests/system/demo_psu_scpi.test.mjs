@@ -19,6 +19,7 @@
 // The Demo PSU (modules/module-demo-psu) follows
 // the rules of the DCP405+: the function generator offset, the trigger modes,
 // the OVP level range, OUTPut while the trigger is initiated, SIMUlator:LOAD.
+// Its function generator drives only the voltage.
 
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -49,6 +50,37 @@ test("demo psu trigger mode per resource, INIT needs the same modes", { slots },
     assert.equal(await bb3.queryStr("CURR:MODE?"), "STEP");
     await bb3.expectError("CURR:MODE FIX", 308);
     await bb3.write("ABOR");
+});
+
+// The function generator page puts only U in FUNC, the resource the module
+// lists (SYST:CHAN:FUNC?)
+test("demo psu function generator drives only the voltage, the current stays fixed", { slots }, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    assert.equal(await bb3.query("SYST:CHAN:FUNC? (@101)"), '"U","U"');
+    await bb3.expectError("CURR:MODE FUNC", -224);
+    assert.equal(await bb3.queryStr("CURR:MODE?"), "FIX");
+
+    await bb3.write("VOLT 1");
+    await bb3.write("VOLT:MODE FUNC");
+    await bb3.write("VOLT:FUNC:SHAP DC");
+    await bb3.write("VOLT:FUNC:AMPL 5");
+    await bb3.write("OUTP ON");
+    await bb3.write("TRIG:SOUR IMM");
+    await bb3.write("INIT");
+    let voltage;
+    for (let i = 0; i < 20; i++) {
+        await sleep(100);
+        voltage = await bb3.queryFloat("MEAS:VOLT?");
+        if (Math.abs(voltage - 5) < 0.1) {
+            break;
+        }
+    }
+    assertNear(voltage, 5, { abs: 0.1 });
+    await bb3.write("ABOR");
+
+    // a list or a ramp of the current doesn't go with it
+    await bb3.write("CURR:MODE STEP");
+    await bb3.expectError("INIT", 304);
 });
 
 test("demo psu OVP level from the set voltage to 40 V", { slots }, async bb3 => {

@@ -1343,8 +1343,9 @@ static bb3_scpi_error_t initiate(uint32_t *channels) {
         if (channel_is_tripped()) {
             return BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION;
         }
-        // the voltage and the current run in the same mode
-        if (trigger_settings.u_mode != trigger_settings.i_mode) {
+        // a list or a ramp needs the same mode for the voltage and the
+        // current, the function generator only the voltage
+        if (!are_modes_compatible()) {
             return BB3_SCPI_ERROR_INCOMPATIBLE_TRANSIENT_MODES;
         }
     }
