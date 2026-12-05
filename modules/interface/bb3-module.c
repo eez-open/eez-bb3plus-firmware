@@ -30,7 +30,8 @@
 //
 //   Configuration                what bb3_init got
 //   Frame writer                 puts the records in a frame
-//   Streams hook                 how the frames reach the sample streams
+//   Streams hook                 how the frames reach the sample streams and
+//                                the traces
 //   Module fields
 //   Sync pulse and sync actions
 //   Date and time, coupling
@@ -39,6 +40,7 @@
 //   SCPI                         the functions for the handlers, the runtime
 //                                commands, the transport
 //   Sample streams
+//   Traces
 //   Links and frames             also bb3_init and bb3_tick
 //   USB CDC and CRC-16
 //   Text of a number
@@ -131,6 +133,11 @@ static const bb3_streams_ops_t *volatile bb3_streams_ops;
 // The number of the sample streams (bb3_streams_init), 0 without them.
 static uint8_t bb3_num_streams;
 
+// The frames reach the traces through this pointer, which bb3_traces_send
+// sets, so a module without traces doesn't have their code and RAM, as with
+// the streams.
+static void (*bb3_traces_put)(bb3_writer_t *writer, bb3_link_t *link);
+
 ////////////////////////////////////////////////////////////////////////////////
 // Module fields
 
@@ -159,6 +166,11 @@ static uint32_t bb3_fields_scan_ms;
 
 static uint8_t *bb3_field_ptr(uint16_t index) {
     return bb3_fields + bb3_field_defs[index].offset;
+}
+
+// A trace field: its value is never sent, its traces are (see "Traces").
+static bool bb3_is_trace_field(uint16_t index) {
+    return (bb3_field_defs[index].flags & BB3_FIELD_FLAG_TRACE) != 0;
 }
 
 static uint8_t *bb3_last_field_ptr(uint16_t index) {
@@ -291,12 +303,12 @@ static void bb3_update_fields(void) {
 }
 
 // Puts the changed module fields and BB3_FIELDS_ROUND_ROBIN others in the
-// frame, as many as fit.
+// frame, as many as fit. The trace fields are left out.
 static void bb3_put_module_fields(bb3_writer_t *writer, bb3_link_t *link) {
     bb3_update_fields();
 
     for (uint16_t i = 0; i < bb3_num_fields; i++) {
-        if (link->field_versions[i] != bb3_field_versions[i]) {
+        if (link->field_versions[i] != bb3_field_versions[i] && !bb3_is_trace_field(i)) {
             if (!bb3_put_record(writer, BB3_RECORD_TAG_MODULE_FIELD(i), bb3_last_field_ptr(i), bb3_field_defs[i].size)) {
                 return;
             }
@@ -304,13 +316,20 @@ static void bb3_put_module_fields(bb3_writer_t *writer, bb3_link_t *link) {
         }
     }
 
-    for (uint16_t n = 0; n < BB3_FIELDS_ROUND_ROBIN && bb3_num_fields > 0; n++) {
+    uint16_t sent = 0;
+    for (uint16_t n = 0; n < bb3_num_fields && sent < BB3_FIELDS_ROUND_ROBIN; n++) {
         uint16_t i = (uint16_t)(link->field_round_robin % bb3_num_fields);
+        link->field_round_robin = (uint16_t)((i + 1) % bb3_num_fields);
+        if (bb3_is_trace_field(i)) {
+            continue;
+        }
         if (!bb3_put_record(writer, BB3_RECORD_TAG_MODULE_FIELD(i), bb3_last_field_ptr(i), bb3_field_defs[i].size)) {
+            // sent in the next frame
+            link->field_round_robin = i;
             return;
         }
         link->field_versions[i] = bb3_field_versions[i];
-        link->field_round_robin = (uint16_t)((i + 1) % bb3_num_fields);
+        sent++;
     }
 }
 
@@ -1758,6 +1777,121 @@ void bb3_streams_init(
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// Traces
+
+// The last capture: its traces (the module keeps the points), its number and
+// its generation, incremented by each bb3_traces_send (0: no capture yet). A
+// link sends the capture again when its generation is not the link's.
+static bb3_trace_t bb3_traces[BB3_MAX_TRACES];
+static uint8_t bb3_traces_count;
+static uint32_t bb3_traces_capture;
+static uint32_t bb3_traces_generation;
+// No link has sent the whole capture yet.
+static bool bb3_traces_pending;
+
+static void bb3_put_traces(bb3_writer_t *writer, bb3_link_t *link);
+
+bool bb3_traces_send(uint32_t capture, const bb3_trace_t *traces, uint8_t count) {
+    if (count > BB3_MAX_TRACES) {
+        return false;
+    }
+    // the frames reach the traces from now on, see bb3_traces_put
+    bb3_traces_put = bb3_put_traces;
+    if (count > 0) {
+        memcpy(bb3_traces, traces, count * sizeof(bb3_trace_t));
+    }
+    bb3_traces_count = count;
+    bb3_traces_capture = capture;
+    if (++bb3_traces_generation == 0) {
+        bb3_traces_generation = 1;
+    }
+    bb3_traces_pending = true;
+    return true;
+}
+
+bool bb3_traces_is_sending(void) {
+    return bb3_traces_pending;
+}
+
+// Puts TRACE_DATA records with the points of the capture not sent over the
+// link yet, as many as fit in the frame. The last record of the capture has
+// BB3_TRACE_FLAG_LAST.
+static void bb3_put_traces(bb3_writer_t *writer, bb3_link_t *link) {
+    if (bb3_traces_generation == 0) {
+        return;
+    }
+
+    // a new capture, or the capture again (after the assets): from the
+    // beginning
+    if (link->trace_generation != bb3_traces_generation) {
+        link->trace_generation = bb3_traces_generation;
+        link->trace_index = 0;
+        link->trace_point = 0;
+        link->trace_done = false;
+    }
+
+    while (!link->trace_done) {
+        if (link->trace_index >= bb3_traces_count) {
+            // a capture without traces has nothing to send
+            link->trace_done = true;
+            break;
+        }
+
+        const bb3_trace_t *trace = &bb3_traces[link->trace_index];
+        uint16_t num_points = trace->num_points;
+
+        uint32_t header_size = BB3_RECORD_HEADER_SIZE + (uint32_t)sizeof(bb3_trace_data_header_t);
+        if (writer->pos + header_size > writer->size) {
+            return;
+        }
+        uint32_t room = (writer->size - writer->pos - header_size) / (2 * sizeof(int16_t));
+
+        uint32_t count = (uint32_t)(num_points - link->trace_point);
+        if (count > room) {
+            count = room;
+        }
+        // a record without points only for a trace without points
+        if (count == 0 && num_points > 0) {
+            return;
+        }
+
+        bool trace_end = link->trace_point + count == num_points;
+        bool last = trace_end && link->trace_index + 1 == bb3_traces_count;
+
+        bb3_trace_data_header_t header;
+        header.field_index = trace->field_index;
+        header.format = BB3_TRACE_FORMAT_MIN_MAX_I16;
+        header.flags = last ? BB3_TRACE_FLAG_LAST : 0;
+        header.capture = bb3_traces_capture;
+        header.num_points = num_points;
+        header.first_point = link->trace_point;
+        header.count = (uint16_t)count;
+        header.reserved = 0;
+
+        uint32_t points_size = count * 2 * (uint32_t)sizeof(int16_t);
+        uint8_t *p = bb3_put_record_header(writer, BB3_RECORD_TAG_TRACE_DATA, (uint32_t)sizeof(header) + points_size);
+        memcpy(p, &header, sizeof(header));
+        if (count > 0) {
+            memcpy(p + sizeof(header), trace->points + 2 * (uint32_t)link->trace_point, points_size);
+        }
+
+        if (trace_end) {
+            link->trace_index++;
+            link->trace_point = 0;
+            if (last) {
+                link->trace_done = true;
+            }
+        } else {
+            link->trace_point = (uint16_t)(link->trace_point + count);
+        }
+    }
+
+    if (link->trace_done && link->trace_generation == bb3_traces_generation) {
+        bb3_traces_pending = false;
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Links and frames
 
 // Checks BB3_MIN_FRAME_SIZE at compile time: the first frame of the assets
@@ -1808,6 +1942,8 @@ static void bb3_link_on_assets(bb3_link_t *link) {
     link->assets_sending = true;
     link->assets_pos = 0;
     bb3_link_resend_fields(link);
+    // BB3+ dropped the traces: the last capture again
+    link->trace_generation = 0;
 }
 
 // Handles BB3_RECORD_TAG_SYNC. The records received before it are processed,
@@ -1985,6 +2121,11 @@ uint32_t bb3_link_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_s
 
     bb3_put_module_fields(&writer, link);
 
+    // a capture takes a few frames, the samples wait
+    if (bb3_traces_put) {
+        bb3_traces_put(&writer, link);
+    }
+
     if (bb3_streams_ops) {
         // the samples fill the rest of the frame, the others are sent in the
         // next frames
@@ -2069,6 +2210,9 @@ bool bb3_init(const bb3_config_t *config) {
     bb3_scpi_response = config->scpi_response;
     bb3_scpi_max_message_size = config->scpi_max_message_size;
     bb3_scpi_state = BB3_SCPI_STATE_IDLE;
+
+    // nothing is sent until the next bb3_traces_send
+    bb3_traces_put = NULL;
 
     return true;
 }

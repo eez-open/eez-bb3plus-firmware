@@ -34,7 +34,14 @@ const MODULES = [
     path.join(REPO, "modules/module-mio168plus/simulator"),
     path.join(REPO, "modules/module-demo-psu/simulator"),
     path.join(REPO, "modules/module-basic/simulator"),
+    path.join(REPO, "modules/module-demo-scope/simulator"),
 ];
+
+// The Demo Scope in another configuration of its hardware, for its test in
+// demo_scope_scpi.test.mjs: in its own build folder (<build>-4ch), not copied
+// next to the simulator
+const SCOPE = path.join(REPO, "modules/module-demo-scope/simulator");
+const SCOPE_VARIANT = ["-DSCOPE_NUM_CHANNELS=4", "-DSCOPE_SAMPLE_RATE_MHZ=100", "-DSCOPE_ADC_BITS=8", "-DSCOPE_MEMORY_MB=64", "-DSIMULATOR_DIR="];
 
 const jobs = String(os.availableParallelism());
 
@@ -57,13 +64,19 @@ if (process.platform === "win32") {
     run(simulator, "--build", "--preset", preset, "-j", jobs);
 }
 
-for (const folder of MODULES) {
+function buildModule(folder, suffix = "", options = []) {
     if (process.platform === "win32") {
-        run(folder, "-S", ".", "-B", "build/win64", "-A", "x64");
-        run(folder, "--build", "build/win64", "--config", "Debug");
+        const build = "build/win64" + suffix;
+        run(folder, "-S", ".", "-B", build, "-A", "x64", ...options);
+        run(folder, "--build", build, "--config", "Debug");
     } else {
-        const build = process.platform === "darwin" ? "build/macos" : "build/linux";
-        run(folder, "-S", ".", "-B", build, "-DCMAKE_BUILD_TYPE=Debug");
+        const build = (process.platform === "darwin" ? "build/macos" : "build/linux") + suffix;
+        run(folder, "-S", ".", "-B", build, "-DCMAKE_BUILD_TYPE=Debug", ...options);
         run(folder, "--build", build, "-j", jobs);
     }
 }
+
+for (const folder of MODULES) {
+    buildModule(folder);
+}
+buildModule(SCOPE, "-4ch", SCOPE_VARIANT);

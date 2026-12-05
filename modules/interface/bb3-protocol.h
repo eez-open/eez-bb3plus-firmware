@@ -109,6 +109,7 @@ typedef struct {
 #define BB3_RECORD_TAG_COUPLING_ACK    21 // u8 bb3_coupling_role_t, the role the module took
 #define BB3_RECORD_TAG_FIRMWARE_INFO   22 // bb3_firmware_info_t, before the assets
 #define BB3_RECORD_TAG_ACTION          23 // u16 action id, i32 index: a module action (on_action in bb3-module.h)
+#define BB3_RECORD_TAG_TRACE_DATA      24 // bb3_trace_data_header_t and the points of a trace field
 
 // The length of the value of BB3_RECORD_TAG_ACTION.
 #define BB3_ACTION_RECORD_SIZE 6
@@ -175,6 +176,11 @@ typedef enum {
 // bb3_field_def_t.
 #define BB3_FIELD_FLAG_COUPLING_FROM_LEADER   (1U << 4) // the leader writes, the follower reads
 #define BB3_FIELD_FLAG_COUPLING_FROM_FOLLOWER (1U << 5) // the follower writes, the leader reads
+
+// A trace field (uint32, output): the module sends a trace of it with each
+// capture (BB3_RECORD_TAG_TRACE_DATA), not its value. BB3+ sets its copy of
+// the value to the number of the capture it shows. See "Traces".
+#define BB3_FIELD_FLAG_TRACE (1U << 6)
 
 // The value of a field, in the member of its type.
 typedef union {
@@ -358,6 +364,47 @@ typedef struct {
 BB3_CHECK_WIRE_SIZE(bb3_field_sync_entry_t, 12);
 
 #define BB3_FIELD_SYNC_FLAG_STARTED (1U << 0)
+
+////////////////////////////////////////////////////////////////////////////////
+// Traces
+//
+// A trace is what a module captured, e.g. a channel of a scope, decimated to
+// the points of a ScopeChart widget. The module sends a capture, the traces of
+// all its trace fields, in BB3_RECORD_TAG_TRACE_DATA records. See "Traces" in
+// docs/module_protocol.md.
+
+// The value of BB3_RECORD_TAG_TRACE_DATA is this header, then count points.
+typedef struct {
+    uint16_t field_index; // the trace field
+    uint8_t format;       // bb3_trace_format_t
+    uint8_t flags;        // BB3_TRACE_FLAG_...
+    uint32_t capture;     // the number of the capture
+    uint16_t num_points;  // of the whole trace, 0: no trace (e.g. a channel off)
+    uint16_t first_point; // of this record
+    uint16_t count;       // of the points in this record
+    uint16_t reserved;
+} bb3_trace_data_header_t;
+BB3_CHECK_WIRE_SIZE(bb3_trace_data_header_t, 16);
+
+typedef enum {
+    // a point is i16 min, i16 max
+    BB3_TRACE_FORMAT_MIN_MAX_I16 = 1
+} bb3_trace_format_t;
+
+// The last record of the capture: BB3+ shows its traces now.
+#define BB3_TRACE_FLAG_LAST (1U << 0)
+
+// The unit of a point: 1/1000 of a division of the chart, 0 in the middle,
+// positive up.
+#define BB3_TRACE_UNITS_PER_DIVISION 1000
+
+// A point with no data, e.g. a part of the screen the capture doesn't cover:
+// min > max.
+#define BB3_TRACE_EMPTY_MIN 32767
+#define BB3_TRACE_EMPTY_MAX (-32768)
+
+// The most points of a trace field ("Trace points" in EEZ Studio).
+#define BB3_TRACE_MAX_POINTS 2048
 
 ////////////////////////////////////////////////////////////////////////////////
 // SCPI transport

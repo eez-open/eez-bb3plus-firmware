@@ -350,6 +350,7 @@ void Module::start() {
         labels_and_colors::onModuleChannelsCreated(slotIndex);
 
         fieldStreams.init(this, slotIndex, metadata);
+        traces.init(slotIndex, metadata);
 
         moduleAssets->reserved = slotIndex;
 
@@ -873,6 +874,7 @@ void Module::reload() {
     }
 
     retired.streams = fieldStreams.init(this, slotIndex, metadata);
+    traces.init(slotIndex, metadata);
 
     retired.profileVariables = profileVariables;
     profileVariables = nullptr;
@@ -1910,6 +1912,25 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueL
         fieldIndex, (const char *)moduleField->name, (int)moduleField->valueType);
 }
 
+void Module::onTraceDataReceived(const uint8_t *value, uint32_t valueLength) {
+    uint16_t shownFields[ModuleTraces::MAX_TRACE_FIELDS];
+    unsigned numShown;
+    uint32_t capture;
+    if (!traces.onDataReceived(value, valueLength, shownFields, numShown, capture)) {
+        return;
+    }
+
+    Metadata *metadata = getMetadata();
+    std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+    for (unsigned i = 0; i < numShown; i++) {
+        ModuleFieldMetadata *moduleField = metadata->moduleFields[shownFields[i]];
+        uint8_t *fieldValue = fieldValueLocked(shownFields[i], moduleField);
+        if (fieldValue && moduleField->size == sizeof(capture)) {
+            memcpy(fieldValue, &capture, sizeof(capture));
+        }
+    }
+}
+
 Module::CouplingDirection Module::getCouplingDirection(ModuleFieldMetadata *moduleField) {
     uint8_t couplingFlags = moduleField->flags & (BB3_FIELD_FLAG_COUPLING_FROM_LEADER | BB3_FIELD_FLAG_COUPLING_FROM_FOLLOWER);
     if (!couplingFlags || coupling::getPartnerSlot(slotIndex) < 0) {
@@ -2488,6 +2509,15 @@ bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float
         return false;
     }
     return module->fieldStreams.getYtHistory(fieldIndex, endPosition, values, count, position, period);
+}
+
+bool getModuleTrace(uint32_t moduleFieldId, int16_t *points, uint16_t maxPoints, uint16_t &numPoints, uint32_t &capture) {
+    int fieldIndex;
+    Module *module = decodeModuleFieldId(moduleFieldId, fieldIndex);
+    if (!module) {
+        return false;
+    }
+    return module->traces.getTrace(fieldIndex, points, maxPoints, numPoints, capture);
 }
 
 } // namespace modules

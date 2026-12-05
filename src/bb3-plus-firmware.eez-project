@@ -70515,6 +70515,51 @@
             }
           },
           {
+            "objID": "ed54ca1c-24f5-4d5f-b514-d67b4a8ddf08",
+            "name": "DEBUg:MODule:TRACe?",
+            "tags": "slots, debug",
+            "description": "The trace a trace field of the module in the slot shows (the ScopeChart widget draws it), for the tests. Error -224 if the field is not a trace field.",
+            "parameters": [
+              {
+                "objID": "d0df3ba7-2339-4334-a374-ddc9ec919739",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "4d9aa73f-ce05-472b-a158-8dbdd5e552e5",
+                    "type": "nr1"
+                  }
+                ],
+                "description": "Slot number, 1 to 5 (error -222). Error -241 if there is no module in the slot."
+              },
+              {
+                "objID": "598262be-138d-4ccd-942c-23723b382f9a",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "a2302705-38d8-40a8-9dd0-d2976e497d00",
+                    "type": "quoted-string"
+                  }
+                ],
+                "description": "Name of the trace field. Error -224 if the module has no field of this name."
+              }
+            ],
+            "response": {
+              "objID": "aa5afdbc-440c-47f9-bbca-597c6f33d7c7",
+              "type": [
+                {
+                  "objID": "15c78760-8c4a-408c-b028-da5643c86784",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "The number of the capture the trace is from (0: none yet), the number of points, then the min and the max of each point, in 1/1000 of a division, 0 in the middle of the chart, positive up (min greater than max: no value)."
+            },
+            "addressing": {
+              "objID": "d5361c73-e205-4f9b-88a2-9e5f6aa2f13d",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "aed5910a-a20e-4278-91ee-a54d984c51f1",
             "name": "DEBUg:MODule:RELoad",
             "tags": "slots, debug",

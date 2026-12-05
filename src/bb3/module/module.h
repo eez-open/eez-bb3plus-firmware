@@ -75,6 +75,7 @@ extern Module *g_slots[NUM_SLOTS];
 #include "module-scpi-transport.h"
 #include "module-channel.h"
 #include "module-field-stream.h"
+#include "module-traces.h"
 #include "module-client.h"
 
 namespace eez {
@@ -280,6 +281,9 @@ struct Module : FieldStreamsOwner {
     // sample streams and YT histories of the sampled module fields
     FieldStreams fieldStreams;
 
+    // the traces of the trace fields (ScopeChart widget)
+    ModuleTraces traces;
+
     Module();
 
     void setEnabled(bool value);
@@ -422,6 +426,9 @@ struct Module : FieldStreamsOwner {
     // the value of the field from its raw bytes (of the field type)
     Value getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw);
     void onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueLength);
+    // TRACE_DATA (control thread): at the end of a capture the copy of each
+    // trace field that shows a trace of it gets the number of the capture
+    void onTraceDataReceived(const uint8_t *value, uint32_t valueLength);
     // coupling fields (BB3_FIELD_FLAG_COUPLING_FROM_...): not coupled, written
     // by this module (copied to the partner) or by the partner
     enum CouplingDirection { COUPLING_NONE, COUPLING_WRITE, COUPLING_READ };
@@ -453,6 +460,8 @@ void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);
 bool executeModuleAction(Assets *assets, int nativeActionIndex, const Value &inputValue);
 // YT history of the module field, see flow::getModuleFieldYtHistoryHook
 bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
+// trace of the module trace field, see flow::getModuleTraceHook
+bool getModuleTrace(uint32_t moduleFieldId, int16_t *points, uint16_t maxPoints, uint16_t &numPoints, uint32_t &capture);
 
 // the slot of the module the assets (its flows) belong to, -1 if none
 int findModuleSlot(Assets *assets);

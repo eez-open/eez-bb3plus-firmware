@@ -40,6 +40,7 @@ export const MODULE_TYPES = {
     mio168plus: 0x9999,
     "demo-psu": 0x999c,
     basic: 0x999b,
+    "demo-scope": 0x999d,
 };
 
 // SYSTem:SLOT:MODel? of each module

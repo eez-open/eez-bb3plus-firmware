@@ -193,6 +193,7 @@ void init() {
     getModuleFieldHook = modules::getModuleField;
     setModuleFieldHook = modules::setModuleField;
     getModuleFieldYtHistoryHook = modules::getModuleFieldYtHistory;
+    getModuleTraceHook = modules::getModuleTrace;
 
     // the module actions of the module flows and the native actions of the
     // GUI of a script

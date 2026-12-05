@@ -83,6 +83,8 @@ The constants are in `bb3-protocol.h`.
     - [FIELD_STREAM](#field_stream)
     - [FIELD_SAMPLES](#field_samples)
     - [FIELD_SYNC](#field_sync)
+  - [Traces](#traces)
+    - [Example: a capture of two traces](#example-a-capture-of-two-traces)
 
 ## SCPI used by BB3+
 
@@ -184,6 +186,8 @@ application addresses them as `(@301)` to `(@312)`: the slot number, followed by
 the module channel index + 1 in two digits. The DCP405+ returns `0`, one power
 channel, and it becomes CH1.
 
+![The 12 channels of the MIO168+ in slot 3: the answer of SYST:CHAN:CAT?, the module channel index 0 to 11, the type and the address (@301) to (@312) of each](images/channel-numbers.svg)
+
 ### Serial number
 
 | Command | Response |
@@ -235,6 +239,26 @@ So one poll is one round trip while nothing changes. BB3+ polls every 100 ms. It
 also polls at once before it answers its own status queries (`*STB?`,
 `STATus:...:CONDition?` and `:EVENt?`), so these show the state after the preceding
 commands.
+
+```mermaid
+sequenceDiagram
+    participant B as BB3+
+    participant M as Module
+    loop every 100 ms
+        B->>M: *STB?
+        M-->>B: the status byte
+        opt BB3_STB_QUES or BB3_STB_OPER
+            B->>M: STATus:INSTrument:ISUMmary?
+            M-->>B: 4 numbers for each channel, the events cleared
+        end
+        opt BB3_STB_EAV
+            loop until the type is NONE
+                B->>M: SYSTem:EVENt?
+                M-->>B: type, channel, text
+            end
+        end
+    end
+```
 
 #### Channel status
 
@@ -323,9 +347,13 @@ trigger sources. It drives the modules with four runtime commands.
 
 A module goes through these states (`BB3_TRIGGER_STATE_...`):
 
-```
-       INITiate                *TRG + sync pulse             outputs done
-IDLE -------------> INITIATED -------------------> EXECUTING -------------> FINISHED
+```mermaid
+stateDiagram-v2
+    direction LR
+    IDLE --> INITIATED : INITiate
+    INITIATED --> EXECUTING : *TRG + sync pulse
+    EXECUTING --> FINISHED : the outputs are done
+    FINISHED --> INITIATED : INITiate
 ```
 
 `ABORt` goes back to IDLE from any state. `INITiate` is accepted in every state
@@ -392,6 +420,8 @@ once. BB3+ to the DCP405+:
 > TRIG:STAT?             2 s after *TRG
 < 3                      FINISHED
 ```
+
+![The ramp over time: INIT, TRIG:STAT? and *TRG, then the sync pulse starts the ramp from 0 V to 10 V in 2 s. Meanwhile BB3+ polls TRIG:STAT? every 10 ms, which returns 2 until the state is FINISHED](images/trigger-ramp.svg)
 
 #### Example: the BUS trigger source
 
@@ -639,6 +669,8 @@ all the steps. After the last step (7), the module applies the exit condition
 < 0
 ```
 
+![The 8 steps of the list run: 1, 2, 3 and 4 V twice, 0.5 s each, then the output off. Below, the buffer of the module with the 4 steps it loops over](images/list-steps.svg)
+
 #### Example: list lengths that don't match
 
 With lists of 4 voltages and 2 currents, BB3+ doesn't call the module:
@@ -726,6 +758,8 @@ the output is what the page shows:
   to the level, and DC gets the level in the middle of the range.
 - The module refuses an amplitude or an offset that would take the waveform out of
   the limits of the output.
+
+![The waveform shapes DC, SIN, HALF, FULL, TRI, SQU, PULS and SAWT, two periods of each, with the range of each from the offset and the amplitude](images/waveform-shapes.svg)
 
 #### Example: the resources of a module
 
@@ -1008,6 +1042,8 @@ failed.
 The module sends a frame it built before it saw the frame it is receiving. So a
 reply to a record always comes in a later exchange.
 
+![Three SPI exchanges over time: the module prepares a frame and pulls IRQ low, BB3+ transfers the frames in both directions, the module sets IRQ high and processes. A SCPI request of exchange 1 gets its response in exchange 2](images/spi-exchange.svg)
+
 A board without firmware keeps IRQ low and reads as all zeros. BB3+ uses this to
 detect a module without firmware.
 
@@ -1020,6 +1056,8 @@ reads high, the slot counts as empty, and BB3+ doesn't try to talk to it.
 BB3+ then removes the pull-up from the occupied slots, before it resets the modules.
 With the pull-up on, BOOT0 would sit at about 0.7 V, which is too high to be a safe
 low level for an STM32F4.
+
+![The BOOT0 line at boot: the pull-up of BB3+ against the 10 kΩ pull-down of a module reads low, a slot without a module reads high](images/slot-detection.svg)
 
 #### USB CDC
 
@@ -1090,9 +1128,13 @@ The runtime puts the records in a frame in this order:
 2. `FIRMWARE_INFO` and the assets. A frame that carries assets contains nothing else.
 3. The SCPI response
 4. `SYNC_REQUEST`, after `bb3_sync_request`
-5. `DIAG_READING_RATE`, in a module with streams
-6. The module fields
-7. `FIELD_SYNC`, and then `FIELD_SAMPLES`, which fill the rest of the frame
+5. `COUPLING_ACK`, after a `COUPLING`
+6. `DIAG_READING_RATE`, in a module with streams
+7. The module fields
+8. `TRACE_DATA`, in a module with traces
+9. `FIELD_SYNC`, and then `FIELD_SAMPLES`, which fill the rest of the frame
+
+![A record is a tag, a length and the value. The example frame byte by byte: SYNC_ACK with the sequence number 7, the module field 1 with 2.5, then tag 0. Below, a frame from a module with its records in their order](images/frame-layout.svg)
 
 ### Records
 
@@ -1116,6 +1158,7 @@ Tags are `BB3_RECORD_TAG_...`.
 | 21 | `COUPLING_ACK` | Module | u8, the role the module took |
 | 22 | `FIRMWARE_INFO` | Module | `bb3_firmware_info_t`, before the assets |
 | 23 | `ACTION` | BB3+ | u16 the module action id, i32 the list index (-1 for none), see [Action](#action) |
+| 24 | `TRACE_DATA` | Module | See [Traces](#traces) |
 | 10000 | `DIAG_READING_RATE` | Module | u32, the readings per second the runtime measured, in a module with streams, shown on the BB3+ debug page |
 | 50000 + index | Module field | Both | See [Module fields](#module-fields) |
 
@@ -1143,6 +1186,8 @@ before it: the frames the module built before it got the request can have other
 records, or chunks of assets it sent before. A chunk with the offset 0 starts the
 assets again.
 
+![BB3+ requests the assets in frame 1. The module answers from frame 2 on: FIRMWARE_INFO and the chunk at the offset 0, then a chunk in each frame and nothing else, then all the module fields](images/assets-chunks.svg)
+
 If the assets don't arrive (no response, a lost frame, or assets BB3+ can't load),
 BB3+ doesn't start the module: the slot shows "Start failed", and Resync asks again.
 A chunk that doesn't continue the assets means a lost frame. The module goes on
@@ -1164,14 +1209,21 @@ send the record.
 
 BB3+ uses sync to make the modules do something at the same moment:
 
-```
-BB3+                                    module
- |  ... records ...                       |
- |------------- SYNC (seq) -------------->|  applies all the earlier records
- |<------------ SYNC_ACK (seq) -----------|
- |  waits for all the modules,            |
- |  at most 100 ms                        |
- |======= sync pulse, rising edge =======>|  all the modules act now
+```mermaid
+sequenceDiagram
+    participant B as BB3+
+    participant M1 as Module 1
+    participant M2 as Module 2
+    B->>M1: ... records ...
+    B->>M1: SYNC (seq)
+    B->>M2: SYNC (seq)
+    Note over M1,M2: apply all the earlier records
+    M1-->>B: SYNC_ACK (seq)
+    M2-->>B: SYNC_ACK (seq)
+    Note over B: waits for all the modules,<br/>at most 100 ms
+    B-)M1: sync pulse, rising edge
+    B-)M2: sync pulse, rising edge
+    Note over M1,M2: all the modules act now
 ```
 
 The module sends `SYNC_ACK` after it has processed all the records received before
@@ -1236,6 +1288,20 @@ confirmed their role, and when it uncouples, it releases the relays first and th
 sets the role `NONE`. So the relays never switch while an output of a coupled module
 is on.
 
+```mermaid
+sequenceDiagram
+    participant B as BB3+
+    participant L as Module in slot 1
+    participant F as Module in slot 2
+    B->>L: COUPLING LEADER, PARALLEL
+    B->>F: COUPLING FOLLOWER, PARALLEL
+    Note over L,F: on_coupling: the power outputs off,<br/>the role on the coupled LED
+    L-->>B: COUPLING_ACK LEADER
+    F-->>B: COUPLING_ACK FOLLOWER
+    Note over B: all confirmed:<br/>switches the relays
+    Note over B,F: to uncouple, BB3+ releases the relays first,<br/>then sends COUPLING NONE
+```
+
 In series and parallel the two modules are the `LEADER` and the `FOLLOWER`. While
 they have these roles:
 
@@ -1257,8 +1323,9 @@ they have these roles:
 
 The module fields of a module are the global variables of its EEZ Studio project
 with **Module field** turned on, in their order. The module metadata describes them:
-type, direction, flags, size, name, unit and max sample rate, and for a sampled field
-its label, color, channel and number of bits.
+type, direction, flags, size, name, unit and max sample rate, for a sampled field
+its label, color, channel and number of bits, and for a trace field its number of
+points.
 
 The tag of the record with the value of a field is `BB3_RECORD_TAG_MODULE_FIELD_START`
 + its index. The value has the type of the field (bool, int8 to uint64, float or
@@ -1266,6 +1333,9 @@ double), and the length is the size of that type.
 
 BB3+ keeps a copy of all the fields. It sends the input fields it changes, and the
 module sends the fields it changes.
+
+The value of a trace field (`BB3_FIELD_FLAG_TRACE`) is never sent. The module sends
+its traces instead, see [Traces](#traces).
 
 ### SCPI transport
 
@@ -1397,15 +1467,20 @@ module streams it at the period BB3+ asks for. The YT graphs and data logging re
 the same stream. BB3+ requests every sampled field after it connects, so the streams
 run continuously.
 
-```
-BB3+                                    module
- |------- FIELD_STREAM (period) --------->|  starts the stream
- |<-------- FIELD_SAMPLES ----------------|
- |<-------- FIELD_SAMPLES ----------------|  as much as fits in each frame
- |------------- SYNC -------------------->|
- |======= sync pulse =====================|
- |<--------- FIELD_SYNC ------------------|  where the streams were at the pulse
- |<-------- FIELD_SAMPLES ----------------|
+```mermaid
+sequenceDiagram
+    participant B as BB3+
+    participant M as Module
+    B->>M: FIELD_STREAM (period)
+    Note right of M: starts the stream
+    M-->>B: FIELD_SAMPLES
+    M-->>B: FIELD_SAMPLES
+    Note right of M: as much as fits in each frame
+    B->>M: SYNC
+    B-)M: sync pulse
+    M-->>B: FIELD_SYNC
+    Note right of M: where the streams were at the pulse
+    M-->>B: FIELD_SAMPLES
 ```
 
 #### FIELD_STREAM
@@ -1500,3 +1575,75 @@ count x {
 A stream that started at this pulse (`BB3_FIELD_STREAM_FLAG_START_ON_SYNC`) has `sample`
 0 and the flag `BB3_FIELD_SYNC_FLAG_STARTED`. Its `fraction` is close to 0: it is the
 part of the first reading before the pulse, as a part of the sample period.
+
+![The readings of two modules with different clocks at a sync pulse: for each, the sample in progress at the pulse and the part of it before the pulse](images/field-sync.svg)
+
+### Traces
+
+A trace field (the flag `BB3_FIELD_FLAG_TRACE`, a `uint32` Output field) carries a
+waveform the module captured, reduced to the points of a chart, see
+[Traces](module_firmware.md#traces) in the module guide. The module metadata gives
+its number of points (`tracePoints`, at most `BB3_TRACE_MAX_POINTS`, 2048).
+
+The module sends a **capture**: the traces of all its trace fields, in
+`TRACE_DATA` records. A trace takes as many records as it needs, in the order of its
+points, and a capture can take several frames. The value of a record is the header
+`bb3_trace_data_header_t`, then `count` points:
+
+```
+u16 field_index    the trace field
+u8  format         bb3_trace_format_t
+u8  flags          BB3_TRACE_FLAG_...
+u32 capture        the number of the capture, chosen by the module
+u16 num_points     of the whole trace, 0: no trace
+u16 first_point    the first point of this record
+u16 count          the points in this record
+u16 reserved
+count x point
+```
+
+| Format | Point |
+|---|---|
+| `BB3_TRACE_FORMAT_MIN_MAX_I16` | i16 min, i16 max, in 1/1000 of a division (`BB3_TRACE_UNITS_PER_DIVISION`), 0 in the middle of the chart, positive up |
+
+A point with min > max has no data (`BB3_TRACE_EMPTY_MIN`, `BB3_TRACE_EMPTY_MAX`).
+A trace with `num_points` 0 has one record without points, and clears the trace.
+
+The last record of a capture has the flag `BB3_TRACE_FLAG_LAST`. Then BB3+ shows the
+traces of the capture all at once, those whose points all arrived. A trace with a
+missing record keeps the trace BB3+ showed before. BB3+ sets its copy of the value of
+each shown trace field to the capture number.
+
+A new capture can start before the last one is complete. Then the link starts the
+new capture from its first record, and BB3+ drops the records of the old one. After
+BB3+ asks for the assets, the module sends its last capture again.
+
+#### Example: a capture of two traces
+
+A scope with two trace fields, 50 and 51, of 601 points each. A point takes 4 bytes,
+so a trace is 2404 bytes, and over SPI a frame is 1024 bytes. Each record takes the
+points that fit in the room the frame has left after the records before it. The
+capture 17 can then be these records, the counts depending on that room:
+
+```
+TRACE_DATA  field 50, capture 17, num_points 601, first_point 0,   count 180
+--- next frame ---
+TRACE_DATA  field 50, capture 17, num_points 601, first_point 180, count 245
+--- next frame ---
+TRACE_DATA  field 50, capture 17, num_points 601, first_point 425, count 176
+TRACE_DATA  field 51, capture 17, num_points 601, first_point 0,   count 63
+--- next frame ---
+TRACE_DATA  field 51, capture 17, num_points 601, first_point 63,  count 245
+--- next frame ---
+TRACE_DATA  field 51, capture 17, num_points 601, first_point 308, count 245
+--- next frame ---
+TRACE_DATA  field 51, capture 17, num_points 601, first_point 553, count 48, flags LAST
+```
+
+![The six frames of the capture: the TRACE_DATA records of the fields 50 and 51 after the other records of each frame. Below, the points of each trace and the frame that carried them](images/trace-records.svg)
+
+With channel 2 turned off, the second trace is one record without points:
+
+```
+TRACE_DATA  field 51, capture 18, num_points 0, first_point 0, count 0, flags LAST
+```

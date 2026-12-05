@@ -13,7 +13,8 @@ if(NOT BB3_WEB_MODULES)
     set(BB3_WEB_MODULES
         "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-dcp405plus/simulator"
         "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-mio168plus/simulator"
-        "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-demo-psu/simulator")
+        "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-demo-psu/simulator"
+        "${CMAKE_CURRENT_LIST_DIR}/../../modules/module-demo-scope/simulator")
 endif()
 
 # The CMakeLists.txt of a module makes a shared library (add_library(module-<name>

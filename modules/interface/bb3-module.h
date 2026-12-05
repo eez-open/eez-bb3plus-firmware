@@ -55,6 +55,7 @@
 //   Status and events
 //   Trigger
 //   Sample streams
+//   Traces
 //   Text of a number
 //   For the generated module_scpi.c
 //   Storage layouts
@@ -785,6 +786,49 @@ void bb3_streams_set_measured_rate(double readings_per_second);
 void bb3_streams_change_rate(double readings_per_second, uint32_t reading, bb3_sample_format_t raw_format);
 
 ////////////////////////////////////////////////////////////////////////////////
+// Traces
+//
+// A trace field shows what the module captured on a ScopeChart widget, e.g. a
+// channel of a scope. The module decimates each capture to the points of its
+// trace fields and sends them together, see "Traces" in
+// docs/module_firmware.md. The runtime reads the points from the buffers of
+// the module while it builds the frames, so they don't change until the
+// capture is sent:
+//
+//   if (!bb3_traces_is_sending()) {
+//       ... the points of the next capture into the free buffers ...
+//       bb3_traces_send(capture, traces, count);
+//       ... swap the buffers ...
+//   }
+
+// The most traces of one capture.
+#define BB3_MAX_TRACES 8
+
+// The trace of one trace field in a capture.
+typedef struct {
+    uint16_t field_index; // MODULE_FIELD_... of a trace field
+    // the number of points, at most "Trace points" of the field. 0: no trace,
+    // e.g. a channel that is off.
+    uint16_t num_points;
+    // num_points pairs: min, max, in 1/1000 of a division
+    // (BB3_TRACE_UNITS_PER_DIVISION), 0 in the middle of the chart, positive
+    // up. A pair with min > max is a point without data
+    // (BB3_TRACE_EMPTY_MIN, BB3_TRACE_EMPTY_MAX).
+    const int16_t *points;
+} bb3_trace_t;
+
+// Sends a capture: the traces of count trace fields, every trace field of the
+// module. capture is the number of the capture, any number the module
+// chooses: BB3+ sets the value of the trace fields to it. The runtime keeps
+// the array and the pointers, the points are read until bb3_traces_is_sending
+// returns false. A capture sent while another is sending replaces it. Returns
+// false, and sends nothing, if count is more than BB3_MAX_TRACES.
+bool bb3_traces_send(uint32_t capture, const bb3_trace_t *traces, uint8_t count);
+
+// Returns true until a link has sent the last capture.
+bool bb3_traces_is_sending(void);
+
+////////////////////////////////////////////////////////////////////////////////
 // Text of a number
 
 // Write the text of a number as printf does with "%f" (6 decimals) and "%g"
@@ -890,6 +934,14 @@ struct bb3_link {
     bool stream_sync_pending;
     uint32_t stream_sync_seq;
     uint8_t stream_sync_count;
+
+    // The capture sent over this link (bb3_traces_send increments the
+    // generation, 0 is none), and the next point to send: of the trace
+    // trace_index, from trace_point. trace_done: the whole capture is sent.
+    uint16_t trace_point;
+    uint8_t trace_index;
+    bool trace_done;
+    uint32_t trace_generation;
 };
 
 struct bb3_stream_state {

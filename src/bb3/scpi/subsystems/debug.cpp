@@ -155,6 +155,35 @@ scpi_result_t scpi_cmd_debugModuleSamplesQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// DEBUg:MODule:TRACe? <slot>, <field name>
+// The trace a trace field of the module in the slot shows (see
+// module/module-traces.h): the capture, the number of points, then the min
+// and the max of each point.
+scpi_result_t scpi_cmd_debugModuleTraceQ(scpi_t *context) {
+    Module *module;
+    int fieldIndex;
+    if (!getModuleFieldParams(context, module, fieldIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    static int16_t points[2 * BB3_TRACE_MAX_POINTS];
+    uint16_t numPoints;
+    uint32_t capture;
+    if (!module->traces.getTrace(fieldIndex, points, BB3_TRACE_MAX_POINTS, numPoints, capture)) {
+        // not a trace field
+        SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return SCPI_RES_ERR;
+    }
+
+    SCPI_ResultUInt32(context, capture);
+    SCPI_ResultUInt32(context, numPoints);
+    for (uint32_t i = 0; i < 2u * numPoints; i++) {
+        SCPI_ResultInt32(context, points[i]);
+    }
+
+    return SCPI_RES_OK;
+}
+
 // DEBUg:MODule:RESYnc <slot>
 // The same as the Resync button of the slot in error: the communication with
 // the module starts again, e.g. after its firmware was flashed over SWD; if

@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="330" viewBox="0 0 760 330" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="759" height="329" rx="8" fill="#ffffff" stroke="#d1d9e0"/>
+<text x="24" y="28" font-size="13" fill="#1f2328" font-weight="bold">A record</text>
+<rect x="24" y="40" width="80" height="30" rx="0" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="64" y="59.2" font-size="12" fill="#1f2328" text-anchor="middle">tag: u16</text>
+<rect x="104" y="40" width="160" height="30" rx="0" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="184" y="59.2" font-size="12" fill="#1f2328" text-anchor="middle">length: u32</text>
+<rect x="264" y="40" width="280" height="30" rx="0" fill="#ffffff" stroke="#9ebcec" stroke-width="1"/>
+<text x="404" y="59.2" font-size="12" fill="#1f2328" text-anchor="middle">value: length bytes</text>
+<text x="554" y="60" font-size="11" fill="#59636e">then the next record</text>
+<text x="24" y="108" font-size="13" fill="#1f2328" font-weight="bold">The example frame, byte by byte</text>
+<rect x="24" y="120" width="29" height="28" rx="0" fill="#dcf1e2" stroke="#8c959f" stroke-width="1"/>
+<text x="38.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">03</text>
+<rect x="53" y="120" width="29" height="28" rx="0" fill="#dcf1e2" stroke="#8c959f" stroke-width="1"/>
+<text x="67.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<line x1="26" y1="156" x2="80" y2="156" stroke="#59636e" stroke-width="1"/>
+<text x="53" y="172" font-size="11" fill="#59636e" text-anchor="middle"><tspan x="53">tag 3:</tspan><tspan x="53" dy="14.3">SYNC_ACK</tspan></text>
+<rect x="88" y="120" width="29" height="28" rx="0" fill="#dcf1e2" stroke="#8c959f" stroke-width="1"/>
+<text x="102.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">04</text>
+<rect x="117" y="120" width="29" height="28" rx="0" fill="#dcf1e2" stroke="#8c959f" stroke-width="1"/>
+<text x="131.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="146" y="120" width="29" height="28" rx="0" fill="#dcf1e2" stroke="#8c959f" stroke-width="1"/>
+<text x="160.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="175" y="120" width="29" height="28" rx="0" fill="#dcf1e2" stroke="#8c959f" stroke-width="1"/>
+<text x="189.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<line x1="90" y1="156" x2="202" y2="156" stroke="#59636e" stroke-width="1"/>
+<text x="146" y="172" font-size="11" fill="#59636e" text-anchor="middle">length 4</text>
+<rect x="210" y="120" width="29" height="28" rx="0" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="224.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">07</text>
+<rect x="239" y="120" width="29" height="28" rx="0" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="253.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="268" y="120" width="29" height="28" rx="0" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="282.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="297" y="120" width="29" height="28" rx="0" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="311.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<line x1="212" y1="156" x2="324" y2="156" stroke="#59636e" stroke-width="1"/>
+<text x="268" y="172" font-size="11" fill="#59636e" text-anchor="middle"><tspan x="268">sequence</tspan><tspan x="268" dy="14.3">number 7</tspan></text>
+<rect x="332" y="120" width="29" height="28" rx="0" fill="#dde9fb" stroke="#8c959f" stroke-width="1"/>
+<text x="346.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">51</text>
+<rect x="361" y="120" width="29" height="28" rx="0" fill="#dde9fb" stroke="#8c959f" stroke-width="1"/>
+<text x="375.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">C3</text>
+<line x1="334" y1="156" x2="388" y2="156" stroke="#59636e" stroke-width="1"/>
+<text x="361" y="172" font-size="11" fill="#59636e" text-anchor="middle"><tspan x="361">tag 50001:</tspan><tspan x="361" dy="14.3">field 1</tspan></text>
+<rect x="396" y="120" width="29" height="28" rx="0" fill="#dde9fb" stroke="#8c959f" stroke-width="1"/>
+<text x="410.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">04</text>
+<rect x="425" y="120" width="29" height="28" rx="0" fill="#dde9fb" stroke="#8c959f" stroke-width="1"/>
+<text x="439.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="454" y="120" width="29" height="28" rx="0" fill="#dde9fb" stroke="#8c959f" stroke-width="1"/>
+<text x="468.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="483" y="120" width="29" height="28" rx="0" fill="#dde9fb" stroke="#8c959f" stroke-width="1"/>
+<text x="497.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<line x1="398" y1="156" x2="510" y2="156" stroke="#59636e" stroke-width="1"/>
+<text x="454" y="172" font-size="11" fill="#59636e" text-anchor="middle">length 4</text>
+<rect x="518" y="120" width="29" height="28" rx="0" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="532.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="547" y="120" width="29" height="28" rx="0" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="561.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="576" y="120" width="29" height="28" rx="0" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="590.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">20</text>
+<rect x="605" y="120" width="29" height="28" rx="0" fill="#ffffff" stroke="#8c959f" stroke-width="1"/>
+<text x="619.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">40</text>
+<line x1="520" y1="156" x2="632" y2="156" stroke="#59636e" stroke-width="1"/>
+<text x="576" y="172" font-size="11" fill="#59636e" text-anchor="middle"><tspan x="576">2.5,</tspan><tspan x="576" dy="14.3">a float</tspan></text>
+<rect x="640" y="120" width="29" height="28" rx="0" fill="#eceff2" stroke="#8c959f" stroke-width="1"/>
+<text x="654.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="669" y="120" width="29" height="28" rx="0" fill="#eceff2" stroke="#8c959f" stroke-width="1"/>
+<text x="683.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">00</text>
+<rect x="698" y="120" width="29" height="28" rx="0" fill="#eceff2" stroke="#8c959f" stroke-width="1"/>
+<text x="712.5" y="138.2" font-size="12" fill="#1f2328" text-anchor="middle" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">…</text>
+<line x1="642" y1="156" x2="725" y2="156" stroke="#59636e" stroke-width="1"/>
+<text x="683.5" y="172" font-size="11" fill="#59636e" text-anchor="middle"><tspan x="683.5">tag 0:</tspan><tspan x="683.5" dy="14.3">the end</tspan></text>
+<text x="24" y="236" font-size="13" fill="#1f2328" font-weight="bold">A frame from a module: the records in their order</text>
+<rect x="24" y="248" width="74" height="32" rx="0" fill="#dcf1e2" stroke="#ffffff" stroke-width="2"/>
+<text x="61" y="267.9" font-size="11" fill="#1f2328" text-anchor="middle">SYNC_ACK</text>
+<rect x="98" y="248" width="112" height="32" rx="0" fill="#fde8d4" stroke="#ffffff" stroke-width="2"/>
+<text x="154" y="267.9" font-size="11" fill="#1f2328" text-anchor="middle">SCPI_RESPONSE</text>
+<rect x="210" y="248" width="110" height="32" rx="0" fill="#dde9fb" stroke="#ffffff" stroke-width="2"/>
+<text x="265" y="267.9" font-size="11" fill="#1f2328" text-anchor="middle">module fields</text>
+<rect x="320" y="248" width="98" height="32" rx="0" fill="#d5eff2" stroke="#ffffff" stroke-width="2"/>
+<text x="369" y="267.9" font-size="11" fill="#1f2328" text-anchor="middle">TRACE_DATA</text>
+<rect x="418" y="248" width="86" height="32" rx="0" fill="#ebe3fb" stroke="#ffffff" stroke-width="2"/>
+<text x="461" y="267.9" font-size="11" fill="#1f2328" text-anchor="middle">FIELD_SYNC</text>
+<rect x="504" y="248" width="232" height="32" rx="0" fill="#fbf0c9" stroke="#ffffff" stroke-width="2"/>
+<text x="620" y="267.9" font-size="11" fill="#1f2328" text-anchor="middle">FIELD_SAMPLES: the rest</text>
+<rect x="24" y="248" width="712" height="32" fill="none" stroke="#8c959f" stroke-width="1"/>
+<text x="24" y="300" font-size="12" fill="#59636e">1024 bytes over SPI. Not to scale, and a record is there only when the module has something to send.</text>
+</svg>

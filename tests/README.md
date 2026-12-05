@@ -152,7 +152,7 @@ test("load", { slots, simOnly: true }, async bb3 => {
 
 | Option | |
 |---|---|
-| `slots` | The modules in the slots. Module names: `dcp405plus`, `mio168plus`, `demo-psu`, `basic` (`MODULE_TYPES` in `lib/simulator.mjs`). |
+| `slots` | The modules in the slots. Module names: `dcp405plus`, `mio168plus`, `demo-psu`, `demo-scope`, `basic` (`MODULE_TYPES` in `lib/simulator.mjs`). |
 | `simOnly` | The test needs the simulator, e.g. the `SIMUlator` commands. It is skipped with `--target hw`. |
 | `args` | More command line options of the simulator, e.g. `["--safe-mode"]`. |
 | `changeSimulator` | Function that changes the files of an own copy of the simulator, e.g. a module library (`lib/firmware.mjs`). |

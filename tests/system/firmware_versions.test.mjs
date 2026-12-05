@@ -202,7 +202,7 @@ test(
             "dcp405plus/a.bin": moduleFile({ ...DCP405PLUS, version: 0x0102, build: "two" }),
             "dcp405plus/b.bin": moduleFile({ ...DCP405PLUS, version: 0x0105, build: "five" }),
             "dcp405plus/other-revision.bin": moduleFile({ ...DCP405PLUS, revision: 2, version: 0x0109 }),
-            "dcp405plus/other-layout.bin": moduleFile({ ...DCP405PLUS, metadata: 7, version: 0x0109 }),
+            "dcp405plus/other-layout.bin": moduleFile({ ...DCP405PLUS, metadata: METADATA_VERSION + 1, version: 0x0109 }),
             "demo.bin": moduleFile({ ...DEMO_PSU, version: 0x0001 }),
             "mio168plus/mio.bin": moduleFile(MIO168PLUS),
             "mio168plus/unknown.bin": moduleFile(null),

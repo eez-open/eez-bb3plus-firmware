@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="262" viewBox="0 0 760 262" font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="0.5" y="0.5" width="759" height="261" rx="8" fill="#ffffff" stroke="#d1d9e0"/>
+<line x1="420" y1="36" x2="420" y2="214" stroke="#e0731a" stroke-width="2"/>
+<text x="420" y="28" font-size="12" fill="#e0731a" text-anchor="middle" font-weight="bold">sync pulse</text>
+<text x="24" y="82" font-size="12" fill="#1f2328" font-weight="bold">module A</text>
+<rect x="110" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="129" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1200</text>
+<rect x="150" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="169" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1201</text>
+<rect x="190" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="209" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1202</text>
+<rect x="230" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="249" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1203</text>
+<rect x="270" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="289" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1204</text>
+<rect x="310" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="329" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1205</text>
+<rect x="350" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="369" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1206</text>
+<rect x="390" y="64" width="38" height="28" rx="2" fill="#fde8d4" stroke="#e0731a" stroke-width="1"/>
+<text x="409" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1207</text>
+<rect x="430" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="449" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1208</text>
+<rect x="470" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="489" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1209</text>
+<rect x="510" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="529" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1210</text>
+<rect x="550" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="569" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1211</text>
+<rect x="590" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="609" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1212</text>
+<rect x="630" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="649" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1213</text>
+<rect x="670" y="64" width="38" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="689" y="81.5" font-size="10" fill="#59636e" text-anchor="middle">1214</text>
+<rect x="710" y="64" width="28" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<rect x="390" y="88" width="30" height="4" fill="#e0731a"/>
+<text x="428" y="110" font-size="12" fill="#1f2328" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">sample 1207, fraction 0.75</text>
+<text x="24" y="168" font-size="12" fill="#1f2328" font-weight="bold">module B</text>
+<rect x="130" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="155" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">950</text>
+<rect x="182" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="207" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">951</text>
+<rect x="234" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="259" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">952</text>
+<rect x="286" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="311" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">953</text>
+<rect x="338" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="363" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">954</text>
+<rect x="390" y="150" width="50" height="28" rx="2" fill="#fde8d4" stroke="#e0731a" stroke-width="1"/>
+<text x="415" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">955</text>
+<rect x="442" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="467" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">956</text>
+<rect x="494" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="519" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">957</text>
+<rect x="546" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="571" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">958</text>
+<rect x="598" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="623" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">959</text>
+<rect x="650" y="150" width="50" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="675" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">960</text>
+<rect x="702" y="150" width="36" height="28" rx="2" fill="#dde9fb" stroke="#9ebcec" stroke-width="1"/>
+<text x="720" y="167.5" font-size="10" fill="#59636e" text-anchor="middle">961</text>
+<rect x="390" y="174" width="30" height="4" fill="#e0731a"/>
+<text x="428" y="196" font-size="12" fill="#1f2328" font-family="Consolas, 'Cascadia Mono', Menlo, monospace">sample 955, fraction 0.58</text>
+<text x="24" y="234" font-size="12" fill="#59636e">Each box is a reading. Each module has its own clock, so the readings of two modules slowly drift apart. FIELD_SYNC</text>
+<text x="24" y="252" font-size="12" fill="#59636e">says which sample was in progress at the pulse and how much of it was over (the orange line), so BB3+ can align them.</text>
+</svg>
