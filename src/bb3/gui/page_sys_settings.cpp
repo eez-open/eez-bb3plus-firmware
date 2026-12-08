@@ -1204,7 +1204,7 @@ bool isUserSwitchActionSelectActive() {
 // None; while the page is open it closes it
 void action_select_user_switch_action() {
     if (
-        getActivePageId() == PAGE_ID_STAND_BY_MENU ||
+        getActivePageId() == PAGE_ID_RESET_AND_POWER_MENU ||
         getActivePageId() == PAGE_ID_SHUTDOWN ||
         getActivePageId() == PAGE_ID_ENTERING_STANDBY ||
         getActivePageId() == PAGE_ID_STANDBY ||

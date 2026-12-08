@@ -50,6 +50,8 @@ void restart();
 int getExitCode();
 // Shutdown, and the instrument is powered off (platform::powerOff).
 void powerOff();
+// Shutdown, and Linux is restarted (platform::reboot).
+void reboot();
 
 extern bool g_autoRecallExecuted;
 extern bool g_autoRecallFinished;

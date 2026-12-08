@@ -49,6 +49,11 @@ void tick();
 // the simulator.
 void powerOff();
 
+// At the end of shutdown() after reboot() in firmware.h, just before the process
+// ends. CM5 (src/cm5/power.cpp): starts the reboot of Linux. Nothing in the
+// simulator.
+void reboot();
+
 // The revision of the mainboard, e.g. "r1B3", "" if not known (and in the
 // simulator). CM5: from SYSMCU, known after init().
 const char *getBoardRevision();

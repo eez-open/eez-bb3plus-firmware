@@ -59,21 +59,20 @@ void power_tick() {
     }
 }
 
-// The user of BB3+ may do it, see the polkit rule of the package. It returns
-// when systemd has accepted it.
-static bool powerOffLinux() {
+// systemctl poweroff or reboot. The user of BB3+ may do it, see the polkit rule
+// of the package. It returns when systemd has accepted it.
+static bool runSystemctl(const char *verb) {
     char command[] = "systemctl";
-    char argument[] = "poweroff";
-    char *const argv[] = { command, argument, nullptr };
+    char *const argv[] = { command, const_cast<char *>(verb), nullptr };
     pid_t pid;
     int err = posix_spawnp(&pid, command, nullptr, nullptr, argv, environ);
     if (err != 0) {
-        debug_log::report("error", "platform", -1, "Power off: cannot run systemctl: %s", strerror(err));
+        debug_log::report("error", "platform", -1, "systemctl %s: cannot run systemctl: %s", verb, strerror(err));
         return false;
     }
     int status;
     if (waitpid(pid, &status, 0) != pid || !WIFEXITED(status) || WEXITSTATUS(status) != 0) {
-        debug_log::report("error", "platform", -1, "Power off: systemctl poweroff failed");
+        debug_log::report("error", "platform", -1, "systemctl %s failed", verb);
         return false;
     }
     return true;
@@ -91,9 +90,19 @@ void powerOff() {
         return;
     }
 
-    if (powerOffLinux() || requested) {
+    if (runSystemctl("poweroff") || requested) {
         sysmcu_sendPowerOff(SYSMCU_POWER_OFF_TIMEOUT_MS);
     }
+    debug_log::flush();
+}
+
+// SYSMCU isn't told: the power stays on, and the new BB3+ connects to it after
+// the reboot (bb3-plus-power-off.service runs only at a power off).
+void reboot() {
+    if (!getCommandLine().powerOff) {
+        return;
+    }
+    runSystemctl("reboot");
     debug_log::flush();
 }
 

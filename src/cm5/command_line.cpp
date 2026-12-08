@@ -42,7 +42,7 @@ static void printUsage(FILE *file) {
         "Options:\n"
         "  --state <folder>  data folder (default ~/.bb3_plus)\n"
         "  --watchdog        SYSMCU resets the modules when BB3+ stops\n"
-        "  --power-off       Shutdown powers off the instrument\n"
+        "  --power-off       Shutdown powers off the instrument, Reboot reboots Linux\n"
         "  --safe-mode       don't start the modules\n"
         "  --tell-power-off  tell SYSMCU that Linux is being powered off and exit\n"
         "  --version         print the version and exit\n"

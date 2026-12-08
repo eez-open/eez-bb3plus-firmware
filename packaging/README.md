@@ -211,9 +211,9 @@ doesn't start, a power cycle brings the old ones back, and `status` shows `PENDI
 ## Power
 
 The service runs BB3+ with `--watchdog` and `--power-off`: Shutdown and the power
-switch power off the instrument, and SYSMCU resets the modules when BB3+ stops. See
-[src/cm5/README.md](../src/cm5/README.md#power-off-and-watchdog). It needs a SYSMCU
-firmware 0.2 or newer, an older one ignores it.
+switch power off the instrument, Reboot reboots Linux, and SYSMCU resets the modules
+when BB3+ stops. See [src/cm5/README.md](../src/cm5/README.md#power-off-and-watchdog).
+It needs a SYSMCU firmware 0.2 or newer, an older one ignores it.
 
 ## Safe mode
 

@@ -144,6 +144,9 @@ void tick() {
 void powerOff() {
 }
 
+void reboot() {
+}
+
 const char *getBoardRevision() {
     return "";
 }

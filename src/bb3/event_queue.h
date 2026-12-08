@@ -142,6 +142,7 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
     EVENT_INFO(OUTPUT_PROTECTION_MEASURE_ON, 134, "Output protection measure ON")                  \
     EVENT_INFO(OUTPUT_PROTECTION_MEASURE_OFF, 135, "Output protection measure OFF")                \
     EVENT_INFO(MODULE, 136, "%s")                                                                  \
+    EVENT_INFO(SYSTEM_REBOOT, 137, "System reboot")                                                \
 
 #define EVENT_ERROR_START_ID 10000
 #define EVENT_WARNING_START_ID 12000

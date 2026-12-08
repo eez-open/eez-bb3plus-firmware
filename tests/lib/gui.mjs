@@ -43,6 +43,7 @@ export const MENU_MODULE_SETTINGS = { 1: [88, 66], 2: [243, 66] }; // by slot
 export const MENU_FUNCTION_GENERATOR = [711, 231];
 export const MENU_SETTINGS = [555, 348];
 export const MENU_SCRIPTS = [243, 348];
+export const MENU_RESET_POWER = [711, 348];
 
 // the Scripts page: script i of the list (sorted by name) and the Stop button
 // of the running script

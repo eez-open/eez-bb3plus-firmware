@@ -111,8 +111,8 @@ void action_sys_front_panel_unlock() {
     }
 }
 
-void action_show_stand_by_menu() {
-    pushPage(PAGE_ID_STAND_BY_MENU);
+void action_show_reset_and_power_menu() {
+    pushPage(PAGE_ID_RESET_AND_POWER_MENU);
 }
 
 void action_reset() {
@@ -128,6 +128,11 @@ void action_stand_by() {
 void action_restart() {
     popPage();
     g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, "Do you want to restart?", eez::restart, nullptr, nullptr);
+}
+
+void action_reboot() {
+    popPage();
+    g_deviceAppContext.yesNoDialog(PAGE_ID_YES_NO, "Do you want to reboot?", eez::reboot, nullptr, nullptr);
 }
 
 void action_shutdown() {

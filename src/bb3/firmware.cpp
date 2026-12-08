@@ -345,6 +345,13 @@ void powerOff() {
     shutdown();
 }
 
+static std::atomic<bool> g_reboot;
+
+void reboot() {
+    g_reboot = true;
+    shutdown();
+}
+
 void shutdown() {
 
     if (!isControlThread()) {
@@ -353,7 +360,11 @@ void shutdown() {
         return;
     }
 
-    event_queue::pushEvent(g_restart ? event_queue::EVENT_INFO_SYSTEM_RESTART : event_queue::EVENT_INFO_SYSTEM_SHUTDOWN);
+    event_queue::pushEvent(
+        g_restart ? event_queue::EVENT_INFO_SYSTEM_RESTART :
+        g_reboot ? event_queue::EVENT_INFO_SYSTEM_REBOOT :
+        event_queue::EVENT_INFO_SYSTEM_SHUTDOWN
+    );
 
     sleepMs(50);
 
@@ -405,6 +416,9 @@ void shutdown() {
     if (g_restart) {
         sleepMs(800);
         gui::showShutdownPage();
+    } else if (g_reboot) {
+        // the saving page stays until Linux stops
+        platform::reboot();
     } else {
         gui::showShutdownPage();
         sleepMs(100);

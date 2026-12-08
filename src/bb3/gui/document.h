@@ -857,7 +857,7 @@ enum ActionsEnum {
     ACTION_ID_SYS_FRONT_PANEL_UNLOCK = 70,
     ACTION_ID_TURN_DISPLAY_OFF = 71,
     ACTION_ID_TRIGGER_EDIT_DELAY = 72,
-    ACTION_ID_SHOW_STAND_BY_MENU = 73,
+    ACTION_ID_SHOW_RESET_AND_POWER_MENU = 73,
     ACTION_ID_RESET = 74,
     ACTION_ID_EDIT_ANIMATIONS_DURATION = 75,
     ACTION_ID_RESTART = 76,
@@ -961,7 +961,8 @@ enum ActionsEnum {
     ACTION_ID_DATE_TIME_EDIT_TIME = 174,
     ACTION_ID_DATE_TIME_SELECT_TIME_ZONE = 175,
     ACTION_ID_TIME_ZONE_SELECT = 176,
-    ACTION_ID_TIME_ZONE_BACK = 177
+    ACTION_ID_TIME_ZONE_BACK = 177,
+    ACTION_ID_REBOOT = 178
 };
 
 void action_show_main_page();
@@ -1036,7 +1037,7 @@ void action_sys_front_panel_lock();
 void action_sys_front_panel_unlock();
 void action_turn_display_off();
 void action_trigger_edit_delay();
-void action_show_stand_by_menu();
+void action_show_reset_and_power_menu();
 void action_reset();
 void action_edit_animations_duration();
 void action_restart();
@@ -1141,6 +1142,7 @@ void action_date_time_edit_time();
 void action_date_time_select_time_zone();
 void action_time_zone_select();
 void action_time_zone_back();
+void action_reboot();
 
 extern ActionExecFunc g_actionExecFunctions[];
 
@@ -1401,7 +1403,7 @@ enum PagesEnum {
     PAGE_ID_FILE_MENU = 50,
     PAGE_ID_IMAGE_VIEW = 51,
     PAGE_ID_COLOR_PICKER = 52,
-    PAGE_ID_STAND_BY_MENU = 53,
+    PAGE_ID_RESET_AND_POWER_MENU = 53,
     PAGE_ID_ENTERING_STANDBY = 54,
     PAGE_ID_STANDBY = 55,
     PAGE_ID_SAVING = 56,
@@ -1560,7 +1562,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[440929];
+extern const uint8_t assets[442069];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2402,7 +2404,7 @@ enum ActionsEnum {
     ACTION_ID_SYS_FRONT_PANEL_UNLOCK = 70,
     ACTION_ID_TURN_DISPLAY_OFF = 71,
     ACTION_ID_TRIGGER_EDIT_DELAY = 72,
-    ACTION_ID_SHOW_STAND_BY_MENU = 73,
+    ACTION_ID_SHOW_RESET_AND_POWER_MENU = 73,
     ACTION_ID_RESET = 74,
     ACTION_ID_EDIT_ANIMATIONS_DURATION = 75,
     ACTION_ID_RESTART = 76,
@@ -2506,7 +2508,8 @@ enum ActionsEnum {
     ACTION_ID_DATE_TIME_EDIT_TIME = 174,
     ACTION_ID_DATE_TIME_SELECT_TIME_ZONE = 175,
     ACTION_ID_TIME_ZONE_SELECT = 176,
-    ACTION_ID_TIME_ZONE_BACK = 177
+    ACTION_ID_TIME_ZONE_BACK = 177,
+    ACTION_ID_REBOOT = 178
 };
 
 void action_show_main_page();
@@ -2581,7 +2584,7 @@ void action_sys_front_panel_lock();
 void action_sys_front_panel_unlock();
 void action_turn_display_off();
 void action_trigger_edit_delay();
-void action_show_stand_by_menu();
+void action_show_reset_and_power_menu();
 void action_reset();
 void action_edit_animations_duration();
 void action_restart();
@@ -2686,6 +2689,7 @@ void action_date_time_edit_time();
 void action_date_time_select_time_zone();
 void action_time_zone_select();
 void action_time_zone_back();
+void action_reboot();
 
 extern ActionExecFunc g_actionExecFunctions[];
 
@@ -2953,7 +2957,7 @@ enum PagesEnum {
     PAGE_ID_FILE_MENU = 50,
     PAGE_ID_IMAGE_VIEW = 51,
     PAGE_ID_COLOR_PICKER = 52,
-    PAGE_ID_STAND_BY_MENU = 53,
+    PAGE_ID_RESET_AND_POWER_MENU = 53,
     PAGE_ID_ENTERING_STANDBY = 54,
     PAGE_ID_STANDBY = 55,
     PAGE_ID_SAVING = 56,
@@ -3115,7 +3119,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[469956];
+extern const uint8_t assets[470814];
 
 #endif
 

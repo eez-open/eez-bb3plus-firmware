@@ -540,6 +540,9 @@ or newer):
   encoder press starts the instrument again, switch OFF cuts the power.
 - **Shutdown** in BB3+ does the same with the option `--power-off`. Without it, it
   only ends BB3+.
+- **Reboot** in BB3+ (main menu, Reset/Power) saves like Shutdown and reboots Linux
+  (`systemctl reboot`) with the option `--power-off`. SYSMCU isn't told and keeps the
+  power on. Without the option, it only ends BB3+.
 - **Every other power off of Linux** (the desktop menu, `sudo poweroff`): the package
   has `bb3-plus-power-off.service`, which tells SYSMCU (`bb3-plus
   --tell-power-off`), so it doesn't go on without the CM5.
@@ -552,7 +555,8 @@ or newer):
   longer than 1 s.
 
 The service of the package uses both options. The user of BB3+ must be allowed to
-power off: `packaging/bb3-plus/60-bb3-plus.rules` (polkit), for the group `bb3-plus`.
+power off and reboot: `packaging/bb3-plus/60-bb3-plus.rules` (polkit), for the group
+`bb3-plus`.
 
 ## Firmware update of the modules and SYSMCU
 
