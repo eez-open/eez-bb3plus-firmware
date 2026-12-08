@@ -16,204 +16,280 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Push port protocol, used by BB3+ (push.h) and by its clients (BenchKick).
-// No dependencies, so a client can include it.
-//
-// Push port: TCP port PUSH_PORT, for the clients that want the data BB3+
-// sends by itself: the debug log, the module fields, the samples of the
-// sampled module fields and the display. Up to MAX_CLIENTS connections at the
-// same time, each with its own SCPI context and its own subscriptions, which
-// end with the connection. The port is open while the Ethernet is enabled.
-//
-// Slots: 1 - 5 are the modules, 0 is BB3+ itself (bb3/bb3_fields.h): its own
-// fields, as the module fields are, e.g. "din", the digital inputs DIN1 -
-// DIN3 as a sampled bit field. The slot 0 is there only if BB3+ has fields
-// (the CM5 has none yet).
-//
-// Client to BB3+: SCPI command lines, as on the SCPI port.
-//
-// BB3+ to client: frames, little endian:
-//
-//     u32 length   of the type and the payload
-//     u8  type     FRAME_...
-//         payload
-//
-//     FRAME_SCPI_OUTPUT  output of the SCPI context, as on the SCPI port:
-//                        the query results, the "**ERROR ..." and
-//                        "**SRQ ..." lines
-//     FRAME_SCPI_DONE    a command line is executed, one for every line the
-//                        client sent, in their order, after the output of the
-//                        line: u32 duration (microseconds), u16 number of
-//                        errors, i16 errors[] (SCPI error codes)
-//     FRAME_LOG          debug log record (bb3/debug_log.h), the JSON line
-//                        without the line terminator
-//     FRAME_DROPPED      what was not sent because the client didn't read it
-//                        fast enough, since the last FRAME_DROPPED: u32
-//                        number of debug log records, u32 number of samples;
-//                        it comes before the next record or samples sent
-//     FRAME_FIELD_CATALOG  the module in a slot (or BB3+) and its fields, JSON:
-//
-//         {"slot":1,"state":"ok","moduleType":39322,"moduleName":"DCP405+",
-//          "moduleBrand":"Envox","firmwareVersion":"1.0","serialNumber":"..",
-//          "slotLabel":"DCP405+ #1","slotColor":"Dark=#..;Light=#..;..",
-//          "fields":[{"index":0,"name":"ch_u_set","type":11,"direction":2,
-//          "flags":1,"size":4,"unit":1,"maxSampleRate":0,"channel":0},
-//          ...,{"index":7,"name":"ch_u_mon",...,"flags":2,...,
-//          "label":"U","bits":0,"color":"Dark=#..;..","channelLabel":"Ch1",
-//          "channelColor":"Dark=#..;.."},...]}
-//
-//                        slot 0 - 5; state "empty" (no module), "not started"
-//                        (the module didn't answer, e.g. it has no
-//                        firmware), "ok" or "error" (the slot is in error);
-//                        the module and its fields only in "ok" and "error";
-//                        type, direction and flags are bb3_field_type_t,
-//                        bb3_field_direction_t and BB3_FIELD_FLAG_... of
-//                        bb3-protocol.h, unit is the eez Unit (255: none),
-//                        channel the module channel index of a sampled field
-//                        or a field with a tracking role; slotLabel is the
-//                        user's label of the slot or its default; a color is
-//                        its value in each BB3+ theme, in their order
-//                        ("<theme>=#RRGGBB" or #RRGGBBAA, separated by ";"),
-//                        slotColor the color BB3+ draws the slot with;
-//                        a sampled field (BB3_FIELD_FLAG_SAMPLED) also has
-//                        its label and color from the module, bits (the
-//                        number of bits of a bit field, 0 for the other
-//                        fields), the user's label of its channel (or its
-//                        default) and the color BB3+ draws the channel with,
-//                        and a bit field has pinLabels, the user's label (or
-//                        its default) of each pin, the first is bit 0.
-//                        The slot 0 has the state "ok", no moduleType,
-//                        "moduleName":"BB3+", the BB3+ brand, firmware
-//                        version and serial number, "slotLabel":"BB3+" and
-//                        one color for the slot, its fields and channels;
-//                        the din field has the label "DIN", the channel
-//                        label "DIN" and the pin labels of the inputs it
-//                        samples ("DIN1", ...), one bit per input
-//     FRAME_FIELD_VALUES the values of the module fields of a slot: u8 slot
-//                        (0 - 5), u16 count, count x { u16 field index, u8
-//                        size, size bytes of the value (the field type,
-//                        little endian) }
-//     FRAME_SAMPLES      samples of a sampled module field at the period of
-//                        the subscription: u8 slot (0 - 5), u16 field index,
-//                        u8 generation, u32 sample (the number of the first),
-//                        f32 period (seconds per sample), u32 count, f32
-//                        values[count] (little endian). BB3+ takes the
-//                        readings of the module in blocks of n readings, n
-//                        the whole number of readings nearest to the
-//                        subscription period, one fewer if that is more than
-//                        1 % longer than the period (the clock of the module),
-//                        at least 1: every reading if the module doesn't read
-//                        faster.
-//                        Sample k is the block of the readings k * n to
-//                        (k + 1) * n - 1 of the module stream: their average,
-//                        of a bit field the reading nearest to the middle of
-//                        the block (the bits are not averaged). A jump in the
-//                        sample number is a gap (the module lost all the
-//                        readings of the blocks, they were not valid, or BB3+
-//                        dropped the samples, see FRAME_DROPPED); a block with
-//                        some readings lost is the average of the others. A
-//                        new generation is a new start: the stream of the
-//                        module started again (e.g. its period changed) or n
-//                        changed (e.g. a new subscription period); a client
-//                        never gets the same generation of a field twice in
-//                        a row.
-//     FRAME_SAMPLES_RANGE  the full range of the values of a sampled module
-//                        field, what its stream can carry with the range and
-//                        the calibration of the module in use: u8 slot
-//                        (0 - 5), u16 field index, f32 min, f32 max; it comes
-//                        before the first FRAME_SAMPLES of a subscription and
-//                        before the samples whose range is not the one sent
-//                        last (e.g. the module switched the range of an input)
-//     FRAME_SAMPLES_TIME the time of a position in the samples of a
-//                        subscription: u8 slot (0 - 5), u16 field index, u8
-//                        generation (of the FRAME_SAMPLES), f64 time
-//                        (seconds of the BB3+ time, a monotonic clock from an
-//                        arbitrary point, the same for all the slots), f64
-//                        sample (the position: sample k spans k to k + 1, the
-//                        numbers of FRAME_SAMPLES, not wrapped at 2^32). The
-//                        position is where the stream was at a sync pulse,
-//                        the time is when BB3+ made the pulse. Each module
-//                        samples on its own clock, so a client places the
-//                        samples of all the slots by these times, not by when
-//                        they arrive: the middle of sample k (k + 0.5) on a
-//                        line through the times of the subscription (its
-//                        slope is the period on the BB3+ clock), and the BB3+
-//                        time with one offset for all the slots on the time
-//                        axis of the client. A module reading spans its
-//                        period (the stream position of FIELD_SYNC), the
-//                        average of a block is at its middle; a reading of
-//                        BB3+ itself is taken in the middle of its period. A
-//                        time can come before the first FRAME_SAMPLES of its
-//                        generation; none comes while there are no sync
-//                        pulses (see SUBScribe:SAMPles)
-//     FRAME_DISPLAY      a frame of the display: u16 width, u16 height (of
-//                        the display, 800 x 480; the simulator sends only its
-//                        display, not the front panel around it), u32 frame
-//                        (the number of the frame, it grows with every new
-//                        frame), u8 flags (DISPLAY_FLAG_...), u16 count, count
-//                        x { u16 x, u16 y, u16 w, u16 h, u8 encoding
-//                        (DISPLAY_ENCODING_...), u32 size, size bytes of the
-//                        data }: the rectangles of the display that differ
-//                        from the frame sent before, all of the display in the
-//                        first frame of a subscription. The client keeps the
-//                        image of the display and copies the rectangles into
-//                        it. A frame can have no rectangle (only the flags
-//                        changed).
-//
-// The subscription commands (SUBScribe) are accepted only on a push port
-// connection (SCPI_ERROR_PUSH_PORT_ONLY on the other contexts):
-//
-//     SUBScribe:LOG <level>  the debug log records up to the level (0 - 4,
-//                            0: none, see debug_log::Level) are sent as
-//                            FRAME_LOG, independent of the level of the
-//                            debug log file; the first record is "Debug log
-//                            subscribed" with the firmware version and the
-//                            level
-//     SUBScribe:LOG?         the level of this connection
-//     SUBScribe:FIELds <interval>  the module fields of all the slots: the
-//                            FRAME_FIELD_CATALOG of each slot with all its
-//                            values (FRAME_FIELD_VALUES), then, at most every
-//                            interval milliseconds (10 - 10000), the values
-//                            that changed; a slot whose state changes, whose
-//                            module is reloaded (its new firmware has other
-//                            fields) or whose labels or colors change gets
-//                            its catalog and all its values again; 0: none
-//     SUBScribe:FIELds?      the interval of this connection
-//     SUBScribe:SAMPles <slot>, <field>, <period>  the samples of the sampled
-//                            module field (its name) of the module in the
-//                            slot, as FRAME_SAMPLES, the averages of the
-//                            readings in the period; the module reads the
-//                            field at least every period seconds (up to its
-//                            max sample rate; the shortest period of all the
-//                            subscriptions, the YT history and the data
-//                            logging; while the data logging records, its
-//                            period stays); 0: the subscription ends; up to
-//                            MAX_SAMPLE_SUBSCRIPTIONS fields per connection;
-//                            the subscriptions of a slot end when its module
-//                            is reloaded (a new catalog comes). The slot 0
-//                            (BB3+ itself) reads a field only while a
-//                            subscription needs it, at the shortest period
-//                            of them (up to the max sample rate). While there
-//                            are subscriptions of the modules, BB3+ makes a
-//                            sync pulse every second (sooner while a
-//                            subscription has no FRAME_SAMPLES_TIME of its
-//                            generation yet), the SYNC record goes to all the
-//                            started modules; the data logging makes its own
-//                            pulses too. Each pulse gives the
-//                            FRAME_SAMPLES_TIME of each subscription.
-//     SUBScribe:SAMPles? <slot>, <field>  the period of the subscription, 0 if
-//                            none
-//     SUBScribe:DISPlay <fps>  the display as FRAME_DISPLAY, at most fps (1 -
-//                            MAX_DISPLAY_FPS) frames per second, 0: none; the
-//                            first frame is all of the display, then the parts
-//                            that changed. BB3+ sends the newest frame, and only
-//                            when the connection has taken the frame before: a
-//                            slow connection gets fewer frames, never old ones.
-//     SUBScribe:DISPlay?     the fps of this connection
-//     SUBScribe:CLEar        all the subscriptions of this connection end
-//
-// The SCPI frames are always queued. A debug log record is dropped (and
-// counted) while too much data waits to be sent to the client.
+/*
+    Push port protocol, used by BB3+ (push.h) and by its clients (BenchKick).
+    No dependencies, so a client can include it.
+
+    PUSH PORT
+
+    TCP port PUSH_PORT, for the clients that want the data BB3+ sends by itself: the debug log,
+    the module fields, the samples of the sampled module fields and the display.
+
+    - Up to MAX_CLIENTS connections at the same time.
+    - Each connection has its own SCPI context and its own subscriptions, which end with the connection.
+    - The port is open while the Ethernet is enabled.
+
+    SLOTS
+
+    - 1 - 5: the modules.
+    - 0: BB3+ itself (bb3/bb3_fields.h). Its own fields, as the module fields are, e.g. "din",
+      the digital inputs DIN1 - DIN3 as a sampled bit field. The slot 0 is there only if BB3+
+      has fields (the CM5 has none yet).
+
+    CLIENT TO BB3+
+
+    SCPI command lines, as on the SCPI port.
+
+    BB3+ TO CLIENT
+
+    Frames, little endian:
+
+        u32 length    of the type and the payload
+        u8  type      FRAME_...
+            payload
+
+    The SCPI frames are always queued. A debug log record is dropped (and counted) while too much
+    data waits to be sent to the client.
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_SCPI_OUTPUT
+
+    The output of the SCPI context, as on the SCPI port: the query results, the "**ERROR ..." and
+    "**SRQ ..." lines.
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_SCPI_DONE
+
+    A command line is executed. One for every line the client sent, in their order, after the
+    output of the line.
+
+        u32 duration     microseconds
+        u16 count        number of errors
+        i16 errors[]     SCPI error codes
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_LOG
+
+    A debug log record (bb3/debug_log.h): the JSON line without the line terminator.
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_DROPPED
+
+    What was not sent since the last FRAME_DROPPED, because the client didn't read it fast enough.
+    It comes before the next record or samples sent.
+
+        u32 records      number of debug log records
+        u32 samples      number of samples
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_FIELD_CATALOG
+
+    The module in a slot (or BB3+) and its fields, JSON:
+
+        {
+            "slot": 1,
+            "state": "ok",
+            "moduleType": 39322,
+            "moduleName": "DCP405+",
+            "moduleBrand": "Envox",
+            "firmwareVersion": "1.0",
+            "serialNumber": "..",
+            "slotLabel": "DCP405+ #1",
+            "slotColor": "Dark=#..;Light=#..;..",
+            "fields": [
+                { "index": 0, "name": "ch_u_set", "type": 11, "flags": 1, "size": 4, "unit": 1, "maxSampleRate": 0, "channel": 0 },
+                ...,
+                { "index": 7, "name": "ch_u_mon", ..., "flags": 2, ..., "label": "U", "bits": 0, "color": "Dark=#..;..", "channelLabel": "Ch1", "channelColor": "Dark=#..;.." },
+                ...
+            ]
+        }
+
+    - slot: 0 - 5.
+    - state: "empty" (no module), "not started" (the module didn't answer, e.g. it has no
+      firmware), "ok" or "error" (the slot is in error). The module and its fields are there
+      only in "ok" and "error".
+    - slotLabel: the user's label of the slot or its default.
+    - slotColor: the color BB3+ draws the slot with.
+    - type and flags: bb3_field_type_t and BB3_FIELD_FLAG_... of bb3-protocol.h.
+    - unit: the eez Unit (255: none).
+    - channel: the module channel index of a sampled field or a field with a tracking role.
+    - A sampled field (BB3_FIELD_FLAG_SAMPLED) also has:
+        - label and color: from the module,
+        - bits: the number of bits of a bit field, 0 for the other fields,
+        - channelLabel: the user's label of its channel (or its default),
+        - channelColor: the color BB3+ draws the channel with,
+        - pinLabels (a bit field only): the user's label (or its default) of each pin, the
+          first is bit 0.
+    - A color is its value in each BB3+ theme, in their order: "<theme>=#RRGGBB" or #RRGGBBAA,
+      separated by ";".
+
+    The slot 0 has the state "ok", no moduleType, "moduleName": "BB3+", the BB3+ brand, firmware
+    version and serial number, "slotLabel": "BB3+" and one color for the slot, its fields and
+    channels. The din field has the label "DIN", the channel label "DIN" and the pin labels of
+    the inputs it samples ("DIN1", ...), one bit per input.
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_FIELD_VALUES
+
+    The values of the module fields of a slot.
+
+        u8  slot         0 - 5
+        u16 count
+        count x {
+            u16 index    field index
+            u8  size
+            size bytes   the value (the field type, little endian)
+        }
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_SAMPLES
+
+    The samples of a sampled module field at the period of the subscription.
+
+        u8  slot         0 - 5
+        u16 index        field index
+        u8  generation
+        u32 sample       the number of the first sample
+        f32 period       seconds per sample
+        u32 count
+        f32 values[count]
+
+    BB3+ takes the readings of the module in blocks of n readings: n is the whole number of
+    readings nearest to the subscription period, one fewer if that is more than 1 % longer than
+    the period (the clock of the module), at least 1. So every reading if the module doesn't read
+    faster.
+
+    Sample k is the block of the readings k * n to (k + 1) * n - 1 of the module stream: their
+    average, or, of a bit field, the reading nearest to the middle of the block (the bits are not
+    averaged).
+
+    - A jump in the sample number is a gap: the module lost all the readings of the blocks, they
+      were not valid, or BB3+ dropped the samples (see FRAME_DROPPED).
+    - A block with some readings lost is the average of the others.
+    - A new generation is a new start: the stream of the module started again (e.g. its period
+      changed) or n changed (e.g. a new subscription period). A client never gets the same
+      generation of a field twice in a row.
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_SAMPLES_RANGE
+
+    The full range of the values of a sampled module field: what its stream can carry with the
+    range and the calibration of the module in use.
+
+        u8  slot         0 - 5
+        u16 index        field index
+        f32 min
+        f32 max
+
+    It comes before the first FRAME_SAMPLES of a subscription, and before the samples whose range
+    is not the one sent last (e.g. the module switched the range of an input).
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_SAMPLES_TIME
+
+    The time of a position in the samples of a subscription.
+
+        u8  slot         0 - 5
+        u16 index        field index
+        u8  generation   of the FRAME_SAMPLES
+        f64 time         seconds of the BB3+ time: a monotonic clock from an arbitrary point,
+                         the same for all the slots
+        f64 sample       the position: sample k spans k to k + 1, the numbers of FRAME_SAMPLES,
+                         not wrapped at 2^32
+
+    The position is where the stream was at a sync pulse, the time is when BB3+ made the pulse.
+
+    Each module samples on its own clock, so a client places the samples of all the slots by these
+    times, not by when they arrive:
+    - the middle of sample k (k + 0.5) on a line through the times of the subscription (its slope
+      is the period on the BB3+ clock),
+    - and the BB3+ time with one offset for all the slots on the time axis of the client.
+
+    A module reading spans its period (the stream position of FIELD_SYNC), the average of a block
+    is at its middle. A reading of BB3+ itself is taken in the middle of its period.
+
+    A time can come before the first FRAME_SAMPLES of its generation. None comes while there are
+    no sync pulses (see SUBScribe:SAMPles).
+
+    ----------------------------------------------------------------------------------------------
+    FRAME_DISPLAY
+
+    A frame of the display.
+
+        u16 width        of the display, 800
+        u16 height       of the display, 480
+        u32 frame        the number of the frame, it grows with every new frame
+        u8  flags        DISPLAY_FLAG_...
+        u16 count
+        count x {
+            u16 x
+            u16 y
+            u16 w
+            u16 h
+            u8  encoding DISPLAY_ENCODING_...
+            u32 size
+            size bytes   the data
+        }
+
+    The rectangles of the display that differ from the frame sent before, all of the display in
+    the first frame of a subscription. The client keeps the image of the display and copies the
+    rectangles into it. A frame can have no rectangle (only the flags changed). The simulator
+    sends only its display, not the front panel around it.
+
+    ----------------------------------------------------------------------------------------------
+    SUBSCRIPTION COMMANDS
+
+    The SUBScribe commands are accepted only on a push port connection
+    (SCPI_ERROR_PUSH_PORT_ONLY on the other contexts).
+
+    SUBScribe:LOG <level>
+        The debug log records up to the level (0 - 4, 0: none, see debug_log::Level) are sent as
+        FRAME_LOG, independent of the level of the debug log file. The first record is "Debug log
+        subscribed" with the firmware version and the level.
+
+    SUBScribe:LOG?
+        The level of this connection.
+
+    SUBScribe:FIELds <interval>
+        The module fields of all the slots: the FRAME_FIELD_CATALOG of each slot with all its
+        values (FRAME_FIELD_VALUES), then, at most every interval milliseconds (10 - 10000), the
+        values that changed. 0: none.
+        A slot whose state changes, whose module is reloaded (its new firmware has other fields)
+        or whose labels or colors change gets its catalog and all its values again.
+
+    SUBScribe:FIELds?
+        The interval of this connection.
+
+    SUBScribe:SAMPles <slot>, <field>, <period>
+        The samples of the sampled module field (its name) of the module in the slot, as
+        FRAME_SAMPLES: the averages of the readings in the period. 0: the subscription ends.
+        - The module reads the field at least every period seconds, up to its max sample rate:
+          the shortest period of all the subscriptions, the YT history and the data logging.
+          While the data logging records, its period stays.
+        - Up to MAX_SAMPLE_SUBSCRIPTIONS fields per connection.
+        - The subscriptions of a slot end when its module is reloaded (a new catalog comes).
+        - The slot 0 (BB3+ itself) reads a field only while a subscription needs it, at the
+          shortest period of them (up to the max sample rate).
+        - While there are subscriptions of the modules, BB3+ makes a sync pulse every second
+          (sooner while a subscription has no FRAME_SAMPLES_TIME of its generation yet). The SYNC
+          record goes to all the started modules. The data logging makes its own pulses too.
+          Each pulse gives the FRAME_SAMPLES_TIME of each subscription.
+
+    SUBScribe:SAMPles? <slot>, <field>
+        The period of the subscription, 0 if none.
+
+    SUBScribe:DISPlay <fps>
+        The display as FRAME_DISPLAY, at most fps (1 - MAX_DISPLAY_FPS) frames per second.
+        0: none. The first frame is all of the display, then the parts that changed. BB3+ sends
+        the newest frame, and only when the connection has taken the frame before: a slow
+        connection gets fewer frames, never old ones.
+
+    SUBScribe:DISPlay?
+        The fps of this connection.
+
+    SUBScribe:CLEar
+        All the subscriptions of this connection end.
+*/
 
 #pragma once
 
