@@ -14129,10 +14129,31 @@
                               "height": 10,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "\"Reset/Power\"",
+                              "data": "\"Reset &\"",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "bd6bc8f0-ee98-b37a-4b9c-bc48f8166ef7",
+                                "useStyle": "ui_tile_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "both"
+                            },
+                            {
+                              "objID": "16458bf8-638a-4e8d-ce66-255a46a48c7f",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 10,
+                              "height": 10,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Power\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "c50f21d6-5bbf-4916-e584-0b195668b656",
                                 "useStyle": "ui_tile_label",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -48916,559 +48937,654 @@
       "objID": "34a8ffab-77b2-ded3-a7ef-333f209abd73",
       "components": [
         {
-          "objID": "abbf2ff2-0704-4994-f884-2edd6b56bd99",
+          "objID": "b64db9c8-05ab-4c27-c576-9b3401c5603b",
           "type": "Container",
-          "left": 16,
-          "top": 16,
-          "width": 236,
-          "height": 200,
+          "left": 0,
+          "top": 0,
+          "width": 800,
+          "height": 425,
           "customInputs": [],
           "customOutputs": [],
           "style": {
             "isStateStyle": false,
-            "objID": "ed8e6482-d292-b5ad-f3a9-0342421dee05",
-            "useStyle": "select_enum_item_popup_item",
+            "objID": "475c9b2e-77d2-47fc-fcdc-a86a5c395fc6",
+            "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": []
           },
           "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "e4f8c306-b536-2792-f78b-8676453953fd",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "reset",
-              "userData": 0
-            }
-          ],
-          "name": "Default (*RST)",
+          "eventHandlers": [],
           "widgets": [
             {
-              "objID": "53c8bc0d-1484-4ea5-941d-53672e5d940a",
-              "type": "Text",
-              "left": 0,
-              "top": 8,
+              "objID": "abbf2ff2-0704-4994-f884-2edd6b56bd99",
+              "type": "Container",
+              "left": 30,
+              "top": 31,
               "width": 236,
-              "height": 56,
+              "height": 174,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u002e\"",
               "style": {
                 "isStateStyle": false,
-                "objID": "efabea8c-e4ba-7297-68ef-b3ba5c5685e3",
-                "useStyle": "ui_tile_icon",
+                "objID": "ed8e6482-d292-b5ad-f3a9-0342421dee05",
+                "useStyle": "ui_hub_tile",
                 "conditionalStyles": [],
                 "childStyles": []
               },
               "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
+              "eventHandlers": [
+                {
+                  "objID": "e4f8c306-b536-2792-f78b-8676453953fd",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "reset",
+                  "userData": 0
+                }
+              ],
+              "name": "Default (*RST)",
+              "widgets": [
+                {
+                  "objID": "53c8bc0d-1484-4ea5-941d-53672e5d940a",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 8,
+                  "width": 236,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"\\u002e\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "efabea8c-e4ba-7297-68ef-b3ba5c5685e3",
+                    "useStyle": "ui_tile_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "04f0d655-7324-466d-8256-c108e64e29d6",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 64,
+                  "width": 236,
+                  "height": 28,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Default (*RST)\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "cf152327-ac58-aca2-1c4b-48a5097b9440",
+                    "useStyle": "ui_tile_label",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "e281dd0f-749a-4cca-ac43-2434d0843c00",
+                  "type": "MultilineText",
+                  "left": 12,
+                  "top": 98,
+                  "width": 212,
+                  "height": 76,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Sets the instrument and all modules to their default settings. The outputs go off.\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "ce79933e-a7c4-48ff-8f56-b390644b5ae8",
+                    "useStyle": "ui_tile_info",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ],
+              "layout": "static"
             },
             {
-              "objID": "04f0d655-7324-466d-8256-c108e64e29d6",
-              "type": "Text",
-              "left": 0,
-              "top": 64,
+              "objID": "60f266a7-84c7-4586-fda2-a38babea8ba8",
+              "type": "Container",
+              "left": 282,
+              "top": 31,
               "width": 236,
-              "height": 28,
+              "height": 174,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"Default (*RST)\"",
               "style": {
                 "isStateStyle": false,
-                "objID": "cf152327-ac58-aca2-1c4b-48a5097b9440",
-                "useStyle": "ui_tile_label",
+                "objID": "243d8dee-3a56-d3fb-4414-861439104fc1",
+                "useStyle": "ui_hub_tile",
                 "conditionalStyles": [],
                 "childStyles": []
               },
               "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
+              "eventHandlers": [
+                {
+                  "objID": "83ca5812-1355-af94-365f-40e131700ae3",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "turn_display_off",
+                  "userData": 0
+                }
+              ],
+              "name": "Display off",
+              "widgets": [
+                {
+                  "objID": "99113e4a-d403-4b2a-ca8e-2bc3181a9e7d",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 8,
+                  "width": 236,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"\\u002f\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "829a24e9-539a-a141-485b-89952bf39942",
+                    "useStyle": "ui_tile_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "3e1ac030-1501-4a87-a1e9-00322b121722",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 64,
+                  "width": 236,
+                  "height": 28,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Display off\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "ecb33baf-4c2a-566a-b44f-1a79de31a558",
+                    "useStyle": "ui_tile_label",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "6d3111d9-9c17-4e81-935f-c7f395054a50",
+                  "type": "MultilineText",
+                  "left": 6,
+                  "top": 98,
+                  "width": 224,
+                  "height": 76,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Turns display off, everything else keeps running. Press and hold the screen to turn it on.\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "9f414df8-e3c6-4fa0-b08a-b8931ad824b7",
+                    "useStyle": "ui_tile_info",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ],
+              "layout": "static"
             },
             {
-              "objID": "e281dd0f-749a-4cca-ac43-2434d0843c00",
-              "type": "MultilineText",
-              "left": 12,
-              "top": 98,
-              "width": 212,
-              "height": 90,
+              "objID": "f8f69a98-5f52-4f26-9f4e-953c172592f7",
+              "type": "Container",
+              "left": 534,
+              "top": 31,
+              "width": 236,
+              "height": 174,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"Sets the instrument and all modules to their default settings. The outputs go off.\"",
               "style": {
                 "isStateStyle": false,
-                "objID": "ce79933e-a7c4-48ff-8f56-b390644b5ae8",
-                "useStyle": "ui_tile_info",
+                "objID": "44cad55b-2509-76b6-9624-cadaad52db57",
+                "useStyle": "ui_hub_tile",
                 "conditionalStyles": [],
                 "childStyles": []
               },
               "timeline": [],
-              "eventHandlers": []
+              "eventHandlers": [
+                {
+                  "objID": "cb6cfb79-b1fe-f504-d98c-a20904023d5e",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "stand_by",
+                  "userData": 0
+                }
+              ],
+              "name": "Standby",
+              "widgets": [
+                {
+                  "objID": "98ba7a96-dae2-48bc-f02c-cfa8f3f4562b",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 8,
+                  "width": 236,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"\\u0030\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "58d25de2-0599-a2fe-be8f-3828455608e6",
+                    "useStyle": "ui_tile_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "cd7f4036-41b5-4362-a7ac-0b3e594ca3a3",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 64,
+                  "width": 236,
+                  "height": 28,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Standby\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "901e192d-4083-2797-265c-2043cdb479ad",
+                    "useStyle": "ui_tile_label",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "bab397b7-1ee7-489d-9a86-a994bfe1cfdf",
+                  "type": "MultilineText",
+                  "left": 0,
+                  "top": 98,
+                  "width": 236,
+                  "height": 76,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Saves the settings and powers down all channels. Press and hold the screen to wake up.\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "ec4a5dbc-853d-4ffd-9127-c2978c9d10c3",
+                    "useStyle": "ui_tile_info",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ],
+              "layout": "static"
+            },
+            {
+              "objID": "300e25fb-76a6-40d5-9a1d-77042c778bd5",
+              "type": "Container",
+              "left": 30,
+              "top": 221,
+              "width": 236,
+              "height": 174,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "a99280c7-d8e3-59a1-857c-6baf2ff33ade",
+                "useStyle": "ui_hub_tile",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "ac34b6ad-7c0e-6159-caa7-181bea88f2cc",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "restart",
+                  "userData": 0
+                }
+              ],
+              "name": "Restart",
+              "widgets": [
+                {
+                  "objID": "988d4347-1660-4194-b0ec-455209e72413",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 8,
+                  "width": 236,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"\\u0031\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "75a4cfbb-2a4a-dc7d-f0c1-b25b86573d8e",
+                    "useStyle": "ui_tile_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "9e24fa88-af94-4f5c-c84d-dad2cadf3a50",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 64,
+                  "width": 236,
+                  "height": 28,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Restart\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "788599e5-97e1-4f8e-6c4b-9a9a7b407b5e",
+                    "useStyle": "ui_tile_label",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "acc28e1b-a5b1-4303-8749-28e92ae2ec7e",
+                  "type": "MultilineText",
+                  "left": 12,
+                  "top": 98,
+                  "width": 212,
+                  "height": 76,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Saves everything and starts the BB3+ application again. Linux keeps running.\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "9fce830c-ddd5-45be-9577-0fe15620c58d",
+                    "useStyle": "ui_tile_info",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ],
+              "layout": "static"
+            },
+            {
+              "objID": "aeb3015d-f855-4efb-8ab8-e9d3c3cc340b",
+              "type": "Container",
+              "left": 282,
+              "top": 221,
+              "width": 236,
+              "height": 174,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "72ba0477-05f6-4d88-952e-a9fd72a54517",
+                "useStyle": "ui_hub_tile",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "1bf03b3a-9043-4ee8-9a64-d2050c3f6382",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "reboot",
+                  "userData": 0
+                }
+              ],
+              "name": "Reboot",
+              "widgets": [
+                {
+                  "objID": "ce4a2573-8e42-468d-aaa0-169519ca4c51",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 8,
+                  "width": 236,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"\\u0034\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "80c03ee8-bbbe-4a6e-b41c-5917fe6ce5d6",
+                    "useStyle": "ui_tile_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "2a516f75-35ca-4409-a335-3171a22faa9a",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 64,
+                  "width": 236,
+                  "height": 28,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Reboot\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "e14a14c8-c250-4383-8335-fb2a2ed2f165",
+                    "useStyle": "ui_tile_label",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "f1cdf688-3518-4f3b-9984-a89cace90c55",
+                  "type": "MultilineText",
+                  "left": 12,
+                  "top": 98,
+                  "width": 212,
+                  "height": 76,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Saves everything and restarts Linux on the CM5, then BB3+ starts again.\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "ea4580a4-5101-4265-8c74-7237b25eacb7",
+                    "useStyle": "ui_tile_info",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ],
+              "layout": "static"
+            },
+            {
+              "objID": "5d5b6e34-de12-42b8-d4bf-699f13b763d6",
+              "type": "Container",
+              "left": 534,
+              "top": 221,
+              "width": 236,
+              "height": 174,
+              "customInputs": [],
+              "customOutputs": [],
+              "style": {
+                "isStateStyle": false,
+                "objID": "ab9d3b0a-21b1-5c79-96a6-2484a83da5e9",
+                "useStyle": "ui_hub_tile",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "54178653-951f-dcde-e1ca-7b1e7d155b17",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "shutdown",
+                  "userData": 0
+                }
+              ],
+              "name": "Shutdown",
+              "widgets": [
+                {
+                  "objID": "c3f684f1-59d4-4b2b-af53-210a703b7a64",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 8,
+                  "width": 236,
+                  "height": 56,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"\\u002b\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "81ecff30-cf0d-a3ed-0a3a-91d9c1e315df",
+                    "useStyle": "ui_tile_icon",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "0c628a31-aa76-45ec-ebc8-12265f481075",
+                  "type": "Text",
+                  "left": 0,
+                  "top": 64,
+                  "width": 236,
+                  "height": 28,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Shutdown\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "2fb19650-3264-5711-efbf-39992c318989",
+                    "useStyle": "ui_tile_label",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "6800059a-c5aa-4db6-a2d9-738e9a30a356",
+                  "type": "MultilineText",
+                  "left": 12,
+                  "top": 98,
+                  "width": 212,
+                  "height": 76,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Saves everything, turns the outputs off and powers off the instrument.\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "374c562b-8828-41b6-9abb-9709b2307cd3",
+                    "useStyle": "ui_tile_info",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": []
+                }
+              ],
+              "layout": "static"
             }
           ],
           "layout": "static"
         },
         {
-          "objID": "60f266a7-84c7-4586-fda2-a38babea8ba8",
+          "objID": "681cb564-46e9-429a-8161-98475d183ef0",
           "type": "Container",
-          "left": 268,
-          "top": 16,
-          "width": 236,
-          "height": 200,
+          "left": 0,
+          "top": 424,
+          "width": 800,
+          "height": 56,
           "customInputs": [],
           "customOutputs": [],
           "style": {
             "isStateStyle": false,
-            "objID": "243d8dee-3a56-d3fb-4414-861439104fc1",
-            "useStyle": "select_enum_item_popup_item",
+            "objID": "b8be38bc-d6c9-4bc4-e8c0-4414a0b6505c",
+            "useStyle": "ui_status_bar",
             "conditionalStyles": [],
             "childStyles": []
           },
           "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "83ca5812-1355-af94-365f-40e131700ae3",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "turn_display_off",
-              "userData": 0
-            }
-          ],
-          "name": "Display off",
+          "eventHandlers": [],
+          "name": "Status line",
           "widgets": [
             {
-              "objID": "99113e4a-d403-4b2a-ca8e-2bc3181a9e7d",
+              "objID": "4ba0bfb3-ecb1-46ea-f393-3e78b462a1cd",
               "type": "Text",
               "left": 0,
-              "top": 8,
-              "width": 236,
-              "height": 56,
+              "top": 1,
+              "width": 68,
+              "height": 55,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"\\u002f\"",
+              "data": "\"H\"",
               "style": {
                 "isStateStyle": false,
-                "objID": "829a24e9-539a-a141-485b-89952bf39942",
-                "useStyle": "ui_tile_icon",
+                "objID": "a623736a-1b4a-4ea5-b424-5ebbc5c6a51a",
+                "useStyle": "ui_status_icon",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "a8812e16-7f55-4155-8289-43eebf8f8fca",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "show_main_page",
+                  "userData": 0
+                }
+              ],
+              "fitToContent": "none"
+            },
+            {
+              "objID": "fb7b3d80-c0a8-49e2-9b3b-a1c7f39951bb",
+              "type": "Text",
+              "left": 68,
+              "top": 1,
+              "width": 732,
+              "height": 55,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"Reset and Power\"",
+              "style": {
+                "isStateStyle": false,
+                "objID": "45af3990-a47f-468a-9179-aec5bfa999af",
+                "useStyle": "ui_status_title",
                 "conditionalStyles": [],
                 "childStyles": []
               },
               "timeline": [],
               "eventHandlers": [],
               "fitToContent": "none"
-            },
-            {
-              "objID": "3e1ac030-1501-4a87-a1e9-00322b121722",
-              "type": "Text",
-              "left": 0,
-              "top": 64,
-              "width": 236,
-              "height": 28,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Display off\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "ecb33baf-4c2a-566a-b44f-1a79de31a558",
-                "useStyle": "ui_tile_label",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "6d3111d9-9c17-4e81-935f-c7f395054a50",
-              "type": "MultilineText",
-              "left": 12,
-              "top": 98,
-              "width": 212,
-              "height": 90,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Only the display goes off, everything else keeps running. Press and hold the screen to turn it on.\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "9f414df8-e3c6-4fa0-b08a-b8931ad824b7",
-                "useStyle": "ui_tile_info",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": []
-            }
-          ],
-          "layout": "static"
-        },
-        {
-          "objID": "f8f69a98-5f52-4f26-9f4e-953c172592f7",
-          "type": "Container",
-          "left": 520,
-          "top": 16,
-          "width": 236,
-          "height": 200,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "isStateStyle": false,
-            "objID": "44cad55b-2509-76b6-9624-cadaad52db57",
-            "useStyle": "select_enum_item_popup_item",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "cb6cfb79-b1fe-f504-d98c-a20904023d5e",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "stand_by",
-              "userData": 0
-            }
-          ],
-          "name": "Standby",
-          "widgets": [
-            {
-              "objID": "98ba7a96-dae2-48bc-f02c-cfa8f3f4562b",
-              "type": "Text",
-              "left": 0,
-              "top": 8,
-              "width": 236,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"\\u0030\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "58d25de2-0599-a2fe-be8f-3828455608e6",
-                "useStyle": "ui_tile_icon",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "cd7f4036-41b5-4362-a7ac-0b3e594ca3a3",
-              "type": "Text",
-              "left": 0,
-              "top": 64,
-              "width": 236,
-              "height": 28,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Standby\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "901e192d-4083-2797-265c-2043cdb479ad",
-                "useStyle": "ui_tile_label",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "bab397b7-1ee7-489d-9a86-a994bfe1cfdf",
-              "type": "MultilineText",
-              "left": 12,
-              "top": 98,
-              "width": 212,
-              "height": 90,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Saves the settings and powers down all channels. Press and hold the screen to wake up.\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "ec4a5dbc-853d-4ffd-9127-c2978c9d10c3",
-                "useStyle": "ui_tile_info",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": []
-            }
-          ],
-          "layout": "static"
-        },
-        {
-          "objID": "300e25fb-76a6-40d5-9a1d-77042c778bd5",
-          "type": "Container",
-          "left": 16,
-          "top": 232,
-          "width": 236,
-          "height": 200,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "isStateStyle": false,
-            "objID": "a99280c7-d8e3-59a1-857c-6baf2ff33ade",
-            "useStyle": "select_enum_item_popup_item",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "ac34b6ad-7c0e-6159-caa7-181bea88f2cc",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "restart",
-              "userData": 0
-            }
-          ],
-          "name": "Restart",
-          "widgets": [
-            {
-              "objID": "988d4347-1660-4194-b0ec-455209e72413",
-              "type": "Text",
-              "left": 0,
-              "top": 8,
-              "width": 236,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"\\u0031\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "75a4cfbb-2a4a-dc7d-f0c1-b25b86573d8e",
-                "useStyle": "ui_tile_icon",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "9e24fa88-af94-4f5c-c84d-dad2cadf3a50",
-              "type": "Text",
-              "left": 0,
-              "top": 64,
-              "width": 236,
-              "height": 28,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Restart\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "788599e5-97e1-4f8e-6c4b-9a9a7b407b5e",
-                "useStyle": "ui_tile_label",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "acc28e1b-a5b1-4303-8749-28e92ae2ec7e",
-              "type": "MultilineText",
-              "left": 12,
-              "top": 98,
-              "width": 212,
-              "height": 90,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Saves everything and starts the BB3+ application again. Linux keeps running.\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "9fce830c-ddd5-45be-9577-0fe15620c58d",
-                "useStyle": "ui_tile_info",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": []
-            }
-          ],
-          "layout": "static"
-        },
-        {
-          "objID": "aeb3015d-f855-4efb-8ab8-e9d3c3cc340b",
-          "type": "Container",
-          "left": 268,
-          "top": 232,
-          "width": 236,
-          "height": 200,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "isStateStyle": false,
-            "objID": "72ba0477-05f6-4d88-952e-a9fd72a54517",
-            "useStyle": "select_enum_item_popup_item",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "1bf03b3a-9043-4ee8-9a64-d2050c3f6382",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "reboot",
-              "userData": 0
-            }
-          ],
-          "name": "Reboot",
-          "widgets": [
-            {
-              "objID": "ce4a2573-8e42-468d-aaa0-169519ca4c51",
-              "type": "Text",
-              "left": 0,
-              "top": 8,
-              "width": 236,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"\\u0034\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "80c03ee8-bbbe-4a6e-b41c-5917fe6ce5d6",
-                "useStyle": "ui_tile_icon",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "2a516f75-35ca-4409-a335-3171a22faa9a",
-              "type": "Text",
-              "left": 0,
-              "top": 64,
-              "width": 236,
-              "height": 28,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Reboot\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "e14a14c8-c250-4383-8335-fb2a2ed2f165",
-                "useStyle": "ui_tile_label",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "f1cdf688-3518-4f3b-9984-a89cace90c55",
-              "type": "MultilineText",
-              "left": 12,
-              "top": 98,
-              "width": 212,
-              "height": 90,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Saves everything and restarts Linux on the CM5, then BB3+ starts again.\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "ea4580a4-5101-4265-8c74-7237b25eacb7",
-                "useStyle": "ui_tile_info",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": []
-            }
-          ],
-          "layout": "static"
-        },
-        {
-          "objID": "5d5b6e34-de12-42b8-d4bf-699f13b763d6",
-          "type": "Container",
-          "left": 520,
-          "top": 232,
-          "width": 236,
-          "height": 200,
-          "customInputs": [],
-          "customOutputs": [],
-          "style": {
-            "isStateStyle": false,
-            "objID": "ab9d3b0a-21b1-5c79-96a6-2484a83da5e9",
-            "useStyle": "select_enum_item_popup_item",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "54178653-951f-dcde-e1ca-7b1e7d155b17",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "shutdown",
-              "userData": 0
-            }
-          ],
-          "name": "Shutdown",
-          "widgets": [
-            {
-              "objID": "c3f684f1-59d4-4b2b-af53-210a703b7a64",
-              "type": "Text",
-              "left": 0,
-              "top": 8,
-              "width": 236,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"\\u002b\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "81ecff30-cf0d-a3ed-0a3a-91d9c1e315df",
-                "useStyle": "ui_tile_icon",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "0c628a31-aa76-45ec-ebc8-12265f481075",
-              "type": "Text",
-              "left": 0,
-              "top": 64,
-              "width": 236,
-              "height": 28,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Shutdown\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "2fb19650-3264-5711-efbf-39992c318989",
-                "useStyle": "ui_tile_label",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "6800059a-c5aa-4db6-a2d9-738e9a30a356",
-              "type": "MultilineText",
-              "left": 12,
-              "top": 98,
-              "width": 212,
-              "height": 90,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Saves everything, turns the outputs off and powers off the instrument.\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "374c562b-8828-41b6-9abb-9709b2307cd3",
-                "useStyle": "ui_tile_info",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": []
             }
           ],
           "layout": "static"
@@ -49481,12 +49597,12 @@
       "name": "reset_and_power_menu",
       "tags": "power-state",
       "description": "Reset/Power menu of the main menu: Default (*RST), Display off, Standby, Restart, Reboot and Shutdown",
-      "style": "select_enum_item_popup_container",
+      "style": "ui_screen",
       "closePageIfTouchedOutside": true,
-      "left": 14,
-      "top": 16,
-      "width": 772,
-      "height": 448,
+      "left": 0,
+      "top": 0,
+      "width": 800,
+      "height": 480,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
