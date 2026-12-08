@@ -30,7 +30,7 @@
 ////////////////////////////////////////////////////////////////////////////////
 // The connection between the module and the runtime. A setting that a GUI page
 // changes comes to on_field_set(), a button of a page to on_action(). The
-// settings are the fields themselves, the scope sets its output fields (the
+// settings are the fields themselves, the scope sets the other fields (the
 // status, the sample rate, the measurements) as they change.
 
 static bb3_channel_type_t channel_types[NUM_CHANNELS];
@@ -195,7 +195,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         break;
 
     default:
-        // the output fields
+        // the fields only the scope changes
         return false;
     }
 

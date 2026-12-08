@@ -1744,7 +1744,7 @@ void Module::queueModuleFields() {
         {
             std::lock_guard<std::mutex> lock(moduleFieldsMutex);
             const uint8_t *fieldValue = fieldValueLocked((int)fieldIndex, moduleField);
-            if (!fieldValue || !moduleFieldsDirty[fieldIndex] || moduleField->size > sizeof(value) || moduleField->direction == BB3_FIELD_DIRECTION_OUTPUT) {
+            if (!fieldValue || !moduleFieldsDirty[fieldIndex] || moduleField->size > sizeof(value)) {
                 continue;
             }
             moduleFieldsDirty[fieldIndex] = false;
@@ -1834,12 +1834,6 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
     }
 
     ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
-
-    if (moduleField->direction == BB3_FIELD_DIRECTION_OUTPUT) {
-        modules::reportModuleError(slotIndex, "setModuleField: field %d (%s) is an output field (set by the module only)",
-            fieldIndex, (const char *)moduleField->name);
-        return;
-    }
 
     uint8_t raw[sizeof(uint64_t)];
     if (moduleField->size <= sizeof(raw) && valueToRaw(moduleField->valueType, sourceValue, raw)) {
@@ -2034,16 +2028,10 @@ void Module::logAssetsMetadata() {
     logMetadataLine("Module fields: %d", (int)metadata->moduleFields.count);
     for (uint32_t i = 0; i < metadata->moduleFields.count; i++) {
         ModuleFieldMetadata *moduleField = metadata->moduleFields[i];
-        const char *direction =
-            moduleField->direction == BB3_FIELD_DIRECTION_INPUT ? "INPUT" :
-            moduleField->direction == BB3_FIELD_DIRECTION_OUTPUT ? "OUTPUT" :
-            moduleField->direction == BB3_FIELD_DIRECTION_INPUT_OUTPUT ? "INPUT_OUTPUT" :
-            "UNKNOWN";
-        logMetadataLine("  %s: tag=%u, value_type=%d, direction=%s, flags=0x%x, offset=%u, size=%u, unit=%d, max_sample_rate=%g",
+        logMetadataLine("  %s: tag=%u, value_type=%d, flags=0x%x, offset=%u, size=%u, unit=%d, max_sample_rate=%g",
             getString(moduleField->name),
             (unsigned)BB3_RECORD_TAG_MODULE_FIELD(i),
             (int)moduleField->valueType,
-            direction,
             (unsigned)moduleField->flags,
             (unsigned)moduleField->offset,
             (unsigned)moduleField->size,

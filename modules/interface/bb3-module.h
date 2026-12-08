@@ -123,16 +123,19 @@ typedef struct {
     // Returns the milliseconds since the start (e.g. HAL_GetTick). Required.
     uint32_t (*tick_ms)(void);
 
-    // BB3+ set an input field. The value is already clamped to the range of
-    // the field. The module applies it, and can change it. Returns true to
-    // store the value in module_fields, false to leave the field as it is.
-    // NULL: every value is stored.
+    // BB3+ set a field. The value is already clamped to the range of the
+    // field. The module applies it, and can change it. Returns true to store
+    // the value in module_fields, false to leave the field as it is. NULL:
+    // every value is stored. A field the module changes on its own (a
+    // measurement, a state) is written again by update_fields, so a value
+    // stored for it lasts until the next update.
     //   index  MODULE_FIELD_...
     //   value  in the member of the type of the field
     bool (*on_field_set)(uint16_t index, bb3_field_value_t *value);
 
-    // Copies the state the module keeps elsewhere into module_fields. Called
-    // before the runtime compares the fields with the values it sent.
+    // Copies the state the module keeps elsewhere into module_fields: every
+    // field the module changes on its own. Called before the runtime compares
+    // the fields with the values it sent.
     void (*update_fields)(void);
 
     // A GUI page of the module ran a module action (a native action of the

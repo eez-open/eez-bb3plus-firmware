@@ -46,7 +46,7 @@
 // The field groups of the module (generated module_fields.h): the function
 // generator of each resource (DOUT1..8, then AOUT1..4, as the funcgen.c
 // resources), the analog inputs, the analog outputs (AOUT3/4 don't use the
-// fields of the DAC7760, the project has them as output fields) and the PWM
+// fields of the DAC7760, on_aout_field doesn't store them) and the PWM
 // channels.
 _Static_assert(MODULE_FIELD_FUNCGEN_COUNT == FUNCGEN_NUM_RESOURCES, "funcgen fields");
 _Static_assert(MODULE_FIELD_AIN_COUNT == AIN_NUM_CHANNELS, "ain fields");
@@ -68,15 +68,14 @@ static int32_t get_aout_output_range(uint8_t aout) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Fields received from BB3+ (the input-output fields, e.g. from the module
-// GUI pages). The rules the SCPI commands follow are in the logic modules
-// (e.g. the bias interlock in pwm.c, the range setting in afe3/ain.c, the
-// source mode in funcgen.c), both use them. The declared ranges are already
-// applied, the limits that depend on the module state are here. The value
-// stored in the field is the one the module took (the runtime sends it back
-// to BB3+ if it differs from the received one). The fields that are only
-// stored have no case: yt_view_rate, and acan.efficiency_formula, which
-// update_fields reads.
+// Fields received from BB3+ (e.g. from the module GUI pages). The rules the
+// SCPI commands follow are in the logic modules (e.g. the bias interlock in
+// pwm.c, the range setting in afe3/ain.c, the source mode in funcgen.c), both
+// use them. The declared ranges are already applied, the limits that depend on
+// the module state are here. The value stored in the field is the one the
+// module took (the runtime sends it back to BB3+ if it differs from the
+// received one). The fields that are only stored have no case: yt_view_rate,
+// and acan.efficiency_formula, which update_fields reads.
 
 // member: MODULE_FUNCGEN_..., the position in the element of the resource
 static bool on_funcgen_field(uint8_t resource, uint16_t member, bb3_field_value_t *value) {
@@ -149,8 +148,14 @@ static bool on_ain_field(uint8_t ain, uint16_t member, bb3_field_value_t *value)
     return true;
 }
 
-// member: MODULE_AOUT_..., an input field (AOUT3/4 have only the voltage)
+// member: MODULE_AOUT_...
 static bool on_aout_field(uint8_t aout, uint16_t member, bb3_field_value_t *value) {
+    // AOUT3/4 (DAC7563) have only the voltage, the setters of the other
+    // members are for the DAC7760 (aout.h)
+    if (!aout_is_dac7760(aout) && member != MODULE_AOUT_VOLTAGE) {
+        return false;
+    }
+
     int32_t i = value->i32;
     float min, max;
 

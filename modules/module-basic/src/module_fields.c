@@ -22,6 +22,6 @@ module_fields_t module_fields = {
 };
 
 const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
-    /* var1 */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_INPUT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(float), offsetof(module_fields_t, var1), 0, { .f = 0.0f }, { .f = 100.0f } },
-    /* var2 */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_DIRECTION_OUTPUT, 0, sizeof(float), offsetof(module_fields_t, var2), 0, { 0 }, { 0 } },
+    /* var1 */ { BB3_FIELD_TYPE_FLOAT, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(float), offsetof(module_fields_t, var1), 0, { .f = 0.0f }, { .f = 100.0f } },
+    /* var2 */ { BB3_FIELD_TYPE_FLOAT, 0, sizeof(float), offsetof(module_fields_t, var2), 0, { 0 }, { 0 } },
 };

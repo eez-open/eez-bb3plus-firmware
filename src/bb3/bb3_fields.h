@@ -41,9 +41,8 @@ namespace bb3_fields {
 // a field in the catalog, as ModuleFieldMetadata has it
 struct Field {
     const char *name;
-    uint16_t type;     // bb3_field_type_t
-    uint8_t direction; // bb3_field_direction_t
-    uint8_t flags;     // BB3_FIELD_FLAG_...
+    uint16_t type; // bb3_field_type_t
+    uint8_t flags; // BB3_FIELD_FLAG_...
     // in the values buffer (getValues)
     uint32_t offset;
     uint32_t size;

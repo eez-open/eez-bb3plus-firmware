@@ -195,7 +195,6 @@
         "persistent": false,
         "native": false,
         "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output",
         "bb3ModuleFieldSampled": true,
         "bb3ModuleFieldMaxSampleRate": 1000,
         "bb3ModuleFieldLabel": "DIN",
@@ -211,8 +210,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
+        "bb3ModuleField": true
       },
       {
         "objID": "3298bdcc-5022-493d-b75b-c853dcc342dd",
@@ -222,8 +220,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
+        "bb3ModuleField": true
       },
       {
         "objID": "4717f6fa-2f2a-403e-a8b9-a40e01f1f914",
@@ -234,7 +231,6 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
         "bb3ModuleFieldMin": 0,
         "bb3ModuleFieldMax": 255
       },
@@ -277,8 +273,7 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
+        "bb3ModuleField": true
       },
       {
         "objID": "e2cd5e3d-5998-4d21-a4df-54162758a928",
@@ -323,7 +318,6 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
         "bb3ModuleFieldMin": 50,
         "bb3ModuleFieldMax": 60
       },
@@ -335,8 +329,7 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
+        "bb3ModuleField": true
       },
       {
         "objID": "dfcd38e4-dd61-4c40-8721-0f1d156fd44e",
@@ -346,8 +339,7 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
+        "bb3ModuleField": true
       },
       {
         "objID": "d338dc93-f0de-487f-8086-d26b63e99765",
@@ -357,8 +349,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
+        "bb3ModuleField": true
       },
       {
         "objID": "098ce9ab-6882-45ff-96dd-b56a43f68fe8",
@@ -380,72 +371,44 @@
           {
             "objID": "90baab84-e374-4218-87b0-f6c1e2557bb1",
             "path": "aout[2].mode",
-            "bb3ModuleFieldDirection": "output",
             "persistent": false,
             "defaultValue": "1"
           },
           {
             "objID": "20585a54-257d-4a79-a17e-358569736421",
             "path": "aout[2].voltage_range",
-            "bb3ModuleFieldDirection": "output",
             "persistent": false
           },
           {
             "objID": "1bde28ac-aac1-4025-b0bf-9ce5da32fb97",
             "path": "aout[2].current_range",
-            "bb3ModuleFieldDirection": "output",
             "persistent": false
           },
           {
             "objID": "494a7791-4244-4f87-8bdc-ae278657943a",
             "path": "aout[2].current",
-            "bb3ModuleFieldDirection": "output",
             "persistent": false
-          },
-          {
-            "objID": "8aae0380-5e0f-4eee-980f-a9a7de2514b5",
-            "path": "aout[2].output_enabled",
-            "bb3ModuleFieldDirection": "output"
-          },
-          {
-            "objID": "a2a54606-b940-40de-abfc-25d6827e1660",
-            "path": "aout[2].output_range",
-            "bb3ModuleFieldDirection": "output"
           },
           {
             "objID": "3830ba0b-2df0-43be-9ba5-2fad87701698",
             "path": "aout[3].mode",
-            "bb3ModuleFieldDirection": "output",
             "persistent": false,
             "defaultValue": "1"
           },
           {
             "objID": "3fc3d3c9-f9f4-4295-9cae-404f9f5a8245",
             "path": "aout[3].voltage_range",
-            "bb3ModuleFieldDirection": "output",
             "persistent": false
           },
           {
             "objID": "6a574471-dbb6-4e78-aa34-f41daa51da20",
             "path": "aout[3].current_range",
-            "bb3ModuleFieldDirection": "output",
             "persistent": false
           },
           {
             "objID": "b1e51c09-10e6-48d9-8414-5caf1bf091d8",
             "path": "aout[3].current",
-            "bb3ModuleFieldDirection": "output",
             "persistent": false
-          },
-          {
-            "objID": "6c48ef86-7200-40e9-a5a2-287f8a6bf17e",
-            "path": "aout[3].output_enabled",
-            "bb3ModuleFieldDirection": "output"
-          },
-          {
-            "objID": "47897d11-cb6a-4d5d-827e-5efd8eb33ffc",
-            "path": "aout[3].output_range",
-            "bb3ModuleFieldDirection": "output"
           }
         ]
       },
@@ -458,7 +421,6 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
         "bb3ModuleFieldUnit": "hertz",
         "bb3ModuleFieldMin": 0.1,
         "bb3ModuleFieldMax": 1000000
@@ -480,8 +442,7 @@
         "defaultValue": "false",
         "persistent": true,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output"
+        "bb3ModuleField": true
       },
       {
         "objID": "e284d3d3-15c2-4b4a-83a8-e7f246ed329a",
@@ -491,8 +452,7 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
+        "bb3ModuleField": true
       },
       {
         "objID": "a17bed88-6fb6-48d5-8315-b476d55e0597",
@@ -502,8 +462,7 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
+        "bb3ModuleField": true
       },
       {
         "objID": "58948cda-7362-4b31-9708-f192da101532",
@@ -513,8 +472,7 @@
         "defaultValue": "0",
         "persistent": false,
         "native": false,
-        "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "output"
+        "bb3ModuleField": true
       },
       {
         "objID": "bee7ae5c-2c4f-4669-8a64-fa9e0ae4b072",
@@ -552,7 +510,6 @@
         "persistent": true,
         "native": false,
         "bb3ModuleField": true,
-        "bb3ModuleFieldDirection": "input-output",
         "bb3ModuleFieldMin": 0.001,
         "bb3ModuleFieldMax": 300
       }
@@ -570,7 +527,6 @@
             "type": "integer",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 3
           },
@@ -580,7 +536,6 @@
             "type": "integer",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldMin": 1,
             "bb3ModuleFieldMax": 8
           },
@@ -590,7 +545,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "hertz"
           },
           {
@@ -599,7 +553,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "degree",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 360
@@ -609,16 +562,14 @@
             "name": "amplitude",
             "type": "float",
             "defaultValue": "0",
-            "persistent": true,
-            "bb3ModuleFieldDirection": "input-output"
+            "persistent": true
           },
           {
             "objID": "106b28cd-cf24-4fb1-a8e0-ed592035e566",
             "name": "offset",
             "type": "float",
             "defaultValue": "0",
-            "persistent": true,
-            "bb3ModuleFieldDirection": "input-output"
+            "persistent": true
           },
           {
             "objID": "388ed156-b749-4202-836b-f744a4c737b6",
@@ -626,7 +577,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "percent",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 100
@@ -638,7 +588,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "hertz"
           },
           {
@@ -647,8 +596,7 @@
             "description": "The lowest amplitude of the function generator, in the unit of the output (V or A; 0 for a DOUT pin)",
             "type": "float",
             "defaultValue": "0",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "output"
+            "persistent": false
           },
           {
             "objID": "a912fcc7-7ee0-4124-810d-0b1e78afacb2",
@@ -656,8 +604,7 @@
             "description": "The highest amplitude of the function generator, in the unit of the output (V or A; 1 for a DOUT pin)",
             "type": "float",
             "defaultValue": "0",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "output"
+            "persistent": false
           }
         ]
       },
@@ -673,7 +620,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "volt",
             "bb3ModuleFieldSampled": true,
             "bb3ModuleFieldMaxSampleRate": 64000,
@@ -687,16 +633,14 @@
             "name": "range",
             "type": "integer",
             "defaultValue": "0",
-            "persistent": true,
-            "bb3ModuleFieldDirection": "input-output"
+            "persistent": true
           },
           {
             "objID": "732c447e-5054-4a2e-ad0f-4020ce4e463e",
             "name": "active_range",
             "type": "integer",
             "defaultValue": "0",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "output"
+            "persistent": false
           },
           {
             "objID": "f704268f-5d35-490a-8d6a-79612e236379",
@@ -704,7 +648,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 25
           }
@@ -722,7 +665,6 @@
             "type": "integer",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 1
           },
@@ -732,7 +674,6 @@
             "type": "integer",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 3
           },
@@ -742,7 +683,6 @@
             "type": "integer",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 2
           },
@@ -752,7 +692,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "volt"
           },
           {
@@ -761,7 +700,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "amper"
           },
           {
@@ -769,8 +707,7 @@
             "name": "output_enabled",
             "type": "boolean",
             "defaultValue": "false",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "input-output"
+            "persistent": false
           },
           {
             "objID": "d290f68f-2f94-4571-88d7-24ffa6dcf323",
@@ -778,7 +715,6 @@
             "type": "integer",
             "defaultValue": "7",
             "persistent": false,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 7
           },
@@ -788,7 +724,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "volt"
           },
           {
@@ -797,7 +732,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "volt"
           },
           {
@@ -806,7 +740,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "amper"
           },
           {
@@ -815,7 +748,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "amper"
           }
         ]
@@ -832,7 +764,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldUnit": "percent",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 100
@@ -842,8 +773,7 @@
             "name": "state",
             "type": "boolean",
             "defaultValue": "false",
-            "persistent": true,
-            "bb3ModuleFieldDirection": "input-output"
+            "persistent": true
           }
         ]
       },
@@ -858,8 +788,7 @@
             "name": "enabled",
             "type": "boolean",
             "defaultValue": "false",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "input-output"
+            "persistent": false
           },
           {
             "objID": "5b4472ff-d1e4-4b3e-a35f-ae98b47c288f",
@@ -867,7 +796,6 @@
             "type": "integer",
             "defaultValue": "0",
             "persistent": true,
-            "bb3ModuleFieldDirection": "input-output",
             "bb3ModuleFieldMin": 0,
             "bb3ModuleFieldMax": 1
           },
@@ -876,16 +804,14 @@
             "name": "efficiency_formula",
             "type": "boolean",
             "defaultValue": "false",
-            "persistent": true,
-            "bb3ModuleFieldDirection": "input-output"
+            "persistent": true
           },
           {
             "objID": "eeb433b4-92ab-41f2-b93b-d06e3204b8c4",
             "name": "valid",
             "type": "boolean",
             "defaultValue": "false",
-            "persistent": false,
-            "bb3ModuleFieldDirection": "output"
+            "persistent": false
           },
           {
             "objID": "2eead136-16fa-4429-ae00-fd9c25a3db2f",
@@ -893,7 +819,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "volt",
             "bb3ModuleFieldUpdatePeriod": 100
           },
@@ -903,7 +828,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "amper",
             "bb3ModuleFieldUpdatePeriod": 100
           },
@@ -913,7 +837,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "watt",
             "bb3ModuleFieldUpdatePeriod": 100
           },
@@ -923,7 +846,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUpdatePeriod": 100
           },
           {
@@ -932,7 +854,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUpdatePeriod": 100
           },
           {
@@ -941,7 +862,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUpdatePeriod": 100
           },
           {
@@ -950,7 +870,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUpdatePeriod": 100
           },
           {
@@ -959,7 +878,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUpdatePeriod": 100
           },
           {
@@ -968,7 +886,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "second",
             "bb3ModuleFieldUpdatePeriod": 100
           },
@@ -978,7 +895,6 @@
             "type": "float",
             "defaultValue": "0",
             "persistent": false,
-            "bb3ModuleFieldDirection": "output",
             "bb3ModuleFieldUnit": "percent",
             "bb3ModuleFieldUpdatePeriod": 100
           }

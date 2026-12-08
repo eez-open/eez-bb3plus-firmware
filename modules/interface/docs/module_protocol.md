@@ -1330,7 +1330,7 @@ they have these roles:
 
 The module fields of a module are the global variables of its EEZ Studio project
 with **Module field** turned on, in their order. The module metadata describes them:
-type, direction, flags, size, name, unit and max sample rate, for a sampled field
+type, flags, size, name, unit and max sample rate, for a sampled field
 its label, color, channel and number of bits, and for a trace field its number of
 points.
 
@@ -1338,8 +1338,8 @@ The tag of the record with the value of a field is `BB3_RECORD_TAG_MODULE_FIELD_
 + its index. The value has the type of the field (bool, int8 to uint64, float or
 double), and the length is the size of that type.
 
-BB3+ keeps a copy of all the fields. It sends the input fields it changes, and the
-module sends the fields it changes.
+BB3+ keeps a copy of all the fields. It sends the fields it changes, and the
+module sends the fields it changes. Every field goes both ways.
 
 The value of a trace field (`BB3_FIELD_FLAG_TRACE`) is never sent. The module sends
 its traces instead, see [Traces](#traces).
@@ -1589,7 +1589,7 @@ part of the first reading before the pulse, as a part of the sample period.
 
 ### Traces
 
-A trace field (the flag `BB3_FIELD_FLAG_TRACE`, a `uint32` Output field) carries a
+A trace field (the flag `BB3_FIELD_FLAG_TRACE`, a `uint32` field) carries a
 waveform the module captured, reduced to the points of a chart, see
 [Traces](module_firmware.md#traces) in the module guide. The module metadata gives
 its number of points (`tracePoints`, at most `BB3_TRACE_MAX_POINTS`, 2048).

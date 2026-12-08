@@ -88,7 +88,7 @@ struct RoleField {
     ModuleFieldMetadata *meta;
 };
 
-// The input field with the role of the power channel, false if its module has
+// The field with the role of the power channel, false if its module has
 // none.
 static bool findRoleField(int powerChannelIndex, bb3_tracking_role_t role, RoleField &roleField) {
     int slotIndex;
@@ -105,7 +105,7 @@ static bool findRoleField(int powerChannelIndex, bb3_tracking_role_t role, RoleF
 
     for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
         ModuleFieldMetadata *meta = metadata->moduleFields[fieldIndex];
-        if (meta->trackingRole == role && meta->channel == channelIndex && meta->direction != BB3_FIELD_DIRECTION_OUTPUT) {
+        if (meta->trackingRole == role && meta->channel == channelIndex) {
             roleField.module = module;
             roleField.fieldIndex = (int)fieldIndex;
             roleField.meta = meta;

@@ -36,7 +36,6 @@ const FRAME_SAMPLES = 7;
 const FRAME_SAMPLES_RANGE = 8;
 
 const BB3_FIELD_TYPE_INT32 = 7;
-const BB3_FIELD_DIRECTION_OUTPUT = 1;
 const BB3_FIELD_FLAG_SAMPLED = 1 << 1;
 
 const SCPI_ERROR_DATA_OUT_OF_RANGE = -222;
@@ -178,7 +177,6 @@ test("bb3 fields: the slot 0 catalog has din, its value follows the input pins",
         assert.equal(din.index, 0);
         assert.equal(din.name, "din");
         assert.equal(din.type, BB3_FIELD_TYPE_INT32);
-        assert.equal(din.direction, BB3_FIELD_DIRECTION_OUTPUT);
         assert.equal(din.flags, BB3_FIELD_FLAG_SAMPLED);
         assert.equal(din.size, 4);
         assert.equal(din.maxSampleRate, MAX_RATE);

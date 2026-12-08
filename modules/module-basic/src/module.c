@@ -29,8 +29,8 @@
     (the frames, the assets, the module fields) is handled by the shared
     runtime bb3-module.c, this file provides the module logic:
 
-      - var1 (input field, 0 .. 100): set by BB3+, e.g. from the module GUI
-      - var2 (output field): var1 / 2, computed by the module
+      - var1 (0 .. 100): set by BB3+, e.g. from the module GUI
+      - var2: var1 / 2, computed by the module
 
     The fields are the global variables of module-basic.eez-project
     with "BB3 module field" set, EEZ Studio generates module_fields.h / module_fields.c
@@ -81,19 +81,24 @@ static uint32_t tick_ms(void) {
     return (uint32_t)(bb3_sim_time_us() / 1000U);
 }
 
-// An input field received from BB3+, already clamped to its declared range:
-// the module applies it (here var2 follows var1). Returning true stores the
-// value in module_fields, the runtime sends the changes of var2 to BB3+.
+// A field received from BB3+, already clamped to its declared range. Returning
+// true stores the value in module_fields. var2 is computed by the module, a
+// value received for it is not stored.
 static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
-    if (index == MODULE_FIELD_VAR1) {
-        module_fields.var2 = value->f * 0.5f;
-    }
-    return true;
+    (void)value;
+    return index != MODULE_FIELD_VAR2;
+}
+
+// The fields the module computes, before the runtime compares the fields with
+// the values sent: it sends the changes of var2 to BB3+.
+static void update_fields(void) {
+    module_fields.var2 = module_fields.var1 * 0.5f;
 }
 
 static const bb3_callbacks_t callbacks = {
     .tick_ms = tick_ms,
     .on_field_set = on_field_set,
+    .update_fields = update_fields,
 };
 
 ////////////////////////////////////////////////////////////////////////////////

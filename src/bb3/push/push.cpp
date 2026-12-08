@@ -975,13 +975,13 @@ static void appendJsonString(std::string &json, const char *text) {
 }
 
 // the start of a field in the catalog, what all the fields have
-static void appendFieldCatalog(std::string &json, uint32_t index, const char *name, unsigned type, unsigned direction,
-                               unsigned flags, unsigned size, unsigned unit, float maxSampleRate, unsigned channel) {
+static void appendFieldCatalog(std::string &json, uint32_t index, const char *name, unsigned type, unsigned flags,
+                               unsigned size, unsigned unit, float maxSampleRate, unsigned channel) {
     char text[64];
     snprintf(text, sizeof(text), "{\"index\":%u,\"name\":", (unsigned)index);
     json += text;
     appendJsonString(json, name);
-    snprintf(text, sizeof(text), ",\"type\":%u,\"direction\":%u,\"flags\":%u,\"size\":%u", type, direction, flags, size);
+    snprintf(text, sizeof(text), ",\"type\":%u,\"flags\":%u,\"size\":%u", type, flags, size);
     json += text;
     snprintf(text, sizeof(text), ",\"unit\":%u,\"maxSampleRate\":%g", unit, (double)maxSampleRate);
     json += text;
@@ -1083,8 +1083,8 @@ static void appendCatalogFrame(std::string &frames, int slotIndex, Module *modul
             if (i > 0) {
                 json += ',';
             }
-            appendFieldCatalog(json, i, (const char *)field->name, field->valueType, field->direction, field->flags,
-                               field->size, field->unit, field->maxSampleRate, field->channel);
+            appendFieldCatalog(json, i, (const char *)field->name, field->valueType, field->flags, field->size,
+                               field->unit, field->maxSampleRate, field->channel);
             if (field->flags & BB3_FIELD_FLAG_SAMPLED) {
                 appendModuleSampledFieldCatalog(json, slotIndex, assets, field);
             }
@@ -1110,7 +1110,7 @@ static void appendBb3CatalogFrame(std::string &frames) {
         if (i > 0) {
             json += ',';
         }
-        appendFieldCatalog(json, i, field.name, field.type, field.direction, field.flags, field.size, field.unit,
+        appendFieldCatalog(json, i, field.name, field.type, field.flags, field.size, field.unit,
                            field.maxSampleRate, field.channel);
         if (field.flags & BB3_FIELD_FLAG_SAMPLED) {
             std::vector<std::string> pinLabels;

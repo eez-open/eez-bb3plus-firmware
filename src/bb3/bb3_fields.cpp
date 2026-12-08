@@ -136,7 +136,6 @@ void init() {
     Field &field = g_fields[DIN_FIELD_INDEX];
     field.name = "din";
     field.type = BB3_FIELD_TYPE_INT32;
-    field.direction = BB3_FIELD_DIRECTION_OUTPUT;
     field.flags = BB3_FIELD_FLAG_SAMPLED;
     field.offset = 0;
     field.size = sizeof(int32_t);

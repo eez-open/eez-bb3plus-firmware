@@ -234,7 +234,7 @@ static bool bb3_clamp_field(const bb3_field_def_t *def, bb3_field_value_t *value
 // the index.
 static void bb3_on_module_field(uint16_t index, const uint8_t *received, uint32_t length) {
     const bb3_field_def_t *def = &bb3_field_defs[index];
-    if (def->direction == BB3_FIELD_DIRECTION_OUTPUT || length != def->size) {
+    if (length != def->size) {
         return;
     }
 

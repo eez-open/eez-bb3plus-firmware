@@ -85,12 +85,11 @@ static uint32_t get_status_flags(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Fields received from BB3+ (the input-output fields, from the module GUI
-// pages and the profiles). The declared ranges are already applied, the
-// limits that depend on the channel state are here. The value stored in the
-// field is the one the channel took (the runtime sends it back to BB3+ if it
-// differs from the received one). The display view fields (dv,
-// yt_view_rate) are only stored, they have no case.
+// Fields received from BB3+ (from the module GUI pages and the profiles). The
+// declared ranges are already applied, the limits that depend on the channel
+// state are here. The value stored in the field is the one the channel took
+// (the runtime sends it back to BB3+ if it differs from the received one). The
+// display view fields (dv, yt_view_rate) are only stored, they have no case.
 //
 // The field path doesn't make all the checks of the SCPI commands: for U and
 // I the power limit and the trigger state (308) are checked by the module
@@ -387,7 +386,7 @@ static void update_fields(void) {
     update_funcgen_fields(&module_fields.u.funcgen, CH_RESOURCE_U);
     update_funcgen_fields(&module_fields.i.funcgen, CH_RESOURCE_I);
 
-    // output fields
+    // the fields only the module changes
     module_fields.status = (int32_t)get_status_flags();
     // the coupled channel on the leader of a coupling
     module_fields.u.mon = coupling_u_mon(channel_state.u_mon.avg);

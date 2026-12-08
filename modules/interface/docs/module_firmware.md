@@ -257,14 +257,13 @@ Then open **BB3 Module Metadata** from the Studio toolbar and fill it in:
 ### Step 2: Add the fields
 
 Add a global variable for each value your GUI shows or sets. In the **BB3 Module
-Field** section of its properties, turn on **Module field** and set **Direction**
-to say who changes the value:
+Field** section of its properties, turn on **Module field**.
 
-| Direction | Who changes the field | Example |
-|---|---|---|
-| Input | BB3+ | A GUI setting that only BB3+ changes |
-| Output | The module | A measured value |
-| Input-output | Both | A setting that the module can also change on its own, or that a SCPI command can change |
+Every field goes both ways: BB3+ sends a value it sets (a page, a flow, a
+profile), and the module sends every change. A field that only the module
+changes, such as a measured value, is written by your `update_fields` callback,
+so a value BB3+ sets in it lasts only until the next update. See
+[Fields only the module changes](#fields-only-the-module-changes).
 
 The other properties are described in [Module fields](#module-fields).
 
@@ -537,7 +536,7 @@ If something doesn't work, see [Troubleshooting](#troubleshooting).
 
 A module field is a global variable of the project with **Module field** turned on.
 BB3+ keeps a copy of every field. Your pages and flows work with that copy. When
-they change an input field, BB3+ sends it to the module. When the module changes
+they change a field, BB3+ sends it to the module. When the module changes
 a field, the runtime sends it to BB3+.
 
 On the module side the values are in the `module_fields` struct. Each variable is
@@ -565,7 +564,6 @@ that switch:
 | Property | Meaning |
 |---|---|
 | Module field | The variable is a module field. |
-| Direction | Input, Output or Input-output, see [Step 2](#step-2-add-the-fields). Required: Studio reports an error while it is not set. |
 | Unit | The unit of a `float` or `double` field, such as V, A or W. The GUI uses it. |
 | Resolution | The smallest step of a `float` or `double` field in its unit. BB3+ shows the values with its decimals, e.g. 3 for 0.005. |
 | Min, Max | The allowed range of a field BB3+ can set. The runtime clamps received values to this range and rejects NaN. |
@@ -578,7 +576,7 @@ that switch:
 | Channel (module channel index) | The module channel index of a sampled field or a field with a tracking role. Required for a sampled field. |
 | Tracking role | What the field is for a power channel in a tracking group, such as the voltage set value. See [Tracking](#tracking). |
 | Link | Written by the leader or by the follower: BB3+ copies the field between the two modules of a series or parallel coupling. See [Coupling](#coupling). |
-| Trace | A `uint32` Output field that is a trace, drawn by the `ScopeChart` widget. See [Traces](#traces). |
+| Trace | A `uint32` field that is a trace, drawn by the `ScopeChart` widget. See [Traces](#traces). |
 | Trace points | The number of points of a trace, 2 to 2048. Required for a trace. |
 
 ### Field groups
@@ -674,10 +672,10 @@ and the DCP405+ (`u` and `i` with their `funcgen`, `p`, `ovp`, `ocp`, `opp`,
 
 ### Receiving a field from BB3+
 
-When an input field arrives, this happens:
+When a field arrives, this happens:
 
-1. The runtime checks the direction and the length of the field. Then it clamps
-   the value to the declared range. It rejects NaN.
+1. The runtime checks the length of the field. Then it clamps the value to the
+   declared range. It rejects NaN.
 2. It calls your `on_field_set(index, &value)`.
 3. If your function returned `true`, the runtime stores `value` in `module_fields`.
 4. If `module_fields` now differs from what BB3+ sent, the runtime sends the field
@@ -685,7 +683,7 @@ When an input field arrives, this happens:
 
 ```mermaid
 flowchart TD
-    A["an input field"] --> B["check the<br/>direction, length,<br/>clamp, no NaN"]
+    A["a field from BB3+"] --> B["check the<br/>length, clamp,<br/>no NaN"]
     B --> C{"on_field_set<br/>returns true?"}
     C -- yes --> D["store it in<br/>module_fields"]
     C -- no --> E["keep the<br/>old value"]
@@ -744,6 +742,22 @@ sends all the fields again.
 
 To force a field to be sent although its value didn't change, call
 `bb3_field_resend(index)`.
+
+### Fields only the module changes
+
+A measured value, a status or a limit the module computes is a field that only
+your module changes. BB3+ can still set it: a page or a flow by mistake,
+`DEBUg:MODule:FIELd`, or the Module Fields view of Studio. Without a `case` in
+`on_field_set`, the runtime stores that value.
+
+So write such a field again and again: in your `update_fields` callback, or
+where you produce it at every reading, as `streams.c` of `module-demo-psu` does.
+Never write it only once at the start. Then a value set from BB3+ lasts only
+until the next update, and the module sends the right value back.
+
+If even that short time is too long, for example because your code reads the
+field back, return `false` for it in `on_field_set`, as `module-basic` and
+`module-demo-scope` do.
 
 ## Module actions
 
@@ -826,7 +840,7 @@ required.
 | Callback | Called | Use it to |
 |---|---|---|
 | `tick_ms` | When the runtime needs the time | Return milliseconds since the start: `hw_tick_ms` of `hw.h`, `HAL_GetTick()` on STM32 |
-| `on_field_set` | An input field arrived | Apply the value, see [Receiving a field](#receiving-a-field-from-bb3) |
+| `on_field_set` | A field arrived from BB3+ | Apply the value, see [Receiving a field](#receiving-a-field-from-bb3) |
 | `update_fields` | Before the fields are compared | Copy your state to `module_fields` |
 | `on_action` | A GUI page ran a module action | Run the action, see [Module actions](#module-actions) |
 | `on_inhibit` | The BB3+ inhibit state changed | Disable the outputs while inhibited, see [Inhibit](module_protocol.md#inhibit) |
@@ -1222,9 +1236,9 @@ commands that change its channel with error 312
 (`BB3_SCPI_ERROR_CHANNELS_ARE_COUPLED`) and ignores its pages; its queries still
 answer.
 
-The two modules talk through **coupling fields**: input-output fields with the
-**Coupling** property set to "Written by the leader" or "Written by the follower".
-While the pair is coupled, BB3+ copies the value the writer sends to the field with
+The two modules talk through **coupling fields**: fields with the **Coupling**
+property set to "Written by the leader" or "Written by the follower". While the
+pair is coupled, BB3+ copies the value the writer sends to the field with
 the same name in the other module, and ignores what the other one sends back. A
 value BB3+ sets in the writer (a page, a profile) is copied too. So a setting that
 is the same in both modules can be an ordinary field of the channel marked as
@@ -1509,8 +1523,7 @@ and the runtime sends them.
 ### Set up the fields in Studio
 
 Turn on **Sampled** and set **Max sample rate** on each field you want to stream.
-The direction has to be Output or Input-output. The type has to be `float` or,
-for digital input pins, `integer`. An `integer` sampled field is a bit field: bit 0
+The type has to be `float` or, for digital input pins, `integer`. An `integer` sampled field is a bit field: bit 0
 is the first pin, and only the low 8 bits are sent.
 
 Also set **Label**, **Color** and **Channel**, and **Bits** for a bit field.
@@ -1796,8 +1809,7 @@ sent when it is ready, and it replaces the picture before it.
 
 ### Set up the fields in Studio
 
-Make a module field for each trace. Its type is `uint32` and its direction is
-Output. Turn on **Trace** and set **Trace points**, the number of points across
+Make a module field for each trace. Its type is `uint32`. Turn on **Trace** and set **Trace points**, the number of points across
 the chart, from 2 to 2048. `module-demo-scope` has 601, 60 for each of the 10
 divisions and one more for the right edge. Also set **Label**, **Color** and
 **Channel**. The widget draws the trace in the color of its field.
@@ -2223,9 +2235,9 @@ To build without the Studio window, for example on a build server, run
 | BB3+ shows the slot as having no firmware | The module doesn't answer at all. Is the frame exchange running? On SPI, does the IRQ line go high after each transfer and low again when the next one is ready? |
 | The slot shows "Start failed", with the event "... doesn't respond" or "... sent no assets" | BB3+ got no assets within 1 second, or a frame of them was lost. Is `bb3_init` called, and does it return `true`? Is `bb3_link_init` called on the link, with room for all the fields and streams? On SPI, are there transfer errors in the debug log (level 1)? |
 | Linker error about `scpi_cmd_...` | A command in your project has no handler. Copy its prototype from `module_scpi.h`. |
-| A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it, or the Direction of the field is Output. |
+| A value changed on the GUI returns to its old value | `on_field_set` returned `false` or changed the value, or `update_fields` overwrites it. |
 | A change on the module doesn't reach the GUI | Is the new value written to `module_fields`? Does the field have an update period? |
-| A field set from the GUI has no effect | Is the Direction of the field Input or Input-output? Does `on_field_set` handle it? |
+| A field set from the GUI has no effect | Does `on_field_set` handle it? |
 | The slot shows "Update needed" | The assets have another layout than BB3+ knows, or the firmware has no description. Build the project with the Studio for this BB3+. See [Firmware description](#firmware-description). |
 | Compile error `MODULE_PROJECT_CONFIG` or `module_firmware_info` undeclared | `module_fields.h` is from an older Studio. Build the project in Studio. |
 | Compile error `assets` or `module_scpi_dispatch` undeclared, in `MODULE_PROJECT_CONFIG` | Include `module_assets.h` and `module_scpi.h` in the file with `bb3_config_t`. |

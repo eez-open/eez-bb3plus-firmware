@@ -28,7 +28,7 @@
 #include "module.h"
 
 ////////////////////////////////////////////////////////////////////////////////
-// The settings of the scope are the input fields of the project, in
+// The settings of the scope are the fields of the project BB3+ sets, in
 // module_fields: a page sets them through the runtime (protocol.c,
 // on_field_set), a SCPI command through these functions, and BB3+ restores
 // the persistent ones when the module starts. Every value that comes in is

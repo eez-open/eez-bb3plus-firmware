@@ -36,12 +36,14 @@ static constexpr size_t MODULE_FIELD_NAME_MAX_LENGTH = 99;
 
 struct ModuleFieldMetadata {
     uint16_t valueType; // bb3_field_type_t
-    uint8_t direction; // bb3_field_direction_t
     // BB3_FIELD_FLAG_PERSISTENT (saved in the profile), BB3_FIELD_FLAG_SAMPLED
     // (the module streams the field samples, see module-field-stream.h),
     // BB3_FIELD_FLAG_TRACE (the module sends traces of it, see
     // module-traces.h) and the coupling flags
     uint8_t flags;
+    // the module channel index of a sampled field or a field with a tracking
+    // role
+    uint8_t channel;
     uint32_t offset;
     uint32_t size;
     AssetsPtr<const char> name;
@@ -50,10 +52,10 @@ struct ModuleFieldMetadata {
     // the module channel (with the bit numbers of a bit field: "DIN1")
     AssetsPtr<const char> label;
     uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
-    uint8_t reserved0;
-    // the module channel index of a sampled field or a field with a tracking
-    // role
-    uint8_t channel;
+    // what the field is for a power channel in a tracking group (bb3_tracking_role_t, tracking.h)
+    uint8_t trackingRole;
+    // the number of bits of a sampled bit field (1 - 8, bit 0 is the first), 0 for the other fields
+    uint8_t bits;
     // samples per second, the module can stream the sampled field up to this
     // rate (0 if not sampled)
     float maxSampleRate;
@@ -61,20 +63,12 @@ struct ModuleFieldMetadata {
     // are shown with the decimals of it (FLOAT_OPTIONS_FIXED_DECIMALS), the
     // default of the widgets without a precision (see getValueInUnit)
     float resolution;
-    // what the field is for a power channel in a tracking group
-    // (bb3_tracking_role_t, tracking.h)
-    uint8_t trackingRole;
-    // the number of bits of a sampled bit field (1 - 8, bit 0 is the first),
-    // 0 for the other fields
-    uint8_t bits;
     // the color of a sampled field or a trace field: a color index of the
     // module assets (as their widgets have it, see getThemeColorRGBA),
     // TRANSPARENT_COLOR_INDEX for the other fields
     uint16_t color;
-    // the number of points of a trace field (2 - BB3_TRACE_MAX_POINTS), 0 for
-    // the other fields
+    // the number of points of a trace field (2 - BB3_TRACE_MAX_POINTS), 0 for the other fields
     uint16_t tracePoints;
-    uint16_t reserved1;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -151,7 +145,7 @@ struct ScpiCommandMetadata {
 // metadata and of the assets, and the records of the frames
 // (BB3_MODULE_METADATA_VERSION in EEZ Studio). Changed when one of them
 // changes.
-static const uint16_t MODULE_METADATA_VERSION = 7;
+static const uint16_t MODULE_METADATA_VERSION = 8;
 
 // The native action index of module action 0 in the module assets
 // (BB3_MODULE_ACTION_INDEX_FIRST in EEZ Studio). A module flow calls a module
