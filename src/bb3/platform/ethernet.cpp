@@ -50,6 +50,10 @@
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+#if defined(__APPLE__)
+#include <ifaddrs.h>
+#include <net/if_dl.h>
+#endif
 #endif
 #endif // !__EMSCRIPTEN__
 
@@ -857,7 +861,8 @@ IPAddress subnetMask() {
 #if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
     ifreq ifr;
     if (queryInterface(SIOCGIFNETMASK, ifr)) {
-        return IPAddress(((sockaddr_in *)&ifr.ifr_netmask)->sin_addr.s_addr);
+        // ifr_netmask (Linux) and ifr_addr share the same union member
+        return IPAddress(((sockaddr_in *)&ifr.ifr_addr)->sin_addr.s_addr);
     }
 #endif
 
@@ -947,7 +952,23 @@ bool isLinkUp() {
 }
 
 void getMacAddress(uint8_t *macAddress) {
-#if !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
+#if defined(__APPLE__)
+    ifaddrs *list;
+    if (getifaddrs(&list) == 0) {
+        std::string name = getNetworkInterface();
+        for (ifaddrs *ifa = list; ifa; ifa = ifa->ifa_next) {
+            if (ifa->ifa_addr && ifa->ifa_addr->sa_family == AF_LINK && name == ifa->ifa_name) {
+                sockaddr_dl *sdl = (sockaddr_dl *)ifa->ifa_addr;
+                if (sdl->sdl_alen == 6) {
+                    memcpy(macAddress, LLADDR(sdl), 6);
+                    freeifaddrs(list);
+                    return;
+                }
+            }
+        }
+        freeifaddrs(list);
+    }
+#elif !defined(__EMSCRIPTEN__) && !defined(EEZ_PLATFORM_SIMULATOR_WIN32)
     ifreq ifr;
     if (queryInterface(SIOCGIFHWADDR, ifr)) {
         memcpy(macAddress, ifr.ifr_hwaddr.sa_data, 6);
