@@ -62,7 +62,8 @@ elseif(UNIX)
 endif()
 
 if(SIMULATOR_DIR)
-    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    add_custom_target(${PROJECT_NAME}-copy ALL
         COMMAND ${CMAKE_COMMAND} -E make_directory "${SIMULATOR_DIR}"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different $<TARGET_FILE:${PROJECT_NAME}> "${SIMULATOR_DIR}")
+    add_dependencies(${PROJECT_NAME}-copy ${PROJECT_NAME})
 endif()
