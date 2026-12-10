@@ -56,6 +56,40 @@ are "BB3+". A recording logged with
 SENSe:DLOG:TRACe[:DATA] has none of them. A color is the color of each theme
 of BB3+, by the theme name: "Dark=#F8B440;Light=#A05C00;Legacy=#F8C858".
 
+View and analysis metadata (written by EEZ Studio, reserved for future BB3+
+support; BB3+ Reader currently skips these fields):
+- Per-column (with Y axis index 1..N):
+  - FIELD_ID_Y_HIDDEN (47): U8 (0 - visible, 1 - hidden)
+  - FIELD_ID_Y_CUSTOM_COLOR (48): UTF-8 string ("#RRGGBB")
+  - FIELD_ID_Y_MEASUREMENTS (49): U32 bitmask of enabled measurements:
+      bit 0=mean, 1=rms, 2=acrms, 3=max, 4=min, 5=pkpk, 6=top, 7=base,
+      8=amplitude, 9=overshoot, 10=undershoot, 11=freq, 12=period,
+      13=rise, 14=fall, 15=pwidth, 16=nwidth, 17=pduty, 18=nduty
+- Global view/analysis state (no Y axis index):
+  - FIELD_ID_VIEW_X_SPAN (60): double, visible zoomed time span (s); <=0 full
+  - FIELD_ID_VIEW_X_END (61): double, visible zoomed time window end (s)
+  - FIELD_ID_VIEW_OPTIONS (62): U8 flags (bit0=alignAxes, bit1=showOptions,
+      bit2=channelColors), U8 readoutSize (px)
+  - FIELD_ID_VIEW_Y_AXIS (63): repeatable per axis: U8 unit (Unit enum or
+      254 for digital bits), U8 flags (bits0..1=mode [0=full,1=auto,2=grow,
+      3=fixed], bit2=includeZero, bit3=side [0=left,1=right],
+      bit4=hasEnteredRange), double min, double max [, double enteredMin,
+      double enteredMax]
+  - FIELD_ID_MARKERS (64): U8 flags (bit0=markersX, bit1=markersY,
+      bit2=hasX1, bit3=hasX2, bit4=hasY1, bit5=hasY2), U16 markerTraceColumn
+      (1-based, 0=default), double x1, double x2, double y1, double y2
+  - FIELD_ID_SPECTRUM (65): U8 flags (bit0=shown, bit1=view [0=spectrum,
+      1=harmonics], bit2=scale [0=db,1=linear], bit3=axis [0=log,1=linear],
+      bit4=range [0=all,1=harmonics], bit5=iecSmoothing, bit6=thdOf
+      [0=fundamental,1=total]), U8 window (0=hann, 1=flat-top,
+      2=blackman-harris, 3=rectangular), U8 method (0=fft, 1=sync, 2=iec),
+      U8 iecValue (0=subgroup, 1=group, 2=harmonic), U8 average (0=off,
+      1=exp4, 2=exp16, 3=exp64, 4=linear4, 5=linear16, 6=linear64, 7=peak),
+      U8 limitClass (0=off, 1=A, 2=B, 3=C, 4=D), U16 sourceColumn (1-based,
+      0=default), U16 limitVoltageColumn (1-based, 0=default),
+      U16 harmonics, float height (0.15..0.85), double fundamental,
+      double limitPower, double limitPowerFactor
+
 Rows
 
 From the data offset, FIELD_ID_DATA_SIZE rows of the same size. A row is the
@@ -65,7 +99,8 @@ columns in order:
 - DATA_TYPE_BIT: 1 bit, from the most significant bit of a byte down; the
   following bit columns fill the same byte
 - the other types start at the next byte: DATA_TYPE_FLOAT 4 bytes,
-  DATA_TYPE_INT16_BE 2 bytes, DATA_TYPE_INT24_BE 3 bytes (big endian, value =
+  DATA_TYPE_DOUBLE 8 bytes (Studio), DATA_TYPE_INT16_BE 2 bytes,
+  DATA_TYPE_INT24_BE 3 bytes (big endian, value =
   transform offset + transform scale * the integer)
 A row ends at the end of a byte.
 
@@ -136,6 +171,10 @@ enum Fields {
     FIELD_ID_Y_PIN_LABEL = 44, // string, the user's pin label (or its default) of a bit column
     FIELD_ID_Y_COLOR = 45, // string, the color of the field (from the module) per theme
     FIELD_ID_Y_CHANNEL_COLOR = 46, // string, the color BB3+ draws the channel with, per theme
+    // Extended view/analysis per-column fields (used by EEZ Studio; reserved for BB3+):
+    // FIELD_ID_Y_HIDDEN = 47, // U8: 0 - visible, 1 - hidden
+    // FIELD_ID_Y_CUSTOM_COLOR = 48, // string: user-chosen color override ("#RRGGBB")
+    // FIELD_ID_Y_MEASUREMENTS = 49, // U32 bitmask of enabled measurements
     FIELD_ID_Y_LAST_FIELD,
 
     // written by the old BB3 firmware, not by BB3+, readers skip them: the
@@ -144,6 +183,14 @@ enum Fields {
     FIELD_ID_Y_CHANNEL_INDEX = 35,
     FIELD_ID_CHANNEL_MODULE_TYPE = 50,
     FIELD_ID_CHANNEL_MODULE_REVISION = 51,
+
+    // Extended view/analysis global fields (used by EEZ Studio; reserved for BB3+, skipped by Reader):
+    // FIELD_ID_VIEW_X_SPAN = 60, // double: visible zoomed time span (s); <= 0 means full span
+    // FIELD_ID_VIEW_X_END = 61, // double: visible zoomed time window end (s)
+    // FIELD_ID_VIEW_OPTIONS = 62, // U8 flags, U8 readoutSize
+    // FIELD_ID_VIEW_Y_AXIS = 63, // repeatable: U8 unit (or 254=bits), U8 flags, f64 min, f64 max [, f64 enteredMin, f64 enteredMax]
+    // FIELD_ID_MARKERS = 64, // U8 flags, U16 markerTraceColumn, f64 x1, f64 x2, f64 y1, f64 y2
+    // FIELD_ID_SPECTRUM = 65, // spectrum / harmonics analysis configuration
 };
 
 enum DataType {
