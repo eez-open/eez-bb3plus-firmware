@@ -186,7 +186,10 @@ int main(int argc, char **argv) {
     // page): the process ends here without the destructors of the static
     // objects, which those threads use (e.g. the caches of the vector fonts).
     // Everything is saved by shutdown().
-    fflush(nullptr);
+    // Not fflush(nullptr): on macOS it locks every FILE, also stdin, which the
+    // console input thread holds while it waits in getchar() (a deadlock).
+    fflush(stdout);
+    fflush(stderr);
     std::_Exit(eez::getExitCode());
 
     return 0;
