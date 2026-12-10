@@ -142,7 +142,7 @@ const channel_rating_t *channel_rating(void);
 
 // SCPI errors of the core and the commands: the codes of bb3-module.h are used
 // as BB3_SCPI_ERROR_..., these are the other BB3 codes the DCP405+ returns
-// (src/bb3/scpi/scpi_user_config.h in eez-bb3plus-cm5-firmware)
+// (src/bb3/scpi/scpi_user_config.h of BB3+)
 #define CH_ERROR_CAL_VALUE_OUT_OF_RANGE 107
 #define CH_ERROR_CAL_OUTPUT_DISABLED 108
 #define CH_ERROR_TOO_FEW_CAL_POINTS 111

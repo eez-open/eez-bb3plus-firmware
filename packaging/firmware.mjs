@@ -125,7 +125,7 @@ if (options.worktree) {
 
 run("docker", ["build", "-q", "-t", IMAGE, "-f", path.join(HERE, "firmware.Dockerfile"), HERE], { stdio: ["ignore", "ignore", "inherit"] });
 
-const ROOT = "/build/eez-bb3plus-cm5-firmware";
+const ROOT = "/build/eez-bb3plus-firmware";
 const script = `
 set -e
 mkdir -p ${ROOT}

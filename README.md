@@ -1,9 +1,147 @@
+[![GitHub release](https://img.shields.io/github/release/eez-open/eez-bb3plus-firmware.svg)](https://github.com/eez-open/eez-bb3plus-firmware/releases)  [![license](https://img.shields.io/github/license/eez-open/eez-bb3plus-firmware.svg)](https://github.com/eez-open/eez-bb3plus-firmware/blob/main/LICENSE) [![liberapay](https://img.shields.io/liberapay/receives/eez-open.svg?logo=liberapay)](https://liberapay.com/eez-open/donate) [![Downloads](https://img.shields.io/github/downloads/eez-open/eez-bb3plus-firmware/total)](https://github.com/eez-open/eez-bb3plus-firmware/releases)
+
 ### Ownership and License
 
 The contributors are listed in CONTRIB.TXT. This project uses the GPL v3 license, see LICENSE.
 The module interface and the example modules (`modules/interface`, `modules/module-demo-psu`, `modules/module-demo-scope` and `modules/module-basic`) use the MIT license, see the LICENSE file in each of these folders, so the firmware of a module can have any license.
-EEZ BB3+ CM5 firmware uses the [C4.1 (Collective Code Construction Contract)](http://rfc.zeromq.org/spec:22) process for contributions.
-To report an issue, use the [EEZ BB3+ CM5 firmware issue](https://github.com/eez-open/eez-bb3plus-cm5-firmware/issues) tracker.
+EEZ BB3+ firmware uses the [C4.1 (Collective Code Construction Contract)](http://rfc.zeromq.org/spec:22) process for contributions.
+To report an issue, use the [EEZ BB3+ firmware issue](https://github.com/eez-open/eez-bb3plus-firmware/issues) tracker.
+
+## Introduction
+
+Firmware for the EEZ BB3+ Test & Measurement chassis: the BB3+ application on its Raspberry Pi Compute Module 5 (CM5),
+the system MCU of the mainboard (SYSMCU, STM32G071) and the modules.
+
+Currently supported modules:
+
+* DCP405+ 0 - 40 V / 5 A programmable power supply, 155 W (`modules/module-dcp405plus`, STM32H503)
+* MIO168+ mixed I/O module: 8 digital inputs, 8 digital outputs, 4 analog inputs, 4 analog outputs and 2 PWM outputs (`modules/module-mio168plus`, STM32F446)
+
+Modules for the simulator only:
+
+* Demo PSU, a simulated one-channel power supply that uses almost every feature of the module interface (`modules/module-demo-psu`)
+* Demo Scope, a simulated two-channel digital oscilloscope (`modules/module-demo-scope`)
+* Basic, the smallest module: two fields (`modules/module-basic`)
+
+The pages, fields and SCPI commands of BB3+ and of the modules are made with [EEZ Studio](https://github.com/eez-open/studio).
+
+---
+
+_For EEZ BB3 firmware visit [modular-psu-firmware](https://github.com/eez-open/modular-psu-firmware) repository._
+
+## Build
+
+Clone the repository with its submodule (`src/eez-framework`):
+
+```
+git clone --recursive https://github.com/eez-open/eez-bb3plus-firmware
+```
+
+The same commands are also in `.vscode/tasks.json`.
+
+### Firmware Simulator
+
+#### Linux
+
+```
+sudo apt-get update
+sudo apt-get install -y git build-essential cmake libsdl2-dev
+cd eez-bb3plus-firmware/src/simulator
+cmake --preset linux
+cmake --build --preset linux -j$(nproc)
+```
+
+Start simulator with:
+
+```
+./build/linux/bb3-plus
+```
+
+#### macOS
+
+Install CMake and SDL2, then:
+
+```
+cd eez-bb3plus-firmware/src/simulator
+cmake --preset macos
+cmake --build --preset macos -j$(sysctl -n hw.ncpu)
+```
+
+Start simulator with `./build/macos/bb3-plus`.
+
+#### Windows
+
+Install [Visual Studio Community 2026](https://visualstudio.microsoft.com/downloads/) and [CMake](https://cmake.org/install/). SDL2 and the embeddable Python are downloaded by the build.
+
+```
+cd eez-bb3plus-firmware\src\simulator
+cmake --preset win64
+cmake --build --preset win64-debug
+```
+
+Start simulator with `build\win64\Debug\bb3-plus.exe`.
+
+#### Modules
+
+Each module has its own simulator build in its `simulator` folder. The build copies the module library next to the simulator executable, e.g. on Linux:
+
+```
+cd eez-bb3plus-firmware/modules/module-demo-psu/simulator
+cmake -S . -B build/linux -DCMAKE_BUILD_TYPE=Release
+cmake --build build/linux -j$(nproc)
+```
+
+On Windows use `cmake -S . -B build/win64 -A x64` and `cmake --build build/win64 --config Debug`.
+
+Then click one of the buttons **#1** to **#5** below the display of the simulator, choose the module and restart the simulator.
+
+#### Emscripten
+
+[Download and install Emscripten](https://emscripten.org/docs/getting_started/downloads.html). On Windows the build runs in WSL.
+
+```
+cd eez-bb3plus-firmware/src/emscripten
+./build.sh
+python3 serve.py
+```
+
+`build.sh` takes the SDK from `$EMSDK` or from `~/emsdk`. Open http://localhost:8080/.
+
+### CM5 firmware
+
+On Raspberry Pi OS (64-bit) on the CM5:
+
+```
+sudo apt-get install -y git build-essential cmake device-tree-compiler libsdl2-dev
+cd eez-bb3plus-firmware/src/cm5
+cmake --preset linux
+cmake --build --preset linux -j$(nproc)
+```
+
+The result is `build/bb3-plus`.
+
+### Debian packages
+
+The packages of BB3+ for Raspberry Pi OS (arm64, Debian trixie) are built in a Docker container:
+
+```
+node packaging/build.mjs
+```
+
+The packages are in `packaging/out`. `node packaging/firmware.mjs` builds the firmware of SYSMCU and of the modules and the package `bb3-plus-firmware`.
+
+### SYSMCU and module firmware
+
+Build with CMake, Ninja and the [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) (`arm-none-eabi-gcc` 13.3.rel1) in `eez-bb3plus-sysmcu-firmware`, `modules/module-dcp405plus` or `modules/module-mio168plus`:
+
+```
+cmake --preset firmware
+cmake --build --preset firmware
+```
+
+The `.elf`, `.bin` and `.hex` files are in `build/firmware`. The SYSMCU bootloader is built with `make` in `eez-bb3plus-sysmcu-firmware/Bootloader`.
+
+For debugging, import the project from `eez-bb3plus-sysmcu-firmware`, `modules/module-dcp405plus/cube-ide` or `modules/module-mio168plus/cube-ide` into [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html) and build it.
 
 ---
 

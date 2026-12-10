@@ -3380,7 +3380,7 @@
           },
           "source": {
             "objID": "50c4c4c2-df5f-4a00-ac37-77e982e36dda",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 34,
             "encoding": 177
           }
@@ -3400,7 +3400,7 @@
           },
           "source": {
             "objID": "320c272d-d95e-4a1a-9cab-f23c7fbdf825",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 34,
             "encoding": 62374
           }
@@ -3420,7 +3420,7 @@
           },
           "source": {
             "objID": "bf5898b3-171e-407a-ec96-bc08628722a2",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 34,
             "encoding": 62224
           }
@@ -3440,7 +3440,7 @@
           },
           "source": {
             "objID": "1d4e2c58-7bc6-4206-ba31-648324635355",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 34,
             "encoding": 62225
           }
@@ -3481,7 +3481,7 @@
           },
           "source": {
             "objID": "52d98a25-bc46-4614-8ca5-82b0fea1843b",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 128
           }
@@ -3501,7 +3501,7 @@
           },
           "source": {
             "objID": "de60acfc-65f5-4d42-875a-1d4799482a55",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 129
           }
@@ -3521,7 +3521,7 @@
           },
           "source": {
             "objID": "213d7554-01d9-45dc-b2e7-09c171035026",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 130
           }
@@ -3541,7 +3541,7 @@
           },
           "source": {
             "objID": "366fdc3a-2349-43bd-ea98-c1a0e1b3b836",
-            "filePath": "fonts\\fontello-30.ttf",
+            "filePath": "..\\fonts\\fontello-30.ttf",
             "size": 69,
             "encoding": 131
           }
@@ -3561,7 +3561,7 @@
           },
           "source": {
             "objID": "292ce916-1dc6-4948-da4b-39e968f6ae3d",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 132
           }
@@ -3581,7 +3581,7 @@
           },
           "source": {
             "objID": "578b415c-181a-43e5-f02d-cd1237c392ed",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 133
           }
@@ -3601,7 +3601,7 @@
           },
           "source": {
             "objID": "8f34200b-4af0-48e1-ea2e-fc04b361e49e",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 134
           }
@@ -3621,7 +3621,7 @@
           },
           "source": {
             "objID": "158de708-49b8-4f4e-98d5-932a65afc57c",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 135
           }
@@ -3641,7 +3641,7 @@
           },
           "source": {
             "objID": "8e8e97aa-9d70-4152-f0b0-f2a0776aec9d",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 136
           }
@@ -3661,7 +3661,7 @@
           },
           "source": {
             "objID": "d5d53b7d-14f0-47d2-e0b1-06770c1a4436",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 137
           }
@@ -3681,7 +3681,7 @@
           },
           "source": {
             "objID": "9f502524-4908-4efe-d526-bf5809e2ea52",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 138
           }
@@ -3701,7 +3701,7 @@
           },
           "source": {
             "objID": "947c896e-634e-45f4-84fd-114873e2a433",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 139
           }
@@ -3721,7 +3721,7 @@
           },
           "source": {
             "objID": "cc9800c8-2b2d-4c4d-af45-affa803189de",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 140
           }
@@ -3741,7 +3741,7 @@
           },
           "source": {
             "objID": "44d3c908-3079-492f-989c-346bfc1751c7",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 141
           }
@@ -3761,7 +3761,7 @@
           },
           "source": {
             "objID": "3ceb8890-4af3-4477-836e-b6756400edf1",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 69,
             "encoding": 143
           }
@@ -4103,7 +4103,7 @@
           },
           "source": {
             "objID": "b401d5fb-ea34-4281-971c-707367bb0237",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61641
           }
@@ -4123,7 +4123,7 @@
           },
           "source": {
             "objID": "a2e40242-e961-49bf-81ff-1ef969e36b0c",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61713
           }
@@ -4143,7 +4143,7 @@
           },
           "source": {
             "objID": "fa6ac1af-4efb-484e-973e-e8a29c28b7d9",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62601
           }
@@ -4163,7 +4163,7 @@
           },
           "source": {
             "objID": "5e1d110f-2908-443b-fdc1-fa4c7df8f69d",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62600
           }
@@ -4183,7 +4183,7 @@
           },
           "source": {
             "objID": "9b74715a-7f20-4427-a346-c85f97a2a155",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello-30.ttf",
+            "filePath": "..\\fonts\\fontello-30.ttf",
             "size": 20,
             "encoding": 59392
           }
@@ -4203,7 +4203,7 @@
           },
           "source": {
             "objID": "514760c3-0a9e-4be2-c10d-57eee9e55416",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62213
           }
@@ -4223,7 +4223,7 @@
           },
           "source": {
             "objID": "bb811e92-1d12-4a13-ea86-c427e92b0bd6",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62212
           }
@@ -4243,7 +4243,7 @@
           },
           "source": {
             "objID": "fdbedabe-059c-4703-ef51-d67f6c432b34",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 44
           }
@@ -4263,7 +4263,7 @@
           },
           "source": {
             "objID": "7cd2aba0-42ed-45c7-e3a8-ab31661d71b8",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61459
           }
@@ -4283,7 +4283,7 @@
           },
           "source": {
             "objID": "1f21b038-9764-4d1c-a090-3467984d73a0",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61486
           }
@@ -4303,7 +4303,7 @@
           },
           "source": {
             "objID": "537b1e4b-e7e9-4ca4-8010-5d1bf3e2bbc3",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\heydings_icons.ttf",
+            "filePath": "..\\fonts\\heydings_icons.ttf",
             "size": 20,
             "encoding": 66
           }
@@ -4323,7 +4323,7 @@
           },
           "source": {
             "objID": "e2a2e757-b983-49f6-8142-77eb2b970d6c",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61449
           }
@@ -4343,7 +4343,7 @@
           },
           "source": {
             "objID": "ea407594-aa13-4dde-f372-05c9c18f467d",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62244
           }
@@ -4363,7 +4363,7 @@
           },
           "source": {
             "objID": "c21528c4-f0e6-4059-8034-994dab93df9d",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61588
           }
@@ -4383,7 +4383,7 @@
           },
           "source": {
             "objID": "03c8cbec-141d-474f-db71-9fec03d64543",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 8632
           }
@@ -4403,7 +4403,7 @@
           },
           "source": {
             "objID": "472d6b1a-6c07-49ab-d0af-8940ff5c365a",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\heydings_icons.ttf",
+            "filePath": "..\\fonts\\heydings_icons.ttf",
             "size": 20,
             "encoding": 79
           }
@@ -4423,7 +4423,7 @@
           },
           "source": {
             "objID": "e876469b-af1f-4b67-e102-0bea6a8c4a12",
-            "filePath": "fonts/heydings_icons.ttf",
+            "filePath": "..\\fonts\\heydings_icons.ttf",
             "size": 20,
             "encoding": 88
           }
@@ -4443,7 +4443,7 @@
           },
           "source": {
             "objID": "06e97b0c-ff19-4f0d-c701-586314a56138",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 8887
           }
@@ -4463,7 +4463,7 @@
           },
           "source": {
             "objID": "2aa11c48-c8bf-45ab-abdc-04a919cded70",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61874
           }
@@ -4483,7 +4483,7 @@
           },
           "source": {
             "objID": "dc2b2f40-7fd0-4199-b4f2-16dc2dee99e3",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61875
           }
@@ -4503,7 +4503,7 @@
           },
           "source": {
             "objID": "edf35882-2667-41f6-bc9d-6ea19b996d86",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\heydings_icons.ttf",
+            "filePath": "..\\fonts\\heydings_icons.ttf",
             "size": 20,
             "encoding": 79
           }
@@ -4523,7 +4523,7 @@
           },
           "source": {
             "objID": "c56aebfc-4192-4286-8c3a-ea3708baacc7",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello-30.ttf",
+            "filePath": "..\\fonts\\fontello-30.ttf",
             "size": 20,
             "encoding": 59394
           }
@@ -4543,7 +4543,7 @@
           },
           "source": {
             "objID": "4308a82d-2045-4675-c589-d1a688cdec51",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61654
           }
@@ -4563,7 +4563,7 @@
           },
           "source": {
             "objID": "b0a60f50-966c-4bcf-be79-e09eff4035c2",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62060
           }
@@ -4583,7 +4583,7 @@
           },
           "source": {
             "objID": "c34f985c-a306-4d99-bf29-4c43559c1ba7",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61606
           }
@@ -4603,7 +4603,7 @@
           },
           "source": {
             "objID": "8ac10d06-20b8-4252-f13d-ff16b5db9463",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61709
           }
@@ -4623,7 +4623,7 @@
           },
           "source": {
             "objID": "b893937d-65e9-49c8-bd93-7d896c0d0b92",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61553
           }
@@ -4643,7 +4643,7 @@
           },
           "source": {
             "objID": "2ea8a377-68f8-4341-d8fc-9cbb8ee6a702",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62229
           }
@@ -4663,7 +4663,7 @@
           },
           "source": {
             "objID": "589e7369-6e47-4e1f-f02b-e6140f80dbec",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61553
           }
@@ -4683,7 +4683,7 @@
           },
           "source": {
             "objID": "6a0f8bcb-a7fe-4e7f-87b2-67ac55f5ba3b",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61530
           }
@@ -4703,7 +4703,7 @@
           },
           "source": {
             "objID": "e6933e62-b1cc-42db-bcc8-0f21575674f5",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 133
           }
@@ -4723,7 +4723,7 @@
           },
           "source": {
             "objID": "ebabe814-580f-45dd-8d93-e88fd081b112",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61532
           }
@@ -4743,7 +4743,7 @@
           },
           "source": {
             "objID": "b0e8f038-8797-4da4-fdc4-edafe59c6b1c",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61446
           }
@@ -4763,7 +4763,7 @@
           },
           "source": {
             "objID": "8a23985c-bbb5-4a4d-e8a0-874bba983e42",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello-30.ttf",
+            "filePath": "..\\fonts\\fontello-30.ttf",
             "size": 20,
             "encoding": 59396
           }
@@ -4783,7 +4783,7 @@
           },
           "source": {
             "objID": "d5ca9056-aa24-44a8-b231-e7e5e1061224",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61965
           }
@@ -4803,7 +4803,7 @@
           },
           "source": {
             "objID": "87a4515a-a2ac-4ad2-d05c-7548fc2a043b",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 143
           }
@@ -4823,7 +4823,7 @@
           },
           "source": {
             "objID": "f64cdff4-a796-4265-bfbc-b3051dd93856",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61630
           }
@@ -4843,7 +4843,7 @@
           },
           "source": {
             "objID": "685e33d7-54fa-4dac-b538-2b5ecaea69e0",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 141
           }
@@ -4863,7 +4863,7 @@
           },
           "source": {
             "objID": "25a28e72-a316-4db4-84fe-161f7de5339f",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 142
           }
@@ -4883,7 +4883,7 @@
           },
           "source": {
             "objID": "d44e19bc-b112-41de-9d40-9c4cda461256",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61523
           }
@@ -4903,7 +4903,7 @@
           },
           "source": {
             "objID": "240e3cdb-b13d-436f-c3d5-5e2b32e50787",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61524
           }
@@ -4923,7 +4923,7 @@
           },
           "source": {
             "objID": "71c513c4-9426-47ab-bf5a-61c9e3943a5e",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 146
           }
@@ -4943,7 +4943,7 @@
           },
           "source": {
             "objID": "a0e5250f-4518-4374-f081-13ef4820e1e6",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 146
           }
@@ -4963,7 +4963,7 @@
           },
           "source": {
             "objID": "b203fe53-a806-460d-e66c-483722eb084b",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62265
           }
@@ -4983,7 +4983,7 @@
           },
           "source": {
             "objID": "a6a7fa55-a2f1-410a-d865-0eb62cc1786c",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61709
           }
@@ -5003,7 +5003,7 @@
           },
           "source": {
             "objID": "60d797f9-7630-486b-baf7-8b3683a660eb",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61606
           }
@@ -5023,7 +5023,7 @@
           },
           "source": {
             "objID": "cb9a5437-eee5-4c8b-fd9e-b39723c78982",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62216
           }
@@ -5043,7 +5043,7 @@
           },
           "source": {
             "objID": "06986967-456a-4378-8933-cc0d0da95376",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62038
           }
@@ -5063,7 +5063,7 @@
           },
           "source": {
             "objID": "5e1fb55b-43a3-4d44-acc3-6570970d9398",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62672
           }
@@ -5083,7 +5083,7 @@
           },
           "source": {
             "objID": "7c834344-bb12-49cb-e926-85a25c81f60e",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61666
           }
@@ -5103,7 +5103,7 @@
           },
           "source": {
             "objID": "291f3613-ffd0-487b-fe6e-fd3dbcbe0e58",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62350
           }
@@ -5123,7 +5123,7 @@
           },
           "source": {
             "objID": "5e4819d4-5b7e-4e5d-ae3d-3f763c885413",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61831
           }
@@ -5143,7 +5143,7 @@
           },
           "source": {
             "objID": "94e97dd1-4ee9-47b1-a295-ea7a9a40ae9f",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61486
           }
@@ -5163,7 +5163,7 @@
           },
           "source": {
             "objID": "3bfce65e-8717-480b-e88c-56810fa026e2",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 161
           }
@@ -5183,7 +5183,7 @@
           },
           "source": {
             "objID": "521a5364-f8ba-4886-b062-587b2f19109f",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61451
           }
@@ -5203,7 +5203,7 @@
           },
           "source": {
             "objID": "8d7579af-c360-438d-9255-ac6cba7fed2d",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61723
           }
@@ -5223,7 +5223,7 @@
           },
           "source": {
             "objID": "951e237d-0000-40e1-9522-e5da1adf02ac",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61641
           }
@@ -5243,7 +5243,7 @@
           },
           "source": {
             "objID": "1767fcc7-63c7-4d77-bbd4-bb89b52cd151",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61789
           }
@@ -5263,7 +5263,7 @@
           },
           "source": {
             "objID": "e784fb0e-ea22-452f-b9d7-d9397ede1d35",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61790
           }
@@ -5283,7 +5283,7 @@
           },
           "source": {
             "objID": "6d0a4daa-d7f5-40cc-b139-258c197bbaaf",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello-30.ttf",
+            "filePath": "..\\fonts\\fontello-30.ttf",
             "size": 20,
             "encoding": 61794
           }
@@ -5303,7 +5303,7 @@
           },
           "source": {
             "objID": "7d2eacc5-645a-4666-aa3e-986c5271e626",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello-30.ttf",
+            "filePath": "..\\fonts\\fontello-30.ttf",
             "size": 20,
             "encoding": 61795
           }
@@ -5323,7 +5323,7 @@
           },
           "source": {
             "objID": "64a28643-b755-44bd-b616-6aae35f39b2b",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello-30.ttf",
+            "filePath": "..\\fonts\\fontello-30.ttf",
             "size": 20,
             "encoding": 61792
           }
@@ -5343,7 +5343,7 @@
           },
           "source": {
             "objID": "875cd0de-36c0-463f-de8b-417b51167b22",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61793
           }
@@ -5363,7 +5363,7 @@
           },
           "source": {
             "objID": "6323cf24-aeb7-4dc0-fad0-5a7ddbedcd51",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello.ttf",
+            "filePath": "..\\fonts\\fontello.ttf",
             "size": 20,
             "encoding": 59397
           }
@@ -5383,7 +5383,7 @@
           },
           "source": {
             "objID": "b54c95aa-b422-4da4-d5c9-86f0772a56df",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello.ttf",
+            "filePath": "..\\fonts\\fontello.ttf",
             "size": 20,
             "encoding": 59399
           }
@@ -5403,7 +5403,7 @@
           },
           "source": {
             "objID": "d98a78fc-42a0-4a0c-b046-d2bf6f7f33c2",
-            "filePath": "fonts\\OpenSans-SemiBold.ttf",
+            "filePath": "..\\fonts\\OpenSans-SemiBold.ttf",
             "size": 20,
             "encoding": 181
           }
@@ -5423,7 +5423,7 @@
           },
           "source": {
             "objID": "e2ffc9fc-b34f-4f43-f399-1ca96656a27e",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61646
           }
@@ -5443,7 +5443,7 @@
           },
           "source": {
             "objID": "1d91ba97-a00a-4c77-8959-b372289074ef",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62240
           }
@@ -5463,7 +5463,7 @@
           },
           "source": {
             "objID": "a3647aea-5b32-4eee-ee79-a61ad7e44b2f",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 62241
           }
@@ -5483,7 +5483,7 @@
           },
           "source": {
             "objID": "7429a890-176e-4dde-bc92-f0fe6e4557be",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello.ttf",
+            "filePath": "..\\fonts\\fontello.ttf",
             "size": 20,
             "encoding": 61918
           }
@@ -5503,7 +5503,7 @@
           },
           "source": {
             "objID": "2c8e2602-cb18-4634-ea31-871085c4b8d6",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61473
           }
@@ -5523,7 +5523,7 @@
           },
           "source": {
             "objID": "c1c29cbd-0324-4314-f2b6-b468e83fac1e",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61763
           }
@@ -5543,7 +5543,7 @@
           },
           "source": {
             "objID": "b8f5e3f5-d667-4533-b494-282b8014739b",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontawesome-webfont.ttf",
+            "filePath": "..\\fonts\\fontawesome-webfont.ttf",
             "size": 20,
             "encoding": 61483
           }
@@ -5563,7 +5563,7 @@
           },
           "source": {
             "objID": "c7b32ca0-98d5-40cb-d815-27e97e6f9772",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 194
           }
@@ -5583,7 +5583,7 @@
           },
           "source": {
             "objID": "fdde61d7-2fef-4d71-c469-9b8456e9559a",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 20,
             "encoding": 61553
           }
@@ -5624,7 +5624,7 @@
           },
           "source": {
             "objID": "a936ffad-c33f-4ef8-ff5b-0156ae6c8dbe",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 25,
             "encoding": 62230
           }
@@ -5644,7 +5644,7 @@
           },
           "source": {
             "objID": "31dbc09a-6274-486e-a1cc-e6e7c919cddf",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\heydings_icons.ttf",
+            "filePath": "..\\fonts\\heydings_icons.ttf",
             "size": 25,
             "encoding": 79
           }
@@ -5664,7 +5664,7 @@
           },
           "source": {
             "objID": "0ccb21a7-b7a6-4f6e-f2e3-10b756c2fc04",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 25,
             "encoding": 61450
           }
@@ -5684,7 +5684,7 @@
           },
           "source": {
             "objID": "d8d93116-ecc8-4085-afe9-80d22e663936",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 25,
             "encoding": 61965
           }
@@ -5704,7 +5704,7 @@
           },
           "source": {
             "objID": "c646faf7-89a8-43a5-dcb2-96f8ed548bed",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 25,
             "encoding": 62350
           }
@@ -5724,7 +5724,7 @@
           },
           "source": {
             "objID": "ad726d76-7af3-40d6-c922-1589c2c35d77",
-            "filePath": "fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 25,
             "encoding": 161
           }
@@ -5744,7 +5744,7 @@
           },
           "source": {
             "objID": "d17a68c4-419d-495f-e918-0246d5c51a6e",
-            "filePath": "fonts\\OpenSans-SemiBold.ttf",
+            "filePath": "..\\fonts\\OpenSans-SemiBold.ttf",
             "size": 25,
             "encoding": 181
           }
@@ -5764,7 +5764,7 @@
           },
           "source": {
             "objID": "f06219d1-d839-4581-fd68-d98435926029",
-            "filePath": "fonts\\OpenSans-SemiBold.ttf",
+            "filePath": "..\\fonts\\OpenSans-SemiBold.ttf",
             "size": 25,
             "encoding": 194
           }
@@ -5805,7 +5805,7 @@
           },
           "source": {
             "objID": "f25521cc-1942-4fa1-c69e-86db61ed008f",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 34,
             "encoding": 61553
           }
@@ -5825,7 +5825,7 @@
           },
           "source": {
             "objID": "436f1e33-57d7-42f4-96a7-57e223d1e531",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 34,
             "encoding": 149
           }
@@ -5845,7 +5845,7 @@
           },
           "source": {
             "objID": "bdfbca7a-6338-436d-ff73-490a77f867c3",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\fontello-30.ttf",
+            "filePath": "..\\fonts\\fontello-30.ttf",
             "size": 34,
             "encoding": 59393
           }
@@ -5865,7 +5865,7 @@
           },
           "source": {
             "objID": "01fc3fa9-3681-49ea-f380-03d44102a39a",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 34,
             "encoding": 61725
           }
@@ -5885,7 +5885,7 @@
           },
           "source": {
             "objID": "914093f9-b2cd-497f-b282-7d9c0e6fc8f6",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 34,
             "encoding": 62250
           }
@@ -5905,7 +5905,7 @@
           },
           "source": {
             "objID": "a358557a-24a9-46c6-e204-005d4e5766a8",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 34,
             "encoding": 63042
           }
@@ -5925,7 +5925,7 @@
           },
           "source": {
             "objID": "6fa924af-1cc3-4d57-942d-900f8e20c32e",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 34,
             "encoding": 61727
           }
@@ -5945,7 +5945,7 @@
           },
           "source": {
             "objID": "270f70cf-93bb-4c55-e038-e28f42583afb",
-            "filePath": "C:\\Work\\eez\\eez-bb3plus-cm5-firmware\\eez\\fonts\\webhostinghub-glyphs.ttf",
+            "filePath": "..\\fonts\\webhostinghub-glyphs.ttf",
             "size": 34,
             "encoding": 62253
           }
@@ -6083,7 +6083,7 @@
           },
           "source": {
             "objID": "964918ef-7ec0-4dc9-80e1-b9483f38646f",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 14,
             "encoding": 40
           }
@@ -6103,7 +6103,7 @@
           },
           "source": {
             "objID": "aa402938-56bf-4309-f5f7-652105f5a85c",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 14,
             "encoding": 41
           }
@@ -6144,7 +6144,7 @@
           },
           "source": {
             "objID": "8c33d2b1-7777-4019-b657-3e9a52dd5e33",
-            "filePath": "fonts\\RobotoCondensed-Regular.ttf",
+            "filePath": "..\\fonts\\RobotoCondensed-Regular.ttf",
             "size": 14,
             "encoding": 195
           }
@@ -6164,7 +6164,7 @@
           },
           "source": {
             "objID": "f19973ad-423c-427a-8144-44a3b3fde426",
-            "filePath": "fonts\\RobotoCondensed-Regular.ttf",
+            "filePath": "..\\fonts\\RobotoCondensed-Regular.ttf",
             "size": 14,
             "encoding": 196
           }
@@ -6184,7 +6184,7 @@
           },
           "source": {
             "objID": "494f5dba-89b4-4c07-8e96-95997f211b30",
-            "filePath": "fonts\\RobotoCondensed-Regular.ttf",
+            "filePath": "..\\fonts\\RobotoCondensed-Regular.ttf",
             "size": 14,
             "encoding": 197
           }
@@ -6204,7 +6204,7 @@
           },
           "source": {
             "objID": "038d256f-4ef4-4323-d1b7-dac3afbd4051",
-            "filePath": "fonts\\RobotoCondensed-Regular.ttf",
+            "filePath": "..\\fonts\\RobotoCondensed-Regular.ttf",
             "size": 14,
             "encoding": 198
           }
@@ -6224,7 +6224,7 @@
           },
           "source": {
             "objID": "64a22617-6aae-4086-a717-18b00a45e02a",
-            "filePath": "fonts\\RobotoCondensed-Regular.ttf",
+            "filePath": "..\\fonts\\RobotoCondensed-Regular.ttf",
             "size": 14,
             "encoding": 199
           }
@@ -6244,7 +6244,7 @@
           },
           "source": {
             "objID": "4fa13a10-f151-4620-dcf2-d62816b34bcd",
-            "filePath": "fonts\\RobotoCondensed-Regular.ttf",
+            "filePath": "..\\fonts\\RobotoCondensed-Regular.ttf",
             "size": 14,
             "encoding": 200
           }
@@ -6264,7 +6264,7 @@
           },
           "source": {
             "objID": "5d91dbdb-e27d-42fd-c75c-44c82c4b9036",
-            "filePath": "fonts\\RobotoCondensed-Regular.ttf",
+            "filePath": "..\\fonts\\RobotoCondensed-Regular.ttf",
             "size": 14,
             "encoding": 201
           }
@@ -6284,7 +6284,7 @@
           },
           "source": {
             "objID": "04bf4d0f-fba5-4d92-f6a1-2afdacef0699",
-            "filePath": "fonts\\RobotoCondensed-Regular.ttf",
+            "filePath": "..\\fonts\\RobotoCondensed-Regular.ttf",
             "size": 14,
             "encoding": 202
           }
@@ -6304,7 +6304,7 @@
           },
           "source": {
             "objID": "4a50a1cd-bd1f-4202-c1b8-955399568bd7",
-            "filePath": "fonts\\RobotoCondensed-Regular.ttf",
+            "filePath": "..\\fonts\\RobotoCondensed-Regular.ttf",
             "size": 14,
             "encoding": 203
           }
@@ -6345,7 +6345,7 @@
           },
           "source": {
             "objID": "821ae2cb-6cb6-4c47-96a2-b8937b2508c2",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 195
           }
@@ -6365,7 +6365,7 @@
           },
           "source": {
             "objID": "e956b1f9-9818-47f9-f4b8-9783b271ec0c",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 196
           }
@@ -6385,7 +6385,7 @@
           },
           "source": {
             "objID": "96dcfd5f-0325-48d7-ce58-bc5af40c5dca",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 197
           }
@@ -6405,7 +6405,7 @@
           },
           "source": {
             "objID": "de8def8f-e465-468c-98e6-99dee0609803",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 198
           }
@@ -6425,7 +6425,7 @@
           },
           "source": {
             "objID": "6d5f7da3-d107-4716-e4d1-df0d61b3a0cd",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 199
           }
@@ -6445,7 +6445,7 @@
           },
           "source": {
             "objID": "e7f57c83-1279-436b-80b9-53a7d7b47587",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 200
           }
@@ -6465,7 +6465,7 @@
           },
           "source": {
             "objID": "fd411090-8d34-420f-e9d7-fb0b88c1dc95",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 201
           }
@@ -6485,7 +6485,7 @@
           },
           "source": {
             "objID": "fd22e1dd-efd9-413c-b2df-a23a989ee8c0",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 202
           }
@@ -6505,7 +6505,7 @@
           },
           "source": {
             "objID": "1d048d22-7fae-4a29-a327-0577d4586c86",
-            "filePath": "fonts\\Oswald-Medium.ttf",
+            "filePath": "..\\fonts\\Oswald-Medium.ttf",
             "size": 20,
             "encoding": 203
           }

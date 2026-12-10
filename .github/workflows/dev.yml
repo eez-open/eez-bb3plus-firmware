@@ -3,7 +3,7 @@
 # release 0.1.0. Without the tests (the workflow Tests). The files replace those of the
 # pre-release "dev", so the newest build is always:
 #
-#     gh release download dev -R eez-open/eez-bb3plus-cm5-firmware --clobber -p '*.deb'
+#     gh release download dev -R eez-open/eez-bb3plus-firmware --clobber -p '*.deb'
 name: Development build
 
 on:

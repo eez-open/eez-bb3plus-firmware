@@ -77,12 +77,10 @@ bb3_config_t validConfig() {
 
     fieldDefs[0] = {};
     fieldDefs[0].type = BB3_FIELD_TYPE_FLOAT;
-    fieldDefs[0].direction = BB3_FIELD_DIRECTION_OUTPUT;
     fieldDefs[0].size = sizeof(float);
     fieldDefs[0].offset = offsetof(Fields, a);
     fieldDefs[1] = {};
     fieldDefs[1].type = BB3_FIELD_TYPE_INT32;
-    fieldDefs[1].direction = BB3_FIELD_DIRECTION_INPUT;
     fieldDefs[1].size = sizeof(int32_t);
     fieldDefs[1].offset = offsetof(Fields, b);
 
