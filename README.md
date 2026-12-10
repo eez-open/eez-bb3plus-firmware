@@ -25,6 +25,17 @@ Modules for the simulator only:
 
 The pages, fields and SCPI commands of BB3+ and of the modules are made with [EEZ Studio](https://github.com/eez-open/studio).
 
+<table>
+  <tr>
+    <td><img src="images/screenshots/welcome.png" alt="Welcome page"></td>
+    <td><img src="images/screenshots/main_menu.png" alt="Main menu"></td>
+  </tr>
+  <tr>
+    <td><img src="images/screenshots/main_3cols.png" alt="Main page, three slots"></td>
+    <td><img src="images/screenshots/main_max.png" alt="Main page, maximized slot"></td>
+  </tr>
+</table>
+
 ---
 
 _For EEZ BB3 firmware visit [modular-psu-firmware](https://github.com/eez-open/modular-psu-firmware) repository._
