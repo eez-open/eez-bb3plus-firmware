@@ -157,7 +157,7 @@ bool coupling_relays_busy(const coupling_relays_t *relays) {
     return relays->phase != COUPLING_RELAYS_IDLE;
 }
 
-/* The nets at the relay pins (mainboard r1B4 PCB). */
+/* The nets at the relay pins (mainboard PCB, the same r1B1 to r1B4 but K3C). */
 #define CONTACTS(K3C_COMMON, K3C_NC)                                                                                \
     {                                                                                                               \
         { COUPLING_RELAY_SER, COUPLING_NET_CH1_IN_POS, COUPLING_NET_CH1_OUT_POS, COUPLING_NET_CH2_IN_NEG },         \
@@ -174,7 +174,7 @@ bool coupling_relays_busy(const coupling_relays_t *relays) {
 
 static const coupling_contact_t contacts[] = CONTACTS(COUPLING_NET_CH3_IN_POS, COUPLING_NET_CH3_OUT_POS);
 
-/* r1B4: K3C has the terminal on the common pin and the power stage on the
+/* r1B1 to r1B3: K3C has the terminal on the common pin and the power stage on the
    normally closed one */
 static const coupling_contact_t contacts_k3c_swapped[] = CONTACTS(COUPLING_NET_CH3_OUT_POS, COUPLING_NET_CH3_IN_POS);
 

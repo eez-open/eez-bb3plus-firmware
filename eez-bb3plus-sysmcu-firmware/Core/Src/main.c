@@ -309,48 +309,64 @@ bool tle75008_test_comm(void) {
 #endif
 
 ////////////////////////////////////////////////////////////////////////////////
-// The relay drivers: r1B2 and r1B3 switch the AC power relays of the modules
-// (soft start and direct) with the TLE75008, r1B4 these and the coupling
-// relays with the FXL6408 (fxl6408.h). The power relays have the same bits in
-// both.
+// The relays of the mainboard: the AC power relays of the modules (soft start
+// and direct) and the coupling relays. r1B1, r1B2 and r1B3 drive them with the
+// TLE75008 (SPI2), r1B4 with the FXL6408 (I2C1, fxl6408.h). Both have the same
+// bits: TLE75008_PWR_* for the power relays, COUPLING_RELAY_* of
+// coupling_relays.h for the coupling relays. OUT7 of the TLE75008 is CM5_CTRL
+// on R1B2.
 
 static_assert(TLE75008_PWR_SSTART == FXL6408_RELAY_PWR_SSTART && TLE75008_PWR_DIRECT == FXL6408_RELAY_PWR_DIRECT,
 	"the power relays are not the same bits of the TLE75008 and the FXL6408");
+static_assert((COUPLING_RELAYS_ALL & (TLE75008_PWR_SSTART | TLE75008_PWR_DIRECT | TLE75008_OUT7)) == 0,
+	"a coupling relay is on the bit of another output");
 
-static uint8_t fxl6408_power_relays;
-static uint8_t fxl6408_coupling_relays;
+// the relay driver answered at the start
+static bool relays_ok;
+// TLE75008_PWR_* (and TLE75008_OUT7)
+static uint8_t relays_power;
+// COUPLING_RELAY_*
+static uint8_t relays_coupling;
 
 static void relays_init(void) {
 	if (board_revision == BOARD_REV_R1B4) {
-		// signal failure with 2 extra beeps
-		if (!fxl6408_init()) {
-			beep(2);
-		}
+		relays_ok = fxl6408_init();
 	} else {
 		// software reset at startup (clears SPI registers / all outputs OFF)
 		tle75008_reset();
+		relays_ok = tle75008_test_comm();
+	}
 
-		// test SPI communication, signal failure with 2 extra beeps
-		if (!tle75008_test_comm()) {
-			beep(2);
-		}
+	// signal failure with 2 extra beeps
+	if (!relays_ok) {
+		beep(2);
 	}
 }
 
-// TLE75008_PWR_* and on r1B2 and r1B3 the other outputs of the TLE75008
-static void power_relays_write(uint8_t outputs) {
+static void relays_write(void) {
 	if (board_revision == BOARD_REV_R1B4) {
-		fxl6408_power_relays = outputs & (FXL6408_RELAY_PWR_SSTART | FXL6408_RELAY_PWR_DIRECT);
-		fxl6408_write(fxl6408_power_relays | fxl6408_coupling_relays);
+		fxl6408_write(relays_power | relays_coupling);
 	} else {
-		tle75008_write(outputs);
+		tle75008_write(relays_power | relays_coupling);
 	}
 }
 
-// COUPLING_RELAY_* of coupling_relays.h, r1B4 only
+// True when the driver has the relays of the last write (the FXL6408 retries
+// a failed write).
+static bool relays_written(void) {
+	return board_revision != BOARD_REV_R1B4 || fxl6408_written();
+}
+
+// TLE75008_PWR_* and TLE75008_OUT7, the coupling relays stay as they are
+static void power_relays_write(uint8_t outputs) {
+	relays_power = outputs & (TLE75008_PWR_SSTART | TLE75008_PWR_DIRECT | TLE75008_OUT7);
+	relays_write();
+}
+
+// COUPLING_RELAY_*, the power relays stay as they are
 static void coupling_relays_write(uint8_t relays) {
-	fxl6408_coupling_relays = relays & COUPLING_RELAYS_ALL;
-	fxl6408_write(fxl6408_power_relays | fxl6408_coupling_relays);
+	relays_coupling = relays & COUPLING_RELAYS_ALL;
+	relays_write();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -745,10 +761,9 @@ static void detect_board_revision(void) {
 ////////////////////////////////////////////////////////////////////////////////
 // Coupling relays (coupling_relays.h): the CM5 sends the combination it wants
 // in every frame (SYSMCU_Data coupling_relays_request), SYSMCU refuses a
-// forbidden one and switches through "all off" with a dead time. Only r1B4
-// has the coupling relays (the FXL6408 drives them): on the other boards, or
-// when the FXL6408 doesn't answer, SYSMCU_COUPLING_STATUS_SUPPORTED is not
-// set and BB3+ refuses the couplings.
+// forbidden one and switches through "all off" with a dead time. When the
+// relay driver doesn't answer at the start, SYSMCU_COUPLING_STATUS_SUPPORTED
+// is not set and BB3+ refuses the couplings.
 
 static bool coupling_relays_supported;
 static coupling_relays_t coupling_relays;
@@ -756,9 +771,9 @@ static bool coupling_relays_refused;
 
 // after relays_init
 static void coupling_init(void) {
-	coupling_relays_supported = board_revision == BOARD_REV_R1B4 && fxl6408_present();
-	// K3C of r1B4 has the contacts swapped, fixed in the next revision
-	coupling_relays_init(&coupling_relays, board_revision == BOARD_REV_R1B4 ? COUPLING_BOARD_K3C_SWAPPED : 0);
+	coupling_relays_supported = relays_ok;
+	// K3C has the contacts swapped up to r1B3 (pins 21 and 22), fixed in r1B4
+	coupling_relays_init(&coupling_relays, board_revision == BOARD_REV_R1B4 ? 0 : COUPLING_BOARD_K3C_SWAPPED);
 }
 
 static void coupling_on_request(uint32_t request) {
@@ -774,7 +789,7 @@ static void coupling_tick(void) {
 	}
 
 	uint32_t now = HAL_GetTick();
-	if (!fxl6408_written()) {
+	if (!relays_written()) {
 		// the relays may still be at the combination before
 		coupling_relays_hold(&coupling_relays, now);
 		return;
@@ -858,7 +873,7 @@ static void supervisor_main_tick(void) {
 	if ((actions & SUPERVISOR_ACTION_PRESS_CM5_BUTTON) != 0) {
 		if (board_revision == BOARD_REV_R1B2) {
 			// CM5_CTRL (OUT7): while it is high CM5_PWR_BTN is blocked
-			tle75008_write(TLE75008_PWR_DIRECT);
+			power_relays_write(TLE75008_PWR_DIRECT);
 		}
 		cm5_button_press();
 	}

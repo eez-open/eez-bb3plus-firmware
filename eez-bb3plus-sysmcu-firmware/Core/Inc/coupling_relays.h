@@ -17,7 +17,7 @@
  */
 
 /*
- * Coupling relays of the BB3+ mainboard (r1B4, sheet "Trigger switch matrix,
+ * Coupling relays of the BB3+ mainboard (r1B1 to r1B4; r1B4 sheet "Trigger switch matrix,
  * Power modules coupling"): which relay combinations are allowed, and the
  * switching from one combination to another through "all off" with a dead
  * time.
@@ -38,9 +38,10 @@ extern "C" {
 #endif
 
 /*
- * The relays, as bits of the FXL6408 output register (IC27, through the
- * ULN2003 IC28). GPIO2 and GPIO3 are the AC power relays PWR_SSTART and
- * PWR_DIRECT, GPIO7 is not connected.
+ * The relays, as bits of the output register of the relay driver: the
+ * TLE75008 on r1B1 to r1B3, the FXL6408 (IC27, through the ULN2003 IC28) on
+ * r1B4. Bits 2 and 3 are the AC power relays PWR_SSTART and
+ * PWR_DIRECT, bit 7 is CM5_CTRL on R1B2 (TLE75008) and not connected on r1B4.
  */
 #define COUPLING_RELAY_SRA   (1u << 0) /* K7: CH2 Out+ to CH1 Out-, split rails */
 #define COUPLING_RELAY_CGND  (1u << 1) /* K6: CH2 Out- to CH1 Out- and CH3 In-, common ground */
@@ -60,7 +61,7 @@ extern "C" {
 #define COUPLING_MODE_SRA     COUPLING_RELAY_SRA
 
 /* Board variants that change what is allowed. */
-#define COUPLING_BOARD_K3C_SWAPPED (1u << 0) /* r1B4: K3C pins 21 and 22 swapped, PAR3 doesn't work */
+#define COUPLING_BOARD_K3C_SWAPPED (1u << 0) /* r1B1 to r1B3: K3C pins 21 and 22 swapped, PAR3 doesn't work */
 
 typedef enum {
     COUPLING_RELAYS_OK = 0,
@@ -101,7 +102,7 @@ typedef enum {
 typedef struct {
     uint8_t board;      /* COUPLING_BOARD_* */
     uint8_t target;     /* the requested combination */
-    uint8_t output;     /* the relays energized now (the FXL6408 bits) */
+    uint8_t output;     /* the relays energized now (the relay driver bits) */
     coupling_relays_phase_t phase;
     uint32_t phase_start_ms;
 } coupling_relays_t;

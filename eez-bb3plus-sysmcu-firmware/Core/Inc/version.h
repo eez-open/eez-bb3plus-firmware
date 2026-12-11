@@ -21,7 +21,7 @@
 
 // The version of the SYSMCU firmware, sent to the host in every frame.
 #define SYSMCU_VERSION_MAJOR 0
-#define SYSMCU_VERSION_MINOR 4
+#define SYSMCU_VERSION_MINOR 5
 
 #define SYSMCU_VERSION ((SYSMCU_VERSION_MAJOR << 8) | SYSMCU_VERSION_MINOR)
 
