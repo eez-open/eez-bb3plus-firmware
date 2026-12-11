@@ -42,9 +42,6 @@ uint32_t g_debugDIBSpiError[eez::NUM_SLOTS];
 #define FRAME_SIZE 1024
 #define TRANSFER_SIZE (FRAME_SIZE + 1)
 
-// delay of the next transfer after CRC error
-#define CRC_ERROR_DELAY_MS 10U
-
 // how long to wait for the module to become ready for the next transfer
 #define IRQ_TIMEOUT_MS 100U
 
@@ -153,9 +150,6 @@ struct DibBridgeSpiContext {
 
     unsigned consecutiveErrors;
     uint64_t nextOpenAttemptMs;
-
-    // set after CRC error, next transfer is not started before this time
-    uint64_t crcErrorDelayUntilMs;
 
     // frame followed by CRC8
     uint8_t txBuffer[TRANSFER_SIZE];
@@ -368,14 +362,6 @@ static void reportError(DibBridgeSpiContext *context, const char *operation, boo
 static int transferFrame(DibBridgeSpiContext *context) {
     ++g_debugDIBTick[context->slotIndex];
 
-    if (context->crcErrorDelayUntilMs) {
-        uint64_t now = eez::monotonicMilliseconds();
-        if (now < context->crcErrorDelayUntilMs) {
-            usleep((useconds_t)(context->crcErrorDelayUntilMs - now) * 1000U);
-        }
-        context->crcErrorDelayUntilMs = 0;
-    }
-
     if (context->spiFd < 0 || context->irqFd < 0) {
         uint64_t now = eez::monotonicMilliseconds();
         if (now < context->nextOpenAttemptMs) {
@@ -427,7 +413,6 @@ static int transferFrame(DibBridgeSpiContext *context) {
     if (crc8(context->rxBuffer, FRAME_SIZE) != context->rxBuffer[FRAME_SIZE]) {
         errno = EBADMSG;
         reportError(context, "SPI transfer", false);
-        context->crcErrorDelayUntilMs = eez::monotonicMilliseconds() + CRC_ERROR_DELAY_MS;
         return -1;
     }
 
@@ -594,7 +579,6 @@ static void dib_bridge_spi_close(void *context_) {
     std::lock_guard<std::mutex> lock(context->workerMutex);
     closeDevices(context);
     context->nextOpenAttemptMs = 0;
-    context->crcErrorDelayUntilMs = 0;
 }
 
 #endif

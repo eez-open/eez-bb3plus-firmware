@@ -18,7 +18,7 @@
 
 // The communication with a started module (ModuleComm): a module that stops
 // sending, while the exchanges go on, is put in error when it hasn't answered
-// 3 requests in a row over 2 s (ModuleComm::checkUnansweredRequests). This
+// 5 requests in a row over 5 s (ModuleComm::checkUnansweredRequests). This
 // happened on USB when the DCP405+ lost the completion of an IN transfer
 // (ISSUES DCP-13, BB3-33). The simulator drops the frames of the module
 // (EEZ_BB3_SIM_MUTE, module-bridge-local.cpp).
@@ -94,7 +94,7 @@ async function waitUntilSilenceEnded(startTime, muteMs) {
     await sleep(Math.max(0, MUTE_START_MS + muteMs + 500 - (Date.now() - startTime)));
 }
 
-const LONG_MUTE_MS = 8000;
+const LONG_MUTE_MS = 12000;
 
 test("a module that stops sending is put in error, Resync brings it back", options(LONG_MUTE_MS), async bb3 => {
     const startTime = Date.now();

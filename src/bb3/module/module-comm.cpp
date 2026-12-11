@@ -41,9 +41,13 @@ namespace eez {
 namespace modules {
 
 // After MAX_CONSECUTIVE_TRANSMIT_ERRORS failed transmits (or send/receive
-// with variable frame size bridge) in a row the slot is declared in error
-// and there is no more communication with the module.
-static const unsigned MAX_CONSECUTIVE_TRANSMIT_ERRORS = 5;
+// with variable frame size bridge) in a row, the first of them at least
+// TRANSMIT_ERRORS_TIME_MS ago, the slot is declared in error and there is no
+// more communication with the module. The time keeps a burst of fast failures
+// (CRC errors while the module restarts its SPI) from putting the slot in
+// error.
+static const unsigned MAX_CONSECUTIVE_TRANSMIT_ERRORS = 10;
+static const uint32_t TRANSMIT_ERRORS_TIME_MS = 1000;
 
 // A module that stops answering is declared in error too: when it hasn't
 // answered MAX_UNANSWERED_REQUESTS requests in a row (SCPI requests, SYNC) and
@@ -51,8 +55,8 @@ static const unsigned MAX_CONSECUTIVE_TRANSMIT_ERRORS = 5;
 // succeed while the module sends nothing, so the transmit errors don't
 // count it. The time keeps a short stall (a few SYNC_ACK timeouts of 100 ms
 // in a row) from putting the slot in error.
-static const unsigned MAX_UNANSWERED_REQUESTS = 3;
-static const uint32_t UNANSWERED_REQUESTS_TIME_MS = 2000;
+static const unsigned MAX_UNANSWERED_REQUESTS = 5;
+static const uint32_t UNANSWERED_REQUESTS_TIME_MS = 5000;
 
 // The record header (BB3_RECORD_HEADER_SIZE bytes): uint16_t tag followed by
 // uint32_t length, see "Records" in docs/module_protocol.md
@@ -177,8 +181,13 @@ bool ModuleComm::reportTransmitResult(bool ok) {
             reportError("warning", "Transmit failed");
             transmitFailed = true;
         }
-        if (++consecutiveTransmitErrors >= MAX_CONSECUTIVE_TRANSMIT_ERRORS && !slotInError) {
-            reportError("error", "Declared in error after %u consecutive transmit failures", consecutiveTransmitErrors);
+        if (consecutiveTransmitErrors++ == 0) {
+            firstTransmitErrorTime = millis();
+        }
+        uint32_t elapsed = millis() - firstTransmitErrorTime;
+        if (consecutiveTransmitErrors >= MAX_CONSECUTIVE_TRANSMIT_ERRORS && elapsed >= TRANSMIT_ERRORS_TIME_MS && !slotInError) {
+            reportError("error", "Declared in error after %u consecutive transmit failures in %u ms",
+                consecutiveTransmitErrors, (unsigned)elapsed);
             declareInError();
         }
         return false;

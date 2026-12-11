@@ -67,7 +67,10 @@ struct ModuleComm {
     void *bridgeContext = nullptr;
     bool transmitFailed = false;
 
+    // The failed exchanges in a row and the time of the first of them, see
+    // reportTransmitResult
     unsigned consecutiveTransmitErrors = 0;
+    uint32_t firstTransmitErrorTime = 0;
 
     // The requests the module didn't answer in time since its last answer
     // (SCPI requests and SYNC), the time of the first of them and the SCPI

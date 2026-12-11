@@ -340,6 +340,11 @@ static void bb3_put_module_fields(bb3_writer_t *writer, bb3_link_t *link) {
 // bb3_sync_request was called and SYNC_REQUEST is not sent yet.
 static bool bb3_sync_requested;
 
+// The link BB3+ sent the last frame over, the one it uses. SYNC_REQUEST goes
+// only over it: a module has more links (SPI and USB) and a frame of a link
+// BB3+ doesn't use never reaches it.
+static bb3_link_t *bb3_host_link;
+
 // For the sync actions: the number of SYNC records received (counted in the
 // main loop), and what that number was at the last sync pulse (set in the
 // interrupt).
@@ -621,6 +626,9 @@ static uint8_t *bb3_scpi_response;
 static uint32_t bb3_scpi_max_message_size;
 
 static volatile uint8_t bb3_scpi_state;
+// The link the request came over: its chunks and the response go only over
+// this link, see bb3_host_link
+static bb3_link_t *bb3_scpi_link;
 static uint16_t bb3_scpi_request_id;
 static uint32_t bb3_scpi_request_length;
 static uint32_t bb3_scpi_request_received;
@@ -1078,9 +1086,9 @@ static bb3_scpi_result_t bb3_runtime_command_execute(bb3_scpi_req_t *req, const 
 
 // The transport, see "SCPI transport" in docs/module_protocol.md
 
-// Handles BB3_RECORD_TAG_SCPI_REQUEST: takes a chunk of a request.
-// bb3_scpi_poll executes the request when it is complete.
-static void bb3_scpi_on_request(const uint8_t *value, uint32_t length) {
+// Handles BB3_RECORD_TAG_SCPI_REQUEST, received over link: takes a chunk of a
+// request. bb3_scpi_poll executes the request when it is complete.
+static void bb3_scpi_on_request(bb3_link_t *link, const uint8_t *value, uint32_t length) {
     bb3_scpi_chunk_header_t chunk;
     if (length < sizeof(chunk)) {
         return;
@@ -1091,20 +1099,25 @@ static void bb3_scpi_on_request(const uint8_t *value, uint32_t length) {
     uint32_t data_length = length - (uint32_t)sizeof(chunk);
 
     if (chunk.flags & BB3_SCPI_CHUNK_FIRST) {
-        if (bb3_scpi_state == BB3_SCPI_STATE_READY || bb3_scpi_state == BB3_SCPI_STATE_RESPONDING) {
+        if (bb3_scpi_state == BB3_SCPI_STATE_READY ||
+            (bb3_scpi_state == BB3_SCPI_STATE_RESPONDING && link == bb3_scpi_link)) {
             // BB3+ sends a new request only after the response, this one
-            // is dropped and BB3+ will report a timeout
+            // is dropped and BB3+ will report a timeout. A response still
+            // waiting for a frame of another link is dropped instead: BB3+
+            // uses this link now.
             return;
         }
         if (chunk.total_length > bb3_scpi_max_message_size) {
             bb3_scpi_state = BB3_SCPI_STATE_IDLE;
             return;
         }
+        bb3_scpi_link = link;
         bb3_scpi_request_id = chunk.request_id;
         bb3_scpi_request_length = chunk.total_length;
         bb3_scpi_request_received = 0;
         bb3_scpi_state = BB3_SCPI_STATE_RECEIVING;
-    } else if (bb3_scpi_state != BB3_SCPI_STATE_RECEIVING || chunk.request_id != bb3_scpi_request_id) {
+    } else if (bb3_scpi_state != BB3_SCPI_STATE_RECEIVING || chunk.request_id != bb3_scpi_request_id ||
+               link != bb3_scpi_link) {
         return;
     }
 
@@ -1196,10 +1209,10 @@ static void bb3_scpi_poll(void) {
     bb3_scpi_state = BB3_SCPI_STATE_RESPONDING;
 }
 
-// Puts the next chunk of the response in the frame
+// Puts the next chunk of the response in the frame of link
 // (BB3_RECORD_TAG_SCPI_RESPONSE), as much of it as fits.
-static void bb3_scpi_put_response(bb3_writer_t *writer) {
-    if (bb3_scpi_state != BB3_SCPI_STATE_RESPONDING) {
+static void bb3_scpi_put_response(bb3_writer_t *writer, const bb3_link_t *link) {
+    if (bb3_scpi_state != BB3_SCPI_STATE_RESPONDING || link != bb3_scpi_link) {
         return;
     }
 
@@ -2025,6 +2038,8 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
         return;
     }
 
+    bb3_host_link = link;
+
     const bb3_callbacks_t *cb = bb3_callbacks;
     bool streams_changed = false;
 
@@ -2052,7 +2067,7 @@ void bb3_link_on_frame_received(bb3_link_t *link, const uint8_t *frame, uint32_t
         } else {
             switch (tag) {
             case BB3_RECORD_TAG_SCPI_REQUEST:
-                bb3_scpi_on_request(value, length);
+                bb3_scpi_on_request(link, value, length);
                 break;
             case BB3_RECORD_TAG_ASSETS:
                 bb3_link_on_assets(link);
@@ -2152,10 +2167,10 @@ uint32_t bb3_link_build_frame(bb3_link_t *link, uint8_t *frame, uint32_t frame_s
 
     // the SCPI response first: the module fields are sent in every frame
     // anyway
-    bb3_scpi_put_response(&writer);
+    bb3_scpi_put_response(&writer, link);
 
-    // stays requested until it fits in a frame
-    if (bb3_sync_requested && bb3_put_record(&writer, BB3_RECORD_TAG_SYNC_REQUEST, NULL, 0)) {
+    // stays requested until it fits in a frame of the link BB3+ uses
+    if (bb3_sync_requested && link == bb3_host_link && bb3_put_record(&writer, BB3_RECORD_TAG_SYNC_REQUEST, NULL, 0)) {
         bb3_sync_requested = false;
     }
 
@@ -2235,6 +2250,7 @@ bool bb3_init(const bb3_config_t *config) {
     }
 
     bb3_sync_requested = false;
+    bb3_host_link = NULL;
     bb3_sync_records = 0;
     bb3_sync_pulse_records = 0;
     bb3_datetime_received = false;
@@ -2261,6 +2277,7 @@ bool bb3_init(const bb3_config_t *config) {
     bb3_scpi_response = config->scpi_response;
     bb3_scpi_max_message_size = config->scpi_max_message_size;
     bb3_scpi_state = BB3_SCPI_STATE_IDLE;
+    bb3_scpi_link = NULL;
 
     // nothing is sent until the next bb3_traces_send
     bb3_traces_put = NULL;
