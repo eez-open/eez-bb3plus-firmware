@@ -16,9 +16,10 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The encoder steps of the DCP405+ set fields, chosen with the user switch
-// (action Encoder Step). The fields have no step values of their own, BB3+
-// makes them from the precision and the range of the field:
+// The encoder steps of the DCP405+ set fields, chosen in the popup of the user
+// switch (action Encoder Step): Auto, the steps of the field, Custom (the
+// keypad, a step of any size). The fields have no step values of their own,
+// BB3+ makes them from the precision and the range of the field:
 // - U SET 5 mV, 50 mV, 0.5 V, 1 V, 5 V
 // - I SET in the 5 A range 0.5 mA, 5 mA, 50 mA, 100 mA, 0.5 A, in the 50 mA
 //   range 5 uA, 50 uA, 0.5 mA, 1 mA, 5 mA
@@ -28,8 +29,11 @@
 // chosen step when the focus moves to another field and back, also after
 // another page.
 //
-// In a step mode the encoder rounds the value to the step, so the values here
-// are multiples of the step.
+// With a step of the list the encoder rounds the value to the step, so the
+// values here are multiples of the step. A custom step is added as it is.
+//
+// The custom step of a module field is kept in /config.txt ([encoder_stepN]:
+// moduleType, field, step) for the field of all the modules of the type.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -37,26 +41,56 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_SETTINGS, USER_SWITCH_1, USER_SWITCH_4, touch, touchWindow, waitForGui } from "../lib/gui.mjs";
+import { MENU_SETTINGS, PAGE, USER_SWITCH_1, USER_SWITCH_4, activePage, enterOnKeypad, openMainMenu, touch, touchWindow, waitForGui, waitForPage } from "../lib/gui.mjs";
+
+// the user switch action Encoder Step, and more of /config.txt
+function configWith(text = "") {
+    return stateDir => {
+        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[user_switch]\n\taction=1\n" + text);
+    };
+}
 
 const options = {
     slots: { 1: "dcp405plus" },
     simOnly: true,
-    // the user switch action Encoder Step
-    beforeStart: stateDir => {
-        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[user_switch]\n\taction=1\n");
-    }
+    beforeStart: configWith()
 };
+
+// the module type of the DCP405+ (MODULE_TYPES of lib/simulator.mjs) and the
+// path name of the U SET field in the module metadata
+const DCP405PLUS_TYPE = 0x999a;
+const U_SET_FIELD = "u.set";
+
+// the framework's INTERNAL_PAGE_ID_SELECT_FROM_ENUM
+const SELECT_PAGE = 32001;
 
 // display coordinates of the slot 1 view: U SET has the focus at the start
 const U_SET = [132, 385];
 const I_SET = [132, 445];
+// U SET of the slot 2 view
+const U_SET_SLOT2 = [399, 385];
 
-// the next step (after the last one: auto mode)
-async function nextStep(bb3, times = 1) {
-    for (let i = 0; i < times; i++) {
-        await touchWindow(bb3, USER_SWITCH_4);
-    }
+// The items of the popup: Auto, the five steps, Custom. The popup is in the
+// middle of the display, its items 56 px apart.
+const NUM_ITEMS = 7;
+const AUTO = 0;
+const CUSTOM = 6;
+const stepItem = i => [400, 240 - 28 * NUM_ITEMS + 29 + 56 * i];
+
+// the item of the step popup (1 - 5: the steps)
+async function selectStep(bb3, item) {
+    await touchWindow(bb3, USER_SWITCH_4);
+    assert.equal(await activePage(bb3), SELECT_PAGE);
+    await touch(bb3, stepItem(item));
+}
+
+// a custom step, typed on the keypad in the unit it shows: the unit of the
+// current step
+async function customStep(bb3, text) {
+    await selectStep(bb3, CUSTOM);
+    await waitForPage(bb3, page => page === PAGE.NUMERIC_KEYPAD, "the keypad of the custom step");
+    await enterOnKeypad(bb3, text);
+    await waitForPage(bb3, page => page === PAGE.MAIN, "the main page");
 }
 
 async function turn(bb3, detents) {
@@ -67,23 +101,134 @@ async function turn(bb3, detents) {
     await sleep(300);
 }
 
+// the [encoder_stepN] groups of /config.txt, once BB3+ has saved them
+async function configCustomSteps(bb3, expectedCount, timeoutMs = 5000) {
+    const file = path.join(bb3.sim.stateDir, "storage", "config.txt");
+    let steps;
+    for (const end = Date.now() + timeoutMs; ;) {
+        steps = [];
+        let step = null;
+        for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+            const header = /^\[(.*)\]$/.exec(line.trim());
+            if (header) {
+                step = /^encoder_step\d+$/.test(header[1]) ? {} : null;
+                if (step) {
+                    steps.push(step);
+                }
+                continue;
+            }
+            const property = /^\s*(\w+)=(.*)$/.exec(line);
+            if (step && property) {
+                step[property[1]] = property[2].replace(/^"|"$/g, "");
+            }
+        }
+        if (steps.length === expectedCount || Date.now() > end) {
+            return steps;
+        }
+        await sleep(100);
+    }
+}
+
 async function start(bb3) {
     await waitForGui(bb3);
     await bb3.write("INST:SEL CH1");
 }
+
+test("encoder steps: the user switch opens the popup, a second time closes it", options, async bb3 => {
+    await start(bb3);
+    await touchWindow(bb3, USER_SWITCH_4);
+    assert.equal(await activePage(bb3), SELECT_PAGE);
+    await touchWindow(bb3, USER_SWITCH_4);
+    await waitForPage(bb3, page => page === PAGE.MAIN, "the main page");
+
+    // no value has the encoder focus on the main menu: no popup
+    await openMainMenu(bb3);
+    await touchWindow(bb3, USER_SWITCH_4);
+    assert.notEqual(await activePage(bb3), SELECT_PAGE);
+
+    assert.deepEqual(await bb3.errors(), []);
+});
 
 test("encoder steps: U SET has a 1 V step between 0.5 V and 5 V", options, async bb3 => {
     await start(bb3);
     await bb3.write("VOLT 10");
     await sleep(500);
 
-    await nextStep(bb3, 4); // 1 V
+    await selectStep(bb3, 4); // 1 V
     await turn(bb3, 5);
     assertNear(await bb3.queryFloat("VOLT?"), 15, { abs: 1e-4 });
 
-    await nextStep(bb3); // 5 V
+    await selectStep(bb3, 5); // 5 V
     await turn(bb3, 1);
     assertNear(await bb3.queryFloat("VOLT?"), 20, { abs: 1e-4 });
+
+    // Auto: the precision with slow turns
+    await selectStep(bb3, AUTO);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("VOLT?"), 20.005, { abs: 1e-4 });
+
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("encoder steps: a custom step is added as it is", options, async bb3 => {
+    await start(bb3);
+    await bb3.write("VOLT 10");
+    await sleep(500);
+
+    await customStep(bb3, "300"); // 0.3 V (the keypad starts with 5 mV)
+    await turn(bb3, 2);
+    assertNear(await bb3.queryFloat("VOLT?"), 10.6, { abs: 1e-4 });
+
+    // not on its multiples
+    await bb3.write("VOLT 10.25");
+    await sleep(500);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("VOLT?"), 10.55, { abs: 1e-4 });
+    await turn(bb3, -2);
+    assertNear(await bb3.queryFloat("VOLT?"), 9.95, { abs: 1e-4 });
+
+    // a step of the list replaces it
+    await selectStep(bb3, 3); // 0.5 V
+    await bb3.write("VOLT 10.2");
+    await sleep(500);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("VOLT?"), 10.5, { abs: 1e-4 });
+
+    // a custom step equal to a step of the list is that step: on its multiples
+    await customStep(bb3, "1000"); // 1 V (the keypad starts with 500 mV)
+    await bb3.write("VOLT 10.2");
+    await sleep(500);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("VOLT?"), 11, { abs: 1e-4 });
+
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("encoder steps: a custom step is a multiple of the precision of the current range", options, async bb3 => {
+    await start(bb3);
+    await bb3.write("SENS:CURR:RANG 0.05");
+    await bb3.write("CURR 0.01");
+    await sleep(500);
+    await touch(bb3, I_SET);
+
+    // 50 mA range, precision 5 uA
+    await customStep(bb3, "300"); // 0.3 mA (the keypad starts with 5 uA)
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("CURR?"), 0.0103, { abs: 1e-7 });
+
+    // 5 A range, precision 0.5 mA: 0.5 mA
+    await bb3.write("SENS:CURR:RANG 5");
+    await bb3.write("CURR 1");
+    await sleep(500);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("CURR?"), 1.0005, { abs: 1e-6 });
+
+    // and 0.3 mA again in the 50 mA range
+    await bb3.write("SENS:CURR:RANG 0.05");
+    await bb3.write("CURR 0.01");
+    await sleep(500);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("CURR?"), 0.0103, { abs: 1e-7 });
 
     assert.deepEqual(await bb3.errors(), []);
 });
@@ -94,7 +239,7 @@ test("encoder steps: each field keeps its step when the focus moves away and bac
     await bb3.write("CURR 1");
     await sleep(500);
 
-    await nextStep(bb3, 4); // U SET 1 V
+    await selectStep(bb3, 4); // U SET 1 V
 
     // I SET has its own step: auto mode (slow turns: the precision 0.5 mA)
     await touch(bb3, I_SET);
@@ -103,7 +248,7 @@ test("encoder steps: each field keeps its step when the focus moves away and bac
 
     // 0.5 mA, 5 mA, 50 mA, 100 mA, 0.5 A
     await bb3.write("CURR 1");
-    await nextStep(bb3, 4); // 100 mA
+    await selectStep(bb3, 4); // 100 mA
     await turn(bb3, 1);
     assertNear(await bb3.queryFloat("CURR?"), 1.1, { abs: 1e-6 });
 
@@ -126,14 +271,12 @@ test("encoder steps: the fields keep their steps after another page", options, a
     await bb3.write("CURR 1");
     await sleep(500);
 
-    await nextStep(bb3, 4); // U SET 1 V
+    await customStep(bb3, "300"); // U SET 0.3 V (the keypad starts with 5 mV)
     await touch(bb3, I_SET);
-    await nextStep(bb3, 4); // I SET 100 mA
+    await selectStep(bb3, 4); // I SET 100 mA
 
     // the main menu, System Settings, back to the slot views (I SET still has
-    // the focus); the menu button only closes the toast of the step while it
-    // is shown
-    await sleep(4000);
+    // the focus)
     await touchWindow(bb3, USER_SWITCH_1);
     await touch(bb3, MENU_SETTINGS);
     await touchWindow(bb3, USER_SWITCH_1);
@@ -143,7 +286,7 @@ test("encoder steps: the fields keep their steps after another page", options, a
 
     await touch(bb3, U_SET);
     await turn(bb3, 1);
-    assertNear(await bb3.queryFloat("VOLT?"), 11, { abs: 1e-4 });
+    assertNear(await bb3.queryFloat("VOLT?"), 10.3, { abs: 1e-4 });
 
     assert.deepEqual(await bb3.errors(), []);
 });
@@ -155,7 +298,7 @@ test("encoder steps: in the BEST range 5 mA stays 5 mA above 50 mA", options, as
     await touch(bb3, I_SET);
 
     // below 50 mA: 5 uA, 50 uA, 0.5 mA, 5 mA, 50 mA
-    await nextStep(bb3, 4); // 5 mA
+    await selectStep(bb3, 4); // 5 mA
     await turn(bb3, 2);
     assertNear(await bb3.queryFloat("CURR?"), 0.05, { abs: 1e-6 });
 
@@ -174,12 +317,12 @@ test("encoder steps: the current range never makes the step bigger", options, as
     await touch(bb3, I_SET);
 
     // 50 mA range: 5 uA, 50 uA, 0.5 mA, 1 mA, 5 mA
-    await nextStep(bb3, 4); // 1 mA
+    await selectStep(bb3, 4); // 1 mA
     await turn(bb3, 1);
     assertNear(await bb3.queryFloat("CURR?"), 0.011, { abs: 1e-6 });
 
     await bb3.write("CURR 0.01");
-    await nextStep(bb3); // 5 mA
+    await selectStep(bb3, 5); // 5 mA
     await turn(bb3, 1);
     assertNear(await bb3.queryFloat("CURR?"), 0.015, { abs: 1e-6 });
 
@@ -191,12 +334,12 @@ test("encoder steps: the current range never makes the step bigger", options, as
 
     // the 100 mA step
     await bb3.write("CURR 1");
-    await nextStep(bb3, 2); // 50 mA, 100 mA
+    await selectStep(bb3, 4); // 100 mA
     await turn(bb3, 1);
     assertNear(await bb3.queryFloat("CURR?"), 1.1, { abs: 1e-6 });
 
     await bb3.write("CURR 1");
-    await nextStep(bb3); // 0.5 A
+    await selectStep(bb3, 5); // 0.5 A
     await turn(bb3, 1);
     assertNear(await bb3.queryFloat("CURR?"), 1.5, { abs: 1e-6 });
 
@@ -212,6 +355,52 @@ test("encoder steps: the current range never makes the step bigger", options, as
     await sleep(500);
     await turn(bb3, 1);
     assertNear(await bb3.queryFloat("CURR?"), 0.05, { abs: 1e-6 });
+
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("encoder steps: the custom step of a module field is saved in /config.txt", options, async bb3 => {
+    await start(bb3);
+    await customStep(bb3, "300"); // U SET 0.3 V (the keypad starts with 5 mV)
+
+    assert.deepEqual(await configCustomSteps(bb3, 1), [
+        { moduleType: String(DCP405PLUS_TYPE), field: U_SET_FIELD, step: "0.3" }
+    ]);
+
+    // a step of the list removes it
+    await selectStep(bb3, 4);
+    assert.deepEqual(await configCustomSteps(bb3, 0), []);
+
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("encoder steps: the custom step of a module field is read from /config.txt", {
+    ...options,
+    beforeStart: configWith(`[encoder_step1]\n\tmoduleType=${DCP405PLUS_TYPE}\n\tfield="${U_SET_FIELD}"\n\tstep=0.25\n`)
+}, async bb3 => {
+    await start(bb3);
+    await bb3.write("VOLT 10");
+    await sleep(500);
+    await turn(bb3, 2);
+    assertNear(await bb3.queryFloat("VOLT?"), 10.5, { abs: 1e-4 });
+
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("encoder steps: the custom step of a module field is for all the modules of the type", {
+    ...options,
+    slots: { 1: "dcp405plus", 2: "dcp405plus" }
+}, async bb3 => {
+    await start(bb3);
+    await bb3.write("INST:SEL CH2");
+    await bb3.write("VOLT 10");
+    await sleep(500);
+
+    await customStep(bb3, "300"); // slot 1 U SET 0.3 V
+
+    await touch(bb3, U_SET_SLOT2);
+    await turn(bb3, 1);
+    assertNear(await bb3.queryFloat("VOLT?"), 10.3, { abs: 1e-4 });
 
     assert.deepEqual(await bb3.errors(), []);
 });

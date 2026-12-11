@@ -266,8 +266,7 @@ void action_user_switch4_clicked() {
         if (getActivePageId() == INTERNAL_PAGE_ID_TOAST_MESSAGE && !((ToastMessagePage *)getActivePage())->hasAction()) {
             popPage();
         }
-        gui::edit_mode_step::switchToNextEncoderMode();
-		refreshScreen();
+        gui::edit_mode_step::selectEncoderStep();
         break;
 
     case persist_conf::USER_SWITCH_ACTION_SCREENSHOT:

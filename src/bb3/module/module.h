@@ -63,6 +63,10 @@ struct ModuleChannel;
 }
 using modules::Module;
 
+namespace gui {
+struct WidgetCursor;
+}
+
 static const int NUM_SLOTS = 5;
 extern Module *g_slots[NUM_SLOTS];
 
@@ -462,6 +466,12 @@ bool executeModuleAction(Assets *assets, int nativeActionIndex, const Value &inp
 bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
 // trace of the module trace field, see flow::getModuleTraceHook
 bool getModuleTrace(uint32_t moduleFieldId, int16_t *points, uint16_t maxPoints, uint16_t &numPoints, uint32_t &capture);
+
+// The module field the flow data of a widget refers to (e.g. an Input of a
+// module page): the type of its module and its name (in the module metadata,
+// valid while the module keeps its assets). False if it isn't a module field.
+// GUI thread.
+bool getWidgetModuleField(const gui::WidgetCursor &widgetCursor, int16_t dataId, uint16_t &moduleType, const char *&fieldName);
 
 // the slot of the module the assets (its flows) belong to, -1 if none
 int findModuleSlot(Assets *assets);

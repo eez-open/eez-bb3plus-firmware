@@ -65,8 +65,6 @@ void enter(const Value &editValue, bool allowZero, const Value &minValue, const 
 
 namespace edit_mode_step {
 
-void getStepValues(StepValues &stepValues);
-
 // the encoder modes of the values with step values of their own, saved in the
 // profile
 extern EncoderMode g_frequencyEncoderMode;
@@ -89,7 +87,11 @@ extern EncoderMode g_functionGeneratorPreviewPeriodEncoderMode;
 
 // the value after counter detents in the encoder mode of the focused value
 float getEncoderValue(float value, int counter, float min, float max);
-void switchToNextEncoderMode();
+
+// The popup to select the step of the focused value (Auto, its steps or a
+// custom step on the keypad); while it is open it closes it.
+void selectEncoderStep();
+bool isEncoderStepSelectActive();
 
 void getProfileParameters(profile::Parameters &profileParams);
 void setProfileParameters(const profile::Parameters &profileParams);

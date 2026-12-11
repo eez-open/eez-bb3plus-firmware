@@ -2402,6 +2402,27 @@ void setModuleField(uint32_t moduleFieldId, const Value &sourceValue) {
     }
 }
 
+bool getWidgetModuleField(const gui::WidgetCursor &widgetCursor, int16_t dataId, uint16_t &moduleType, const char *&fieldName) {
+    uint32_t moduleFieldId;
+    if (!flow::getModuleFieldId(widgetCursor, dataId, moduleFieldId)) {
+        return false;
+    }
+
+    int fieldIndex;
+    Module *module = decodeModuleFieldId(moduleFieldId, fieldIndex);
+    Metadata *metadata = module ? module->getMetadata() : nullptr;
+    if (!metadata || fieldIndex >= (int)metadata->moduleFields.count) {
+        return false;
+    }
+
+    fieldName = (const char *)metadata->moduleFields[fieldIndex]->name;
+    if (!fieldName || !*fieldName) {
+        return false;
+    }
+    moduleType = module->moduleType;
+    return true;
+}
+
 // The index of the list element in the event of a widget (the click event, the
 // change event of a drop down list), -1 if none (a CallAction)
 static int32_t getEventIndex(const Value &inputValue) {
