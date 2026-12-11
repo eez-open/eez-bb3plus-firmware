@@ -378,6 +378,39 @@ TEST(the_same_request_again_does_not_restart) {
     CHECK_EQ(relays.output, COUPLING_MODE_CGND);
 }
 
+TEST(the_dead_time_counts_from_the_end_of_a_hold) {
+    coupling_relays_t relays;
+    coupling_relays_init(&relays, 0);
+    uint32_t now = 0;
+    coupling_relays_request(&relays, COUPLING_MODE_SER, now);
+    while (coupling_relays_busy(&relays)) {
+        coupling_relays_tick(&relays, ++now);
+    }
+
+    /* the write of "all off" failed: the driver holds for 50 ms */
+    coupling_relays_request(&relays, COUPLING_MODE_PAR1_2, now);
+    CHECK(coupling_relays_tick(&relays, ++now));
+    CHECK_EQ(relays.output, 0);
+    for (int i = 0; i < 50; i++) {
+        coupling_relays_hold(&relays, ++now);
+    }
+    uint32_t written = now;
+    while (relays.output == 0) {
+        coupling_relays_tick(&relays, ++now);
+    }
+    CHECK_EQ(relays.output, COUPLING_MODE_PAR1_2);
+    CHECK(now - written >= COUPLING_RELAYS_DEAD_TIME_MS);
+
+    /* the write of the new combination failed: settling counts from the hold end */
+    coupling_relays_hold(&relays, now += 100);
+    uint32_t held = now;
+    CHECK(coupling_relays_busy(&relays));
+    while (coupling_relays_busy(&relays)) {
+        coupling_relays_tick(&relays, ++now);
+    }
+    CHECK(now - held >= COUPLING_RELAYS_SETTLE_MS);
+}
+
 TEST(back_to_none) {
     coupling_relays_t relays;
     coupling_relays_init(&relays, 0);

@@ -9,8 +9,8 @@
  *   R1B3  0x52
  *   R1B4  0x53
  *
- * R1B4 is only detected (reported to the host), it has the pins of R1B3. Its
- * power relays and coupling relays, behind an FXL6408, are not supported yet.
+ * R1B4 has the pins of R1B3, its power relays and coupling relays are behind
+ * an FXL6408 (fxl6408.h) instead of the TLE75008.
  *
  * The .ioc and the generated code (main.h, MX_GPIO_Init) are for R1B3. The R1B2
  * pin positions are in main.h (USER CODE Private defines, R1B2_*) and the R1B2

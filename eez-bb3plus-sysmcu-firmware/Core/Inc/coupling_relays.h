@@ -121,6 +121,14 @@ coupling_relays_check_t coupling_relays_request(coupling_relays_t *relays, uint8
  */
 bool coupling_relays_tick(coupling_relays_t *relays, uint32_t now_ms);
 
+/*
+ * The relay driver hasn't switched the relays to relays->output yet (a failed
+ * write it retries): call this instead of coupling_relays_tick until it has.
+ * The dead time and the settling count from the last call, so the relays
+ * never go from one combination to another without "all off" in between.
+ */
+void coupling_relays_hold(coupling_relays_t *relays, uint32_t now_ms);
+
 /* True while switching. */
 bool coupling_relays_busy(const coupling_relays_t *relays);
 

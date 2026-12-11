@@ -115,6 +115,12 @@ coupling_relays_check_t coupling_relays_request(coupling_relays_t *relays, uint8
     return COUPLING_RELAYS_OK;
 }
 
+void coupling_relays_hold(coupling_relays_t *relays, uint32_t now_ms) {
+    if (relays->phase != COUPLING_RELAYS_IDLE) {
+        relays->phase_start_ms = now_ms;
+    }
+}
+
 bool coupling_relays_tick(coupling_relays_t *relays, uint32_t now_ms) {
     switch (relays->phase) {
     case COUPLING_RELAYS_IDLE:
