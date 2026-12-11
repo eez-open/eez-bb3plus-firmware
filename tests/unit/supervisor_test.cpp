@@ -325,11 +325,68 @@ TEST(supervisor_cm5_is_already_off) {
     CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), request, request + 5));
 }
 
-TEST(supervisor_switch_off_at_startup) {
+TEST(supervisor_cm5_is_off_without_bb3) {
+    // BB3+ never ran (not installed, or Linux shut down before it started):
+    // the LED alone says that the CM5 is off
     Simulation sim;
+    sim.run(SUPERVISOR_STARTUP_MS + 3000);
+    sim.inputs.cm5_led = false;
+    sim.run(60000);
+    CHECK(sim.actions.empty());
+    uint32_t request = sim.time();
+    sim.inputs.power_switch_off = true;
+    sim.run(10000);
+    CHECK(sim.count(SUPERVISOR_ACTION_PRESS_CM5_BUTTON) == 0);
+    CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), request, request + 5));
+}
+
+TEST(supervisor_cm5_goes_off_without_bb3) {
+    // Linux runs without BB3+: the button powers it off, the power is cut when
+    // the LED goes off, not at the timeout
+    Simulation sim;
+    sim.run(SUPERVISOR_STARTUP_MS + 60000);
+    uint32_t request = sim.time();
+    sim.inputs.power_switch_off = true;
+    sim.run(SUPERVISOR_PRESS_BUTTON_MS + 4000);
+    CHECK(within(sim.when(SUPERVISOR_ACTION_PRESS_CM5_BUTTON), request + SUPERVISOR_PRESS_BUTTON_MS, request + SUPERVISOR_PRESS_BUTTON_MS + 5));
+    CHECK(sim.count(SUPERVISOR_ACTION_CUT_POWER) == 0);
+    uint32_t off = sim.time();
+    sim.inputs.cm5_led = false;
+    sim.run(5000);
+    CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), off + SUPERVISOR_CM5_OFF_MS, off + SUPERVISOR_CM5_OFF_MS + 5));
+    CHECK(sim.count(SUPERVISOR_ACTION_CUT_POWER) == 1);
+}
+
+TEST(supervisor_switch_off_at_startup) {
+    // r1B2: nothing says if the CM5 runs, it has only just started
+    Simulation sim(false);
     sim.inputs.power_switch_off = true;
     sim.run(10);
     CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), 0, 5));
+}
+
+TEST(supervisor_switch_off_at_startup_cm5_runs) {
+    // the LED says the CM5 runs: it is shut down, not cut off
+    Simulation sim;
+    sim.inputs.power_switch_off = true;
+    sim.run(SUPERVISOR_PRESS_BUTTON_MS + 1000);
+    CHECK(sim.when(SUPERVISOR_ACTION_BEEP) >= 0);
+    CHECK(sim.count(SUPERVISOR_ACTION_CUT_POWER) == 0);
+    CHECK(within(sim.when(SUPERVISOR_ACTION_PRESS_CM5_BUTTON), SUPERVISOR_PRESS_BUTTON_MS, SUPERVISOR_PRESS_BUTTON_MS + 5));
+    uint32_t off = sim.time();
+    sim.inputs.cm5_led = false;
+    sim.run(5000);
+    CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), off + SUPERVISOR_CM5_OFF_MS, off + SUPERVISOR_CM5_OFF_MS + 5));
+}
+
+TEST(supervisor_switch_off_at_startup_cm5_not_started) {
+    // the CM5 hasn't switched its LED on yet
+    Simulation sim;
+    sim.inputs.cm5_led = false;
+    sim.inputs.power_switch_off = true;
+    sim.run(5000);
+    CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), SUPERVISOR_CM5_OFF_MS, SUPERVISOR_CM5_OFF_MS + 5));
+    CHECK(sim.count(SUPERVISOR_ACTION_PRESS_CM5_BUTTON) == 0);
 }
 
 TEST(supervisor_switch_off_while_linux_boots) {

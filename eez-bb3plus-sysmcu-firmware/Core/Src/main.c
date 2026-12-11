@@ -199,6 +199,15 @@ static bool power_can_be_cut(void) {
 	return power_switch_off();
 }
 
+// SYSMCU no longer holds the power, the switch (or button) still can
+static void soft_pwr_off(void) {
+	if (board_revision == BOARD_REV_R1B2) {
+		HAL_GPIO_WritePin(R1B2_SOFT_PWR_GPIO_Port, R1B2_SOFT_PWR_Pin, GPIO_PIN_RESET);
+	} else {
+		HAL_GPIO_WritePin(SOFT_PWR_GPIO_Port, SOFT_PWR_Pin, GPIO_PIN_RESET);
+	}
+}
+
 static void cut_power(void) {
 	if (board_revision == BOARD_REV_R1B2) {
 		GPIO_InitTypeDef GPIO_InitStruct = {0};
@@ -210,10 +219,8 @@ static void cut_power(void) {
 		HAL_GPIO_Init(R1B2_POWER_SW_GPIO_Port, &GPIO_InitStruct);
 
 		HAL_GPIO_WritePin(R1B2_POWER_SW_GPIO_Port, R1B2_POWER_SW_Pin, GPIO_PIN_SET);
-		HAL_GPIO_WritePin(R1B2_SOFT_PWR_GPIO_Port, R1B2_SOFT_PWR_Pin, GPIO_PIN_RESET);
-	} else {
-		HAL_GPIO_WritePin(SOFT_PWR_GPIO_Port, SOFT_PWR_Pin, GPIO_PIN_RESET);
 	}
+	soft_pwr_off();
 
 	enter_shutdown();
 }
@@ -835,6 +842,9 @@ static void standby(void) {
 	// AC power of the modules off
 	power_relays_write(0);
 	coupling_on_request(0);
+	// the CM5 is off: the power goes off as soon as the switch is OFF (the
+	// button is released), the restart sets it again (bootloader)
+	soft_pwr_off();
 	beep(2);
 }
 
@@ -1693,8 +1703,7 @@ static void MX_GPIO_Init(void)
   __HAL_RCC_GPIOD_CLK_ENABLE();
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOC, DIB4_CSB_Pin|DIB5_CSB_Pin|SOFT_PWR_Pin|WDG_OUT_Pin
-                          |DIB5_RESET_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOC, DIB4_CSB_Pin|DIB5_CSB_Pin|WDG_OUT_Pin|DIB5_RESET_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(DIB1_CSB_GPIO_Port, DIB1_CSB_Pin, GPIO_PIN_RESET);
@@ -1707,7 +1716,7 @@ static void MX_GPIO_Init(void)
                           |DIB4_RESET_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(SYSMCU_IRQ_GPIO_Port, SYSMCU_IRQ_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(GPIOC, SOFT_PWR_Pin|SYSMCU_IRQ_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, DIB_SHUTDOWN_Pin|RELAY_CS_Pin|DIB2_CSB_Pin|DIB3_CSB_Pin, GPIO_PIN_RESET);
@@ -1808,11 +1817,17 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(ENC_SW_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pins : DVID_PWR_FAULT_Pin USBC_ID_Pin FLEX_STATE_Pin POWER_SW_Pin */
-  GPIO_InitStruct.Pin = DVID_PWR_FAULT_Pin|USBC_ID_Pin|FLEX_STATE_Pin|POWER_SW_Pin;
+  /*Configure GPIO pins : DVID_PWR_FAULT_Pin USBC_ID_Pin FLEX_STATE_Pin */
+  GPIO_InitStruct.Pin = DVID_PWR_FAULT_Pin|USBC_ID_Pin|FLEX_STATE_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : POWER_SW_Pin */
+  GPIO_InitStruct.Pin = POWER_SW_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(POWER_SW_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pins : FLEX_CMD_Pin DVID_PWR_ON_Pin DIB1_RESET_Pin TEST_LED_Pin */
   GPIO_InitStruct.Pin = FLEX_CMD_Pin|DVID_PWR_ON_Pin|DIB1_RESET_Pin|TEST_LED_Pin;

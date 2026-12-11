@@ -59,24 +59,22 @@ void supervisor_on_frame(supervisor_t *s, bool is_data_frame, uint32_t host_flag
 		}
 	}
 
-	if (inputs->has_cm5_led && !s->power_off) {
-		if (!s->led_known) {
-			s->led_known = true;
-			s->led_on_level = inputs->cm5_led;
-		} else if (s->led_on_level != inputs->cm5_led) {
-			s->led_unusable = true;
-		}
+	// off while the host runs: Linux uses the LED for something else
+	if (inputs->has_cm5_led && !inputs->cm5_led && !s->power_off) {
+		s->led_unusable = true;
 	}
 }
 
 static bool is_cm5_off(supervisor_t *s, const supervisor_inputs_t *inputs, uint32_t now) {
-	if (!s->frame_received || is_host_alive(s, now)) {
+	if (is_host_alive(s, now)) {
 		s->led_off = false;
 		return false;
 	}
 
-	if (inputs->has_cm5_led && s->led_known && !s->led_unusable) {
-		if (inputs->cm5_led == s->led_on_level) {
+	// also without a frame since power up: the CM5 that is off is never
+	// switched on by the CM5 power button
+	if (inputs->has_cm5_led && !s->led_unusable) {
+		if (inputs->cm5_led) {
 			s->led_off = false;
 			return false;
 		}
@@ -157,7 +155,8 @@ static uint32_t power_off_tick(supervisor_t *s, const supervisor_inputs_t *input
 			return 0;
 		}
 		start_power_off(s, inputs, now);
-		if (cm5_off || (!s->frame_received && now - s->init_tick < SUPERVISOR_STARTUP_MS)) {
+		// with the LED a running CM5 is always shut down, also at startup
+		if (cm5_off || (!inputs->has_cm5_led && !s->frame_received && now - s->init_tick < SUPERVISOR_STARTUP_MS)) {
 			return SUPERVISOR_ACTION_BEEP | cut_power(s, inputs);
 		}
 		return SUPERVISOR_ACTION_BEEP;

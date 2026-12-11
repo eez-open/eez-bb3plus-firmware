@@ -34,15 +34,16 @@
  *      SUPERVISOR_POWER_OFF_TIMEOUT_MS.
  *
  * The host can also start it (Shutdown in BB3+) by sending
- * SYSMCU_HOST_POWER_OFF. The power is cut at once if the switch is OFF at
- * startup, and if it is switched ON and OFF again during the sequence (the
- * button is pressed again).
+ * SYSMCU_HOST_POWER_OFF. The power is cut at once if the CM5 is off (its power
+ * LED, r1B3 and later), if it is switched ON and OFF again during the sequence
+ * (the button is pressed again), and on a board without the LED if the switch
+ * is OFF at startup. With the LED a running CM5 is always shut down first.
  *
  * Standby: the hardware holds the power while the power switch is ON (while the
  * button is pressed, or its test jumper is inserted), it can't be cut then. This
- * is so when the host has started the power off and the switch stays ON. The
- * power is cut as soon as it can be, until then an encoder press starts the
- * instrument again.
+ * is so when the host has started the power off and the switch stays ON. SYSMCU
+ * releases SOFT_PWR, so the hardware cuts the power when the switch goes OFF,
+ * until then an encoder press starts the instrument again.
  *
  * Host lost: the host sends SYSMCU_HOST_WATCHDOG in every frame while the
  * modules must not run without it. When the frames then stop for
@@ -66,7 +67,8 @@ extern "C" {
 // so many frames in a row must have SYSMCU_HOST_WATCHDOG before it is effective
 #define SUPERVISOR_WATCHDOG_ARM_FRAMES 30u
 
-// the switch is OFF at startup: requested within this time, without a frame
+// a board without the LED: the switch is OFF at startup when requested within
+// this time, without a frame
 #define SUPERVISOR_STARTUP_MS 3000u
 // the power is cut at the latest so long after the request
 #define SUPERVISOR_POWER_OFF_TIMEOUT_MS 30000u
@@ -77,8 +79,8 @@ extern "C" {
 // when the host doesn't run: the CM5 power button isn't pressed sooner, it
 // would switch on a CM5 that is off
 #define SUPERVISOR_PRESS_BUTTON_MS 1500u
-// the CM5 is off when its power LED output has the other level for so long,
-// without a frame
+// the CM5 is off when its power LED output is low for so long, without a
+// frame
 #define SUPERVISOR_CM5_OFF_MS 1000u
 // a board without the power LED input: the CM5 is taken as off so long after
 // the last frame of a host that has taken the request
@@ -101,7 +103,8 @@ typedef struct {
 	// the hardware doesn't hold the power
 	bool power_can_be_cut;
 	bool encoder_pressed;
-	// the board has the CM5 power LED input, and its level
+	// the board has the CM5 power LED input (r1B3 and later), and if the LED is
+	// on: LED_nPWR of the CM5 is high while it runs, low when it is off
 	bool has_cm5_led;
 	bool cm5_led;
 } supervisor_inputs_t;
@@ -133,10 +136,8 @@ typedef struct {
 	bool encoder_released; // since the standby
 	bool power_cut;
 
-	// the level of the CM5 power LED output while the host runs; it can't be
-	// used if it changes then (Linux can use the LED for something else)
-	bool led_known;
-	bool led_on_level;
+	// the CM5 power LED output was off while the host ran, it can't be used
+	// (Linux can use the LED for something else)
 	bool led_unusable;
 	bool led_off;
 	uint32_t led_off_tick;
