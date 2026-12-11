@@ -88,6 +88,9 @@ extern EncoderMode g_functionGeneratorPreviewPeriodEncoderMode;
 // the value after counter detents in the encoder mode of the focused value
 float getEncoderValue(float value, int counter, float min, float max);
 
+// A toast with the encoder step of the focused value (the focus moved to it).
+void showEncoderStep();
+
 // The popup to select the step of the focused value (Auto, its steps or a
 // custom step on the keypad); while it is open it closes it.
 void selectEncoderStep();

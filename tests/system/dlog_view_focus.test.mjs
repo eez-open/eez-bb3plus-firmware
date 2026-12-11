@@ -32,7 +32,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { PAGE, openMainMenu, touch, waitForPage } from "../lib/gui.mjs";
+import { PAGE, openMainMenu, touch, waitForNoToast, waitForPage } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 
 // display coordinates of a pixel inside a field, off its text: the docked
@@ -79,9 +79,11 @@ function near(a, b, tolerance) {
 
 const hex = color => "#" + color.toString(16).padStart(6, "0");
 
+// the focus moves to the next field, then the toast of its encoder step closes
 async function press(bb3) {
     await bb3.write("SIMU:ENC 0,ON");
     await sleep(400);
+    await waitForNoToast(bb3);
 }
 
 test("data log view: the focused fields are filled with the focus color", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {

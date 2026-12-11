@@ -246,8 +246,9 @@ static void initDefaultDevConf() {
 // range (it is reported in the debug log). Unknown properties and lines
 // without '=' are skipped.
 // The scalar properties are in PROPERTIES, the slot groups ([system],
-// [slot1] ... [slot5]) and the custom encoder steps ([encoder_step1] ...,
-// moduleType, field and step) are written and read by their own functions.
+// [slot1] ... [slot5]) and the encoder steps of the module fields
+// ([encoder_step1] ...: moduleType, field, step, custom) are written and read
+// by their own functions.
 
 #define CONFIG_FILE_PATH "/config.txt"
 // written first, then renamed to CONFIG_FILE_PATH: a power loss while saving
@@ -461,53 +462,56 @@ static bool writeProperties(profile::WriteContext &ctx, const DeviceConfiguratio
         WRITE_PROPERTY("onTime", conf.totalOnTime[ontime::ON_TIME_COUNTER_SLOT1 + slotIndex]);
     }
 
-    for (int i = 0; i < MAX_ENCODER_CUSTOM_STEPS && conf.encoderCustomSteps[i].moduleType != 0; i++) {
-        auto &entry = conf.encoderCustomSteps[i];
+    for (int i = 0; i < MAX_ENCODER_STEPS && conf.encoderSteps[i].moduleType != 0; i++) {
+        auto &entry = conf.encoderSteps[i];
         if (!ctx.group("encoder_step", i + 1)) {
             return false;
         }
         WRITE_PROPERTY("moduleType", entry.moduleType);
         WRITE_PROPERTY("field", entry.fieldName);
         WRITE_PROPERTY("step", entry.step);
+        WRITE_PROPERTY("custom", entry.custom ? 1 : 0);
     }
 
     return true;
 }
 
-// the groups of the custom encoder steps: [encoder_step1] ... [encoder_step32]
-static bool readEncoderCustomStepProperty(profile::ReadContext &ctx, DeviceConfiguration &conf, bool &valid) {
+// the groups of the encoder steps: [encoder_step1] ... [encoder_step32]
+static bool readEncoderStepProperty(profile::ReadContext &ctx, DeviceConfiguration &conf, bool &valid) {
     int number;
-    if (!ctx.matchGroup("encoder_step", number) || number < 1 || number > MAX_ENCODER_CUSTOM_STEPS) {
+    if (!ctx.matchGroup("encoder_step", number) || number < 1 || number > MAX_ENCODER_STEPS) {
         return false;
     }
 
-    auto &entry = conf.encoderCustomSteps[number - 1];
+    auto &entry = conf.encoderSteps[number - 1];
     if (ctx.matchProperty("moduleType")) {
         valid = FieldType<uint16_t>::read(ctx, "moduleType", &entry.moduleType, 1, UINT16_MAX);
     } else if (ctx.matchProperty("field")) {
         valid = FieldType<decltype(entry.fieldName)>::read(ctx, "field", entry.fieldName, 0, 0);
     } else if (ctx.matchProperty("step")) {
         valid = FieldType<float>::read(ctx, "step", &entry.step, FLT_MIN, FLT_MAX);
+    } else if (ctx.matchProperty("custom")) {
+        valid = FieldType<bool>::read(ctx, "custom", &entry.custom, 0, 1);
     } else {
         return false;
     }
     return true;
 }
 
-static bool isEncoderCustomStepComplete(const EncoderCustomStep &entry) {
+static bool isEncoderStepComplete(const EncoderStep &entry) {
     return entry.moduleType != 0 && entry.fieldName[0] && entry.step > 0;
 }
 
 // After the load: the complete entries without gaps, one per field (the last
 // one). False if an entry was dropped.
-static bool compactEncoderCustomSteps(DeviceConfiguration &conf) {
+static bool compactEncoderSteps(DeviceConfiguration &conf) {
     bool result = true;
-    auto *entries = conf.encoderCustomSteps;
+    auto *entries = conf.encoderSteps;
     int count = 0;
-    for (int i = 0; i < MAX_ENCODER_CUSTOM_STEPS; i++) {
-        if (!isEncoderCustomStepComplete(entries[i])) {
-            static const EncoderCustomStep EMPTY = {};
-            if (memcmp(&entries[i], &EMPTY, sizeof(EncoderCustomStep)) != 0) {
+    for (int i = 0; i < MAX_ENCODER_STEPS; i++) {
+        if (!isEncoderStepComplete(entries[i])) {
+            static const EncoderStep EMPTY = {};
+            if (memcmp(&entries[i], &EMPTY, sizeof(EncoderStep)) != 0) {
                 debug_log::report("error", "system", -1, "%s: incomplete encoder_step%d, it is dropped", CONFIG_FILE_PATH, i + 1);
                 result = false;
             }
@@ -515,18 +519,18 @@ static bool compactEncoderCustomSteps(DeviceConfiguration &conf) {
         }
         for (int j = 0; j < count; j++) {
             if (entries[j].moduleType == entries[i].moduleType && strcmp(entries[j].fieldName, entries[i].fieldName) == 0) {
-                memmove(&entries[j], &entries[j + 1], (count - j - 1) * sizeof(EncoderCustomStep));
+                memmove(&entries[j], &entries[j + 1], (count - j - 1) * sizeof(EncoderStep));
                 count--;
                 result = false;
                 break;
             }
         }
         if (count != i) {
-            memmove(&entries[count], &entries[i], sizeof(EncoderCustomStep));
+            memmove(&entries[count], &entries[i], sizeof(EncoderStep));
         }
         count++;
     }
-    memset(&entries[count], 0, (MAX_ENCODER_CUSTOM_STEPS - count) * sizeof(EncoderCustomStep));
+    memset(&entries[count], 0, (MAX_ENCODER_STEPS - count) * sizeof(EncoderStep));
     return result;
 }
 
@@ -575,7 +579,7 @@ static bool readProperty(profile::ReadContext &ctx, DeviceConfiguration &conf, b
         }
     }
 
-    return readSlotProperty(ctx, conf, valid) || readEncoderCustomStepProperty(ctx, conf, valid);
+    return readSlotProperty(ctx, conf, valid) || readEncoderStepProperty(ctx, conf, valid);
 }
 
 // Reads /config.txt into g_devConf. False if there is no file or it has an
@@ -603,7 +607,7 @@ static bool load() {
 
     file.close();
 
-    if (!compactEncoderCustomSteps(g_devConf)) {
+    if (!compactEncoderSteps(g_devConf)) {
         result = false;
     }
 
@@ -905,9 +909,9 @@ void setEncoderSettings(uint8_t confirmationMode, uint8_t movingSpeedDown, uint8
     g_devConf.encoderMovingSpeedUp = movingSpeedUp;
 }
 
-static int findEncoderCustomStep(uint16_t moduleType, const char *fieldName) {
-    for (int i = 0; i < MAX_ENCODER_CUSTOM_STEPS && g_devConf.encoderCustomSteps[i].moduleType != 0; i++) {
-        auto &entry = g_devConf.encoderCustomSteps[i];
+static int findEncoderStep(uint16_t moduleType, const char *fieldName) {
+    for (int i = 0; i < MAX_ENCODER_STEPS && g_devConf.encoderSteps[i].moduleType != 0; i++) {
+        auto &entry = g_devConf.encoderSteps[i];
         if (entry.moduleType == moduleType && strcmp(entry.fieldName, fieldName) == 0) {
             return i;
         }
@@ -915,34 +919,39 @@ static int findEncoderCustomStep(uint16_t moduleType, const char *fieldName) {
     return -1;
 }
 
-static int getNumEncoderCustomSteps() {
+static int getNumEncoderSteps() {
     int count = 0;
-    while (count < MAX_ENCODER_CUSTOM_STEPS && g_devConf.encoderCustomSteps[count].moduleType != 0) {
+    while (count < MAX_ENCODER_STEPS && g_devConf.encoderSteps[count].moduleType != 0) {
         count++;
     }
     return count;
 }
 
-float getEncoderCustomStep(uint16_t moduleType, const char *fieldName) {
-    int i = findEncoderCustomStep(moduleType, fieldName);
-    return i != -1 ? g_devConf.encoderCustomSteps[i].step : 0;
+bool getEncoderStep(uint16_t moduleType, const char *fieldName, float &step, bool &custom) {
+    int i = findEncoderStep(moduleType, fieldName);
+    if (i == -1) {
+        return false;
+    }
+    step = g_devConf.encoderSteps[i].step;
+    custom = g_devConf.encoderSteps[i].custom;
+    return true;
 }
 
-bool setEncoderCustomStep(uint16_t moduleType, const char *fieldName, float step) {
-    if (moduleType == 0 || !fieldName || !*fieldName || strlen(fieldName) >= ENCODER_CUSTOM_STEP_FIELD_NAME_SIZE) {
+bool setEncoderStep(uint16_t moduleType, const char *fieldName, float step, bool custom) {
+    if (moduleType == 0 || !fieldName || !*fieldName || strlen(fieldName) >= ENCODER_STEP_FIELD_NAME_SIZE) {
         return false;
     }
 
     // whole entries are moved and cleared: their padding stays zero (saveIfChanged
     // compares the configurations with memcmp)
-    auto *entries = g_devConf.encoderCustomSteps;
-    int count = getNumEncoderCustomSteps();
+    auto *entries = g_devConf.encoderSteps;
+    int count = getNumEncoderSteps();
 
     // removed, so the one set again goes to the end
-    int i = findEncoderCustomStep(moduleType, fieldName);
+    int i = findEncoderStep(moduleType, fieldName);
     if (i != -1) {
-        memmove(&entries[i], &entries[i + 1], (count - i - 1) * sizeof(EncoderCustomStep));
-        memset(&entries[--count], 0, sizeof(EncoderCustomStep));
+        memmove(&entries[i], &entries[i + 1], (count - i - 1) * sizeof(EncoderStep));
+        memset(&entries[--count], 0, sizeof(EncoderStep));
     }
 
     if (!(step > 0)) {
@@ -950,17 +959,18 @@ bool setEncoderCustomStep(uint16_t moduleType, const char *fieldName, float step
     }
 
     // all used: the one set the longest ago is dropped
-    if (count == MAX_ENCODER_CUSTOM_STEPS) {
-        memmove(&entries[0], &entries[1], (count - 1) * sizeof(EncoderCustomStep));
+    if (count == MAX_ENCODER_STEPS) {
+        memmove(&entries[0], &entries[1], (count - 1) * sizeof(EncoderStep));
         count--;
     }
 
-    EncoderCustomStep entry;
+    EncoderStep entry;
     memset(&entry, 0, sizeof(entry));
     entry.moduleType = moduleType;
     stringCopy(entry.fieldName, sizeof(entry.fieldName), fieldName);
     entry.step = step;
-    memcpy(&entries[count], &entry, sizeof(EncoderCustomStep));
+    entry.custom = custom;
+    memcpy(&entries[count], &entry, sizeof(EncoderStep));
 
     return true;
 }

@@ -85,6 +85,9 @@ export const PAGE = Object.fromEntries(
         .map(([, name, id]) => [name, parseInt(id)])
 );
 
+// The ids of the pages of the framework (eez/gui/gui.h).
+export const INTERNAL_PAGE = { SELECT_FROM_ENUM: 32001, TOAST_MESSAGE: 32002 };
+
 // The id of the active page of the GUI (as of the last frame).
 export async function activePage(bb3) {
     return await bb3.queryInt("DEBU:PAGE?");
@@ -101,6 +104,12 @@ export async function waitForPage(bb3, condition, what, timeoutMs = 30000) {
         assert.ok(Date.now() < end, `${what}: the active page is still ${page}`);
         await sleep(50);
     }
+}
+
+// Waits until a toast is closed, e.g. "Encoder step: 50 mV" after the focus
+// moved (it closes after 1 s without input).
+export async function waitForNoToast(bb3) {
+    await waitForPage(bb3, page => page !== INTERNAL_PAGE.TOAST_MESSAGE, "the toast");
 }
 
 // Waits until the GUI has started: BB3+ shows the welcome page first, longer

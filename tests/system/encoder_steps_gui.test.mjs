@@ -32,8 +32,9 @@
 // With a step of the list the encoder rounds the value to the step, so the
 // values here are multiples of the step. A custom step is added as it is.
 //
-// The custom step of a module field is kept in /config.txt ([encoder_stepN]:
-// moduleType, field, step) for the field of all the modules of the type.
+// The step of a module field (chosen from its steps or custom) is kept in
+// /config.txt ([encoder_stepN]: moduleType, field, step, custom) for the field
+// of all the modules of the type.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -41,7 +42,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_SETTINGS, PAGE, USER_SWITCH_1, USER_SWITCH_4, activePage, enterOnKeypad, openMainMenu, touch, touchWindow, waitForGui, waitForPage } from "../lib/gui.mjs";
+import { DISPLAY_X, DISPLAY_Y, INTERNAL_PAGE, MENU_SETTINGS, PAGE, USER_SWITCH_1, USER_SWITCH_4, activePage, enterOnKeypad, openMainMenu, touch, touchWindow, waitForGui, waitForNoToast, waitForPage } from "../lib/gui.mjs";
 
 // the user switch action Encoder Step, and more of /config.txt
 function configWith(text = "") {
@@ -61,8 +62,7 @@ const options = {
 const DCP405PLUS_TYPE = 0x999a;
 const U_SET_FIELD = "u.set";
 
-// the framework's INTERNAL_PAGE_ID_SELECT_FROM_ENUM
-const SELECT_PAGE = 32001;
+const SELECT_PAGE = INTERNAL_PAGE.SELECT_FROM_ENUM;
 
 // display coordinates of the slot 1 view: U SET has the focus at the start
 const U_SET = [132, 385];
@@ -102,7 +102,7 @@ async function turn(bb3, detents) {
 }
 
 // the [encoder_stepN] groups of /config.txt, once BB3+ has saved them
-async function configCustomSteps(bb3, expectedCount, timeoutMs = 5000) {
+async function configSteps(bb3, expectedCount, timeoutMs = 5000) {
     const file = path.join(bb3.sim.stateDir, "storage", "config.txt");
     let steps;
     for (const end = Date.now() + timeoutMs; ;) {
@@ -145,6 +145,34 @@ test("encoder steps: the user switch opens the popup, a second time closes it", 
     await openMainMenu(bb3);
     await touchWindow(bb3, USER_SWITCH_4);
     assert.notEqual(await activePage(bb3), SELECT_PAGE);
+
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+// The page just after a touch or a press (the toast of the step closes 1 s
+// after the last input, touch waits longer).
+async function pageAfter(bb3, command) {
+    await bb3.write(command);
+    await sleep(400);
+    return await activePage(bb3);
+}
+
+test("encoder steps: a toast shows the step when the focus moves to a value", options, async bb3 => {
+    await start(bb3);
+    const touchCommand = ([x, y]) => `SIMU:TOUCH ${x + DISPLAY_X},${y + DISPLAY_Y}`;
+    const PRESS = "SIMU:ENC 0,ON";
+
+    // a touch moves the focus to I SET
+    assert.equal(await pageAfter(bb3, touchCommand(I_SET)), INTERNAL_PAGE.TOAST_MESSAGE);
+    await waitForNoToast(bb3);
+
+    // a press moves it to the list of the slots: no toast, the next one to U SET
+    assert.equal(await pageAfter(bb3, PRESS), PAGE.MAIN);
+    assert.equal(await pageAfter(bb3, PRESS), INTERNAL_PAGE.TOAST_MESSAGE);
+    await waitForNoToast(bb3);
+
+    // a touch on the focused field opens the keypad, not the toast
+    assert.equal(await pageAfter(bb3, touchCommand(U_SET)), PAGE.NUMERIC_KEYPAD);
 
     assert.deepEqual(await bb3.errors(), []);
 });
@@ -359,30 +387,51 @@ test("encoder steps: the current range never makes the step bigger", options, as
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("encoder steps: the custom step of a module field is saved in /config.txt", options, async bb3 => {
+test("encoder steps: the step of a module field is saved in /config.txt", options, async bb3 => {
     await start(bb3);
-    await customStep(bb3, "300"); // U SET 0.3 V (the keypad starts with 5 mV)
 
-    assert.deepEqual(await configCustomSteps(bb3, 1), [
-        { moduleType: String(DCP405PLUS_TYPE), field: U_SET_FIELD, step: "0.3" }
+    // a step of the list
+    await selectStep(bb3, 2); // U SET 50 mV
+    assert.deepEqual(await configSteps(bb3, 1), [
+        { moduleType: String(DCP405PLUS_TYPE), field: U_SET_FIELD, step: "0.05", custom: "0" }
     ]);
 
-    // a step of the list removes it
-    await selectStep(bb3, 4);
-    assert.deepEqual(await configCustomSteps(bb3, 0), []);
+    // a custom step instead
+    await customStep(bb3, "300"); // 0.3 V (the keypad starts with 50 mV)
+    assert.deepEqual(await configSteps(bb3, 1), [
+        { moduleType: String(DCP405PLUS_TYPE), field: U_SET_FIELD, step: "0.3", custom: "1" }
+    ]);
+
+    // Auto removes it
+    await selectStep(bb3, AUTO);
+    assert.deepEqual(await configSteps(bb3, 0), []);
 
     assert.deepEqual(await bb3.errors(), []);
 });
 
 test("encoder steps: the custom step of a module field is read from /config.txt", {
     ...options,
-    beforeStart: configWith(`[encoder_step1]\n\tmoduleType=${DCP405PLUS_TYPE}\n\tfield="${U_SET_FIELD}"\n\tstep=0.25\n`)
+    beforeStart: configWith(`[encoder_step1]\n\tmoduleType=${DCP405PLUS_TYPE}\n\tfield="${U_SET_FIELD}"\n\tstep=0.25\n\tcustom=1\n`)
 }, async bb3 => {
     await start(bb3);
     await bb3.write("VOLT 10");
     await sleep(500);
     await turn(bb3, 2);
     assertNear(await bb3.queryFloat("VOLT?"), 10.5, { abs: 1e-4 });
+
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("encoder steps: the chosen step of a module field is read from /config.txt", {
+    ...options,
+    beforeStart: configWith(`[encoder_step1]\n\tmoduleType=${DCP405PLUS_TYPE}\n\tfield="${U_SET_FIELD}"\n\tstep=0.05\n\tcustom=0\n`)
+}, async bb3 => {
+    await start(bb3);
+    await bb3.write("VOLT 10.012");
+    await sleep(500);
+    // a step of the list: on its multiples
+    await turn(bb3, 2);
+    assertNear(await bb3.queryFloat("VOLT?"), 10.1, { abs: 1e-4 });
 
     assert.deepEqual(await bb3.errors(), []);
 });

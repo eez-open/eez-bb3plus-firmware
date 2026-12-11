@@ -377,31 +377,62 @@ namespace edit_mode_step {
 // the range. With fewer than five of them a round step between the two
 // largest is added (see addMiddleStep): 5 mV, 50 mV, 0.5 V, 1 V, 5 V.
 //
-// The chosen step is kept as a value (0: auto mode) for each value on its own
-// (WIDGET_MEMORY_ENCODER_STEP), so the focus can move to another value and
-// back. The steps change with the precision and the range of the value, e.g.
-// 5 uA, 50 uA, 0.5 mA, 1 mA, 5 mA in the 50 mA current range and 0.5 mA, 5 mA,
-// 50 mA, 100 mA, 0.5 A in the 5 A range: the step used is then the largest one
-// not above the chosen one, so a change of the steps never makes the step
-// bigger. A step that gets smaller is the chosen one from then on: 0.5 A
-// becomes 5 mA in the 50 mA range and stays 5 mA back in the 5 A range.
+// The chosen step is kept as a value (0: auto mode) for each value on its own,
+// so the focus can move to another value and back. The steps change with the
+// precision and the range of the value, e.g. 5 uA, 50 uA, 0.5 mA, 1 mA, 5 mA in
+// the 50 mA current range and 0.5 mA, 5 mA, 50 mA, 100 mA, 0.5 A in the 5 A
+// range: the step used is then the largest one not above the chosen one, so a
+// change of the steps never makes the step bigger. A step that gets smaller is
+// the chosen one from then on: 0.5 A becomes 5 mA in the 50 mA range and stays
+// 5 mA back in the 5 A range.
 //
 // Any value can also have a custom step (entered on the keypad, see
-// selectEncoderStep), which is used instead of its step values. The custom
-// step of a module field is kept in /config.txt for the field of all the
-// modules of the type (persist_conf::getEncoderCustomStep), the one of
-// another value in the widget memory.
+// selectEncoderStep), which is used instead of its step values.
+//
+// The step of a module field (chosen or custom) is kept in /config.txt for the
+// field of all the modules of the type (persist_conf::getEncoderStep), the one
+// of another value in the widget memory.
 static const int NUM_DEFAULT_STEPS = ENCODER_MODE_MAX - ENCODER_MODE_STEP1 + 1;
 static float g_defaultStepValues[NUM_DEFAULT_STEPS];
 
-// What is kept for a value (the widget and the data) for the app context until
-// the assets of the widget are unloaded: the step chosen from the default steps
-// and the custom step.
+// The module field of a value: the type of the module and the name of the
+// field (copied, the popup and its keypad keep it).
+struct ModuleFieldKey {
+    uint16_t moduleType = 0; // 0: the value isn't a module field
+    char fieldName[persist_conf::ENCODER_STEP_FIELD_NAME_SIZE];
+};
+
+static ModuleFieldKey getModuleFieldKey(const WidgetCursor &cursor, int16_t dataId) {
+    ModuleFieldKey key;
+    const char *fieldName;
+    if (cursor && modules::getWidgetModuleField(cursor, dataId, key.moduleType, fieldName)) {
+        // a name too long to keep: the step is kept in the widget memory
+        if (strlen(fieldName) < sizeof(key.fieldName)) {
+            stringCopy(key.fieldName, sizeof(key.fieldName), fieldName);
+        } else {
+            key.moduleType = 0;
+        }
+    }
+    return key;
+}
+
+// What is kept in the widget memory for a value (the widget and the data) for
+// the app context until the assets of the widget are unloaded: the step chosen
+// from the default steps and the custom step.
 static const int WIDGET_MEMORY_ENCODER_STEP = WIDGET_MEMORY_FIRST_APP_KIND;
 static const int WIDGET_MEMORY_ENCODER_CUSTOM_STEP = WIDGET_MEMORY_FIRST_APP_KIND + 1;
 
-// the step of the kind kept for the value, 0: none
-static float getKeptStep(int kind, const WidgetCursor &cursor, int16_t dataId) {
+// The step of the kind kept for the value, 0: none.
+static float getKeptStep(int kind, const WidgetCursor &cursor, int16_t dataId, const ModuleFieldKey &key) {
+    if (key.moduleType != 0) {
+        float step;
+        bool custom;
+        if (persist_conf::getEncoderStep(key.moduleType, key.fieldName, step, custom) && custom == (kind == WIDGET_MEMORY_ENCODER_CUSTOM_STEP)) {
+            return step;
+        }
+        return 0;
+    }
+
     WidgetMemoryValue value;
     if (cursor && g_deviceAppContext.getWidgetMemory(kind, WIDGET_MEMORY_APP, cursor, dataId, value)) {
         return value.floatValue;
@@ -409,8 +440,20 @@ static float getKeptStep(int kind, const WidgetCursor &cursor, int16_t dataId) {
     return 0;
 }
 
-// 0 removes it
-static void setKeptStep(int kind, const WidgetCursor &cursor, int16_t dataId, float step) {
+// 0 removes it. A module field has one step kept: the chosen one or the custom
+// one.
+static void setKeptStep(int kind, const WidgetCursor &cursor, int16_t dataId, const ModuleFieldKey &key, float step) {
+    bool custom = kind == WIDGET_MEMORY_ENCODER_CUSTOM_STEP;
+
+    if (key.moduleType != 0) {
+        if (step > 0) {
+            persist_conf::setEncoderStep(key.moduleType, key.fieldName, step, custom);
+        } else if (getKeptStep(kind, cursor, dataId, key) > 0) {
+            persist_conf::setEncoderStep(key.moduleType, key.fieldName, 0, custom);
+        }
+        return;
+    }
+
     if (!cursor) {
         return;
     }
@@ -445,7 +488,7 @@ static void addMiddleStep(int &count, float precision) {
     count++;
 }
 
-static void getDefaultStepValues(const WidgetCursor &cursor, int16_t dataId, StepValues &stepValues) {
+static void getDefaultStepValues(const WidgetCursor &cursor, int16_t dataId, const ModuleFieldKey &key, StepValues &stepValues) {
     float precision = stepValues.encoderSettings.step;
     if (!(precision > 0)) {
         return;
@@ -463,7 +506,7 @@ static void getDefaultStepValues(const WidgetCursor &cursor, int16_t dataId, Ste
     addMiddleStep(count, precision);
 
     EncoderMode encoderMode = ENCODER_MODE_AUTO;
-    float chosenStep = getKeptStep(WIDGET_MEMORY_ENCODER_STEP, cursor, dataId);
+    float chosenStep = getKeptStep(WIDGET_MEMORY_ENCODER_STEP, cursor, dataId, key);
     if (chosenStep > 0) {
         int index = 0;
         for (int i = 1; i < count; i++) {
@@ -471,8 +514,8 @@ static void getDefaultStepValues(const WidgetCursor &cursor, int16_t dataId, Ste
                 index = i;
             }
         }
-        if (g_defaultStepValues[index] < chosenStep) {
-            setKeptStep(WIDGET_MEMORY_ENCODER_STEP, cursor, dataId, g_defaultStepValues[index]);
+        if (g_defaultStepValues[index] < chosenStep * (1.0f - 1E-4f)) {
+            setKeptStep(WIDGET_MEMORY_ENCODER_STEP, cursor, dataId, key, g_defaultStepValues[index]);
         }
         encoderMode = (EncoderMode)(ENCODER_MODE_STEP1 + index);
     }
@@ -488,7 +531,7 @@ static void getDefaultStepValues(const WidgetCursor &cursor, int16_t dataId, Ste
 
 // The step values of the value: its own, otherwise the default steps (then it
 // returns true).
-static bool getStepValues(const WidgetCursor &cursor, int16_t dataId, StepValues &stepValues) {
+static bool getStepValues(const WidgetCursor &cursor, int16_t dataId, const ModuleFieldKey &key, StepValues &stepValues) {
     stepValues.count = 0;
 
     getEncoderStepValues(cursor, dataId, stepValues);
@@ -496,7 +539,7 @@ static bool getStepValues(const WidgetCursor &cursor, int16_t dataId, StepValues
         return false;
     }
 
-    getDefaultStepValues(cursor, dataId, stepValues);
+    getDefaultStepValues(cursor, dataId, key, stepValues);
     return true;
 }
 
@@ -509,48 +552,11 @@ static float roundStepToPrecision(float step, float precision) {
     return (float)(MAX(round(step / precision), 1.0) * precision);
 }
 
-// The module field of a value: the type of the module and the name of the
-// field (copied, the popup and its keypad keep it).
-struct ModuleFieldKey {
-    uint16_t moduleType = 0; // 0: the value isn't a module field
-    char fieldName[persist_conf::ENCODER_CUSTOM_STEP_FIELD_NAME_SIZE];
-};
-
-static ModuleFieldKey getModuleFieldKey(const WidgetCursor &cursor, int16_t dataId) {
-    ModuleFieldKey key;
-    const char *fieldName;
-    if (cursor && modules::getWidgetModuleField(cursor, dataId, key.moduleType, fieldName)) {
-        // a name too long to keep: the step is kept in the widget memory
-        if (strlen(fieldName) < sizeof(key.fieldName)) {
-            stringCopy(key.fieldName, sizeof(key.fieldName), fieldName);
-        } else {
-            key.moduleType = 0;
-        }
-    }
-    return key;
-}
-
-static float getKeptCustomStep(const WidgetCursor &cursor, int16_t dataId, const ModuleFieldKey &key) {
-    if (key.moduleType != 0) {
-        return persist_conf::getEncoderCustomStep(key.moduleType, key.fieldName);
-    }
-    return getKeptStep(WIDGET_MEMORY_ENCODER_CUSTOM_STEP, cursor, dataId);
-}
-
-// 0 removes it
-static void setKeptCustomStep(const WidgetCursor &cursor, int16_t dataId, const ModuleFieldKey &key, float step) {
-    if (key.moduleType != 0) {
-        persist_conf::setEncoderCustomStep(key.moduleType, key.fieldName, step);
-    } else {
-        setKeptStep(WIDGET_MEMORY_ENCODER_CUSTOM_STEP, cursor, dataId, step);
-    }
-}
-
 // The custom step of the value, 0: none. It is rounded again here, as the
 // precision can change (the current range of a power channel): 0.3 mA in the
 // 50 mA range is 0.5 mA in the 5 A range, and 0.3 mA again back in 50 mA.
 static float getCustomStep(const WidgetCursor &cursor, int16_t dataId, const ModuleFieldKey &key, const StepValues &stepValues) {
-    float step = getKeptCustomStep(cursor, dataId, key);
+    float step = getKeptStep(WIDGET_MEMORY_ENCODER_CUSTOM_STEP, cursor, dataId, key);
     return step > 0 ? roundStepToPrecision(step, stepValues.encoderSettings.step) : 0;
 }
 
@@ -635,10 +641,12 @@ static float getAutoModeValue(const StepValues &stepValues, float value, int cou
 // 0.1 V). A custom step is added as it is (1.234 V -> 1.534 V with 0.3 V), on
 // the precision of the value.
 float getEncoderValue(float value, int counter, float min, float max) {
-    StepValues stepValues;
-    getStepValues(g_focusCursor, g_focusDataId, stepValues);
+    ModuleFieldKey key = getModuleFieldKey(g_focusCursor, g_focusDataId);
 
-    float customStep = getCustomStep(g_focusCursor, g_focusDataId, getModuleFieldKey(g_focusCursor, g_focusDataId), stepValues);
+    StepValues stepValues;
+    getStepValues(g_focusCursor, g_focusDataId, key, stepValues);
+
+    float customStep = getCustomStep(g_focusCursor, g_focusDataId, key, stepValues);
     if (customStep > 0) {
         double precision = stepValues.encoderSettings.step;
         if (!(precision > 0)) {
@@ -719,11 +727,11 @@ bool isEncoderStepSelectActive() {
 
 // a step of the list (ENCODER_MODE_AUTO: auto mode) instead of the custom step
 static void setListStep(EncoderMode encoderMode) {
-    setKeptCustomStep(g_stepSelect.cursor, g_stepSelect.dataId, g_stepSelect.moduleField, 0);
+    setKeptStep(WIDGET_MEMORY_ENCODER_CUSTOM_STEP, g_stepSelect.cursor, g_stepSelect.dataId, g_stepSelect.moduleField, 0);
 
     if (g_stepSelect.defaultSteps) {
         float step = encoderMode == ENCODER_MODE_AUTO ? 0 : g_stepSelect.values[encoderMode - ENCODER_MODE_STEP1];
-        setKeptStep(WIDGET_MEMORY_ENCODER_STEP, g_stepSelect.cursor, g_stepSelect.dataId, step);
+        setKeptStep(WIDGET_MEMORY_ENCODER_STEP, g_stepSelect.cursor, g_stepSelect.dataId, g_stepSelect.moduleField, step);
     } else {
         setEncoderMode(g_stepSelect.cursor, g_stepSelect.dataId, encoderMode);
     }
@@ -767,7 +775,7 @@ static void onCustomStepSet(float value) {
         }
     }
 
-    setKeptCustomStep(g_stepSelect.cursor, g_stepSelect.dataId, g_stepSelect.moduleField, step);
+    setKeptStep(WIDGET_MEMORY_ENCODER_CUSTOM_STEP, g_stepSelect.cursor, g_stepSelect.dataId, g_stepSelect.moduleField, step);
 
     if (fabsf(step - value) > 1E-4f * value) {
         char text[64];
@@ -826,6 +834,41 @@ static void onStepItemSelected(uint16_t item) {
     }
 }
 
+// A toast with the encoder step of the focused value, when the focus moved to
+// it: "Encoder step: 50 mV", "Encoder step: Auto", "Encoder step: 300 mV
+// (custom)". Not over a page of the framework (a popup, a question, a toast
+// with an action), only a toast without an action is replaced.
+void showEncoderStep() {
+    int activePageId = g_deviceAppContext.getActivePageId();
+    if (activePageId == INTERNAL_PAGE_ID_TOAST_MESSAGE ? ((ToastMessagePage *)g_deviceAppContext.getActivePage())->hasAction() : isPageInternal(activePageId)) {
+        return;
+    }
+
+    if (!isEncoderEnabledInActivePage() || isFocusOnList()) {
+        return;
+    }
+
+    ModuleFieldKey key = getModuleFieldKey(g_focusCursor, g_focusDataId);
+    StepValues stepValues;
+    getStepValues(g_focusCursor, g_focusDataId, key, stepValues);
+    Unit unit = stepValues.count > 0 ? stepValues.unit : get(g_focusCursor, g_focusDataId).getUnit();
+
+    char text[64];
+    stringCopy(text, sizeof(text), "Encoder step: ");
+    float customStep = getCustomStep(g_focusCursor, g_focusDataId, key, stepValues);
+    if (customStep > 0) {
+        makeStepValue(customStep, unit).toText(text + strlen(text), (int)(sizeof(text) - strlen(text)));
+        stringAppendString(text, sizeof(text), " (custom)");
+    } else if (stepValues.count == 0 || stepValues.encoderSettings.mode == ENCODER_MODE_AUTO) {
+        stringAppendString(text, sizeof(text), "Auto");
+    } else {
+        int index = MIN(stepValues.encoderSettings.mode - ENCODER_MODE_STEP1, stepValues.count - 1);
+        makeStepValue(stepValues.values[index], unit).toText(text + strlen(text), (int)(sizeof(text) - strlen(text)));
+    }
+
+    g_deviceAppContext.infoMessage(Value::makeStringRef(text, -1, 0x3a7e52c1));
+}
+
 void selectEncoderStep() {
     if (isEncoderStepSelectActive()) {
         SelectFromEnumPage::popSelectFromEnumPage();
@@ -842,7 +885,7 @@ void selectEncoderStep() {
     g_stepSelect.moduleField = getModuleFieldKey(g_stepSelect.cursor, g_stepSelect.dataId);
 
     StepValues stepValues;
-    g_stepSelect.defaultSteps = getStepValues(g_stepSelect.cursor, g_stepSelect.dataId, stepValues);
+    g_stepSelect.defaultSteps = getStepValues(g_stepSelect.cursor, g_stepSelect.dataId, g_stepSelect.moduleField, stepValues);
 
     g_stepSelect.count = MIN(stepValues.count, NUM_DEFAULT_STEPS);
     for (int i = 0; i < g_stepSelect.count; i++) {

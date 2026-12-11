@@ -64,15 +64,17 @@ static const size_t PASSWORD_SALT_SIZE = 16;
 static const size_t PASSWORD_HASH_SIZE = 32;
 static const size_t PASSWORD_HASH_LENGTH = 2 * PASSWORD_SALT_SIZE + 1 + 2 * PASSWORD_HASH_SIZE;
 
-// The custom encoder step of a module field (edit_mode_step), for all the
-// modules of the type. A free entry has moduleType 0 (MODULE_TYPE_NONE).
-static const int MAX_ENCODER_CUSTOM_STEPS = 32;
-static const size_t ENCODER_CUSTOM_STEP_FIELD_NAME_SIZE = 48;
+// The encoder step of a module field (edit_mode_step), for all the modules of
+// the type: a step chosen from its steps or a custom step. A free entry has
+// moduleType 0 (MODULE_TYPE_NONE).
+static const int MAX_ENCODER_STEPS = 32;
+static const size_t ENCODER_STEP_FIELD_NAME_SIZE = 48;
 
-struct EncoderCustomStep {
+struct EncoderStep {
     uint16_t moduleType;
-    char fieldName[ENCODER_CUSTOM_STEP_FIELD_NAME_SIZE];
+    char fieldName[ENCODER_STEP_FIELD_NAME_SIZE];
     float step;
+    bool custom;
 };
 
 enum DlogViewLegendViewOption {
@@ -131,7 +133,7 @@ struct DeviceConfiguration {
     uint8_t encoderMovingSpeedDown;
     uint8_t encoderMovingSpeedUp;
     // the used entries first, the most recently set one last
-    EncoderCustomStep encoderCustomSteps[MAX_ENCODER_CUSTOM_STEPS];
+    EncoderStep encoderSteps[MAX_ENCODER_STEPS];
 
     UserSwitchAction userSwitchAction;
 
@@ -253,11 +255,11 @@ void lockFrontPanel(bool lock);
 
 void setEncoderSettings(uint8_t confirmationMode, uint8_t movingSpeedDown, uint8_t movingSpeedUp);
 
-// The custom encoder step of the field of the modules of the type, 0 if none.
-float getEncoderCustomStep(uint16_t moduleType, const char *fieldName);
-// 0 removes it. With all the entries used, the one set the longest ago is
+// The encoder step of the field of the modules of the type, false if none.
+bool getEncoderStep(uint16_t moduleType, const char *fieldName, float &step, bool &custom);
+// Step 0 removes it. With all the entries used, the one set the longest ago is
 // dropped. False if the field name is too long to keep.
-bool setEncoderCustomStep(uint16_t moduleType, const char *fieldName, float step);
+bool setEncoderStep(uint16_t moduleType, const char *fieldName, float step, bool custom);
 
 void setDisplayState(unsigned state);
 void setDisplayBrightness(uint8_t displayBrightness);
