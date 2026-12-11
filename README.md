@@ -9,7 +9,7 @@ To report an issue, use the [EEZ BB3+ firmware issue](https://github.com/eez-ope
 
 ## Introduction
 
-Firmware for the EEZ BB3+ Test & Measurement chassis: the BB3+ application on its Raspberry Pi Compute Module 5 (CM5),
+Firmware for the EEZ BB3+ Test & Measurement station: the BB3+ application on its Raspberry Pi Compute Module 5 (CM5),
 the system MCU of the mainboard (SYSMCU, STM32G071) and the modules.
 
 Currently supported modules:
