@@ -1149,7 +1149,7 @@ static void showDialogs(uint32_t index) {
                                        onConfirmYes, onConfirmNo, onDialogCancel);
     } else if (dialog.kind == DIALOG_SELECT) {
         pageId = INTERNAL_PAGE_ID_SELECT_FROM_ENUM;
-        pushSelectFromEnumPage(selectOptions, (uint16_t)(dialog.defaultIndex + 1), nullptr, onSelectOption, false, true);
+        pushSelectFromEnumPage(selectOptions, (uint16_t)(dialog.defaultIndex + 1), nullptr, onSelectOption);
     } else if (dialog.kind == DIALOG_NUMBER || dialog.kind == DIALOG_INTEGER) {
         bool integer = dialog.kind == DIALOG_INTEGER;
         NumericKeypadOptions options;

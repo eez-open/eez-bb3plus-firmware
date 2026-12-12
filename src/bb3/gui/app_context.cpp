@@ -1120,7 +1120,7 @@ void SelectParams::onSelect(uint16_t value) {
 }
 
 void DeviceAppContext::doShowSelect() {
-    pushSelectFromEnumPage(SelectParams::enumDefinition, m_selectParams.m_defaultSelection, nullptr, SelectParams::onSelect, false, true);
+    pushSelectFromEnumPage(SelectParams::enumDefinition, m_selectParams.m_defaultSelection, nullptr, SelectParams::onSelect);
     inputShown(INTERNAL_PAGE_ID_SELECT_FROM_ENUM);
 }
 

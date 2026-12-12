@@ -336,11 +336,9 @@ inline void pushSelectFromEnumPage(
     void(*enumDefinitionFunc)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value),
     uint16_t currentValue,
     bool(*disabledCallback)(uint16_t value),
-    void(*onSet)(uint16_t),
-    bool smallFont = false,
-    bool showRadioButtonIcon = true
+    void(*onSet)(uint16_t)
 ) {
-	SelectFromEnumPage::pushSelectFromEnumPage(&g_deviceAppContext, enumDefinitionFunc, currentValue, disabledCallback, onSet, smallFont, showRadioButtonIcon);
+	SelectFromEnumPage::pushSelectFromEnumPage(&g_deviceAppContext, enumDefinitionFunc, currentValue, disabledCallback, onSet);
 }
 
 inline void showAsyncOperationInProgress(const char *message = nullptr, void (*checkStatus)() = nullptr) {

@@ -153,7 +153,7 @@ static void selectFirmwareFile(int target) {
         const system_update::FirmwareInfo &info = g_firmwareChoices[i].info;
         g_firmwareChoiceLabels[i] = info.name + " " + system_update::getVersionText(info.firmwareVersion);
     }
-    pushSelectFromEnumPage(firmwareChoices, 0xFFFF, nullptr, onFirmwareChoiceSelected, false, false);
+    pushSelectFromEnumPage(firmwareChoices, 0xFFFF, nullptr, onFirmwareChoiceSelected);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -249,7 +249,7 @@ void action_system_update_select_software() {
     if (!status.previous.empty()) {
         g_softwareChoices.push_back({ SOFTWARE_CHOICE_ROLLBACK, "Go back to " + status.previous });
     }
-    pushSelectFromEnumPage(softwareChoices, 0xFFFF, nullptr, onSoftwareChoiceSelected, true, false);
+    pushSelectFromEnumPage(softwareChoices, 0xFFFF, nullptr, onSoftwareChoiceSelected);
 }
 
 // e.g. "1.2.0, 1.3.0 available"
