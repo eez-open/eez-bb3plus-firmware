@@ -128,8 +128,9 @@ bool hw_is_cv_active(void) {
     return (ioexp_get_inputs() & INPUT_CV_ACTIVE) != 0;
 }
 
+// only with the isolated side set up (analog.c)
 bool hw_is_power_good(void) {
-    return (ioexp_get_inputs() & INPUT_PWRGOOD) != 0;
+    return analog_is_up() && (ioexp_get_inputs() & INPUT_PWRGOOD) != 0;
 }
 
 // active low
@@ -143,7 +144,7 @@ bool hw_take_ovp_fault(void) {
 }
 
 bool hw_is_test_ok(void) {
-    return ioexp_is_ok();
+    return !analog_failed();
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -374,6 +375,10 @@ void hw_diag_regs_lines(diag_line_t line, void *ctx) {
 
     // the IOEXP: its configuration read back at init, the inputs (PWRGOOD)
     ioexp_diag_line(buffer, sizeof(buffer));
+    line(ctx, buffer);
+
+    // the power of the isolated side
+    analog_diag_line(buffer, sizeof(buffer));
     line(ctx, buffer);
 }
 

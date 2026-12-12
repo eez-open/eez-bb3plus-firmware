@@ -360,6 +360,27 @@ bool getCouplingRelays(uint8_t &relays) {
     return true;
 }
 
+// the simulated board (board.h)
+void setAcPower(bool on) {
+    eez::simulator::board::requestAcPower(on);
+}
+
+bool isAcPowerOn() {
+    return eez::simulator::board::isAcPowerOn();
+}
+
+bool switchAcPowerOff(uint32_t timeoutMs) {
+    eez::simulator::board::requestAcPower(false);
+    uint32_t start = millis();
+    while (eez::simulator::board::isAcPowerOn() || eez::simulator::board::isSwitchingAcPower()) {
+        if (millis() - start >= timeoutMs) {
+            return false;
+        }
+        sleepMs(1);
+    }
+    return true;
+}
+
 float readTemperature(int sensor) {
     return simulator::getTemperature(sensor);
 }

@@ -52,6 +52,11 @@
 //
 // The HAL SPI2 functions are used only by the driver (ADS131_Init,
 // ADS131_SetSps), with the capture interrupts disabled.
+//
+// The ADC is on the isolated side, which has power only while the module has
+// AC power (analog.c): adc_power_up brings it up whenever the power comes.
+// Without power adc_tick stores invalid readings at the data rate, as for the
+// lost frames of a rate change.
 
 // All captured U_mon/I_mon values for adc_get_reading() (the raw readings of
 // the field reading streams, streams.c): signed 24-bit little endian U_mon,
@@ -107,6 +112,9 @@ static volatile bool adc_capture_busy;
 
 // the data rate (ADS131_Sps value)
 static uint32_t adc_rate;
+
+// the device has power and captures (adc_power_up, adc_power_down)
+static bool adc_powered;
 
 // DWT->CYCCNT at the DRDY of the frame on the wire (or the last one)
 static uint32_t adc_frame_cycles;
@@ -181,30 +189,6 @@ static void adc_spi_clock_init(void) {
     if (HAL_SPI_Init(&hspi2) != HAL_OK) {
         Error_Handler();
     }
-}
-
-void adc_init(uint32_t sps) {
-    adc_spi_clock_init();
-
-    // Keep the DRDY (ADC_IRQ) interrupt disabled while ADS131_Init() brings
-    // the ADC up: it does its own blocking, polled SPI2 transfers (including
-    // its own wait on DRDY), and the WAKEUP command it sends near the end
-    // starts the ADC free-running - DRDY edges would start arriving
-    // immediately, before adc_capture_reset() below has reset the ring buffer
-    // for them, and concurrently with ADS131_Init()'s own SPI2 traffic.
-    HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
-    __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
-
-    if (ADS131_Init(&adc, (ADS131_Sps)sps) != HAL_OK) {
-        Error_Handler();
-    }
-    adc_rate = sps;
-
-    adc_capture_reset();
-    adc_capture_setup();
-
-    __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
-    HAL_NVIC_EnableIRQ(ADC_IRQ_EXTI_IRQn);
 }
 
 static inline void put_i24(uint8_t *p, int32_t value) {
@@ -364,12 +348,121 @@ void adc_spi_irq(void) {
     adc_isr_cycles += DWT->CYCCNT - start;
 }
 
+// Without power, the capture is stopped: the device isn't touched and
+// adc_tick counts the frames by the time (adc_count_frames_without_power).
+static void adc_capture_stop(void) {
+    HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
+    HAL_NVIC_DisableIRQ(SPI2_IRQn);
+    __DSB();
+    __ISB();
+
+    if (adc_capture_busy) {
+        adc_spi_stop();
+    }
+    __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
+    HAL_NVIC_ClearPendingIRQ(ADC_IRQ_EXTI_IRQn);
+    HAL_NVIC_ClearPendingIRQ(SPI2_IRQn);
+}
+
+void adc_init(uint32_t sps) {
+    adc_spi_clock_init();
+
+    adc_capture_stop();
+
+    adc_rate = sps;
+    adc_capture_reset();
+    adc_frame_cycles = DWT->CYCCNT;
+}
+
+// The ADC has power (analog.c): it is brought up at adc_rate and the capture
+// starts. The DRDY (ADC_IRQ) interrupt stays disabled while ADS131_Init()
+// brings the ADC up: it does its own blocking, polled SPI2 transfers
+// (including its own wait on DRDY), and the WAKEUP command it sends near the
+// end starts the ADC free-running. A device that kept its power (PWRGOOD was
+// low only for a while) doesn't answer the init after a power-up: it is reset
+// first then. The first frame is placed by the time since the last frame
+// (adc_resync), the frames counted without power included.
+bool adc_power_up(void) {
+    adc_capture_stop();
+
+    // the HAL transfers of the driver are in 8-bit SPI frames
+    MODIFY_REG(ADC_SPI->CFG1, SPI_CFG1_DSIZE, SPI_DATASIZE_8BIT);
+
+    bool ok = ADS131_Init(&adc, (ADS131_Sps)adc_rate) == HAL_OK ||
+        (ADS131_Reset(&adc) == HAL_OK && ADS131_Init(&adc, (ADS131_Sps)adc_rate) == HAL_OK);
+    if (!ok) {
+        return false;
+    }
+
+    adc_capture_setup();
+
+    adc_resync_cycles = adc_frame_cycles;
+    adc_resync_pending = true;
+    adc_settle_left = ADS131_SETTLE_FRAMES;
+    adc_powered = true;
+
+    __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
+    HAL_NVIC_ClearPendingIRQ(ADC_IRQ_EXTI_IRQn);
+    HAL_NVIC_EnableIRQ(SPI2_IRQn);
+    HAL_NVIC_EnableIRQ(ADC_IRQ_EXTI_IRQn);
+    return true;
+}
+
+// The ADC lost its power (analog.c): the frame on the wire is dropped (an
+// invalid reading), the next ones are counted by the time from its DRDY.
+void adc_power_down(void) {
+    bool dropped = adc_capture_busy;
+    adc_capture_stop();
+    if (dropped) {
+        if (adc_resync_pending) {
+            adc_resync();
+        }
+        adc_store_invalid_reading(adc_write_seq);
+        __DMB();
+        adc_write_seq++;
+    }
+    adc_powered = false;
+    adc_resync_pending = false;
+    adc_settle_left = 0;
+}
+
+// Without power: the frames that the ADC would have made since the last one
+// are stored as invalid readings, so the reading numbers stay the time base
+// of the streams. Called often (adc_tick), the DWT cycle counter wraps after
+// 17 s.
+static void adc_count_frames_without_power(void) {
+    uint32_t elapsed = DWT->CYCCNT - adc_frame_cycles;
+    uint32_t frames = (uint32_t)((uint64_t)elapsed * adc_rate / SystemCoreClock);
+    if (frames == 0) {
+        return;
+    }
+
+    // only the ones the ring can hold
+    uint32_t n = frames < ADC_READING_RING_SIZE ? frames : ADC_READING_RING_SIZE;
+    for (uint32_t i = frames - n; i < frames; i++) {
+        adc_store_invalid_reading(adc_write_seq + i);
+    }
+
+    // the DIB_SYNC interrupt reads both (adc_get_sync_position)
+    uint32_t primask = __get_PRIMASK();
+    __disable_irq();
+    __DMB();
+    adc_write_seq += frames;
+    adc_frame_cycles += (uint32_t)((uint64_t)frames * SystemCoreClock / adc_rate);
+    __set_PRIMASK(primask);
+}
+
 // Main loop: restarts the capture if no frame was captured for ADC_STALL_MS.
 // Uses only the sequence number written by the interrupts, the main loop
-// itself can be late any time.
+// itself can be late any time. Without power it counts the frames.
 void adc_tick(void) {
     static uint32_t last_seq;
     static uint32_t last_change_tick;
+
+    if (!adc_powered) {
+        adc_count_frames_without_power();
+        return;
+    }
 
     uint32_t seq = adc_write_seq;
     uint32_t tick = HAL_GetTick();
@@ -507,8 +600,17 @@ void adc_get_rate_diag(uint32_t *switches, uint32_t *errors) {
 // it is reset and initialized at the new rate. If that fails too, the result
 // is false: the capture runs again (adc_rate_switch_end is called here) and
 // the rate is the old one as far as the module knows, the caller doesn't call
-// adc_rate_switch_end.
+// adc_rate_switch_end. Without power only the rate changes, adc_power_up
+// brings the device up at it.
 bool adc_rate_switch_begin(uint32_t sps, uint32_t *reading) {
+    if (!adc_powered) {
+        adc_count_frames_without_power();
+        *reading = adc_write_seq;
+        adc_rate = sps;
+        adc_rate_switch_count++;
+        return true;
+    }
+
     HAL_NVIC_DisableIRQ(ADC_IRQ_EXTI_IRQn);
     HAL_NVIC_DisableIRQ(SPI2_IRQn);
     __DSB();
@@ -558,6 +660,10 @@ bool adc_rate_switch_begin(uint32_t sps, uint32_t *reading) {
 }
 
 void adc_rate_switch_end(void) {
+    if (!adc_powered) {
+        return;
+    }
+
     // the DRDY edges while the capture was stopped are not read
     __HAL_GPIO_EXTI_CLEAR_IT(ADC_IRQ_Pin);
     HAL_NVIC_ClearPendingIRQ(ADC_IRQ_EXTI_IRQn);

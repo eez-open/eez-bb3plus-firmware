@@ -84,6 +84,7 @@ static std::mutex g_mutex;
 static Slot g_slots[NUM_POWER_SLOTS];
 static bool g_dirty = true;
 static coupling_relays_t g_relays;
+static ac_power_t g_acPower;
 static bool g_testDibFaultPull;
 static bool g_initialized;
 
@@ -102,6 +103,7 @@ static void init() {
         g_slots[i].region = REGION_CV;
     }
     coupling_relays_init(&g_relays, 0);
+    ac_power_init(&g_acPower);
 }
 
 // the relays switch with the time
@@ -110,6 +112,7 @@ static void tick() {
     if (coupling_relays_tick(&g_relays, nowMs())) {
         g_dirty = true;
     }
+    ac_power_tick(&g_acPower, nowMs());
 }
 
 // The relay net of the slot's channel (CH1 slot 1, CH2 slot 2, CH3 slot 4), -1
@@ -512,6 +515,25 @@ bool isSwitchingRelays() {
     std::lock_guard<std::mutex> lock(g_mutex);
     tick();
     return coupling_relays_busy(&g_relays);
+}
+
+void requestAcPower(bool on) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    init();
+    ac_power_request(&g_acPower, on);
+    tick();
+}
+
+bool isAcPowerOn() {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    tick();
+    return ac_power_is_on(&g_acPower);
+}
+
+bool isSwitchingAcPower() {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    tick();
+    return ac_power_busy(&g_acPower);
 }
 
 void setTestDibFault(bool pullLow) {

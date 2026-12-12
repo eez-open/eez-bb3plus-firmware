@@ -26,6 +26,8 @@ uint32_t g_sysmcuCouplingRequest;
 uint32_t g_sysmcuCouplingRelays;
 uint32_t g_sysmcuCouplingStatus;
 
+bool g_sysmcuAcPowerRequest;
+
 int32_t g_sysmcuFanRequest = -1;
 uint32_t g_sysmcuStatus;
 uint32_t g_sysmcuFanLevel;

@@ -313,8 +313,8 @@ typedef struct {
     bool cv_mode;
     bool cc_mode;
     bool rpol;     // remote sense reverse polarity
-    bool power_ok; // pre-regulator PWRGOOD
-    bool test_ok;  // module test: the IOEXP answered (hw_is_test_ok)
+    bool power_ok; // PWRGOOD of the bias supply, with the isolated side set up
+    bool test_ok;  // module test (hw_is_test_ok)
 
     channel_mon_t u_mon;
     channel_mon_t i_mon;

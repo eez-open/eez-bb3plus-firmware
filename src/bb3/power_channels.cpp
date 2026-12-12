@@ -30,6 +30,8 @@
 #include <bb3-protocol.h>
 
 #include <bb3/tasks.h>
+#include <bb3/debug_log.h>
+#include <bb3/platform/platform.h>
 #include <bb3/firmware.h>
 #include <bb3/system.h>
 #include <bb3/event_queue.h>
@@ -93,6 +95,22 @@ static list::ListFeeder g_listFeeders[CH_MAX];
 static std::atomic<bool> g_feedLists[NUM_SLOTS];
 // the channel in the trigger mode LIST has the exit condition STANDBY
 static bool g_listExitStandby[CH_MAX];
+
+// The AC power of the modules (platform::setAcPower): on while the power is up
+// (SYSTem:POWer ON), BB3+ doesn't shut down and there is a power channel, as
+// BB3 switched it with the power (board::powerUp, board::powerDown). The
+// module of a power channel reports a fault while it has no supply (DCP405+:
+// PWRGOOD low), so a fault is reported only from AC_POWER_SETTLE_MS after the
+// AC power is on; a fault that is still there then is reported at that time.
+static const uint32_t AC_POWER_SETTLE_MS = 1000;
+// longer than the soft start (ac_power.h): the AC power didn't switch on
+static const uint32_t AC_POWER_ON_TIMEOUT_MS = 5000;
+static bool g_acPowerRequest;
+static uint32_t g_acPowerRequestTime;
+static bool g_acPowerOnTimeoutReported;
+static bool g_acPowerOn;
+static uint32_t g_acPowerOnTime;
+static std::atomic<bool> g_acPowerSettled{false};
 
 static void checkTemperature(int slotIndex);
 static void feedLists(int slotIndex);
@@ -175,9 +193,49 @@ void onChannelStatus(ModuleChannel *channel, uint16_t quesCondition, uint16_t qu
         coupling::onChannelOverTemperature(powerChannelIndex);
     }
 
-    if ((quesEvent & BB3_QUES_FAULT) && g_powerIsUp) {
+    if ((quesEvent & BB3_QUES_FAULT) && g_powerIsUp && g_acPowerSettled) {
         scpi::generateError(SCPI_ERROR_FAULT_DETECTED, channel->channelAddress.slotIndex, channel->channelAddress.channelIndex);
         powerDownOnlyPowerChannels();
+    }
+}
+
+static void acPowerTick() {
+    uint32_t now = millis();
+
+    bool request = CH_NUM > 0 && g_powerIsUp && !g_shutdownInProgress;
+    if (request != g_acPowerRequest) {
+        g_acPowerRequest = request;
+        g_acPowerRequestTime = now;
+        g_acPowerOnTimeoutReported = false;
+        platform::setAcPower(request);
+        DebugLogInfo(debug_log::LEVEL_BASIC, "system", "AC power of the modules %s", request ? "on" : "off");
+    }
+
+    bool on = request && platform::isAcPowerOn();
+    if (on && !g_acPowerOn) {
+        g_acPowerOnTime = now;
+    }
+    g_acPowerOn = on;
+
+    if (request && !on && !g_acPowerOnTimeoutReported && now - g_acPowerRequestTime > AC_POWER_ON_TIMEOUT_MS) {
+        g_acPowerOnTimeoutReported = true;
+        DebugLogError(debug_log::LEVEL_BASIC, "system", "The AC power of the modules has not switched on");
+    }
+
+    bool settled = on && now - g_acPowerOnTime >= AC_POWER_SETTLE_MS;
+    if (settled == g_acPowerSettled) {
+        return;
+    }
+    g_acPowerSettled = settled;
+
+    if (settled) {
+        for (int i = 0; i < CH_NUM; i++) {
+            ModuleChannel *channel = g_powerChannels[i];
+            if (channel->statusReceived && (channel->quesCondition & BB3_QUES_FAULT) && g_powerIsUp) {
+                scpi::generateError(SCPI_ERROR_FAULT_DETECTED, channel->channelAddress.slotIndex, channel->channelAddress.channelIndex);
+                powerDownOnlyPowerChannels();
+            }
+        }
     }
 }
 
@@ -229,6 +287,8 @@ static void checkTemperature(int slotIndex) {
 }
 
 void tick() {
+    acPowerTick();
+
     uint32_t tripped = g_highTemperatureTripped.exchange(0);
     for (int powerChannelIndex = 0; tripped; powerChannelIndex++, tripped >>= 1) {
         if (tripped & 1) {

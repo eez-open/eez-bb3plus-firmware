@@ -157,8 +157,15 @@ void usb_on_irq_cycles(uint32_t cycles);
 // each signed 24-bit little endian
 #define ADC_READING_SIZE (2 * 3)
 
-// sps: the data rate, an ADS131_Sps value
+// sps: the data rate, an ADS131_Sps value; the device is brought up by
+// adc_power_up (analog.c)
 void adc_init(uint32_t sps);
+// the isolated side has power: the device is set up and the capture starts,
+// false if the device didn't answer
+bool adc_power_up(void);
+// the isolated side lost its power: the capture stops, the readings are
+// counted by the time (invalid)
+void adc_power_down(void);
 uint32_t adc_get_readings_taken(void);
 uint32_t adc_get_oldest_reading(void);
 bool adc_get_reading(uint32_t seq, int32_t *u_mon, int32_t *i_mon);
@@ -180,17 +187,20 @@ void adc_get_rate_diag(uint32_t *switches, uint32_t *errors);
 ////////////////////////////////////////////////////////////////////////////////
 // dac.c, besides the hw_... functions of channel.h
 
+// the DAC at 0, at every power-up of the isolated side
 void dac_init(void);
 void dac_start(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // ioexp.c
 
-void ioexp_init(void);
+// sets up the IOEXP, true if it answered: its configuration read back as
+// written (analog.c, as long as it doesn't)
+bool ioexp_init(void);
 // From the main loop: reads the inputs, writes the outputs again after a
 // failed write.
 void ioexp_tick(void);
-// the IOEXP answered at init: its configuration read back as written
+// the IOEXP answered at the last ioexp_init
 bool ioexp_is_ok(void);
 // IOEXP=OK|NOT_FOUND CONF=<read back> IN=<input port> OUT=<output ports>
 // (DIAGnostic:INFOrmation:REGS?)
@@ -202,6 +212,21 @@ void ioexp_set_outputs(uint8_t port, uint8_t mask, uint8_t bits);
 uint8_t ioexp_get_inputs(void);
 // OVP_FAULT (latched) was low at a read of the input port since the last call
 bool ioexp_take_ovp_fault(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// analog.c: the power of the isolated side (IOEXP, ADC, DAC, temperature
+// sensor), which comes with the AC power of the module
+
+// at the start: waits a while for the power, so the channel starts with it
+void analog_init(void);
+// From the main loop, after ioexp_tick.
+void analog_tick(void);
+// the power is good and the parts are set up
+bool analog_is_up(void);
+// the ADC didn't answer at the last power-up
+bool analog_failed(void);
+// ANALOG=UP|POWERING|DOWN POWER_UPS=<n> FAILED=<n> (DIAGnostic:INFOrmation:REGS?)
+void analog_diag_line(char *buffer, size_t size);
 
 ////////////////////////////////////////////////////////////////////////////////
 // spi3.c: SPI3 is shared by the IOEXP and the DAC, each sets it up for itself

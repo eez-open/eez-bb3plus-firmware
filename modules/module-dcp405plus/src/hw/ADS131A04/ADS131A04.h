@@ -96,7 +96,8 @@ typedef enum {
 /* Brings the ADC up and configures it for the given output data rate (see
  * ADS131_Sps): all four channels and the negative charge pump, fixed
  * 6-word/18-byte frames. Returns HAL_ERROR without touching the device if sps
- * isn't one of the ADS131_Sps values. */
+ * isn't one of the ADS131_Sps values. The power-up time of the device is up to
+ * the caller (analog.c waits for it). */
 HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps);
 
 /* Changes the output data rate of the ADC brought up by ADS131_Init(): UNLOCK,

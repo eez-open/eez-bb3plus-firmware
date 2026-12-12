@@ -26,6 +26,7 @@
 
 import { AssertionError } from "node:assert";
 import net from "node:net";
+import { setTimeout as sleep } from "node:timers/promises";
 
 const ERROR_LINE = /^\*\*ERROR(?: \[[^\]]*\])?: (-?\d+),"(.*)"$/;
 
@@ -303,5 +304,31 @@ export class Scpi {
             return err;
         }
         throw new AssertionError({ message: `${command}: expected error ${code}, but it succeeded` });
+    }
+
+    // Waits for an error that BB3+ reports in the background (e.g. a fault of
+    // a power channel, it comes with the next command): *WAI until it fails,
+    // at most timeout ms, and checks that it fails with the error code.
+    // Empties the error queue. Returns the ScpiError.
+    async waitForError(code, timeout = 5000) {
+        const deadline = Date.now() + timeout;
+        for (;;) {
+            try {
+                await this._execute("*WAI", false);
+            } catch (err) {
+                if (!(err instanceof ScpiError)) {
+                    throw err;
+                }
+                await this.errors();
+                if (err.code !== code) {
+                    throw new AssertionError({ message: `expected error ${code}, got ${err.message}` });
+                }
+                return err;
+            }
+            if (Date.now() > deadline) {
+                throw new AssertionError({ message: `no error ${code} within ${timeout} ms` });
+            }
+            await sleep(100);
+        }
     }
 }

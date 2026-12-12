@@ -34,6 +34,11 @@ void sysmcu_tick();
 // thread (it exchanges the frames). False on timeout.
 bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs);
 
+// Switches the AC power of the modules off (SYSMCU_HOST_AC_POWER cleared) and
+// waits until SYSMCU has switched it off. In the control thread. False on
+// timeout.
+bool sysmcu_switchAcPowerOff(uint32_t timeoutMs);
+
 // Tells SYSMCU that the CM5 is being powered off (SYSMCU_HOST_POWER_OFF) and
 // waits until it has confirmed it. In the control thread. False on timeout.
 bool sysmcu_sendPowerOff(uint32_t timeoutMs);

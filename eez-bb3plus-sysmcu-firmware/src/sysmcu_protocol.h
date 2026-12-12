@@ -125,6 +125,9 @@ typedef struct {
 #define SYSMCU_HOST_WATCHDOG  (1 << 0)
 // the host is powering off the CM5, the power can be cut when it is off
 #define SYSMCU_HOST_POWER_OFF (1 << 1)
+// the AC power of the modules on (ac_power.h); off without it, and when SYSMCU
+// resets the modules because the host is lost
+#define SYSMCU_HOST_AC_POWER  (1 << 2)
 
 // SYSMCU_Data fan_request
 #define SYSMCU_FAN_REQUEST_SET   (1UL << 31)
@@ -135,6 +138,8 @@ typedef struct {
 #define SYSMCU_STATUS_FAN_CONTROLLER    (1 << 1) // the fan controller answers
 #define SYSMCU_STATUS_FAN_STALL         (1 << 2) // the fan doesn't turn while it is driven (level > 0)
 #define SYSMCU_STATUS_POWER_OFF         (1 << 3) // power off requested: the host must power off the CM5
+#define SYSMCU_STATUS_AC_POWER          (1 << 4) // the AC power of the modules is on (switched on, not switching)
+#define SYSMCU_STATUS_AC_POWER_BUSY     (1 << 5) // the AC power of the modules is switching on or off
 
 // SYSMCU_Data coupling_status
 #define SYSMCU_COUPLING_STATUS_SUPPORTED   (1 << 0) // the board can switch the coupling relays

@@ -94,8 +94,10 @@ void stopLists(int slotIndex);
 /// (read by startLists): BB3+ powers down at the end of the run (trigger.cpp).
 bool isListExitStandby();
 
-/// Control thread, every tick: the unit powers down when a power channel
-/// stays too hot (the module protects only its channel).
+/// Control thread, every tick: the AC power of the modules (on while the
+/// power is up and there is a power channel, platform::setAcPower), and the
+/// unit powers down when a power channel stays too hot (the module protects
+/// only its channel).
 void tick();
 
 /// The temperature of the power channel measured by its module

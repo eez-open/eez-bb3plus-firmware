@@ -1352,6 +1352,9 @@ void channel_tick(void) {
     prune_range_history();
     range_off_tick();
 
+    // the module test is made again at every power-up of the isolated side
+    channel_state.test_ok = hw_is_test_ok();
+
     bool power_ok = hw_is_power_good();
     if (power_ok != channel_state.power_ok) {
         channel_state.power_ok = power_ok;

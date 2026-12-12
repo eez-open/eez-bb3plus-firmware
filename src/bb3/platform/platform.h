@@ -161,6 +161,23 @@ void requestCouplingRelays(uint8_t relays);
 // combination is switched.
 bool getCouplingRelays(uint8_t &relays);
 
+// The AC power of the modules: the mains to the power supplies of the modules
+// through the soft start of the mainboard (ac_power.h in
+// eez-bb3plus-sysmcu-firmware/src), switched by power_channels::tick and
+// shutdown() in the control thread. CM5: SYSMCU switches it, the request goes
+// in every frame; SYSMCU also switches it off when it resets the modules
+// because BB3+ is lost (--watchdog). Simulator: the simulated board switches
+// it with the same timing.
+// The state to switch to, switched in the background.
+void setAcPower(bool on);
+// Switched on (the soft start is done): false while it switches, while it is
+// off and on the CM5 when the state from SYSMCU is not known.
+bool isAcPowerOn();
+// Switches it off and waits until it is off, false after timeoutMs (CM5: no
+// answer from SYSMCU). At the end of shutdown(), when the control thread
+// doesn't exchange the SYSMCU frames any more.
+bool switchAcPowerOff(uint32_t timeoutMs);
+
 // The temperature sensors of BB3+ (temp_sensor.h: SYSMCU, CM5) in degrees
 // Celsius, NAN if not known, from the control thread. CM5: SYSMCU sends its
 // temperature in every frame (NAN without frames or with a SYSMCU firmware

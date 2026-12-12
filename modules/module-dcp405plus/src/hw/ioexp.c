@@ -42,7 +42,8 @@
 #define REG_INTERRUPT_MASK_1 0x55
 #define REG_INTERRUPT_MASK_2 0x56
 
-// the IOEXP answered at init, the module test (hw_is_test_ok)
+// the IOEXP answered at the last init (analog.c): only then it is read and
+// written
 static bool ioexp_ok;
 
 // the configuration registers 0..2 as written at init and as read back: SPI
@@ -54,8 +55,9 @@ static const uint8_t conf_written[3] = {
 };
 static uint8_t conf_read[3];
 
-// output ports 0 and 1 as set, and as last written to the IOEXP (0xFF before
-// the first write)
+// output ports 0 and 1 as set (at the start SET_DP low, the down programmer
+// on, and both current range switches off: the output is off), and as last
+// written to the IOEXP (0xFF before the first write)
 static uint8_t outputs[2];
 static uint8_t written_outputs[2] = { 0xFF, 0xFF };
 
@@ -133,16 +135,25 @@ static void write_outputs(void) {
     }
 }
 
-void ioexp_init(void) {
-    // SET_DP low (the down programmer is on), both current range switches off
-    // (the output is off)
-    outputs[0] = 0;
-    outputs[1] = 0;
+// At every power-up of the isolated side (analog.c), as long as the IOEXP
+// doesn't answer: the output ports first, as set (after its power-up all pins
+// are inputs and the output ports high), then the pins. Its configuration
+// read back as written is the answer: SPI has no acknowledge, and without
+// power the isolator gives the same level for every bit.
+bool ioexp_init(void) {
+    ioexp_ok = false;
+
+    uint8_t out[] = { 0, REG_OUTPUT_PORT_0, outputs[0], outputs[1] };
+    if (transfer(out, NULL, sizeof(out)) != HAL_OK) {
+        return false;
+    }
+    written_outputs[0] = outputs[0];
+    written_outputs[1] = outputs[1];
 
     uint8_t conf[2 + sizeof(conf_written)] = { 0, REG_CONF_PORT_0 };
     memcpy(conf + 2, conf_written, sizeof(conf_written));
     if (transfer(conf, NULL, sizeof(conf)) != HAL_OK) {
-        return;
+        return false;
     }
 
     uint8_t interrupt_mask[] = {
@@ -153,29 +164,30 @@ void ioexp_init(void) {
         0x00
     };
     if (transfer(interrupt_mask, NULL, sizeof(interrupt_mask)) != HAL_OK) {
-        return;
+        return false;
     }
 
     // a short OVP_FAULT pulse clears the output enable flip-flop, the poll has to see it
     uint8_t input_latch[] = { 0, REG_INPUT_LATCH_2, INPUT_OVP_FAULT };
     if (transfer(input_latch, NULL, sizeof(input_latch)) != HAL_OK) {
-        return;
+        return false;
     }
 
     // one register per read, like the input port
     for (uint8_t i = 0; i < sizeof(conf_read); i++) {
         if (read_register((uint8_t)(REG_CONF_PORT_0 + i), &conf_read[i]) != HAL_OK) {
-            return;
+            return false;
         }
     }
     if (memcmp(conf_read, conf_written, sizeof(conf_written)) != 0) {
-        return;
+        return false;
     }
 
     ioexp_ok = true;
 
     read_inputs();
     write_outputs();
+    return true;
 }
 
 bool ioexp_is_ok(void) {

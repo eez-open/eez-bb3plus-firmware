@@ -31,6 +31,7 @@
 #include "fw_update.h"
 #include "sysmcu_protocol.h"
 #include "coupling_relays.h"
+#include "ac_power.h"
 #include "fan.h"
 #include "firmware_info.h"
 #include "fxl6408.h"
@@ -96,8 +97,8 @@ extern TIM_HandleTypeDef htim3;
 static uint8_t board_revision = BOARD_REV_DEFAULT;
 static bool board_revision_known;
 
-// the AC power of the modules is on, the modules are reset 500 ms later
-static uint32_t soft_start_time;
+// the modules are reset 500 ms after the start
+static uint32_t start_time;
 static bool dib_reset_called;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -306,11 +307,17 @@ static_assert(TLE75008_PWR_SSTART == FXL6408_RELAY_PWR_SSTART && TLE75008_PWR_DI
 	"the power relays are not the same bits of the TLE75008 and the FXL6408");
 static_assert((COUPLING_RELAYS_ALL & (TLE75008_PWR_SSTART | TLE75008_PWR_DIRECT | TLE75008_OUT7)) == 0,
 	"a coupling relay is on the bit of another output");
+static_assert(AC_POWER_SSTART == TLE75008_PWR_SSTART && AC_POWER_DIRECT == TLE75008_PWR_DIRECT,
+	"the AC power relays of ac_power.h are not the bits of the relay driver");
 
 // the relay driver answered at the start
 static bool relays_ok;
 // TLE75008_PWR_* (and TLE75008_OUT7)
 static uint8_t relays_power;
+// the AC power relays (TLE75008_PWR_*)
+static ac_power_t ac_power;
+// TLE75008_OUT7, CM5_CTRL of R1B2: while it is high CM5_PWR_BTN is blocked
+static bool cm5_ctrl;
 // COUPLING_RELAY_*
 static uint8_t relays_coupling;
 
@@ -343,10 +350,15 @@ static bool relays_written(void) {
 	return board_revision != BOARD_REV_R1B4 || fxl6408_written();
 }
 
-// TLE75008_PWR_* and TLE75008_OUT7, the coupling relays stay as they are
-static void power_relays_write(uint8_t outputs) {
-	relays_power = outputs & (TLE75008_PWR_SSTART | TLE75008_PWR_DIRECT | TLE75008_OUT7);
+// the AC power relays and CM5_CTRL, the coupling relays stay as they are
+static void power_relays_write(void) {
+	relays_power = ac_power.output | (cm5_ctrl ? TLE75008_OUT7 : 0);
 	relays_write();
+}
+
+static void cm5_ctrl_write(bool on) {
+	cm5_ctrl = on;
+	power_relays_write();
 }
 
 // COUPLING_RELAY_*, the power relays stay as they are
@@ -797,6 +809,30 @@ static uint32_t coupling_status(void) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// The AC power of the modules (ac_power.h): on while the host asks for it in
+// every frame (SYSMCU_HOST_AC_POWER), off without it, in the standby and when
+// the host is lost. Off at the start: BB3+ switches it on when it runs and has
+// a power channel.
+
+static void ac_power_main_tick(void) {
+	uint32_t now = HAL_GetTick();
+	if (!relays_written()) {
+		// the relays may still be at the step before
+		ac_power_hold(&ac_power, now);
+		return;
+	}
+
+	if (ac_power_tick(&ac_power, now)) {
+		power_relays_write();
+	}
+}
+
+static uint32_t ac_power_status(void) {
+	return (ac_power_is_on(&ac_power) ? SYSMCU_STATUS_AC_POWER : 0) |
+		(ac_power_busy(&ac_power) ? SYSMCU_STATUS_AC_POWER_BUSY : 0);
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Supervision of the host (supervisor.h)
 
 static supervisor_t supervisor;
@@ -820,8 +856,7 @@ static supervisor_inputs_t supervisor_inputs(void) {
 }
 
 static void standby(void) {
-	// AC power of the modules off
-	power_relays_write(0);
+	ac_power_request(&ac_power, false);
 	coupling_on_request(0);
 	// the CM5 is off: the power goes off as soon as the switch is OFF (the
 	// button is released), the restart sets it again (bootloader)
@@ -858,13 +893,13 @@ static void supervisor_main_tick(void) {
 	if ((actions & SUPERVISOR_ACTION_RESET_MODULES) != 0) {
 		dib_reset_pulse();
 		coupling_on_request(0);
+		ac_power_request(&ac_power, false);
 		beep(3);
 	}
 
 	if ((actions & SUPERVISOR_ACTION_PRESS_CM5_BUTTON) != 0) {
 		if (board_revision == BOARD_REV_R1B2) {
-			// CM5_CTRL (OUT7): while it is high CM5_PWR_BTN is blocked
-			power_relays_write(TLE75008_PWR_DIRECT);
+			cm5_ctrl_write(false);
 		}
 		cm5_button_press();
 	}
@@ -928,6 +963,7 @@ void spi_init(void) {
 
 static void handle_data_frame(SYSMCU_Data *rx) {
 	coupling_on_request(rx->coupling_relays_request);
+	ac_power_request(&ac_power, (rx->host_flags & SYSMCU_HOST_AC_POWER) != 0);
 
 	if ((rx->fan_request & SYSMCU_FAN_REQUEST_SET) != 0) {
 		fan_on_request(rx->fan_request & SYSMCU_FAN_REQUEST_LEVEL);
@@ -1039,7 +1075,7 @@ void spi_tick(void) {
 			sysmcu_data_tx.data.coupling_relays = coupling_relays.output;
 			sysmcu_data_tx.data.coupling_status = coupling_status();
 			sysmcu_data_tx.data.fan_request = 0;
-			sysmcu_data_tx.data.status = fan_status() |
+			sysmcu_data_tx.data.status = fan_status() | ac_power_status() |
 				(mcu_temp_valid() ? SYSMCU_STATUS_TEMPERATURE_VALID : 0) |
 				(supervisor_is_power_off(&supervisor) ? SYSMCU_STATUS_POWER_OFF : 0);
 			sysmcu_data_tx.data.fan_level = fan_level();
@@ -1068,18 +1104,11 @@ void app_start(void) {
 void app_init(void) {
   relays_init();
 
-  HAL_Delay(100);
+  // the AC power of the modules stays off until BB3+ asks for it
+  ac_power_init(&ac_power);
+  cm5_ctrl_write(true);
 
-#if 1
-  // Soft start sequence for power relays
-  power_relays_write(TLE75008_PWR_SSTART);
-  HAL_Delay(700);
-  power_relays_write(TLE75008_PWR_SSTART | TLE75008_PWR_DIRECT);
-  HAL_Delay(100);
-  power_relays_write(TLE75008_PWR_DIRECT | TLE75008_OUT7);
-#endif
-
-  soft_start_time = HAL_GetTick();
+  start_time = HAL_GetTick();
 
   // R1B2 only, removed in R1B3
   if (board_revision == BOARD_REV_R1B2) {
@@ -1147,7 +1176,7 @@ void app_init(void) {
 }
 
 void app_tick(void) {
-  if (!dib_reset_called && HAL_GetTick() - soft_start_time >= 500) {
+  if (!dib_reset_called && HAL_GetTick() - start_time >= 500) {
     dib_reset();
     beep(2);
     dib_reset_called = true;
@@ -1162,6 +1191,8 @@ void app_tick(void) {
   usbc_conn_det_tick();
 
   fxl6408_tick();
+
+  ac_power_main_tick();
 
   coupling_tick();
 

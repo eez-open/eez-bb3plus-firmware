@@ -289,8 +289,7 @@ test("dcp405+ remote programming: *RST and a power fault turn it off", options, 
 
     await bb3.write("CURR:PROG EXT");
     await bb3.write("SIMU:PWRG OFF");
-    await sleep(1000);
-    await bb3.expectError("*WAI", SCPI_ERROR_FAULT_DETECTED);
+    await bb3.waitForError(SCPI_ERROR_FAULT_DETECTED);
     assert.equal(await bb3.queryInt("CURR:PROG?"), 0);
     await bb3.expectError("CURR:PROG EXT", SCPI_ERROR_FAULT_DETECTED);
 

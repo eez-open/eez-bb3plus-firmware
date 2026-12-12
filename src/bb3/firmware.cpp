@@ -340,6 +340,9 @@ void restart() {
 
 static std::atomic<bool> g_powerOff;
 
+// the soft start that may be in progress (ac_power.h) and the off sequence
+static const uint32_t AC_POWER_OFF_TIMEOUT_MS = 2000;
+
 void powerOff() {
     g_powerOff = true;
     shutdown();
@@ -396,6 +399,10 @@ void shutdown() {
     if (g_powerIsUp) {
     	changePowerState(false);
     }
+
+    // the AC power of the modules off before BB3+ ends (power_channels::tick
+    // keeps it off while the shutdown is in progress)
+    platform::switchAcPowerOff(AC_POWER_OFF_TIMEOUT_MS);
 
     sleepMs(50);
 

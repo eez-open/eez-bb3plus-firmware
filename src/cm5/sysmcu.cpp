@@ -257,6 +257,9 @@ static uint32_t getHostFlags() {
 	if (g_powerOff) {
 		flags |= SYSMCU_HOST_POWER_OFF;
 	}
+	if (g_sysmcuAcPowerRequest) {
+		flags |= SYSMCU_HOST_AC_POWER;
+	}
 	return flags;
 }
 
@@ -434,6 +437,22 @@ bool sysmcu_sendPowerOff(uint32_t timeoutMs) {
 	while (g_debugSysmcuSpiSuccess - frames < 2 || (g_sysmcuStatus & SYSMCU_STATUS_POWER_OFF) == 0) {
 		if (eez::monotonicMilliseconds() >= deadline) {
 			eez::debug_log::report("error", "platform", -1, "Power off: no answer from SYSMCU");
+			return false;
+		}
+		sysmcu_tick();
+		usleep(1000);
+	}
+	return true;
+}
+
+bool sysmcu_switchAcPowerOff(uint32_t timeoutMs) {
+	g_sysmcuAcPowerRequest = false;
+	uint32_t frames = g_debugSysmcuSpiSuccess;
+	uint64_t deadline = eez::monotonicMilliseconds() + timeoutMs;
+	// the reply to a frame comes in the next one
+	while (g_debugSysmcuSpiSuccess - frames < 2 || (g_sysmcuStatus & (SYSMCU_STATUS_AC_POWER | SYSMCU_STATUS_AC_POWER_BUSY)) != 0) {
+		if (eez::monotonicMilliseconds() >= deadline) {
+			eez::debug_log::report("error", "platform", -1, "AC power off: no answer from SYSMCU");
 			return false;
 		}
 		sysmcu_tick();

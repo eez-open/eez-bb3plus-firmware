@@ -92,11 +92,13 @@ list (APPEND header_files ${header_eez})
 
 source_group(TREE "${CMAKE_CURRENT_SOURCE_DIR}/.." PREFIX "eez" FILES ${src_files} ${header_eez})
 
-# shared with SYSMCU: the coupling relay rules
+# shared with SYSMCU: the coupling relay rules and the AC power sequence of the
+# simulated board
 set(SYSMCU_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-sysmcu-firmware/src")
-list(APPEND src_files "${SYSMCU_SRC}/coupling_relays.c")
-set_source_files_properties("${SYSMCU_SRC}/coupling_relays.c" PROPERTIES INCLUDE_DIRECTORIES "${SYSMCU_SRC}")
-source_group("sysmcu" FILES "${SYSMCU_SRC}/coupling_relays.c")
+set(src_sysmcu "${SYSMCU_SRC}/coupling_relays.c" "${SYSMCU_SRC}/ac_power.c")
+list(APPEND src_files ${src_sysmcu})
+set_source_files_properties(${src_sysmcu} PROPERTIES INCLUDE_DIRECTORIES "${SYSMCU_SRC}")
+source_group("sysmcu" FILES ${src_sysmcu})
 
 # shared with the modules: the function generator waveforms
 set(BB3_INTERFACE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../modules/interface")

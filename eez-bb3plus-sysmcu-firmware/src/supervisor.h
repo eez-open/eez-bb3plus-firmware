@@ -47,7 +47,8 @@
  *
  * Host lost: the host sends SYSMCU_HOST_WATCHDOG in every frame while the
  * modules must not run without it. When the frames then stop for
- * SUPERVISOR_HOST_LOST_MS, the modules are reset, so their outputs go off. A
+ * SUPERVISOR_HOST_LOST_MS, the modules are reset, so their outputs go off, and
+ * main.c switches the AC power of the modules off (ac_power.h). A
  * frame without the bit ends the watch: the host is starting or it has shut
  * down in order.
  */

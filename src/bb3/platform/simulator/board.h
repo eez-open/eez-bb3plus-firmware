@@ -22,9 +22,10 @@
 
 #include <bb3-module-library.h>
 #include <eez-bb3plus-sysmcu-firmware/src/coupling_relays.h>
+#include <eez-bb3plus-sysmcu-firmware/src/ac_power.h>
 
 // The simulated mainboard: the power outputs of the slots with the coupling
-// relays, and the ~DIB_FAULT line. The module libraries get it as
+// relays, the AC power of the modules and the ~DIB_FAULT line. The module libraries get it as
 // bb3_sim_board_t (module-bridge-local.cpp); the power stages of the modules,
 // the loads on the terminals and the relays make one circuit, solved for the
 // voltage and current of each power stage.
@@ -48,6 +49,12 @@ void resetSlot(int slotIndex);
 coupling_relays_check_t requestRelays(uint8_t combination);
 uint8_t getRelays(); // energized now
 bool isSwitchingRelays();
+
+// The AC power of the modules, switched with the timing of SYSMCU
+// (ac_power.h). The simulated modules have their power without it.
+void requestAcPower(bool on);
+bool isAcPowerOn(); // switched on, the sequence is done
+bool isSwitchingAcPower();
 
 // ~DIB_FAULT pulled low by the test (SIMUlator:DIBFault), as if by a module.
 void setTestDibFault(bool pullLow);

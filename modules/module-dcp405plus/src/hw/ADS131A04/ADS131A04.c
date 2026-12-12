@@ -185,9 +185,6 @@ HAL_StatusTypeDef ADS131_Init(ADS131_Handle *h, ADS131_Sps sps)
     /* CS idle high */
     cs_high(h);
 
-    /* Power-up delay */
-    HAL_Delay(50);
-
     /* ---- Step 1: Poll for READY (0xFFxx) --------------------------------- */
     /* After POR the device outputs READY = 0xFF[DD] where DD = channel count.
        All frames in READY/locked state are 1-word. */

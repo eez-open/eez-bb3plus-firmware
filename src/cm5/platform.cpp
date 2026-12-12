@@ -135,6 +135,15 @@ bool getCouplingRelays(uint8_t &relays) {
     return true;
 }
 
+// SYSMCU switches it (sysmcu.cpp sends the request in every frame)
+void setAcPower(bool on) {
+    g_sysmcuAcPowerRequest = on;
+}
+
+bool switchAcPowerOff(uint32_t timeoutMs) {
+    return sysmcu_switchAcPowerOff(timeoutMs);
+}
+
 // The state from SYSMCU is valid while its frames come when the link is
 // serviced: not older than SYSMCU_STATE_TIMEOUT_MS at the last sysmcu_tick.
 // Measured from the last tick, not from now, because the boot test reads it
@@ -144,6 +153,10 @@ static const uint64_t SYSMCU_STATE_TIMEOUT_MS = 2000;
 
 static bool isSysmcuStateValid() {
     return g_sysmcuLastFrameMs != 0 && g_sysmcuLastTickMs - g_sysmcuLastFrameMs < SYSMCU_STATE_TIMEOUT_MS;
+}
+
+bool isAcPowerOn() {
+    return isSysmcuStateValid() && (g_sysmcuStatus & SYSMCU_STATUS_AC_POWER) != 0;
 }
 
 static float readCpuTemperature() {

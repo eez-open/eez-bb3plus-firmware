@@ -92,10 +92,10 @@ async function waitForDebugLog(bb3, category, filter) {
 }
 
 // BB3+ polls the status of the module, the fault comes within a while as an
-// error of the SCPI connection (and an event)
+// error of the SCPI connection (and an event); after the start of BB3+ only
+// when the AC power of the modules is on (power_channels.cpp)
 async function expectFaultError(bb3, channel) {
-    await sleep(1000);
-    const err = await bb3.expectError("*WAI", SCPI_ERROR_FAULT_DETECTED);
+    const err = await bb3.waitForError(SCPI_ERROR_FAULT_DETECTED);
     assert.equal(err.errors[0][1], `Fault detected;${channel}`);
 }
 
@@ -114,7 +114,7 @@ test("dcp405+ power fault: the output goes off and can't be turned on", options,
     await bb3.write("OUTP ON,(@101)");
     assert.equal(await bb3.queryInt("OUTP? (@101)"), 1);
 
-    const events = debugLog(bb3, "event").filter(record => record.id === SCPI_ERROR_FAULT_DETECTED);
+    const events = await waitForDebugLog(bb3, "event", record => record.id === SCPI_ERROR_FAULT_DETECTED);
     assert.equal(events.length, 1, JSON.stringify(events));
 
     await bb3.write("SIMU:PWRG ON");
@@ -331,6 +331,8 @@ test("dcp405+ power fault: the channel can be taken out of the function generato
     await bb3.write("CURR:MODE FUNC");
     await bb3.write("SIMU:PWRG OFF");
     await expectFaultError(bb3, "(@201)");
+    // the toast of the fault takes the input
+    await touch(bb3, TOAST_CLOSE);
 
     await openMainMenu(bb3);
     await touch(bb3, MENU_FUNCTION_GENERATOR);

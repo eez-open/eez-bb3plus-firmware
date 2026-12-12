@@ -97,15 +97,20 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim) {
     }
 }
 
+// At every power-up of the isolated side (analog.c), while the DAC tick runs:
+// the DAC starts at 0 and the tick writes the values of dac_output.c.
 void dac_init(void) {
+    hw_lock_dac_tick();
     spi3_select_dac();
     dac_write_i(0);
     dac_write_u(0);
+    hw_unlock_dac_tick();
 }
 
-// The DACs start as FIXED 0 in dac_output.c, matching the
-// dac_write_u(0)/dac_write_i(0) in dac_init(), so starting the timer won't
-// cause a spurious first DAC write.
+// The DACs start as FIXED 0 in dac_output.c, matching global_vars.u_dac and
+// i_dac (0, as dac_init sets them), so the tick writes nothing until the
+// channel sets a value. Started before the isolated side has power (the
+// writes then go nowhere, dac_init and the tick write them again).
 void dac_start(void) {
     HAL_TIM_Base_Start_IT(&htim6);
 }

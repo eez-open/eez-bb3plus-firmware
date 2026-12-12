@@ -81,16 +81,15 @@ void board_init(void) {
     DWT->CYCCNT = 0;
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
 
-    ioexp_init();
-
     adc_init(CH_MON_READING_RATE_DEFAULT);
 
     hw_set_output_enable(false);
 
-    dac_init();
-
     // the DAC tick, before the channel sets the DACs (channel_init)
     dac_start();
+
+    // the IOEXP, the ADC and the DAC, if the module has AC power already
+    analog_init();
 
     // the runtime and the channel
     if (!module_init()) {
@@ -106,6 +105,8 @@ void board_tick(void) {
     main_loop_count++;
 
     ioexp_tick();
+
+    analog_tick();
 
     hw_tick();
 

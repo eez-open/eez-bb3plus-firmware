@@ -35,6 +35,11 @@ extern uint32_t g_sysmcuCouplingRequest;
 extern uint32_t g_sysmcuCouplingRelays;
 extern uint32_t g_sysmcuCouplingStatus;
 
+// the AC power of the modules (platform.h, the CM5 implementation): requested
+// in every frame (SYSMCU_HOST_AC_POWER), its state is in g_sysmcuStatus
+// (SYSMCU_STATUS_AC_POWER, SYSMCU_STATUS_AC_POWER_BUSY)
+extern bool g_sysmcuAcPowerRequest;
+
 // the fan and the temperature (platform.h, the CM5 implementation): the fan
 // level sent in every frame (-1: none, SYSMCU keeps its own level), and from
 // the last frame SYSMCU_STATUS_*, the fan level and speed, the temperature in

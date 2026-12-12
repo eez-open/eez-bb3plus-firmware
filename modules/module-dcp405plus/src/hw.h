@@ -103,7 +103,9 @@ bool hw_is_rsense_error(void);
 // clears the output enable in the hardware)
 bool hw_take_ovp_fault(void);
 
-// the module test passed: the IOEXP answered at init (true in the simulator)
+// the module test passed: the ADC answered at the last power-up of the
+// isolated side (true before it, without power the channel has a power fault;
+// true in the simulator)
 bool hw_is_test_ok(void);
 
 ////////////////////////////////////////////////////////////////////////////////
