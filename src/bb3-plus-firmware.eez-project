@@ -57215,11 +57215,10 @@
       "childStyles": [],
       "alwaysBuild": true,
       "font": "RobotoRegular17",
-      "color": "fg",
-      "backgroundColor": "surface_raised",
-      "borderSize": "1",
+      "color": "on_color",
+      "backgroundColor": "fg",
+      "borderSize": "0",
       "borderRadius": "12",
-      "borderColor": "line_strong",
       "padding": "16"
     },
     {
@@ -57231,11 +57230,10 @@
       "childStyles": [],
       "alwaysBuild": true,
       "font": "RobotoRegular17",
-      "color": "fg",
-      "backgroundColor": "surface_raised",
-      "borderSize": "2",
+      "color": "on_color",
+      "backgroundColor": "error",
+      "borderSize": "0",
       "borderRadius": "12",
-      "borderColor": "error",
       "padding": "16"
     },
     {

@@ -35,7 +35,7 @@ const U_SET = [132, 386];
 const I_SET = [132, 445];
 // the Close button of the error toast above the keypad ("Value is greater
 // than ...")
-const TOAST_CLOSE = [400, 265];
+const TOAST_CLOSE = [400, 145];
 
 // the first touch of a field focuses it, a touch of the focused field opens
 // the keypad
