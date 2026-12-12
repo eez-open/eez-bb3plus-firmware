@@ -178,6 +178,17 @@ bool isAcPowerOn();
 // doesn't exchange the SYSMCU frames any more.
 bool switchAcPowerOff(uint32_t timeoutMs);
 
+// The backlight of the display in percent (0..100, 0 is off), set by
+// gui/display-hooks.cpp from any thread. CM5: SYSMCU drives it (backlight.h in
+// eez-bb3plus-sysmcu-firmware/src), the level goes in every frame, so it is
+// lit from the first frame of the control thread, when the welcome page is
+// shown; SYSMCU switches it off when the frames stop. Simulator: nothing.
+void setBacklight(uint8_t level);
+// Switches it off and waits until SYSMCU has it, false after timeoutMs (no
+// answer from SYSMCU). At the end of shutdown(), BB3+ quits then: nothing
+// lights it again.
+bool switchBacklightOff(uint32_t timeoutMs);
+
 // The temperature sensors of BB3+ (temp_sensor.h: SYSMCU, CM5) in degrees
 // Celsius, NAN if not known, from the control thread. CM5: SYSMCU sends its
 // temperature in every frame (NAN without frames or with a SYSMCU firmware

@@ -39,6 +39,10 @@ bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs);
 // timeout.
 bool sysmcu_switchAcPowerOff(uint32_t timeoutMs);
 
+// Switches the backlight of the display off (SYSMCU_Data backlight 0) and
+// waits until SYSMCU has got it. In the control thread. False on timeout.
+bool sysmcu_switchBacklightOff(uint32_t timeoutMs);
+
 // Tells SYSMCU that the CM5 is being powered off (SYSMCU_HOST_POWER_OFF) and
 // waits until it has confirmed it. In the control thread. False on timeout.
 bool sysmcu_sendPowerOff(uint32_t timeoutMs);

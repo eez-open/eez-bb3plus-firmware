@@ -32,6 +32,7 @@
 #include "sysmcu_protocol.h"
 #include "coupling_relays.h"
 #include "ac_power.h"
+#include "backlight.h"
 #include "fan.h"
 #include "firmware_info.h"
 #include "fxl6408.h"
@@ -44,7 +45,6 @@
 extern I2C_HandleTypeDef hi2c1;
 extern SPI_HandleTypeDef hspi1;
 extern SPI_HandleTypeDef hspi2;
-extern TIM_HandleTypeDef htim1;
 extern TIM_HandleTypeDef htim3;
 
 // R1B2 positions of the pins which moved, or were removed, in R1B3. The defines
@@ -964,6 +964,7 @@ void spi_init(void) {
 static void handle_data_frame(SYSMCU_Data *rx) {
 	coupling_on_request(rx->coupling_relays_request);
 	ac_power_request(&ac_power, (rx->host_flags & SYSMCU_HOST_AC_POWER) != 0);
+	backlight_on_request(rx->backlight);
 
 	if ((rx->fan_request & SYSMCU_FAN_REQUEST_SET) != 0) {
 		fan_on_request(rx->fan_request & SYSMCU_FAN_REQUEST_LEVEL);
@@ -1046,6 +1047,7 @@ void spi_tick(void) {
 			if (is_data_frame || sysmcu_data_rx.fw.tag == SYSMCU_FW_TAG) {
 				supervisor_inputs_t inputs = supervisor_inputs();
 				supervisor_on_frame(&supervisor, is_data_frame, sysmcu_data_rx.data.host_flags, &inputs, HAL_GetTick());
+				backlight_on_frame();
 			}
 
 			if (is_data_frame) {
@@ -1085,6 +1087,7 @@ void spi_tick(void) {
 			sysmcu_data_tx.data.board_revision = get_board_revision();
 			sysmcu_data_tx.data.host_flags = 0;
 			sysmcu_data_tx.data.host_lost_count = supervisor.host_lost_count;
+			sysmcu_data_tx.data.backlight = 0;
 		}
 
 		g_spiDone = 0;
@@ -1115,10 +1118,8 @@ void app_init(void) {
     HAL_GPIO_WritePin(R1B2_HUB_VBUS_EN_GPIO_Port, R1B2_HUB_VBUS_EN_Pin, GPIO_PIN_SET);
   }
 
-  // 
-  HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
-  uint32_t max = __HAL_TIM_GET_AUTORELOAD(&htim1);
-  __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, 80 * max / 100);
+  // the backlight stays off until BB3+ asks for it
+  backlight_init();
 
   // I2C
 #if 0
@@ -1197,6 +1198,8 @@ void app_tick(void) {
   coupling_tick();
 
   fan_tick();
+
+  backlight_tick();
 
   mcu_temp_tick();
 

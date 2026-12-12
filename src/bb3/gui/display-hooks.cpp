@@ -24,6 +24,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
+#include <bb3/platform/platform.h>
 #include <bb3/gui/document.h>
 
 namespace eez {
@@ -36,23 +37,30 @@ uint8_t getSelectedThemeIndexHook() {
 	return themeIndex < getThemesCount() ? themeIndex : THEME_ID_DARK;
 }
 
-// BB3+ has no display brightness control yet: the brightness is only stored
-// (persist_conf::setDisplayBrightness) and updateBrightness does nothing. The
-// start hooks turn the display on and off at once (no TURNING_ON/TURNING_OFF
-// state), so the tick hooks are not called.
+// The backlight (platform::setBacklight) is lit at the stored brightness
+// while the display is on: off in the standby and after the display off page
+// (DISPlay:STATe OFF) has been shown for a while. The start hooks turn the display on and off at once (no
+// TURNING_ON/TURNING_OFF state), so the tick hooks are not called.
+
+void updateBrightness() {
+    uint8_t level = 0;
+    if (isOn()) {
+        level = (uint8_t)(persist_conf::devConf.displayBrightness * 100 / DISPLAY_BRIGHTNESS_MAX);
+    }
+    platform::setBacklight(level);
+}
 
 void turnOnDisplayStartHook() {
-   g_displayState = ON;
+    g_displayState = ON;
+    updateBrightness();
 }
 
 void turnOnDisplayTickHook() {
 }
 
-void updateBrightness() {
-}
-
 void turnOffDisplayStartHook() {
     g_displayState = OFF;
+    updateBrightness();
 }
 
 void turnOffDisplayTickHook() {

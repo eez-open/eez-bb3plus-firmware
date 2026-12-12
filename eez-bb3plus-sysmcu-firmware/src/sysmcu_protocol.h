@@ -112,6 +112,9 @@ typedef struct {
 	// output: how many times the modules were reset because the host was lost
 	// (SYSMCU_HOST_WATCHDOG), since power up
 	uint32_t host_lost_count;
+	// input: the backlight of the display in percent (0..100, 0 is off), in
+	// every frame (backlight.h)
+	uint32_t backlight;
 } SYSMCU_Data;
 
 // SYSMCU_Data board_revision

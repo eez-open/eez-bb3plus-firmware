@@ -329,6 +329,7 @@ void sysmcu_tick() {
 	g_txData.coupling_relays_request = g_sysmcuCouplingRequest;
 	g_txData.fan_request = g_sysmcuFanRequest >= 0 ? SYSMCU_FAN_REQUEST_SET | (uint32_t)g_sysmcuFanRequest : 0;
 	g_txData.host_flags = getHostFlags();
+	g_txData.backlight = g_sysmcuBacklight;
 	// an action is set only in the frame which requests the pin change
 	g_txData.action = sendAction ? g_action : 0;
 	if (!transferPacket()) {
@@ -453,6 +454,22 @@ bool sysmcu_switchAcPowerOff(uint32_t timeoutMs) {
 	while (g_debugSysmcuSpiSuccess - frames < 2 || (g_sysmcuStatus & (SYSMCU_STATUS_AC_POWER | SYSMCU_STATUS_AC_POWER_BUSY)) != 0) {
 		if (eez::monotonicMilliseconds() >= deadline) {
 			eez::debug_log::report("error", "platform", -1, "AC power off: no answer from SYSMCU");
+			return false;
+		}
+		sysmcu_tick();
+		usleep(1000);
+	}
+	return true;
+}
+
+bool sysmcu_switchBacklightOff(uint32_t timeoutMs) {
+	g_sysmcuBacklight = 0;
+	uint32_t frames = g_debugSysmcuSpiSuccess;
+	uint64_t deadline = eez::monotonicMilliseconds() + timeoutMs;
+	// SYSMCU has processed a frame when the next one is exchanged
+	while (g_debugSysmcuSpiSuccess - frames < 2) {
+		if (eez::monotonicMilliseconds() >= deadline) {
+			eez::debug_log::report("error", "platform", -1, "Backlight off: no answer from SYSMCU");
 			return false;
 		}
 		sysmcu_tick();

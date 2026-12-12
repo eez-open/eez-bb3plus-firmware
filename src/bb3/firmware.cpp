@@ -343,6 +343,8 @@ static std::atomic<bool> g_powerOff;
 // the soft start that may be in progress (ac_power.h) and the off sequence
 static const uint32_t AC_POWER_OFF_TIMEOUT_MS = 2000;
 
+static const uint32_t BACKLIGHT_OFF_TIMEOUT_MS = 500;
+
 void powerOff() {
     g_powerOff = true;
     shutdown();
@@ -434,6 +436,9 @@ void shutdown() {
     if (g_powerOff) {
         platform::powerOff();
     }
+
+    // BB3+ quits
+    platform::switchBacklightOff(BACKLIGHT_OFF_TIMEOUT_MS);
 
     g_shutdown = true;
 

@@ -144,6 +144,15 @@ bool switchAcPowerOff(uint32_t timeoutMs) {
     return sysmcu_switchAcPowerOff(timeoutMs);
 }
 
+// SYSMCU drives it (sysmcu.cpp sends the level in every frame)
+void setBacklight(uint8_t level) {
+    g_sysmcuBacklight = level;
+}
+
+bool switchBacklightOff(uint32_t timeoutMs) {
+    return sysmcu_switchBacklightOff(timeoutMs);
+}
+
 // The state from SYSMCU is valid while its frames come when the link is
 // serviced: not older than SYSMCU_STATE_TIMEOUT_MS at the last sysmcu_tick.
 // Measured from the last tick, not from now, because the boot test reads it

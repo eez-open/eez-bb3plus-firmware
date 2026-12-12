@@ -381,6 +381,14 @@ bool switchAcPowerOff(uint32_t timeoutMs) {
     return true;
 }
 
+// the window of the simulator has no backlight
+void setBacklight(uint8_t) {
+}
+
+bool switchBacklightOff(uint32_t) {
+    return true;
+}
+
 float readTemperature(int sensor) {
     return simulator::getTemperature(sensor);
 }

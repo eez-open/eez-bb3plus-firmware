@@ -20,6 +20,8 @@
 
 #include <stdint.h>
 
+#include <atomic>
+
 // The state received from SYSMCU (cm5/sysmcu.cpp).
 
 // bit per slot (bit 0 is DIB1), set if SYSMCU found no module in the slot
@@ -39,6 +41,10 @@ extern uint32_t g_sysmcuCouplingStatus;
 // in every frame (SYSMCU_HOST_AC_POWER), its state is in g_sysmcuStatus
 // (SYSMCU_STATUS_AC_POWER, SYSMCU_STATUS_AC_POWER_BUSY)
 extern bool g_sysmcuAcPowerRequest;
+
+// the backlight of the display in percent (platform.h, the CM5
+// implementation), sent in every frame
+extern std::atomic<uint8_t> g_sysmcuBacklight;
 
 // the fan and the temperature (platform.h, the CM5 implementation): the fan
 // level sent in every frame (-1: none, SYSMCU keeps its own level), and from
