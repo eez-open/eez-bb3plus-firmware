@@ -172,29 +172,6 @@ void Error_Handler(void);
 
 /* USER CODE BEGIN Private defines */
 
-// R1B2 positions of the pins which moved, or were removed, in R1B3. The defines
-// above are for R1B3, see board_rev.h.
-#define R1B2_CM5_LED_PWR_Pin GPIO_PIN_0
-#define R1B2_CM5_LED_PWR_GPIO_Port GPIOF
-#define R1B2_USBC_CONN_DET_Pin GPIO_PIN_2
-#define R1B2_USBC_CONN_DET_GPIO_Port GPIOC
-#define R1B2_REAR_USB_TOP_EN_Pin GPIO_PIN_0
-#define R1B2_REAR_USB_TOP_EN_GPIO_Port GPIOB
-#define R1B2_USBC_PORT_ROLE_Pin GPIO_PIN_1
-#define R1B2_USBC_PORT_ROLE_GPIO_Port GPIOB
-#define R1B2_SOFT_PWR_Pin GPIO_PIN_12
-#define R1B2_SOFT_PWR_GPIO_Port GPIOB
-#define R1B2_HUB_VBUS_EN_Pin GPIO_PIN_8
-#define R1B2_HUB_VBUS_EN_GPIO_Port GPIOD
-#define R1B2_USBC_IRQ_Pin GPIO_PIN_3
-#define R1B2_USBC_IRQ_GPIO_Port GPIOD
-#define R1B2_DIB1_RESET_Pin GPIO_PIN_4
-#define R1B2_DIB1_RESET_GPIO_Port GPIOD
-#define R1B2_POWER_SW_Pin GPIO_PIN_5
-#define R1B2_POWER_SW_GPIO_Port GPIOD
-#define R1B2_DIB_SD_SYSMCU_Pin GPIO_PIN_5
-#define R1B2_DIB_SD_SYSMCU_GPIO_Port GPIOB
-
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus
