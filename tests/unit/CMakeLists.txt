@@ -10,7 +10,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
 # the SYSMCU firmware: the coupling relay rules and the supervisor
-set(SYSMCU "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-sysmcu-firmware/Core")
+set(SYSMCU "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-sysmcu-firmware/src")
 # the module interface: the readings a module keeps for the sample streams,
 # and the module runtime
 set(INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/../../modules/interface")
@@ -18,9 +18,9 @@ set(INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/../../modules/interface")
 add_executable(unit-tests
     test_main.cpp
     coupling_relays_test.cpp
-    ${SYSMCU}/Src/coupling_relays.c
+    ${SYSMCU}/coupling_relays.c
     supervisor_test.cpp
-    ${SYSMCU}/Src/supervisor.c
+    ${SYSMCU}/supervisor.c
     uart_bitbang_test.cpp
     ${SRC}/cm5/uart_bitbang.cpp
     readings_test.cpp
@@ -30,7 +30,7 @@ add_executable(unit-tests
     ${INTERFACE}/bb3-module.c
 )
 
-target_include_directories(unit-tests PRIVATE "${SYSMCU}/Inc")
+target_include_directories(unit-tests PRIVATE "${SYSMCU}")
 
 if(MSVC)
     target_compile_options(unit-tests PRIVATE /W4)

@@ -17,7 +17,7 @@
  */
 
 /*
- * Unit tests of the coupling relay rules (eez-bb3plus-sysmcu-firmware/Core/Src/coupling_relays.c,
+ * Unit tests of the coupling relay rules (eez-bb3plus-sysmcu-firmware/src/coupling_relays.c,
  * the code of the SYSMCU firmware that BB3+ also compiles).
  *
  * The allowed combinations are checked against the relay contacts: every
@@ -33,7 +33,7 @@
 
 #include "test.h"
 
-#include "../../eez-bb3plus-sysmcu-firmware/Core/Inc/coupling_relays.h"
+#include "../../eez-bb3plus-sysmcu-firmware/src/coupling_relays.h"
 
 static const uint8_t RELAYS[] = {
     COUPLING_RELAY_SRA, COUPLING_RELAY_CGND, COUPLING_RELAY_SER, COUPLING_RELAY_PAR, COUPLING_RELAY_PAR3,

@@ -50,9 +50,9 @@ list(APPEND src_files
 )
 
 # shared with SYSMCU: the coupling relay rules
-set(SYSMCU_CORE "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-sysmcu-firmware/Core")
-list(APPEND src_files "${SYSMCU_CORE}/Src/coupling_relays.c")
-set_source_files_properties("${SYSMCU_CORE}/Src/coupling_relays.c" PROPERTIES INCLUDE_DIRECTORIES "${SYSMCU_CORE}/Inc")
+set(SYSMCU_SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-sysmcu-firmware/src")
+list(APPEND src_files "${SYSMCU_SRC}/coupling_relays.c")
+set_source_files_properties("${SYSMCU_SRC}/coupling_relays.c" PROPERTIES INCLUDE_DIRECTORIES "${SYSMCU_SRC}")
 
 # shared with the modules: the function generator waveforms
 list(APPEND src_files "${CMAKE_CURRENT_SOURCE_DIR}/../../modules/interface/bb3-waveform.c")

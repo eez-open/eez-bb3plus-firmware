@@ -58,7 +58,7 @@
 #include <bb3/uart.h>
 
 #include "io_port.h"
-#include <eez-bb3plus-sysmcu-firmware/Core/Inc/sysmcu_protocol.h>
+#include <eez-bb3plus-sysmcu-firmware/src/sysmcu_protocol.h>
 #include "uart_bitbang.h"
 
 namespace eez {

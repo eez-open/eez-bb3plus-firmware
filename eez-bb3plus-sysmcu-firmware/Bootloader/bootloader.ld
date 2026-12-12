@@ -1,4 +1,4 @@
-/* SYSMCU bootloader linker script, see Core/Inc/fw_layout.h */
+/* SYSMCU bootloader linker script, see src/fw_layout.h */
 
 ENTRY(Reset_Handler)
 

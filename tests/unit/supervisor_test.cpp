@@ -16,7 +16,7 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// Unit tests of the SYSMCU supervisor (Core/Src/supervisor.c of
+// Unit tests of the SYSMCU supervisor (src/supervisor.c of
 // eez-bb3plus-sysmcu-firmware in this repository): the
 // power off sequence and the reset of the modules when the host is lost.
 

@@ -17,13 +17,15 @@ stm32_add_firmware(eez-bb3plus-sysmcu-firmware
     LINKER_SCRIPT STM32G071R8TX_FLASH.ld
     SOURCE_FOLDERS
         Core/Src
+        src
         Core/Startup
         Drivers/STM32G0xx_HAL_Driver/Src
     INCLUDES
         Core/Inc
+        src
         Drivers/STM32G0xx_HAL_Driver/Inc
         Drivers/STM32G0xx_HAL_Driver/Inc/Legacy
         Drivers/CMSIS/Device/ST/STM32G0xx/Include
         Drivers/CMSIS/Include
-    INFO_SOURCE Core/Src/firmware_info.c
+    INFO_SOURCE src/firmware_info.c
 )

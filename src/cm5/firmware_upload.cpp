@@ -45,7 +45,7 @@
 #include <bb3/system.h>
 #include <bb3/platform/firmware_upload.h>
 
-#include <eez-bb3plus-sysmcu-firmware/Core/Inc/sysmcu_protocol.h>
+#include <eez-bb3plus-sysmcu-firmware/src/sysmcu_protocol.h>
 #include "sysmcu_spi.h"
 
 using eez::platform::firmware_upload::Listener;

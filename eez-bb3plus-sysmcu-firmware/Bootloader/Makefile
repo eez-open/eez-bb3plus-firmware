@@ -14,7 +14,7 @@ CFLAGS = -mcpu=cortex-m0plus -mthumb -Os -g3 -std=gnu11 \
 	-ffunction-sections -fdata-sections \
 	-Wall -Wextra \
 	-DSTM32G071xx \
-	-I../Core/Inc \
+	-I../src \
 	-I../Drivers/CMSIS/Device/ST/STM32G0xx/Include \
 	-I../Drivers/CMSIS/Include
 
@@ -26,7 +26,7 @@ all: $(TARGET).elf $(TARGET).bin $(TARGET).hex
 $(BUILD):
 	mkdir -p $(BUILD)
 
-$(TARGET).elf: main.c ../Core/Inc/fw_layout.h ../Core/Inc/board_rev.h bootloader.ld | $(BUILD)
+$(TARGET).elf: main.c ../src/fw_layout.h ../src/board_rev.h bootloader.ld | $(BUILD)
 	$(CC) $(CFLAGS) main.c $(LDFLAGS) -o $@
 	$(SIZE) $@
 
