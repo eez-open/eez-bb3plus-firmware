@@ -112,8 +112,9 @@ typedef struct {
 	// output: how many times the modules were reset because the host was lost
 	// (SYSMCU_HOST_WATCHDOG), since power up
 	uint32_t host_lost_count;
-	// input: the backlight of the display in percent (0..100, 0 is off), in
-	// every frame (backlight.h)
+	// input: SYSMCU_BACKLIGHT_ON | the brightness of the display in percent
+	// (0..100), in every frame. Off without SYSMCU_BACKLIGHT_ON. SYSMCU maps
+	// the brightness to the PWM range it allows (backlight.h).
 	uint32_t backlight;
 } SYSMCU_Data;
 
@@ -131,6 +132,10 @@ typedef struct {
 // the AC power of the modules on (ac_power.h); off without it, and when SYSMCU
 // resets the modules because the host is lost
 #define SYSMCU_HOST_AC_POWER  (1 << 2)
+
+// SYSMCU_Data backlight
+#define SYSMCU_BACKLIGHT_ON         (1UL << 31)
+#define SYSMCU_BACKLIGHT_BRIGHTNESS 0xFFUL // mask of the brightness
 
 // SYSMCU_Data fan_request
 #define SYSMCU_FAN_REQUEST_SET   (1UL << 31)

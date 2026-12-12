@@ -145,8 +145,8 @@ bool switchAcPowerOff(uint32_t timeoutMs) {
 }
 
 // SYSMCU drives it (sysmcu.cpp sends the level in every frame)
-void setBacklight(uint8_t level) {
-    g_sysmcuBacklight = level;
+void setBacklight(bool on, uint8_t brightness) {
+    g_sysmcuBacklight = on ? SYSMCU_BACKLIGHT_ON | brightness : 0;
 }
 
 bool switchBacklightOff(uint32_t timeoutMs) {

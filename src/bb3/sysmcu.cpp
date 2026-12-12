@@ -28,7 +28,7 @@ uint32_t g_sysmcuCouplingStatus;
 
 bool g_sysmcuAcPowerRequest;
 
-std::atomic<uint8_t> g_sysmcuBacklight;
+std::atomic<uint32_t> g_sysmcuBacklight;
 
 int32_t g_sysmcuFanRequest = -1;
 uint32_t g_sysmcuStatus;

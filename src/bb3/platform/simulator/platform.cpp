@@ -382,7 +382,7 @@ bool switchAcPowerOff(uint32_t timeoutMs) {
 }
 
 // the window of the simulator has no backlight
-void setBacklight(uint8_t) {
+void setBacklight(bool, uint8_t) {
 }
 
 bool switchBacklightOff(uint32_t) {

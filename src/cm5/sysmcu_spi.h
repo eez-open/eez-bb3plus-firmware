@@ -39,7 +39,7 @@ bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs);
 // timeout.
 bool sysmcu_switchAcPowerOff(uint32_t timeoutMs);
 
-// Switches the backlight of the display off (SYSMCU_Data backlight 0) and
+// Switches the backlight of the display off (no SYSMCU_BACKLIGHT_ON) and
 // waits until SYSMCU has got it. In the control thread. False on timeout.
 bool sysmcu_switchBacklightOff(uint32_t timeoutMs);
 

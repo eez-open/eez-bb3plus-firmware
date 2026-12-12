@@ -3263,6 +3263,15 @@
         "type": "integer",
         "defaultValue": "0",
         "native": true
+      },
+      {
+        "objID": "29a37ad0-c95b-48da-85f5-743f105aa631",
+        "name": "display_brightness",
+        "tags": "display",
+        "description": "The Backlight slider of the display settings: the brightness in percent, 0 to 100 (SYSMCU keeps a minimum backlight at 0).",
+        "type": "integer",
+        "defaultValue": "80",
+        "native": true
       }
     ],
     "structures": [
@@ -29923,7 +29932,7 @@
                   "left": 16,
                   "top": 38,
                   "width": 768,
-                  "height": 196,
+                  "height": 261,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -29937,6 +29946,98 @@
                   "eventHandlers": [],
                   "name": "Appearance",
                   "widgets": [
+                    {
+                      "objID": "b9b92a64-e119-4505-ad92-d96bd3c36af2",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 766,
+                      "height": 64,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "186ae90a-69a7-4a34-a20c-cce45b76c593",
+                        "useStyle": "ui_row",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "name": "Backlight",
+                      "widgets": [
+                        {
+                          "objID": "b082aef4-8281-4637-bdd3-ae1d9d7564c9",
+                          "type": "Text",
+                          "left": 16,
+                          "top": 0,
+                          "width": 184,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"Backlight\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "12ecdbec-b513-4467-a5d5-eb0c25ff9969",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "dc343c9e-0e2e-4316-9b25-eb0a817abc6a",
+                          "type": "SliderWidget",
+                          "left": 216,
+                          "top": 16,
+                          "width": 454,
+                          "height": 32,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "display_brightness",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "416462dd-9f95-4875-87c7-12bf0dfa5e9d",
+                            "useStyle": "ui_slider",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "flexGrow": false,
+                          "min": "0",
+                          "max": "100"
+                        },
+                        {
+                          "objID": "12b4b498-e8c6-4466-adf6-238453acaddf",
+                          "type": "Text",
+                          "left": 694,
+                          "top": 0,
+                          "width": 64,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "display_brightness + \" %\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "212a786d-e7d3-4c3f-bd1e-f5f1a753f027",
+                            "useStyle": "ui_row",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "0"
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "preview": "100%",
+                          "fitToContent": "none"
+                        }
+                      ],
+                      "layout": "horizontal",
+                      "gap": 16,
+                      "alignItems": "center"
+                    },
                     {
                       "objID": "d18ca7a7-1b58-4eb2-b34f-0c59e94af716",
                       "type": "DropDownListWidget",
@@ -30071,7 +30172,7 @@
                   "objID": "34ec5e70-2143-49d5-905b-139e89639c94",
                   "type": "Text",
                   "left": 16,
-                  "top": 246,
+                  "top": 311,
                   "width": 768,
                   "height": 30,
                   "customInputs": [],
@@ -30092,7 +30193,7 @@
                   "objID": "ac6af211-9956-46ec-b8bc-9085f2d9b02f",
                   "type": "Container",
                   "left": 16,
-                  "top": 278,
+                  "top": 343,
                   "width": 768,
                   "height": 66,
                   "customInputs": [],
@@ -30265,7 +30366,7 @@
           "type": "ShowPageActionComponent",
           "left": 468,
           "top": 517,
-          "width": 95,
+          "width": 133,
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
@@ -58819,6 +58920,24 @@
     },
     {
       "isStateStyle": false,
+      "objID": "96b67667-c18e-4caf-aff3-b02bc6f47e32",
+      "name": "ui_slider",
+      "tags": "design",
+      "description": "a slider: the track (background) and the knob (color), as a switch",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "font": "RobotoRegular17",
+      "alignHorizontal": "left",
+      "alignVertical": "center",
+      "color": "fg",
+      "backgroundColor": "surface_high",
+      "borderSize": "0",
+      "borderRadius": "0",
+      "borderColor": "line",
+      "padding": "0"
+    },
+    {
+      "isStateStyle": false,
       "objID": "eb59bdcf-224e-4486-b9f5-d37143fba37c",
       "name": "ui_tile_selected",
       "tags": "design",
@@ -59414,7 +59533,7 @@
             "objID": "17bc59d2-75fc-6f7e-865e-00c0a45fc8d9",
             "name": "DISPlay:BRIGhtness",
             "tags": "display",
-            "description": "Sets the brightness of the display. Saved in the device settings. Default 15.",
+            "description": "Sets the brightness of the display backlight in percent. Saved in the device settings. Default 80. At 0 the backlight is dim, not off (DISPlay:STATe turns the display off).",
             "helpLink": "EEZ BB3 SCPI reference 5.4 - DISPlay.html#disp_brig",
             "parameters": [
               {
@@ -59427,7 +59546,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Brightness, 1 to 20. Error -222 outside of this range."
+                "description": "Brightness in percent, 0 to 100. Error -222 outside of this range."
               }
             ],
             "response": {
@@ -59449,7 +59568,7 @@
             "objID": "4e33206d-5fa5-1706-467b-0c1905d1b153",
             "name": "DISPlay:BRIGhtness?",
             "tags": "display",
-            "description": "The brightness of the display.",
+            "description": "The brightness of the display backlight in percent.",
             "helpLink": "EEZ BB3 SCPI reference 5.4 - DISPlay.html#disp_brig",
             "parameters": [],
             "response": {
@@ -59461,7 +59580,7 @@
                 }
               ],
               "items": [],
-              "description": "Brightness, 1 to 20."
+              "description": "Brightness in percent, 0 to 100."
             },
             "addressing": {
               "objID": "e1138b16-d1d1-a687-7fb7-122aa048df0f",

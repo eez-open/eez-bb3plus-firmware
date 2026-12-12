@@ -18,6 +18,8 @@
 
 #include <eez/conf-internal.h>
 
+#include <math.h>
+
 #include <eez/core/os.h>
 
 #include <eez/gui/gui.h>
@@ -39,15 +41,12 @@ uint8_t getSelectedThemeIndexHook() {
 
 // The backlight (platform::setBacklight) is lit at the stored brightness
 // while the display is on: off in the standby and after the display off page
-// (DISPlay:STATe OFF) has been shown for a while. The start hooks turn the display on and off at once (no
-// TURNING_ON/TURNING_OFF state), so the tick hooks are not called.
+// (DISPlay:STATe OFF) has been shown for a while. The start hooks turn the
+// display on and off at once (no TURNING_ON/TURNING_OFF state), so the tick
+// hooks are not called.
 
 void updateBrightness() {
-    uint8_t level = 0;
-    if (isOn()) {
-        level = (uint8_t)(persist_conf::devConf.displayBrightness * 100 / DISPLAY_BRIGHTNESS_MAX);
-    }
-    platform::setBacklight(level);
+    platform::setBacklight(isOn(), persist_conf::devConf.displayBrightness);
 }
 
 void turnOnDisplayStartHook() {
@@ -67,5 +66,23 @@ void turnOffDisplayTickHook() {
 }
 
 } // namespace display
+
+// the Brightness slider of the display settings, percent
+void data_display_brightness(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = (int)persist_conf::devConf.displayBrightness;
+    } else if (operation == DATA_OPERATION_SET) {
+        int brightness = (int)round(value.toDouble());
+        if (brightness < DISPLAY_BRIGHTNESS_MIN) {
+            brightness = DISPLAY_BRIGHTNESS_MIN;
+        } else if (brightness > DISPLAY_BRIGHTNESS_MAX) {
+            brightness = DISPLAY_BRIGHTNESS_MAX;
+        }
+        if (brightness != persist_conf::devConf.displayBrightness) {
+            persist_conf::setDisplayBrightness((uint8_t)brightness);
+        }
+    }
+}
+
 } // namespace gui
 } // namespace eez

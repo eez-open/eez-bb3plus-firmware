@@ -178,12 +178,13 @@ bool isAcPowerOn();
 // doesn't exchange the SYSMCU frames any more.
 bool switchAcPowerOff(uint32_t timeoutMs);
 
-// The backlight of the display in percent (0..100, 0 is off), set by
-// gui/display-hooks.cpp from any thread. CM5: SYSMCU drives it (backlight.h in
-// eez-bb3plus-sysmcu-firmware/src), the level goes in every frame, so it is
-// lit from the first frame of the control thread, when the welcome page is
-// shown; SYSMCU switches it off when the frames stop. Simulator: nothing.
-void setBacklight(uint8_t level);
+// The backlight of the display: on or off and the brightness in percent
+// (0..100), set by gui/display-hooks.cpp from any thread. CM5: SYSMCU drives
+// it (backlight.h in eez-bb3plus-sysmcu-firmware/src) and keeps a minimum
+// backlight at the brightness 0; the request goes in every frame, so it is lit
+// from the first frame of the control thread, when the welcome page is shown;
+// SYSMCU switches it off when the frames stop. Simulator: nothing.
+void setBacklight(bool on, uint8_t brightness);
 // Switches it off and waits until SYSMCU has it, false after timeoutMs (no
 // answer from SYSMCU). At the end of shutdown(), BB3+ quits then: nothing
 // lights it again.

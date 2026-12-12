@@ -24,24 +24,22 @@
 
 extern TIM_HandleTypeDef htim1;
 
-static uint32_t level; // percent, what the PWM is set to
+// the PWM duty cycle in 0.01 percent, what the timer is set to
+static uint32_t duty;
 static uint32_t frame_tick;
 static bool frame_received;
 
-static void write_level(uint32_t new_level) {
-	if (new_level > 100) {
-		new_level = 100;
-	}
-	if (new_level == level) {
+static void write_duty(uint32_t new_duty) {
+	if (new_duty == duty) {
 		return;
 	}
-	level = new_level;
+	duty = new_duty;
 	uint32_t max = __HAL_TIM_GET_AUTORELOAD(&htim1);
-	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, level * max / 100);
+	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, max * duty / 10000);
 }
 
 void backlight_init(void) {
-	level = 0;
+	duty = 0;
 	__HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_2, 0);
 	HAL_TIM_PWM_Start(&htim1, TIM_CHANNEL_2);
 }
@@ -51,13 +49,20 @@ void backlight_on_frame(void) {
 	frame_received = true;
 }
 
-void backlight_on_request(uint32_t new_level) {
-	write_level(new_level);
+void backlight_on_request(bool on, uint32_t brightness) {
+	if (!on) {
+		write_duty(0);
+		return;
+	}
+	if (brightness > 100) {
+		brightness = 100;
+	}
+	write_duty(BACKLIGHT_MIN_PWM * 100 + (100 - BACKLIGHT_MIN_PWM) * brightness);
 }
 
 void backlight_tick(void) {
 	if (frame_received && HAL_GetTick() - frame_tick >= BACKLIGHT_LINK_LOST_TIMEOUT_MS) {
 		frame_received = false;
-		write_level(0);
+		write_duty(0);
 	}
 }

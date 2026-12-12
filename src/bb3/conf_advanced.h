@@ -144,9 +144,11 @@
 /// See https://github.com/eez-open/psu-firmware/issues/84
 #define ENCODER_CHANGE_TIMEOUT 15
 
-#define DISPLAY_BRIGHTNESS_MIN 1
-#define DISPLAY_BRIGHTNESS_MAX 20
-#define DISPLAY_BRIGHTNESS_DEFAULT 15
+// percent, SYSMCU keeps a minimum backlight at 0 (backlight.h of
+// eez-bb3plus-sysmcu-firmware/src)
+#define DISPLAY_BRIGHTNESS_MIN 0
+#define DISPLAY_BRIGHTNESS_MAX 100
+#define DISPLAY_BRIGHTNESS_DEFAULT 80
 
 /// Width of the trigger output pulse, in milliseconds.
 #define CONF_TOUTPUT_PULSE_WIDTH_MS 100
