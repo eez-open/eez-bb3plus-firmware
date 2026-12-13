@@ -33,13 +33,16 @@ import { REPO_ROOT, test } from "../lib/bb3test.mjs";
 import {
     KEYPAD_OK,
     MENU_SCRIPTS,
+    PAGE,
     USER_SWITCH_1,
+    activePage,
     enterOnKeypad,
     openMainMenu,
     scriptsItem,
     touch,
     touchWindow,
-    waitForGui
+    waitForGui,
+    waitForPage
 } from "../lib/gui.mjs";
 
 const APPS = [
@@ -316,8 +319,9 @@ for (const [name, message] of [
 }
 
 // Scripts in the main menu starts the app of a file in the Scripts folder.
-// The main menu button takes the app into the background (the main page, the
-// app keeps running); Scripts in the main menu shows its page again.
+// The main menu button takes the app into the background (back to the main
+// menu it was opened from, the app keeps running); Scripts in the main menu
+// shows its page again.
 test("app: the Scripts page starts the app, it runs on in the background", options, async bb3 => {
     await bb3.write("DEBU:LOG:LEV 1");
     await bb3.write("INST CH1");
@@ -328,20 +332,18 @@ test("app: the Scripts page starts the app, it runs on in the background", optio
     await sleep(1000);
     assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
 
-    // the main page, the app runs on
+    // the main menu, the app runs on
     await touchWindow(bb3, USER_SWITCH_1);
+    assert.equal(await activePage(bb3), PAGE.MAIN_MENU);
     assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
     assert.ok(debugLog(bb3, "script").some(record => record.msg === "Script in the background: demo-eezflow-script.app"));
 
     // back with Scripts in the main menu
-    await touchWindow(bb3, USER_SWITCH_1);
     await touch(bb3, MENU_SCRIPTS);
     await touch(bb3, MAIN_PLUS);
     assert.equal(parseFloat(await channelQuery(bb3, "VOLT?")), 6);
 
-    // in the background again (the menu button: the main page, then the
-    // main menu) and back
-    await touchWindow(bb3, USER_SWITCH_1);
+    // in the background again and back
     await touchWindow(bb3, USER_SWITCH_1);
     await touch(bb3, MENU_SCRIPTS);
     await touch(bb3, MAIN_PLUS);
@@ -358,12 +360,13 @@ test("app: the Scripts page starts the app, it runs on in the background", optio
 });
 
 // An app started over SCPI from the main page: its end goes back to the main
-// page (the menu button opens the main menu there, not on another page).
+// page.
 test("app: started over SCPI, its end goes back to the main page", options, async bb3 => {
     await runApp(bb3);
     await touch(bb3, MAIN_EXIT);
     await sleep(500);
     assert.equal(await bb3.queryStr("SCR:RUN?"), "");
+    await waitForPage(bb3, page => page === PAGE.MAIN, "the main page");
     await touchWindow(bb3, USER_SWITCH_1);
     await touch(bb3, MENU_SCRIPTS);
     await touch(bb3, scriptsItem(0));

@@ -304,9 +304,11 @@ test("encoder steps: the fields keep their steps after another page", options, a
     await selectStep(bb3, 4); // I SET 100 mA
 
     // the main menu, System Settings, back to the slot views (I SET still has
-    // the focus)
+    // the focus): user switch 1 goes back to the main menu, then to the main
+    // page
     await touchWindow(bb3, USER_SWITCH_1);
     await touch(bb3, MENU_SETTINGS);
+    await touchWindow(bb3, USER_SWITCH_1);
     await touchWindow(bb3, USER_SWITCH_1);
 
     await turn(bb3, 1);

@@ -327,6 +327,19 @@ bool isSlotSettingsPage(int pageId) {
     return false;
 }
 
+bool isSlotSettingsPageOnStack() {
+    if (isPageOnStack(PAGE_ID_SLOT_SETTINGS)) {
+        return true;
+    }
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        int slotSettingsPageId = g_slots[slotIndex]->getSlotSettingsPageId();
+        if (slotSettingsPageId != EEZ_PAGE_ID_NONE && isPageOnStack(slotSettingsPageId)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void showSlotSettings(int slotIndex) {
     hmi::selectSlot(slotIndex);
     showPage(getSlotSettingsPageId(slotIndex));

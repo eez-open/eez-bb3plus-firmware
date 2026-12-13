@@ -16,14 +16,20 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// User switch 3 opens the settings page of the first slot the main page
-// shows, the page the slot button of the main menu opens, and closes it again.
-// Clicked again within 2 s, without a touch of the display or the encoder in
-// between, it shows the settings of the next slot shown, after the last one
-// the main page. The user switches 1-3 replace each other's pages. The page of
-// a module has a negative id, which depends on the order the assets were first
-// used, so the id of each slot's settings page is taken from the main menu
-// first.
+// The user switches 1-3 show the main menu, the slot view configuration and
+// the settings page of the first slot the main page shows (the page the slot
+// button of the main menu opens). While the page of the switch is on the page
+// stack, a click goes back one page, to the main page at the end. User switch
+// 1 goes back the same way from the pages opened from the main menu (which
+// closes then), from the first of them back to the main menu. Otherwise a
+// click goes back to the main page at once and shows the page of the switch:
+// the switches replace each other's pages. A page with unsaved changes asks
+// first. User switch 3
+// clicked again within 2 s, without a touch of the display or the encoder in
+// between, shows the settings of the next slot shown, after the last one the
+// main page. The page of a module has a negative id, which depends on the
+// order the assets were first used, so the id of each slot's settings page is
+// taken from the main menu first.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -34,7 +40,9 @@ import { test } from "../lib/bb3test.mjs";
 import {
     DISPLAY_X,
     DISPLAY_Y,
+    MENU_FILES,
     MENU_MODULE_SETTINGS,
+    MENU_SETTINGS,
     PAGE,
     USER_SWITCH_1,
     USER_SWITCH_2,
@@ -50,6 +58,14 @@ import {
 // display coordinates: the empty right part of the heading row of the Demo
 // PSU settings page
 const DEMO_PSU_SETTINGS_HEADING = [600, 20];
+// the MQTT tile of the settings, the MQTT switch
+const SETTINGS_MQTT = [693, 59];
+const MQTT_SWITCH = [735, 71];
+// the buttons of the question "All changes will be lost."
+const QUESTION_NO = [448, 306];
+const QUESTION_YES = [576, 306];
+// the List program tile of the DCP405+ settings page
+const DCP405PLUS_LIST_PROGRAM = [690, 80];
 
 const isModulePage = page => page < 0;
 
@@ -142,6 +158,93 @@ test("user switches 1-3 replace each other's pages", { slots: TWO_MODULES, simOn
     await waitForPage(bb3, p => p === slot1, "the settings of slot 1");
     await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
     await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
+});
+
+// the MQTT settings, the System Settings page under them
+async function openMqttSettings(bb3) {
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SETTINGS);
+    await touch(bb3, SETTINGS_MQTT);
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS_MQTT, "the MQTT settings");
+}
+
+test("user switch 1 goes back one page per click through the pages opened from the main menu", { simOnly: true }, async bb3 => {
+    await openMqttSettings(bb3);
+    await press(bb3, USER_SWITCH_1, PAGE.SYS_SETTINGS, "the settings");
+    await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
+    await press(bb3, USER_SWITCH_1, PAGE.MAIN, "the main page");
+
+    // a page shown in place of the stack (the file manager)
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_FILES);
+    await waitForPage(bb3, p => p === PAGE.FILE_MANAGER, "the file manager");
+    await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
+    await press(bb3, USER_SWITCH_1, PAGE.MAIN, "the main page");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("a user switch whose page is not on the stack shows its page at once", { simOnly: true }, async bb3 => {
+    await openMqttSettings(bb3);
+    await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
+    // the main page under it
+    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("a user switch goes back over the pages above its page, then the main page stays", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+    // the List program tile is shown in the list mode
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT:MODE LIST");
+    await bb3.write("CURR:MODE LIST");
+
+    async function openListEditor() {
+        await openMainMenu(bb3);
+        await touch(bb3, MENU_MODULE_SETTINGS[1]);
+        const page = await waitForPage(bb3, isModulePage, "the settings of slot 1");
+        await touch(bb3, DCP405PLUS_LIST_PROGRAM);
+        await waitForPage(bb3, p => p === PAGE.EDIT_LIST, "the list editor");
+        return page;
+    }
+
+    const slot1 = await openListEditor();
+    await press(bb3, USER_SWITCH_3, slot1, "the settings of slot 1");
+    await press(bb3, USER_SWITCH_3, PAGE.MAIN, "the main page");
+
+    // the pages were opened from the main menu: user switch 1 goes back to it
+    await openListEditor();
+    await press(bb3, USER_SWITCH_1, slot1, "the settings of slot 1");
+    await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
+    await press(bb3, USER_SWITCH_1, PAGE.MAIN, "the main page");
+
+    // another switch: its page at once
+    await openListEditor();
+    await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("a user switch on a page with unsaved changes asks first", { simOnly: true }, async bb3 => {
+    // to the page of the switch at once: Yes goes on to it
+    await openMqttSettings(bb3);
+    await touch(bb3, MQTT_SWITCH);
+    await press(bb3, USER_SWITCH_2, PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question");
+    await touch(bb3, QUESTION_NO);
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS_MQTT, "the MQTT settings");
+    await press(bb3, USER_SWITCH_2, PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question");
+    await touch(bb3, QUESTION_YES);
+    await waitForPage(bb3, p => p === PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
+
+    // one page back: Yes closes only that page
+    await openMqttSettings(bb3);
+    await touch(bb3, MQTT_SWITCH);
+    await press(bb3, USER_SWITCH_1, PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question");
+    await touch(bb3, QUESTION_YES);
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS, "the settings");
+
+    // the changes are discarded: MQTT is still off, no question
+    await touch(bb3, SETTINGS_MQTT);
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS_MQTT, "the MQTT settings");
+    await press(bb3, USER_SWITCH_1, PAGE.SYS_SETTINGS, "the settings");
+    assert.deepEqual(await bb3.errors(), []);
 });
 
 test("user switch 3 follows the scroll position of the main page", {

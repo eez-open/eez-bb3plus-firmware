@@ -40,6 +40,7 @@ export const USER_SWITCH_4 = [89, 535];
 
 // display coordinates
 export const MENU_MODULE_SETTINGS = { 1: [88, 66], 2: [243, 66] }; // by slot
+export const MENU_FILES = [399, 231];
 export const MENU_FUNCTION_GENERATOR = [711, 231];
 export const MENU_SETTINGS = [555, 348];
 export const MENU_SCRIPTS = [243, 348];

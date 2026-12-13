@@ -32,7 +32,9 @@ import { fileURLToPath } from "node:url";
 import { test } from "../lib/bb3test.mjs";
 import {
     MENU_SCRIPTS,
+    PAGE,
     USER_SWITCH_1,
+    activePage,
     enterOnKeypad,
     openMainMenu,
     scriptsItem,
@@ -294,8 +296,10 @@ test("script GUI: closed by BB3+, events without handlers", options, async bb3 =
     assert.deepEqual(readLines(bb3, "closed.txt"), ["ready", "action start", "closed False"]);
 });
 
-// The main menu button takes the GUI off the screen, the script runs on in the
-// background (no closed event); Scripts in the main menu shows the GUI again.
+// The main menu button takes the GUI off the screen and shows the main menu
+// (the script was started over SCPI, not from the main menu), the script runs
+// on in the background (no closed event); Scripts in the main menu shows the
+// GUI again.
 test("script GUI: the menu button runs the script in the background", options, async bb3 => {
     writeScript(bb3, "background.py", [
         "import bb3",
@@ -319,9 +323,9 @@ test("script GUI: the menu button runs the script in the background", options, a
 
     await touchWindow(bb3, USER_SWITCH_1);
     await sleep(500);
+    assert.equal(await activePage(bb3), PAGE.MAIN_MENU);
     assert.equal(await bb3.queryStr("SCR:RUN?"), "/Scripts/background.py");
 
-    await touchWindow(bb3, USER_SWITCH_1);
     await touch(bb3, MENU_SCRIPTS);
     await touch(bb3, START);
     await waitFor(() => readLines(bb3, "background.txt").filter(line => line === "action start").length === 2);

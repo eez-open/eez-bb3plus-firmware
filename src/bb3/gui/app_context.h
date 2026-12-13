@@ -71,6 +71,14 @@ void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*n
 
 void showMainPage();
 void goBack();
+// The GUI of the running script is left for the main page by the front panel
+// buttons, the script runs on in the background. Returns false, with a
+// message, if the script doesn't allow it (SCRipt:BACKground).
+bool hideScriptGui();
+
+// The pages on the stack were opened from the main menu, which closes when a
+// page is opened from it. Until the main page is the only page again.
+bool isOpenedFromMainMenu();
 
 // Goes up in every frame in which the display is touched (in the simulator not
 // the front panel around it) and with every turn or click of the encoder. The

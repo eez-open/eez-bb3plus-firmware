@@ -24,6 +24,8 @@ namespace gui {
 // The page is the settings page of a slot: the slot_settings page of its
 // module, or PAGE_ID_SLOT_SETTINGS while the module isn't OK.
 bool isSlotSettingsPage(int pageId);
+// A settings page of a slot is on the page stack.
+bool isSlotSettingsPageOnStack();
 
 // Of the slots the main page shows, the first one after the slot (-1: the first
 // one) that has a module, -1 if there is none. An empty slot has no settings.

@@ -521,8 +521,20 @@ static const PageTransition PAGE_TRANSITIONS[] = {
     { ANY_PAGE, PAGE_ID_IMAGE_VIEW, animateFadeOutFadeIn },
 };
 
+// a page was opened from the main menu, which closed then: set until the main
+// page is the only page again
+static bool g_openedFromMainMenu;
+
+bool isOpenedFromMainMenu() {
+    return g_openedFromMainMenu;
+}
+
 void DeviceAppContext::onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) {
     AppContext::onPageChanged(previousPageId, activePageId, activePageIsFromStack, previousPageIsStillOnStack);
+
+    if (activePageId == PAGE_ID_MAIN && getNumPagesOnStack() == 1) {
+        g_openedFromMainMenu = false;
+    }
 
     g_focusEditValue = Value();
 
@@ -538,18 +550,20 @@ void DeviceAppContext::onPageChanged(int previousPageId, int activePageId, bool 
     }
 }
 
-void DeviceAppContext::onBeforePushPage(int pageId) {
-    // main menu is not kept on the stack when another page is opened from it
+// main menu is not kept on the stack when another page is opened from it
+static void closeMainMenuBefore(int pageId) {
     if (getActivePageId() == PAGE_ID_MAIN_MENU && pageId != PAGE_ID_MAIN_MENU && !isPageInternal(pageId)) {
         popPage();
+        g_openedFromMainMenu = true;
     }
 }
 
+void DeviceAppContext::onBeforePushPage(int pageId) {
+    closeMainMenuBefore(pageId);
+}
+
 void DeviceAppContext::onBeforeShowPage(int pageId) {
-    // main menu is not kept on the stack when another page is opened from it
-    if (getActivePageId() == PAGE_ID_MAIN_MENU && pageId != PAGE_ID_MAIN_MENU && !isPageInternal(pageId)) {
-        popPage();
-    }
+    closeMainMenuBefore(pageId);
 }
 
 // Outside of a list a widget with the data of the focused field is focused too.
@@ -1402,16 +1416,20 @@ void showMainPage() {
     showPage(PAGE_ID_MAIN);
 }
 
-// The front panel buttons (the user switches, Home of a keyboard). From the GUI
-// of the running script they go to the main page while the script runs on in
-// the background, if the script allows it (SCRipt:BACKground).
+bool hideScriptGui() {
+    if (!scripting::g_backgroundAllowed) {
+        g_deviceAppContext.infoMessage("This script doesn't allow running in the background");
+        return false;
+    }
+    scripting::hideGui();
+    return true;
+}
+
+// The front panel buttons (user switch 4 with the Home action, Home of a
+// keyboard). From the GUI of the running script they go to the main page.
 void goBack() {
     if (scripting::isGuiActive()) {
-        if (scripting::g_backgroundAllowed) {
-            scripting::hideGui();
-        } else {
-            g_deviceAppContext.infoMessage("This script doesn't allow running in the background");
-        }
+        hideScriptGui();
         return;
     }
 
