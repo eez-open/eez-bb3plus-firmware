@@ -101,15 +101,11 @@ void action_trigger_generate_manual() {
 }
 
 void action_sys_front_panel_lock() {
-    if (g_isLongTouch) {
-        lockFrontPanel();
-    }
+    lockFrontPanel();
 }
 
 void action_sys_front_panel_unlock() {
-    if (g_isLongTouch) {
-        unlockFrontPanel();
-    }
+    unlockFrontPanel();
 }
 
 void action_show_reset_and_power_menu() {

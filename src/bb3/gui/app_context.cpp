@@ -1003,13 +1003,9 @@ void DeviceAppContext::dialogClose() {
 
 int DeviceAppContext::getLongTouchActionHook(const WidgetCursor &widgetCursor) {
     auto action = getWidgetAction(widgetCursor);        
-    if (
-        action == ACTION_ID_SYS_FRONT_PANEL_LOCK ||
-        action == ACTION_ID_SYS_FRONT_PANEL_UNLOCK ||
-        action == ACTION_ID_HIDE_OVERLAY_LONG_TOUCH
-    ) {
+    if (action == ACTION_ID_HIDE_OVERLAY_LONG_TOUCH) {
         return action;
-    }    
+    }
     return AppContext::getLongTouchActionHook(widgetCursor);
 }
 
