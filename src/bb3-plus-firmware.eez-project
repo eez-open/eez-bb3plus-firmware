@@ -3272,6 +3272,24 @@
         "type": "integer",
         "defaultValue": "80",
         "native": true
+      },
+      {
+        "objID": "b1bd2e5a-e37f-4ca9-b987-e769a3d02e7b",
+        "name": "sys_sound_output",
+        "tags": "sound",
+        "description": "The Output dropdown of the sound settings: the index of the output in sys_sound_outputs.",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "f2cf6ad3-74c1-429b-816f-7c6f5503c2c4",
+        "name": "sys_sound_outputs",
+        "tags": "sound",
+        "description": "The options of the Output dropdown of the sound settings: the buzzer, the default audio output, then the audio outputs of the OS now (and the one of the settings when it is not connected).",
+        "type": "array:string",
+        "defaultValue": "[\"Buzzer\", \"Default audio output\"]",
+        "native": true
       }
     ],
     "structures": [
@@ -30446,7 +30464,7 @@
                   "left": 0,
                   "top": 0,
                   "width": 768,
-                  "height": 163,
+                  "height": 228,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -30487,7 +30505,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 768,
-                      "height": 131,
+                      "height": 196,
                       "customInputs": [],
                       "customOutputs": [],
                       "style": {
@@ -30572,6 +30590,38 @@
                             "conditionalStyles": [],
                             "childStyles": []
                           }
+                        },
+                        {
+                          "objID": "cd596eac-934a-4048-8c3c-efdc78f7f4e4",
+                          "type": "DropDownListWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "sys_sound_output",
+                          "preset": "Dropdown row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "d8862740-aea7-4c9e-8825-df79d3a581b9",
+                            "useStyle": "ui_value",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "options": "sys_sound_outputs",
+                          "label": "\"Output\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "f35bce89-e2a0-478b-b67e-0796d2c384fb",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "10 16"
+                          },
+                          "boxWidth": 440
                         }
                       ],
                       "layout": "vertical",
@@ -64585,6 +64635,140 @@
             }
           },
           {
+            "objID": "a1be19cd-0eab-4071-85d4-67e29534fa6e",
+            "name": "SYSTem:BEEPer:OUTPut",
+            "tags": "sound",
+            "description": "Sets where BB3+ plays its sounds (beeps, clicks, the power up and power down tunes). Saved in the device settings. Default: `BUZZer`.\n\n`BUZZer`: the buzzer of the mainboard. It has one tone (2.7 kHz), so a tune is only its rhythm there. In the simulator the tone of the buzzer plays through the default audio output of the PC.\n\n`AUDio`: an audio output of the operating system (e.g. HDMI or a USB sound card), the one set with `SYSTem:BEEPer:OUTPut:DEVice`.",
+            "parameters": [
+              {
+                "objID": "62ac72c0-c4b7-4110-9a2c-ed108d968587",
+                "name": "output",
+                "type": [
+                  {
+                    "objID": "80399104-36df-420e-a309-b9866d6756ab",
+                    "type": "discrete",
+                    "enumeration": "SoundOutput"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`BUZZer` or `AUDio`."
+              }
+            ],
+            "response": {
+              "objID": "f6af8b11-9524-498c-848d-7aa634fcd017",
+              "type": [
+                {
+                  "objID": "4df4f857-8ce2-49d4-b4f6-f12a7fd387ee"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "d0a0a92a-79a7-4bc3-b95c-16ee00606620",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "7225045e-5a3e-4374-9edf-ebda1a273ee5",
+            "name": "SYSTem:BEEPer:OUTPut?",
+            "tags": "sound",
+            "description": "Where BB3+ plays its sounds.",
+            "parameters": [],
+            "response": {
+              "objID": "ef028a07-5ff9-4a7f-b3fb-368ca1d5bb16",
+              "type": [
+                {
+                  "objID": "0242f326-3ad4-4871-91da-4bd9e1dcbe94",
+                  "type": "discrete",
+                  "enumeration": "SoundOutput"
+                }
+              ],
+              "items": [],
+              "description": "The short form, unquoted: `BUZZ` or `AUD`."
+            },
+            "addressing": {
+              "objID": "2dc4809f-aaf4-436a-81d4-ef6793818f45",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "4d26abc4-b59c-4441-8ceb-0a89c8ee059d",
+            "name": "SYSTem:BEEPer:OUTPut:DEVice",
+            "tags": "sound",
+            "description": "Sets the audio output for `SYSTem:BEEPer:OUTPut AUDio`, by the name `SYSTem:BEEPer:OUTPut:DEVice:CATalog?` gives. While it is not connected the default output plays the sounds. Saved in the device settings. Default: `\"\"`.",
+            "parameters": [
+              {
+                "objID": "132397c4-54c5-4796-a86a-533843277a1f",
+                "name": "name",
+                "type": [
+                  {
+                    "objID": "9f548972-2cfe-46d0-96cc-2d183802b282",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The name of the audio output, up to 127 characters (error -222 if longer). `\"\"` for the default output of the operating system."
+              }
+            ],
+            "response": {
+              "objID": "902a5f8a-02b3-40f3-bf00-215ce2d1f2b9",
+              "type": [
+                {
+                  "objID": "295995f1-b744-4987-a0fd-3107bb1d0923"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "bdedd9bc-81ff-460e-81e5-846578e2dd61",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "48bb01b9-03d3-4e9a-87db-c0f79d05e5fe",
+            "name": "SYSTem:BEEPer:OUTPut:DEVice?",
+            "tags": "sound",
+            "description": "The audio output for `SYSTem:BEEPer:OUTPut AUDio`.",
+            "parameters": [],
+            "response": {
+              "objID": "5907f5cf-e5aa-46ef-beb9-5141ef056b49",
+              "type": [
+                {
+                  "objID": "0791f559-5e44-4b55-b868-d8f3b53ba9bf",
+                  "type": "quoted-string"
+                }
+              ],
+              "items": [],
+              "description": "The name of the audio output, `\"\"` for the default output."
+            },
+            "addressing": {
+              "objID": "a081e3aa-29ab-498d-991b-912314aeb57d",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "da06b0a1-77d2-4c5b-9e13-b1d1e44a2cb1",
+            "name": "SYSTem:BEEPer:OUTPut:DEVice:CATalog?",
+            "tags": "sound",
+            "description": "The audio outputs the operating system has now (HDMI, USB sound cards, ...).",
+            "parameters": [],
+            "response": {
+              "objID": "dcc304ff-e93b-4501-9d88-e640d1457269",
+              "type": [
+                {
+                  "objID": "82c48d4e-c5d3-42ac-b4e4-983b0e400f2a",
+                  "type": "list-of-quoted-string"
+                }
+              ],
+              "items": [],
+              "description": "The quoted names of the audio outputs. `\"\"` without audio outputs."
+            },
+            "addressing": {
+              "objID": "b4730e97-832f-4fff-b4fc-4dee0296a082",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "f549d801-2523-e62d-290e-03275499db0c",
             "name": "SYSTem:CAPability?",
             "tags": "sys-info",
@@ -70051,6 +70235,56 @@
             }
           },
           {
+            "objID": "a54f690b-ffcf-4af6-9929-a05556ca5220",
+            "name": "SIMUlator:BUZZer?",
+            "tags": "simulator, sound",
+            "description": "The buzzer of the simulated mainboard, for the tests. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [],
+            "response": {
+              "objID": "d191a6d4-f3b8-47ca-8a70-1e589045b2fd",
+              "type": [
+                {
+                  "objID": "bea4a07e-bf37-462c-9f68-faad72c6e4d7",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "The number of patterns BB3+ played on the buzzer since the start, then the durations of the last pattern in ms, alternately on and off starting with on, e.g. `3,250`."
+            },
+            "addressing": {
+              "objID": "4823129a-1da0-45ab-8c7a-85a049382217",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "4286696e-d015-4fc4-80e2-7e7bf069bbff",
+            "name": "SIMUlator:AUDio?",
+            "tags": "simulator, sound",
+            "description": "The audio output of the simulator (`SYSTem:BEEPer:OUTPut AUDio`), for the tests. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [],
+            "response": {
+              "objID": "7efe8fa2-4f12-48a4-9ba6-dcfd3cf5a7d7",
+              "type": [
+                {
+                  "objID": "b18d39e7-5987-4a52-bac2-a9ac54f071a4",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "The number of sounds BB3+ started on the audio output since the start, then the quoted file of the last one (`\"\"` before the first) and how long it plays in ms, e.g. `2,\"beep.wav\",250`."
+            },
+            "addressing": {
+              "objID": "6a0f39b7-a107-476c-9750-c5a77bc4bfe6",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "55816f72-1b73-421a-a3a6-4365fbe0e2e7",
             "name": "SIMUlator:ENCoder",
             "tags": "simulator",
@@ -72040,6 +72274,23 @@
             "objID": "27829087-7e15-4a3e-95b0-46a80812533a",
             "name": "FAILed",
             "value": "5"
+          }
+        ]
+      },
+      {
+        "objID": "2d147b85-f727-458c-ac8a-8f376e39df81",
+        "name": "SoundOutput",
+        "tags": "sound",
+        "members": [
+          {
+            "objID": "956bf427-4f60-422a-86a7-6023cc0e9160",
+            "name": "BUZZer",
+            "value": "0"
+          },
+          {
+            "objID": "019567a3-74a0-4f6d-84c6-9e8146d550ae",
+            "name": "AUDio",
+            "value": "1"
           }
         ]
       }

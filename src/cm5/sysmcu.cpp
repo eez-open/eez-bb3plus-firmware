@@ -100,6 +100,12 @@ static std::atomic<int> g_actionState{ACTION_NONE};
 // SYSMCU_ACTION_DIBx_*, written before g_actionState is ACTION_REQUESTED
 static uint32_t g_action;
 
+// The buzzer (sysmcu_playBuzzer): the last pattern and its number, sent in
+// every frame; SYSMCU plays a pattern when the number changes.
+static std::mutex g_buzzerMutex;
+static uint32_t g_buzzerSeq;
+static uint16_t g_buzzerPattern[SYSMCU_BUZZER_PATTERN_SIZE];
+
 //
 // SPI comm
 //
@@ -330,6 +336,11 @@ void sysmcu_tick() {
 	g_txData.fan_request = g_sysmcuFanRequest >= 0 ? SYSMCU_FAN_REQUEST_SET | (uint32_t)g_sysmcuFanRequest : 0;
 	g_txData.host_flags = getHostFlags();
 	g_txData.backlight = g_sysmcuBacklight;
+	{
+		std::lock_guard<std::mutex> buzzerLock(g_buzzerMutex);
+		g_txData.buzzer_seq = g_buzzerSeq;
+		memcpy(g_txData.buzzer_pattern, g_buzzerPattern, sizeof(g_buzzerPattern));
+	}
 	// an action is set only in the frame which requests the pin change
 	g_txData.action = sendAction ? g_action : 0;
 	if (!transferPacket()) {
@@ -428,6 +439,14 @@ bool sysmcu_dibAction(uint32_t action, uint32_t timeoutMs) {
 
 	g_actionState.store(ACTION_NONE, std::memory_order_release);
 	return true;
+}
+
+void sysmcu_playBuzzer(const uint16_t *steps, int numSteps) {
+	std::lock_guard<std::mutex> lock(g_buzzerMutex);
+	for (int i = 0; i < SYSMCU_BUZZER_PATTERN_SIZE; i++) {
+		g_buzzerPattern[i] = i < numSteps ? steps[i] : 0;
+	}
+	g_buzzerSeq++;
 }
 
 bool sysmcu_sendPowerOff(uint32_t timeoutMs) {

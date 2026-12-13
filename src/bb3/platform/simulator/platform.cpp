@@ -389,6 +389,15 @@ bool switchBacklightOff(uint32_t) {
     return true;
 }
 
+// the simulated board (board.h)
+void playBuzzer(const uint16_t *steps, int numSteps) {
+    uint16_t pattern[BUZZER_PATTERN_SIZE] = {};
+    for (int i = 0; i < numSteps && i < BUZZER_PATTERN_SIZE; i++) {
+        pattern[i] = steps[i];
+    }
+    eez::simulator::board::playBuzzer(pattern);
+}
+
 float readTemperature(int sensor) {
     return simulator::getTemperature(sensor);
 }

@@ -43,6 +43,10 @@ bool sysmcu_switchAcPowerOff(uint32_t timeoutMs);
 // waits until SYSMCU has got it. In the control thread. False on timeout.
 bool sysmcu_switchBacklightOff(uint32_t timeoutMs);
 
+// Plays the pattern on the buzzer (buzzer.h of SYSMCU): sent in the next
+// frames with a new buzzer_seq. From any thread.
+void sysmcu_playBuzzer(const uint16_t *steps, int numSteps);
+
 // Tells SYSMCU that the CM5 is being powered off (SYSMCU_HOST_POWER_OFF) and
 // waits until it has confirmed it. In the control thread. False on timeout.
 bool sysmcu_sendPowerOff(uint32_t timeoutMs);

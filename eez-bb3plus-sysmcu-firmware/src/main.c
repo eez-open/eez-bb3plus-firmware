@@ -33,6 +33,7 @@
 #include "coupling_relays.h"
 #include "ac_power.h"
 #include "backlight.h"
+#include "buzzer.h"
 #include "fan.h"
 #include "firmware_info.h"
 #include "fxl6408.h"
@@ -120,6 +121,15 @@ void long_beep(uint32_t duration) {
   HAL_GPIO_WritePin(SPKR_OUT_GPIO_Port, SPKR_OUT_Pin, GPIO_PIN_SET);
   HAL_Delay(duration);
   HAL_GPIO_WritePin(SPKR_OUT_GPIO_Port, SPKR_OUT_Pin, GPIO_PIN_RESET);
+}
+
+// The sounds of BB3+ (buzzer.h). The beeps of SYSMCU above stop the main loop
+// while they sound, the buzzer continues its pattern after them.
+static buzzer_t buzzer;
+
+static void buzzer_main_tick(void) {
+	bool on = buzzer_tick(&buzzer, HAL_GetTick());
+	HAL_GPIO_WritePin(SPKR_OUT_GPIO_Port, SPKR_OUT_Pin, on ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
 
@@ -965,6 +975,7 @@ static void handle_data_frame(SYSMCU_Data *rx) {
 	coupling_on_request(rx->coupling_relays_request);
 	ac_power_request(&ac_power, (rx->host_flags & SYSMCU_HOST_AC_POWER) != 0);
 	backlight_on_request((rx->backlight & SYSMCU_BACKLIGHT_ON) != 0, rx->backlight & SYSMCU_BACKLIGHT_BRIGHTNESS);
+	buzzer_request(&buzzer, rx->buzzer_seq, rx->buzzer_pattern, HAL_GetTick());
 
 	if ((rx->fan_request & SYSMCU_FAN_REQUEST_SET) != 0) {
 		fan_on_request(rx->fan_request & SYSMCU_FAN_REQUEST_LEVEL);
@@ -1121,6 +1132,8 @@ void app_init(void) {
   // the backlight stays off until BB3+ asks for it
   backlight_init();
 
+  buzzer_init(&buzzer);
+
   // I2C
 #if 0
   uint8_t found_addr = 0;
@@ -1204,6 +1217,8 @@ void app_tick(void) {
   mcu_temp_tick();
 
   spi_tick();
+
+  buzzer_main_tick();
 
   fw_update_tick();
 }

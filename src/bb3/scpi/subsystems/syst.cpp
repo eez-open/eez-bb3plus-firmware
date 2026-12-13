@@ -38,7 +38,7 @@
 #include <bb3/platform/platform.h>
 #include <bb3/datetime.h>
 #include <bb3/profile.h>
-#include <eez/core/sound.h>
+#include <bb3/sound.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/io_pins.h>
 #include <bb3/ontime.h>
@@ -179,6 +179,59 @@ scpi_result_t scpi_cmd_systemBeeperKeyState(scpi_t *context) {
 
 scpi_result_t scpi_cmd_systemBeeperKeyStateQ(scpi_t *context) {
     SCPI_ResultBool(context, persist_conf::isClickSoundEnabled());
+    return SCPI_RES_OK;
+}
+
+static scpi_choice_def_t soundOutputChoice[] = {
+    { "BUZZer", sound::OUTPUT_BUZZER },
+    { "AUDio", sound::OUTPUT_AUDIO },
+    SCPI_CHOICE_LIST_END
+};
+
+scpi_result_t scpi_cmd_systemBeeperOutput(scpi_t *context) {
+    int32_t output;
+    if (!SCPI_ParamChoice(context, soundOutputChoice, &output, true)) {
+        return SCPI_RES_ERR;
+    }
+    sound::setOutput((sound::Output)output);
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_systemBeeperOutputQ(scpi_t *context) {
+    resultChoiceName(context, soundOutputChoice, sound::getOutput());
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_systemBeeperOutputDevice(scpi_t *context) {
+    // one more character than allowed: a longer name is an error
+    char name[persist_conf::SOUND_AUDIO_DEVICE_MAX_LENGTH + 2];
+    size_t nameLength;
+    if (!SCPI_ParamCopyText(context, name, sizeof(name), &nameLength, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (nameLength > (size_t)persist_conf::SOUND_AUDIO_DEVICE_MAX_LENGTH) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+    name[nameLength] = 0;
+    sound::setAudioDevice(name);
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_systemBeeperOutputDeviceQ(scpi_t *context) {
+    std::string name = sound::getAudioDevice();
+    SCPI_ResultText(context, name.c_str());
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_systemBeeperOutputDeviceCatalogQ(scpi_t *context) {
+    std::vector<std::string> devices = sound::getAudioDevices();
+    for (const std::string &name : devices) {
+        SCPI_ResultText(context, name.c_str());
+    }
+    if (devices.empty()) {
+        SCPI_ResultText(context, "");
+    }
     return SCPI_RES_OK;
 }
 

@@ -211,6 +211,11 @@
     SCPI_COMMAND("SYSTem:BEEPer:STATe", scpi_cmd_systemBeeperState) \
     SCPI_COMMAND("SYSTem:BEEPer:STATe?", scpi_cmd_systemBeeperStateQ) \
     SCPI_COMMAND("SYSTem:BEEPer[:IMMediate]", scpi_cmd_systemBeeperImmediate) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut", scpi_cmd_systemBeeperOutput) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut?", scpi_cmd_systemBeeperOutputQ) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut:DEVice", scpi_cmd_systemBeeperOutputDevice) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut:DEVice?", scpi_cmd_systemBeeperOutputDeviceQ) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut:DEVice:CATalog?", scpi_cmd_systemBeeperOutputDeviceCatalogQ) \
     SCPI_COMMAND("SYSTem:CAPability?", scpi_cmd_systemCapabilityQ) \
     SCPI_COMMAND("SYSTem:CHANnel:COLor", scpi_cmd_systemChannelColor) \
     SCPI_COMMAND("SYSTem:CHANnel:COLor?", scpi_cmd_systemChannelColorQ) \
@@ -370,6 +375,8 @@
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
     SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibfault) \
     SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibfaultQ) \
+    SCPI_COMMAND("SIMUlator:BUZZer?", scpi_cmd_simulatorBuzzerQ) \
+    SCPI_COMMAND("SIMUlator:AUDio?", scpi_cmd_simulatorAudioQ) \
     SCPI_COMMAND("SIMUlator:ENCoder", scpi_cmd_simulatorEncoder) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \
@@ -581,6 +588,11 @@
     SCPI_COMMAND("SYSTem:BEEPer:STATe", scpi_cmd_systemBeeperState) \
     SCPI_COMMAND("SYSTem:BEEPer:STATe?", scpi_cmd_systemBeeperStateQ) \
     SCPI_COMMAND("SYSTem:BEEPer[:IMMediate]", scpi_cmd_systemBeeperImmediate) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut", scpi_cmd_systemBeeperOutput) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut?", scpi_cmd_systemBeeperOutputQ) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut:DEVice", scpi_cmd_systemBeeperOutputDevice) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut:DEVice?", scpi_cmd_systemBeeperOutputDeviceQ) \
+    SCPI_COMMAND("SYSTem:BEEPer:OUTPut:DEVice:CATalog?", scpi_cmd_systemBeeperOutputDeviceCatalogQ) \
     SCPI_COMMAND("SYSTem:CAPability?", scpi_cmd_systemCapabilityQ) \
     SCPI_COMMAND("SYSTem:CHANnel:COLor", scpi_cmd_systemChannelColor) \
     SCPI_COMMAND("SYSTem:CHANnel:COLor?", scpi_cmd_systemChannelColorQ) \
@@ -740,6 +752,8 @@
     SCPI_COMMAND("SUBScribe:CLEar", scpi_cmd_subscribeClear) \
     SCPI_COMMAND("SIMUlator:DIBFault", scpi_cmd_simulatorDibfault) \
     SCPI_COMMAND("SIMUlator:DIBFault?", scpi_cmd_simulatorDibfaultQ) \
+    SCPI_COMMAND("SIMUlator:BUZZer?", scpi_cmd_simulatorBuzzerQ) \
+    SCPI_COMMAND("SIMUlator:AUDio?", scpi_cmd_simulatorAudioQ) \
     SCPI_COMMAND("SIMUlator:ENCoder", scpi_cmd_simulatorEncoder) \
     SCPI_COMMAND("SIMUlator:EXIT", scpi_cmd_simulatorExit) \
     SCPI_COMMAND("SIMUlator:PIN1", scpi_cmd_simulatorPin1) \

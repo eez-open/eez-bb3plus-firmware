@@ -9,8 +9,8 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(SRC "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
-# the SYSMCU firmware: the coupling relay rules, the AC power sequence and the
-# supervisor
+# the SYSMCU firmware: the coupling relay rules, the AC power sequence, the
+# buzzer patterns and the supervisor
 set(SYSMCU "${CMAKE_CURRENT_SOURCE_DIR}/../../eez-bb3plus-sysmcu-firmware/src")
 # the module interface: the readings a module keeps for the sample streams,
 # and the module runtime
@@ -22,6 +22,8 @@ add_executable(unit-tests
     ${SYSMCU}/coupling_relays.c
     ac_power_test.cpp
     ${SYSMCU}/ac_power.c
+    buzzer_test.cpp
+    ${SYSMCU}/buzzer.c
     supervisor_test.cpp
     ${SYSMCU}/supervisor.c
     uart_bitbang_test.cpp

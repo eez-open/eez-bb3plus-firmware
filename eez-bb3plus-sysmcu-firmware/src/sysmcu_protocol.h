@@ -68,6 +68,9 @@
 #define SYSMCU_ACTION_DIB5_BOOT0_HIGH  (1 << 19)
 #define SYSMCU_ACTION_DIB5_BOOT0_LOW   (1 << 20)
 
+// SYSMCU_Data buzzer_pattern, BUZZER_PATTERN_SIZE of buzzer.h
+#define SYSMCU_BUZZER_PATTERN_SIZE 8
+
 // The data frame. SYSMCU_FRAME_SIZE bytes are transferred: the bytes after
 // SYSMCU_Data are zeros.
 typedef struct {
@@ -116,6 +119,13 @@ typedef struct {
 	// (0..100), in every frame. Off without SYSMCU_BACKLIGHT_ON. SYSMCU maps
 	// the brightness to the PWM range it allows (backlight.h).
 	uint32_t backlight;
+	// input: the buzzer (buzzer.h), in every frame. SYSMCU plays buzzer_pattern
+	// when buzzer_seq differs from the one of the previous data frame: BB3+
+	// changes it for each sound.
+	uint32_t buzzer_seq;
+	// input: durations in ms, alternately on and off, starting with on; a 0
+	// ends a shorter pattern
+	uint16_t buzzer_pattern[SYSMCU_BUZZER_PATTERN_SIZE];
 } SYSMCU_Data;
 
 // SYSMCU_Data board_revision
@@ -198,6 +208,7 @@ static_assert(offsetof(SYSMCU_Data, dib_empty_slots) == 16, "Unexpected SYSMCU p
 static_assert(offsetof(SYSMCU_Data, coupling_status) == 28, "Unexpected SYSMCU packet layout");
 static_assert(offsetof(SYSMCU_Data, temperature) == 48, "Unexpected SYSMCU packet layout");
 static_assert(offsetof(SYSMCU_Data, host_flags) == 60, "Unexpected SYSMCU packet layout");
+static_assert(offsetof(SYSMCU_Data, buzzer_seq) == 72, "Unexpected SYSMCU packet layout");
 static_assert(sizeof(SYSMCU_FwData) == SYSMCU_FRAME_SIZE, "SYSMCU firmware packet layout changed");
 static_assert(sizeof(SYSMCU_Frame) == SYSMCU_FRAME_SIZE, "SYSMCU frame size changed");
 

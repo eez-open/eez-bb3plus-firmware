@@ -48,6 +48,7 @@ using namespace eez::gui::display;
 #include <bb3/module/module.h>
 #include <bb3/ontime.h>
 #include <bb3/profile.h>
+#include <bb3/sound.h>
 #include <bb3/storage/file.h>
 #include <bb3/storage/storage.h>
 
@@ -198,6 +199,7 @@ static void initDefaultDevConf() {
 
     conf.isSoundEnabled = true;
     conf.isClickSoundEnabled = false;
+    conf.soundOutput = sound::OUTPUT_BUZZER;
 
     conf.encoderConfirmationMode = false;
     conf.encoderMovingSpeedDown = platform::encoder::DEFAULT_MOVING_DOWN_SPEED;
@@ -387,6 +389,8 @@ static const Property PROPERTIES[] = {
 
     PROPERTY("sound", "enabled", isSoundEnabled),
     PROPERTY("sound", "clickEnabled", isClickSoundEnabled),
+    RANGE_PROPERTY("sound", "output", soundOutput, sound::OUTPUT_BUZZER, sound::OUTPUT_AUDIO),
+    PROPERTY("sound", "audioDevice", soundAudioDevice),
 
     PROPERTY("encoder", "confirmationMode", encoderConfirmationMode),
     RANGE_PROPERTY("encoder", "movingSpeedDown", encoderMovingSpeedDown, platform::encoder::MIN_MOVING_SPEED, platform::encoder::MAX_MOVING_SPEED),
@@ -757,6 +761,14 @@ void enableClickSound(bool enable) {
 
 bool isClickSoundEnabled() {
     return g_devConf.isClickSoundEnabled;
+}
+
+void setSoundOutput(uint8_t output) {
+    g_devConf.soundOutput = output;
+}
+
+void setSoundAudioDevice(const char *name) {
+    stringCopy(g_devConf.soundAudioDevice, sizeof(g_devConf.soundAudioDevice), name);
 }
 
 void enableProfileAutoRecall(bool enable) {

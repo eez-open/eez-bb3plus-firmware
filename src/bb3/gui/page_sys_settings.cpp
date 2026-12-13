@@ -24,6 +24,7 @@
 
 #include <algorithm>
 #include <string>
+#include <vector>
 
 #include <bb3/firmware.h>
 #include <eez/core/util.h>
@@ -34,6 +35,7 @@
 #include <bb3/ontime.h>
 #include <bb3/persist_conf.h>
 #include <bb3/profile.h>
+#include <bb3/sound.h>
 #include <bb3/temperature.h>
 #include <bb3/platform/battery.h>
 #include <bb3/platform/encoder.h>
@@ -1071,6 +1073,95 @@ void data_sys_sound_is_click_enabled(DataOperationEnum operation, const WidgetCu
         value = persist_conf::isClickSoundEnabled();
     } else if (operation == DATA_OPERATION_SET) {
         persist_conf::enableClickSound(value.getInt() != 0);
+    }
+}
+
+// The options of the Output dropdown: the buzzer, the default audio output,
+// then the audio outputs of the OS (g_soundOutputDevices). The audio output of
+// the settings is the last one, marked, while it is not connected.
+static const int SOUND_OUTPUT_OPTION_BUZZER = 0;
+static const int SOUND_OUTPUT_OPTION_DEFAULT_AUDIO = 1;
+static const int SOUND_OUTPUT_OPTION_FIRST_DEVICE = 2;
+// the OS adds and removes outputs (HDMI, USB), looked up at most this often
+static const uint32_t SOUND_OUTPUT_DEVICES_REFRESH_MS = 1000;
+
+static std::vector<std::string> g_soundOutputDevices;
+static bool g_soundOutputDeviceMissing;
+static Value g_soundOutputOptions;
+static uint32_t g_soundOutputDevicesTime;
+
+static void refreshSoundOutputOptions() {
+    if (g_soundOutputOptions.isArray() && millis() - g_soundOutputDevicesTime < SOUND_OUTPUT_DEVICES_REFRESH_MS) {
+        return;
+    }
+    g_soundOutputDevicesTime = millis();
+
+    std::vector<std::string> devices = sound::getAudioDevices();
+    std::string selected = sound::getAudioDevice();
+    bool missing = sound::getOutput() == sound::OUTPUT_AUDIO && !selected.empty() &&
+        std::find(devices.begin(), devices.end(), selected) == devices.end();
+    if (missing) {
+        devices.push_back(selected);
+    }
+
+    if (g_soundOutputOptions.isArray() && devices == g_soundOutputDevices && missing == g_soundOutputDeviceMissing) {
+        return;
+    }
+    g_soundOutputDevices = devices;
+    g_soundOutputDeviceMissing = missing;
+
+    g_soundOutputOptions = makeOptions(SOUND_OUTPUT_OPTION_FIRST_DEVICE + (int)devices.size(), [&](int i) {
+        if (i == SOUND_OUTPUT_OPTION_BUZZER) {
+            return Value("Buzzer");
+        }
+        if (i == SOUND_OUTPUT_OPTION_DEFAULT_AUDIO) {
+            return Value("Default audio output");
+        }
+        int deviceIndex = i - SOUND_OUTPUT_OPTION_FIRST_DEVICE;
+        std::string label = devices[deviceIndex];
+        if (missing && deviceIndex == (int)devices.size() - 1) {
+            label += " (not connected)";
+        }
+        return Value::makeStringRef(label.c_str(), (int)label.size(), 0x2c6b81e5);
+    });
+}
+
+void data_sys_sound_output(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        refreshSoundOutputOptions();
+        if (sound::getOutput() == sound::OUTPUT_BUZZER) {
+            value = SOUND_OUTPUT_OPTION_BUZZER;
+            return;
+        }
+        std::string selected = sound::getAudioDevice();
+        auto it = std::find(g_soundOutputDevices.begin(), g_soundOutputDevices.end(), selected);
+        value = selected.empty() || it == g_soundOutputDevices.end() ?
+            SOUND_OUTPUT_OPTION_DEFAULT_AUDIO :
+            SOUND_OUTPUT_OPTION_FIRST_DEVICE + (int)(it - g_soundOutputDevices.begin());
+    } else if (operation == DATA_OPERATION_SET) {
+        int option = value.getInt();
+        if (option == SOUND_OUTPUT_OPTION_BUZZER) {
+            sound::setOutput(sound::OUTPUT_BUZZER);
+        } else if (option == SOUND_OUTPUT_OPTION_DEFAULT_AUDIO) {
+            sound::setAudioDevice("");
+            sound::setOutput(sound::OUTPUT_AUDIO);
+        } else if (option >= SOUND_OUTPUT_OPTION_FIRST_DEVICE && option < SOUND_OUTPUT_OPTION_FIRST_DEVICE + (int)g_soundOutputDevices.size()) {
+            sound::setAudioDevice(g_soundOutputDevices[option - SOUND_OUTPUT_OPTION_FIRST_DEVICE].c_str());
+            sound::setOutput(sound::OUTPUT_AUDIO);
+        } else {
+            return;
+        }
+        // the list again: the output that was not connected is gone from it
+        g_soundOutputOptions = Value();
+        // to hear the output
+        sound::playBeep();
+    }
+}
+
+void data_sys_sound_outputs(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        refreshSoundOutputOptions();
+        value = g_soundOutputOptions;
     }
 }
 

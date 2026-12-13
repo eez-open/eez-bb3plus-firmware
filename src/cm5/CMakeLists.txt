@@ -94,6 +94,10 @@ source_group("piolib" FILES ${src_piolib})
 
 add_executable(${PROJECT_NAME} ${src_files} ${header_eez})
 
+# the sounds (src/bb3/sounds/*.wav)
+include(../bb3/sounds/sounds.cmake)
+bb3_add_sounds(${PROJECT_NAME})
+
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )

@@ -190,6 +190,16 @@ void setBacklight(bool on, uint8_t brightness);
 // lights it again.
 bool switchBacklightOff(uint32_t timeoutMs);
 
+// The buzzer of the mainboard (buzzer.h in eez-bb3plus-sysmcu-firmware/src):
+// one tone (2.7 kHz), only on or off, so a sound is a pattern of durations in
+// ms, alternately on and off starting with on, at most BUZZER_PATTERN_SIZE of
+// them (the rest is not played). A new pattern stops the one that plays. From
+// any thread (sound.cpp plays the sounds with it). CM5: SYSMCU plays it, the
+// pattern goes in the next frame. Simulator: the simulated board plays the
+// tone through the default audio output of the PC (not in the web
+// simulator).
+void playBuzzer(const uint16_t *steps, int numSteps);
+
 // The temperature sensors of BB3+ (temp_sensor.h: SYSMCU, CM5) in degrees
 // Celsius, NAN if not known, from the control thread. CM5: SYSMCU sends its
 // temperature in every frame (NAN without frames or with a SYSMCU firmware

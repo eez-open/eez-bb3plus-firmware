@@ -25,6 +25,11 @@
 
 #include <chrono>
 #include <mutex>
+#include <vector>
+
+#if !defined(__EMSCRIPTEN__)
+#include <SDL.h>
+#endif
 
 #include <bb3/module/module.h>
 #include <bb3/platform/simulator/board.h>
@@ -545,6 +550,102 @@ void setTestDibFault(bool pullLow) {
 bool isDibFaultLow() {
     std::lock_guard<std::mutex> lock(g_mutex);
     return dibFaultLow();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The buzzer
+
+static std::mutex g_buzzerMutex;
+static uint32_t g_buzzerPatterns;
+static uint16_t g_buzzerPattern[BUZZER_PATTERN_SIZE];
+
+#if !defined(__EMSCRIPTEN__)
+
+static const int BUZZER_SAMPLE_RATE = 48000;
+// CMI-9605-1280T
+static const float BUZZER_FREQUENCY = 2700.0f;
+static const float BUZZER_AMPLITUDE = 10000.0f;
+// the tone starts and stops in about this time
+static const int BUZZER_EDGE_SAMPLES = BUZZER_SAMPLE_RATE / 1000;
+// a longer pattern is cut (it can be 8 x 65 s)
+static const uint32_t BUZZER_MAX_MS = 10000;
+
+static SDL_AudioDeviceID g_buzzerAudioDevice;
+static bool g_buzzerAudioFailed;
+
+// The samples of the pattern: a magnetic buzzer is no pure sine, so with a
+// third harmonic.
+static void makeBuzzerSamples(const uint16_t pattern[BUZZER_PATTERN_SIZE], std::vector<int16_t> &samples) {
+    const float pi = 3.14159265f;
+    uint32_t totalMs = 0;
+    for (int step = 0; step < BUZZER_PATTERN_SIZE && pattern[step] != 0 && totalMs < BUZZER_MAX_MS; step++) {
+        uint32_t ms = pattern[step] < BUZZER_MAX_MS - totalMs ? pattern[step] : BUZZER_MAX_MS - totalMs;
+        totalMs += ms;
+        int n = (int)(BUZZER_SAMPLE_RATE * ms / 1000);
+        for (int k = 0; k < n; k++) {
+            float sample = 0;
+            if (step % 2 == 0) {
+                int edgeDistance = k < n - 1 - k ? k : n - 1 - k;
+                float edge = edgeDistance < BUZZER_EDGE_SAMPLES ? (float)edgeDistance / BUZZER_EDGE_SAMPLES : 1.0f;
+                float phase = 2 * pi * BUZZER_FREQUENCY * k / BUZZER_SAMPLE_RATE;
+                sample = edge * (sinf(phase) + 0.3f * sinf(3 * phase)) / 1.3f;
+            }
+            samples.push_back((int16_t)(sample * BUZZER_AMPLITUDE));
+        }
+    }
+}
+
+static void playBuzzerTone(const uint16_t pattern[BUZZER_PATTERN_SIZE]) {
+    if (!g_buzzerAudioDevice) {
+        if (g_buzzerAudioFailed) {
+            return;
+        }
+        SDL_InitSubSystem(SDL_INIT_AUDIO);
+        // The dummy driver (SDL_AUDIODRIVER=dummy, the tests) has one output
+        // device, the audio output of the sound settings needs it. Nothing is
+        // heard there anyway.
+        const char *driver = SDL_GetCurrentAudioDriver();
+        if (driver && strcmp(driver, "dummy") == 0) {
+            g_buzzerAudioFailed = true;
+            return;
+        }
+        SDL_AudioSpec spec;
+        SDL_memset(&spec, 0, sizeof(spec));
+        spec.freq = BUZZER_SAMPLE_RATE;
+        spec.format = AUDIO_S16SYS;
+        spec.channels = 1;
+        spec.samples = 1024;
+        g_buzzerAudioDevice = SDL_OpenAudioDevice(nullptr, 0, &spec, nullptr, 0);
+        if (!g_buzzerAudioDevice) {
+            g_buzzerAudioFailed = true;
+            return;
+        }
+        SDL_PauseAudioDevice(g_buzzerAudioDevice, 0);
+    }
+
+    std::vector<int16_t> samples;
+    makeBuzzerSamples(pattern, samples);
+    SDL_ClearQueuedAudio(g_buzzerAudioDevice);
+    if (!samples.empty()) {
+        SDL_QueueAudio(g_buzzerAudioDevice, samples.data(), (Uint32)(samples.size() * sizeof(int16_t)));
+    }
+}
+
+#endif
+
+void playBuzzer(const uint16_t pattern[BUZZER_PATTERN_SIZE]) {
+    std::lock_guard<std::mutex> lock(g_buzzerMutex);
+    memcpy(g_buzzerPattern, pattern, sizeof(g_buzzerPattern));
+    g_buzzerPatterns++;
+#if !defined(__EMSCRIPTEN__)
+    playBuzzerTone(pattern);
+#endif
+}
+
+uint32_t getBuzzerPatterns(uint16_t pattern[BUZZER_PATTERN_SIZE]) {
+    std::lock_guard<std::mutex> lock(g_buzzerMutex);
+    memcpy(pattern, g_buzzerPattern, sizeof(g_buzzerPattern));
+    return g_buzzerPatterns;
 }
 
 } // namespace board

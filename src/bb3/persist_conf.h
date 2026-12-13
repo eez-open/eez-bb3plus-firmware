@@ -42,6 +42,9 @@
 namespace eez {
 namespace persist_conf {
 
+// the longest name of an audio output (soundAudioDevice)
+static const int SOUND_AUDIO_DEVICE_MAX_LENGTH = 127;
+
 enum UserSwitchAction {
     USER_SWITCH_ACTION_NONE,
     USER_SWITCH_ACTION_ENCODER_STEP,
@@ -127,6 +130,10 @@ struct DeviceConfiguration {
     // sound
     bool isSoundEnabled;
     bool isClickSoundEnabled;
+    uint8_t soundOutput; // sound::Output (bb3/sound.h)
+    // the audio output for sound::OUTPUT_AUDIO, the name the OS gives it, ""
+    // for the default output
+    char soundAudioDevice[SOUND_AUDIO_DEVICE_MAX_LENGTH + 1];
 
     // encoder
     bool encoderConfirmationMode;
@@ -212,6 +219,11 @@ bool isSoundEnabled();
 
 void enableClickSound(bool enable);
 bool isClickSoundEnabled();
+
+// Only by sound::setOutput and sound::setAudioDevice: the sounds are played in
+// other threads.
+void setSoundOutput(uint8_t output);
+void setSoundAudioDevice(const char *name);
 
 bool enableEthernet(bool enable);
 bool isEthernetEnabled();

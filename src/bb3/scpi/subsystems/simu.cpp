@@ -27,6 +27,7 @@
 #endif
 
 #include <bb3/scpi/scpi.h>
+#include <bb3/sound.h>
 
 #ifdef EEZ_PLATFORM_SIMULATOR
 
@@ -307,6 +308,32 @@ scpi_result_t scpi_cmd_simulatorDibfaultQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// The buzzer of the simulated board: the number of patterns BB3+ played since
+// the start, then the durations of the last pattern (ms, alternately on and
+// off, without the zeros at the end).
+scpi_result_t scpi_cmd_simulatorBuzzerQ(scpi_t *context) {
+    uint16_t pattern[BUZZER_PATTERN_SIZE];
+    uint32_t numPatterns = board::getBuzzerPatterns(pattern);
+    SCPI_ResultUInt32(context, numPatterns);
+    for (int i = 0; i < BUZZER_PATTERN_SIZE && pattern[i] != 0; i++) {
+        SCPI_ResultUInt32(context, pattern[i]);
+    }
+    return SCPI_RES_OK;
+}
+
+// The audio output: the number of sounds BB3+ started on it since the start,
+// then the file of the last one and how long it plays (ms).
+scpi_result_t scpi_cmd_simulatorAudioQ(scpi_t *context) {
+    uint32_t count;
+    const char *fileName;
+    uint32_t durationMs;
+    sound::getAudioPlayed(count, fileName, durationMs);
+    SCPI_ResultUInt32(context, count);
+    SCPI_ResultText(context, fileName);
+    SCPI_ResultUInt32(context, durationMs);
+    return SCPI_RES_OK;
+}
+
 } // namespace scpi
 } // namespace eez
 
@@ -394,6 +421,16 @@ scpi_result_t scpi_cmd_simulatorDibfault(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_simulatorDibfaultQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorBuzzerQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorAudioQ(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
 }

@@ -153,6 +153,11 @@ bool switchBacklightOff(uint32_t timeoutMs) {
     return sysmcu_switchBacklightOff(timeoutMs);
 }
 
+// SYSMCU plays it (sysmcu.cpp sends the pattern in every frame)
+void playBuzzer(const uint16_t *steps, int numSteps) {
+    sysmcu_playBuzzer(steps, numSteps);
+}
+
 // The state from SYSMCU is valid while its frames come when the link is
 // serviced: not older than SYSMCU_STATE_TIMEOUT_MS at the last sysmcu_tick.
 // Measured from the last tick, not from now, because the boot test reads it

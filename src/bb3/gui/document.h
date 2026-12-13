@@ -406,7 +406,9 @@ enum DataEnum {
     DATA_ID_TIME_ZONE_ITEM_SELECTED = 367,
     DATA_ID_TIME_ZONE_TITLE = 368,
     DATA_ID_REMOTE_DISPLAY_STATE = 369,
-    DATA_ID_DISPLAY_BRIGHTNESS = 370
+    DATA_ID_DISPLAY_BRIGHTNESS = 370,
+    DATA_ID_SYS_SOUND_OUTPUT = 371,
+    DATA_ID_SYS_SOUND_OUTPUTS = 372
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -780,6 +782,8 @@ void data_time_zone_item_selected(DataOperationEnum operation, const WidgetCurso
 void data_time_zone_title(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_remote_display_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_display_brightness(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_sys_sound_output(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_sys_sound_outputs(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -1560,7 +1564,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[442266];
+extern const uint8_t assets[442282];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1936,14 +1940,16 @@ enum DataEnum {
     DATA_ID_TIME_ZONE_TITLE = 368,
     DATA_ID_REMOTE_DISPLAY_STATE = 369,
     DATA_ID_DISPLAY_BRIGHTNESS = 370,
-    DATA_ID_MAIN_APP_VIEW = 371,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 372,
-    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPE = 373,
-    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPE = 374,
-    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPE = 375,
-    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPE = 376,
-    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPE = 377,
-    DATA_ID_FRONT_PANEL_MODULE_TYPES = 378
+    DATA_ID_SYS_SOUND_OUTPUT = 371,
+    DATA_ID_SYS_SOUND_OUTPUTS = 372,
+    DATA_ID_MAIN_APP_VIEW = 373,
+    DATA_ID_FRONT_PANEL_SLOT_VIEW = 374,
+    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPE = 375,
+    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPE = 376,
+    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPE = 377,
+    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPE = 378,
+    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPE = 379,
+    DATA_ID_FRONT_PANEL_MODULE_TYPES = 380
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2317,6 +2323,8 @@ void data_time_zone_item_selected(DataOperationEnum operation, const WidgetCurso
 void data_time_zone_title(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_remote_display_state(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_display_brightness(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_sys_sound_output(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_sys_sound_outputs(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot1_module_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);

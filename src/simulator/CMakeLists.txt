@@ -117,6 +117,10 @@ endif()
 
 add_executable(${PROJECT_NAME} ${src_files} ${header_files})
 
+# the sounds (src/bb3/sounds/*.wav)
+include(../bb3/sounds/sounds.cmake)
+bb3_add_sounds(${PROJECT_NAME})
+
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     TVG_STATIC
 )
