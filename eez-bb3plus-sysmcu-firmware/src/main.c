@@ -768,6 +768,65 @@ bool app_board_is_r1b2(void) {
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
+// The start of the CM5 and its USB boot. The GPIO initialization drives
+// CM5_BOOT0 (nRPIBOOT of the CM5) low, so a CM5 that starts with the power sees
+// it low. Right after it SYSMCU looks at the encoder switch: pressed at a
+// power-on reset, the CM5 stays in its USB boot mode and FLEX_CMD goes high
+// (the FlexConnect of the USB hub). Otherwise CM5_BOOT0 is uninitialized at
+// once (reset state, the pull-up of the CM5 makes it high): the normal boot.
+// Then, at every power-on reset, the CM5 is started with a press of its power
+// button (CM5_PWR_ON, low is pressed). Not at any other reset (the firmware
+// update of SYSMCU, restart() from the standby, which an encoder press starts,
+// the watchdog): the CM5 runs or has been started already.
+
+// the encoder switch must be pressed so long at the start
+#define CM5_USB_BOOT_PRESS_MS 50
+
+static bool power_on_reset;
+static bool cm5_usb_boot;
+
+// ENC_SW (active low) for CM5_USB_BOOT_PRESS_MS without a release
+static bool encoder_sw_pressed_at_start(void) {
+	for (uint32_t i = 0; i < CM5_USB_BOOT_PRESS_MS; i++) {
+		if (HAL_GPIO_ReadPin(ENC_SW_GPIO_Port, ENC_SW_Pin) != GPIO_PIN_RESET) {
+			return false;
+		}
+		HAL_Delay(1);
+	}
+	return true;
+}
+
+void app_gpio_init_done(void) {
+	power_on_reset = __HAL_RCC_GET_FLAG(RCC_FLAG_PWRRST) != 0;
+	// the flags stay set until they are cleared, also through later resets
+	__HAL_RCC_CLEAR_RESET_FLAGS();
+
+	cm5_usb_boot = power_on_reset && encoder_sw_pressed_at_start();
+
+	if (cm5_usb_boot) {
+		HAL_GPIO_WritePin(FLEX_CMD_GPIO_Port, FLEX_CMD_Pin, GPIO_PIN_SET);
+	} else {
+		HAL_GPIO_DeInit(CM5_BOOT0_GPIO_Port, CM5_BOOT0_Pin);
+	}
+}
+
+// after cm5_ctrl_write(true), which blocks the power button of the CM5 on R1B2
+static void cm5_start(void) {
+	if (!power_on_reset) {
+		return;
+	}
+
+	if (board_revision == BOARD_REV_R1B2) {
+		cm5_ctrl_write(false);
+	}
+	HAL_GPIO_WritePin(CM5_PWR_ON_GPIO_Port, CM5_PWR_ON_Pin, GPIO_PIN_RESET);
+	HAL_Delay(CM5_BUTTON_PRESS_MS);
+	HAL_GPIO_WritePin(CM5_PWR_ON_GPIO_Port, CM5_PWR_ON_Pin, GPIO_PIN_SET);
+	if (board_revision == BOARD_REV_R1B2) {
+		cm5_ctrl_write(true);
+	}
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Coupling relays (coupling_relays.h): the CM5 sends the combination it wants
 // in every frame (SYSMCU_Data coupling_relays_request), SYSMCU refuses a
@@ -1122,6 +1181,8 @@ void app_init(void) {
   ac_power_init(&ac_power);
   cm5_ctrl_write(true);
 
+  cm5_start();
+
   start_time = HAL_GetTick();
 
   // R1B2 only, removed in R1B3
@@ -1225,7 +1286,7 @@ void app_tick(void) {
 
 /**
   * @brief GPIO Initialization Function for R1B2. This is MX_GPIO_Init() as it
-  *        was generated for R1B2, with CM5_BOOT0 as input. Only the pins
+  *        was generated for R1B2, with CM5_BOOT0 as output low. Only the pins
   *        which moved in R1B3 use the R1B2_* defines.
   * @param None
   * @retval None
@@ -1259,7 +1320,7 @@ void MX_GPIO_Init_R1B2(void)
   HAL_GPIO_WritePin(SYSMCU_IRQ_GPIO_Port, SYSMCU_IRQ_Pin, GPIO_PIN_SET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, R1B2_REAR_USB_TOP_EN_Pin|RELAY_CS_Pin|DIB2_CSB_Pin
+  HAL_GPIO_WritePin(GPIOB, R1B2_REAR_USB_TOP_EN_Pin|RELAY_CS_Pin|CM5_BOOT0_Pin|DIB2_CSB_Pin
                           |DIB3_CSB_Pin|R1B2_DIB_SD_SYSMCU_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
@@ -1312,9 +1373,9 @@ void MX_GPIO_Init_R1B2(void)
   HAL_GPIO_Init(GPIOA, &GPIO_InitStruct);
 
   /*Configure GPIO pins : REAR_USB_TOP_EN_Pin SOFT_PWR_Pin RELAY_CS_Pin
-                           DIB2_CSB_Pin DIB3_CSB_Pin DIB_SD_SYSMCU_Pin */
+                           CM5_BOOT0_Pin DIB2_CSB_Pin DIB3_CSB_Pin DIB_SD_SYSMCU_Pin */
   GPIO_InitStruct.Pin = R1B2_REAR_USB_TOP_EN_Pin|R1B2_SOFT_PWR_Pin|RELAY_CS_Pin
-                          |DIB2_CSB_Pin|DIB3_CSB_Pin|R1B2_DIB_SD_SYSMCU_Pin;
+                          |CM5_BOOT0_Pin|DIB2_CSB_Pin|DIB3_CSB_Pin|R1B2_DIB_SD_SYSMCU_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
@@ -1337,14 +1398,6 @@ void MX_GPIO_Init_R1B2(void)
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : CM5_BOOT0_Pin */
-#if 0
-  GPIO_InitStruct.Pin = CM5_BOOT0_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(CM5_BOOT0_GPIO_Port, &GPIO_InitStruct);
-#endif
 
   /*Configure GPIO pin : RTC_OUT_Pin */
   GPIO_InitStruct.Pin = RTC_OUT_Pin;

@@ -37,6 +37,9 @@ bool app_board_is_r1b2(void);
 // MX_GPIO_Init() as it was generated for R1B2, see board_rev.h
 void MX_GPIO_Init_R1B2(void);
 
+// right after the GPIO initialization, which drives CM5_BOOT0 low
+void app_gpio_init_done(void);
+
 // after the initialization of the peripherals
 void app_init(void);
 
