@@ -25,6 +25,7 @@
 #include <eez/core/sound.h>
 
 #include <bb3/module/module.h>
+#include <bb3/module/module-gui.h>
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
 #include <bb3/firmware.h>
@@ -400,9 +401,9 @@ void DeviceAppContext::tickSlotSettingsPage() {
     auto slot = g_slots[hmi::g_selectedSlotIndex];
     auto slotSettingsPageId = slot->getSlotSettingsPageId();
     if (isPageOnStack(slotSettingsPageId) && slot->getTestResult() != TEST_OK) {
-        showPage(PAGE_ID_SLOT_SETTINGS);
+        showSlotSettingsPage(PAGE_ID_SLOT_SETTINGS);
     } else if (isPageOnStack(PAGE_ID_SLOT_SETTINGS) && slot->getTestResult() == TEST_OK) {
-        showPage(slotSettingsPageId);
+        showSlotSettingsPage(slotSettingsPageId);
     }
 }
 
@@ -639,6 +640,183 @@ const char *DeviceAppContext::getFocusIcon(const WidgetCursor &widgetCursor, con
 bool DeviceAppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
     // same rule as for the scroll bars (ACTION_ID_SCROLL)
     return !isFrontPanelLocked();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The page swipes. The main menu is on one side of the main page and the
+// settings of a slot are on the other. Where the slots are side by side
+// (3 columns, 2 columns and max) the main menu is above the main page and the
+// settings are below it: on the main page a swipe down brings the main menu
+// from above and a swipe up the settings of the slot from below, a swipe up
+// on the main menu and a swipe down on the settings go back to the main page.
+// Where the slots are one below the other (3 rows and 2 rows) the main menu
+// is left of the main page and the settings are right of it: the swipes are
+// right and left. The slot is the one under the finger, or the first slot
+// with a module the main page shows where the finger is on no slot.
+
+enum PageSwipeKind {
+    PAGE_SWIPE_NONE,
+    PAGE_SWIPE_OPEN, // from the main page: the page is pushed over it
+    PAGE_SWIPE_BACK  // from the page over the main page: the page is closed
+};
+
+// the swipe in progress and its page
+static PageSwipeKind g_pageSwipeKind = PAGE_SWIPE_NONE;
+static int g_swipePageId = PAGE_ID_NONE;
+
+// the encoder focus of the page a swipe back hides
+static WidgetCursor g_swipeFocusCursor;
+static int16_t g_swipeFocusDataId;
+static bool g_swipeFocusHidden;
+
+// the direction of the swipe that brings the page of the side to the main page
+static SwipeDirection getSwipeDirectionToward(PageSwipeSide side) {
+    auto layout = persist_conf::getSlotViewConfigurationLayout();
+    bool rows = layout == SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS || layout == SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS;
+    if (side == PAGE_SWIPE_SIDE_MAIN_MENU) {
+        return rows ? SWIPE_DIRECTION_RIGHT : SWIPE_DIRECTION_DOWN;
+    }
+    return rows ? SWIPE_DIRECTION_LEFT : SWIPE_DIRECTION_UP;
+}
+
+// The swipe in the direction from the point of the display and its page: the
+// page to open (slotIndex: the slot whose settings page it is, else -1) or
+// the active page to close.
+static PageSwipeKind getPageSwipe(SwipeDirection direction, int x, int y, int &pageId, int &slotIndex) {
+    pageId = PAGE_ID_NONE;
+    slotIndex = -1;
+
+    if (isFrontPanelLocked() || g_shutdownInProgress) {
+        return PAGE_SWIPE_NONE;
+    }
+
+    // from the main page
+    SwipeDirection toMainMenu = getSwipeDirectionToward(PAGE_SWIPE_SIDE_MAIN_MENU);
+    SwipeDirection toSettings = getSwipeDirectionToward(PAGE_SWIPE_SIDE_SLOT_SETTINGS);
+
+    int activePageId = getActivePageId();
+
+    if (getNumPagesOnStack() == 1 && activePageId == PAGE_ID_MAIN) {
+        if (direction == toMainMenu) {
+            pageId = PAGE_ID_MAIN_MENU;
+            return PAGE_SWIPE_OPEN;
+        }
+
+        if (direction == toSettings) {
+            slotIndex = getMainPageSlotAt(x, y);
+            if (slotIndex == -1) {
+                slotIndex = getNextShownModuleSlot(-1);
+            }
+            // an empty slot has no settings
+            if (slotIndex == -1 || g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
+                return PAGE_SWIPE_NONE;
+            }
+            pageId = getSlotSettingsPageId(slotIndex);
+            return PAGE_SWIPE_OPEN;
+        }
+
+        return PAGE_SWIPE_NONE;
+    }
+
+    // back to the main page, from the page that is alone over it
+    if (getNumPagesOnStack() == 2 && getPreviousPageId() == PAGE_ID_MAIN) {
+        bool back =
+            activePageId == PAGE_ID_MAIN_MENU ? direction == toSettings :
+            isSlotSettingsPage(activePageId) && direction == toMainMenu;
+        // a page with unsaved changes is closed with its buttons
+        Page *activePage = getActivePage();
+        if (back && !(activePage && activePage->getDirty())) {
+            pageId = activePageId;
+            return PAGE_SWIPE_BACK;
+        }
+    }
+
+    return PAGE_SWIPE_NONE;
+}
+
+bool DeviceAppContext::canPageSwipe(SwipeDirection direction, const WidgetCursor &foundWidget, int x, int y) {
+    int pageId;
+    int slotIndex;
+    return getPageSwipe(direction, x, y, pageId, slotIndex) != PAGE_SWIPE_NONE;
+}
+
+bool DeviceAppContext::onPageSwipe(SwipeDirection direction, int x, int y) {
+    g_pageSwipeKind = PAGE_SWIPE_NONE;
+    g_swipePageId = PAGE_ID_NONE;
+
+    // again: a frame passed since canPageSwipe
+    int pageId;
+    int slotIndex;
+    PageSwipeKind kind = getPageSwipe(direction, x, y, pageId, slotIndex);
+    if (kind == PAGE_SWIPE_NONE) {
+        return false;
+    }
+
+    if (kind == PAGE_SWIPE_BACK) {
+        // The page stays on the stack, not drawn, until the swipe is
+        // finished: if the swipe is canceled the page is back as it was (its
+        // scroll positions, the state of its flow).
+        setActivePageHidden(true);
+        if (!isActivePageHidden()) {
+            return false;
+        }
+
+        // The main page is drawn now and takes the encoder focus (tickFocus):
+        // the focus of the page is kept for a canceled swipe. The value the
+        // encoder changed and didn't set yet is dropped, as when a page is
+        // closed.
+        g_swipeFocusCursor = g_focusCursor;
+        g_swipeFocusDataId = g_focusDataId;
+        g_swipeFocusHidden = g_focusHidden;
+        g_focusEditValue = Value();
+    } else {
+        // The page is opened over the main page, which stays as it is if the
+        // swipe is canceled.
+        if (slotIndex != -1) {
+            hmi::selectSlot(slotIndex);
+        }
+        pushPage(pageId);
+        if (getActivePageId() != pageId) {
+            return false;
+        }
+    }
+
+    g_pageSwipeKind = kind;
+    g_swipePageId = pageId;
+    return true;
+}
+
+void DeviceAppContext::onPageSwipeFinished() {
+    if (g_pageSwipeKind == PAGE_SWIPE_BACK && getActivePageId() == g_swipePageId) {
+        popPage();
+    }
+    g_pageSwipeKind = PAGE_SWIPE_NONE;
+    g_swipePageId = PAGE_ID_NONE;
+}
+
+void DeviceAppContext::onPageSwipeCanceled() {
+    if (g_pageSwipeKind == PAGE_SWIPE_OPEN) {
+        // the page can be gone already (the settings page of a slot is
+        // replaced when the test result of its module changes)
+        if (isPageOnStack(g_swipePageId) && isPageOnStack(PAGE_ID_MAIN)) {
+            removePageFromStack(g_swipePageId);
+        }
+    } else if (g_pageSwipeKind == PAGE_SWIPE_BACK) {
+        g_focusCursor = g_swipeFocusCursor;
+        g_focusDataId = g_swipeFocusDataId;
+        g_focusHidden = g_swipeFocusHidden;
+    }
+    g_pageSwipeKind = PAGE_SWIPE_NONE;
+    g_swipePageId = PAGE_ID_NONE;
+}
+
+void animatePageSwipeToward(PageSwipeSide side) {
+    // a swipe in progress is over, without onPageSwipeFinished and
+    // onPageSwipeCanceled
+    g_pageSwipeKind = PAGE_SWIPE_NONE;
+    g_swipePageId = PAGE_ID_NONE;
+
+    animatePageSwipe(&g_deviceAppContext, getSwipeDirectionToward(side));
 }
 
 bool DeviceAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {

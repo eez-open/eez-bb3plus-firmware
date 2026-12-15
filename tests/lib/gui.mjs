@@ -72,6 +72,13 @@ export async function touch(bb3, [x, y]) {
     await touchWindow(bb3, [x + DISPLAY_X, y + DISPLAY_Y]);
 }
 
+// A finger put on the display, moved to another point in durationMs and lifted
+// there (display coordinates). A swipe: 300 px in 300 ms is a flick.
+export async function drag(bb3, [x1, y1], [x2, y2], durationMs = 300) {
+    await bb3.write(`SIMU:TOUCH ${x1 + DISPLAY_X},${y1 + DISPLAY_Y},${x2 + DISPLAY_X},${y2 + DISPLAY_Y},${durationMs}`);
+    await sleep(durationMs + 1000);
+}
+
 // Types the number on the open numeric keypad and takes it.
 export async function enterOnKeypad(bb3, text) {
     for (const ch of text) {
@@ -126,4 +133,19 @@ export async function openMainMenu(bb3) {
     await waitForGui(bb3);
     await touchWindow(bb3, USER_SWITCH_1);
     await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
+}
+
+// The page of a module has a negative id, which depends on the order the
+// assets were first used.
+export const isModulePage = page => page < 0;
+
+// The id of the settings page of the slot (1 or 2), opened from the main menu.
+// The main page is shown again.
+export async function slotSettingsPage(bb3, slot) {
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_MODULE_SETTINGS[slot]);
+    const page = await waitForPage(bb3, isModulePage, `the settings of slot ${slot}`);
+    await touchWindow(bb3, USER_SWITCH_3);
+    await waitForPage(bb3, p => p === PAGE.MAIN, "the main page");
+    return page;
 }

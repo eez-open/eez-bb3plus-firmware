@@ -38,6 +38,8 @@
 #include <bb3/platform/platform.h>
 
 #include <bb3/gui/app_context.h>
+#include <eez/gui/scrolling.h>
+#include <eez/gui/widgets/containers/user_widget.h>
 
 #include <bb3/gui/document.h>
 
@@ -307,7 +309,7 @@ void data_module_is_resync_supported(DataOperationEnum operation, const WidgetCu
     }
 }
 
-static int getSlotSettingsPageId(int slotIndex) {
+int getSlotSettingsPageId(int slotIndex) {
     if (g_slots[slotIndex]->getTestResult() != TEST_OK) {
         return PAGE_ID_SLOT_SETTINGS;
     }
@@ -342,7 +344,24 @@ bool isSlotSettingsPageOnStack() {
 
 void showSlotSettings(int slotIndex) {
     hmi::selectSlot(slotIndex);
-    showPage(getSlotSettingsPageId(slotIndex));
+    showSlotSettingsPage(getSlotSettingsPageId(slotIndex));
+}
+
+void showSlotSettingsPage(int pageId) {
+    if (getActivePageId() == pageId) {
+        return;
+    }
+
+    // in place of the settings page of a slot that is over the main page
+    if (getNumPagesOnStack() == 2 && getPreviousPageId() == PAGE_ID_MAIN && isSlotSettingsPage(getActivePageId())) {
+        replacePage(pageId);
+        return;
+    }
+
+    // the main page that is the active page stays as it is (the main menu
+    // over it closes first)
+    showMainPage();
+    pushPage(pageId);
 }
 
 void action_show_slot_settings() {
@@ -532,6 +551,51 @@ int getNextShownModuleSlot(int slotIndex) {
         }
     }
     return -1;
+}
+
+static int g_findSlotAtX;
+static int g_findSlotAtY;
+static int g_foundSlotIndex;
+
+static void findMainPageSlotStep() {
+    const WidgetCursor &widgetCursor = g_widgetCursor;
+
+    // the items of the slot lists of the main page
+    const Widget *widget = widgetCursor.widget;
+    if (
+        widgetCursor.appContext != &g_deviceAppContext ||
+        widget->type != WIDGET_TYPE_USER_WIDGET ||
+        ((const UserWidgetWidget *)widget)->context != DATA_ID_SLOT_LIST_CONTEXT
+    ) {
+        return;
+    }
+
+    if (
+        g_findSlotAtX < widgetCursor.x || g_findSlotAtX >= widgetCursor.x + widgetCursor.w ||
+        g_findSlotAtY < widgetCursor.y || g_findSlotAtY >= widgetCursor.y + widgetCursor.h
+    ) {
+        return;
+    }
+
+    // not the part of an item that is scrolled out of its list
+    if (g_findClipRect.w > 0 && (
+        g_findSlotAtX < g_findClipRect.x || g_findSlotAtX >= g_findClipRect.x + g_findClipRect.w ||
+        g_findSlotAtY < g_findClipRect.y || g_findSlotAtY >= g_findClipRect.y + g_findClipRect.h
+    )) {
+        return;
+    }
+
+    g_foundSlotIndex = getVisibleSlotIndex(widgetCursor.iterators[0]);
+}
+
+int getMainPageSlotAt(int x, int y) {
+    g_findSlotAtX = x;
+    g_findSlotAtY = y;
+    g_foundSlotIndex = -1;
+    g_findEnclosingScrollLists.count = 0;
+    g_findClipRect = Rect();
+    forEachWidget(findMainPageSlotStep);
+    return g_foundSlotIndex;
 }
 
 void data_slot_view_hide_error_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value) {

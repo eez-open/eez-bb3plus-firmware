@@ -185,6 +185,74 @@ export class DisplayImage {
     pixel(x, y) {
         return this.pixels.readUIntBE((y * this.width + x) * 3, 3);
     }
+
+    // the image as it is now: later frames don't change the copy
+    clone() {
+        const image = new DisplayImage();
+        image.width = this.width;
+        image.height = this.height;
+        image.pixels = Buffer.from(this.pixels);
+        image.frame = this.frame;
+        return image;
+    }
+}
+
+// The screens of a page swipe in the image (eez/gui/page_swipe.h): the old
+// screen moved by some px the way of the finger ("up", "down", "left" or
+// "right") and the new screen that comes in behind it. Returns { offset,
+// match }: the px for which most of the pixels looked at (10 columns or rows
+// along the way) are those of the two screens there, and that part of them
+// (1: all). offset 0 is the old screen alone, the height or width of the
+// display the new one. The old screen of a swipe is a picture, the new one
+// is drawn in every frame and its pixels can differ a bit from the new image:
+// an image that is one of the two screens alone nearly as well (within 0.02)
+// as the two of them on the way is taken as that screen, also the screens a
+// few px from an end.
+export function swipeScreens(image, oldImage, newImage, direction) {
+    const vertical = direction === "up" || direction === "down";
+    const forward = direction === "down" || direction === "right";
+    const extent = vertical ? image.height : image.width;
+    const across = vertical ? image.width : image.height;
+
+    // the pixels of the lines along the way
+    const lines = [];
+    for (let i = 0; i < 10; i++) {
+        const at = Math.floor(((i + 0.5) * across) / 10);
+        const line = source => {
+            const pixels = new Int32Array(extent);
+            for (let j = 0; j < extent; j++) {
+                pixels[j] = vertical ? source.pixel(at, j) : source.pixel(j, at);
+            }
+            return pixels;
+        };
+        lines.push({ now: line(image), old: line(oldImage), new: line(newImage) });
+    }
+
+    const matches = [];
+    for (let offset = 0; offset <= extent; offset++) {
+        let same = 0;
+        for (const line of lines) {
+            for (let j = 0; j < extent; j++) {
+                // forward: the new screen fills the first `offset` px
+                const expected = forward
+                    ? (j >= offset ? line.old[j - offset] : line.new[j + extent - offset])
+                    : (j < extent - offset ? line.old[j + offset] : line.new[j - (extent - offset)]);
+                if (line.now[j] === expected) {
+                    same++;
+                }
+            }
+        }
+        matches.push(same / (lines.length * extent));
+    }
+
+    const end = matches[extent] >= matches[0] ? extent : 0;
+    let best = end;
+    for (let offset = 1; offset < extent; offset++) {
+        if (matches[offset] > matches[best] && matches[offset] > matches[end] + 0.02) {
+            best = offset;
+        }
+    }
+    return { offset: best, match: matches[best] };
 }
 
 // The display image of a client subscribed to the display (SUBS:DISP), once

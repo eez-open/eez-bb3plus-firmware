@@ -27,7 +27,17 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_MODULE_SETTINGS, USER_SWITCH_1, openMainMenu, touch, touchWindow, waitForGui } from "../lib/gui.mjs";
+import {
+    MENU_MODULE_SETTINGS,
+    PAGE,
+    USER_SWITCH_1,
+    isModulePage,
+    openMainMenu,
+    touch,
+    touchWindow,
+    waitForGui,
+    waitForPage,
+} from "../lib/gui.mjs";
 import { PushClient } from "../lib/push.mjs";
 
 const slots = { 1: "dcp405plus", 2: "demo-psu" };
@@ -128,15 +138,28 @@ test("module reload: three times in a row", options, async bb3 => {
     assertNoFlowErrors(bb3);
 });
 
-test("module reload: the page of the module on the page stack is closed", options, async bb3 => {
+test("module reload: the settings page of the module on the page stack is shown again, of the new assets", options, async bb3 => {
     await openMainMenu(bb3);
     await touch(bb3, MENU_MODULE_SETTINGS[1]);
+    await waitForPage(bb3, isModulePage, "the settings of slot 1");
 
     await reload(bb3);
+    await waitForPage(bb3, isModulePage, "the settings of slot 1 after the reload");
 
-    // the module settings page of the new assets opens again
-    await touch(bb3, MENU_MODULE_SETTINGS[1]);
+    // "Current limit and OCP" of the DCP405+ settings: the page of the new
+    // assets works
+    const settings = await bb3.queryInt("DEBU:PAGE?");
+    await touch(bb3, [190, 135]);
+    await waitForPage(bb3, page => isModulePage(page) && page !== settings, "the page opened from the settings");
+
+    // user switch 1 steps back one page at a time: the settings are over the
+    // main page, as before the reload
     await touchWindow(bb3, USER_SWITCH_1);
+    await waitForPage(bb3, page => page === settings, "the settings of slot 1 again");
+    await touchWindow(bb3, USER_SWITCH_1);
+    await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
+    await touchWindow(bb3, USER_SWITCH_1);
+    await waitForPage(bb3, page => page === PAGE.MAIN, "the main page");
     assert.match(await bb3.query("*IDN?"), /BB3/);
     assertNoFlowErrors(bb3);
 });

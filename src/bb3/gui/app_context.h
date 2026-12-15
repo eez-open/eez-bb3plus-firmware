@@ -80,6 +80,19 @@ bool hideScriptGui();
 // page is opened from it. Until the main page is the only page again.
 bool isOpenedFromMainMenu();
 
+// The sides of the main page in the page swipes (see app_context.cpp): the
+// main menu is on one side, the settings of a slot are on the other.
+enum PageSwipeSide {
+    PAGE_SWIPE_SIDE_MAIN_MENU,
+    PAGE_SWIPE_SIDE_SLOT_SETTINGS
+};
+
+// The screens move as with the swipe that brings the page of the side to the
+// main page, in the present layout: it is also the swipe back from the page of
+// the other side. For pages changed without a finger (the user switches),
+// called right after they are changed.
+void animatePageSwipeToward(PageSwipeSide side);
+
 // Goes up in every frame in which the display is touched (in the simulator not
 // the front panel around it) and with every turn or click of the encoder. The
 // user switches are not counted.
@@ -158,7 +171,12 @@ public:
 
     bool isWidgetActionEnabled(const WidgetCursor &widgetCursor) override;
     bool isTouchScrollEnabled(const WidgetCursor &widgetCursor) override;
-    
+
+    bool canPageSwipe(SwipeDirection direction, const WidgetCursor &foundWidget, int x, int y) override;
+    bool onPageSwipe(SwipeDirection direction, int x, int y) override;
+    void onPageSwipeFinished() override;
+    void onPageSwipeCanceled() override;
+
     void showProgressPage(const char *message, void (*abortCallback)() = 0);
     void showProgressPageWithoutAbort(const char *message);
     bool updateProgressPage(size_t processedSoFar, size_t totalSize);

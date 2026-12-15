@@ -57,6 +57,7 @@
 #include <bb3-protocol.h>
 
 #include "module.h"
+#include "module-gui.h"
 #include "module-bridge.h"
 #include "module-scpi-client.h"
 
@@ -834,6 +835,8 @@ void Module::reload() {
 
     // the pages of the old assets and their flow states (deleted at the next
     // flow tick)
+    int settingsPageId = getSlotSettingsPageId();
+    bool settingsPageShown = settingsPageId != EEZ_PAGE_ID_NONE && gui::g_deviceAppContext.isPageOnStack(settingsPageId);
     gui::g_deviceAppContext.removeExternalPagesFromTheStack(oldAssets);
     flow::stop(oldAssets);
     forgetExternalAssets(oldAssets);
@@ -903,6 +906,11 @@ void Module::reload() {
 
     started = true;
     startCount++;
+
+    // the settings page of the module was shown: the one of the new assets
+    if (settingsPageShown) {
+        gui::showSlotSettings(slotIndex);
+    }
 
     DebugLogInfo(debug_log::LEVEL_BASIC, "module", "slot %d: assets reloaded, firmware %d.%d", slotIndex + 1,
         (int)firmwareMajorVersion, (int)firmwareMinorVersion);
@@ -1100,12 +1108,15 @@ void Module::onFlowError(const char *errorMessage) {
 void Module::stopFlowAfterError() {
     flowStopPending = false;
 
-    // the module pages on the stack would create the flow states again, the
-    // slot settings page has resync
+    // The module pages on the stack would create the flow states again.
+    // From the settings page of the module to the slot settings page, which
+    // has resync.
     auto &appContext = gui::g_deviceAppContext;
-    if (!appContext.removeExternalPagesFromTheStack(assets)) {
+    int settingsPageId = getSlotSettingsPageId();
+    bool settingsPageShown = settingsPageId != EEZ_PAGE_ID_NONE && appContext.isPageOnStack(settingsPageId);
+    if (!appContext.removeExternalPagesFromTheStack(assets) || settingsPageShown) {
         hmi::selectSlot(slotIndex);
-        appContext.showPage(PAGE_ID_SLOT_SETTINGS);
+        gui::showSlotSettingsPage(PAGE_ID_SLOT_SETTINGS);
     }
 
     flow::stop(assets);

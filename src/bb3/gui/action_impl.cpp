@@ -150,6 +150,11 @@ void action_turn_display_off() {
 // back to the main menu. Otherwise the click goes back to the main page at
 // once and shows the page of the switch there. A page with unsaved changes
 // asks first, "No" stays on it.
+//
+// The main menu and the settings of a slot are also opened from the main page
+// and closed by the page swipes (app_context.cpp). When a click shows one of
+// them, or closes the one that is alone over the main page, the screens move
+// as with that swipe: user switches 1 and 3 and the swipes look the same.
 
 // User switch 3 clicked again within 2 s, without a touch of the display or
 // the encoder in between, shows the settings of the next slot the main page
@@ -194,6 +199,25 @@ static bool isUserSwitchPageOnStack(UserSwitchPage page) {
     default:
         return false;
     }
+}
+
+// The active page is the main menu or the settings of a slot, alone over the
+// main page: the page a swipe back closes. side: the side of the main page it
+// is on in the page swipes.
+static bool isActivePageOfSwipeSide(PageSwipeSide &side) {
+    if (getNumPagesOnStack() != 2 || getPreviousPageId() != PAGE_ID_MAIN) {
+        return false;
+    }
+    int activePageId = getActivePageId();
+    if (activePageId == PAGE_ID_MAIN_MENU) {
+        side = PAGE_SWIPE_SIDE_MAIN_MENU;
+        return true;
+    }
+    if (isSlotSettingsPage(activePageId)) {
+        side = PAGE_SWIPE_SIDE_SLOT_SETTINGS;
+        return true;
+    }
+    return false;
 }
 
 // opened from the main page
@@ -241,6 +265,9 @@ static UserSwitchPage g_userSwitchPageOnMainPage = USER_SWITCH_PAGE_NONE;
 // discard: the active page is closed without the question of its unsaved
 // changes ("Yes" to it)
 static void continueUserSwitchClick(bool discard) {
+    PageSwipeSide sideBefore;
+    bool swipePageBefore = isActivePageOfSwipeSide(sideBefore);
+
     while (!isOnMainPage()) {
         if (scripting::isGuiActive()) {
             if (!hideScriptGui()) {
@@ -263,8 +290,22 @@ static void continueUserSwitchClick(bool discard) {
         }
     }
 
-    if (isOnMainPage()) {
-        showUserSwitchPage(g_userSwitchPageOnMainPage);
+    if (!isOnMainPage()) {
+        return;
+    }
+
+    showUserSwitchPage(g_userSwitchPageOnMainPage);
+
+    PageSwipeSide side;
+    if (isActivePageOfSwipeSide(side)) {
+        // the click showed the main menu or the settings of a slot: as the
+        // swipe that opens the page
+        animatePageSwipeToward(side);
+    } else if (swipePageBefore && isOnMainPage()) {
+        // the click closed it: as the swipe back from the page
+        animatePageSwipeToward(
+            sideBefore == PAGE_SWIPE_SIDE_MAIN_MENU ? PAGE_SWIPE_SIDE_SLOT_SETTINGS : PAGE_SWIPE_SIDE_MAIN_MENU
+        );
     }
 }
 
@@ -297,6 +338,9 @@ void action_user_switch3_clicked() {
         int slotIndex = getNextShownModuleSlot(g_userSwitch3SlotIndex);
         if (slotIndex != -1) {
             showSlotSettingsOfUserSwitch3(slotIndex);
+            // the settings of the next slot come in as the settings of the
+            // first one did
+            animatePageSwipeToward(PAGE_SWIPE_SIDE_SLOT_SETTINGS);
             return;
         }
     }
