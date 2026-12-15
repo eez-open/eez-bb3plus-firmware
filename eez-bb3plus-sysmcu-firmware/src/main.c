@@ -559,28 +559,6 @@ void flex_cmd_toggle(void) {
 
 	flex_cmd = !flex_cmd;
 	HAL_GPIO_WritePin(FLEX_CMD_GPIO_Port, FLEX_CMD_Pin, flex_cmd ? GPIO_PIN_SET : GPIO_PIN_RESET);
-
-#if 0
-  // CM5_BOOT0 is an input until FLEX_CMD goes HIGH for the first time, from then
-  // on it is an output with the inverse of the FLEX_CMD level.
-
-  static bool cm5_boot0_is_output;
-
-  // level is set first, so the pin doesn't glitch when it becomes an output
-	HAL_GPIO_WritePin(CM5_BOOT0_GPIO_Port, CM5_BOOT0_Pin, flex_cmd ? GPIO_PIN_RESET : GPIO_PIN_SET);
-
-	if (!cm5_boot0_is_output) {
-		GPIO_InitTypeDef GPIO_InitStruct = {0};
-
-		GPIO_InitStruct.Pin = CM5_BOOT0_Pin;
-		GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-		GPIO_InitStruct.Pull = GPIO_NOPULL;
-		GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-		HAL_GPIO_Init(CM5_BOOT0_GPIO_Port, &GPIO_InitStruct);
-
-		cm5_boot0_is_output = true;
-	}
-#endif
 }
 
 // The encoder makes a full A/B cycle per detent and TIM3 (encoder mode TI1)
@@ -768,16 +746,15 @@ bool app_board_is_r1b2(void) {
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
 
-// The start of the CM5 and its USB boot. The GPIO initialization drives
-// CM5_BOOT0 (nRPIBOOT of the CM5) low, so a CM5 that starts with the power sees
-// it low. Right after it SYSMCU looks at the encoder switch: pressed at a
-// power-on reset, the CM5 stays in its USB boot mode and FLEX_CMD goes high
-// (the FlexConnect of the USB hub). Otherwise CM5_BOOT0 is uninitialized at
-// once (reset state, the pull-up of the CM5 makes it high): the normal boot.
-// Then, at every power-on reset, the CM5 is started with a press of its power
-// button (CM5_PWR_ON, low is pressed). Not at any other reset (the firmware
-// update of SYSMCU, restart() from the standby, which an encoder press starts,
-// the watchdog): the CM5 runs or has been started already.
+// The start of the CM5 and its USB boot. CM5_BOOT0 high is the USB boot of the
+// CM5, low the normal boot. A pull-down holds it low from the power-on and the
+// GPIO initialization keeps it low. Right after it SYSMCU looks at the encoder
+// switch: pressed at a power-on reset, CM5_BOOT0 and FLEX_CMD (the FlexConnect
+// of the USB hub) go high, the USB boot. Otherwise CM5_BOOT0 stays low, the
+// normal boot. Then, at every power-on reset, the CM5 is started with a press
+// of its power button (CM5_PWR_ON, low is pressed). Not at any other reset (the
+// firmware update of SYSMCU, restart() from the standby, which an encoder press
+// starts, the watchdog): the CM5 runs or has been started already.
 
 // the encoder switch must be pressed so long at the start
 #define CM5_USB_BOOT_PRESS_MS 50
@@ -805,8 +782,9 @@ void app_gpio_init_done(void) {
 
 	if (cm5_usb_boot) {
 		HAL_GPIO_WritePin(FLEX_CMD_GPIO_Port, FLEX_CMD_Pin, GPIO_PIN_SET);
+		HAL_GPIO_WritePin(CM5_BOOT0_GPIO_Port, CM5_BOOT0_Pin, GPIO_PIN_SET);
 	} else {
-		HAL_GPIO_DeInit(CM5_BOOT0_GPIO_Port, CM5_BOOT0_Pin);
+		//HAL_GPIO_DeInit(CM5_BOOT0_GPIO_Port, CM5_BOOT0_Pin);
 	}
 }
 
