@@ -76,6 +76,9 @@ void goBack();
 // message, if the script doesn't allow it (SCRipt:BACKground).
 bool hideScriptGui();
 
+// the question of a page with unsaved changes that is closed
+extern const char *g_discardMessage;
+
 // The pages on the stack were opened from the main menu, which closes when a
 // page is opened from it. Until the main page is the only page again.
 bool isOpenedFromMainMenu();

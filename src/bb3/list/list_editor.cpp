@@ -32,6 +32,7 @@
 #include <bb3/hmi.h>
 #include <bb3/power_channels.h>
 #include <bb3/list/list_program.h>
+#include <bb3/list/list_editor.h>
 
 #include <bb3/module/module-scpi-client.h>
 
@@ -175,9 +176,13 @@ void data_ch_trigger_on_list_stop(DataOperationEnum operation, const WidgetCurso
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void action_edit_lists() {
+void prepareListEditor() {
     readTriggerOnListStop();
     g_listsVersion++;
+}
+
+void action_edit_lists() {
+    prepareListEditor();
     pushPage(PAGE_ID_EDIT_LIST);
 }
 

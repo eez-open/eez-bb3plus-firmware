@@ -118,14 +118,18 @@ function settingsTest(name, state, func) {
     });
 }
 
-async function drag(bb3, [x1, y1], [x2, y2]) {
-    await bb3.write(`SIMU:TOUCH ${x1 + DISPLAY_X},${y1 + DISPLAY_Y},${x2 + DISPLAY_X},${y2 + DISPLAY_Y},600`);
-    await sleep(2500);
+// The page scrolls up by a slow drag of the finger, times times. At the end of
+// the page a drag up is the swipe back to the main page: these drags are
+// shorter than half of the display and no flick, so that swipe comes back.
+async function scrollUp(bb3, x, times) {
+    for (let i = 0; i < times; i++) {
+        await bb3.write(`SIMU:TOUCH ${x + DISPLAY_X},${400 + DISPLAY_Y},${x + DISPLAY_X},${180 + DISPLAY_Y},1100`);
+        await sleep(1700);
+    }
 }
 
 async function scrollToEnd(bb3) {
-    await drag(bb3, [300, 410], [300, 5]);
-    await drag(bb3, [300, 410], [300, 5]);
+    await scrollUp(bb3, 300, 4);
 }
 
 // shorter than touch
@@ -294,10 +298,7 @@ settingsTest("time zone", {}, async (bb3, { taken, request }) => {
     await touch(bb3, STATUS_BACK);
     await touch(bb3, zone(3));
     // 41 places, the end of the list: the 41st is alone in its line, the 6th on the display
-    await drag(bb3, [300, 400], [300, 5]);
-    await drag(bb3, [300, 400], [300, 5]);
-    await drag(bb3, [300, 400], [300, 5]);
-    await drag(bb3, [300, 400], [300, 5]);
+    await scrollUp(bb3, 300, 16);
     await touch(bb3, zone(10));
     assert.deepEqual(await request(1), { action: "set_time_zone", time_zone: "Europe/Zagreb" });
     assert.equal(taken().length, 2);

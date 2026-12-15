@@ -70,6 +70,10 @@ void openImageFile();
 
 void openFileManager();
 
+// The file manager page is opened in the next pushPage (a page swipe opens the
+// pages closed by the swipe back again): its folder is loaded again.
+void reloadFileManager();
+
 class FileBrowserPage : public SetPage {
 public:
     int getDirty();

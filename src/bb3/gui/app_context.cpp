@@ -63,6 +63,8 @@
 #include <bb3/calibration/channel_calibration.h>
 #include <bb3/gui/password.h>
 #include <bb3/gui/file_manager.h>
+#include <bb3/gui/scripts_page.h>
+#include <bb3/list/list_editor.h>
 #include <eez/gui/touch.h>
 #include <eez/gui/touch_calibration.h>
 #include <eez/gui/scrolling.h>
@@ -141,6 +143,8 @@ static void moveToNextFocusCursor(bool byPress);
 static bool g_showEncoderStep;
 static void scrollFocusIntoView();
 static void testIsEncoderEnabledInActivePage();
+
+static void tickCloseSidePagesAfterDiscard();
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -248,6 +252,8 @@ void DeviceAppContext::stateManagment() {
     if (getActivePageId() == PAGE_ID_ASYNC_OPERATION_IN_PROGRESS && m_asyncOperationInProgressParams.checkStatus) {
         m_asyncOperationInProgressParams.checkStatus();
     }
+
+    tickCloseSidePagesAfterDiscard();
 
     tickSlotSettingsPage();
 
@@ -530,6 +536,12 @@ bool isOpenedFromMainMenu() {
     return g_openedFromMainMenu;
 }
 
+// the pages are changed by a page swipe: the screens move with the swipe, not
+// with the transition of the pages
+static bool g_pageSwipeChangesPages;
+
+static void onPageShownForPageSwipes(int pageId);
+
 void DeviceAppContext::onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) {
     AppContext::onPageChanged(previousPageId, activePageId, activePageIsFromStack, previousPageIsStillOnStack);
 
@@ -537,9 +549,13 @@ void DeviceAppContext::onPageChanged(int previousPageId, int activePageId, bool 
         g_openedFromMainMenu = false;
     }
 
+    if (!activePageIsFromStack) {
+        onPageShownForPageSwipes(activePageId);
+    }
+
     g_focusEditValue = Value();
 
-    if (previousPageId == activePageId) {
+    if (previousPageId == activePageId || g_pageSwipeChangesPages) {
         return;
     }
 
@@ -552,11 +568,24 @@ void DeviceAppContext::onPageChanged(int previousPageId, int activePageId, bool 
 }
 
 // main menu is not kept on the stack when another page is opened from it
-static void closeMainMenuBefore(int pageId) {
+static bool closeMainMenuBefore(int pageId) {
     if (getActivePageId() == PAGE_ID_MAIN_MENU && pageId != PAGE_ID_MAIN_MENU && !isPageInternal(pageId)) {
         popPage();
         g_openedFromMainMenu = true;
+        return true;
     }
+    return false;
+}
+
+// the pages of the power and display states, shown in place of all the pages
+static bool isSystemStatePage(int pageId) {
+    return pageId == PAGE_ID_NONE ||
+        pageId == PAGE_ID_WELCOME ||
+        pageId == PAGE_ID_ENTERING_STANDBY ||
+        pageId == PAGE_ID_STANDBY ||
+        pageId == PAGE_ID_SAVING ||
+        pageId == PAGE_ID_SHUTDOWN ||
+        pageId == PAGE_ID_DISPLAY_OFF;
 }
 
 void DeviceAppContext::onBeforePushPage(int pageId) {
@@ -564,7 +593,12 @@ void DeviceAppContext::onBeforePushPage(int pageId) {
 }
 
 void DeviceAppContext::onBeforeShowPage(int pageId) {
-    closeMainMenuBefore(pageId);
+    // A page shown from a page opened from the main menu (the data log view
+    // when the data logging starts) is opened from the main menu too, the
+    // pages of the power and display states are not.
+    if (!closeMainMenuBefore(pageId) && isSystemStatePage(pageId)) {
+        g_openedFromMainMenu = false;
+    }
 }
 
 // Outside of a list a widget with the data of the focused field is focused too.
@@ -648,23 +682,64 @@ bool DeviceAppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
 // (3 columns, 2 columns and max) the main menu is above the main page and the
 // settings are below it: on the main page a swipe down brings the main menu
 // from above and a swipe up the settings of the slot from below, a swipe up
-// on the main menu and a swipe down on the settings go back to the main page.
-// Where the slots are one below the other (3 rows and 2 rows) the main menu
-// is left of the main page and the settings are right of it: the swipes are
-// right and left. The slot is the one under the finger, or the first slot
-// with a module the main page shows where the finger is on no slot.
+// on the main menu side and a swipe down on the settings side go back to the
+// main page. Where the slots are one below the other (3 rows and 2 rows) the
+// main menu is left of the main page and the settings are right of it: the
+// swipes are right and left. The slot is the one under the finger, or the
+// first slot with a module the main page shows where the finger is on no slot.
+//
+// The pages of a side are the main menu or the pages opened from it, and the
+// settings of a slot with the pages opened from them. The swipe back goes to
+// the main page from any of them (the pages over the main page are full
+// screen pages, not a dialog or a keypad) and keeps them: the ids of the
+// pages, the values kept for their widgets (scroll positions) and the
+// selected slot and channel. The next swipe to that side opens the kept pages
+// again in place of the main menu or the settings of the slot. The settings
+// side keeps the pages of each slot, used for the slot the swipe opens the
+// settings of. The kept pages are dropped when they are opened again, when
+// the main menu or the settings of the slot are opened another way and when
+// the pages of their module are gone. The pages are made again when they are
+// opened: a page doesn't stay in the state of a mode (calibration) it has
+// while it is open.
+//
+// A page with unsaved changes is asked about first, as by its back button
+// ("All changes will be lost."). Yes closes the pages from the lowest such
+// page up, and the rest of the pages go to the main page as with the swipe.
 
 enum PageSwipeKind {
     PAGE_SWIPE_NONE,
-    PAGE_SWIPE_OPEN, // from the main page: the page is pushed over it
-    PAGE_SWIPE_BACK  // from the page over the main page: the page is closed
+    PAGE_SWIPE_OPEN,    // from the main page: the page of the side is pushed over it
+    PAGE_SWIPE_RESTORE, // from the main page: the kept pages of the side are pushed over it
+    PAGE_SWIPE_BACK     // to the main page: the pages of the side are closed and kept
 };
 
-// the swipe in progress and its page
-static PageSwipeKind g_pageSwipeKind = PAGE_SWIPE_NONE;
-static int g_swipePageId = PAGE_ID_NONE;
+// the pages of a side a swipe back closed
+struct SidePages {
+    bool kept;
+    SavedPages pages;
+    int selectedSlotIndex;
+    int selectedChannelIndex;
+};
 
-// the encoder focus of the page a swipe back hides
+static SidePages g_mainMenuSidePages;
+static SidePages g_slotSettingsSidePages[NUM_SLOTS];
+
+static SidePages &getSidePages(PageSwipeSide side, int slotIndex) {
+    return side == PAGE_SWIPE_SIDE_MAIN_MENU ? g_mainMenuSidePages : g_slotSettingsSidePages[slotIndex];
+}
+
+// the swipe in progress
+static PageSwipeKind g_pageSwipeKind = PAGE_SWIPE_NONE;
+static PageSwipeSide g_swipeSide;
+static int g_swipeSlotIndex;
+
+// RESTORE: the pages of the side are pushed (the kept pages are not dropped)
+static bool g_restoringSidePages;
+// RESTORE: the slot and channel selected before
+static int g_swipeSavedSlotIndex;
+static int g_swipeSavedChannelIndex;
+
+// BACK: the encoder focus of the pages the swipe hides
 static WidgetCursor g_swipeFocusCursor;
 static int16_t g_swipeFocusDataId;
 static bool g_swipeFocusHidden;
@@ -679,30 +754,199 @@ static SwipeDirection getSwipeDirectionToward(PageSwipeSide side) {
     return rows ? SWIPE_DIRECTION_LEFT : SWIPE_DIRECTION_UP;
 }
 
-// The swipe in the direction from the point of the display and its page: the
-// page to open (slotIndex: the slot whose settings page it is, else -1) or
-// the active page to close.
-static PageSwipeKind getPageSwipe(SwipeDirection direction, int x, int y, int &pageId, int &slotIndex) {
+static PageSwipeSide getOtherSide(PageSwipeSide side) {
+    return side == PAGE_SWIPE_SIDE_MAIN_MENU ? PAGE_SWIPE_SIDE_SLOT_SETTINGS : PAGE_SWIPE_SIDE_MAIN_MENU;
+}
+
+// the slot whose settings page was shown last
+static int g_slotSettingsShownSlotIndex = -1;
+
+static bool isSlotOfSettingsPage(int slotIndex, int pageId) {
+    return slotIndex >= 0 && slotIndex < NUM_SLOTS && getSlotSettingsPageId(slotIndex) == pageId;
+}
+
+// The slot of the settings page: the slots with the same module have the same
+// settings page. The slot it was shown for, the selected slot (a page opened
+// from the settings can change it, the function generator deselects it) or the
+// first slot with the page.
+static int getSlotOfSettingsPage(int pageId) {
+    if (isSlotOfSettingsPage(g_slotSettingsShownSlotIndex, pageId)) {
+        return g_slotSettingsShownSlotIndex;
+    }
+    if (isSlotOfSettingsPage(hmi::g_selectedSlotIndex, pageId)) {
+        return hmi::g_selectedSlotIndex;
+    }
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (getSlotSettingsPageId(slotIndex) == pageId) {
+            return slotIndex;
+        }
+    }
+    return -1;
+}
+
+// The pages on the stack are the pages of a side, over the main page or
+// shown from the main menu (the main page is not under them then), and a
+// swipe back can close them. firstPageIndex: the stack index of the first
+// page of the side, slotIndex: the slot of the settings side.
+static bool getSidePagesOnStack(PageSwipeSide &side, int &slotIndex, int &firstPageIndex) {
+    auto &appContext = g_deviceAppContext;
+    int numPages = appContext.getNumPagesOnStack();
+
+    firstPageIndex = appContext.getPageIdOnStack(0) == PAGE_ID_MAIN ? 1 : 0;
+    if (firstPageIndex == numPages) {
+        return false;
+    }
+
+    for (int i = firstPageIndex; i < numPages; i++) {
+        int pageId = appContext.getPageIdOnStack(i);
+        if (pageId == PAGE_ID_MAIN || isPageInternal(pageId) || !appContext.isPageOnStackFullSize(i)) {
+            return false;
+        }
+    }
+
+    int firstPageId = appContext.getPageIdOnStack(firstPageIndex);
+
+    if (firstPageIndex == 1 && isSlotSettingsPage(firstPageId)) {
+        side = PAGE_SWIPE_SIDE_SLOT_SETTINGS;
+        slotIndex = getSlotOfSettingsPage(firstPageId);
+        return slotIndex != -1;
+    }
+
+    if (firstPageId == PAGE_ID_MAIN_MENU || g_openedFromMainMenu) {
+        side = PAGE_SWIPE_SIDE_MAIN_MENU;
+        slotIndex = -1;
+        return true;
+    }
+
+    return false;
+}
+
+// the stack index of the lowest page of the side with unsaved changes the
+// user is asked about, -1 if none
+static int getLowestDirtyPageIndex(int firstPageIndex) {
+    auto &appContext = g_deviceAppContext;
+    for (int i = firstPageIndex; i < appContext.getNumPagesOnStack(); i++) {
+        Page *page = appContext.getPageOnStack(i);
+        if (page && page->getDirty() && page->showAreYouSureOnDiscard()) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+// The kept pages of the side, if a swipe from the main page opens them: the
+// pages of the settings side were opened from the settings of the module the
+// slot has now.
+static SidePages *getKeptSidePages(PageSwipeSide side, int slotIndex) {
+    SidePages &sidePages = getSidePages(side, slotIndex);
+    if (!sidePages.kept || sidePages.pages.numPages == 0) {
+        return nullptr;
+    }
+    if (side == PAGE_SWIPE_SIDE_SLOT_SETTINGS && sidePages.pages.pageIds[0] != getSlotSettingsPageId(slotIndex)) {
+        return nullptr;
+    }
+    return &sidePages;
+}
+
+// The main menu or the settings of a slot shown by something else than a swipe
+// that opens the kept pages: the kept pages of the side are dropped.
+static void onPageShownForPageSwipes(int pageId) {
+    if (isSlotSettingsPage(pageId)) {
+        // shown for the selected slot
+        g_slotSettingsShownSlotIndex = isSlotOfSettingsPage(hmi::g_selectedSlotIndex, pageId) ? hmi::g_selectedSlotIndex : -1;
+    }
+
+    if (g_restoringSidePages) {
+        return;
+    }
+
+    if (pageId == PAGE_ID_MAIN_MENU) {
+        g_mainMenuSidePages.kept = false;
+    } else if (isSlotSettingsPage(pageId)) {
+        int slotIndex = getSlotOfSettingsPage(pageId);
+        if (slotIndex != -1) {
+            g_slotSettingsSidePages[slotIndex].kept = false;
+        }
+    }
+}
+
+// the kept pages with a page or a widget of the external assets are dropped
+template <typename IsGoneAssets>
+static void dropSidePagesOfAssets(IsGoneAssets isGoneAssets) {
+    auto dropIfOfAssets = [&](SidePages &sidePages) {
+        if (!sidePages.kept) {
+            return;
+        }
+        for (int i = 0; i < sidePages.pages.numPages; i++) {
+            int pageId = sidePages.pages.pageIds[i];
+            if (pageId < 0) {
+                Assets *assets = nullptr;
+                resolveExternalPageHook(pageId, &assets);
+                if (isGoneAssets(assets)) {
+                    sidePages.kept = false;
+                    return;
+                }
+            }
+        }
+#if CONF_GUI_WIDGET_MEMORY_SIZE > 0
+        for (int i = 0; i < sidePages.pages.widgetMemorySize; i++) {
+            const Assets *assets = sidePages.pages.widgetMemory[i].assets;
+            if (assets && isGoneAssets(assets)) {
+                sidePages.kept = false;
+                return;
+            }
+        }
+#endif
+    };
+
+    dropIfOfAssets(g_mainMenuSidePages);
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        dropIfOfAssets(g_slotSettingsSidePages[slotIndex]);
+    }
+}
+
+// A page that a swipe opens again: not a page that only its action can open
+// (the calibration: the password, the calibration mode of the module).
+static bool canKeepPage(int pageId) {
+    return pageId != PAGE_ID_CH_SETTINGS_CALIBRATION_EDIT;
+}
+
+// The kept pages are opened again: the pages with data their action loads
+// load it again (the file manager its folder, the Scripts page the list of
+// the scripts, the list editor the lists of the channel).
+static void prepareKeptPages(const SavedPages &pages) {
+    for (int i = 0; i < pages.numPages; i++) {
+        if (pages.pageIds[i] == PAGE_ID_FILE_MANAGER) {
+            file_manager::reloadFileManager();
+        } else if (pages.pageIds[i] == PAGE_ID_SCRIPTS) {
+            scripts_page::reload();
+        } else if (pages.pageIds[i] == PAGE_ID_EDIT_LIST) {
+            prepareListEditor();
+        }
+    }
+}
+
+// The swipe in the direction from the point of the display: the swipe from
+// the main page to a side (pageId: the page it opens, slotIndex: the slot of
+// the settings side) or the swipe back from the pages of a side.
+static PageSwipeKind getPageSwipe(SwipeDirection direction, int x, int y, PageSwipeSide &side, int &slotIndex, int &pageId) {
     pageId = PAGE_ID_NONE;
     slotIndex = -1;
 
-    if (isFrontPanelLocked() || g_shutdownInProgress) {
+    if (isFrontPanelLocked() || g_shutdownInProgress || scripting::isGuiActive()) {
         return PAGE_SWIPE_NONE;
     }
 
-    // from the main page
     SwipeDirection toMainMenu = getSwipeDirectionToward(PAGE_SWIPE_SIDE_MAIN_MENU);
     SwipeDirection toSettings = getSwipeDirectionToward(PAGE_SWIPE_SIDE_SLOT_SETTINGS);
 
-    int activePageId = getActivePageId();
-
-    if (getNumPagesOnStack() == 1 && activePageId == PAGE_ID_MAIN) {
+    // from the main page
+    if (getNumPagesOnStack() == 1 && getActivePageId() == PAGE_ID_MAIN) {
         if (direction == toMainMenu) {
+            side = PAGE_SWIPE_SIDE_MAIN_MENU;
             pageId = PAGE_ID_MAIN_MENU;
-            return PAGE_SWIPE_OPEN;
-        }
-
-        if (direction == toSettings) {
+        } else if (direction == toSettings) {
+            side = PAGE_SWIPE_SIDE_SLOT_SETTINGS;
             slotIndex = getMainPageSlotAt(x, y);
             if (slotIndex == -1) {
                 slotIndex = getNextShownModuleSlot(-1);
@@ -712,52 +956,148 @@ static PageSwipeKind getPageSwipe(SwipeDirection direction, int x, int y, int &p
                 return PAGE_SWIPE_NONE;
             }
             pageId = getSlotSettingsPageId(slotIndex);
-            return PAGE_SWIPE_OPEN;
+        } else {
+            return PAGE_SWIPE_NONE;
         }
-
-        return PAGE_SWIPE_NONE;
+        return getKeptSidePages(side, slotIndex) ? PAGE_SWIPE_RESTORE : PAGE_SWIPE_OPEN;
     }
 
-    // back to the main page, from the page that is alone over it
-    if (getNumPagesOnStack() == 2 && getPreviousPageId() == PAGE_ID_MAIN) {
-        bool back =
-            activePageId == PAGE_ID_MAIN_MENU ? direction == toSettings :
-            isSlotSettingsPage(activePageId) && direction == toMainMenu;
-        // a page with unsaved changes is closed with its buttons
-        Page *activePage = getActivePage();
-        if (back && !(activePage && activePage->getDirty())) {
-            pageId = activePageId;
-            return PAGE_SWIPE_BACK;
-        }
+    // back to the main page
+    int firstPageIndex;
+    if (getSidePagesOnStack(side, slotIndex, firstPageIndex) && direction == getSwipeDirectionToward(getOtherSide(side))) {
+        return PAGE_SWIPE_BACK;
     }
 
     return PAGE_SWIPE_NONE;
 }
 
 bool DeviceAppContext::canPageSwipe(SwipeDirection direction, const WidgetCursor &foundWidget, int x, int y) {
-    int pageId;
+    PageSwipeSide side;
     int slotIndex;
-    return getPageSwipe(direction, x, y, pageId, slotIndex) != PAGE_SWIPE_NONE;
+    int pageId;
+    return getPageSwipe(direction, x, y, side, slotIndex, pageId) != PAGE_SWIPE_NONE;
+}
+
+static void restoreSelectedSlot(int slotIndex, int channelIndex) {
+    hmi::selectSlot(slotIndex);
+    hmi::g_selectedChannelIndex = channelIndex;
+}
+
+// The pages of the side are closed, the pages under the lowest page with
+// unsaved changes are kept. The main page goes under the pages shown from the
+// main menu first. Returns false if the pages are not the pages of a side.
+static bool closeSidePages(PageSwipeSide &side) {
+    auto &appContext = g_deviceAppContext;
+
+    int slotIndex;
+    int firstPageIndex;
+    if (!getSidePagesOnStack(side, slotIndex, firstPageIndex)) {
+        return false;
+    }
+
+    if (firstPageIndex == 0) {
+        if (!appContext.insertPageAtBottom(PAGE_ID_MAIN)) {
+            return false;
+        }
+    }
+
+    g_pageSwipeChangesPages = true;
+
+    int dirtyPageIndex = getLowestDirtyPageIndex(1);
+    if (dirtyPageIndex != -1) {
+        appContext.popPages(appContext.getNumPagesOnStack() - dirtyPageIndex);
+    }
+
+    SidePages &sidePages = getSidePages(side, slotIndex);
+    sidePages.kept = false;
+    if (appContext.getNumPagesOnStack() > 1) {
+        appContext.savePages(1, sidePages.pages);
+        appContext.popPages(appContext.getNumPagesOnStack() - 1);
+
+        // the pages under the first one that can't be kept
+        for (int i = 0; i < sidePages.pages.numPages; i++) {
+            if (!canKeepPage(sidePages.pages.pageIds[i])) {
+                sidePages.pages.numPages = i;
+                break;
+            }
+        }
+
+        sidePages.selectedSlotIndex = hmi::g_selectedSlotIndex;
+        sidePages.selectedChannelIndex = hmi::g_selectedChannelIndex;
+        sidePages.kept = sidePages.pages.numPages > 0;
+    }
+
+    g_pageSwipeChangesPages = false;
+
+    return true;
+}
+
+// Yes to the question of the unsaved changes asked at the start of a swipe
+// back: the dialog closed, the page with the changes is drawn in the next
+// frame (it is the screen that moves out), then the pages are closed.
+static int g_closeSidePagesAfterDiscardStep;
+
+static void closeSidePagesAfterDiscard() {
+    g_closeSidePagesAfterDiscardStep = 1;
+}
+
+static void tickCloseSidePagesAfterDiscard() {
+    if (g_closeSidePagesAfterDiscardStep == 0) {
+        return;
+    }
+    if (g_closeSidePagesAfterDiscardStep == 1) {
+        g_closeSidePagesAfterDiscardStep = 2;
+        return;
+    }
+    g_closeSidePagesAfterDiscardStep = 0;
+
+    if (isFrontPanelLocked() || g_shutdownInProgress || scripting::isGuiActive()) {
+        return;
+    }
+
+    PageSwipeSide side;
+    if (closeSidePages(side)) {
+        animatePageSwipeToward(getOtherSide(side));
+    }
 }
 
 bool DeviceAppContext::onPageSwipe(SwipeDirection direction, int x, int y) {
     g_pageSwipeKind = PAGE_SWIPE_NONE;
-    g_swipePageId = PAGE_ID_NONE;
 
     // again: a frame passed since canPageSwipe
-    int pageId;
+    PageSwipeSide side;
     int slotIndex;
-    PageSwipeKind kind = getPageSwipe(direction, x, y, pageId, slotIndex);
+    int pageId;
+    PageSwipeKind kind = getPageSwipe(direction, x, y, side, slotIndex, pageId);
     if (kind == PAGE_SWIPE_NONE) {
         return false;
     }
 
     if (kind == PAGE_SWIPE_BACK) {
-        // The page stays on the stack, not drawn, until the swipe is
-        // finished: if the swipe is canceled the page is back as it was (its
-        // scroll positions, the state of its flow).
-        setActivePageHidden(true);
-        if (!isActivePageHidden()) {
+        PageSwipeSide sideOnStack;
+        int firstPageIndex;
+        getSidePagesOnStack(sideOnStack, slotIndex, firstPageIndex);
+
+        if (getLowestDirtyPageIndex(firstPageIndex) != -1) {
+            // the swipe ends here, the pages are closed if the changes are
+            // discarded
+            areYouSureWithMessage(g_discardMessage, closeSidePagesAfterDiscard);
+            return false;
+        }
+
+        // the pages shown from the main menu: the main page under them
+        if (firstPageIndex == 0) {
+            if (!insertPageAtBottom(PAGE_ID_MAIN)) {
+                return false;
+            }
+        }
+
+        // The pages stay on the stack, not drawn, until the swipe is finished:
+        // if the swipe is canceled they are back as they were (their scroll
+        // positions, the state of their flows).
+        int numPages = getNumPagesOnStack() - 1;
+        setTopPagesHidden(numPages);
+        if (getNumHiddenPages() != numPages) {
             return false;
         }
 
@@ -769,37 +1109,84 @@ bool DeviceAppContext::onPageSwipe(SwipeDirection direction, int x, int y) {
         g_swipeFocusDataId = g_focusDataId;
         g_swipeFocusHidden = g_focusHidden;
         g_focusEditValue = Value();
+    } else if (kind == PAGE_SWIPE_RESTORE) {
+        // The kept pages are pushed over the main page with the slot and the
+        // channel selected as when they were closed, the main page stays as
+        // it is if the swipe is canceled.
+        SidePages &sidePages = *getKeptSidePages(side, slotIndex);
+
+        g_swipeSavedSlotIndex = hmi::g_selectedSlotIndex;
+        g_swipeSavedChannelIndex = hmi::g_selectedChannelIndex;
+        restoreSelectedSlot(sidePages.selectedSlotIndex, sidePages.selectedChannelIndex);
+
+        prepareKeptPages(sidePages.pages);
+
+        g_restoringSidePages = true;
+        g_pageSwipeChangesPages = true;
+        pushSavedPages(sidePages.pages);
+        g_pageSwipeChangesPages = false;
+        g_restoringSidePages = false;
+
+        if (getNumPagesOnStack() != 1 + sidePages.pages.numPages) {
+            // not all of them: the side is opened as it is without kept pages
+            sidePages.kept = false;
+            g_pageSwipeChangesPages = true;
+            popPages(getNumPagesOnStack() - 1);
+            g_pageSwipeChangesPages = false;
+            restoreSelectedSlot(g_swipeSavedSlotIndex, g_swipeSavedChannelIndex);
+            return false;
+        }
+
+        // the pages under the main menu side were opened from the main menu
+        // (it closed then)
+        if (side == PAGE_SWIPE_SIDE_MAIN_MENU && sidePages.pages.pageIds[0] != PAGE_ID_MAIN_MENU) {
+            g_openedFromMainMenu = true;
+        }
     } else {
         // The page is opened over the main page, which stays as it is if the
         // swipe is canceled.
         if (slotIndex != -1) {
             hmi::selectSlot(slotIndex);
         }
+        g_pageSwipeChangesPages = true;
         pushPage(pageId);
+        g_pageSwipeChangesPages = false;
         if (getActivePageId() != pageId) {
             return false;
         }
     }
 
     g_pageSwipeKind = kind;
-    g_swipePageId = pageId;
+    g_swipeSide = side;
+    g_swipeSlotIndex = slotIndex;
     return true;
 }
 
 void DeviceAppContext::onPageSwipeFinished() {
-    if (g_pageSwipeKind == PAGE_SWIPE_BACK && getActivePageId() == g_swipePageId) {
-        popPage();
+    if (g_pageSwipeKind == PAGE_SWIPE_BACK) {
+        // the pages hidden by the swipe are closed and kept
+        PageSwipeSide side;
+        if (getNumHiddenPages() == getNumPagesOnStack() - 1) {
+            closeSidePages(side);
+        }
+    } else if (g_pageSwipeKind == PAGE_SWIPE_RESTORE) {
+        getSidePages(g_swipeSide, g_swipeSlotIndex).kept = false;
     }
     g_pageSwipeKind = PAGE_SWIPE_NONE;
-    g_swipePageId = PAGE_ID_NONE;
 }
 
 void DeviceAppContext::onPageSwipeCanceled() {
-    if (g_pageSwipeKind == PAGE_SWIPE_OPEN) {
-        // the page can be gone already (the settings page of a slot is
-        // replaced when the test result of its module changes)
-        if (isPageOnStack(g_swipePageId) && isPageOnStack(PAGE_ID_MAIN)) {
-            removePageFromStack(g_swipePageId);
+    if (g_pageSwipeKind == PAGE_SWIPE_OPEN || g_pageSwipeKind == PAGE_SWIPE_RESTORE) {
+        // back to the main page. The pages can be gone already (the settings
+        // page of a slot is replaced when the test result of its module
+        // changes).
+        if (getPageIdOnStack(0) == PAGE_ID_MAIN) {
+            g_pageSwipeChangesPages = true;
+            popPages(getNumPagesOnStack() - 1);
+            g_pageSwipeChangesPages = false;
+        }
+        if (g_pageSwipeKind == PAGE_SWIPE_RESTORE) {
+            restoreSelectedSlot(g_swipeSavedSlotIndex, g_swipeSavedChannelIndex);
         }
     } else if (g_pageSwipeKind == PAGE_SWIPE_BACK) {
         g_focusCursor = g_swipeFocusCursor;
@@ -807,14 +1194,12 @@ void DeviceAppContext::onPageSwipeCanceled() {
         g_focusHidden = g_swipeFocusHidden;
     }
     g_pageSwipeKind = PAGE_SWIPE_NONE;
-    g_swipePageId = PAGE_ID_NONE;
 }
 
 void animatePageSwipeToward(PageSwipeSide side) {
     // a swipe in progress is over, without onPageSwipeFinished and
     // onPageSwipeCanceled
     g_pageSwipeKind = PAGE_SWIPE_NONE;
-    g_swipePageId = PAGE_ID_NONE;
 
     animatePageSwipe(&g_deviceAppContext, getSwipeDirectionToward(side));
 }
@@ -1215,6 +1600,10 @@ bool DeviceAppContext::isExternalPageOnStack(Assets *externalAssets) {
 }
 
 void DeviceAppContext::removeExternalPagesFromTheStack() {
+    dropSidePagesOfAssets([](const Assets *assets) {
+        return assets == g_scriptExternalAssets || assets == nullptr;
+    });
+
 	for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
 		if (m_pageNavigationStack[i].pageId < 0) {
             Assets *assets;
@@ -1228,6 +1617,10 @@ void DeviceAppContext::removeExternalPagesFromTheStack() {
 }
 
 bool DeviceAppContext::removeExternalPagesFromTheStack(Assets *externalAssets) {
+    dropSidePagesOfAssets([externalAssets](const Assets *assets) {
+        return assets == externalAssets;
+    });
+
 	auto isExternalAssetsPage = [&] (int i) {
 		Assets *assets = nullptr;
 		if (m_pageNavigationStack[i].pageId < 0) {

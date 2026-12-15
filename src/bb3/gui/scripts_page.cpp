@@ -199,10 +199,14 @@ static void load() {
 // The GUI thread
 
 void open() {
+    reload();
+    pushPage(PAGE_ID_SCRIPTS);
+}
+
+void reload() {
     g_ready = false;
     g_loadStartTime = millis();
     load();
-    pushPage(PAGE_ID_SCRIPTS);
 }
 
 void pushBeforeScriptGui() {

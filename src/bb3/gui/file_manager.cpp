@@ -727,9 +727,13 @@ void deleteFile() {
 }
 
 void openFileManager() {
+    reloadFileManager();
+    showPage(PAGE_ID_FILE_MANAGER);
+}
+
+void reloadFileManager() {
     g_fileBrowserMode = false;
     loadDirectory();
-    showPage(PAGE_ID_FILE_MANAGER);
 }
 
 int FileBrowserPage::getDirty() {

@@ -190,10 +190,12 @@ static uint8_t gsl1680_touch_init(void) {
 #define TOUCH_PRESS_DEBOUNCE_FRAMES 2
 // Touch must be absent for this long before release is reported.
 #define TOUCH_RELEASE_DEBOUNCE_MS 50
-// While a list is dragged, release is reported without the debounce delay,
-// otherwise the list would stop for TOUCH_RELEASE_DEBOUNCE_MS after the finger
-// is lifted and then suddenly continue. Splitting the touch is harmless here:
-// touch down catches the list which is still moving.
+// While a list is dragged or the screens of a page swipe follow the finger,
+// release is reported without the debounce delay, otherwise the list or the
+// screens would stop for TOUCH_RELEASE_DEBOUNCE_MS (and the frames until the
+// release is read) after the finger is lifted and then suddenly continue.
+// Splitting the touch is harmless here: touch down catches the list which is
+// still moving, and a touch is ignored while the screens still move.
 
 static void gsl1680_touch_tick() {
     if (!g_touch_initialized) {
@@ -236,7 +238,7 @@ static void gsl1680_touch_tick() {
         pressedFrames = 0;
 
         if (g_last_touch_pressed) {
-            if (eez::gui::isTouchScrollDragging()) {
+            if (eez::gui::isTouchScrollDragging() || eez::gui::isPageSwipeActive()) {
                 notPressedPending = false;
                 g_last_touch_x = 0;
                 g_last_touch_y = 0;
