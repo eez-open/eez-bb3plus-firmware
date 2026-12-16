@@ -207,8 +207,6 @@ public:
     void dialogSetDataItemValue(int16_t dataId, const char *str);
     void dialogClose();
 
-    int getLongTouchActionHook(const WidgetCursor &widgetCursor) override;
-
     bool isExternalPageOnStack();
     // a page of the external assets is on the page stack
     bool isExternalPageOnStack(Assets *assets);

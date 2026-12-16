@@ -17659,7 +17659,6 @@
                                     ]
                                   }
                                 ],
-                                "overlay": "",
                                 "layout": "static"
                               }
                             },
@@ -17849,7 +17848,6 @@
                                 "alignItems": "center"
                               }
                             ],
-                            "overlay": "",
                             "layout": "static"
                           }
                         }

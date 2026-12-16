@@ -156,14 +156,6 @@ struct DeviceConfiguration {
     bool slotViewHideNotificationsBar;
     uint8_t slotViewScrollPosition;
 
-    // the overlay with the values of a recording (gui/overlay.cpp)
-    uint8_t overlayVisibility;
-    bool overlayMoved;
-    int overlayXOffsetMinimized;
-    int overlayYOffsetMinimized;
-    int overlayXOffsetMaximized;
-    int overlayYOffsetMaximized;
-
     SortFilesOption sortFilesOption;
 
     int eventQueueFilter; // event_queue::EVENT_TYPE_...
@@ -317,9 +309,6 @@ void setDlogViewDrawerIsOpen(bool drawerIsOpen);
 
 bool isSlotEnabled(int slotIndex);
 void setSlotEnabled(int slotIndex, bool enabled);
-
-void setOverlayVisibility(uint8_t overlayVisibility);
-void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffsetMaximized, int yOffsetMaximized);
 
 } // namespace persist_conf
 } // namespace eez

@@ -20,8 +20,6 @@
 
 #include <mutex>
 
-#include <limits.h>
-
 #include <eez/core/os.h>
 #include <eez/core/sound.h>
 
@@ -39,7 +37,6 @@
 #include <bb3/platform/ethernet.h>
 
 #include <eez/gui/gui.h>
-#include <eez/gui/widgets/containers/container.h>
 
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/animations.h>
@@ -852,68 +849,29 @@ void data_event_queue_selected_event_message(DataOperationEnum operation, const 
     }
 }
 
-void data_event_queue_event_long_message_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    static const int NUM_WIDGETS = 1;
+// The full message of the selected event is shown in a box of three rows in
+// the half of the list without the selected row: at the bottom when the row is
+// in the upper half of the page, at the top otherwise.
 
-    static const int MULTI_LINE_TEXT_WIDGET = 0;
+// the row of the selected event within the page, -1 if none
+static int getSelectedEventRow() {
+    if (g_selectedEventIndex == -1) {
+        return -1;
+    }
+    int row = g_selectedEventIndex - (int)g_displayFromPosition;
+    return row >= 0 && row < EVENTS_PER_PAGE ? row : -1;
+}
 
-    static Overlay overlay;
-    static WidgetOverride widgetOverrides[NUM_WIDGETS];
+void data_event_queue_long_message_at_top(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = getSelectedEventRow() >= EVENTS_PER_PAGE / 2;
+    }
+}
 
-    if (operation == DATA_OPERATION_GET_OVERLAY_DATA) {
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
-        overlay.widgetOverrides = widgetOverrides;
-
-        int selectedEventIndexWithinPage = g_selectedEventIndex != -1 ? g_selectedEventIndex - g_displayFromPosition : -1;
-        int state = selectedEventIndexWithinPage + 1;
-
-        if (overlay.state != state) {
-            overlay.state = state;
-            if (state) {
-                event_queue::Event *selectedEvent = getSelectedEvent();
-
-                WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
-
-                auto containerWidget = (ContainerWidget *)widgetCursor.widget;
-
-                const Widget *multiLineTextWidget = containerWidget->widgets[MULTI_LINE_TEXT_WIDGET];
-
-                static const int CONF_EVENT_LINE_HEIGHT_PX = 30;
-                static const int CONF_EVENTS_LIST_HEIGHT_PX = 240;
-
-                auto style = getStyle(multiLineTextWidget->style);
-                int height = MIN(
-					measureMultilineText(
-						getEventMessage(selectedEvent), 
-						0, 0, multiLineTextWidget->width, INT_MAX,
-						style, 0, 0
-					) + style->paddingTop + style->paddingBottom + style->borderSizeTop + style->borderSizeBottom,
-					CONF_EVENTS_LIST_HEIGHT_PX
-				);
-                
-                int y = selectedEventIndexWithinPage * CONF_EVENT_LINE_HEIGHT_PX;
-                if (y + height > CONF_EVENTS_LIST_HEIGHT_PX) {
-                    y = CONF_EVENTS_LIST_HEIGHT_PX - height;
-                }
-
-				auto &overlayYOffset = (overlay.visibility & OVERLAY_MINIMIZED) != 0 ? overlay.yOffsetMinimized : overlay.yOffsetMaximized;
-				overlayYOffset = y;
-
-				overlay.x = 0;
-				overlay.y = overlayYOffset;
-                overlay.width = widgetCursor.widget->width;
-                overlay.height = height;
-
-                widgetOverrides[MULTI_LINE_TEXT_WIDGET].isVisible = true;
-                widgetOverrides[MULTI_LINE_TEXT_WIDGET].x = 0;
-                widgetOverrides[MULTI_LINE_TEXT_WIDGET].y = 0;
-                widgetOverrides[MULTI_LINE_TEXT_WIDGET].w = overlay.width;
-                widgetOverrides[MULTI_LINE_TEXT_WIDGET].h = height;
-            }
-        }
-
-        value = Value(&overlay, VALUE_TYPE_POINTER);
+void data_event_queue_long_message_at_bottom(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        int row = getSelectedEventRow();
+        value = row >= 0 && row < EVENTS_PER_PAGE / 2;
     }
 }
 

@@ -48,9 +48,16 @@ static const int VIEW_WIDTH_WITH_DRAWER = 533;
 // YT graph height when the legend is docked (docked legend is above the graph)
 static const int VIEW_HEIGHT_WITH_DOCKED_LEGEND = 361;
 
-// initial position of the floating legend overlays
-static const int LEGEND_OVERLAY_X = 66;
-static const int LEGEND_OVERLAY_Y = 13;
+// the floating legends of the dlog_view page (the containers "multiple values
+// legend" and "single value legend"): the position, the height of the labels
+// row and of a value row of the multiple values legend
+static const int LEGEND_X = 66;
+static const int LEGEND_Y = 13;
+static const int MULTIPLE_VALUES_LEGEND_WIDTH = 443;
+static const int MULTIPLE_VALUES_LEGEND_LABELS_HEIGHT = 56;
+static const int MULTIPLE_VALUES_LEGEND_ROW_HEIGHT = 40;
+static const int SINGLE_VALUE_LEGEND_WIDTH = 508;
+static const int SINGLE_VALUE_LEGEND_HEIGHT = 98;
 
 // touch region around the cursor, at the bottom of the YT graph, used to drag the cursor
 static const int CURSOR_DRAG_REGION_WIDTH = 133;

@@ -411,13 +411,6 @@ static const Property PROPERTIES[] = {
     PROPERTY("slot_view", "hideNotificationsBar", slotViewHideNotificationsBar),
     PROPERTY("slot_view", "scrollPosition", slotViewScrollPosition),
 
-    PROPERTY("overlay", "visibility", overlayVisibility),
-    PROPERTY("overlay", "moved", overlayMoved),
-    PROPERTY("overlay", "xOffsetMinimized", overlayXOffsetMinimized),
-    PROPERTY("overlay", "yOffsetMinimized", overlayYOffsetMinimized),
-    PROPERTY("overlay", "xOffsetMaximized", overlayXOffsetMaximized),
-    PROPERTY("overlay", "yOffsetMaximized", overlayYOffsetMaximized),
-
     RANGE_PROPERTY("file_manager", "sortFilesOption", sortFilesOption, SORT_FILES_BY_NAME_ASC, SORT_FILES_BY_TIME_DESC),
 
     RANGE_PROPERTY("event_queue", "filter", eventQueueFilter, event_queue::EVENT_TYPE_INFO, event_queue::EVENT_TYPE_ERROR),
@@ -1130,18 +1123,6 @@ void setSlotEnabled(int slotIndex, bool enabled) {
     } else {
         g_devConf.slotEnabledBits &= ~(1 << slotIndex);
     }
-}
-
-void setOverlayVisibility(uint8_t overlayVisibility) {
-    g_devConf.overlayVisibility = overlayVisibility;
-}
-
-void setOverlayPositions(int xOffsetMinimized, int yOffsetMinimized, int xOffsetMaximized, int yOffsetMaximized) {
-    g_devConf.overlayMoved = true;
-    g_devConf.overlayXOffsetMinimized = xOffsetMinimized;
-    g_devConf.overlayYOffsetMinimized = yOffsetMinimized;
-    g_devConf.overlayXOffsetMaximized = xOffsetMaximized;
-    g_devConf.overlayYOffsetMaximized = yOffsetMaximized;
 }
 
 } // namespace persist_conf

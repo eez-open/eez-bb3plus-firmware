@@ -149,11 +149,6 @@ static int g_findFocusCursorState;
 static WidgetCursor g_focusWidgetCursorIter;
 
 static bool isKeyboardEnabledForWidget(const WidgetCursor& widgetCursor) {
-	Overlay *overlay = getOverlay(widgetCursor);
-    if (overlay && !overlay->state) {
-        return false;
-    }
-
     auto action = getWidgetAction(widgetCursor);
     if (action != ACTION_ID_NONE) {
         return true;

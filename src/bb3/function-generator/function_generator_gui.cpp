@@ -841,16 +841,6 @@ void data_function_generator_item_label(DataOperationEnum operation, const Widge
 	}
 }
 
-// the label of the current item
-void data_function_generator_current_item_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-	if (operation == DATA_OPERATION_GET) {
-		Resource resource;
-		if (getCurrentItemResource(resource)) {
-			value = Value(getResourceLabel(resource));
-		}
-	}
-}
-
 // the list item is the current item
 void data_function_generator_item_is_current(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     auto cursor = widgetCursor.cursor;
@@ -863,15 +853,6 @@ void data_function_generator_item_is_current(DataOperationEnum operation, const 
 void action_function_generator_set_current_item() {
 	g_functionGeneratorPage.m_currentItem = getFoundWidgetAtDown().cursor;
 	g_functionGeneratorPage.refresh();
-}
-
-// the next item becomes the current item
-void action_function_generator_next_item() {
-	int numResources = getNumFuncgenResources();
-	if (numResources > 0) {
-		g_functionGeneratorPage.m_currentItem = (g_functionGeneratorPage.m_currentItem + 1) % numResources;
-		g_functionGeneratorPage.refresh();
-	}
 }
 
 void data_function_generator_item_is_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -1514,25 +1495,6 @@ void action_function_generator_trigger() {
 // unchecks all the resources
 void action_function_generator_uncheck_all() {
 	g_functionGeneratorSelectChannelsPage.m_checkedResources = 0;
-}
-
-void data_function_generator_preview_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    static Overlay overlay;
-
-    if (operation == DATA_OPERATION_GET_OVERLAY_DATA) {
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
-        overlay.state = getNumFuncgenResources() > 0;
-        
-        WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
-        overlay.width = widgetCursor.widget->width;
-        overlay.height = widgetCursor.widget->height;
-        
-        overlay.x = widgetCursor.widget->x;
-        overlay.y = widgetCursor.widget->y;
-
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    }
 }
 
 void data_function_generator_preview_period(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

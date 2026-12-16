@@ -1564,14 +1564,6 @@ void DeviceAppContext::dialogClose() {
     }
 }
 
-int DeviceAppContext::getLongTouchActionHook(const WidgetCursor &widgetCursor) {
-    auto action = getWidgetAction(widgetCursor);        
-    if (action == ACTION_ID_HIDE_OVERLAY_LONG_TOUCH) {
-        return action;
-    }
-    return AppContext::getLongTouchActionHook(widgetCursor);
-}
-
 bool DeviceAppContext::isExternalPageOnStack() {
     for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
         if (m_pageNavigationStack[i].pageId < 0) {

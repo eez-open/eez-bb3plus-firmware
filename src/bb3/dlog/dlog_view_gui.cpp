@@ -33,7 +33,6 @@
 #include <bb3/gui/edit_mode.h>
 
 #include <eez/gui/gui.h>
-#include <eez/gui/widgets/containers/container.h>
 
 #include <bb3/gui/document.h>
 
@@ -49,9 +48,6 @@ static enum Tab {
 
 static const uint32_t Y_VALUES_PER_PAGE = 5;
 static uint32_t g_yValuesScrollPosition = 0;
-
-static Overlay g_multipleValuesOverlay;
-static Overlay g_singleValueOverlay;
 
 static Unit getXAxisUnit(Recording& recording) {
     return recording.parameters.xAxis.scaleType == dlog_file::SCALE_LINEAR ? recording.parameters.xAxis.unit : UNIT_UNKNOWN;
@@ -128,13 +124,15 @@ void data_dlog_view_is_drawer_open(DataOperationEnum operation, const WidgetCurs
 	}
 }
 
-static bool isMultipleValuesOverlay(Recording &recording) {
+static bool isMultipleValuesLegend(Recording &recording) {
 	return persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT && dlog_view::isMultipleValuesOverlayHeuristic(recording);
 }
 
-static bool isSingleValueOverlay(Recording &recording) {
+static bool isSingleValueLegend(Recording &recording) {
 	return persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT && !dlog_view::isMultipleValuesOverlayHeuristic(recording);
 }
+
+static const int NUM_VISIBLE_DLOG_VALUES_IN_LEGEND = 4;
 
 static const int DOCKED_LEGEND_HEIGHT = MAX_VIEW_HEIGHT - VIEW_HEIGHT_WITH_DOCKED_LEGEND;
 static const int RIGHT_DRAWER_WIDTH = VIEW_PAGE_WIDTH - VIEW_WIDTH_WITH_DRAWER;
@@ -144,15 +142,16 @@ static const Rect g_chartWithDockedLegend = { 0, DOCKED_LEGEND_HEIGHT, MAX_VIEW_
 static const Rect g_chartWithoutDockedLegend = { 0, 0, VIEW_WIDTH_WITH_DRAWER, MAX_VIEW_HEIGHT };
 static const Rect g_rightDrawerOpened = { VIEW_WIDTH_WITH_DRAWER, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
 static const Rect g_rightDrawerClosed = { VIEW_PAGE_WIDTH, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
-static Rect g_overlayRect;
 
-// the rect of the legend overlay shown now
-static void setOverlayRect(Recording &recording) {
-	const Overlay &overlay = isMultipleValuesOverlay(recording) ? g_multipleValuesOverlay : g_singleValueOverlay;
-	g_overlayRect.x = overlay.x;
-	g_overlayRect.y = overlay.y;
-	g_overlayRect.w = overlay.width;
-	g_overlayRect.h = overlay.height;
+// the rect of the floating legend shown while the drawer is closed
+static Rect getLegendRect(Recording &recording) {
+	Rect rect = { LEGEND_X, LEGEND_Y, SINGLE_VALUE_LEGEND_WIDTH, SINGLE_VALUE_LEGEND_HEIGHT };
+	if (isMultipleValuesLegend(recording)) {
+		int numRows = MIN(dlog_view::getNumVisibleDlogValues(recording), NUM_VISIBLE_DLOG_VALUES_IN_LEGEND);
+		rect.w = MULTIPLE_VALUES_LEGEND_WIDTH;
+		rect.h = (int16_t)(MULTIPLE_VALUES_LEGEND_LABELS_HEIGHT + numRows * MULTIPLE_VALUES_LEGEND_ROW_HEIGHT);
+	}
+	return rect;
 }
 
 static void animateRightDrawerOpen() {
@@ -166,10 +165,10 @@ static void animateRightDrawerOpen() {
 		g_animRects[i++] = { BUFFER_OLD, g_dockedLegend, g_dockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
 		g_animRects[i++] = { BUFFER_OLD, g_chartWithDockedLegend, g_chartWithDockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
 		g_animRects[i++] = { BUFFER_NEW, g_chartWithoutDockedLegend, g_chartWithoutDockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	} else if (isMultipleValuesOverlay(recording) || isSingleValueOverlay(recording)) {
-		setOverlayRect(recording);
-		g_animRects[i++] = { BUFFER_NEW, g_overlayRect, g_overlayRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_OLD, g_overlayRect, g_overlayRect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
+	} else if (isMultipleValuesLegend(recording) || isSingleValueLegend(recording)) {
+		Rect legendRect = getLegendRect(recording);
+		g_animRects[i++] = { BUFFER_NEW, legendRect, legendRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
+		g_animRects[i++] = { BUFFER_OLD, legendRect, legendRect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
 	}
 
 	g_animRects[i++] = { BUFFER_NEW, g_rightDrawerClosed, g_rightDrawerOpened, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
@@ -190,10 +189,10 @@ static void animateRightDrawerClose() {
 		g_animRects[i++] = { BUFFER_OLD, g_chartWithoutDockedLegend, g_chartWithoutDockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
 		g_animRects[i++] = { BUFFER_NEW, g_dockedLegend, g_dockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
 		g_animRects[i++] = { BUFFER_NEW, g_chartWithDockedLegend, g_chartWithDockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	} else if (isMultipleValuesOverlay(recording) || isSingleValueOverlay(recording)) {
-		setOverlayRect(recording);
-		g_animRects[i++] = { BUFFER_OLD, g_overlayRect, g_overlayRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_NEW, g_overlayRect, g_overlayRect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
+	} else if (isMultipleValuesLegend(recording) || isSingleValueLegend(recording)) {
+		Rect legendRect = getLegendRect(recording);
+		g_animRects[i++] = { BUFFER_OLD, legendRect, legendRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
+		g_animRects[i++] = { BUFFER_NEW, legendRect, legendRect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
 	}
 	g_animRects[i++] = { BUFFER_OLD, g_rightDrawerOpened, g_rightDrawerClosed, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
 
@@ -468,90 +467,26 @@ void data_recording(DataOperationEnum operation, const WidgetCursor &widgetCurso
     }
 }
 
-static const int NUM_VISIBLE_DLOG_VALUES_IN_OVERLAY = 4;
-
-void data_dlog_multiple_values_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    static const int NUM_WIDGETS = 2;
-
-    static const int LABELS_CONTAINER_WIDGET = 0;
-    static const int DLOG_VALUES_LIST_WIDGET = 1;
-
-    static WidgetOverride widgetOverrides[NUM_WIDGETS];
-    Overlay &overlay = g_multipleValuesOverlay;
-
-    if (operation == DATA_OPERATION_GET_OVERLAY_DATA) {
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
+// the floating legend of several values (up to 4 rows), while the drawer is closed
+void data_dlog_view_is_multiple_values_legend(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
         auto &recording = dlog_view::getRecording();
-        
-        int state = 0;
-        int numVisibleDlogValues = MIN(dlog_view::getNumVisibleDlogValues(recording), NUM_VISIBLE_DLOG_VALUES_IN_OVERLAY);
-        
-        if (!persist_conf::devConf.dlogViewDrawerIsOpen && isMultipleValuesOverlay(recording)) {
-            state = numVisibleDlogValues;
-        }
-
-        if (overlay.state != state) {
-            overlay.state = state;
-
-            if (state != 0) {
-                overlay.widgetOverrides = widgetOverrides;
-
-                WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
-
-                auto containerWidget = (ContainerWidget *)(widgetCursor.widget);
-
-                Widget *labelsContainerWidget = containerWidget->widgets[LABELS_CONTAINER_WIDGET];
-                Widget *dlogValuesListWidget = containerWidget->widgets[DLOG_VALUES_LIST_WIDGET];
-
-                widgetOverrides[LABELS_CONTAINER_WIDGET].isVisible = true;
-                widgetOverrides[LABELS_CONTAINER_WIDGET].x = labelsContainerWidget->x;
-                widgetOverrides[LABELS_CONTAINER_WIDGET].y = labelsContainerWidget->y;
-                widgetOverrides[LABELS_CONTAINER_WIDGET].w = labelsContainerWidget->width;
-                widgetOverrides[LABELS_CONTAINER_WIDGET].h = labelsContainerWidget->height;
-
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].isVisible = true;
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].x = dlogValuesListWidget->x;
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].y = dlogValuesListWidget->y;
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].w = dlogValuesListWidget->width;
-                widgetOverrides[DLOG_VALUES_LIST_WIDGET].h = numVisibleDlogValues * dlogValuesListWidget->height;
-
-                overlay.width = widgetCursor.widget->width;
-                overlay.height = widgetOverrides[LABELS_CONTAINER_WIDGET].h + widgetOverrides[DLOG_VALUES_LIST_WIDGET].h;
-
-                overlay.x = LEGEND_OVERLAY_X;
-                overlay.y = LEGEND_OVERLAY_Y;
-            }
-        }
-
-        value = Value(&overlay, VALUE_TYPE_POINTER);
+        value = !persist_conf::devConf.dlogViewDrawerIsOpen && isMultipleValuesLegend(recording);
     }
 }
 
-void data_dlog_single_value_overlay(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    Overlay &overlay = g_singleValueOverlay;
-
-    if (operation == DATA_OPERATION_GET_OVERLAY_DATA) {
-        value = Value(&overlay, VALUE_TYPE_POINTER);
-    } else if (operation == DATA_OPERATION_UPDATE_OVERLAY_DATA) {
+// the floating legend of the selected value, while the drawer is closed
+void data_dlog_view_is_single_value_legend(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
         auto &recording = dlog_view::getRecording();
-        overlay.state = !persist_conf::devConf.dlogViewDrawerIsOpen && isSingleValueOverlay(recording);
-        
-        WidgetCursor &widgetCursor = *(WidgetCursor *)value.getVoidPointer();
-        overlay.width = widgetCursor.widget->width;
-        overlay.height = widgetCursor.widget->height;
-        
-        overlay.x = LEGEND_OVERLAY_X;
-        overlay.y = LEGEND_OVERLAY_Y;
-
-        value = Value(&overlay, VALUE_TYPE_POINTER);
+        value = !persist_conf::devConf.dlogViewDrawerIsOpen && isSingleValueLegend(recording);
     }
 }
 
 void data_dlog_visible_values(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_COUNT) {
         auto &recording = dlog_view::getRecording();
-        value = MIN(getNumVisibleDlogValues(recording), NUM_VISIBLE_DLOG_VALUES_IN_OVERLAY);
+        value = MIN(getNumVisibleDlogValues(recording), NUM_VISIBLE_DLOG_VALUES_IN_LEGEND);
     }
 }
 

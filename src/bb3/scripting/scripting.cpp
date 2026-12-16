@@ -353,7 +353,7 @@ void action_sys_settings_scripting_clear_auto_start_script() {
 	g_scriptingParameters.autoStartScript[0] = 0;
 }
 
-// the running script (the overlay, the dlog view)
+// the running script (the main page, the main menu, the dlog view)
 void data_script_is_started(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = scripting::isIdle() ? 0 : 1;
