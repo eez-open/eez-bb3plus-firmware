@@ -35,6 +35,7 @@ import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { test as nodeTest } from "node:test";
+import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { Scpi } from "./scpi.mjs";
@@ -230,5 +231,31 @@ export function assertNear(actual, expected, { abs, rel } = {}) {
             expected,
             operator: "assertNear",
         });
+    }
+}
+
+// The value of the key in the section of /config.txt of the simulator, once
+// BB3+ has saved it as expected (or the value after the timeout).
+export async function configValue(bb3, section, key, expected, timeoutMs = 5000) {
+    const file = path.join(bb3.sim.stateDir, "storage", "config.txt");
+    let value;
+    for (const end = Date.now() + timeoutMs; ;) {
+        let inSection = false;
+        value = undefined;
+        for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+            const header = /^\[(.*)\]$/.exec(line.trim());
+            if (header) {
+                inSection = header[1] === section;
+            } else if (inSection) {
+                const [name, ...rest] = line.trim().split("=");
+                if (name === key) {
+                    value = rest.join("=");
+                }
+            }
+        }
+        if (value === expected || Date.now() > end) {
+            return value;
+        }
+        await sleep(100);
     }
 }

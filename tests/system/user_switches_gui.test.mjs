@@ -16,9 +16,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The user switches 1-3 show the main menu, the slot view configuration and
-// the settings page of the first slot the main page shows (the page the slot
-// button of the main menu opens). The main menu and the settings of each slot
+// The actions of user switches 1-3 by default, Main menu, Slot view
+// configuration and Module settings, show the main menu, the slot view
+// configuration and the settings page of the first slot the main page shows
+// (the page the slot button of the main menu opens). Each user switch can have
+// any action (the last part of the file). The main menu and the settings of each slot
 // are shown with the pages opened from them that were left open. While the
 // pages of the switch are shown, a click goes back one page, to the main page
 // at the end; a page with unsaved changes asks first. Otherwise a click shows
@@ -42,16 +44,18 @@ import fs from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { test } from "../lib/bb3test.mjs";
+import { configValue, test } from "../lib/bb3test.mjs";
 import {
     DISPLAY_X,
     DISPLAY_Y,
+    INTERNAL_PAGE,
     MENU_FILES,
     MENU_SETTINGS,
     PAGE,
     USER_SWITCH_1,
     USER_SWITCH_2,
     USER_SWITCH_3,
+    USER_SWITCH_4,
     activePage,
     isModulePage,
     openMainMenu,
@@ -493,5 +497,169 @@ test("user switches 1 and 3 move no screens with the animations off", {
     } finally {
         display.close();
     }
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+////////////////////////////////////////////////////////////////////////////////
+// the action of each user switch: selected with a long press of the switch (or
+// a click while it has none) or in the user switch settings, each action but
+// None on one user switch only
+
+// persist_conf::UserSwitchAction
+const ACTION = {
+    NONE: 0,
+    MAIN_MENU: 1,
+    SLOT_VIEW_CONFIGURATION: 2,
+    MODULE_SETTINGS: 3,
+    HOME: 4,
+    ENCODER_STEP: 5,
+    SCREENSHOT: 6,
+    INHIBIT: 9,
+};
+
+// the popup of the actions, in the middle of the display: item i
+const actionItem = i => [400, 45 + 56 * i];
+// the User switches tile of the System Settings, the dropdown of user switch n
+// on its page and item i of the list of the dropdown
+const SETTINGS_USER_SWITCHES = [498, 263];
+const switchDropdown = n => [560, 71 + 65 * (n - 1)];
+const dropdownItem = i => [660, 45 + 56 * i];
+
+function userSwitchActions(actions) {
+    return stateDir => {
+        let text = "[user_switch]\n";
+        for (const [n, action] of Object.entries(actions)) {
+            text += `\taction${n}=${action}\n`;
+        }
+        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), text);
+    };
+}
+
+// a long press of user switch n as a remote GUI does it
+async function longPress(bb3, n) {
+    await bb3.write(`DISP:SWIT ${n},1`);
+    await sleep(1500);
+    await bb3.write(`DISP:SWIT ${n},0`);
+    await waitForPage(bb3, p => p === INTERNAL_PAGE.SELECT_FROM_ENUM, `the actions of user switch ${n}`);
+}
+
+async function selectAction(bb3, item, page, what) {
+    await touch(bb3, actionItem(item));
+    await waitForPage(bb3, p => p === page, what);
+}
+
+test("the default actions: the main menu, the slot view configuration, the module settings, the encoder step", { slots: { 1: "demo-psu" }, simOnly: true }, async bb3 => {
+    await waitForGui(bb3);
+    const settings = await slotSettingsPage(bb3, 1);
+    await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu, by user switch 1");
+    await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration, by user switch 2");
+    await press(bb3, USER_SWITCH_3, settings, "the settings of slot 1, by user switch 3");
+    await press(bb3, USER_SWITCH_3, PAGE.MAIN, "the main page, by user switch 3");
+    // the encoder step of the focused value of the main page
+    await press(bb3, USER_SWITCH_4, INTERNAL_PAGE.SELECT_FROM_ENUM, "the encoder steps, by user switch 4");
+    await press(bb3, USER_SWITCH_4, PAGE.MAIN, "the main page, by user switch 4");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("a long press of any user switch selects its action, without the actions of the other user switches", { simOnly: true }, async bb3 => {
+    await waitForGui(bb3);
+
+    // user switch 2: None, Slot view configuration, Home/Back, Encoder step
+    // is on user switch 4, so Screenshot is next
+    await longPress(bb3, 2);
+    await selectAction(bb3, 3, PAGE.MAIN, "the main page, after the selection");
+    assert.equal(await configValue(bb3, "user_switch", "action2", `${ACTION.SCREENSHOT}`), `${ACTION.SCREENSHOT}`);
+
+    // the slot view configuration is free now: user switch 4 takes it (None,
+    // Slot view configuration, ...)
+    await longPress(bb3, 4);
+    await selectAction(bb3, 1, PAGE.MAIN, "the main page, after the selection");
+    assert.equal(await configValue(bb3, "user_switch", "action4", `${ACTION.SLOT_VIEW_CONFIGURATION}`), `${ACTION.SLOT_VIEW_CONFIGURATION}`);
+    await press(bb3, USER_SWITCH_4, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration, by user switch 4");
+    await press(bb3, USER_SWITCH_4, PAGE.MAIN, "the main page, by user switch 4");
+
+    // a click of any user switch closes the popup
+    await longPress(bb3, 1);
+    await press(bb3, USER_SWITCH_3, PAGE.MAIN, "the main page, the popup closed by user switch 3");
+    assert.equal(await configValue(bb3, "user_switch", "action1", `${ACTION.MAIN_MENU}`), `${ACTION.MAIN_MENU}`);
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("a long touch of a user switch of the simulator front panel selects its action", { simOnly: true }, async bb3 => {
+    await waitForGui(bb3);
+    await bb3.write(`SIMU:TOUCH ${USER_SWITCH_3[0]},${USER_SWITCH_3[1]},${USER_SWITCH_3[0]},${USER_SWITCH_3[1]},1500`);
+    await waitForPage(bb3, p => p === INTERNAL_PAGE.SELECT_FROM_ENUM, "the actions of user switch 3");
+    // None
+    await selectAction(bb3, 0, PAGE.MAIN, "the main page, after the selection");
+    assert.equal(await configValue(bb3, "user_switch", "action3", `${ACTION.NONE}`), `${ACTION.NONE}`);
+
+    // without an action a click opens the popup
+    await press(bb3, USER_SWITCH_3, INTERNAL_PAGE.SELECT_FROM_ENUM, "the actions of user switch 3, by its click");
+    await press(bb3, USER_SWITCH_3, PAGE.MAIN, "the main page, the popup closed");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("the user switch settings: a dropdown per user switch, without the actions of the other user switches", { slots: { 1: "demo-psu" }, simOnly: true }, async bb3 => {
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SETTINGS);
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS, "the settings");
+    await touch(bb3, SETTINGS_USER_SWITCHES);
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS_USER_SWITCHES, "the user switch settings");
+
+    // user switch 1: None, Main menu, Home/Back, Screenshot (Encoder step is
+    // on user switch 4), ...
+    await touch(bb3, switchDropdown(1));
+    await waitForPage(bb3, p => p === INTERNAL_PAGE.SELECT_FROM_ENUM, "the actions of user switch 1");
+    await touch(bb3, dropdownItem(3));
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS_USER_SWITCHES, "the user switch settings");
+    assert.equal(await configValue(bb3, "user_switch", "action1", `${ACTION.SCREENSHOT}`), `${ACTION.SCREENSHOT}`);
+
+    // user switch 4: None, Main menu (free now), ...
+    await touch(bb3, switchDropdown(4));
+    await waitForPage(bb3, p => p === INTERNAL_PAGE.SELECT_FROM_ENUM, "the actions of user switch 4");
+    await touch(bb3, dropdownItem(1));
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS_USER_SWITCHES, "the user switch settings");
+    assert.equal(await configValue(bb3, "user_switch", "action4", `${ACTION.MAIN_MENU}`), `${ACTION.MAIN_MENU}`);
+
+    // the main menu is shown (the settings were opened from it): user switch 4
+    // goes back one page
+    await press(bb3, USER_SWITCH_4, PAGE.SYS_SETTINGS, "the settings, by user switch 4");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("an action on two user switches in /config.txt stays on the first one", {
+    simOnly: true,
+    beforeStart: userSwitchActions({ 2: ACTION.MAIN_MENU, 4: ACTION.HOME }),
+}, async bb3 => {
+    await waitForGui(bb3);
+    assert.equal(await configValue(bb3, "user_switch", "action2", `${ACTION.NONE}`), `${ACTION.NONE}`);
+    assert.equal(await configValue(bb3, "user_switch", "action4", `${ACTION.HOME}`), `${ACTION.HOME}`);
+    await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu, by user switch 1");
+    await press(bb3, USER_SWITCH_2, INTERNAL_PAGE.SELECT_FROM_ENUM, "the actions of user switch 2, it has none");
+});
+
+test("the inhibit by the user ends when no user switch has the action Inhibit", {
+    slots: { 1: "dcp405plus" },
+    simOnly: true,
+    beforeStart: userSwitchActions({ 4: ACTION.INHIBIT }),
+}, async bb3 => {
+    await waitForGui(bb3);
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("OUTP ON");
+    await touchWindow(bb3, USER_SWITCH_4);
+    assert.equal(await bb3.queryInt("SYST:INH?"), 1);
+
+    // another user switch changes: still inhibited
+    await longPress(bb3, 2);
+    // None, Slot view configuration, Home/Back, Encoder step
+    await selectAction(bb3, 3, PAGE.MAIN, "the main page, after the selection");
+    assert.equal(await configValue(bb3, "user_switch", "action2", `${ACTION.ENCODER_STEP}`), `${ACTION.ENCODER_STEP}`);
+    assert.equal(await bb3.queryInt("SYST:INH?"), 1);
+
+    // user switch 4 gets None: the inhibit ends, the outputs stay off
+    await longPress(bb3, 4);
+    await selectAction(bb3, 0, PAGE.MAIN, "the main page, after the selection");
+    assert.equal(await bb3.queryInt("SYST:INH?"), 0);
+    assert.equal(await bb3.queryInt("OUTP?"), 0);
     assert.deepEqual(await bb3.errors(), []);
 });

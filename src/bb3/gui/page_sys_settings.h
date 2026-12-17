@@ -235,8 +235,11 @@ private:
     void drawRamp(const WidgetCursor &widgetCursor, int powerChannelIndex, bool drawVoltageRamps, float T, float limit, int yOffset = 0);
 };
 
-// the select page of the user switch action (action_select_user_switch_action)
-// is the active page
+// opens the select page of the action of a user switch (0 .. 3); while one is
+// open, closes it
+void selectUserSwitchAction(int switchIndex);
+
+// the select page of the action of a user switch is the active page
 bool isUserSwitchActionSelectActive();
 
 } // namespace gui

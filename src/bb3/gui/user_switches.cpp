@@ -41,14 +41,16 @@ namespace eez {
 namespace gui {
 
 ////////////////////////////////////////////////////////////////////////////////
-// The user switches 1-3 have a place each: the main menu, the slot view
-// configuration (a popup over the main page) and the settings of the first slot
-// the main page shows. Switch 3 is also for the settings of another slot.
+// Each user switch has the action selected by the user (persist_conf
+// userSwitchActions), every action but None on one user switch at most.
 //
-// While its place is shown a click goes back one page, from the first page of
-// the place to the main page. Otherwise the click shows the place, as it was
-// left. Pages with unsaved changes that a click would close are asked about
-// first, "No" stays there.
+// The actions Main menu, Slot view configuration and Module settings have a
+// place each: the main menu, the slot view configuration (a popup over the
+// main page) and the settings of the first slot the main page shows; Module
+// settings is also for the settings of another slot. While its place is shown
+// a click goes back one page, from the first page of the place to the main
+// page. Otherwise the click shows the place, as it was left. Pages with unsaved
+// changes that a click would close are asked about first, "No" stays there.
 
 enum UserSwitchPlace {
     USER_SWITCH_PLACE_MAIN_MENU,
@@ -56,28 +58,28 @@ enum UserSwitchPlace {
     USER_SWITCH_PLACE_SLOT_SETTINGS
 };
 
-// User switch 3 clicked again within 2 s, without a touch of the display or
-// the encoder in between, shows the settings of the next slot the main page
-// shows, and after the last one the main page.
+// The user switch with the action Module settings clicked again within 2 s,
+// without a touch of the display or the encoder in between, shows the settings
+// of the next slot the main page shows, and after the last one the main page.
 static const uint32_t NEXT_SLOT_SETTINGS_CLICK_MS = 2000;
 
-// the slot whose settings user switch 3 showed last, -1 if none
-static int g_userSwitch3SlotIndex = -1;
-static uint32_t g_userSwitch3ClickTime;
-static uint32_t g_userSwitch3InputCount;
+// the slot whose settings the action Module settings showed last, -1 if none
+static int g_moduleSettingsSlotIndex = -1;
+static uint32_t g_moduleSettingsClickTime;
+static uint32_t g_moduleSettingsInputCount;
 
 static bool isNextSlotSettingsClick() {
-    return g_userSwitch3SlotIndex != -1 &&
-        getShownSlotSettings() == g_userSwitch3SlotIndex &&
-        millis() - g_userSwitch3ClickTime < NEXT_SLOT_SETTINGS_CLICK_MS &&
-        getUserInputCount() == g_userSwitch3InputCount;
+    return g_moduleSettingsSlotIndex != -1 &&
+        getShownSlotSettings() == g_moduleSettingsSlotIndex &&
+        millis() - g_moduleSettingsClickTime < NEXT_SLOT_SETTINGS_CLICK_MS &&
+        getUserInputCount() == g_moduleSettingsInputCount;
 }
 
-static void showSlotSettingsOfUserSwitch3(int slotIndex) {
+static void showModuleSettings(int slotIndex) {
     showSlotSettings(slotIndex);
-    g_userSwitch3SlotIndex = slotIndex;
-    g_userSwitch3ClickTime = millis();
-    g_userSwitch3InputCount = getUserInputCount();
+    g_moduleSettingsSlotIndex = slotIndex;
+    g_moduleSettingsClickTime = millis();
+    g_moduleSettingsInputCount = getUserInputCount();
 }
 
 static bool isPlaceShown(UserSwitchPlace place) {
@@ -106,7 +108,7 @@ static void showPlace(UserSwitchPlace place) {
         {
             int slotIndex = getNextShownModuleSlot(-1);
             if (slotIndex != -1) {
-                showSlotSettingsOfUserSwitch3(slotIndex);
+                showModuleSettings(slotIndex);
             } else {
                 showMainPage();
             }
@@ -148,13 +150,13 @@ static void goToPlace(UserSwitchPlace place) {
     }
 }
 
-// the pages of the power and display states are not left with the user switches
-static bool areUserSwitchesEnabled() {
+// the pages of the power and display states are not left for a place
+static bool arePlacesEnabled() {
     return g_powerIsUp && !g_shutdownInProgress && persist_conf::devConf.displayState != 0;
 }
 
-static void onPlaceSwitchClicked(UserSwitchPlace place) {
-    if (!areUserSwitchesEnabled()) {
+static void onPlaceClicked(UserSwitchPlace place) {
+    if (!arePlacesEnabled()) {
         return;
     }
     if (isPlaceShown(place)) {
@@ -164,53 +166,77 @@ static void onPlaceSwitchClicked(UserSwitchPlace place) {
     }
 }
 
-void action_user_switch1_clicked() {
-    onPlaceSwitchClicked(USER_SWITCH_PLACE_MAIN_MENU);
-}
-
-void action_user_switch2_clicked() {
-    onPlaceSwitchClicked(USER_SWITCH_PLACE_SLOT_VIEW_CONFIGURATION);
-}
-
-void action_user_switch3_clicked() {
-    if (areUserSwitchesEnabled() && isNextSlotSettingsClick()) {
-        int slotIndex = getNextShownModuleSlot(g_userSwitch3SlotIndex);
+static void onModuleSettingsClicked() {
+    if (arePlacesEnabled() && isNextSlotSettingsClick()) {
+        int slotIndex = getNextShownModuleSlot(g_moduleSettingsSlotIndex);
         if (slotIndex != -1) {
-            showSlotSettingsOfUserSwitch3(slotIndex);
+            showModuleSettings(slotIndex);
         } else {
-            g_userSwitch3SlotIndex = -1;
+            g_moduleSettingsSlotIndex = -1;
             showMainPage();
         }
         return;
     }
 
-    g_userSwitch3SlotIndex = -1;
-    onPlaceSwitchClicked(USER_SWITCH_PLACE_SLOT_SETTINGS);
+    g_moduleSettingsSlotIndex = -1;
+    onPlaceClicked(USER_SWITCH_PLACE_SLOT_SETTINGS);
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// User switch 4 has the action selected by the user (persist_conf
-// userSwitchAction).
+// all the power channels off if any is on, otherwise all on
+static void toggleAllOutputs() {
+    bool anyEnabled = false;
+    for (int i = 0; i < CH_NUM; ++i) {
+        if (power_channels::isOutputEnabled(i)) {
+            anyEnabled = true;
+        }
+    }
+    // as the user: the follower of a pair refuses it (its leader switches it)
+    for (int i = 0; i < CH_NUM; ++i) {
+        if (power_channels::isOk(i)) {
+            power_channels::outputEnable(i, !anyEnabled, true);
+        }
+    }
+}
 
-void action_user_switch4_clicked() {
-	if (g_shutdownInProgress || persist_conf::devConf.displayState == 0) {
-		return;
-	}
-
-    if (isFrontPanelLocked()) {
-		g_deviceAppContext.errorMessage("Front panel is locked!");
+static void onUserSwitchClicked(int switchIndex) {
+    if (g_shutdownInProgress || persist_conf::devConf.displayState == 0) {
         return;
     }
 
     if (isUserSwitchActionSelectActive()) {
-		SelectFromEnumPage::popSelectFromEnumPage();
+        SelectFromEnumPage::popSelectFromEnumPage();
         return;
     }
 
-    switch (persist_conf::devConf.userSwitchAction) {
+    auto action = persist_conf::devConf.userSwitchActions[switchIndex];
+
+    // the places are shown also while the front panel is locked
+    if (action == persist_conf::USER_SWITCH_ACTION_MAIN_MENU) {
+        onPlaceClicked(USER_SWITCH_PLACE_MAIN_MENU);
+        return;
+    }
+    if (action == persist_conf::USER_SWITCH_ACTION_SLOT_VIEW_CONFIGURATION) {
+        onPlaceClicked(USER_SWITCH_PLACE_SLOT_VIEW_CONFIGURATION);
+        return;
+    }
+    if (action == persist_conf::USER_SWITCH_ACTION_MODULE_SETTINGS) {
+        onModuleSettingsClicked();
+        return;
+    }
+
+    if (isFrontPanelLocked()) {
+        g_deviceAppContext.errorMessage("Front panel is locked!");
+        return;
+    }
+
+    switch (action) {
     case persist_conf::USER_SWITCH_ACTION_NONE:
-        action_select_user_switch_action();
-    	break;
+        selectUserSwitchAction(switchIndex);
+        break;
+
+    case persist_conf::USER_SWITCH_ACTION_HOME:
+        goBack();
+        break;
 
     case persist_conf::USER_SWITCH_ACTION_ENCODER_STEP:
         gui::edit_mode_step::selectEncoderStep();
@@ -225,26 +251,7 @@ void action_user_switch4_clicked() {
         break;
 
     case persist_conf::USER_SWITCH_ACTION_OUTPUT_ENABLE:
-        // all the power channels off if any is on, otherwise all on
-        {
-            bool anyEnabled = false;
-            for (int i = 0; i < CH_NUM; ++i) {
-                if (power_channels::isOutputEnabled(i)) {
-                    anyEnabled = true;
-                }
-            }
-            // as the user: the follower of a pair refuses it (its leader
-            // switches it)
-            for (int i = 0; i < CH_NUM; ++i) {
-                if (power_channels::isOk(i)) {
-                    power_channels::outputEnable(i, !anyEnabled, true);
-                }
-            }
-        }
-        break;
-
-    case persist_conf::USER_SWITCH_ACTION_HOME:
-        goBack();
+        toggleAllOutputs();
         break;
 
     case persist_conf::USER_SWITCH_ACTION_INHIBIT:
@@ -252,9 +259,28 @@ void action_user_switch4_clicked() {
         break;
 
     case persist_conf::USER_SWITCH_ACTION_STANDBY:
-    	changePowerState(g_powerIsUp ? false : true);
-    	break;
+        changePowerState(g_powerIsUp ? false : true);
+        break;
+
+    default:
+        break;
     }
+}
+
+void action_user_switch1_clicked() {
+    onUserSwitchClicked(0);
+}
+
+void action_user_switch2_clicked() {
+    onUserSwitchClicked(1);
+}
+
+void action_user_switch3_clicked() {
+    onUserSwitchClicked(2);
+}
+
+void action_user_switch4_clicked() {
+    onUserSwitchClicked(3);
 }
 
 } // namespace gui

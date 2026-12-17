@@ -45,15 +45,25 @@ namespace persist_conf {
 // the longest name of an audio output (soundAudioDevice)
 static const int SOUND_AUDIO_DEVICE_MAX_LENGTH = 127;
 
+// the user switches beside the display, numbered 1 to 4 from the top
+static const int NUM_USER_SWITCHES = 4;
+
+// The action of a user switch. Each action but None is on one user switch at
+// most. The order is the order of the options (USER_SWITCH_ACTIONS of the
+// project).
 enum UserSwitchAction {
     USER_SWITCH_ACTION_NONE,
+    USER_SWITCH_ACTION_MAIN_MENU,
+    USER_SWITCH_ACTION_SLOT_VIEW_CONFIGURATION,
+    USER_SWITCH_ACTION_MODULE_SETTINGS,
+    USER_SWITCH_ACTION_HOME,
     USER_SWITCH_ACTION_ENCODER_STEP,
     USER_SWITCH_ACTION_SCREENSHOT,
     USER_SWITCH_ACTION_MANUAL_TRIGGER,
     USER_SWITCH_ACTION_OUTPUT_ENABLE,
-    USER_SWITCH_ACTION_HOME,
     USER_SWITCH_ACTION_INHIBIT,
-    USER_SWITCH_ACTION_STANDBY
+    USER_SWITCH_ACTION_STANDBY,
+    NUM_USER_SWITCH_ACTIONS
 };
 
 enum PasswordType {
@@ -142,7 +152,7 @@ struct DeviceConfiguration {
     // the used entries first, the most recently set one last
     EncoderStep encoderSteps[MAX_ENCODER_STEPS];
 
-    UserSwitchAction userSwitchAction;
+    UserSwitchAction userSwitchActions[NUM_USER_SWITCHES];
 
     // the fan (fan.h)
     uint8_t fanMode; // FAN_MODE_AUTO or FAN_MODE_MANUAL
@@ -287,7 +297,7 @@ void setDateTimeFormat(unsigned dateTimeFormat);
 
 void setSelectedThemeIndex(uint8_t selectedThemeIndex);
 
-void setUserSwitchAction(UserSwitchAction userSwitchAction);
+void setUserSwitchAction(int switchIndex, UserSwitchAction userSwitchAction);
 
 void setSortFilesOption(SortFilesOption sortFilesOption);
 

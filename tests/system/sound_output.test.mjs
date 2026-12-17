@@ -161,10 +161,10 @@ test("the audio output plays the sound files", { simOnly: true }, async bb3 => {
     assert.deepEqual(await bb3.errors(), []);
 });
 
-// the user switch takes a screenshot (persist_conf::USER_SWITCH_ACTION_SCREENSHOT)
+// user switch 4 takes a screenshot (persist_conf::USER_SWITCH_ACTION_SCREENSHOT)
 const screenshotSwitchOptions = {
     simOnly: true,
-    beforeStart: stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[user_switch]\n\taction=2\n")
+    beforeStart: stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[user_switch]\n\taction4=6\n")
 };
 
 test("a screenshot plays the shutter sound", screenshotSwitchOptions, async bb3 => {

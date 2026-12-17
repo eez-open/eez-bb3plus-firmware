@@ -1909,21 +1909,84 @@
         "native": true
       },
       {
-        "objID": "a903152d-2a39-26fe-2642-10b4bf0450c7",
-        "name": "user_switch_action",
+        "objID": "149a4453-2292-4f22-b22a-f7d0de5e8f38",
+        "name": "user_switch1_action",
         "tags": "user-switch",
-        "description": "The User switch action dropdown: the index of the action in USER_SWITCH_ACTIONS, the same as persist_conf::UserSwitchAction.",
+        "description": "The dropdown of user switch 1 in the user switch settings: the index of its action in user_switch1_actions.",
         "type": "integer",
         "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "84bc574a-a9c4-4518-bd75-9bd8101d87fd",
+        "name": "user_switch2_action",
+        "tags": "user-switch",
+        "description": "The dropdown of user switch 2 in the user switch settings: the index of its action in user_switch2_actions.",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "42eeadb7-4e35-431f-914d-3b69e5f37db0",
+        "name": "user_switch3_action",
+        "tags": "user-switch",
+        "description": "The dropdown of user switch 3 in the user switch settings: the index of its action in user_switch3_actions.",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "596a6b11-10fe-4e08-8314-e50be93d4024",
+        "name": "user_switch4_action",
+        "tags": "user-switch",
+        "description": "The dropdown of user switch 4 in the user switch settings: the index of its action in user_switch4_actions.",
+        "type": "integer",
+        "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "08779082-3f50-4683-b280-7374eee5d994",
+        "name": "user_switch1_actions",
+        "tags": "user-switch",
+        "description": "The options of the dropdown of user switch 1: the actions of USER_SWITCH_ACTIONS that no other user switch has (None always).",
+        "type": "array:string",
+        "defaultValue": "[\"None\"]",
+        "native": true
+      },
+      {
+        "objID": "ae640e38-1281-4b88-9a9f-00943b43f391",
+        "name": "user_switch2_actions",
+        "tags": "user-switch",
+        "description": "The options of the dropdown of user switch 2: the actions of USER_SWITCH_ACTIONS that no other user switch has (None always).",
+        "type": "array:string",
+        "defaultValue": "[\"None\"]",
+        "native": true
+      },
+      {
+        "objID": "d3530bc7-2ba3-4173-81a4-7f1b49cc7969",
+        "name": "user_switch3_actions",
+        "tags": "user-switch",
+        "description": "The options of the dropdown of user switch 3: the actions of USER_SWITCH_ACTIONS that no other user switch has (None always).",
+        "type": "array:string",
+        "defaultValue": "[\"None\"]",
+        "native": true
+      },
+      {
+        "objID": "981e84f6-c61b-4482-a8d4-d8d71c305b6e",
+        "name": "user_switch4_actions",
+        "tags": "user-switch",
+        "description": "The options of the dropdown of user switch 4: the actions of USER_SWITCH_ACTIONS that no other user switch has (None always).",
+        "type": "array:string",
+        "defaultValue": "[\"None\"]",
         "native": true
       },
       {
         "objID": "91bda42d-f757-495f-933a-9a9bdb1b500f",
         "name": "USER_SWITCH_ACTIONS",
         "tags": "user-switch",
-        "description": "The actions of the user switch in the order of persist_conf::UserSwitchAction: the options of the User switch action dropdown and the items of the select page of a long press of the user switch.",
+        "description": "The actions of the user switches in the order of persist_conf::UserSwitchAction: the labels of the options of the user switch dropdowns and of the items of the select page of a long press of a user switch.",
         "type": "array:string",
-        "defaultValue": "[\"None\", \"Encoder Step\", \"Screenshot\", \"Manual Trigger\", \"Output Enable\", \"Home/Back\", \"Inhibit\", \"Standby\"]",
+        "defaultValue": "[\"None\", \"Main menu\", \"Slot view configuration\", \"Module settings\", \"Home/Back\", \"Encoder step\", \"Screenshot\", \"Manual trigger\", \"Output enable\", \"Inhibit\", \"Standby\"]",
         "native": false
       },
       {
@@ -25493,7 +25556,7 @@
                   "left": 0,
                   "top": 0,
                   "width": 768,
-                  "height": 158,
+                  "height": 353,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -25505,7 +25568,7 @@
                   },
                   "timeline": [],
                   "eventHandlers": [],
-                  "name": "User switch",
+                  "name": "User switches",
                   "widgets": [
                     {
                       "objID": "74937d38-39ed-445a-939d-084bd8d3c48d",
@@ -25516,7 +25579,7 @@
                       "height": 30,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"USER SWITCH\"",
+                      "data": "\"USER SWITCH ACTIONS\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "1c65da4b-cb3b-4238-9ba0-abf1226c3099",
@@ -25534,7 +25597,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 768,
-                      "height": 66,
+                      "height": 261,
                       "customInputs": [],
                       "customOutputs": [],
                       "style": {
@@ -25546,7 +25609,7 @@
                       },
                       "timeline": [],
                       "eventHandlers": [],
-                      "name": "User switch",
+                      "name": "User switches",
                       "widgets": [
                         {
                           "objID": "17763e2c-d94a-4394-ac74-3bc2749f1207",
@@ -25557,7 +25620,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "user_switch_action",
+                          "data": "user_switch1_action",
                           "preset": "Dropdown row",
                           "style": {
                             "isStateStyle": false,
@@ -25568,8 +25631,8 @@
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "options": "USER_SWITCH_ACTIONS",
-                          "label": "\"User switch action\"",
+                          "options": "user_switch1_actions",
+                          "label": "\"User switch 1\"",
                           "labelStyle": {
                             "isStateStyle": false,
                             "objID": "e301c433-db93-4dbc-9c6f-19c4872fb54d",
@@ -25578,7 +25641,103 @@
                             "childStyles": [],
                             "padding": "10 16"
                           },
-                          "boxWidth": 200
+                          "boxWidth": 360
+                        },
+                        {
+                          "objID": "ee4d6771-e264-4d72-a263-e4baba2d4a36",
+                          "type": "DropDownListWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "user_switch2_action",
+                          "preset": "Dropdown row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "74ede50f-0c1c-41bc-8572-c727e8c226ff",
+                            "useStyle": "ui_value",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "options": "user_switch2_actions",
+                          "label": "\"User switch 2\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "4771052c-49bd-4e0b-9032-1faa24bb012c",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "10 16"
+                          },
+                          "boxWidth": 360
+                        },
+                        {
+                          "objID": "3cd3928b-ec27-4baf-85ac-e4c724d77718",
+                          "type": "DropDownListWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "user_switch3_action",
+                          "preset": "Dropdown row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "04e56cce-732c-4e06-9359-2f989fe8edc5",
+                            "useStyle": "ui_value",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "options": "user_switch3_actions",
+                          "label": "\"User switch 3\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "1edbee63-7ad6-4ef0-b232-5da730bbcd78",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "10 16"
+                          },
+                          "boxWidth": 360
+                        },
+                        {
+                          "objID": "9ba84a5d-dfd5-4a6e-9fe1-10bd22a8f937",
+                          "type": "DropDownListWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "user_switch4_action",
+                          "preset": "Dropdown row",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "959392b9-84f9-4bd3-9337-d4343f13777d",
+                            "useStyle": "ui_value",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "options": "user_switch4_actions",
+                          "label": "\"User switch 4\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "5d679461-67eb-4f37-b7c9-8c97b60a845b",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "padding": "10 16"
+                          },
+                          "boxWidth": 360
                         }
                       ],
                       "layout": "vertical",
@@ -25596,7 +25755,7 @@
                       "height": 58,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"Select the user switch action at any time by pressing the user switch button for more than 1 second.\"",
+                      "data": "\"Select the action of a user switch at any time by pressing it for more than 1 second. An action can be on one user switch only.\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "46bd2587-e2fd-4be0-8a01-23d5ce78f517",
@@ -25701,8 +25860,8 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "sys_settings_user_switches",
-      "tags": "encoder, sys-settings",
-      "description": "Encoder settings",
+      "tags": "user-switch, sys-settings",
+      "description": "User switch settings: the action of each user switch",
       "style": "ui_screen",
       "left": 0,
       "top": 0,

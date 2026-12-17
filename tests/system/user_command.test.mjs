@@ -32,11 +32,11 @@ import { USER_SWITCH_4, openSlotSettings, touch, touchWindow, waitForGui } from 
 const slots = { 1: "dcp405plus", 2: "dcp405plus" };
 const options = { slots, simOnly: true };
 
-// the user switch action "Output Enable" (persist_conf::USER_SWITCH_ACTION_OUTPUT_ENABLE)
+// the action "Output enable" on user switch 4 (persist_conf::USER_SWITCH_ACTION_OUTPUT_ENABLE)
 const userSwitchOptions = {
     slots,
     simOnly: true,
-    beforeStart: stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[user_switch]\n\taction=4\n")
+    beforeStart: stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[user_switch]\n\taction4=8\n")
 };
 
 // display coordinates

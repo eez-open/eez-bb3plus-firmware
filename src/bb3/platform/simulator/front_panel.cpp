@@ -88,8 +88,15 @@ int FrontPanelAppContext::getMainPageId() {
 }
 
 int FrontPanelAppContext::getLongTouchActionHook(const WidgetCursor &widgetCursor) {
-    auto action = getWidgetAction(widgetCursor);        
-    if (action == ACTION_ID_USER_SWITCH4_CLICKED) {
+    // a user switch: action_select_user_switch_action selects the action of
+    // the touched one
+    auto action = getWidgetAction(widgetCursor);
+    if (
+        action == ACTION_ID_USER_SWITCH1_CLICKED ||
+        action == ACTION_ID_USER_SWITCH2_CLICKED ||
+        action == ACTION_ID_USER_SWITCH3_CLICKED ||
+        action == ACTION_ID_USER_SWITCH4_CLICKED
+    ) {
         return ACTION_ID_SELECT_USER_SWITCH_ACTION;
     }
     return AppContext::getLongTouchActionHook(widgetCursor);

@@ -18,15 +18,14 @@
 
 // The choices of the settings pages are Dropdown widgets: the data is the
 // index of the option, the options are a project constant (TRIGGER_SOURCES,
-// IO_PIN_FUNCTIONS, DATE_TIME_FORMATS) or native. The action of the user
-// switch is chosen in a popup with the items of USER_SWITCH_ACTIONS.
+// IO_PIN_FUNCTIONS, DATE_TIME_FORMATS) or native. The action of a user
+// switch is also chosen in a popup with items of USER_SWITCH_ACTIONS.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 
-import { test } from "../lib/bb3test.mjs";
+import { configValue, test } from "../lib/bb3test.mjs";
 import { MENU_IO, MENU_SETTINGS, MENU_TRIGGER, PAGE, USER_SWITCH_4, openMainMenu, touch, touchWindow, waitForPage } from "../lib/gui.mjs";
 
 // the page of the list of a Dropdown and of the popup (the framework's
@@ -46,7 +45,7 @@ const DIN2_FUNCTION = [256, 136];
 const din2Function = i => [250, 189 + 56 * i];
 const DATE_TIME_FORMAT = [646, 331];
 const dateTimeFormat = i => [663, 245 + 56 * i];
-// the popup of the user switch, in the middle of the display
+// the popup of a user switch, in the middle of the display
 const userSwitchAction = i => [400, 45 + 56 * i];
 
 const options = { slots: {}, simOnly: true };
@@ -69,31 +68,6 @@ async function select(bb3, widget, item) {
     assert.equal(await bb3.queryInt("DEBU:PAGE?"), SELECT_PAGE);
     await touch(bb3, item);
     assert.notEqual(await bb3.queryInt("DEBU:PAGE?"), SELECT_PAGE);
-}
-
-// the value of the key in the section of /config.txt, once BB3+ has saved it
-async function configValue(bb3, section, key, expected, timeoutMs = 5000) {
-    const file = path.join(bb3.sim.stateDir, "storage", "config.txt");
-    let value;
-    for (const end = Date.now() + timeoutMs; ;) {
-        let inSection = false;
-        value = undefined;
-        for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-            const header = /^\[(.*)\]$/.exec(line.trim());
-            if (header) {
-                inSection = header[1] === section;
-            } else if (inSection) {
-                const [name, ...rest] = line.trim().split("=");
-                if (name === key) {
-                    value = rest.join("=");
-                }
-            }
-        }
-        if (value === expected || Date.now() > end) {
-            return value;
-        }
-        await sleep(100);
-    }
 }
 
 test("trigger source: a Dropdown of the trigger sources", options, async bb3 => {
@@ -147,7 +121,13 @@ test("date and time: the format in a Dropdown", options, async bb3 => {
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("user switch: the action in a popup, the user switch closes it", options, async bb3 => {
+// user switch 4 without an action
+const noActionOptions = {
+    ...options,
+    beforeStart: stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[user_switch]\n\taction4=0\n")
+};
+
+test("user switch: the action in a popup, the user switch closes it", noActionOptions, async bb3 => {
     await openMainMenu(bb3);
     // the action None: the user switch opens the popup, a second time closes it
     await touchWindow(bb3, USER_SWITCH_4);
@@ -155,10 +135,12 @@ test("user switch: the action in a popup, the user switch closes it", options, a
     await touchWindow(bb3, USER_SWITCH_4);
     await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
 
-    // None, Encoder Step, Screenshot, ...
+    // None, Home/Back, Encoder step (the actions of user switches 1-3 are not
+    // there), ...
     await touchWindow(bb3, USER_SWITCH_4);
-    await touch(bb3, userSwitchAction(1));
+    await touch(bb3, userSwitchAction(2));
     await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
-    assert.equal(await configValue(bb3, "user_switch", "action", "1"), "1");
+    // persist_conf::USER_SWITCH_ACTION_ENCODER_STEP
+    assert.equal(await configValue(bb3, "user_switch", "action4", "5"), "5");
     assert.deepEqual(await bb3.errors(), []);
 });

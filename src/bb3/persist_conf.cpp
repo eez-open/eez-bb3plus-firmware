@@ -205,7 +205,10 @@ static void initDefaultDevConf() {
     conf.encoderMovingSpeedDown = platform::encoder::DEFAULT_MOVING_DOWN_SPEED;
     conf.encoderMovingSpeedUp = platform::encoder::DEFAULT_MOVING_UP_SPEED;
 
-    conf.userSwitchAction = USER_SWITCH_ACTION_NONE;
+    conf.userSwitchActions[0] = USER_SWITCH_ACTION_MAIN_MENU;
+    conf.userSwitchActions[1] = USER_SWITCH_ACTION_SLOT_VIEW_CONFIGURATION;
+    conf.userSwitchActions[2] = USER_SWITCH_ACTION_MODULE_SETTINGS;
+    conf.userSwitchActions[3] = USER_SWITCH_ACTION_ENCODER_STEP;
 
     conf.fanMode = FAN_MODE_AUTO;
     conf.fanManualLevel = FAN_DEFAULT_MANUAL_LEVEL;
@@ -353,6 +356,9 @@ struct Property {
 #define SLOT_VIEW_DISPLAY_MODE_PROPERTY(name, layout) \
     ELEMENT_RANGE_PROPERTY("slot_view", name, slotViewDisplayModes, layout, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC, SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_YT_SCAN)
 
+#define USER_SWITCH_ACTION_PROPERTY(name, switchIndex) \
+    ELEMENT_RANGE_PROPERTY("user_switch", name, userSwitchActions, switchIndex, USER_SWITCH_ACTION_NONE, NUM_USER_SWITCH_ACTIONS - 1)
+
 static const Property PROPERTIES[] = {
     // load() checks the hash format
     PROPERTY("security", "systemPasswordHash", systemPasswordHash),
@@ -396,7 +402,10 @@ static const Property PROPERTIES[] = {
     RANGE_PROPERTY("encoder", "movingSpeedDown", encoderMovingSpeedDown, platform::encoder::MIN_MOVING_SPEED, platform::encoder::MAX_MOVING_SPEED),
     RANGE_PROPERTY("encoder", "movingSpeedUp", encoderMovingSpeedUp, platform::encoder::MIN_MOVING_SPEED, platform::encoder::MAX_MOVING_SPEED),
 
-    RANGE_PROPERTY("user_switch", "action", userSwitchAction, USER_SWITCH_ACTION_NONE, USER_SWITCH_ACTION_STANDBY),
+    USER_SWITCH_ACTION_PROPERTY("action1", 0),
+    USER_SWITCH_ACTION_PROPERTY("action2", 1),
+    USER_SWITCH_ACTION_PROPERTY("action3", 2),
+    USER_SWITCH_ACTION_PROPERTY("action4", 3),
 
     RANGE_PROPERTY("fan", "mode", fanMode, FAN_MODE_AUTO, FAN_MODE_MANUAL),
     RANGE_PROPERTY("fan", "manualLevel", fanManualLevel, 0, 100),
@@ -531,6 +540,23 @@ static bool compactEncoderSteps(DeviceConfiguration &conf) {
     return result;
 }
 
+// After the load: an action on more than one user switch stays on the first
+// one, the others get None. False if an action was removed.
+static bool removeRepeatedUserSwitchActions(DeviceConfiguration &conf) {
+    bool result = true;
+    for (int i = 1; i < NUM_USER_SWITCHES; i++) {
+        for (int j = 0; j < i; j++) {
+            if (conf.userSwitchActions[i] != USER_SWITCH_ACTION_NONE && conf.userSwitchActions[i] == conf.userSwitchActions[j]) {
+                debug_log::report("error", "system", -1, "%s: the action of user switch %d is the action of user switch %d, it is removed", CONFIG_FILE_PATH, i + 1, j + 1);
+                conf.userSwitchActions[i] = USER_SWITCH_ACTION_NONE;
+                result = false;
+                break;
+            }
+        }
+    }
+    return result;
+}
+
 // the slot groups: [system], [slot1] ... [slot5]
 static bool readSlotProperty(profile::ReadContext &ctx, DeviceConfiguration &conf, bool &valid) {
     uint32_t *onTime = nullptr;
@@ -605,6 +631,10 @@ static bool load() {
     file.close();
 
     if (!compactEncoderSteps(g_devConf)) {
+        result = false;
+    }
+
+    if (!removeRepeatedUserSwitchActions(g_devConf)) {
         result = false;
     }
 
@@ -1065,8 +1095,8 @@ void setSelectedThemeIndex(uint8_t selectedThemeIndex) {
     g_devConf.selectedThemeIndex = selectedThemeIndex;
 }
 
-void setUserSwitchAction(UserSwitchAction userSwitchAction) {
-    g_devConf.userSwitchAction = userSwitchAction;
+void setUserSwitchAction(int switchIndex, UserSwitchAction userSwitchAction) {
+    g_devConf.userSwitchActions[switchIndex] = userSwitchAction;
 }
 
 void setSortFilesOption(SortFilesOption sortFilesOption) {

@@ -30,9 +30,10 @@ import { REPO_ROOT } from "./bb3test.mjs";
 export const DISPLAY_X = 178;
 export const DISPLAY_Y = 97;
 
-// front panel buttons left of the display, window coordinates: 1 the main
-// menu, 2 the slot view configuration, 3 the settings of the first slot of the
-// main page, 4 the user switch with the configurable action
+// front panel buttons left of the display, window coordinates: the user
+// switches with their default actions, 1 the main menu, 2 the slot view
+// configuration, 3 the module settings (of the first slot of the main page),
+// 4 the encoder step
 export const USER_SWITCH_1 = [89, 141];
 export const USER_SWITCH_2 = [89, 272];
 export const USER_SWITCH_3 = [89, 404];

@@ -113,8 +113,7 @@ DeviceAppContext g_deviceAppContext;
 
 // the user switches on the LCD board (platform::g_userSwitchPressed) and of a
 // remote GUI (remote_input)
-static const int NUM_USER_SWITCHES = 4;
-static platform::Button g_userSwitches[NUM_USER_SWITCHES];
+static platform::Button g_userSwitches[persist_conf::NUM_USER_SWITCHES];
 
 Value g_progress;
 
@@ -334,27 +333,26 @@ bool DeviceAppContext::isTransitionalPageShown(int activePageId, uint32_t tickCo
 }
 
 // The user switches on the LCD board and of a remote GUI. User switch 4 with
-// the encoder button pressed stops the script, a long press selects the user
-// switch action.
+// the encoder button pressed stops the script, a long press of a user switch
+// selects its action.
 void DeviceAppContext::tickUserSwitches() {
-    static void (*const CLICK_ACTIONS[NUM_USER_SWITCHES])() = {
+    static void (*const CLICK_ACTIONS[persist_conf::NUM_USER_SWITCHES])() = {
         action_user_switch1_clicked,
         action_user_switch2_clicked,
         action_user_switch3_clicked,
         action_user_switch4_clicked
     };
 
-    for (int i = 0; i < NUM_USER_SWITCHES; i++) {
+    for (int i = 0; i < persist_conf::NUM_USER_SWITCHES; i++) {
         platform::Button &userSwitch = g_userSwitches[i];
         userSwitch.tick(platform::g_userSwitchPressed[i] || remote_input::readUserSwitch(i));
 
-        if (i == NUM_USER_SWITCHES - 1) {
-            if (userSwitch.isPressed() && platform::encoder::isButtonPressed()) {
-                scripting::stopScript();
-            }
-            if (userSwitch.isLongPressed()) {
-                action_select_user_switch_action();
-            }
+        if (i == persist_conf::NUM_USER_SWITCHES - 1 && userSwitch.isPressed() && platform::encoder::isButtonPressed()) {
+            scripting::stopScript();
+        }
+
+        if (userSwitch.isLongPressed()) {
+            selectUserSwitchAction(i);
         }
 
         if (userSwitch.isClicked()) {

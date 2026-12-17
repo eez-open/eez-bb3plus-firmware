@@ -44,10 +44,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { assertNear, test } from "../lib/bb3test.mjs";
 import { DISPLAY_X, DISPLAY_Y, INTERNAL_PAGE, MENU_SETTINGS, PAGE, USER_SWITCH_1, USER_SWITCH_4, activePage, enterOnKeypad, openMainMenu, toastMessage, touch, touchWindow, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
 
-// the user switch action Encoder Step, and more of /config.txt
+// more of /config.txt (user switch 4 has the action Encoder step by default)
 function configWith(text = "") {
     return stateDir => {
-        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[user_switch]\n\taction=1\n" + text);
+        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), text);
     };
 }
 

@@ -1242,66 +1242,159 @@ void data_sys_encoder_moving_down_speed(DataOperationEnum operation, const Widge
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// User switches (PAGE_ID_SYS_SETTINGS_USER_SWITCHES): the action of user
-// switch 4, set at once (the page has no Set)
+// User switches (PAGE_ID_SYS_SETTINGS_USER_SWITCHES): the action of each user
+// switch, set at once (the page has no Set). An action is on one user switch
+// at most: the options of a user switch are None, its own action and the
+// actions no other user switch has.
 
-// the action from the dropdown of the page or from the select page of the
-// user switch: every action but Inhibit turns all outputs off and ends the
-// inhibit by the user switch
-static void setUserSwitchAction(uint16_t value) {
-    persist_conf::setUserSwitchAction((persist_conf::UserSwitchAction)value);
-    if (value != persist_conf::USER_SWITCH_ACTION_INHIBIT) {
-		modules::allOutputsOff();
+// the user switch with the action, -1 if none
+static int findUserSwitchOfAction(persist_conf::UserSwitchAction action) {
+    for (int i = 0; i < persist_conf::NUM_USER_SWITCHES; i++) {
+        if (persist_conf::devConf.userSwitchActions[i] == action) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static bool isUserSwitchActionOption(int switchIndex, persist_conf::UserSwitchAction action) {
+    if (action == persist_conf::USER_SWITCH_ACTION_NONE) {
+        return true;
+    }
+    int actionSwitchIndex = findUserSwitchOfAction(action);
+    return actionSwitchIndex == -1 || actionSwitchIndex == switchIndex;
+}
+
+// the options of a user switch, in the order of persist_conf::UserSwitchAction
+static int getUserSwitchActionOptions(int switchIndex, persist_conf::UserSwitchAction *options) {
+    int numOptions = 0;
+    for (int action = 0; action < persist_conf::NUM_USER_SWITCH_ACTIONS; action++) {
+        if (isUserSwitchActionOption(switchIndex, (persist_conf::UserSwitchAction)action)) {
+            options[numOptions++] = (persist_conf::UserSwitchAction)action;
+        }
+    }
+    return numOptions;
+}
+
+// the label of the action: USER_SWITCH_ACTIONS of the project, in the order of
+// persist_conf::UserSwitchAction
+static Value getUserSwitchActionLabel(persist_conf::UserSwitchAction action) {
+    Value labels = flow::getGlobalVariable(FLOW_GLOBAL_VARIABLE_USER_SWITCH_ACTIONS);
+    if (!labels.isArray()) {
+        return Value();
+    }
+    auto array = labels.getArray();
+    if (action < 0 || action >= (int)array->arraySize) {
+        return Value();
+    }
+    return array->values[action];
+}
+
+// Without a user switch with the Inhibit action the inhibit by the user can't
+// end, so it ends now, with all the outputs off.
+static void applyUserSwitchAction(int switchIndex, persist_conf::UserSwitchAction action) {
+    if (!isUserSwitchActionOption(switchIndex, action)) {
+        return;
+    }
+    persist_conf::setUserSwitchAction(switchIndex, action);
+    if (io_pins::getIsInhibitedByUser() && findUserSwitchOfAction(persist_conf::USER_SWITCH_ACTION_INHIBIT) == -1) {
+        modules::allOutputsOff();
         io_pins::setIsInhibitedByUser(false);
     }
 }
 
-// the User switch action dropdown of the page; its options
-// (USER_SWITCH_ACTIONS of the project) are in the order of
-// persist_conf::UserSwitchAction
-void data_user_switch_action(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// the dropdown of a user switch: the index of its action in its options
+static void userSwitchAction(int switchIndex, DataOperationEnum operation, Value &value) {
+    persist_conf::UserSwitchAction options[persist_conf::NUM_USER_SWITCH_ACTIONS];
+    int numOptions = getUserSwitchActionOptions(switchIndex, options);
     if (operation == DATA_OPERATION_GET) {
-        value = (int)persist_conf::devConf.userSwitchAction;
+        auto action = persist_conf::devConf.userSwitchActions[switchIndex];
+        for (int i = 0; i < numOptions; i++) {
+            if (options[i] == action) {
+                value = i;
+                return;
+            }
+        }
     } else if (operation == DATA_OPERATION_SET) {
-        int action = value.getInt();
-        if (action >= persist_conf::USER_SWITCH_ACTION_NONE && action <= persist_conf::USER_SWITCH_ACTION_STANDBY) {
-            setUserSwitchAction((uint16_t)action);
+        int index = value.getInt();
+        if (index >= 0 && index < numOptions) {
+            applyUserSwitchAction(switchIndex, options[index]);
         }
     }
 }
 
-// the items of the select page of the user switch action: the options of the
-// dropdown (USER_SWITCH_ACTIONS), the value of an item is the action
-static void userSwitchActions(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    Value actions = flow::getGlobalVariable(FLOW_GLOBAL_VARIABLE_USER_SWITCH_ACTIONS);
-    if (!actions.isArray()) {
-        return;
+// the options of the dropdown of a user switch
+static void userSwitchActions(int switchIndex, DataOperationEnum operation, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        persist_conf::UserSwitchAction options[persist_conf::NUM_USER_SWITCH_ACTIONS];
+        int numOptions = getUserSwitchActionOptions(switchIndex, options);
+        value = makeOptions(numOptions, [&](int i) { return getUserSwitchActionLabel(options[i]); });
     }
-    auto array = actions.getArray();
+}
+
+void data_user_switch1_action(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    userSwitchAction(0, operation, value);
+}
+
+void data_user_switch2_action(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    userSwitchAction(1, operation, value);
+}
+
+void data_user_switch3_action(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    userSwitchAction(2, operation, value);
+}
+
+void data_user_switch4_action(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    userSwitchAction(3, operation, value);
+}
+
+void data_user_switch1_actions(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    userSwitchActions(0, operation, value);
+}
+
+void data_user_switch2_actions(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    userSwitchActions(1, operation, value);
+}
+
+void data_user_switch3_actions(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    userSwitchActions(2, operation, value);
+}
+
+void data_user_switch4_actions(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    userSwitchActions(3, operation, value);
+}
+
+// The select page of the action of a user switch: the options of the user
+// switch, the value of an item is the action. Only one is open at a time.
+
+static int g_selectUserSwitchIndex;
+static persist_conf::UserSwitchAction g_selectUserSwitchOptions[persist_conf::NUM_USER_SWITCH_ACTIONS];
+static int g_selectUserSwitchNumOptions;
+
+static void selectUserSwitchActionItems(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     int cursor = widgetCursor.cursor;
-    if (cursor < 0 || cursor >= (int)array->arraySize) {
+    if (cursor < 0 || cursor >= g_selectUserSwitchNumOptions) {
         return;
     }
     if (operation == DATA_OPERATION_GET_VALUE) {
-        value = (uint8_t)cursor;
+        value = (uint8_t)g_selectUserSwitchOptions[cursor];
     } else if (operation == DATA_OPERATION_GET_LABEL) {
-        value = array->values[cursor];
+        value = getUserSwitchActionLabel(g_selectUserSwitchOptions[cursor]);
     }
 }
 
-static void onSetUserSwitchAction(uint16_t value) {
+static void onSelectUserSwitchAction(uint16_t value) {
     popPage();
-    setUserSwitchAction(value);
+    applyUserSwitchAction(g_selectUserSwitchIndex, (persist_conf::UserSwitchAction)value);
 }
 
 bool isUserSwitchActionSelectActive() {
-    return SelectFromEnumPage::getActiveSelectEnumDefinitionFunc() == userSwitchActions;
+    return SelectFromEnumPage::getActiveSelectEnumDefinitionFunc() == selectUserSwitchActionItems;
 }
 
-// the select page of the user switch action: a long press of the user switch
-// (also on the front panel of the simulator) or a click while its action is
-// None; while the page is open it closes it
-void action_select_user_switch_action() {
+// a long press of a user switch, or a click while its action is None; while a
+// select page of a user switch action is open it closes it
+void selectUserSwitchAction(int switchIndex) {
     if (
         getActivePageId() == PAGE_ID_RESET_AND_POWER_MENU ||
         getActivePageId() == PAGE_ID_SHUTDOWN ||
@@ -1310,16 +1403,42 @@ void action_select_user_switch_action() {
         getActivePageId() == PAGE_ID_SAVING ||
         getActivePageId() == PAGE_ID_DISPLAY_OFF ||
         getActivePageId() == PAGE_ID_WELCOME
-
     ) {
         return;
     }
 
     if (isUserSwitchActionSelectActive()) {
-		SelectFromEnumPage::popSelectFromEnumPage();
-    } else {
-        clearFoundWidgetAtDown();
-		pushSelectFromEnumPage(userSwitchActions, persist_conf::devConf.userSwitchAction, nullptr, onSetUserSwitchAction);
+        SelectFromEnumPage::popSelectFromEnumPage();
+        return;
+    }
+
+    if (isFrontPanelLocked()) {
+        g_deviceAppContext.errorMessage("Front panel is locked!");
+        return;
+    }
+
+    g_selectUserSwitchIndex = switchIndex;
+    g_selectUserSwitchNumOptions = getUserSwitchActionOptions(switchIndex, g_selectUserSwitchOptions);
+    clearFoundWidgetAtDown();
+    pushSelectFromEnumPage(selectUserSwitchActionItems, persist_conf::devConf.userSwitchActions[switchIndex], nullptr, onSelectUserSwitchAction);
+}
+
+// the long touch of a user switch of the simulator front panel
+// (FrontPanelAppContext::getLongTouchActionHook): the user switch of the
+// touched widget
+void action_select_user_switch_action() {
+    static const int CLICK_ACTIONS[persist_conf::NUM_USER_SWITCHES] = {
+        ACTION_ID_USER_SWITCH1_CLICKED,
+        ACTION_ID_USER_SWITCH2_CLICKED,
+        ACTION_ID_USER_SWITCH3_CLICKED,
+        ACTION_ID_USER_SWITCH4_CLICKED
+    };
+    int action = getWidgetAction(getFoundWidgetAtDown());
+    for (int i = 0; i < persist_conf::NUM_USER_SWITCHES; i++) {
+        if (CLICK_ACTIONS[i] == action) {
+            selectUserSwitchAction(i);
+            return;
+        }
     }
 }
 

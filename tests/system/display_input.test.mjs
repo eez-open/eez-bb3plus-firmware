@@ -30,7 +30,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { MENU_SETTINGS, waitForGui } from "../lib/gui.mjs";
+import { INTERNAL_PAGE, MENU_SETTINGS, PAGE, activePage, waitForGui } from "../lib/gui.mjs";
 import { DisplayImage, PushClient } from "../lib/push.mjs";
 
 const options = { simOnly: true };
@@ -148,13 +148,17 @@ test("remote input: what a closed connection pressed is released", options, asyn
     await waitForGui(bb3);
     const clicks = await connect(bb3);
     try {
-        // user switch 1 held, the connection closes
+        // user switch 1 held (the long press opens the list of its actions),
+        // the connection closes
         const first = await connect(bb3);
         await command(first, "DISP:SWIT 1,1");
         await sleep(1500);
         first.close();
         await sleep(500);
-        // the main menu
+        assert.equal(await activePage(bb3), INTERNAL_PAGE.SELECT_FROM_ENUM);
+        // a click closes the list, the next one opens the main menu
+        await clickUserSwitch(clicks, 1);
+        assert.equal(await activePage(bb3), PAGE.MAIN);
         await clickUserSwitch(clicks, 1);
 
         // the Settings tile held, the connection closes
