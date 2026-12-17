@@ -20,11 +20,12 @@
 //
 // The main page is on the main stack. The main menu and the settings of every
 // slot are places beside it, each on a page stack of its own
-// (eez/gui/page_stack.h) with the pages opened from it. They slide over the main
-// page and back. Where the slots are side by side on the main page (3 columns, 2
-// columns and max) the main menu comes from above and the settings of a slot
-// from below; where they are one below the other (3 rows and 2 rows) the main
-// menu comes from the left and the settings from the right.
+// (eez/gui/page_stack.h) with the pages opened from it. They slide in and push
+// the main page out, and back. Where the slots are side by side on the main
+// page (3 columns, 2 columns and max) the main menu comes from above and the
+// settings of a slot from below; where they are one below the other (3 rows
+// and 2 rows) the main menu comes from the left and the settings from the
+// right.
 //
 // The user goes there and back with a page swipe, the user switches 1 and 3
 // (user_switches.cpp), the menu and slot icons and the Home and Back icons. A

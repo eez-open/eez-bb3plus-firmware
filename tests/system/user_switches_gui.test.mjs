@@ -33,11 +33,11 @@
 //
 // The main menu and the settings of a slot are also shown and left with the
 // page swipes (main_page_swipe_gui.test.mjs). With a click of the user switch
-// the screens move the same way: the main menu comes in over the old screen
-// from above (the slots in columns, max) or from the left (the slots in
-// rows), the settings from below or from the right, and they go out to the
-// same side. A click that goes back one page moves that page out to the
-// right.
+// the screens move the same way: the main menu comes in from above (the slots
+// in columns, max) or from the left (the slots in rows), the settings from
+// below or from the right, the old screen goes out on the other side, and they
+// go out to the same side. A click that goes back one page moves that page out
+// to the right.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -329,23 +329,14 @@ class Display {
         return { oldImage, newImage: images.at(-1), images };
     }
 
-    // The click brings the new screen in over the old one ("up", "down",
-    // "left", "right": the way it moves).
-    async clickBringsIn(bb3, userSwitch, direction, page, what) {
-        await this.clickMoves(bb3, userSwitch, direction, true, page, what);
-    }
-
-    // The click moves the old screen out, the new one is under it.
-    async clickMovesOut(bb3, userSwitch, direction, page, what) {
-        await this.clickMoves(bb3, userSwitch, direction, false, page, what);
-    }
-
-    async clickMoves(bb3, userSwitch, direction, covers, page, what) {
+    // The click moves the old screen out and the new one in after it ("up",
+    // "down", "left", "right": the way they move).
+    async clickSlides(bb3, userSwitch, direction, page, what) {
         const { oldImage, newImage, images } = await this.click(bb3, userSwitch, page, what);
         const extent = direction === "up" || direction === "down" ? newImage.height : newImage.width;
         const offsets = [];
         for (const [i, image] of images.entries()) {
-            const { offset, match, isSure } = slideScreens(image, oldImage, newImage, direction, covers);
+            const { offset, match, isSure } = slideScreens(image, oldImage, newImage, direction);
             // the pages are live: the old one has no encoder focus anymore,
             // the values change
             assert.ok(match >= 0.8, `${what}: frame ${i + 1} is not the two screens moved ${direction} (${offset} px, ${match.toFixed(3)})`);
@@ -367,13 +358,11 @@ class Display {
         for (const direction of ["up", "down", "left", "right"]) {
             const extent = direction === "up" || direction === "down" ? newImage.height : newImage.width;
             for (const [i, image] of images.entries()) {
-                for (const covers of [true, false]) {
-                    const { offset, match } = slideScreens(image, oldImage, newImage, direction, covers);
-                    assert.ok(
-                        offset === 0 || offset === extent || match < 0.9,
-                        `${what}: frame ${i + 1} is the two screens moved ${direction} (${offset} px, ${match.toFixed(3)})`
-                    );
-                }
+                const { offset, match } = slideScreens(image, oldImage, newImage, direction);
+                assert.ok(
+                    offset === 0 || offset === extent || match < 0.9,
+                    `${what}: frame ${i + 1} is the two screens moved ${direction} (${offset} px, ${match.toFixed(3)})`
+                );
             }
         }
     }
@@ -398,25 +387,25 @@ test("user switches 1 and 3 move the screens the way of the page swipes, the slo
     const display = await Display.connect(bb3);
     try {
         // the main menu comes from above and goes back up
-        await display.clickBringsIn(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu");
-        await display.clickMovesOut(bb3, USER_SWITCH_1, "up", PAGE.MAIN, "the main menu closed");
+        await display.clickSlides(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu");
+        await display.clickSlides(bb3, USER_SWITCH_1, "up", PAGE.MAIN, "the main menu closed");
 
         // the settings come from below, also those of the next slot, and go
         // back down
-        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1");
-        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot2, "the settings of slot 2");
-        await display.clickMovesOut(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed after the last slot");
+        await display.clickSlides(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1");
+        await display.clickSlides(bb3, USER_SWITCH_3, "up", slot2, "the settings of slot 2");
+        await display.clickSlides(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed after the last slot");
 
-        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1 again");
+        await display.clickSlides(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1 again");
         await sleep(AFTER_NEXT_SLOT_CLICK_MS);
-        await display.clickMovesOut(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
+        await display.clickSlides(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
 
         // one in place of the other: the main menu is above the settings
-        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1");
-        await display.clickBringsIn(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu from the settings");
-        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot1, "the settings from the main menu");
+        await display.clickSlides(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1");
+        await display.clickSlides(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu from the settings");
+        await display.clickSlides(bb3, USER_SWITCH_3, "up", slot1, "the settings from the main menu");
         await sleep(AFTER_NEXT_SLOT_CLICK_MS);
-        await display.clickMovesOut(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
+        await display.clickSlides(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
     } finally {
         display.close();
     }
@@ -433,11 +422,11 @@ test("user switches 1 and 3 move the screens the way of the page swipes, the slo
     const display = await Display.connect(bb3);
     try {
         // the main menu comes from the left, the settings from the right
-        await display.clickBringsIn(bb3, USER_SWITCH_1, "right", PAGE.MAIN_MENU, "the main menu");
-        await display.clickMovesOut(bb3, USER_SWITCH_1, "left", PAGE.MAIN, "the main menu closed");
-        await display.clickBringsIn(bb3, USER_SWITCH_3, "left", slot1, "the settings of slot 1");
+        await display.clickSlides(bb3, USER_SWITCH_1, "right", PAGE.MAIN_MENU, "the main menu");
+        await display.clickSlides(bb3, USER_SWITCH_1, "left", PAGE.MAIN, "the main menu closed");
+        await display.clickSlides(bb3, USER_SWITCH_3, "left", slot1, "the settings of slot 1");
         await sleep(AFTER_NEXT_SLOT_CLICK_MS);
-        await display.clickMovesOut(bb3, USER_SWITCH_3, "right", PAGE.MAIN, "the settings closed");
+        await display.clickSlides(bb3, USER_SWITCH_3, "right", PAGE.MAIN, "the settings closed");
     } finally {
         display.close();
     }
@@ -460,21 +449,21 @@ test("a click that goes back one page moves the page out to the right, the popup
         await openMainMenu(bb3);
         await touch(bb3, MENU_FILES);
         await waitForPage(bb3, p => p === PAGE.FILE_MANAGER, "the Files page");
-        await display.clickMovesOut(bb3, USER_SWITCH_1, "right", PAGE.MAIN_MENU, "back to the main menu");
+        await display.clickSlides(bb3, USER_SWITCH_1, "right", PAGE.MAIN_MENU, "back to the main menu");
 
         // back from the list editor to the settings of the slot under it
         await touchWindow(bb3, USER_SWITCH_3);
         const slot1 = await waitForPage(bb3, isModulePage, "the settings of slot 1");
         await touch(bb3, DCP405PLUS_LIST_PROGRAM);
         await waitForPage(bb3, p => p === PAGE.EDIT_LIST, "the list editor");
-        await display.clickMovesOut(bb3, USER_SWITCH_3, "right", slot1, "back to the settings of slot 1");
+        await display.clickSlides(bb3, USER_SWITCH_3, "right", slot1, "back to the settings of slot 1");
         await sleep(AFTER_NEXT_SLOT_CLICK_MS);
-        await display.clickMovesOut(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
+        await display.clickSlides(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
 
         // the page of user switch 2 is a popup, it fades in and out
         await display.clickShows(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
         await display.clickShows(bb3, USER_SWITCH_2, PAGE.MAIN, "the slot view configuration closed");
-        await display.clickBringsIn(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu");
+        await display.clickSlides(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu");
         await display.clickShows(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration from the main menu");
     } finally {
         display.close();

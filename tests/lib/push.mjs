@@ -202,11 +202,10 @@ export class DisplayImage {
 }
 
 // The two screens of a slide animation or of a page swipe in the image
-// (eez/gui/transition.h). One of them moves the way of the direction ("up",
-// "down", "left" or "right") over the other one, which doesn't move: the new
-// screen comes in over the old one (covers true), or the old screen goes out
-// and uncovers the new one. Returns { offset, match, isSure }: the px the moving
-// screen has gone, for which most of the pixels looked at (10 columns or rows
+// (eez/gui/transition.h). Both move the way of the direction ("up", "down",
+// "left" or "right"): the old screen goes out and the new one comes in after
+// it. Returns { offset, match, isSure }: the px the screens have gone, for
+// which most of the pixels looked at (10 columns or rows
 // along the way) are those of the two screens there, and that part of them (1:
 // all). isSure: no offset more than 16 px away fits nearly as well (within
 // 0.02); in the first frames it can, when the old screen has changed a bit.
@@ -215,7 +214,7 @@ export class DisplayImage {
 // from the images: an image that is one of the two screens alone nearly as well
 // (within 0.02) as the two of them on the way is taken as that screen, also the
 // screens a few px from an end.
-export function slideScreens(image, oldImage, newImage, direction, covers) {
+export function slideScreens(image, oldImage, newImage, direction) {
     const vertical = direction === "up" || direction === "down";
     const forward = direction === "down" || direction === "right";
     const extent = vertical ? image.height : image.width;
@@ -245,8 +244,7 @@ export function slideScreens(image, oldImage, newImage, direction, covers) {
                 const isNew = forward ? j < offset : j >= extent - offset;
                 const screen = isNew ? line.new : line.old;
                 const distance = isNew ? extent - offset : -offset;
-                const isMoving = isNew === covers;
-                const expected = screen[!isMoving ? j : forward ? j + distance : j - distance];
+                const expected = screen[forward ? j + distance : j - distance];
                 if (line.now[j] === expected) {
                     same++;
                 }
