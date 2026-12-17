@@ -105,7 +105,7 @@ static SysSettingsRampAndDelayPage *getRampAndDelayPage() {
 void action_show_sys_settings() {
     // for the pages that show them
     os_settings::refresh();
-    showPage(PAGE_ID_SYS_SETTINGS);
+    openPage(PAGE_ID_SYS_SETTINGS);
 }
 
 void action_show_sys_settings_trigger() {
@@ -170,7 +170,7 @@ void action_show_sys_settings_ramp_and_delay() {
 // The date, the time, the time zone and the daylight saving time are those of
 // the OS (os_settings_gui.cpp sets them), only the format is a setting of BB3+.
 
-void SysSettingsDateTimePage::pageAlloc() {
+void SysSettingsDateTimePage::readSettings() {
     dateTimeFormat = origDateTimeFormat = (datetime::Format)persist_conf::devConf.dateTimeFormat;
 }
 
@@ -266,7 +266,7 @@ void data_date_time_format(DataOperationEnum operation, const WidgetCursor &widg
 // The network and the host name are settings of the OS (os_settings.h), they are only
 // shown if it can't be asked.
 
-void SysSettingsEthernetPage::pageAlloc() {
+void SysSettingsEthernetPage::readSettings() {
     m_isLoaded = false;
     m_network = m_networkOrig = {};
     m_hostName[0] = m_hostNameOrig[0] = 0;
@@ -636,7 +636,7 @@ void action_ethernet_edit_scpi_port() {
 ////////////////////////////////////////////////////////////////////////////////
 // MQTT (PAGE_ID_SYS_SETTINGS_MQTT)
 
-void SysSettingsMqttPage::pageAlloc() {
+void SysSettingsMqttPage::readSettings() {
     m_enabledOrig = m_enabled = persist_conf::devConf.mqttEnabled;
     stringCopy(m_hostOrig, sizeof(m_hostOrig), persist_conf::devConf.mqttHost);
     stringCopy(m_host, sizeof(m_host), persist_conf::devConf.mqttHost);
@@ -1168,7 +1168,7 @@ void data_sys_sound_outputs(DataOperationEnum operation, const WidgetCursor &wid
 ////////////////////////////////////////////////////////////////////////////////
 // Encoder and user switch (PAGE_ID_SYS_SETTINGS_ENCODER)
 
-void SysSettingsEncoderPage::pageAlloc() {
+void SysSettingsEncoderPage::readSettings() {
     origConfirmationMode = confirmationMode = persist_conf::devConf.encoderConfirmationMode;
     origMovingSpeedDown = movingSpeedDown = persist_conf::devConf.encoderMovingSpeedDown;
     origMovingSpeedUp = movingSpeedUp = persist_conf::devConf.encoderMovingSpeedUp;
@@ -1318,7 +1318,7 @@ void action_select_user_switch_action() {
 ////////////////////////////////////////////////////////////////////////////////
 // Trigger (PAGE_ID_SYS_SETTINGS_TRIGGER)
 
-void SysSettingsTriggerPage::pageAlloc() {
+void SysSettingsTriggerPage::readSettings() {
     m_sourceOrig = m_source = trigger::g_triggerSource;
     m_delayOrig = m_delay = trigger::g_triggerDelay;
     m_initiateContinuouslyOrig = m_initiateContinuously = trigger::g_triggerContinuousInitializationEnabled;
@@ -1499,7 +1499,7 @@ static int getOptionIndex(const uint32_t *values, int numValues, uint32_t value)
     return -1;
 }
 
-void SysSettingsIOPinsPage::pageAlloc() {
+void SysSettingsIOPinsPage::readSettings() {
     for (int i = 0; i < NUM_IO_PINS; i++) {
         m_polarityOrig[i] = m_polarity[i] = (io_pins::Polarity)io_pins::g_ioPins[i].polarity;
         m_functionOrig[i] = m_function[i] = (io_pins::Function)io_pins::g_ioPins[i].function;
@@ -1586,7 +1586,7 @@ void SysSettingsIOPinsPage::set() {
 
         uart::reinit();
 
-		pageAlloc();
+		readSettings();
     }
 }
 
@@ -1871,7 +1871,7 @@ static float getLinkedMax(const float *maxs, int powerChannelIndex) {
     return max;
 }
 
-void SysSettingsRampAndDelayPage::pageAlloc() {
+void SysSettingsRampAndDelayPage::readSettings() {
     for (int i = 0; i < CH_NUM; i++) {
         power_channels::RampAndDelay rampAndDelay;
         power_channels::getRampAndDelay(i, rampAndDelay);
@@ -1894,7 +1894,7 @@ void SysSettingsRampAndDelayPage::pageAlloc() {
         outputDelayDuration[i] = outputDelayDurationOrig[i] = rampAndDelay.outputDelayDuration;
     }
 
-    version = 1;
+    version++;
 }
 
 int SysSettingsRampAndDelayPage::getDirty() {

@@ -833,11 +833,10 @@ void Module::reload() {
     // the queued actions are of the old assets
     clearPendingActions();
 
-    // the pages of the old assets and their flow states (deleted at the next
-    // flow tick)
-    int settingsPageId = getSlotSettingsPageId();
-    bool settingsPageShown = settingsPageId != EEZ_PAGE_ID_NONE && gui::g_deviceAppContext.isPageOnStack(settingsPageId);
-    gui::g_deviceAppContext.removeExternalPagesFromTheStack(oldAssets);
+    // The pages of the old assets and their flow states (deleted at the next
+    // flow tick). The settings page of the module is replaced by the one of the
+    // new assets (DeviceAppContext::tickSlotSettingsPage).
+    gui::g_deviceAppContext.closeExternalPages(oldAssets);
     flow::stop(oldAssets);
     forgetExternalAssets(oldAssets);
 
@@ -906,11 +905,6 @@ void Module::reload() {
 
     started = true;
     startCount++;
-
-    // the settings page of the module was shown: the one of the new assets
-    if (settingsPageShown) {
-        gui::showSlotSettings(slotIndex);
-    }
 
     DebugLogInfo(debug_log::LEVEL_BASIC, "module", "slot %d: assets reloaded, firmware %d.%d", slotIndex + 1,
         (int)firmwareMajorVersion, (int)firmwareMinorVersion);
@@ -1108,16 +1102,9 @@ void Module::onFlowError(const char *errorMessage) {
 void Module::stopFlowAfterError() {
     flowStopPending = false;
 
-    // The module pages on the stack would create the flow states again.
-    // From the settings page of the module to the slot settings page, which
-    // has resync.
-    auto &appContext = gui::g_deviceAppContext;
-    int settingsPageId = getSlotSettingsPageId();
-    bool settingsPageShown = settingsPageId != EEZ_PAGE_ID_NONE && appContext.isPageOnStack(settingsPageId);
-    if (!appContext.removeExternalPagesFromTheStack(assets) || settingsPageShown) {
-        hmi::selectSlot(slotIndex);
-        gui::showSlotSettingsPage(PAGE_ID_SLOT_SETTINGS);
-    }
+    // The open module pages would create the flow states again. Its settings
+    // page is replaced by the slot settings page, which has resync.
+    gui::g_deviceAppContext.closeExternalPages(assets);
 
     flow::stop(assets);
 

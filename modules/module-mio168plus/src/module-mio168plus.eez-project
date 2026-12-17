@@ -955,7 +955,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "din_configuration"
+          "page": "din_configuration",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -996,7 +997,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "dout_configuration"
+          "page": "dout_configuration",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1037,7 +1039,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "info"
+          "page": "info",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1103,7 +1106,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "ain_configuration"
+          "page": "ain_configuration",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1207,7 +1211,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "aout_dac7760_configuration"
+          "page": "aout_dac7760_configuration",
+          "animation": "slideLeft"
         },
         {
           "objID": "ff5f8441-7861-48e2-9668-a575c4a867f0",
@@ -1218,7 +1223,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "aout_dac7563_configuration"
+          "page": "aout_dac7563_configuration",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [

@@ -38,7 +38,7 @@ static SysSettingsTrackingPage *getTrackingPage() {
     return (SysSettingsTrackingPage *)getPage(PAGE_ID_SYS_SETTINGS_TRACKING);
 }
 
-void SysSettingsTrackingPage::pageAlloc() {
+void SysSettingsTrackingPage::readSettings() {
     for (int i = 0; i < CH_NUM; i++) {
         tracked[i] = trackedOrig[i] = tracking::isTracked(i);
     }

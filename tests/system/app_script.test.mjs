@@ -332,7 +332,10 @@ test("app: the Scripts page starts the app, it runs on in the background", optio
     await sleep(1000);
     assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
 
-    // the main menu, the app runs on
+    // one page back to the Scripts page, the app runs on, then to the main menu
+    await touchWindow(bb3, USER_SWITCH_1);
+    assert.equal(await activePage(bb3), PAGE.SCRIPTS);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
     await touchWindow(bb3, USER_SWITCH_1);
     assert.equal(await activePage(bb3), PAGE.MAIN_MENU);
     assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
@@ -344,6 +347,8 @@ test("app: the Scripts page starts the app, it runs on in the background", optio
     assert.equal(parseFloat(await channelQuery(bb3, "VOLT?")), 6);
 
     // in the background again and back
+    await touchWindow(bb3, USER_SWITCH_1);
+    assert.equal(await activePage(bb3), PAGE.SCRIPTS);
     await touchWindow(bb3, USER_SWITCH_1);
     await touch(bb3, MENU_SCRIPTS);
     await touch(bb3, MAIN_PLUS);

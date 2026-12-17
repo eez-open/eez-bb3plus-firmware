@@ -40,7 +40,6 @@
 #include <bb3/scpi/scpi.h>
 
 #include <bb3/gui/app_context.h>
-#include <bb3/gui/animations.h>
 #include <bb3/gui/file_manager.h>
 #include <bb3/gui/keypad.h>
 #include <bb3/gui/scripts_page.h>
@@ -87,7 +86,10 @@ static uint32_t g_imageLoadStartTime;
 static ImageDecodeResult g_imageLoadResult;
 static Image g_openedImage;
 
+// the file browser is opened, until the file manager page is shown again
 static bool g_fileBrowserMode;
+// the folder of the file manager page in the file browser mode
+static char g_fileManagerDirectory[MAX_PATH_LENGTH + 1];
 static DialogType g_dialogType;
 static const char *g_fileBrowserTitle;
 static FileType g_fileBrowserFileType;
@@ -376,15 +378,6 @@ bool isRootDirectory() {
     return g_currentDirectory[0] == 0 || strcmp(g_currentDirectory, "/") == 0;
 }
 
-static void animateLoadDirectory() {
-    // the file manager page is the display, the file browser (the page
-    // file_browser at 16, 30, 766 x 420) is a dialog over the page that opened it
-    static const Rect g_rectManager = { 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT };
-    static const Rect g_rectBrowser = { 17, 30, 767, 420 };
-
-    animateFadeOutFadeIn(g_fileBrowserMode ? g_rectBrowser : g_rectManager);
-}
-
 static void goToParent() {
     if (g_state != STATE_READY && g_state != STATE_NOT_PRESENT) {
         return;
@@ -402,7 +395,6 @@ static void goToParent() {
 
     g_filesStartPosition = 0;
     loadDirectory();
-    animateLoadDirectory();
 }
 
 uint32_t getFilesCount() {
@@ -518,7 +510,6 @@ void selectFile(uint32_t fileIndex) {
                 stringAppendString(g_currentDirectory, MAX_PATH_LENGTH, fileItem->name);
                 g_filesStartPosition = 0;
                 loadDirectory();
-                animateLoadDirectory();
             }
         } else {
             g_selectedFileIndex = fileIndex;
@@ -576,7 +567,7 @@ void openImageFile(const char *filePath, int pageId) {
     g_imageLoadStartTime = millis();
     g_imageLoadResult = IMAGE_DECODE_OK;
     g_openedImage.pixels = nullptr;
-    pushPage(pageId);
+    pushPage(pageId, PAGE_ANIMATION_FADE);
     sendMessageToBackgroundThread(BACKGROUND_MESSAGE_FILE_MANAGER_OPEN_IMAGE_FILE);
 }
 
@@ -726,14 +717,18 @@ void deleteFile() {
     }
 }
 
-void openFileManager() {
-    reloadFileManager();
-    showPage(PAGE_ID_FILE_MANAGER);
+void FileManagerPage::pageAlloc() {
+    if (g_fileBrowserMode) {
+        g_fileBrowserMode = false;
+        stringCopy(g_currentDirectory, sizeof(g_currentDirectory), g_fileManagerDirectory);
+    }
+    loadDirectory();
 }
 
-void reloadFileManager() {
-    g_fileBrowserMode = false;
-    loadDirectory();
+void FileManagerPage::pageWillAppear() {
+    if (g_fileBrowserMode) {
+        pageAlloc();
+    }
 }
 
 int FileBrowserPage::getDirty() {
@@ -762,7 +757,10 @@ void FileBrowserPage::set() {
 }
 
 void browseForFile(const char *title, const char *directory, FileType fileType, DialogType dialogType, void(*onFileSelected)(const char *filePath), bool (*nameFilter)(const char *), bool (*fileTypeFilter)(FileType)) {
-    g_fileBrowserMode = true;
+    if (!g_fileBrowserMode) {
+        g_fileBrowserMode = true;
+        stringCopy(g_fileManagerDirectory, sizeof(g_fileManagerDirectory), g_currentDirectory);
+    }
     g_dialogType = dialogType;
     g_fileBrowserTitle = title;
     g_fileBrowserFileType = fileType;
@@ -1106,7 +1104,7 @@ void data_file_manager_image_open_progress(DataOperationEnum operation, const Wi
 }
 
 void action_show_file_manager() {
-    file_manager::openFileManager();
+    openPage(PAGE_ID_FILE_MANAGER);
 }
 
 void action_file_manager_go_to_parent() {

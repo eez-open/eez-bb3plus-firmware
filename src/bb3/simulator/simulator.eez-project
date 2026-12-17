@@ -495,7 +495,7 @@
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": [],
-            "backgroundColor": "#ffffff",
+            "backgroundColor": "#000000",
             "activeColor": "#ffffff"
           },
           "timeline": [],

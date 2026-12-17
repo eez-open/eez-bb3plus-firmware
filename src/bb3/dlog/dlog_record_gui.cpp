@@ -36,6 +36,7 @@
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/gui/app_context.h>
+#include <bb3/gui/settings_page.h>
 
 #include <eez/gui/gui.h>
 
@@ -49,22 +50,22 @@ using namespace scpi;
 
 namespace dlog_record {
 
-class DlogParamsPage : public SetPage {
+class DlogParamsPage : public gui::SettingsPage {
 public:
     static Parameters g_parameters;
     static const int ITEMS_PER_PAGE = 6;
     static int g_scrollPosition;
 
-    void pageAlloc() {
+    void readSettings() override {
         memcpy(&g_parameters, &dlog_record::g_recordingParameters, sizeof(Parameters));
         memcpy(&g_parametersOrig, &dlog_record::g_recordingParameters, sizeof(Parameters));
     }
 
-    int getDirty() {
+    int getDirty() override {
         return memcmp(&g_parameters, &g_parametersOrig, sizeof(Parameters)) != 0;
     }
 
-    void set() {
+    void set() override {
         gui::popPage();
 
         memcpy(&dlog_record::g_recordingParameters, &DlogParamsPage::g_parameters, sizeof(DlogParamsPage::g_parameters));
@@ -418,7 +419,7 @@ void action_dlog_item_toggle() {
 }
 
 void action_dlog_toggle() {
-    if (gui::isPageOnStack(PAGE_ID_DLOG_PARAMS)) {
+    if (gui::getActivePageId() == PAGE_ID_DLOG_PARAMS) {
         g_dlogParamsPage.start();
     } else {
         toggleStop();

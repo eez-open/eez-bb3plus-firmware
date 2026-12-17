@@ -44,16 +44,20 @@ struct ChannelLabelAndColor {
     int channelIndex;
     char label[POWER_CHANNEL_LABEL_MAX_LENGTH + 1];
     uint8_t color;
+    char labelOrig[POWER_CHANNEL_LABEL_MAX_LENGTH + 1];
+    uint8_t colorOrig;
     ChannelLabelAndColor *next;
 };
 
 struct SlotLabelAndColor {
     char label[SLOT_LABEL_MAX_LENGTH + 1];
     uint8_t color;
+    char labelOrig[SLOT_LABEL_MAX_LENGTH + 1];
+    uint8_t colorOrig;
     ChannelLabelAndColor* first;
 };
 
-// the labels and the colors edited on the page (see pageAlloc)
+// the labels and the colors edited on the page (see readSettings)
 static SlotLabelAndColor g_slotLabelsAndColors[NUM_SLOTS];
 static std::vector<ChannelLabelAndColor> g_channelLabelsAndColors;
 
@@ -137,7 +141,7 @@ void LabelsAndColorsPage::setEditedChannelColor(ChannelAddress channelAddress, u
     }
 }
 
-void LabelsAndColorsPage::pageAlloc() {
+void LabelsAndColorsPage::readSettings() {
     size_t numChannelsInAllSlots = 0;
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         numChannelsInAllSlots += g_slots[slotIndex]->numChannels;
@@ -146,8 +150,10 @@ void LabelsAndColorsPage::pageAlloc() {
     ChannelLabelAndColor *channelLabelAndColors = g_channelLabelsAndColors.data();
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        stringCopy(g_slotLabelsAndColors[slotIndex].label, SLOT_LABEL_MAX_LENGTH + 1, labels_and_colors::getSlotLabel(slotIndex));
-        g_slotLabelsAndColors[slotIndex].color = labels_and_colors::getSlotColor(slotIndex);
+        SlotLabelAndColor &slot = g_slotLabelsAndColors[slotIndex];
+        stringCopy(slot.label, sizeof(slot.label), labels_and_colors::getSlotLabel(slotIndex));
+        stringCopy(slot.labelOrig, sizeof(slot.labelOrig), slot.label);
+        slot.color = slot.colorOrig = labels_and_colors::getSlotColor(slotIndex);
 
         auto numChannels = (int)g_slots[slotIndex]->numChannels;
         if (numChannels > 0) {
@@ -160,7 +166,8 @@ void LabelsAndColorsPage::pageAlloc() {
                 auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
 
                 stringCopy(channelLabelAndColors->label, labelMaxLength + 1, labels_and_colors::getChannelLabel(channelAddress));
-                channelLabelAndColors->color = labels_and_colors::getChannelColor(channelAddress);
+                stringCopy(channelLabelAndColors->labelOrig, sizeof(channelLabelAndColors->labelOrig), channelLabelAndColors->label);
+                channelLabelAndColors->color = channelLabelAndColors->colorOrig = labels_and_colors::getChannelColor(channelAddress);
 
                 if (channelIndex < numChannels - 1) {
                     channelLabelAndColors->next = channelLabelAndColors + 1;
@@ -177,56 +184,43 @@ void LabelsAndColorsPage::pageAlloc() {
 }
 
 int LabelsAndColorsPage::getDirty() {
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (strcmp(g_slotLabelsAndColors[slotIndex].label, labels_and_colors::getSlotLabel(slotIndex)) != 0) {
+    for (const SlotLabelAndColor &slot : g_slotLabelsAndColors) {
+        if (strcmp(slot.label, slot.labelOrig) != 0 || slot.color != slot.colorOrig) {
             return 1;
         }
 
-        if (g_slotLabelsAndColors[slotIndex].color != labels_and_colors::getSlotColor(slotIndex)) {
-            return 1;
+        for (ChannelLabelAndColor *p = slot.first; p; p = p->next) {
+            if (strcmp(p->label, p->labelOrig) != 0 || p->color != p->colorOrig) {
+                return 1;
+            }
         }
-
-        for (ChannelLabelAndColor *p = g_slotLabelsAndColors[slotIndex].first; p; p = p->next) {
-            ChannelLabelAndColor &channelLabelAndColors = *p;
-            ChannelAddress channelAddress(slotIndex, channelLabelAndColors.channelIndex);
-
-            auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
-
-            if (strncmp(channelLabelAndColors.label, labels_and_colors::getChannelLabel(channelAddress), labelMaxLength) != 0) {
-                return 1;
-            }
-
-            if (channelLabelAndColors.color != labels_and_colors::getChannelColor(channelAddress)) {
-                return 1;
-            }
-         }
     }
 
     return 0;
 }
 
+// only what the user changed is set
 void LabelsAndColorsPage::set() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (strcmp(g_slotLabelsAndColors[slotIndex].label, labels_and_colors::getSlotLabel(slotIndex)) != 0) {
-            labels_and_colors::setSlotLabel(slotIndex, g_slotLabelsAndColors[slotIndex].label);
+        const SlotLabelAndColor &slot = g_slotLabelsAndColors[slotIndex];
+
+        if (strcmp(slot.label, slot.labelOrig) != 0) {
+            labels_and_colors::setSlotLabel(slotIndex, slot.label);
         }
 
-        if (g_slotLabelsAndColors[slotIndex].color != labels_and_colors::getSlotColor(slotIndex)) {
-            labels_and_colors::setSlotColor(slotIndex, g_slotLabelsAndColors[slotIndex].color);
+        if (slot.color != slot.colorOrig) {
+            labels_and_colors::setSlotColor(slotIndex, slot.color);
         }
 
-        for (ChannelLabelAndColor *p = g_slotLabelsAndColors[slotIndex].first; p; p = p->next) {
-            ChannelLabelAndColor &channelLabelAndColors = *p;
-            ChannelAddress channelAddress(slotIndex, channelLabelAndColors.channelIndex);
+        for (ChannelLabelAndColor *p = slot.first; p; p = p->next) {
+            ChannelAddress channelAddress(slotIndex, p->channelIndex);
 
-            auto labelMaxLength = getChannelLabelMaxLength(channelAddress);
-
-            if (strncmp(channelLabelAndColors.label, labels_and_colors::getChannelLabel(channelAddress), labelMaxLength) != 0) {
-                labels_and_colors::setChannelLabel(channelAddress, channelLabelAndColors.label);
+            if (strcmp(p->label, p->labelOrig) != 0) {
+                labels_and_colors::setChannelLabel(channelAddress, p->label);
             }
 
-            if (channelLabelAndColors.color != labels_and_colors::getChannelColor(channelAddress)) {
-                labels_and_colors::setChannelColor(channelAddress, channelLabelAndColors.color);
+            if (p->color != p->colorOrig) {
+                labels_and_colors::setChannelColor(channelAddress, p->color);
             }
         }
     }

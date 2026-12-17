@@ -22,21 +22,25 @@
 // toast "Front panel is locked!" of the Lock tile is still up.
 
 import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
 import {
-    DISPLAY_X, DISPLAY_Y, INTERNAL_PAGE, MENU_LOCK, MENU_SETTINGS, PAGE,
-    openMainMenu, touch, waitForNoToast, waitForPage
+    DISPLAY_X, DISPLAY_Y, MENU_LOCK, MENU_SETTINGS, PAGE,
+    activePage, openMainMenu, touch, waitForNoToast, waitForPage, waitForToast
 } from "../lib/gui.mjs";
 
 // the Close button of the error toast
 const TOAST_CLOSE = [400, 145];
 
+const LOCKED = "Front panel is locked!";
+
 // "Front panel is locked!" with its Close button, then the main menu again
 async function expectLockedError(bb3) {
-    await waitForPage(bb3, page => page === INTERNAL_PAGE.TOAST_MESSAGE, "the error toast");
+    assert.equal(await waitForToast(bb3, "the error"), LOCKED);
     await touch(bb3, TOAST_CLOSE);
-    await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
+    await waitForNoToast(bb3);
+    assert.equal(await activePage(bb3), PAGE.MAIN_MENU);
 }
 
 test("a tap on Lock locks the front panel, a tap on Unlock unlocks it", { simOnly: true }, async bb3 => {
@@ -45,9 +49,11 @@ test("a tap on Lock locks the front panel, a tap on Unlock unlocks it", { simOnl
 
     // Lock, and Settings while its toast is up
     await bb3.write(`SIMU:TOUCH ${MENU_LOCK[0] + DISPLAY_X},${MENU_LOCK[1] + DISPLAY_Y}`);
-    await waitForPage(bb3, page => page === INTERNAL_PAGE.TOAST_MESSAGE, "the toast of Lock");
+    assert.equal(await waitForToast(bb3, "Lock"), LOCKED);
     assert.equal(await bb3.query("SYST:COMM:RLST?"), "REM");
     await touch(bb3, MENU_SETTINGS);
+    // the error is shown after the toast of Lock
+    await sleep(3000);
     await expectLockedError(bb3);
 
     // Settings without a toast
@@ -59,7 +65,7 @@ test("a tap on Lock locks the front panel, a tap on Unlock unlocks it", { simOnl
     await touch(bb3, MENU_LOCK);
     assert.equal(await bb3.query("SYST:COMM:RLST?"), "LOC");
     await waitForNoToast(bb3);
-    await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
+    assert.equal(await activePage(bb3), PAGE.MAIN_MENU);
 
     // unlocked: the Settings tile works again
     await touch(bb3, MENU_SETTINGS);

@@ -49,6 +49,7 @@
 #include <bb3/trigger.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/edit_mode.h>
+#include <bb3/gui/settings_page.h>
 
 #include <bb3/scpi/scpi.h>
 
@@ -227,23 +228,14 @@ class FunctionGeneratorPage : public SetPage {
 public:
     static const int ITEMS_PER_PAGE = 4;
 
-	// The page deselects the slot while it is open, the slot selected before
-	// is selected again when the page is closed, also when it is left
-	// without its back action.
-	void pageAlloc() {
-		m_savedSlotIndex = hmi::g_selectedSlotIndex;
-		m_savedChannelIndex = hmi::g_selectedChannelIndex;
-
+	// No slot is selected on this page. The app context selects the slot of the
+	// page that is shown next (DeviceAppContext::setPageContext).
+	void pageAlloc() override {
 		hmi::selectSlot(-1);
 	}
 
-	void pageFree() {
-		hmi::selectSlot(m_savedSlotIndex);
-		hmi::g_selectedChannelIndex = m_savedChannelIndex;
-	}
-
 	// every change goes to the module at once
-	void set() {
+	void set() override {
 		popPage();
 	}
 
@@ -499,8 +491,6 @@ public:
 
 private:
 	int m_scrollPosition;
-	int m_savedSlotIndex;
-	int m_savedChannelIndex;
 };
 
 static FunctionGeneratorPage g_functionGeneratorPage;
@@ -512,11 +502,11 @@ void FunctionGeneratorPage::drawStatic(const WidgetCursor &widgetCursor) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-class FunctionGeneratorSelectChannelsPage : public SetPage {
+class FunctionGeneratorSelectChannelsPage : public SettingsPage {
 public:
     static const int ITEMS_PER_PAGE = 7;
 
-    void pageAlloc() {
+    void readSettings() override {
 		m_checkedResourcesOrig = 0;
 		Resource resource;
 		for (int i = 0; getResource(i, resource); i++) {
@@ -527,7 +517,7 @@ public:
 		m_checkedResources = m_checkedResourcesOrig;
 	}
 
-    int getDirty() {
+    int getDirty() override {
 		return m_checkedResources != m_checkedResourcesOrig;
 	}
 
@@ -542,9 +532,7 @@ public:
 		g_functionGeneratorPage.refresh();
 	}
 
-    // The page is closed first: an error of apply is a toast, a page on the
-	// stack, which popPage after it would close.
-    void set() {
+    void set() override {
 		popPage();
 		apply();
 	}

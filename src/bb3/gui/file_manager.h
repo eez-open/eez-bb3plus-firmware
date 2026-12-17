@@ -68,17 +68,21 @@ void deleteFile();
 void openImageFile(const char *filePath, int pageId);
 void openImageFile();
 
-void openFileManager();
+// PAGE_ID_FILE_MANAGER
+class FileManagerPage : public Page {
+public:
+    void pageAlloc() override;
+    void pageWillAppear() override;
+};
 
-// The file manager page is opened in the next pushPage (a page swipe opens the
-// pages closed by the swipe back again): its folder is loaded again.
-void reloadFileManager();
-
+// PAGE_ID_FILE_BROWSER, opened with browseForFile. It lists its folder with the
+// same data as the file manager page, which can be hidden on another page stack
+// then.
 class FileBrowserPage : public SetPage {
 public:
-    int getDirty();
-    bool showAreYouSureOnDiscard();
-    void set();
+    int getDirty() override;
+    bool showAreYouSureOnDiscard() override;
+    void set() override;
 };
 
 enum DialogType {

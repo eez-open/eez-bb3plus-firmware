@@ -42,7 +42,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { DISPLAY_X, DISPLAY_Y, INTERNAL_PAGE, MENU_SETTINGS, PAGE, USER_SWITCH_1, USER_SWITCH_4, activePage, enterOnKeypad, openMainMenu, touch, touchWindow, waitForGui, waitForNoToast, waitForPage } from "../lib/gui.mjs";
+import { DISPLAY_X, DISPLAY_Y, INTERNAL_PAGE, MENU_SETTINGS, PAGE, USER_SWITCH_1, USER_SWITCH_4, activePage, enterOnKeypad, openMainMenu, toastMessage, touch, touchWindow, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
 
 // the user switch action Encoder Step, and more of /config.txt
 function configWith(text = "") {
@@ -149,30 +149,29 @@ test("encoder steps: the user switch opens the popup, a second time closes it", 
     assert.deepEqual(await bb3.errors(), []);
 });
 
-// The page just after a touch or a press (the toast of the step closes 1 s
-// after the last input, touch waits longer).
-async function pageAfter(bb3, command) {
-    await bb3.write(command);
-    await sleep(400);
-    return await activePage(bb3);
-}
-
 test("encoder steps: a toast shows the step when the focus moves to a value", options, async bb3 => {
     await start(bb3);
     const touchCommand = ([x, y]) => `SIMU:TOUCH ${x + DISPLAY_X},${y + DISPLAY_Y}`;
     const PRESS = "SIMU:ENC 0,ON";
 
-    // a touch moves the focus to I SET
-    assert.equal(await pageAfter(bb3, touchCommand(I_SET)), INTERNAL_PAGE.TOAST_MESSAGE);
+    // a touch moves the focus to I SET, the toast is above the main page
+    await bb3.write(touchCommand(I_SET));
+    assert.match(await waitForToast(bb3, "the step of I SET"), /^Encoder step/);
+    assert.equal(await activePage(bb3), PAGE.MAIN);
     await waitForNoToast(bb3);
 
     // a press moves it to the list of the slots: no toast, the next one to U SET
-    assert.equal(await pageAfter(bb3, PRESS), PAGE.MAIN);
-    assert.equal(await pageAfter(bb3, PRESS), INTERNAL_PAGE.TOAST_MESSAGE);
+    await bb3.write(PRESS);
+    await sleep(400);
+    assert.equal(await toastMessage(bb3), "");
+    await bb3.write(PRESS);
+    assert.match(await waitForToast(bb3, "the step of U SET"), /^Encoder step/);
     await waitForNoToast(bb3);
 
     // a touch on the focused field opens the keypad, not the toast
-    assert.equal(await pageAfter(bb3, touchCommand(U_SET)), PAGE.NUMERIC_KEYPAD);
+    await bb3.write(touchCommand(U_SET));
+    await waitForPage(bb3, page => page === PAGE.NUMERIC_KEYPAD, "the keypad of U SET");
+    assert.equal(await toastMessage(bb3), "");
 
     assert.deepEqual(await bb3.errors(), []);
 });

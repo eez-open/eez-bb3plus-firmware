@@ -51,18 +51,6 @@ void data_set_page_dirty(DataOperationEnum operation, const WidgetCursor &widget
     }
 }
 
-void data_can_show_previous_page(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = getPreviousPageId() != PAGE_ID_NONE;
-    }
-}
-
-void data_is_single_page_on_stack(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = getNumPagesOnStack() == 1 ? 1 : 0;
-    }
-}
-
 void data_text_message(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = getTextMessage();

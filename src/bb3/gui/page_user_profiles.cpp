@@ -331,7 +331,7 @@ void data_profile_is_auto_recall_location(DataOperationEnum operation, const Wid
 }
 
 void action_show_user_profiles() {
-    showPage(PAGE_ID_USER_PROFILES);
+    openPage(PAGE_ID_USER_PROFILES);
 }
 
 void action_show_user_profile_settings() {

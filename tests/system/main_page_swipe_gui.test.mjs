@@ -29,10 +29,10 @@
 // is not drawn pressed when the finger starts a swipe.
 //
 // The swipe back goes to the main page also from the pages opened from the
-// main menu and from the settings of a slot, and the next swipe to that side
-// opens them again (the settings side keeps the pages of each slot). A page
-// with unsaved changes is asked about first: Yes closes it and the rest go to
-// the main page.
+// main menu and from the settings of a slot. They stay open, also with their
+// unsaved changes: the next swipe to that side (or user switch 1 and 3, the
+// Settings icon of the slot) shows them again. The settings side keeps the
+// pages of each slot.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -43,7 +43,6 @@ import { test } from "../lib/bb3test.mjs";
 import {
     DISPLAY_X,
     DISPLAY_Y,
-    INTERNAL_PAGE,
     MENU_FILES,
     MENU_FUNCTION_GENERATOR,
     MENU_MODULE_SETTINGS,
@@ -61,6 +60,7 @@ import {
     waitForGui,
     waitForNoToast,
     waitForPage,
+    waitForToast,
 } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 import { ScpiError } from "../lib/scpi.mjs";
@@ -110,11 +110,9 @@ const BOTTOM = [400, 455];
 const SETTINGS_MQTT = [693, 59];
 const MQTT_SWITCH = [735, 71];
 // the buttons of the question "All changes will be lost."
-const QUESTION_NO = [448, 306];
 const QUESTION_YES = [576, 306];
 
-// the MQTT settings, opened from the main menu (the settings are shown in
-// place of the main page, the MQTT settings are over them)
+// the MQTT settings, opened from the main menu, over the settings
 async function openMqttSettings(bb3) {
     await openMainMenu(bb3);
     await touch(bb3, MENU_SETTINGS);
@@ -285,6 +283,7 @@ test("a swipe from outside of the slots opens the settings of the first slot wit
 
 // the Close button of the error toast
 const TOAST_CLOSE = [400, 145];
+const LOCKED = "Front panel is locked!";
 
 test("no swipe while the front panel is locked", { slots: TWO_MODULES, simOnly: true }, async bb3 => {
     await waitForGui(bb3);
@@ -294,11 +293,12 @@ test("no swipe while the front panel is locked", { slots: TWO_MODULES, simOnly: 
     for (const [from, to] of [[[130, 100], [130, 400]], [[130, 400], [130, 100]]]) {
         await startDrag(bb3, from, to, 1500);
         await sleep(800);
-        await expectPage(bb3, INTERNAL_PAGE.TOAST_MESSAGE, "the finger moves");
+        await expectPage(bb3, PAGE.MAIN, "the finger moves");
+        assert.equal(await waitForToast(bb3, "a touch while locked"), LOCKED);
         await sleep(1700);
-        await expectPage(bb3, INTERNAL_PAGE.TOAST_MESSAGE, "the finger is lifted");
+        await expectPage(bb3, PAGE.MAIN, "the finger is lifted");
         await touch(bb3, TOAST_CLOSE);
-        await waitForPage(bb3, page => page === PAGE.MAIN, "the main page");
+        await waitForNoToast(bb3);
     }
 
     await bb3.write("SYST:COMM:RLST LOC");
@@ -310,10 +310,11 @@ test("no swipe while the front panel is locked", { slots: TWO_MODULES, simOnly: 
     await bb3.write("SYST:COMM:RLST REM");
     await startDrag(bb3, [556, 400], [556, 100], 1500);
     await sleep(800);
-    await expectPage(bb3, INTERNAL_PAGE.TOAST_MESSAGE, "the finger moves on the main menu");
+    await expectPage(bb3, PAGE.MAIN_MENU, "the finger moves on the main menu");
+    assert.equal(await waitForToast(bb3, "a touch while locked, on the main menu"), LOCKED);
     await sleep(1700);
     await touch(bb3, TOAST_CLOSE);
-    await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
+    await waitForNoToast(bb3);
 
     await bb3.write("SYST:COMM:RLST LOC");
     await swipeUp(bb3, CENTER);
@@ -493,10 +494,10 @@ test("a swipe back lifted without a flick past half of the way: the swipe is fin
 
     await swipeDown(bb3, [130, 100]);
     await expectPage(bb3, PAGE.MAIN_MENU, "the main menu");
-    // 300 px in 3 s: the main menu is the page until the swipe is finished
+    // 300 px in 3 s
     await startDrag(bb3, [400, 400], [400, 100], 3000);
     await sleep(1500);
-    await expectPage(bb3, PAGE.MAIN_MENU, "the finger moves on the main menu");
+    await expectPage(bb3, PAGE.MAIN, "the main page is uncovered with the finger");
     await sleep(2500);
     await expectPage(bb3, PAGE.MAIN, "back from the main menu");
 
@@ -578,7 +579,7 @@ test("the function generator opened from the main menu is swiped back to the mai
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("the pages shown in place of the main page from the main menu are swiped back and opened again", {
+test("the pages opened from the main menu are swiped back and shown again", {
     slots: TWO_MODULES,
     simOnly: true,
 }, async bb3 => {
@@ -642,7 +643,59 @@ test("the pages opened from the settings of a slot are swiped back and opened ag
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("the list editor opened from the settings is swiped back and opened again with the lists of the channel", {
+// Not kept: the calibration procedure. The module leaves the calibration mode
+// and turns the output off at once, the page below is shown next time. No
+// password is set, so the procedure starts without the keypad.
+const SETTINGS_CALIBRATION = [494, 264];
+const CALIBRATE = [656, 368];
+
+test("the calibration procedure of a channel ends when another place is shown", {
+    slots: TWO_MODULES,
+    simOnly: true,
+    beforeStart: stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), '[security]\n\tcalibrationPasswordHash=""\n'),
+}, async bb3 => {
+    await bb3.write("INST CH1");
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_MODULE_SETTINGS[1]);
+    await waitForPage(bb3, isModulePage, "the settings of slot 1");
+    await touch(bb3, SETTINGS_CALIBRATION);
+    await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION, "the calibration of the channel");
+
+    const start = async () => {
+        await touch(bb3, CALIBRATE);
+        await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION_EDIT, "the calibration procedure");
+        assert.equal(await bb3.query("CAL?"), "1");
+        assert.equal(await bb3.query("OUTP?"), "1");
+    };
+    const expectEnded = async () => {
+        assert.equal(await bb3.query("CAL?"), "0");
+        assert.equal(await bb3.query("OUTP?"), "0");
+    };
+
+    // a swipe back, then user switch 3
+    await start();
+    await swipeDown(bb3, [100, 100]);
+    await expectPage(bb3, PAGE.MAIN, "the main page");
+    await expectEnded();
+    await touchWindow(bb3, USER_SWITCH_3);
+    await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION, "the calibration of the channel again");
+
+    // user switch 1
+    await start();
+    await touchWindow(bb3, USER_SWITCH_1);
+    await expectPage(bb3, PAGE.MAIN_MENU, "the main menu");
+    await expectEnded();
+
+    // Back of the procedure
+    await touchWindow(bb3, USER_SWITCH_3);
+    await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION, "the calibration of the channel again");
+    await start();
+    await touch(bb3, [34, 452]);
+    await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION, "the calibration of the channel again");
+    await expectEnded();
+});
+
+test("the list editor opened from the settings is swiped back and shown again with the lists of the channel", {
     slots: { 1: "dcp405plus" },
     simOnly: true,
 }, async bb3 => {
@@ -670,9 +723,22 @@ test("the list editor opened from the settings is swiped back and opened again w
     await bb3.write("LIST:DWEL 1,1");
     await swipeUp(bb3, [130, 400]);
     await expectPage(bb3, PAGE.EDIT_LIST, "the list editor again");
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    try {
+        assert.deepEqual(await push.command("SUBS:DISP 60"), []);
+        const shownAgain = await stableDisplayImage(push);
 
-    await touchWindow(bb3, USER_SWITCH_3);
-    await waitForPage(bb3, page => page === settings, "the settings of slot 1, by user switch 3");
+        await touchWindow(bb3, USER_SWITCH_3);
+        await waitForPage(bb3, page => page === settings, "the settings of slot 1, by user switch 3");
+
+        // as the editor opened now
+        await touch(bb3, DCP405PLUS_LIST_PROGRAM);
+        await waitForPage(bb3, page => page === PAGE.EDIT_LIST, "the list editor opened again");
+        const opened = await stableDisplayImage(push);
+        assert.ok(shownAgain.equals(opened), "the list editor shows the changed lists");
+    } finally {
+        push.close();
+    }
     assert.deepEqual(await bb3.errors(), []);
 });
 
@@ -700,7 +766,7 @@ test("a swipe to the kept pages that is not finished: the main page comes back, 
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("the kept pages are dropped when the main menu is opened another way", {
+test("user switch 1 shows the pages left open too, after the main menu closes there are none", {
     slots: TWO_MODULES,
     simOnly: true,
 }, async bb3 => {
@@ -713,6 +779,8 @@ test("the kept pages are dropped when the main menu is opened another way", {
     await expectPage(bb3, PAGE.MAIN, "back from the function generator");
 
     await touchWindow(bb3, USER_SWITCH_1);
+    await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_FUNCTION_GENERATOR, "the function generator, by user switch 1");
+    await touchWindow(bb3, USER_SWITCH_1);
     await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu, by user switch 1");
     await touchWindow(bb3, USER_SWITCH_1);
     await waitForPage(bb3, page => page === PAGE.MAIN, "the main page, by user switch 1");
@@ -722,7 +790,7 @@ test("the kept pages are dropped when the main menu is opened another way", {
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("a swipe back from a page with unsaved changes asks first, Yes closes the page and goes on to the main page", {
+test("a page with unsaved changes stays open after a swipe back, its own Back asks", {
     slots: TWO_MODULES,
     simOnly: true,
 }, async bb3 => {
@@ -730,24 +798,21 @@ test("a swipe back from a page with unsaved changes asks first, Yes closes the p
     await touch(bb3, MQTT_SWITCH);
 
     await swipeUp(bb3, BOTTOM);
-    await waitForPage(bb3, page => page === PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question");
-    await touch(bb3, QUESTION_NO);
-    await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_MQTT, "the MQTT settings, No");
-
-    await swipeUp(bb3, BOTTOM);
-    await waitForPage(bb3, page => page === PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question again");
-    await touch(bb3, QUESTION_YES);
-    await waitForPage(bb3, page => page === PAGE.MAIN, "the main page, Yes");
-
-    // the settings under the MQTT settings are kept
+    await expectPage(bb3, PAGE.MAIN, "back from the MQTT settings, no question");
     await swipeDown(bb3, [130, 100]);
-    await expectPage(bb3, PAGE.SYS_SETTINGS, "the settings");
+    await expectPage(bb3, PAGE.SYS_SETTINGS_MQTT, "the MQTT settings again");
 
-    // the changes are discarded: MQTT is still off, no question
+    // the change is still there
+    await touchWindow(bb3, USER_SWITCH_1);
+    await waitForPage(bb3, page => page === PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question");
+    await touch(bb3, QUESTION_YES);
+    await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS, "the settings, Yes");
+
+    // it is discarded: MQTT is still off, no question
     await touch(bb3, SETTINGS_MQTT);
     await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_MQTT, "the MQTT settings");
-    await swipeUp(bb3, BOTTOM);
-    await expectPage(bb3, PAGE.MAIN, "back from the MQTT settings, no question");
+    await touchWindow(bb3, USER_SWITCH_1);
+    await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS, "the settings, no question");
     assert.deepEqual(await bb3.errors(), []);
 });
 
@@ -873,9 +938,9 @@ test("the slot settings page takes the place of the settings of a module put in 
         await queryModule(bb3);
         await sleep(100);
     }
-    if ((await activePage(bb3)) === INTERNAL_PAGE.TOAST_MESSAGE) {
-        await touch(bb3, ERROR_TOAST_CLOSE);
-    }
+    await waitForToast(bb3, "the communication error");
+    await touch(bb3, ERROR_TOAST_CLOSE);
+    await waitForNoToast(bb3);
     await expectPage(bb3, PAGE.SLOT_SETTINGS, "the slot settings page");
     await swipeDown(bb3, CENTER);
     await expectPage(bb3, PAGE.MAIN, "back from the slot settings page");

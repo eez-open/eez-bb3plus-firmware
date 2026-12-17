@@ -19,8 +19,7 @@
 
 #pragma once
 
-#include <eez/gui/gui.h>
-
+#include <bb3/gui/settings_page.h>
 #include <bb3/module/module.h>
 
 namespace eez {
@@ -29,7 +28,7 @@ namespace gui {
 /// The labels and colors page: the user edits copies of the labels and colors
 /// (labels-and-colors.h), Set applies them. The Edited methods work on the
 /// copies, the labels_and_colors functions on the labels and colors in use.
-class LabelsAndColorsPage : public SetPage {
+class LabelsAndColorsPage : public SettingsPage {
 public:
     static int g_colorIndex;
 	static uint16_t g_colorDataId;
@@ -53,13 +52,10 @@ public:
     static uint8_t getEditedChannelColor(ChannelAddress channelAddress);
     static void setEditedChannelColor(ChannelAddress channelAddress, uint8_t color);
 
-    void pageAlloc();
+    void readSettings() override;
 
-    int getDirty();
-    void set();
-
-private:
-
+    int getDirty() override;
+    void set() override;
 };
 
 } // namespace gui

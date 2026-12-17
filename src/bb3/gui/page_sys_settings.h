@@ -22,6 +22,7 @@
 using namespace eez::gui;
 
 #include <bb3/datetime.h>
+#include <bb3/gui/settings_page.h>
 #include <bb3/io_pins.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/trigger.h>
@@ -29,12 +30,12 @@ using namespace eez::gui;
 namespace eez {
 namespace gui {
 
-class SysSettingsDateTimePage : public SetPage {
+class SysSettingsDateTimePage : public SettingsPage {
   public:
-    void pageAlloc();
+    void readSettings() override;
 
-    int getDirty();
-    void set();
+    int getDirty() override;
+    void set() override;
 
     datetime::Format dateTimeFormat;
 
@@ -42,9 +43,9 @@ class SysSettingsDateTimePage : public SetPage {
     datetime::Format origDateTimeFormat;
 };
 
-class SysSettingsEthernetPage : public SetPage {
+class SysSettingsEthernetPage : public SettingsPage {
   public:
-    void pageAlloc();
+    void readSettings() override;
 
     // the settings of the OS, once they are known
     void load();
@@ -57,8 +58,8 @@ class SysSettingsEthernetPage : public SetPage {
     void editHostName();
     void editScpiPort();
 
-    int getDirty();
-    void set();
+    int getDirty() override;
+    void set() override;
 
     struct Network {
         bool isDhcp;
@@ -96,13 +97,12 @@ class SysSettingsEthernetPage : public SetPage {
     static void applyAndRestart();
 };
 
-class SysSettingsMqttPage : public SetPage {
+class SysSettingsMqttPage : public SettingsPage {
 public:
-    void pageAlloc();
+    void readSettings() override;
 
-
-    int getDirty();
-    void set();
+    int getDirty() override;
+    void set() override;
 
     bool m_enabled;
     char m_host[64+1];
@@ -120,13 +120,12 @@ private:
     float m_periodOrig;
 };
 
-class SysSettingsEncoderPage : public SetPage {
+class SysSettingsEncoderPage : public SettingsPage {
   public:
-    void pageAlloc();
+    void readSettings() override;
 
-
-    int getDirty();
-    void set();
+    int getDirty() override;
+    void set() override;
 
     uint8_t confirmationMode;
     uint8_t movingSpeedDown;
@@ -138,14 +137,14 @@ class SysSettingsEncoderPage : public SetPage {
     uint8_t origMovingSpeedUp;
 };
 
-class SysSettingsTriggerPage : public SetPage {
+class SysSettingsTriggerPage : public SettingsPage {
   public:
-    void pageAlloc();
+    void readSettings() override;
 
     void editDelay();
 
-    int getDirty();
-    void set();
+    int getDirty() override;
+    void set() override;
 
     trigger::Source m_source;
     float m_delay;
@@ -161,14 +160,14 @@ class SysSettingsTriggerPage : public SetPage {
     static void onDelaySet(float value);
 };
 
-class SysSettingsIOPinsPage : public SetPage {
+class SysSettingsIOPinsPage : public SettingsPage {
   public:
-    void pageAlloc();
+    void readSettings() override;
 
     void setFunction(int pin, io_pins::Function function);
 
-    int getDirty();
-    void set();
+    int getDirty() override;
+    void set() override;
 
     io_pins::Polarity m_polarity[NUM_IO_PINS];
     io_pins::Function m_function[NUM_IO_PINS];
@@ -190,12 +189,12 @@ class SysSettingsIOPinsPage : public SetPage {
     uint32_t m_uartParityOrig;
 };
 
-class SysSettingsRampAndDelayPage : public SetPage {
+class SysSettingsRampAndDelayPage : public SettingsPage {
 public:
-    void pageAlloc();
+    void readSettings() override;
 
-    int getDirty();
-    void set();
+    int getDirty() override;
+    void set() override;
     
     bool rampState[CH_MAX];
     void toggleRampState(int powerChannelIndex);

@@ -18,25 +18,24 @@
 
 // The user switches 1-3 show the main menu, the slot view configuration and
 // the settings page of the first slot the main page shows (the page the slot
-// button of the main menu opens). While the page of the switch is on the page
-// stack, a click goes back one page, to the main page at the end. User switch
-// 1 goes back the same way from the pages opened from the main menu (which
-// closes then), from the first of them back to the main menu. Otherwise a
-// click goes back to the main page at once and shows the page of the switch:
-// the switches replace each other's pages. A page with unsaved changes asks
-// first. User switch 3
+// button of the main menu opens). The main menu and the settings of each slot
+// are shown with the pages opened from them that were left open. While the
+// pages of the switch are shown, a click goes back one page, to the main page
+// at the end; a page with unsaved changes asks first. Otherwise a click shows
+// the pages of the switch at once, the pages shown stay open. User switch 3
 // clicked again within 2 s, without a touch of the display or the encoder in
 // between, shows the settings of the next slot shown, after the last one the
 // main page. The page of a module has a negative id, which depends on the
 // order the assets were first used, so the id of each slot's settings page is
 // taken from the main menu first.
 //
-// The main menu and the settings of a slot are also opened and closed by the
-// page swipes (main_page_swipe_gui.test.mjs). When a click of user switch 1
-// or 3 shows one of them or closes the one that is alone over the main page,
-// the screens move as with that swipe: toward the main menu down (the slots
-// in columns, max) or right (the slots in rows), toward the settings up or
-// left.
+// The main menu and the settings of a slot are also shown and left with the
+// page swipes (main_page_swipe_gui.test.mjs). With a click of the user switch
+// the screens move the same way: the main menu comes in over the old screen
+// from above (the slots in columns, max) or from the left (the slots in
+// rows), the settings from below or from the right, and they go out to the
+// same side. A click that goes back one page moves that page out to the
+// right.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -63,7 +62,7 @@ import {
     waitForGui,
     waitForPage,
 } from "../lib/gui.mjs";
-import { DisplayImage, PushClient, swipeScreens } from "../lib/push.mjs";
+import { DisplayImage, PushClient, slideScreens } from "../lib/push.mjs";
 
 // display coordinates: the empty right part of the heading row of the Demo
 // PSU settings page
@@ -149,7 +148,7 @@ test("user switches 1-3 replace each other's pages", { slots: TWO_MODULES, simOn
     await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
     await press(bb3, USER_SWITCH_1, PAGE.MAIN, "the main page");
 
-    // the settings page the main menu opened is the only page on the stack
+    // the settings opened from the main menu
     await openMainMenu(bb3);
     await touch(bb3, MENU_MODULE_SETTINGS[1]);
     await waitForPage(bb3, p => p === slot1, "the settings of slot 1");
@@ -171,7 +170,6 @@ test("user switch 1 goes back one page per click through the pages opened from t
     await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
     await press(bb3, USER_SWITCH_1, PAGE.MAIN, "the main page");
 
-    // a page shown in place of the stack (the file manager)
     await openMainMenu(bb3);
     await touch(bb3, MENU_FILES);
     await waitForPage(bb3, p => p === PAGE.FILE_MANAGER, "the file manager");
@@ -180,11 +178,12 @@ test("user switch 1 goes back one page per click through the pages opened from t
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("a user switch whose page is not on the stack shows its page at once", { simOnly: true }, async bb3 => {
+test("a user switch whose page is not shown shows its page at once, the pages before stay open", { simOnly: true }, async bb3 => {
     await openMqttSettings(bb3);
     await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
     // the main page under it
     await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
+    await press(bb3, USER_SWITCH_1, PAGE.SYS_SETTINGS_MQTT, "the MQTT settings");
     assert.deepEqual(await bb3.errors(), []);
 });
 
@@ -194,48 +193,44 @@ test("a user switch goes back over the pages above its page, then the main page 
     await bb3.write("VOLT:MODE LIST");
     await bb3.write("CURR:MODE LIST");
 
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_MODULE_SETTINGS[1]);
+    const slot1 = await waitForPage(bb3, isModulePage, "the settings of slot 1");
+
     async function openListEditor() {
-        await openMainMenu(bb3);
-        await touch(bb3, MENU_MODULE_SETTINGS[1]);
-        const page = await waitForPage(bb3, isModulePage, "the settings of slot 1");
         await touch(bb3, DCP405PLUS_LIST_PROGRAM);
         await waitForPage(bb3, p => p === PAGE.EDIT_LIST, "the list editor");
-        return page;
     }
 
-    const slot1 = await openListEditor();
+    await openListEditor();
     await press(bb3, USER_SWITCH_3, slot1, "the settings of slot 1");
     await press(bb3, USER_SWITCH_3, PAGE.MAIN, "the main page");
 
-    // the pages were opened from the main menu: user switch 1 goes back to it
+    // another switch: its page at once, the list editor stays open
+    await press(bb3, USER_SWITCH_3, slot1, "the settings of slot 1");
     await openListEditor();
-    await press(bb3, USER_SWITCH_1, slot1, "the settings of slot 1");
     await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
     await press(bb3, USER_SWITCH_1, PAGE.MAIN, "the main page");
-
-    // another switch: its page at once
-    await openListEditor();
+    await press(bb3, USER_SWITCH_3, PAGE.EDIT_LIST, "the list editor again");
     await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
+    await press(bb3, USER_SWITCH_3, PAGE.EDIT_LIST, "the list editor once more");
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("a user switch on a page with unsaved changes asks first", { simOnly: true }, async bb3 => {
-    // to the page of the switch at once: Yes goes on to it
+test("a user switch that goes back from a page with unsaved changes asks first", { simOnly: true }, async bb3 => {
+    // to the page of the switch: the changes stay, no question
     await openMqttSettings(bb3);
     await touch(bb3, MQTT_SWITCH);
-    await press(bb3, USER_SWITCH_2, PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question");
-    await touch(bb3, QUESTION_NO);
-    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS_MQTT, "the MQTT settings");
-    await press(bb3, USER_SWITCH_2, PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question");
-    await touch(bb3, QUESTION_YES);
-    await waitForPage(bb3, p => p === PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
+    await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
+    await press(bb3, USER_SWITCH_1, PAGE.SYS_SETTINGS_MQTT, "the MQTT settings");
 
-    // one page back: Yes closes only that page
-    await openMqttSettings(bb3);
-    await touch(bb3, MQTT_SWITCH);
+    // one page back
     await press(bb3, USER_SWITCH_1, PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question");
+    await touch(bb3, QUESTION_NO);
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS_MQTT, "the MQTT settings, No");
+    await press(bb3, USER_SWITCH_1, PAGE.ARE_YOU_SURE_WITH_MESSAGE, "the question again");
     await touch(bb3, QUESTION_YES);
-    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS, "the settings");
+    await waitForPage(bb3, p => p === PAGE.SYS_SETTINGS, "the settings, Yes");
 
     // the changes are discarded: MQTT is still off, no question
     await touch(bb3, SETTINGS_MQTT);
@@ -271,21 +266,22 @@ test("user switch 3 does nothing when the slots shown are empty", { slots: { 5: 
 });
 
 ////////////////////////////////////////////////////////////////////////////////
-// the screens move as with the page swipes
+// the screens move as with the page swipes and the animations of the pages
 
 const LAYOUT_3_ROWS = 2;
 
-function slotViewLayout(layout) {
+// the duration of the animations and the layout of the main page
+function config({ animationsDuration, layout = 0 }) {
     return stateDir => {
-        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), `[slot_view]\n\tlayout=${layout}\n`);
+        fs.appendFileSync(
+            path.join(stateDir, "storage", "config.txt"),
+            `[display]\n\tanimationsDuration=${animationsDuration}\n[slot_view]\n\tlayout=${layout}\n`
+        );
     };
 }
 
-function animationsDuration(seconds) {
-    return stateDir => {
-        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), `[display]\n\tanimationsDuration=${seconds}\n`);
-    };
-}
+// long enough for many frames with the screens on the way
+const SLOW_ANIMATIONS = 0.5;
 
 // The display of a push client subscribed to it, kept frame by frame.
 class Display {
@@ -324,45 +320,60 @@ class Display {
         this.newImages();
         const oldImage = this.image.clone();
         await bb3.write(`SIMU:TOUCH ${userSwitch[0]},${userSwitch[1]}`);
-        // the click of 150 ms and the 300 ms of the screens, well within the
-        // 2 s of the next click of user switch 3
-        await sleep(1000);
+        // the click of 150 ms and the animation, well within the 2 s of the
+        // next click of user switch 3
+        await sleep(1200);
         const images = this.newImages();
         assert.equal(await activePage(bb3), page, what);
         assert.ok(images.length > 0, `${what}: the display has changed`);
         return { oldImage, newImage: images.at(-1), images };
     }
 
-    // The click moves the screens as a page swipe in the direction ("up",
-    // "down", "left", "right": the way of the finger) does.
-    async clickMoves(bb3, userSwitch, direction, page, what) {
+    // The click brings the new screen in over the old one ("up", "down",
+    // "left", "right": the way it moves).
+    async clickBringsIn(bb3, userSwitch, direction, page, what) {
+        await this.clickMoves(bb3, userSwitch, direction, true, page, what);
+    }
+
+    // The click moves the old screen out, the new one is under it.
+    async clickMovesOut(bb3, userSwitch, direction, page, what) {
+        await this.clickMoves(bb3, userSwitch, direction, false, page, what);
+    }
+
+    async clickMoves(bb3, userSwitch, direction, covers, page, what) {
         const { oldImage, newImage, images } = await this.click(bb3, userSwitch, page, what);
         const extent = direction === "up" || direction === "down" ? newImage.height : newImage.width;
         const offsets = [];
         for (const [i, image] of images.entries()) {
-            const { offset, match } = swipeScreens(image, oldImage, newImage, direction);
-            assert.ok(match >= 0.9, `${what}: frame ${i + 1} is not the two screens moved ${direction} (${offset} px, ${match.toFixed(3)})`);
-            offsets.push(offset);
+            const { offset, match, isSure } = slideScreens(image, oldImage, newImage, direction, covers);
+            // the pages are live: the old one has no encoder focus anymore,
+            // the values change
+            assert.ok(match >= 0.8, `${what}: frame ${i + 1} is not the two screens moved ${direction} (${offset} px, ${match.toFixed(3)})`);
+            if (isSure || i === images.length - 1) {
+                offsets.push(offset);
+            }
         }
         const onTheWay = offsets.filter(offset => offset > 0 && offset < extent);
         assert.ok(onTheWay.length >= 4, `${what}: ${onTheWay.length} frames with the screens on the way ${direction} (${offsets.join(" ")})`);
-        assert.deepEqual(offsets, [...offsets].sort((a, b) => a - b), `${what}: the screens move one way`);
+        assert.deepEqual(offsets, [...offsets].sort((a, b) => a - b), `${what}: the screens move one way (${offsets.join(" ")})`);
         assert.equal(offsets.at(-1), extent, `${what}: the new screen at the end`);
     }
 
-    // The click shows the new page at once: no frame is the two screens of a
-    // page swipe on their way. (The first frames of a page can differ from
-    // the page as it is 1 s later: a module page gets its values.)
+    // The click moves no screens: no frame is the two screens with one of them
+    // on its way. (The first frames of a page can differ from the page as it
+    // is 1 s later: a module page gets its values.)
     async clickShows(bb3, userSwitch, page, what) {
         const { oldImage, newImage, images } = await this.click(bb3, userSwitch, page, what);
         for (const direction of ["up", "down", "left", "right"]) {
             const extent = direction === "up" || direction === "down" ? newImage.height : newImage.width;
             for (const [i, image] of images.entries()) {
-                const { offset, match } = swipeScreens(image, oldImage, newImage, direction);
-                assert.ok(
-                    offset === 0 || offset === extent || match < 0.9,
-                    `${what}: frame ${i + 1} is the two screens moved ${direction} (${offset} px, ${match.toFixed(3)})`
-                );
+                for (const covers of [true, false]) {
+                    const { offset, match } = slideScreens(image, oldImage, newImage, direction, covers);
+                    assert.ok(
+                        offset === 0 || offset === extent || match < 0.9,
+                        `${what}: frame ${i + 1} is the two screens moved ${direction} (${offset} px, ${match.toFixed(3)})`
+                    );
+                }
             }
         }
     }
@@ -376,62 +387,67 @@ class Display {
 // click of user switch 3 goes on to the next slot
 const AFTER_NEXT_SLOT_CLICK_MS = 1500;
 
-test("user switches 1 and 3 move the screens as the page swipes do, the slots in columns", { slots: TWO_MODULES, simOnly: true }, async bb3 => {
+test("user switches 1 and 3 move the screens the way of the page swipes, the slots in columns", {
+    slots: TWO_MODULES,
+    simOnly: true,
+    beforeStart: config({ animationsDuration: SLOW_ANIMATIONS }),
+}, async bb3 => {
     await waitForGui(bb3);
     const slot1 = await slotSettingsPage(bb3, 1);
     const slot2 = await slotSettingsPage(bb3, 2);
     const display = await Display.connect(bb3);
     try {
         // the main menu comes from above and goes back up
-        await display.clickMoves(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu");
-        await display.clickMoves(bb3, USER_SWITCH_1, "up", PAGE.MAIN, "the main menu closed");
+        await display.clickBringsIn(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu");
+        await display.clickMovesOut(bb3, USER_SWITCH_1, "up", PAGE.MAIN, "the main menu closed");
 
         // the settings come from below, also those of the next slot, and go
         // back down
-        await display.clickMoves(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1");
-        await display.clickMoves(bb3, USER_SWITCH_3, "up", slot2, "the settings of slot 2");
-        await display.clickMoves(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed after the last slot");
+        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1");
+        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot2, "the settings of slot 2");
+        await display.clickMovesOut(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed after the last slot");
 
-        await display.clickMoves(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1 again");
+        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1 again");
         await sleep(AFTER_NEXT_SLOT_CLICK_MS);
-        await display.clickMoves(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
+        await display.clickMovesOut(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
 
         // one in place of the other: the main menu is above the settings
-        await display.clickMoves(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1");
-        await display.clickMoves(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu from the settings");
-        await display.clickMoves(bb3, USER_SWITCH_3, "up", slot1, "the settings from the main menu");
+        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot1, "the settings of slot 1");
+        await display.clickBringsIn(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu from the settings");
+        await display.clickBringsIn(bb3, USER_SWITCH_3, "up", slot1, "the settings from the main menu");
         await sleep(AFTER_NEXT_SLOT_CLICK_MS);
-        await display.clickMoves(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
+        await display.clickMovesOut(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
     } finally {
         display.close();
     }
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("user switches 1 and 3 move the screens as the page swipes do, the slots in rows", {
+test("user switches 1 and 3 move the screens the way of the page swipes, the slots in rows", {
     slots: TWO_MODULES,
     simOnly: true,
-    beforeStart: slotViewLayout(LAYOUT_3_ROWS),
+    beforeStart: config({ animationsDuration: SLOW_ANIMATIONS, layout: LAYOUT_3_ROWS }),
 }, async bb3 => {
     await waitForGui(bb3);
     const slot1 = await slotSettingsPage(bb3, 1);
     const display = await Display.connect(bb3);
     try {
         // the main menu comes from the left, the settings from the right
-        await display.clickMoves(bb3, USER_SWITCH_1, "right", PAGE.MAIN_MENU, "the main menu");
-        await display.clickMoves(bb3, USER_SWITCH_1, "left", PAGE.MAIN, "the main menu closed");
-        await display.clickMoves(bb3, USER_SWITCH_3, "left", slot1, "the settings of slot 1");
+        await display.clickBringsIn(bb3, USER_SWITCH_1, "right", PAGE.MAIN_MENU, "the main menu");
+        await display.clickMovesOut(bb3, USER_SWITCH_1, "left", PAGE.MAIN, "the main menu closed");
+        await display.clickBringsIn(bb3, USER_SWITCH_3, "left", slot1, "the settings of slot 1");
         await sleep(AFTER_NEXT_SLOT_CLICK_MS);
-        await display.clickMoves(bb3, USER_SWITCH_3, "right", PAGE.MAIN, "the settings closed");
+        await display.clickMovesOut(bb3, USER_SWITCH_3, "right", PAGE.MAIN, "the settings closed");
     } finally {
         display.close();
     }
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("user switch 1 brings the main menu from its side over a page opened from it, a click that only goes back a page moves no screens", {
+test("a click that goes back one page moves the page out to the right, the popup of user switch 2 moves no screens", {
     slots: { 1: "dcp405plus" },
     simOnly: true,
+    beforeStart: config({ animationsDuration: SLOW_ANIMATIONS }),
 }, async bb3 => {
     // the List program tile is shown in the list mode
     await bb3.write("INST:SEL CH1");
@@ -440,25 +456,25 @@ test("user switch 1 brings the main menu from its side over a page opened from i
     await waitForGui(bb3);
     const display = await Display.connect(bb3);
     try {
-        // the Files page was opened from the main menu, which closed
+        // back from the Files page to the main menu under it
         await openMainMenu(bb3);
         await touch(bb3, MENU_FILES);
         await waitForPage(bb3, p => p === PAGE.FILE_MANAGER, "the Files page");
-        await display.clickMoves(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu from the Files page");
+        await display.clickMovesOut(bb3, USER_SWITCH_1, "right", PAGE.MAIN_MENU, "back to the main menu");
 
         // back from the list editor to the settings of the slot under it
         await touch(bb3, MENU_MODULE_SETTINGS[1]);
         const slot1 = await waitForPage(bb3, isModulePage, "the settings of slot 1");
         await touch(bb3, DCP405PLUS_LIST_PROGRAM);
         await waitForPage(bb3, p => p === PAGE.EDIT_LIST, "the list editor");
-        await display.clickShows(bb3, USER_SWITCH_3, slot1, "back to the settings of slot 1");
+        await display.clickMovesOut(bb3, USER_SWITCH_3, "right", slot1, "back to the settings of slot 1");
         await sleep(AFTER_NEXT_SLOT_CLICK_MS);
-        await display.clickMoves(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
+        await display.clickMovesOut(bb3, USER_SWITCH_3, "down", PAGE.MAIN, "the settings closed");
 
-        // user switch 2 and its page are not a page of the swipes
+        // the page of user switch 2 is a popup, it fades in and out
         await display.clickShows(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
         await display.clickShows(bb3, USER_SWITCH_2, PAGE.MAIN, "the slot view configuration closed");
-        await display.clickMoves(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu");
+        await display.clickBringsIn(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu");
         await display.clickShows(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration from the main menu");
     } finally {
         display.close();
@@ -469,7 +485,7 @@ test("user switch 1 brings the main menu from its side over a page opened from i
 test("user switches 1 and 3 move no screens with the animations off", {
     slots: TWO_MODULES,
     simOnly: true,
-    beforeStart: animationsDuration(0),
+    beforeStart: config({ animationsDuration: 0 }),
 }, async bb3 => {
     await waitForGui(bb3);
     const slot1 = await slotSettingsPage(bb3, 1);

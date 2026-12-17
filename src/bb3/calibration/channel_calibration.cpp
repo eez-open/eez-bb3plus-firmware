@@ -99,12 +99,16 @@ static const int CAL_MODE_CC = 2;
 #define GLYPH_WARNING FONT_TAG_ICONS_MISC_MEDIUM "\u0081" FONT_TAG_END
 #define GLYPH_ZOOM FONT_TAG_ICONS_MISC_SMALL "\u00b8" FONT_TAG_END
 
+static ChannelAddress getCalibrationChannelAddress() {
+    return ChannelAddress(hmi::g_selectedSlotIndex, g_calibrationChannel);
+}
+
 static modules::ScpiClient calibrationScpi() {
-    return modules::ScpiClient(hmi::g_selectedSlotIndex, g_calibrationChannel);
+    return modules::ScpiClient(getCalibrationChannelAddress());
 }
 
 static bool isPowerChannel() {
-    return power_channels::getPowerChannelIndex(ChannelAddress{ (uint8_t)hmi::g_selectedSlotIndex, (uint8_t)g_calibrationChannel }) != -1;
+    return power_channels::getPowerChannelIndex(getCalibrationChannelAddress()) != -1;
 }
 
 static void showScpiError(int err) {
@@ -213,7 +217,7 @@ static float remapLevel(const std::vector<CalibrationPoint> &points, float resol
 
 class CalibrationPointsPage : public SetPage {
 public:
-    void pageAlloc();
+    void pageAlloc() override;
 
     uint32_t getChartVersion() { return m_chartVersion; }
     int getChartZoom() { return m_chartZoom; }
@@ -279,16 +283,19 @@ class ChSettingsCalibrationEditPage : public CalibrationPointsPage {
 public:
     static void start();
 
-    void pageAlloc();
-    void pageFree();
+    void pageAlloc() override;
+    void pageClosed() override;
+    void pageFree() override;
+    // the module calibrates only while the page is shown
+    bool closeWhenHidden() override { return true; }
 
-    int getDirty();
-    void set();
+    int getDirty() override;
+    void set() override;
 
-    void setCalibrationValueType(int type);
+    void setCalibrationValueType(int type) override;
 
     // the level (the set value)
-    float getLevel() { return m_level; }
+    float getLevel() override { return m_level; }
     void setLevel(float level);
 
     // the value measured (entered, or measured by the module) at the level
@@ -301,19 +308,24 @@ public:
     const char *getModeWarning();
 
     bool canEditSetValue();
-    bool canMoveToPreviousPoint();
-    void moveToPreviousPoint();
-    bool canMoveToNextPoint();
-    void moveToNextPoint();
+    bool canMoveToPreviousPoint() override;
+    void moveToPreviousPoint() override;
+    bool canMoveToNextPoint() override;
+    void moveToNextPoint() override;
     bool canSavePoint();
     void savePoint();
     bool canDeletePoint();
     void deletePoint();
     // index of the point at the level, -1 if there is none
-    int getCurrentPointIndex();
+    int getCurrentPointIndex() override;
 
 private:
     static const uint32_t POLL_PERIOD_MS = 500;
+
+    // the channel in the calibration
+    ChannelAddress m_channelAddress;
+    // false: the calibration has ended, the page can still be drawn
+    bool m_isCalibrating;
 
     float m_level;
     float m_measuredValue;
@@ -373,6 +385,8 @@ void ChSettingsCalibrationEditPage::onStartPasswordOk() {
 }
 
 void ChSettingsCalibrationEditPage::pageAlloc() {
+    m_channelAddress = getCalibrationChannelAddress();
+    m_isCalibrating = true;
     m_version = 0;
     m_liveMeasuredValue = NAN;
     m_channelMode = CAL_MODE_ANY;
@@ -382,9 +396,13 @@ void ChSettingsCalibrationEditPage::pageAlloc() {
     CalibrationPointsPage::pageAlloc();
 }
 
+void ChSettingsCalibrationEditPage::pageClosed() {
+    m_isCalibrating = false;
+    // the module restores the channel; another slot can be selected now
+    modules::ScpiClient(m_channelAddress).command("CAL", { false });
+}
+
 void ChSettingsCalibrationEditPage::pageFree() {
-    // the module restores the channel
-    calibrationScpi().command("CAL", { false });
     m_points.clear();
     m_valueNames.clear();
 }
@@ -447,6 +465,10 @@ void ChSettingsCalibrationEditPage::setCalibrationValueType(int type) {
 }
 
 void ChSettingsCalibrationEditPage::poll(bool now) {
+    if (!m_isCalibrating) {
+        return;
+    }
+
     uint32_t tick = millis();
     if (!now && m_pollTick != 0 && tick - m_pollTick < POLL_PERIOD_MS) {
         return;
@@ -739,7 +761,7 @@ void ChSettingsCalibrationViewPage::moveToNextPoint() {
 
 class ChSettingsCalibrationPage : public Page {
 public:
-    void pageAlloc();
+    void pageWillAppear() override;
 
     bool isCalibrated();
     bool isEnabled();
@@ -749,7 +771,7 @@ public:
     void toggleEnabled();
 
 private:
-    uint32_t m_storageVersion;
+    uint32_t m_storageVersion = 0;
     bool m_calibrated;
     bool m_enabled;
     uint32_t m_date;
@@ -760,7 +782,9 @@ private:
 
 static ChSettingsCalibrationPage g_statePage;
 
-void ChSettingsCalibrationPage::pageAlloc() {
+// The state is read again: it can be changed over SCPI while the page is
+// hidden.
+void ChSettingsCalibrationPage::pageWillAppear() {
     m_storageVersion = 0;
 }
 

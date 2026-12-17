@@ -434,7 +434,7 @@ static float getKeptStep(int kind, const WidgetCursor &cursor, int16_t dataId, c
     }
 
     WidgetMemoryValue value;
-    if (cursor && g_deviceAppContext.getWidgetMemory(kind, WIDGET_MEMORY_APP, cursor, dataId, value)) {
+    if (cursor && g_deviceAppContext.getWidgetMemory().get(kind, WIDGET_MEMORY_APP, cursor, dataId, value)) {
         return value.floatValue;
     }
     return 0;
@@ -460,9 +460,9 @@ static void setKeptStep(int kind, const WidgetCursor &cursor, int16_t dataId, co
     if (step > 0) {
         WidgetMemoryValue value;
         value.floatValue = step;
-        g_deviceAppContext.setWidgetMemory(kind, WIDGET_MEMORY_APP, cursor, dataId, value);
+        g_deviceAppContext.getWidgetMemory().set(kind, WIDGET_MEMORY_APP, cursor, dataId, value);
     } else {
-        g_deviceAppContext.removeWidgetMemory(kind, WIDGET_MEMORY_APP, cursor, dataId);
+        g_deviceAppContext.getWidgetMemory().remove(kind, WIDGET_MEMORY_APP, cursor, dataId);
     }
 }
 
@@ -836,11 +836,10 @@ static void onStepItemSelected(uint16_t item) {
 
 // A toast with the encoder step of the focused value, when the focus moved to
 // it: "Encoder step: 50 mV", "Encoder step: Auto", "Encoder step: 300 mV
-// (custom)". Not over a page of the framework (a popup, a question, a toast
-// with an action), only a toast without an action is replaced.
+// (custom)". The next one takes its place. Not over a popup of the framework
+// (a question, a list to select from) and not after a toast with a button.
 void showEncoderStep() {
-    int activePageId = g_deviceAppContext.getActivePageId();
-    if (activePageId == INTERNAL_PAGE_ID_TOAST_MESSAGE ? ((ToastMessagePage *)g_deviceAppContext.getActivePage())->hasAction() : isPageInternal(activePageId)) {
+    if (g_deviceAppContext.isActivePageInternal() || g_deviceAppContext.getToasts().isButtonShown()) {
         return;
     }
 
@@ -866,7 +865,12 @@ void showEncoderStep() {
         makeStepValue(stepValues.values[index], unit).toText(text + strlen(text), (int)(sizeof(text) - strlen(text)));
     }
 
-    g_deviceAppContext.infoMessage(Value::makeStringRef(text, -1, 0x3a7e52c1));
+    static const int ENCODER_STEP_TOAST_ID = 1;
+
+    Toast toast;
+    toast.message = Value::makeStringRef(text, -1, 0x3a7e52c1);
+    toast.id = ENCODER_STEP_TOAST_ID;
+    g_deviceAppContext.showToast(toast);
 }
 
 void selectEncoderStep() {

@@ -275,8 +275,6 @@ void hideGui() {
 	char scriptName[64];
 	getScriptName(scriptName, sizeof(scriptName));
 	DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script in the background: %s", scriptName);
-
-	gui::showMainPage();
 }
 
 void showGui() {
@@ -291,7 +289,7 @@ void showGui() {
 	// off the stack
 	int pageId = isAppPage(g_hiddenAppPageId) ? g_hiddenAppPageId : gui::g_deviceAppContext.getExternalAssetsMainPageId();
 	gui::scripts_page::pushBeforeScriptGui();
-	gui::pushPage(pageId);
+	gui::pushPage(pageId, PAGE_ANIMATION_NONE);
 }
 
 } // scripting

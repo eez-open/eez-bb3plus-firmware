@@ -26,7 +26,8 @@ namespace gui {
 
 class EventQueuePage : public Page {
 public:
-    void pageAlloc();
+    void pageAlloc() override;
+    void pageWillAppear() override;
 };
 
 } // namespace gui

@@ -33,6 +33,9 @@ namespace list {
 
 void init();
 
+// incremented by every change of a list of any channel
+uint32_t getVersion();
+
 void resetChannelList(int powerChannelIndex);
 void reset();
 

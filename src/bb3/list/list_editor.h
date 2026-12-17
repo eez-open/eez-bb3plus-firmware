@@ -18,12 +18,26 @@
 
 #pragma once
 
+#include <eez/gui/gui.h>
+
 namespace eez {
 namespace gui {
 
-// The list editor page (PAGE_ID_EDIT_LIST) is pushed next, for the selected
-// slot: the lists and the trigger on list stop are read again.
-void prepareListEditor();
+/// The list editor page (PAGE_ID_EDIT_LIST) edits a copy of the lists of the
+/// selected slot. The page can stay open while other pages are shown
+/// (page_stacks.h): when it is shown again the lists are read again if they
+/// were changed meanwhile, unless the user has already changed them on it.
+class ListEditorPage : public Page {
+public:
+    void pageAlloc() override;
+    void pageWillAppear() override;
+
+private:
+    // of the lists that were read (list::getVersion)
+    uint32_t m_listsVersion;
+
+    void readLists();
+};
 
 } // namespace gui
 } // namespace eez

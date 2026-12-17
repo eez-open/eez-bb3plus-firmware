@@ -60,15 +60,15 @@ void onPluginScriptEnded(uint32_t scriptIndex);
 void shutdown();
 
 // The GUI of the running script: the pages of an app, the GUI a plugin script
-// opened. A front panel button (gui::goBack) hides it and shows the main
-// page, the script runs on in the background; Scripts in the main menu shows
-// it again. GUI thread.
+// opened. A user switch hides it (gui/user_switches.cpp), the script runs on in
+// the background; Scripts in the main menu shows it again. GUI thread.
 // True if the active page is a page of the GUI.
 bool isGuiActive();
-// True if the GUI of the running script is open but none of its pages is on
-// the page stack.
+// True if the GUI of the running script is open but none of its pages is on a
+// page stack.
 bool hasHiddenGui();
-// Hides the GUI of the active page and shows the main page.
+// The GUI of the active page is hidden: called before its pages go off the page
+// stack.
 void hideGui();
 // Shows the hidden GUI again (Scripts in the main menu, the Scripts page): the
 // page it showed last, the Scripts page under it.

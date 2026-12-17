@@ -30,10 +30,6 @@ namespace scripts_page {
 // GUI thread: loads the list and shows the page.
 void open();
 
-// GUI thread: loads the list, the page is pushed next (a page swipe opens the
-// pages closed by the swipe back again).
-void reload();
-
 // GUI thread, right before the user shows the hidden GUI of the running script
 // again (Scripts in the main menu, the Scripts page): the Scripts page goes
 // under it, unless it is the active page. Leaving the GUI (Exit, the end of

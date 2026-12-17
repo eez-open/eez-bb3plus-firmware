@@ -18,8 +18,7 @@
 
 #pragma once
 
-#include <eez/gui/gui.h>
-
+#include <bb3/gui/settings_page.h>
 #include <bb3/module/module.h>
 
 namespace eez {
@@ -29,9 +28,9 @@ namespace gui {
 /// Settings > Tracking & coupling): the coupling (a dropdown) and a switch per
 /// power channel edit copies, Set applies them (coupling::setType, then
 /// tracking::setGroup).
-class SysSettingsTrackingPage : public SetPage {
+class SysSettingsTrackingPage : public SettingsPage {
 public:
-    void pageAlloc() override;
+    void readSettings() override;
 
     int getDirty() override;
     void set() override;

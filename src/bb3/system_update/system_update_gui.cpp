@@ -307,7 +307,7 @@ void data_system_update_check_enabled(DataOperationEnum operation, const WidgetC
 ////////////////////////////////////////////////////////////////////////////////
 
 static void showSystemUpdatePage() {
-    showPage(PAGE_ID_SYSTEM_UPDATE);
+    openPage(PAGE_ID_SYSTEM_UPDATE);
 }
 
 void showSystemUpdateMessages() {
@@ -315,7 +315,7 @@ void showSystemUpdateMessages() {
         pushPage(PAGE_ID_SYSTEM_UPDATE);
         g_deviceAppContext.errorMessage("Safe mode: the modules are not started.\nBB3+ ended with an error several times.");
     } else if (modules::isFirmwareUpdateNeeded()) {
-        g_deviceAppContext.errorMessageWithAction("A module needs a firmware update", showSystemUpdatePage, "System update");
+        g_deviceAppContext.errorMessage("A module needs a firmware update", showSystemUpdatePage, "System update");
     }
 }
 

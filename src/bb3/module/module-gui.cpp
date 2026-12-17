@@ -310,58 +310,13 @@ void data_module_is_resync_supported(DataOperationEnum operation, const WidgetCu
 }
 
 int getSlotSettingsPageId(int slotIndex) {
-    if (g_slots[slotIndex]->getTestResult() != TEST_OK) {
-        return PAGE_ID_SLOT_SETTINGS;
-    }
-    return g_slots[slotIndex]->getSlotSettingsPageId();
-}
-
-bool isSlotSettingsPage(int pageId) {
-    if (pageId == PAGE_ID_SLOT_SETTINGS) {
-        return true;
-    }
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        int slotSettingsPageId = g_slots[slotIndex]->getSlotSettingsPageId();
-        if (slotSettingsPageId != EEZ_PAGE_ID_NONE && slotSettingsPageId == pageId) {
-            return true;
+    if (g_slots[slotIndex]->getTestResult() == TEST_OK) {
+        int pageId = g_slots[slotIndex]->getSlotSettingsPageId();
+        if (pageId != EEZ_PAGE_ID_NONE) {
+            return pageId;
         }
     }
-    return false;
-}
-
-bool isSlotSettingsPageOnStack() {
-    if (isPageOnStack(PAGE_ID_SLOT_SETTINGS)) {
-        return true;
-    }
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        int slotSettingsPageId = g_slots[slotIndex]->getSlotSettingsPageId();
-        if (slotSettingsPageId != EEZ_PAGE_ID_NONE && isPageOnStack(slotSettingsPageId)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-void showSlotSettings(int slotIndex) {
-    hmi::selectSlot(slotIndex);
-    showSlotSettingsPage(getSlotSettingsPageId(slotIndex));
-}
-
-void showSlotSettingsPage(int pageId) {
-    if (getActivePageId() == pageId) {
-        return;
-    }
-
-    // in place of the settings page of a slot that is over the main page
-    if (getNumPagesOnStack() == 2 && getPreviousPageId() == PAGE_ID_MAIN && isSlotSettingsPage(getActivePageId())) {
-        replacePage(pageId);
-        return;
-    }
-
-    // the main page that is the active page stays as it is (the main menu
-    // over it closes first)
-    showMainPage();
-    pushPage(pageId);
+    return PAGE_ID_SLOT_SETTINGS;
 }
 
 void action_show_slot_settings() {

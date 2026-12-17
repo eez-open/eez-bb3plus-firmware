@@ -21,12 +21,6 @@
 namespace eez {
 namespace gui {
 
-// The page is the settings page of a slot: the slot_settings page of its
-// module, or PAGE_ID_SLOT_SETTINGS while the module isn't OK.
-bool isSlotSettingsPage(int pageId);
-// A settings page of a slot is on the page stack.
-bool isSlotSettingsPageOnStack();
-
 // Of the slots the main page shows, the first one after the slot (-1: the first
 // one) that has a module, -1 if there is none. An empty slot has no settings.
 int getNextShownModuleSlot(int slotIndex);
@@ -38,16 +32,6 @@ int getMainPageSlotAt(int x, int y);
 // The settings page of the slot: the slot_settings page of its module, or
 // PAGE_ID_SLOT_SETTINGS while the module isn't OK.
 int getSlotSettingsPageId(int slotIndex);
-
-// Shows the settings page of the slot, as its slot button of the main menu
-// does.
-void showSlotSettings(int slotIndex);
-
-// Shows a settings page of the selected slot (the slot_settings page of its
-// module or PAGE_ID_SLOT_SETTINGS). The settings page of a slot is always
-// over the main page, alone: closed, also by a swipe, it uncovers the main
-// page as it is.
-void showSlotSettingsPage(int pageId);
 
 } // namespace gui
 } // namespace eez

@@ -18,26 +18,29 @@
 
 #pragma once
 
+#include <eez/gui/gui.h>
+
 namespace eez {
 namespace gui {
 
-// The BB3+ display (the display size of the project; DISPLAY_WIDTH and
-// DISPLAY_HEIGHT of the simulator are the size of its window) and the working
-// area of the pages: the display above the page bar at the bottom of the
-// settings pages (the page bar doesn't move when the working area slides).
-static const int SCREEN_WIDTH = 800;
-static const int SCREEN_HEIGHT = 480;
-static const int STATUS_LINE_HEIGHT = 56;
-static const int WORKING_AREA_HEIGHT = SCREEN_HEIGHT - STATUS_LINE_HEIGHT;
+/// A page that edits a copy of some settings, Set applies it. The page can stay
+/// open while other pages are shown (page_stacks.h): when it is shown again the
+/// settings are read again, unless the user has already changed something on it.
+class SettingsPage : public SetPage {
+public:
+    void pageAlloc() override {
+        readSettings();
+    }
 
-extern const Rect g_workingAreaRect;
+    void pageWillAppear() override {
+        if (!getDirty()) {
+            readSettings();
+        }
+    }
 
-void animateSlideUp();
-void animateSlideDown();
-void animateSlideLeft();
-void animateSlideRight();
-void animateFadeOutFadeIn();
-void animateFadeOutFadeIn(const Rect &rect);
+    /// makes the copy of the settings
+    virtual void readSettings() = 0;
+};
 
 } // namespace gui
 } // namespace eez

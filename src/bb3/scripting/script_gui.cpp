@@ -665,12 +665,12 @@ void onScriptGuiMessage(uint32_t index) {
         } else if (pageId != EEZ_PAGE_ID_NONE) {
             // another page of the GUI takes the place of the shown one
             if (shownPageId && getActivePageId() == shownPageId) {
-                replacePage(pageId);
+                g_deviceAppContext.replacePage(pageId);
             } else {
                 if (shownPageId && isPageOnStack(shownPageId)) {
                     removePageFromStack(shownPageId);
                 }
-                pushPage(pageId);
+                pushPage(pageId, PAGE_ANIMATION_NONE);
             }
 
             std::lock_guard<std::mutex> lock(gui.mutex);
@@ -791,7 +791,7 @@ bool scriptGuiShowHidden() {
             pageId = gui.shownPageId;
         }
         scripts_page::pushBeforeScriptGui();
-        pushPage(pageId);
+        pushPage(pageId, PAGE_ANIMATION_NONE);
         return true;
     }
     return false;
@@ -1149,6 +1149,8 @@ static void showDialogs(uint32_t index) {
                                        onConfirmYes, onConfirmNo, onDialogCancel);
     } else if (dialog.kind == DIALOG_SELECT) {
         pageId = INTERNAL_PAGE_ID_SELECT_FROM_ENUM;
+        // in the middle of the display, not by the widget touched last
+        clearFoundWidgetAtDown();
         pushSelectFromEnumPage(selectOptions, (uint16_t)(dialog.defaultIndex + 1), nullptr, onSelectOption);
     } else if (dialog.kind == DIALOG_NUMBER || dialog.kind == DIALOG_INTEGER) {
         bool integer = dialog.kind == DIALOG_INTEGER;

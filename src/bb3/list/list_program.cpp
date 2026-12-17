@@ -22,6 +22,8 @@
 
 #include <math.h>
 
+#include <atomic>
+
 #include <scpi/scpi.h>
 
 #include <bb3/system.h>
@@ -59,10 +61,16 @@ static struct {
     uint16_t count;
 } g_channelsLists[CH_MAX];
 
+static std::atomic<uint32_t> g_version;
+
 ////////////////////////////////////////////////////////////////////////////////
 
 void init() {
     reset();
+}
+
+uint32_t getVersion() {
+    return g_version;
 }
 
 void resetChannelList(int powerChannelIndex) {
@@ -71,6 +79,8 @@ void resetChannelList(int powerChannelIndex) {
     g_channelsLists[powerChannelIndex].dwellListLength = 0;
 
     g_channelsLists[powerChannelIndex].count = 1;
+
+    g_version++;
 }
 
 void reset() {
@@ -100,6 +110,7 @@ void setDwellList(int powerChannelIndex, float *list, uint16_t listLength) {
         memcpy(to.dwellList, from.dwellList, from.dwellListLength * sizeof(float));
         to.dwellListLength = from.dwellListLength;
     });
+    g_version++;
 }
 
 float *getDwellList(int powerChannelIndex, uint16_t *listLength) {
@@ -114,6 +125,7 @@ void setVoltageList(int powerChannelIndex, float *list, uint16_t listLength) {
         memcpy(to.voltageList, from.voltageList, from.voltageListLength * sizeof(float));
         to.voltageListLength = from.voltageListLength;
     });
+    g_version++;
 }
 
 float *getVoltageList(int powerChannelIndex, uint16_t *listLength) {
@@ -128,6 +140,7 @@ void setCurrentList(int powerChannelIndex, float *list, uint16_t listLength) {
         memcpy(to.currentList, from.currentList, from.currentListLength * sizeof(float));
         to.currentListLength = from.currentListLength;
     });
+    g_version++;
 }
 
 float *getCurrentList(int powerChannelIndex, uint16_t *listLength) {
@@ -144,6 +157,7 @@ void setListCount(int powerChannelIndex, uint16_t value) {
     copyToTrackingGroup(powerChannelIndex, [](const auto &from, auto &to) {
         to.count = from.count;
     });
+    g_version++;
 }
 
 bool isListEmpty(int powerChannelIndex) {

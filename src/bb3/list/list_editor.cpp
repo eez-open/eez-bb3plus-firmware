@@ -25,6 +25,7 @@
 #include <eez/conf-internal.h>
 
 #include <eez/gui/gui.h>
+#include <eez/flow/flow.h>
 #include <eez/flow/flow_defs_v3.h>
 
 #include <bb3/firmware.h>
@@ -52,7 +53,7 @@ static const int NUM_TRIGGER_ON_LIST_STOP = sizeof(TRIGGER_ON_LIST_STOP_MNEMONIC
 // incremented when the page has to reload the lists (opened, imported from a file)
 static uint32_t g_listsVersion;
 
-// TRIGger:EXIT:CONDition of the channel, read when the editor is opened
+// TRIGger:EXIT:CONDition of the channel, read when the editor is shown
 static bb3_list_stop_t g_triggerOnListStop;
 
 // the first power channel of the selected slot, -1 if none
@@ -176,13 +177,26 @@ void data_ch_trigger_on_list_stop(DataOperationEnum operation, const WidgetCurso
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void prepareListEditor() {
+void ListEditorPage::pageAlloc() {
+    readLists();
+}
+
+void ListEditorPage::pageWillAppear() {
     readTriggerOnListStop();
+
+    bool isEdited = flow::getGlobalVariable(FLOW_GLOBAL_VARIABLE_LIST_DIRTY).toBool();
+    if (list::getVersion() != m_listsVersion && !isEdited) {
+        readLists();
+    }
+}
+
+// the flow of the page copies the lists into its variables
+void ListEditorPage::readLists() {
+    m_listsVersion = list::getVersion();
     g_listsVersion++;
 }
 
 void action_edit_lists() {
-    prepareListEditor();
     pushPage(PAGE_ID_EDIT_LIST);
 }
 

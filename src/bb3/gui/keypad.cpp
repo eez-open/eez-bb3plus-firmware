@@ -45,12 +45,12 @@ DeviceNumericKeypad g_numericKeypad;
 
 void startTextKeypad(const char *label, const char *text, int minChars_, int maxChars_, bool isPassword_, void(*ok)(char *), void(*cancel)(), void(*setDefault)()) {
 	g_keypad.start(&g_deviceAppContext, label, text, minChars_, maxChars_, isPassword_, ok, cancel, setDefault);
-	g_deviceAppContext.pushPage(PAGE_ID_KEYPAD, &g_keypad);
+	g_deviceAppContext.pushPage(PAGE_ID_KEYPAD, PAGE_ANIMATION_FADE, &g_keypad);
 }
 
 void startTextKeypadWithReplacePage(const char *label, const char *text, int minChars_, int maxChars_, bool isPassword_, void(*ok)(char *), void(*cancel)()) {
 	g_keypad.start(&g_deviceAppContext, label, text, minChars_, maxChars_, isPassword_, ok, cancel, nullptr);
-	g_deviceAppContext.replacePage(PAGE_ID_KEYPAD, &g_keypad);
+	g_deviceAppContext.replacePage(PAGE_ID_KEYPAD, PAGE_ANIMATION_NONE, &g_keypad);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -171,7 +171,7 @@ DeviceNumericKeypad *startNumericKeypad(
 ) {
 	g_numericKeypad.init(appContext, label, value, options, okFloat, okUint32, cancel);
 	g_numericKeypad.m_editMode = false;
-	appContext->pushPage(options.pageId, &g_numericKeypad);
+	appContext->pushPage(options.pageId, PAGE_ANIMATION_FADE, &g_numericKeypad);
 	return &g_numericKeypad;
 }
 

@@ -39,7 +39,6 @@
 #include <eez/gui/gui.h>
 
 #include <bb3/gui/app_context.h>
-#include <bb3/gui/animations.h>
 
 #include <bb3/storage/file.h>
 #include <bb3/storage/buffered_file.h>
@@ -894,7 +893,7 @@ void action_event_queue_select_event() {
 }
 
 void action_show_event_queue() {
-    showPage(PAGE_ID_EVENT_QUEUE);
+    openPage(PAGE_ID_EVENT_QUEUE);
 }
 
 } // namespace gui

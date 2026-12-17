@@ -30,7 +30,7 @@ import { assertNear, test } from "../lib/bb3test.mjs";
 import {
     MENU_MODULE_SETTINGS,
     PAGE,
-    USER_SWITCH_1,
+    USER_SWITCH_3,
     isModulePage,
     openMainMenu,
     touch,
@@ -152,13 +152,11 @@ test("module reload: the settings page of the module on the page stack is shown 
     await touch(bb3, [190, 135]);
     await waitForPage(bb3, page => isModulePage(page) && page !== settings, "the page opened from the settings");
 
-    // user switch 1 steps back one page at a time: the settings are over the
+    // user switch 3 steps back one page at a time: the settings are over the
     // main page, as before the reload
-    await touchWindow(bb3, USER_SWITCH_1);
+    await touchWindow(bb3, USER_SWITCH_3);
     await waitForPage(bb3, page => page === settings, "the settings of slot 1 again");
-    await touchWindow(bb3, USER_SWITCH_1);
-    await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
-    await touchWindow(bb3, USER_SWITCH_1);
+    await touchWindow(bb3, USER_SWITCH_3);
     await waitForPage(bb3, page => page === PAGE.MAIN, "the main page");
     assert.match(await bb3.query("*IDN?"), /BB3/);
     assertNoFlowErrors(bb3);

@@ -199,21 +199,17 @@ static void load() {
 // The GUI thread
 
 void open() {
-    reload();
-    pushPage(PAGE_ID_SCRIPTS);
-}
-
-void reload() {
     g_ready = false;
     g_loadStartTime = millis();
     load();
+
+    openPage(PAGE_ID_SCRIPTS);
 }
 
 void pushBeforeScriptGui() {
-    // the pushed page would replace these pages (AppContext::pushPage), they
-    // go first
-    int activePageId = getActivePageId();
-    if (activePageId == EEZ_PAGE_ID_ASYNC_OPERATION_IN_PROGRESS || activePageId == INTERNAL_PAGE_ID_TOAST_MESSAGE) {
+    // the pushed page would replace this page (AppContext::pushPage), it goes
+    // first
+    if (getActivePageId() == PAGE_ID_ASYNC_OPERATION_IN_PROGRESS) {
         popPage();
     }
 

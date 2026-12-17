@@ -21,6 +21,9 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <algorithm>
+#include <string>
+
 #include <eez/gui/thread.h>
 
 #include <bb3/firmware.h>
@@ -270,6 +273,16 @@ scpi_result_t scpi_cmd_debugLogLevelQ(scpi_t *context) {
 // tests: they wait for a page instead of a fixed time.
 scpi_result_t scpi_cmd_debugPageQ(scpi_t *context) {
     SCPI_ResultInt32(context, gui::getLastActivePageId());
+    return SCPI_RES_OK;
+}
+
+// DEBUg:TOASt?
+// The message (toast) the GUI shows above its pages as of the last frame, its
+// lines separated with a space, empty if none, for the GUI tests.
+scpi_result_t scpi_cmd_debugToastQ(scpi_t *context) {
+    std::string message = gui::getLastToastMessage();
+    std::replace(message.begin(), message.end(), '\n', ' ');
+    SCPI_ResultText(context, message.c_str());
     return SCPI_RES_OK;
 }
 

@@ -43,10 +43,6 @@ namespace flow {
 
 // the hooks of the flow (eez/flow/hooks.h), registered in init()
 
-void replacePage(int16_t pageId, uint32_t animType, uint32_t speed, uint32_t delay) {
-	eez::gui::replacePage(pageId);
-}
-
 void showKeyboard(Value label, Value initialText, Value minChars, Value maxChars, bool isPassword, void(*onOk)(char *), void(*onCancel)()) {
 	eez::gui::startTextKeypad(label.getString(), initialText.getString(), minChars.toInt32(), maxChars.toInt32(), isPassword, onOk, onCancel);
 }
@@ -71,9 +67,9 @@ void stopScript() {
 
 // ShowPage in the flow of a module (external assets): the page id is the
 // index of the page in the module assets, it is converted to the external page
-// id and pushed (the module pages go back with show_previous_page), the mode
-// of the component is not used. If the page is already on the stack, the
-// pages above it are popped.
+// id and pushed with the animation of the component (the module pages go back
+// with show_previous_page), the mode of the component is not used. If the page
+// is already on the shown stack, the pages above it are popped.
 // For a module, its slot is selected (e.g. for the native variables of the
 // selected slot), the page can be shown from the slot view of the main page.
 // The pages of an app are shown the same way.
@@ -91,24 +87,23 @@ static void executeShowPageComponent(FlowState *flowState, unsigned componentInd
                 hmi::selectSlot(flowState->assets->reserved);
             }
             auto &appContext = gui::g_deviceAppContext;
-            if (appContext.isPageOnStack(externalPageId)) {
-                while (appContext.getActivePageId() != externalPageId) {
-                    appContext.popPage();
-                }
+            int index = appContext.getShownStack().findPage(externalPageId);
+            if (index != -1) {
+                appContext.popPages(appContext.getNumPagesOnStack() - 1 - index);
             } else {
                 if (!appContext.isExternalPageOnStack(flowState->assets)) {
                     // a script GUI in the background appears again
                     scripting::scriptGuiShowAgainByFlow(flowState->assets);
                 }
-                appContext.pushPage(externalPageId);
+                appContext.pushPage(externalPageId, (gui::PageAnimation)component->animation);
             }
         }
     } else if (component->mode == SHOW_PAGE_MODE_PUSH) {
-        pushPageHook(component->page);
+        pushPageHook(component->page, component->animation);
     } else if (component->mode == SHOW_PAGE_MODE_SET) {
-        setPageHook(component->page);
+        setPageHook(component->page, component->animation);
     } else {
-        replacePageHook(component->page, 0, 0, 0);
+        replacePageHook(component->page, component->animation, 0, 0);
     }
 
     propagateValueThroughSeqout(flowState, componentIndex);
@@ -170,7 +165,6 @@ static void flowLogInfo(FlowState *flowState, unsigned componentIndex, const cha
 }
 
 void init() {
-    replacePageHook = replacePage;
     showKeyboardHook = showKeyboard;
     showKeypadHook = showKeypad;
     stopScriptHook = onStopScript;

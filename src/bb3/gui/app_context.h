@@ -19,6 +19,7 @@
 #pragma once
 
 #include <atomic>
+#include <string>
 
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
@@ -29,6 +30,7 @@ using namespace eez::gui;
 
 #include <bb3/gui/data.h>
 #include <bb3/gui/keypad.h>
+#include <bb3/gui/page_stacks.h>
 
 namespace eez {
 
@@ -69,32 +71,15 @@ void showShutdownPage();
 void areYouSure(void (*yes_callback)());
 void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*no_callback)() = 0, void (*cancel_callback)() = 0);
 
-void showMainPage();
 void goBack();
-// The GUI of the running script is left for the main page by the front panel
-// buttons, the script runs on in the background. Returns false, with a
-// message, if the script doesn't allow it (SCRipt:BACKground).
+// The GUI of the running script is left by the front panel buttons, the script
+// runs on in the background. The caller closes its pages (closeScriptPages) or
+// shows another place, which closes them. Returns false, with a message, if the
+// script doesn't allow it (SCRipt:BACKground).
 bool hideScriptGui();
 
 // the question of a page with unsaved changes that is closed
 extern const char *g_discardMessage;
-
-// The pages on the stack were opened from the main menu, which closes when a
-// page is opened from it. Until the main page is the only page again.
-bool isOpenedFromMainMenu();
-
-// The sides of the main page in the page swipes (see app_context.cpp): the
-// main menu is on one side, the settings of a slot are on the other.
-enum PageSwipeSide {
-    PAGE_SWIPE_SIDE_MAIN_MENU,
-    PAGE_SWIPE_SIDE_SLOT_SETTINGS
-};
-
-// The screens move as with the swipe that brings the page of the side to the
-// main page, in the present layout: it is also the swipe back from the page of
-// the other side. For pages changed without a finger (the user switches),
-// called right after they are changed.
-void animatePageSwipeToward(PageSwipeSide side);
 
 // Goes up in every frame in which the display is touched (in the simulator not
 // the front panel around it) and with every turn or click of the encoder. The
@@ -175,10 +160,11 @@ public:
     bool isWidgetActionEnabled(const WidgetCursor &widgetCursor) override;
     bool isTouchScrollEnabled(const WidgetCursor &widgetCursor) override;
 
-    bool canPageSwipe(SwipeDirection direction, const WidgetCursor &foundWidget, int x, int y) override;
-    bool onPageSwipe(SwipeDirection direction, int x, int y) override;
-    void onPageSwipeFinished() override;
-    void onPageSwipeCanceled() override;
+    // page_stacks.cpp
+    int32_t getPageContext() override;
+    void setPageContext(int32_t context) override;
+    bool isPageClosedWhenHidden(const PageStack &stack, int index) override;
+    PageStack *getPageSwipeStack(SwipeDirection direction, const WidgetCursor &foundWidget, int x, int y) override;
 
     void showProgressPage(const char *message, void (*abortCallback)() = 0);
     void showProgressPageWithoutAbort(const char *message);
@@ -207,13 +193,14 @@ public:
     void dialogSetDataItemValue(int16_t dataId, const char *str);
     void dialogClose();
 
+    // a page of the running app is on a page stack
     bool isExternalPageOnStack();
-    // a page of the external assets is on the page stack
-    bool isExternalPageOnStack(Assets *assets);
-	void removeExternalPagesFromTheStack();
-	// false if the first page of the stack is of the assets, it can't be
-	// removed
-	bool removeExternalPagesFromTheStack(Assets *externalAssets);
+    // a page of the external assets is on a page stack
+    bool isExternalPageOnStack(Assets *externalAssets);
+    // The pages of the external assets are closed, on all the page stacks, they
+    // are not drawn anymore. The settings page of a slot is replaced by
+    // PAGE_ID_SLOT_SETTINGS.
+    void closeExternalPages(Assets *externalAssets);
     int getExternalAssetsMainPageId() { return getExternalAssetsPageId(g_scriptExternalAssets, 1); }
 
 protected:
@@ -255,14 +242,11 @@ protected:
     void setInputReady();
 
     int getMainPageId() override;
-    void onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) override;
-    void onBeforePushPage(int pageId) override;
-    void onBeforeShowPage(int pageId) override;
+    void onPageChanged(int previousPageId, int activePageId) override;
+    void onShownStackChanged(PageStack &from, PageStack &to) override;
     bool isAutoRepeatAction(int action) override;
     void onPageTouch(const WidgetCursor &foundWidget, Event &touchEvent) override;
     bool testExecuteActionOnTouchDown(int action) override;
-    bool canExecuteActionWhenTouchedOutsideOfActivePage(int pageId, int action) override;
-    void pageRenderCustom(int i, WidgetCursor &widgetCursor) override;
 
 private:
     // the steps of stateManagment
@@ -299,6 +283,9 @@ inline int getActivePageId() {
 // The active page as of the last frame, from any thread (DEBUg:PAGE?): the
 // page stack changes only in the GUI thread, which writes it once per frame.
 int getLastActivePageId();
+// the same for the message of the toast above the pages (DEBUg:TOASt?), empty
+// if none is shown
+std::string getLastToastMessage();
 
 inline Page *getActivePage() {
     return g_deviceAppContext.getActivePage();
@@ -318,18 +305,6 @@ inline Page *getPage(int pageId) {
 
 inline int getNumPagesOnStack() {
     return g_deviceAppContext.getNumPagesOnStack();
-}
-
-inline void showPage(int pageId) {
-    g_deviceAppContext.showPage(pageId);
-}
-
-inline void replacePage(int pageId, Page *page = nullptr) {
-    g_deviceAppContext.replacePage(pageId, page);
-}
-
-inline void pushPage(int pageId, Page *page = nullptr) {
-    g_deviceAppContext.pushPage(pageId, page);
 }
 
 // defined by the framework (eez/gui/gui.cpp)

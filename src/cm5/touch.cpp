@@ -195,7 +195,8 @@ static uint8_t gsl1680_touch_init(void) {
 // screens would stop for TOUCH_RELEASE_DEBOUNCE_MS (and the frames until the
 // release is read) after the finger is lifted and then suddenly continue.
 // Splitting the touch is harmless here: touch down catches the list which is
-// still moving, and a touch is ignored while the screens still move.
+// still moving, and while the screens still move a touch where the finger was
+// lifted is ignored (as an accidental double tap).
 
 static void gsl1680_touch_tick() {
     if (!g_touch_initialized) {

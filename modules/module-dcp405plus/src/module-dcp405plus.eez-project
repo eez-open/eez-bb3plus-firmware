@@ -1365,7 +1365,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "settings_prot_ocp"
+          "page": "settings_prot_ocp",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1406,7 +1407,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "settings_prot_opp"
+          "page": "settings_prot_opp",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1447,7 +1449,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "settings_prot_otp"
+          "page": "settings_prot_otp",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1488,7 +1491,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "settings_prot_ovp"
+          "page": "settings_prot_ovp",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1529,7 +1533,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "settings_trigger"
+          "page": "settings_trigger",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1629,7 +1634,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "settings_adv_options"
+          "page": "settings_adv_options",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1670,7 +1676,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "settings_adv_view"
+          "page": "settings_adv_view",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [
@@ -1711,7 +1718,8 @@
           "height": 54,
           "customInputs": [],
           "customOutputs": [],
-          "page": "settings_info"
+          "page": "settings_info",
+          "animation": "slideLeft"
         }
       ],
       "connectionLines": [

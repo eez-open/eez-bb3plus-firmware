@@ -36,7 +36,6 @@
 #include <bb3/serial_scpi.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/scripting/script_gui.h>
-#include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/ethernet_scpi.h>
 
@@ -134,7 +133,7 @@ void init() {
 }
 
 void tick() {
-	if (gui::isPageOnStack(PAGE_ID_DLOG_VIEW) && &getRecording() == &g_dlogFile && g_state == STATE_READY) {
+	if (gui::isPageOnShownStack(PAGE_ID_DLOG_VIEW) && &getRecording() == &g_dlogFile && g_state == STATE_READY) {
 		loadSamples();
 
 		if (g_bookmarksScrollPosition != g_loadedBookmarksScrollPosition) {
@@ -229,7 +228,7 @@ void stateManagment() {
 
 	auto isExecuting = dlog_record::isExecuting();
 	if (!isExecuting && g_wasExecuting) {
-		if (gui::isPageOnStack(PAGE_ID_DLOG_VIEW)) {
+		if (gui::isPageOnShownStack(PAGE_ID_DLOG_VIEW)) {
 			if (isScriptPageOnStack()) {
 				gui::removePageFromStack(PAGE_ID_DLOG_VIEW);
 			} else {
@@ -238,15 +237,15 @@ void stateManagment() {
 		} else {
 			if (isScriptPageOnStack()) {
 			} else {
-				gui::showPage(PAGE_ID_DLOG_VIEW);
+				gui::openPage(PAGE_ID_DLOG_VIEW);
 				openFile(dlog_record::getLatestFilePath());
 			}
 		}
 	} else if (isExecuting && !g_wasExecuting) {
 		if (!isScriptPageOnStack()) {
             g_showLatest = true;
-            if (!gui::isPageOnStack(PAGE_ID_DLOG_VIEW)) {
-                gui::showPage(PAGE_ID_DLOG_VIEW);
+            if (!gui::isPageOnShownStack(PAGE_ID_DLOG_VIEW)) {
+                gui::openPage(PAGE_ID_DLOG_VIEW);
             } else {
                 eez::gui::refreshScreen();
             }

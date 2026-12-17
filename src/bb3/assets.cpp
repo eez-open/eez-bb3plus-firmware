@@ -182,7 +182,7 @@ void unloadScriptExternalAssets() {
 			}
 		}
 
-		eez::gui::g_deviceAppContext.removeExternalPagesFromTheStack();
+		eez::gui::g_deviceAppContext.closeExternalPages(g_scriptExternalAssets);
 
 		eez::gui::g_focusCursor = eez::gui::WidgetCursor();
 
@@ -214,7 +214,7 @@ void freeRetiredScriptAssets() {
 
 	std::vector<Assets *> usedAssets;
 	for (auto assets : retiredAssets) {
-		eez::gui::g_deviceAppContext.removeExternalPagesFromTheStack(assets);
+		eez::gui::g_deviceAppContext.closeExternalPages(assets);
 
 		for (int i = 0; i < EXTERNAL_ASSETS_ARRAY_SIZE; i++) {
 			if (g_externalAssetsArray[i] == assets) {
@@ -230,7 +230,7 @@ void freeRetiredScriptAssets() {
 			usedAssets.push_back(assets);
 		} else {
 			eez::gui::g_focusCursor = eez::gui::WidgetCursor();
-			eez::gui::g_deviceAppContext.forgetWidgetMemory(assets);
+			eez::gui::g_deviceAppContext.getWidgetMemory().forgetAssets(assets);
 			free(assets);
 		}
 	}
@@ -253,7 +253,7 @@ void forgetExternalAssets(Assets *assets) {
 		}
 	}
 	eez::gui::g_focusCursor = eez::gui::WidgetCursor();
-	eez::gui::g_deviceAppContext.forgetWidgetMemory(assets);
+	eez::gui::g_deviceAppContext.getWidgetMemory().forgetAssets(assets);
 }
 
 int getExternalAssetsPageId(Assets *assets, int pageId) {

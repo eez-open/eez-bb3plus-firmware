@@ -186,6 +186,10 @@ export class DisplayImage {
         return this.pixels.readUIntBE((y * this.width + x) * 3, 3);
     }
 
+    equals(image) {
+        return this.width === image.width && this.height === image.height && this.pixels.equals(image.pixels);
+    }
+
     // the image as it is now: later frames don't change the copy
     clone() {
         const image = new DisplayImage();
@@ -197,18 +201,21 @@ export class DisplayImage {
     }
 }
 
-// The screens of a page swipe in the image (eez/gui/page_swipe.h): the old
-// screen moved by some px the way of the finger ("up", "down", "left" or
-// "right") and the new screen that comes in behind it. Returns { offset,
-// match }: the px for which most of the pixels looked at (10 columns or rows
-// along the way) are those of the two screens there, and that part of them
-// (1: all). offset 0 is the old screen alone, the height or width of the
-// display the new one. The old screen of a swipe is a picture, the new one
-// is drawn in every frame and its pixels can differ a bit from the new image:
-// an image that is one of the two screens alone nearly as well (within 0.02)
-// as the two of them on the way is taken as that screen, also the screens a
-// few px from an end.
-export function swipeScreens(image, oldImage, newImage, direction) {
+// The two screens of a slide animation or of a page swipe in the image
+// (eez/gui/transition.h). One of them moves the way of the direction ("up",
+// "down", "left" or "right") over the other one, which doesn't move: the new
+// screen comes in over the old one (covers true), or the old screen goes out
+// and uncovers the new one. Returns { offset, match, isSure }: the px the moving
+// screen has gone, for which most of the pixels looked at (10 columns or rows
+// along the way) are those of the two screens there, and that part of them (1:
+// all). isSure: no offset more than 16 px away fits nearly as well (within
+// 0.02); in the first frames it can, when the old screen has changed a bit.
+// offset 0 is the old screen alone, the height or width of the display the new
+// one. Both screens are drawn in every frame and their pixels can differ a bit
+// from the images: an image that is one of the two screens alone nearly as well
+// (within 0.02) as the two of them on the way is taken as that screen, also the
+// screens a few px from an end.
+export function slideScreens(image, oldImage, newImage, direction, covers) {
     const vertical = direction === "up" || direction === "down";
     const forward = direction === "down" || direction === "right";
     const extent = vertical ? image.height : image.width;
@@ -233,10 +240,13 @@ export function swipeScreens(image, oldImage, newImage, direction) {
         let same = 0;
         for (const line of lines) {
             for (let j = 0; j < extent; j++) {
-                // forward: the new screen fills the first `offset` px
-                const expected = forward
-                    ? (j >= offset ? line.old[j - offset] : line.new[j + extent - offset])
-                    : (j < extent - offset ? line.old[j + offset] : line.new[j - (extent - offset)]);
+                // the new screen is in the first (forward) or in the last
+                // `offset` px
+                const isNew = forward ? j < offset : j >= extent - offset;
+                const screen = isNew ? line.new : line.old;
+                const distance = isNew ? extent - offset : -offset;
+                const isMoving = isNew === covers;
+                const expected = screen[!isMoving ? j : forward ? j + distance : j - distance];
                 if (line.now[j] === expected) {
                     same++;
                 }
@@ -252,7 +262,8 @@ export function swipeScreens(image, oldImage, newImage, direction) {
             best = offset;
         }
     }
-    return { offset: best, match: matches[best] };
+    const isSure = matches.every((match, offset) => Math.abs(offset - best) <= 16 || match < matches[best] - 0.02);
+    return { offset: best, match: matches[best], isSure };
 }
 
 // The display image of a client subscribed to the display (SUBS:DISP), once

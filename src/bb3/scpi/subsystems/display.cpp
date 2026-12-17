@@ -193,7 +193,7 @@ scpi_result_t scpi_cmd_displayWindowDlog(scpi_t *context) {
         }
     }
 
-    gui::pushPage(PAGE_ID_DLOG_VIEW);
+    gui::openPage(PAGE_ID_DLOG_VIEW);
     return SCPI_RES_OK;
 }
 

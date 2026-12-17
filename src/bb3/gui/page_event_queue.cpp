@@ -28,6 +28,9 @@ namespace gui {
 
 void EventQueuePage::pageAlloc() {
 	event_queue::moveToTop();
+}
+
+void EventQueuePage::pageWillAppear() {
 	event_queue::markAsRead();
 }
 

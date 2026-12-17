@@ -29,7 +29,6 @@
 #include <bb3/dlog/dlog_view_internal.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/gui/app_context.h>
-#include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
 
 #include <eez/gui/gui.h>
@@ -115,7 +114,7 @@ void action_show_dlog_view() {
     if (!dlog_record::isExecuting()) {
         dlog_view::openFile(dlog_record::getLatestFilePath());
     }
-    showPage(PAGE_ID_DLOG_VIEW);
+    openPage(PAGE_ID_DLOG_VIEW);
 }
 
 void data_dlog_view_is_drawer_open(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
@@ -134,81 +133,8 @@ static bool isSingleValueLegend(Recording &recording) {
 
 static const int NUM_VISIBLE_DLOG_VALUES_IN_LEGEND = 4;
 
-static const int DOCKED_LEGEND_HEIGHT = MAX_VIEW_HEIGHT - VIEW_HEIGHT_WITH_DOCKED_LEGEND;
-static const int RIGHT_DRAWER_WIDTH = VIEW_PAGE_WIDTH - VIEW_WIDTH_WITH_DRAWER;
-
-static const Rect g_dockedLegend = { 0, 0, MAX_VIEW_WIDTH, DOCKED_LEGEND_HEIGHT };
-static const Rect g_chartWithDockedLegend = { 0, DOCKED_LEGEND_HEIGHT, MAX_VIEW_WIDTH, VIEW_HEIGHT_WITH_DOCKED_LEGEND };
-static const Rect g_chartWithoutDockedLegend = { 0, 0, VIEW_WIDTH_WITH_DRAWER, MAX_VIEW_HEIGHT };
-static const Rect g_rightDrawerOpened = { VIEW_WIDTH_WITH_DRAWER, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
-static const Rect g_rightDrawerClosed = { VIEW_PAGE_WIDTH, 0, RIGHT_DRAWER_WIDTH, VIEW_PAGE_HEIGHT };
-
-// the rect of the floating legend shown while the drawer is closed
-static Rect getLegendRect(Recording &recording) {
-	Rect rect = { LEGEND_X, LEGEND_Y, SINGLE_VALUE_LEGEND_WIDTH, SINGLE_VALUE_LEGEND_HEIGHT };
-	if (isMultipleValuesLegend(recording)) {
-		int numRows = MIN(dlog_view::getNumVisibleDlogValues(recording), NUM_VISIBLE_DLOG_VALUES_IN_LEGEND);
-		rect.w = MULTIPLE_VALUES_LEGEND_WIDTH;
-		rect.h = (int16_t)(MULTIPLE_VALUES_LEGEND_LABELS_HEIGHT + numRows * MULTIPLE_VALUES_LEGEND_ROW_HEIGHT);
-	}
-	return rect;
-}
-
-static void animateRightDrawerOpen() {
-	int i = 0;
-
-    auto &recording = dlog_view::getRecording();
-
-	if (persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN) {
-	} else if (persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK) {
-		g_animRects[i++] = { BUFFER_SOLID_COLOR, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_OLD, g_dockedLegend, g_dockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_OLD, g_chartWithDockedLegend, g_chartWithDockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_NEW, g_chartWithoutDockedLegend, g_chartWithoutDockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	} else if (isMultipleValuesLegend(recording) || isSingleValueLegend(recording)) {
-		Rect legendRect = getLegendRect(recording);
-		g_animRects[i++] = { BUFFER_NEW, legendRect, legendRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_OLD, legendRect, legendRect, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-	}
-
-	g_animRects[i++] = { BUFFER_NEW, g_rightDrawerClosed, g_rightDrawerOpened, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-	animateRects(&g_deviceAppContext, BUFFER_OLD, i);
-	g_animationState.easingRects = remapOutCubic;
-	g_animationState.easingOpacity = remapCubic;
-}
-
-static void animateRightDrawerClose() {
-	int i = 0;
-
-	auto &recording = dlog_view::getRecording();
-
-	if (persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN) {
-	} else if (persist_conf::devConf.dlogViewLegendViewOption == persist_conf::DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK) {
-		g_animRects[i++] = { BUFFER_SOLID_COLOR, g_workingAreaRect, g_workingAreaRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_OLD, g_chartWithoutDockedLegend, g_chartWithoutDockedLegend, 0, OPACITY_FADE_OUT, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_NEW, g_dockedLegend, g_dockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_NEW, g_chartWithDockedLegend, g_chartWithDockedLegend, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	} else if (isMultipleValuesLegend(recording) || isSingleValueLegend(recording)) {
-		Rect legendRect = getLegendRect(recording);
-		g_animRects[i++] = { BUFFER_OLD, legendRect, legendRect, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-		g_animRects[i++] = { BUFFER_NEW, legendRect, legendRect, 0, OPACITY_FADE_IN, POSITION_TOP_LEFT };
-	}
-	g_animRects[i++] = { BUFFER_OLD, g_rightDrawerOpened, g_rightDrawerClosed, 0, OPACITY_SOLID, POSITION_TOP_LEFT };
-
-	animateRects(&g_deviceAppContext, BUFFER_NEW, i);
-	g_animationState.easingRects = remapCubic;
-	g_animationState.easingOpacity = remapOutCubic;
-}
-
 void action_dlog_view_toggle_drawer() {
-	if (persist_conf::devConf.dlogViewDrawerIsOpen) {
-		persist_conf::setDlogViewDrawerIsOpen(false);
-		animateRightDrawerClose();
-	} else {
-		persist_conf::setDlogViewDrawerIsOpen(true);
-		animateRightDrawerOpen();
-	}
+	persist_conf::setDlogViewDrawerIsOpen(!persist_conf::devConf.dlogViewDrawerIsOpen);
 }
 
 void action_dlog_view_toggle_labels() {

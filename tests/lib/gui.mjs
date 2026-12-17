@@ -95,7 +95,7 @@ export const PAGE = Object.fromEntries(
 );
 
 // The ids of the pages of the framework (eez/gui/gui.h).
-export const INTERNAL_PAGE = { SELECT_FROM_ENUM: 32001, TOAST_MESSAGE: 32002 };
+export const INTERNAL_PAGE = { SELECT_FROM_ENUM: 32001 };
 
 // The id of the active page of the GUI (as of the last frame).
 export async function activePage(bb3) {
@@ -115,10 +115,35 @@ export async function waitForPage(bb3, condition, what, timeoutMs = 30000) {
     }
 }
 
-// Waits until a toast is closed, e.g. "Encoder step: 50 mV" after the focus
-// moved (it closes after 1 s without input).
-export async function waitForNoToast(bb3) {
-    await waitForPage(bb3, page => page !== INTERNAL_PAGE.TOAST_MESSAGE, "the toast");
+// The message (toast) above the pages, "" if none is shown (as of the last
+// frame). It is not a page: the active page is the one below it.
+export async function toastMessage(bb3) {
+    return await bb3.queryStr("DEBU:TOAS?");
+}
+
+// Waits until a toast is shown. Returns its message.
+export async function waitForToast(bb3, what, timeoutMs = 30000) {
+    for (const end = Date.now() + timeoutMs; ; ) {
+        const message = await toastMessage(bb3);
+        if (message) {
+            return message;
+        }
+        assert.ok(Date.now() < end, `no toast: ${what}`);
+        await sleep(50);
+    }
+}
+
+// Waits until no toast is shown, e.g. after "Encoder step: 50 mV" when the
+// focus moved (it goes away after 1 s without input).
+export async function waitForNoToast(bb3, timeoutMs = 30000) {
+    for (const end = Date.now() + timeoutMs; ; ) {
+        const message = await toastMessage(bb3);
+        if (!message) {
+            return;
+        }
+        assert.ok(Date.now() < end, `the toast "${message}" is still shown`);
+        await sleep(50);
+    }
 }
 
 // Waits until the GUI has started: BB3+ shows the welcome page first, longer
@@ -127,12 +152,15 @@ export async function waitForGui(bb3) {
     await waitForPage(bb3, page => page !== 0 && page !== PAGE.WELCOME, "the welcome page");
 }
 
-// The main menu: after the start of the GUI the user switch, then it waits for
-// the menu.
+// The main menu, after the start of the GUI. User switch 1 shows the pages
+// opened from the main menu before, if they were left open; then each click
+// goes back one page.
 export async function openMainMenu(bb3) {
     await waitForGui(bb3);
-    await touchWindow(bb3, USER_SWITCH_1);
-    await waitForPage(bb3, page => page === PAGE.MAIN_MENU, "the main menu");
+    for (let clicks = 0; (await activePage(bb3)) !== PAGE.MAIN_MENU; clicks++) {
+        assert.ok(clicks < 10, "the main menu doesn't open");
+        await touchWindow(bb3, USER_SWITCH_1);
+    }
 }
 
 // The page of a module has a negative id, which depends on the order the

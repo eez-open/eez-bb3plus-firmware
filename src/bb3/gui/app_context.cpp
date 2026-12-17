@@ -21,6 +21,9 @@
 #include <assert.h>
 
 #include <atomic>
+#include <map>
+#include <mutex>
+#include <string>
 
 #include <eez/core/sound.h>
 
@@ -54,7 +57,6 @@
 #include <bb3/system_update/system_update.h>
 
 #include <bb3/gui/app_context.h>
-#include <bb3/gui/animations.h>
 #include <bb3/gui/edit_mode.h>
 #include <bb3/gui/keypad.h>
 #include <bb3/gui/page_event_queue.h>
@@ -134,6 +136,8 @@ int16_t g_focusDataIdToSet;
 // another widget.
 static bool g_focusHidden;
 
+static bool g_isEncoderEnabledInActivePage;
+
 void onEncoder(int counter, bool clicked);
 
 static void moveToNextFocusCursor(bool byPress);
@@ -143,8 +147,6 @@ static void moveToNextFocusCursor(bool byPress);
 static bool g_showEncoderStep;
 static void scrollFocusIntoView();
 static void testIsEncoderEnabledInActivePage();
-
-static void tickCloseSidePagesAfterDiscard();
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -162,6 +164,23 @@ static std::atomic<int> g_lastActivePageId;
 
 int getLastActivePageId() {
     return g_lastActivePageId;
+}
+
+static std::mutex g_lastToastMessageMutex;
+static std::string g_lastToastMessage;
+
+std::string getLastToastMessage() {
+    std::lock_guard<std::mutex> lock(g_lastToastMessageMutex);
+    return g_lastToastMessage;
+}
+
+static void setLastToastMessage(const Toast *toast) {
+    char message[256] = "";
+    if (toast) {
+        toast->message.toText(message, sizeof(message));
+    }
+    std::lock_guard<std::mutex> lock(g_lastToastMessageMutex);
+    g_lastToastMessage = message;
 }
 
 static uint32_t g_userInputCount;
@@ -187,6 +206,7 @@ void DeviceAppContext::stateManagment() {
     // the page of this frame: the touches of the frame have been processed
     // (guiTick), a page change of the code below is seen in the next frame
     g_lastActivePageId = getActivePageId();
+    setLastToastMessage(getToasts().getShown());
 
     countDisplayTouch();
 
@@ -253,8 +273,6 @@ void DeviceAppContext::stateManagment() {
         m_asyncOperationInProgressParams.checkStatus();
     }
 
-    tickCloseSidePagesAfterDiscard();
-
     tickSlotSettingsPage();
 
     tickFocus();
@@ -279,7 +297,7 @@ void DeviceAppContext::showTextMessagePage() {
     if (m_showTextMessage) {
         m_showTextMessage = false;
         if (!isPageOnStack(PAGE_ID_TEXT_MESSAGE)) {
-            pushPage(PAGE_ID_TEXT_MESSAGE);
+            gui::pushPage(PAGE_ID_TEXT_MESSAGE);
         }
     }
 }
@@ -379,7 +397,7 @@ bool DeviceAppContext::tickWelcomePage(int activePageId) {
             sendMessageToBackgroundThread(BACKGROUND_MESSAGE_AUTO_RECALL);
             g_autoRecallExecuted = true;
         } else if (!scripting::isAutoStartEnabled()) {
-            showPage(getMainPageId());
+            showPage(getMainPageId(), PAGE_ANIMATION_FADE);
             showSystemUpdateMessages();
             return true;
         }
@@ -394,22 +412,6 @@ void DeviceAppContext::tickDisplayOffPage(uint32_t tickCount) {
             eez::gui::display::turnOff();
             m_showPageTime = tickCount;
         }
-    }
-}
-
-// The settings page of the selected slot: the page of the module while the
-// module is OK, otherwise PAGE_ID_SLOT_SETTINGS.
-void DeviceAppContext::tickSlotSettingsPage() {
-    if (hmi::g_selectedSlotIndex == -1) {
-        return;
-    }
-
-    auto slot = g_slots[hmi::g_selectedSlotIndex];
-    auto slotSettingsPageId = slot->getSlotSettingsPageId();
-    if (isPageOnStack(slotSettingsPageId) && slot->getTestResult() != TEST_OK) {
-        showSlotSettingsPage(PAGE_ID_SLOT_SETTINGS);
-    } else if (isPageOnStack(PAGE_ID_SLOT_SETTINGS) && slot->getTestResult() == TEST_OK) {
-        showSlotSettingsPage(slotSettingsPageId);
     }
 }
 
@@ -432,8 +434,6 @@ void DeviceAppContext::tickFocus() {
 
     scrollFocusIntoView();
 
-    // after the scroll: the toast frees the widget states of the page below
-    // (the lists of the page wouldn't scroll in this frame)
     if (g_showEncoderStep) {
         g_showEncoderStep = false;
         edit_mode_step::showEncoderStep();
@@ -444,161 +444,32 @@ int DeviceAppContext::getMainPageId() {
     return PAGE_ID_MAIN;
 }
 
-static bool isSysSettingsSubPage(int pageId) {
-    return pageId == PAGE_ID_SYS_SETTINGS_TEMPERATURE ||
-        pageId == PAGE_ID_SYS_SETTINGS_PROTECTIONS ||
-        pageId == PAGE_ID_SYS_SETTINGS_IO ||
-        pageId == PAGE_ID_SYS_SETTINGS_DATE_TIME ||
-        pageId == PAGE_ID_SYS_SETTINGS_ENCODER ||
-        pageId == PAGE_ID_SYS_SETTINGS_USB ||
-        pageId == PAGE_ID_SYS_SETTINGS_ETHERNET ||
-        pageId == PAGE_ID_SYS_SETTINGS_TRIGGER ||
-        pageId == PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY ||
-        pageId == PAGE_ID_SYS_SETTINGS_TRACKING ||
-        pageId == PAGE_ID_SYS_SETTINGS_DISPLAY ||
-        pageId == PAGE_ID_SYS_SETTINGS_SOUND ||
-        pageId == PAGE_ID_SYS_SETTINGS_MQTT ||
-        pageId == PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS ||
-        pageId == PAGE_ID_SYS_INFO ||
-		pageId == PAGE_ID_SYS_SETTINGS_SCRIPTING;
-}
+void DeviceAppContext::onPageChanged(int previousPageId, int activePageId) {
+    AppContext::onPageChanged(previousPageId, activePageId);
 
-// page groups in PAGE_TRANSITIONS (the page ids are int16_t)
-static const int ANY_PAGE = -0x10000;
-static const int SYS_SETTINGS_SUB_PAGE = -0x10001;
-
-static bool isPageInGroup(int pageId, int pageGroup) {
-    if (pageGroup == ANY_PAGE) {
-        return true;
-    }
-    if (pageGroup == SYS_SETTINGS_SUB_PAGE) {
-        return isSysSettingsSubPage(pageId);
-    }
-    return pageId == pageGroup;
-}
-
-struct PageTransition {
-    int fromPageId;
-    int toPageId;
-    void (*animate)();
-};
-
-// the animation of a page change: the first transition that matches
-static const PageTransition PAGE_TRANSITIONS[] = {
-    { PAGE_ID_NONE, PAGE_ID_WELCOME, animateFadeOutFadeIn },
-    { PAGE_ID_WELCOME, ANY_PAGE, animateFadeOutFadeIn },
-
-    { PAGE_ID_MAIN, PAGE_ID_SYS_SETTINGS, animateSlideDown },
-    { PAGE_ID_MAIN, SYS_SETTINGS_SUB_PAGE, animateSlideDown },
-    { PAGE_ID_MAIN, PAGE_ID_EVENT_QUEUE, animateSlideDown },
-    { PAGE_ID_MAIN, PAGE_ID_DLOG_PARAMS, animateSlideDown },
-    { PAGE_ID_MAIN, PAGE_ID_USER_PROFILES, animateSlideDown },
-    { PAGE_ID_MAIN, PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR, animateSlideDown },
-    { PAGE_ID_MAIN, PAGE_ID_DLOG_VIEW, animateSlideDown },
-    { PAGE_ID_MAIN, PAGE_ID_FILE_MANAGER, animateSlideDown },
-    { PAGE_ID_MAIN, PAGE_ID_SCRIPTS, animateSlideDown },
-
-    { PAGE_ID_EVENT_QUEUE, PAGE_ID_MAIN, animateSlideUp },
-    { PAGE_ID_DLOG_PARAMS, PAGE_ID_MAIN, animateSlideUp },
-    { PAGE_ID_SYS_SETTINGS_FUNCTION_GENERATOR, PAGE_ID_MAIN, animateSlideUp },
-    { PAGE_ID_DLOG_VIEW, PAGE_ID_MAIN, animateSlideUp },
-    { PAGE_ID_FILE_MANAGER, PAGE_ID_MAIN, animateSlideUp },
-    { PAGE_ID_SCRIPTS, PAGE_ID_MAIN, animateSlideUp },
-
-    { PAGE_ID_USER_PROFILES, PAGE_ID_USER_PROFILE_0_SETTINGS, animateSlideDown },
-    { PAGE_ID_USER_PROFILES, PAGE_ID_USER_PROFILE_SETTINGS, animateSlideDown },
-    { PAGE_ID_USER_PROFILES, PAGE_ID_MAIN, animateSlideUp },
-    { PAGE_ID_USER_PROFILE_0_SETTINGS, PAGE_ID_MAIN, animateSlideUp },
-    { PAGE_ID_USER_PROFILE_0_SETTINGS, PAGE_ID_USER_PROFILES, animateSlideUp },
-    { PAGE_ID_USER_PROFILE_SETTINGS, PAGE_ID_MAIN, animateSlideUp },
-    { PAGE_ID_USER_PROFILE_SETTINGS, PAGE_ID_USER_PROFILES, animateSlideUp },
-
-    { PAGE_ID_SYS_SETTINGS, PAGE_ID_MAIN, animateSlideUp },
-    { PAGE_ID_SYS_SETTINGS, SYS_SETTINGS_SUB_PAGE, animateSlideLeft },
-    // back from the pages opened from the Ethernet and Display pages, before
-    // the sub page rules that would match them first
-    { PAGE_ID_SYS_SETTINGS_MQTT, PAGE_ID_SYS_SETTINGS_ETHERNET, animateSlideRight },
-    { PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS, PAGE_ID_SYS_SETTINGS_DISPLAY, animateSlideRight },
-    { SYS_SETTINGS_SUB_PAGE, PAGE_ID_MAIN, animateSlideUp },
-    { SYS_SETTINGS_SUB_PAGE, PAGE_ID_SYS_SETTINGS, animateSlideRight },
-    { SYS_SETTINGS_SUB_PAGE, PAGE_ID_SYS_SETTINGS_MQTT, animateSlideLeft },
-    { SYS_SETTINGS_SUB_PAGE, PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS, animateSlideLeft },
-
-    { PAGE_ID_IMAGE_VIEW, ANY_PAGE, animateFadeOutFadeIn },
-    { ANY_PAGE, PAGE_ID_IMAGE_VIEW, animateFadeOutFadeIn },
-};
-
-// a page was opened from the main menu, which closed then: set until the main
-// page is the only page again
-static bool g_openedFromMainMenu;
-
-bool isOpenedFromMainMenu() {
-    return g_openedFromMainMenu;
-}
-
-// the pages are changed by a page swipe: the screens move with the swipe, not
-// with the transition of the pages
-static bool g_pageSwipeChangesPages;
-
-static void onPageShownForPageSwipes(int pageId);
-
-void DeviceAppContext::onPageChanged(int previousPageId, int activePageId, bool activePageIsFromStack, bool previousPageIsStillOnStack) {
-    AppContext::onPageChanged(previousPageId, activePageId, activePageIsFromStack, previousPageIsStillOnStack);
-
-    if (activePageId == PAGE_ID_MAIN && getNumPagesOnStack() == 1) {
-        g_openedFromMainMenu = false;
-    }
-
-    if (!activePageIsFromStack) {
-        onPageShownForPageSwipes(activePageId);
-    }
-
+    // the value the encoder changed and didn't set yet is dropped
     g_focusEditValue = Value();
-
-    if (previousPageId == activePageId || g_pageSwipeChangesPages) {
-        return;
-    }
-
-    for (const PageTransition &transition : PAGE_TRANSITIONS) {
-        if (isPageInGroup(previousPageId, transition.fromPageId) && isPageInGroup(activePageId, transition.toPageId)) {
-            transition.animate();
-            return;
-        }
-    }
 }
 
-// main menu is not kept on the stack when another page is opened from it
-static bool closeMainMenuBefore(int pageId) {
-    if (getActivePageId() == PAGE_ID_MAIN_MENU && pageId != PAGE_ID_MAIN_MENU && !isPageInternal(pageId)) {
-        popPage();
-        g_openedFromMainMenu = true;
-        return true;
-    }
-    return false;
-}
+// Every page stack has an encoder focus of its own, it is back when the stack
+// is shown again.
+void DeviceAppContext::onShownStackChanged(PageStack &from, PageStack &to) {
+    struct EncoderFocus {
+        WidgetCursor cursor;
+        int16_t dataId = DATA_ID_NONE;
+        bool isHidden = false;
+    };
+    static std::map<const PageStack *, EncoderFocus> g_focusOfStack;
 
-// the pages of the power and display states, shown in place of all the pages
-static bool isSystemStatePage(int pageId) {
-    return pageId == PAGE_ID_NONE ||
-        pageId == PAGE_ID_WELCOME ||
-        pageId == PAGE_ID_ENTERING_STANDBY ||
-        pageId == PAGE_ID_STANDBY ||
-        pageId == PAGE_ID_SAVING ||
-        pageId == PAGE_ID_SHUTDOWN ||
-        pageId == PAGE_ID_DISPLAY_OFF;
-}
+    g_focusOfStack[&from] = { g_focusCursor, g_focusDataId, g_focusHidden };
 
-void DeviceAppContext::onBeforePushPage(int pageId) {
-    closeMainMenuBefore(pageId);
-}
+    const EncoderFocus &focus = g_focusOfStack[&to];
+    g_focusCursor = focus.cursor;
+    g_focusDataId = focus.dataId;
+    g_focusHidden = focus.isHidden;
 
-void DeviceAppContext::onBeforeShowPage(int pageId) {
-    // A page shown from a page opened from the main menu (the data log view
-    // when the data logging starts) is opened from the main menu too, the
-    // pages of the power and display states are not.
-    if (!closeMainMenuBefore(pageId) && isSystemStatePage(pageId)) {
-        g_openedFromMainMenu = false;
-    }
+    // the widget can be gone: it is checked when the page is drawn
+    g_isEncoderEnabledInActivePage = false;
 }
 
 // Outside of a list a widget with the data of the focused field is focused too.
@@ -620,7 +491,9 @@ bool DeviceAppContext::isAutoRepeatAction(int action) {
 
 void DeviceAppContext::onPageTouch(const WidgetCursor &foundWidget, Event &touchEvent) {
     if (isFrontPanelLocked()) {
-        errorMessage("Front panel is locked!");
+        if (touchEvent.type == EVENT_TYPE_TOUCH_DOWN) {
+            errorMessage("Front panel is locked!");
+        }
         return;
     }
 
@@ -676,545 +549,14 @@ bool DeviceAppContext::isTouchScrollEnabled(const WidgetCursor &widgetCursor) {
     return !isFrontPanelLocked();
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// The page swipes. The main menu is on one side of the main page and the
-// settings of a slot are on the other. Where the slots are side by side
-// (3 columns, 2 columns and max) the main menu is above the main page and the
-// settings are below it: on the main page a swipe down brings the main menu
-// from above and a swipe up the settings of the slot from below, a swipe up
-// on the main menu side and a swipe down on the settings side go back to the
-// main page. Where the slots are one below the other (3 rows and 2 rows) the
-// main menu is left of the main page and the settings are right of it: the
-// swipes are right and left. The slot is the one under the finger, or the
-// first slot with a module the main page shows where the finger is on no slot.
-//
-// The pages of a side are the main menu or the pages opened from it, and the
-// settings of a slot with the pages opened from them. The swipe back goes to
-// the main page from any of them (the pages over the main page are full
-// screen pages, not a dialog or a keypad) and keeps them: the ids of the
-// pages, the values kept for their widgets (scroll positions) and the
-// selected slot and channel. The next swipe to that side opens the kept pages
-// again in place of the main menu or the settings of the slot. The settings
-// side keeps the pages of each slot, used for the slot the swipe opens the
-// settings of. The kept pages are dropped when they are opened again, when
-// the main menu or the settings of the slot are opened another way and when
-// the pages of their module are gone. The pages are made again when they are
-// opened: a page doesn't stay in the state of a mode (calibration) it has
-// while it is open.
-//
-// A page with unsaved changes is asked about first, as by its back button
-// ("All changes will be lost."). Yes closes the pages from the lowest such
-// page up, and the rest of the pages go to the main page as with the swipe.
-
-enum PageSwipeKind {
-    PAGE_SWIPE_NONE,
-    PAGE_SWIPE_OPEN,    // from the main page: the page of the side is pushed over it
-    PAGE_SWIPE_RESTORE, // from the main page: the kept pages of the side are pushed over it
-    PAGE_SWIPE_BACK     // to the main page: the pages of the side are closed and kept
-};
-
-// the pages of a side a swipe back closed
-struct SidePages {
-    bool kept;
-    SavedPages pages;
-    int selectedSlotIndex;
-    int selectedChannelIndex;
-};
-
-static SidePages g_mainMenuSidePages;
-static SidePages g_slotSettingsSidePages[NUM_SLOTS];
-
-static SidePages &getSidePages(PageSwipeSide side, int slotIndex) {
-    return side == PAGE_SWIPE_SIDE_MAIN_MENU ? g_mainMenuSidePages : g_slotSettingsSidePages[slotIndex];
-}
-
-// the swipe in progress
-static PageSwipeKind g_pageSwipeKind = PAGE_SWIPE_NONE;
-static PageSwipeSide g_swipeSide;
-static int g_swipeSlotIndex;
-
-// RESTORE: the pages of the side are pushed (the kept pages are not dropped)
-static bool g_restoringSidePages;
-// RESTORE: the slot and channel selected before
-static int g_swipeSavedSlotIndex;
-static int g_swipeSavedChannelIndex;
-
-// BACK: the encoder focus of the pages the swipe hides
-static WidgetCursor g_swipeFocusCursor;
-static int16_t g_swipeFocusDataId;
-static bool g_swipeFocusHidden;
-
-// the direction of the swipe that brings the page of the side to the main page
-static SwipeDirection getSwipeDirectionToward(PageSwipeSide side) {
-    auto layout = persist_conf::getSlotViewConfigurationLayout();
-    bool rows = layout == SLOT_VIEW_CONFIGURATION_LAYOUT_3ROWS || layout == SLOT_VIEW_CONFIGURATION_LAYOUT_2ROWS;
-    if (side == PAGE_SWIPE_SIDE_MAIN_MENU) {
-        return rows ? SWIPE_DIRECTION_RIGHT : SWIPE_DIRECTION_DOWN;
-    }
-    return rows ? SWIPE_DIRECTION_LEFT : SWIPE_DIRECTION_UP;
-}
-
-static PageSwipeSide getOtherSide(PageSwipeSide side) {
-    return side == PAGE_SWIPE_SIDE_MAIN_MENU ? PAGE_SWIPE_SIDE_SLOT_SETTINGS : PAGE_SWIPE_SIDE_MAIN_MENU;
-}
-
-// the slot whose settings page was shown last
-static int g_slotSettingsShownSlotIndex = -1;
-
-static bool isSlotOfSettingsPage(int slotIndex, int pageId) {
-    return slotIndex >= 0 && slotIndex < NUM_SLOTS && getSlotSettingsPageId(slotIndex) == pageId;
-}
-
-// The slot of the settings page: the slots with the same module have the same
-// settings page. The slot it was shown for, the selected slot (a page opened
-// from the settings can change it, the function generator deselects it) or the
-// first slot with the page.
-static int getSlotOfSettingsPage(int pageId) {
-    if (isSlotOfSettingsPage(g_slotSettingsShownSlotIndex, pageId)) {
-        return g_slotSettingsShownSlotIndex;
-    }
-    if (isSlotOfSettingsPage(hmi::g_selectedSlotIndex, pageId)) {
-        return hmi::g_selectedSlotIndex;
-    }
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        if (getSlotSettingsPageId(slotIndex) == pageId) {
-            return slotIndex;
-        }
-    }
-    return -1;
-}
-
-// The pages on the stack are the pages of a side, over the main page or
-// shown from the main menu (the main page is not under them then), and a
-// swipe back can close them. firstPageIndex: the stack index of the first
-// page of the side, slotIndex: the slot of the settings side.
-static bool getSidePagesOnStack(PageSwipeSide &side, int &slotIndex, int &firstPageIndex) {
-    auto &appContext = g_deviceAppContext;
-    int numPages = appContext.getNumPagesOnStack();
-
-    firstPageIndex = appContext.getPageIdOnStack(0) == PAGE_ID_MAIN ? 1 : 0;
-    if (firstPageIndex == numPages) {
-        return false;
-    }
-
-    for (int i = firstPageIndex; i < numPages; i++) {
-        int pageId = appContext.getPageIdOnStack(i);
-        if (pageId == PAGE_ID_MAIN || isPageInternal(pageId) || !appContext.isPageOnStackFullSize(i)) {
-            return false;
-        }
-    }
-
-    int firstPageId = appContext.getPageIdOnStack(firstPageIndex);
-
-    if (firstPageIndex == 1 && isSlotSettingsPage(firstPageId)) {
-        side = PAGE_SWIPE_SIDE_SLOT_SETTINGS;
-        slotIndex = getSlotOfSettingsPage(firstPageId);
-        return slotIndex != -1;
-    }
-
-    if (firstPageId == PAGE_ID_MAIN_MENU || g_openedFromMainMenu) {
-        side = PAGE_SWIPE_SIDE_MAIN_MENU;
-        slotIndex = -1;
-        return true;
-    }
-
-    return false;
-}
-
-// the stack index of the lowest page of the side with unsaved changes the
-// user is asked about, -1 if none
-static int getLowestDirtyPageIndex(int firstPageIndex) {
-    auto &appContext = g_deviceAppContext;
-    for (int i = firstPageIndex; i < appContext.getNumPagesOnStack(); i++) {
-        Page *page = appContext.getPageOnStack(i);
-        if (page && page->getDirty() && page->showAreYouSureOnDiscard()) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-// The kept pages of the side, if a swipe from the main page opens them: the
-// pages of the settings side were opened from the settings of the module the
-// slot has now.
-static SidePages *getKeptSidePages(PageSwipeSide side, int slotIndex) {
-    SidePages &sidePages = getSidePages(side, slotIndex);
-    if (!sidePages.kept || sidePages.pages.numPages == 0) {
-        return nullptr;
-    }
-    if (side == PAGE_SWIPE_SIDE_SLOT_SETTINGS && sidePages.pages.pageIds[0] != getSlotSettingsPageId(slotIndex)) {
-        return nullptr;
-    }
-    return &sidePages;
-}
-
-// The main menu or the settings of a slot shown by something else than a swipe
-// that opens the kept pages: the kept pages of the side are dropped.
-static void onPageShownForPageSwipes(int pageId) {
-    if (isSlotSettingsPage(pageId)) {
-        // shown for the selected slot
-        g_slotSettingsShownSlotIndex = isSlotOfSettingsPage(hmi::g_selectedSlotIndex, pageId) ? hmi::g_selectedSlotIndex : -1;
-    }
-
-    if (g_restoringSidePages) {
-        return;
-    }
-
-    if (pageId == PAGE_ID_MAIN_MENU) {
-        g_mainMenuSidePages.kept = false;
-    } else if (isSlotSettingsPage(pageId)) {
-        int slotIndex = getSlotOfSettingsPage(pageId);
-        if (slotIndex != -1) {
-            g_slotSettingsSidePages[slotIndex].kept = false;
-        }
-    }
-}
-
-// the kept pages with a page or a widget of the external assets are dropped
-template <typename IsGoneAssets>
-static void dropSidePagesOfAssets(IsGoneAssets isGoneAssets) {
-    auto dropIfOfAssets = [&](SidePages &sidePages) {
-        if (!sidePages.kept) {
-            return;
-        }
-        for (int i = 0; i < sidePages.pages.numPages; i++) {
-            int pageId = sidePages.pages.pageIds[i];
-            if (pageId < 0) {
-                Assets *assets = nullptr;
-                resolveExternalPageHook(pageId, &assets);
-                if (isGoneAssets(assets)) {
-                    sidePages.kept = false;
-                    return;
-                }
-            }
-        }
-#if CONF_GUI_WIDGET_MEMORY_SIZE > 0
-        for (int i = 0; i < sidePages.pages.widgetMemorySize; i++) {
-            const Assets *assets = sidePages.pages.widgetMemory[i].assets;
-            if (assets && isGoneAssets(assets)) {
-                sidePages.kept = false;
-                return;
-            }
-        }
-#endif
-    };
-
-    dropIfOfAssets(g_mainMenuSidePages);
-    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
-        dropIfOfAssets(g_slotSettingsSidePages[slotIndex]);
-    }
-}
-
-// A page that a swipe opens again: not a page that only its action can open
-// (the calibration: the password, the calibration mode of the module).
-static bool canKeepPage(int pageId) {
-    return pageId != PAGE_ID_CH_SETTINGS_CALIBRATION_EDIT;
-}
-
-// The kept pages are opened again: the pages with data their action loads
-// load it again (the file manager its folder, the Scripts page the list of
-// the scripts, the list editor the lists of the channel).
-static void prepareKeptPages(const SavedPages &pages) {
-    for (int i = 0; i < pages.numPages; i++) {
-        if (pages.pageIds[i] == PAGE_ID_FILE_MANAGER) {
-            file_manager::reloadFileManager();
-        } else if (pages.pageIds[i] == PAGE_ID_SCRIPTS) {
-            scripts_page::reload();
-        } else if (pages.pageIds[i] == PAGE_ID_EDIT_LIST) {
-            prepareListEditor();
-        }
-    }
-}
-
-// The swipe in the direction from the point of the display: the swipe from
-// the main page to a side (pageId: the page it opens, slotIndex: the slot of
-// the settings side) or the swipe back from the pages of a side.
-static PageSwipeKind getPageSwipe(SwipeDirection direction, int x, int y, PageSwipeSide &side, int &slotIndex, int &pageId) {
-    pageId = PAGE_ID_NONE;
-    slotIndex = -1;
-
-    if (isFrontPanelLocked() || g_shutdownInProgress || scripting::isGuiActive()) {
-        return PAGE_SWIPE_NONE;
-    }
-
-    SwipeDirection toMainMenu = getSwipeDirectionToward(PAGE_SWIPE_SIDE_MAIN_MENU);
-    SwipeDirection toSettings = getSwipeDirectionToward(PAGE_SWIPE_SIDE_SLOT_SETTINGS);
-
-    // from the main page
-    if (getNumPagesOnStack() == 1 && getActivePageId() == PAGE_ID_MAIN) {
-        if (direction == toMainMenu) {
-            side = PAGE_SWIPE_SIDE_MAIN_MENU;
-            pageId = PAGE_ID_MAIN_MENU;
-        } else if (direction == toSettings) {
-            side = PAGE_SWIPE_SIDE_SLOT_SETTINGS;
-            slotIndex = getMainPageSlotAt(x, y);
-            if (slotIndex == -1) {
-                slotIndex = getNextShownModuleSlot(-1);
-            }
-            // an empty slot has no settings
-            if (slotIndex == -1 || g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
-                return PAGE_SWIPE_NONE;
-            }
-            pageId = getSlotSettingsPageId(slotIndex);
-        } else {
-            return PAGE_SWIPE_NONE;
-        }
-        return getKeptSidePages(side, slotIndex) ? PAGE_SWIPE_RESTORE : PAGE_SWIPE_OPEN;
-    }
-
-    // back to the main page
-    int firstPageIndex;
-    if (getSidePagesOnStack(side, slotIndex, firstPageIndex) && direction == getSwipeDirectionToward(getOtherSide(side))) {
-        return PAGE_SWIPE_BACK;
-    }
-
-    return PAGE_SWIPE_NONE;
-}
-
-bool DeviceAppContext::canPageSwipe(SwipeDirection direction, const WidgetCursor &foundWidget, int x, int y) {
-    PageSwipeSide side;
-    int slotIndex;
-    int pageId;
-    return getPageSwipe(direction, x, y, side, slotIndex, pageId) != PAGE_SWIPE_NONE;
-}
-
-static void restoreSelectedSlot(int slotIndex, int channelIndex) {
-    hmi::selectSlot(slotIndex);
-    hmi::g_selectedChannelIndex = channelIndex;
-}
-
-// The pages of the side are closed, the pages under the lowest page with
-// unsaved changes are kept. The main page goes under the pages shown from the
-// main menu first. Returns false if the pages are not the pages of a side.
-static bool closeSidePages(PageSwipeSide &side) {
-    auto &appContext = g_deviceAppContext;
-
-    int slotIndex;
-    int firstPageIndex;
-    if (!getSidePagesOnStack(side, slotIndex, firstPageIndex)) {
-        return false;
-    }
-
-    if (firstPageIndex == 0) {
-        if (!appContext.insertPageAtBottom(PAGE_ID_MAIN)) {
-            return false;
-        }
-    }
-
-    g_pageSwipeChangesPages = true;
-
-    int dirtyPageIndex = getLowestDirtyPageIndex(1);
-    if (dirtyPageIndex != -1) {
-        appContext.popPages(appContext.getNumPagesOnStack() - dirtyPageIndex);
-    }
-
-    SidePages &sidePages = getSidePages(side, slotIndex);
-    sidePages.kept = false;
-    if (appContext.getNumPagesOnStack() > 1) {
-        appContext.savePages(1, sidePages.pages);
-        appContext.popPages(appContext.getNumPagesOnStack() - 1);
-
-        // the pages under the first one that can't be kept
-        for (int i = 0; i < sidePages.pages.numPages; i++) {
-            if (!canKeepPage(sidePages.pages.pageIds[i])) {
-                sidePages.pages.numPages = i;
-                break;
-            }
-        }
-
-        sidePages.selectedSlotIndex = hmi::g_selectedSlotIndex;
-        sidePages.selectedChannelIndex = hmi::g_selectedChannelIndex;
-        sidePages.kept = sidePages.pages.numPages > 0;
-    }
-
-    g_pageSwipeChangesPages = false;
-
-    return true;
-}
-
-// Yes to the question of the unsaved changes asked at the start of a swipe
-// back: the dialog closed, the page with the changes is drawn in the next
-// frame (it is the screen that moves out), then the pages are closed.
-static int g_closeSidePagesAfterDiscardStep;
-
-static void closeSidePagesAfterDiscard() {
-    g_closeSidePagesAfterDiscardStep = 1;
-}
-
-static void tickCloseSidePagesAfterDiscard() {
-    if (g_closeSidePagesAfterDiscardStep == 0) {
-        return;
-    }
-    if (g_closeSidePagesAfterDiscardStep == 1) {
-        g_closeSidePagesAfterDiscardStep = 2;
-        return;
-    }
-    g_closeSidePagesAfterDiscardStep = 0;
-
-    if (isFrontPanelLocked() || g_shutdownInProgress || scripting::isGuiActive()) {
-        return;
-    }
-
-    PageSwipeSide side;
-    if (closeSidePages(side)) {
-        animatePageSwipeToward(getOtherSide(side));
-    }
-}
-
-bool DeviceAppContext::onPageSwipe(SwipeDirection direction, int x, int y) {
-    g_pageSwipeKind = PAGE_SWIPE_NONE;
-
-    // again: a frame passed since canPageSwipe
-    PageSwipeSide side;
-    int slotIndex;
-    int pageId;
-    PageSwipeKind kind = getPageSwipe(direction, x, y, side, slotIndex, pageId);
-    if (kind == PAGE_SWIPE_NONE) {
-        return false;
-    }
-
-    if (kind == PAGE_SWIPE_BACK) {
-        PageSwipeSide sideOnStack;
-        int firstPageIndex;
-        getSidePagesOnStack(sideOnStack, slotIndex, firstPageIndex);
-
-        if (getLowestDirtyPageIndex(firstPageIndex) != -1) {
-            // the swipe ends here, the pages are closed if the changes are
-            // discarded
-            areYouSureWithMessage(g_discardMessage, closeSidePagesAfterDiscard);
-            return false;
-        }
-
-        // the pages shown from the main menu: the main page under them
-        if (firstPageIndex == 0) {
-            if (!insertPageAtBottom(PAGE_ID_MAIN)) {
-                return false;
-            }
-        }
-
-        // The pages stay on the stack, not drawn, until the swipe is finished:
-        // if the swipe is canceled they are back as they were (their scroll
-        // positions, the state of their flows).
-        int numPages = getNumPagesOnStack() - 1;
-        setTopPagesHidden(numPages);
-        if (getNumHiddenPages() != numPages) {
-            return false;
-        }
-
-        // The main page is drawn now and takes the encoder focus (tickFocus):
-        // the focus of the page is kept for a canceled swipe. The value the
-        // encoder changed and didn't set yet is dropped, as when a page is
-        // closed.
-        g_swipeFocusCursor = g_focusCursor;
-        g_swipeFocusDataId = g_focusDataId;
-        g_swipeFocusHidden = g_focusHidden;
-        g_focusEditValue = Value();
-    } else if (kind == PAGE_SWIPE_RESTORE) {
-        // The kept pages are pushed over the main page with the slot and the
-        // channel selected as when they were closed, the main page stays as
-        // it is if the swipe is canceled.
-        SidePages &sidePages = *getKeptSidePages(side, slotIndex);
-
-        g_swipeSavedSlotIndex = hmi::g_selectedSlotIndex;
-        g_swipeSavedChannelIndex = hmi::g_selectedChannelIndex;
-        restoreSelectedSlot(sidePages.selectedSlotIndex, sidePages.selectedChannelIndex);
-
-        prepareKeptPages(sidePages.pages);
-
-        g_restoringSidePages = true;
-        g_pageSwipeChangesPages = true;
-        pushSavedPages(sidePages.pages);
-        g_pageSwipeChangesPages = false;
-        g_restoringSidePages = false;
-
-        if (getNumPagesOnStack() != 1 + sidePages.pages.numPages) {
-            // not all of them: the side is opened as it is without kept pages
-            sidePages.kept = false;
-            g_pageSwipeChangesPages = true;
-            popPages(getNumPagesOnStack() - 1);
-            g_pageSwipeChangesPages = false;
-            restoreSelectedSlot(g_swipeSavedSlotIndex, g_swipeSavedChannelIndex);
-            return false;
-        }
-
-        // the pages under the main menu side were opened from the main menu
-        // (it closed then)
-        if (side == PAGE_SWIPE_SIDE_MAIN_MENU && sidePages.pages.pageIds[0] != PAGE_ID_MAIN_MENU) {
-            g_openedFromMainMenu = true;
-        }
-    } else {
-        // The page is opened over the main page, which stays as it is if the
-        // swipe is canceled.
-        if (slotIndex != -1) {
-            hmi::selectSlot(slotIndex);
-        }
-        g_pageSwipeChangesPages = true;
-        pushPage(pageId);
-        g_pageSwipeChangesPages = false;
-        if (getActivePageId() != pageId) {
-            return false;
-        }
-    }
-
-    g_pageSwipeKind = kind;
-    g_swipeSide = side;
-    g_swipeSlotIndex = slotIndex;
-    return true;
-}
-
-void DeviceAppContext::onPageSwipeFinished() {
-    if (g_pageSwipeKind == PAGE_SWIPE_BACK) {
-        // the pages hidden by the swipe are closed and kept
-        PageSwipeSide side;
-        if (getNumHiddenPages() == getNumPagesOnStack() - 1) {
-            closeSidePages(side);
-        }
-    } else if (g_pageSwipeKind == PAGE_SWIPE_RESTORE) {
-        getSidePages(g_swipeSide, g_swipeSlotIndex).kept = false;
-    }
-    g_pageSwipeKind = PAGE_SWIPE_NONE;
-}
-
-void DeviceAppContext::onPageSwipeCanceled() {
-    if (g_pageSwipeKind == PAGE_SWIPE_OPEN || g_pageSwipeKind == PAGE_SWIPE_RESTORE) {
-        // back to the main page. The pages can be gone already (the settings
-        // page of a slot is replaced when the test result of its module
-        // changes).
-        if (getPageIdOnStack(0) == PAGE_ID_MAIN) {
-            g_pageSwipeChangesPages = true;
-            popPages(getNumPagesOnStack() - 1);
-            g_pageSwipeChangesPages = false;
-        }
-        if (g_pageSwipeKind == PAGE_SWIPE_RESTORE) {
-            restoreSelectedSlot(g_swipeSavedSlotIndex, g_swipeSavedChannelIndex);
-        }
-    } else if (g_pageSwipeKind == PAGE_SWIPE_BACK) {
-        g_focusCursor = g_swipeFocusCursor;
-        g_focusDataId = g_swipeFocusDataId;
-        g_focusHidden = g_swipeFocusHidden;
-    }
-    g_pageSwipeKind = PAGE_SWIPE_NONE;
-}
-
-void animatePageSwipeToward(PageSwipeSide side) {
-    // a swipe in progress is over, without onPageSwipeFinished and
-    // onPageSwipeCanceled
-    g_pageSwipeKind = PAGE_SWIPE_NONE;
-
-    animatePageSwipe(&g_deviceAppContext, getSwipeDirectionToward(side));
-}
-
 bool DeviceAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
-    auto action = getWidgetAction(widgetCursor);        
+    auto action = getWidgetAction(widgetCursor);
     if (action) {
         if (isFrontPanelLocked()) {
-            int activePageId = getActivePageId();
-            if (activePageId == PAGE_ID_KEYPAD ||
-                activePageId == INTERNAL_PAGE_ID_TOAST_MESSAGE
-            ) {
+            // the keypad: the password to unlock it
+            if (getActivePageId() == PAGE_ID_KEYPAD || action == ACTION_ID_INTERNAL_TOAST_ACTION) {
                 return true;
             }
-            
             if (action != ACTION_ID_SYS_FRONT_PANEL_UNLOCK) {
                 return false;
             }
@@ -1239,7 +581,7 @@ bool DeviceAppContext::isWidgetActionEnabled(const WidgetCursor &widgetCursor) {
 void DeviceAppContext::doShowProgressPage() {
     set(WidgetCursor(), DATA_ID_ALERT_MESSAGE, Value(m_progressMessage));
     m_dialogCancelCallback = m_progressAbortCallback;
-    pushPage(m_progressWithoutAbort ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS);
+    gui::pushPage(m_progressWithoutAbort ? PAGE_ID_PROGRESS_WITHOUT_ABORT : PAGE_ID_PROGRESS);
     m_pushProgressPage = false;
 }
 
@@ -1309,10 +651,9 @@ void DeviceAppContext::showAsyncOperationInProgress(const char *message, void (*
 void DeviceAppContext::doShowAsyncOperationInProgress() {
     set(WidgetCursor(), DATA_ID_ALERT_MESSAGE, Value(m_asyncOperationInProgressParams.message));
 
-    // a toast can be above the page
     if (!isPageOnStack(PAGE_ID_ASYNC_OPERATION_IN_PROGRESS)) {
         m_asyncOperationInProgressParams.startTime = millis();
-        pushPage(PAGE_ID_ASYNC_OPERATION_IN_PROGRESS);
+        gui::pushPage(PAGE_ID_ASYNC_OPERATION_IN_PROGRESS);
     }
 }
 
@@ -1565,70 +906,7 @@ void DeviceAppContext::dialogClose() {
 }
 
 bool DeviceAppContext::isExternalPageOnStack() {
-    for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
-        if (m_pageNavigationStack[i].pageId < 0) {
-            Assets* assets;
-            resolveExternalPageHook(m_pageNavigationStack[i].pageId, &assets);
-            if (assets == g_scriptExternalAssets) {
-                return true;
-            }
-
-        }
-    }
-    return false;
-}
-
-bool DeviceAppContext::isExternalPageOnStack(Assets *externalAssets) {
-    for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
-        if (m_pageNavigationStack[i].pageId < 0) {
-            Assets *assets = nullptr;
-            resolveExternalPageHook(m_pageNavigationStack[i].pageId, &assets);
-            if (assets == externalAssets) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
-void DeviceAppContext::removeExternalPagesFromTheStack() {
-    dropSidePagesOfAssets([](const Assets *assets) {
-        return assets == g_scriptExternalAssets || assets == nullptr;
-    });
-
-	for (int i = 0; i <= m_pageNavigationStackPointer; ++i) {
-		if (m_pageNavigationStack[i].pageId < 0) {
-            Assets *assets;
-            resolveExternalPageHook(m_pageNavigationStack[i].pageId, &assets);
-            if (assets == g_scriptExternalAssets || assets == nullptr) {
-    			removePageFromStack(m_pageNavigationStack[i].pageId);
-	    		i = 0;
-            }
-		}
-	}
-}
-
-bool DeviceAppContext::removeExternalPagesFromTheStack(Assets *externalAssets) {
-    dropSidePagesOfAssets([externalAssets](const Assets *assets) {
-        return assets == externalAssets;
-    });
-
-	auto isExternalAssetsPage = [&] (int i) {
-		Assets *assets = nullptr;
-		if (m_pageNavigationStack[i].pageId < 0) {
-			resolveExternalPageHook(m_pageNavigationStack[i].pageId, &assets);
-		}
-		return assets == externalAssets;
-	};
-
-	for (int i = 1; i <= m_pageNavigationStackPointer; ++i) {
-		if (isExternalAssetsPage(i)) {
-			removePageFromStack(m_pageNavigationStack[i].pageId);
-			i = 0;
-		}
-	}
-
-	return !isExternalAssetsPage(0);
+    return g_scriptExternalAssets && isExternalPageOnStack(g_scriptExternalAssets);
 }
 
 void MenuInputParams::onSet(int value) {
@@ -1720,13 +998,6 @@ void DeviceAppContext::tickInput() {
     }
 }
 
-bool DeviceAppContext::canExecuteActionWhenTouchedOutsideOfActivePage(int pageId, int action) {
-    return false;
-}
-
-void DeviceAppContext::pageRenderCustom(int i, WidgetCursor &widgetCursor) {
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void showErrorMessage(const Value &value) {
@@ -1781,7 +1052,6 @@ bool getFocusedEditValue(const WidgetCursor &widgetCursor, int16_t dataId, Value
 
 ////////////////////////////////////////////////////////////////////////////////
 
-static bool g_isEncoderEnabledInActivePage;
 uint32_t g_focusEditValueChangedTime;
 
 // a field the encoder changes
@@ -1817,6 +1087,8 @@ static void isEnabledFocusCursorStep() {
 
     if (isEncoderEnabledForWidget(widgetCursor)) {
         if (g_focusCursor == widgetCursor && g_focusDataId == widgetCursor.widget->data) {
+            // the same widget, its flow state can be another one now
+            g_focusCursor = widgetCursor;
             g_focusCursorIsEnabled = true;
             auto action = getWidgetAction(widgetCursor);
             g_focusCursorAction = action;
@@ -1922,7 +1194,7 @@ Image g_customLogo;
 
 void loadCustomLogo() {
     // the area of the custom_bitmap widget of the welcome page
-    static const uint32_t CONF_MAX_LOGO_WIDTH = SCREEN_WIDTH;
+    static const uint32_t CONF_MAX_LOGO_WIDTH = 800;
     static const uint32_t CONF_MAX_LOGO_HEIGHT = 208;
 
     if (imageDecode("/logo.jpg", &g_customLogo) != IMAGE_DECODE_OK || g_customLogo.width > CONF_MAX_LOGO_WIDTH || g_customLogo.height > CONF_MAX_LOGO_HEIGHT) {
@@ -1940,23 +1212,23 @@ void showWelcomePage() {
     if (!platform::isSafeMode()) {
         loadCustomLogo();
     }
-    showPage(PAGE_ID_WELCOME);
+    g_deviceAppContext.showPage(PAGE_ID_WELCOME, PAGE_ANIMATION_FADE);
 }
 
 void showEnteringStandbyPage() {
-    showPage(PAGE_ID_ENTERING_STANDBY);
+    g_deviceAppContext.showPage(PAGE_ID_ENTERING_STANDBY);
 }
 
 void showStandbyPage() {
-    showPage(PAGE_ID_STANDBY);
+    g_deviceAppContext.showPage(PAGE_ID_STANDBY);
 }
 
 void showSavingPage() {
-    showPage(PAGE_ID_SAVING);
+    g_deviceAppContext.showPage(PAGE_ID_SAVING);
 }
 
 void showShutdownPage() {
-    showPage(PAGE_ID_SHUTDOWN);
+    g_deviceAppContext.showPage(PAGE_ID_SHUTDOWN);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1971,10 +1243,6 @@ void areYouSureWithMessage(const char *message, void (*yes_callback)(), void (*n
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void showMainPage() {
-    showPage(PAGE_ID_MAIN);
-}
-
 bool hideScriptGui() {
     if (!scripting::g_backgroundAllowed) {
         g_deviceAppContext.infoMessage("This script doesn't allow running in the background");
@@ -1988,15 +1256,14 @@ bool hideScriptGui() {
 // keyboard). From the GUI of the running script they go to the main page.
 void goBack() {
     if (scripting::isGuiActive()) {
-        hideScriptGui();
-        return;
-    }
-
-    if (getNumPagesOnStack() > 1) {
-        action_show_previous_page();
-    } else if (getActivePageId() != PAGE_ID_MAIN) {
+        if (hideScriptGui()) {
+            showMainPage();
+        }
+    } else if (g_deviceAppContext.isMainStackShown() && getNumPagesOnStack() == 1) {
         showMainPage();
-    }    
+    } else {
+        action_show_previous_page();
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2105,7 +1372,10 @@ void onEncoder(int counter, bool clicked) {
     int activePageId = getActivePageId();
     Page *activePage = getActivePage();
 
-    if (counter != 0) {
+    // a toast with a button is above the page: the encoder presses its button
+    ToastStack &toasts = g_deviceAppContext.getToasts();
+
+    if (counter != 0 && !toasts.isButtonShown()) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
         if (g_focusCursorAction == ACTION_ID_SCROLL) {
             counter = -counter;
@@ -2114,8 +1384,8 @@ void onEncoder(int counter, bool clicked) {
 
         bool encoderEnabled = isEncoderEnabledInActivePage();
 
-        // The focused list scrolls (not under a toast or a popup), it is never
-        // edited as a value.
+        // The focused list scrolls (not under a popup), it is never edited as a
+        // value.
         bool focusIsList = false;
         if (encoderEnabled) {
             int lines = 0;
@@ -2189,6 +1459,8 @@ void onEncoder(int counter, bool clicked) {
     if (clicked) {
         if (trigger::isInitiated(trigger::SOURCE_MANUAL)) {
             action_trigger_generate_manual();
+        } else if (toasts.isButtonShown()) {
+            toasts.pressButton();
         } else if (isEncoderEnabledInActivePage()) {
             if (isFocusChanged()) {
                 // confirmation
@@ -2305,7 +1577,9 @@ static SysSettingsTriggerPage g_SysSettingsTriggerPage;
 static SysSettingsIOPinsPage g_SysSettingsIOPinsPage;
 static SysSettingsEncoderPage g_SysSettingsEncoderPage;
 static UserProfilesPage g_UserProfilesPage;
+static file_manager::FileManagerPage g_FileManagerPage;
 static file_manager::FileBrowserPage g_FileBrowserPage;
+static ListEditorPage g_ListEditorPage;
 static SysSettingsRampAndDelayPage g_sysSettingsRampAndDelayPage;
 static SysSettingsTrackingPage g_sysSettingsTrackingPage;
 static LabelsAndColorsPage g_LabelsAndColorsPage;
@@ -2342,8 +1616,14 @@ Page *getPageFromIdHook(int pageId) {
     case PAGE_ID_USER_PROFILE_SETTINGS:
         page = &g_UserProfilesPage;
         break;
+    case PAGE_ID_FILE_MANAGER:
+        page = &g_FileManagerPage;
+        break;
     case PAGE_ID_FILE_BROWSER:
         page = &g_FileBrowserPage;
+        break;
+    case PAGE_ID_EDIT_LIST:
+        page = &g_ListEditorPage;
         break;
     case PAGE_ID_SYS_SETTINGS_RAMP_AND_DELAY:
         page = &g_sysSettingsRampAndDelayPage;
@@ -2498,11 +1778,10 @@ void externalDataHook(int16_t dataId, DataOperationEnum operation, const WidgetC
     }
 }
 
-bool activePageHasBackdropHook() {
-    if (getActivePageId() == INTERNAL_PAGE_ID_TOAST_MESSAGE || getActivePageId() == PAGE_ID_ASYNC_OPERATION_IN_PROGRESS) {
-        return false;
-    }
-    return true;
+// a message or an operation is usually short, the page under it doesn't change
+// its brightness for it
+bool pageHasBackdropHook(int pageId) {
+    return pageId != INTERNAL_PAGE_ID_TOAST_MESSAGE && pageId != PAGE_ID_ASYNC_OPERATION_IN_PROGRESS;
 }
 
 OnTouchFunctionType getWidgetTouchFunctionHook(const WidgetCursor &widgetCursor) {
@@ -2528,15 +1807,6 @@ int getExtraLongTouchActionHook() {
     return ACTION_ID_NONE;
 }
 
-// the encoder closes a toast without an action (a toast with an action, e.g.
-// the error message box of a flow with its Close button, is not closed by the
-// encoder)
-void toastMessagePageOnEncoderHook(ToastMessagePage *toast, int counter) {
-    if (!toast->hasAction()) {
-		toast->appContext->popPage();
-    }
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 
 void initHooks() {
@@ -2549,7 +1819,7 @@ void initHooks() {
     g_hooks.getPageFromId = getPageFromIdHook;
     g_hooks.setFocusCursor = setFocusCursor;
     g_hooks.stateManagment = stateManagmentHook;
-    g_hooks.activePageHasBackdrop = activePageHasBackdropHook;
+    g_hooks.pageHasBackdrop = pageHasBackdropHook;
     g_hooks.isEventHandlingDisabled = isEventHandlingDisabledHook;
     g_hooks.overrideStyleColor = overrideStyleColorHook;
     g_hooks.transformColor = transformColorHook;
@@ -2559,7 +1829,6 @@ void initHooks() {
     g_hooks.turnOnDisplayTick = display::turnOnDisplayTickHook;
     g_hooks.turnOffDisplayStart = display::turnOffDisplayStartHook;
     g_hooks.turnOffDisplayTick = display::turnOffDisplayTickHook;
-    g_hooks.toastMessagePageOnEncoder = toastMessagePageOnEncoderHook;
     g_hooks.onGuiQueueMessage = onGuiQueueMessageHook;
     g_hooks.onDisplayFrame = push::onDisplayFrame;
 }
