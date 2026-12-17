@@ -27,7 +27,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { MENU_MODULE_SETTINGS, USER_SWITCH_4, openMainMenu, touch, touchWindow, waitForGui } from "../lib/gui.mjs";
+import { USER_SWITCH_4, openSlotSettings, touch, touchWindow, waitForGui } from "../lib/gui.mjs";
 
 const slots = { 1: "dcp405plus", 2: "dcp405plus" };
 const options = { slots, simOnly: true };
@@ -50,8 +50,7 @@ async function channelQuery(bb3, channel, query) {
 
 // the list editor of the power channel of the slot, the trigger modes must be LIST
 async function openListEditor(bb3, slot) {
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[slot]);
+    await openSlotSettings(bb3, slot);
     await touch(bb3, SLOT_SETTINGS_LIST_PROGRAM);
 }
 

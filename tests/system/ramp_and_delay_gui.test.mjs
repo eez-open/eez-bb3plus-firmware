@@ -24,12 +24,11 @@
 import assert from "node:assert/strict";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_SETTINGS, enterOnKeypad, openMainMenu, touch } from "../lib/gui.mjs";
+import { MENU_RAMP_AND_DELAY, enterOnKeypad, openMainMenu, touch } from "../lib/gui.mjs";
 
 const options = { slots: { 1: "dcp405plus", 2: "dcp405plus" }, simOnly: true };
 
 // display coordinates
-const SETTINGS_RAMP_AND_DELAY = [497, 161];
 const ROW_Y = [271, 313]; // CH1, CH2
 const ROW_CHECKBOX_X = 35;
 const ROW_U_RAMP_DURATION_X = 289;
@@ -38,8 +37,7 @@ const PAGE_SET = [697, 452];
 
 async function openRampAndDelayPage(bb3) {
     await openMainMenu(bb3);
-    await touch(bb3, MENU_SETTINGS);
-    await touch(bb3, SETTINGS_RAMP_AND_DELAY);
+    await touch(bb3, MENU_RAMP_AND_DELAY);
 }
 
 // the first touch of a value focuses it, the second opens the keypad

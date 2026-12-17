@@ -31,7 +31,7 @@ import { DCP405PLUS, MIO168PLUS, moduleFile } from "../lib/firmware.mjs";
 import { MENU_SETTINGS, openMainMenu, touch } from "../lib/gui.mjs";
 
 // display coordinates
-const SETTINGS_SYSTEM_INFO = [693, 365];
+const SETTINGS_SYSTEM_INFO = [694, 365];
 const SYSTEM_INFO_SYSTEM_UPDATE = [556, 452];
 const UPDATE_SYSMCU = [400, 136];
 const UPDATE_SLOT_1 = [400, 311];

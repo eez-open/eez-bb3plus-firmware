@@ -32,7 +32,7 @@ import { Scpi } from "../lib/scpi.mjs";
 const FAKE = fileURLToPath(new URL("../lib/fake-update.mjs", import.meta.url));
 
 // display coordinates
-const SETTINGS_SYSTEM_INFO = [693, 365];
+const SETTINGS_SYSTEM_INFO = [694, 365];
 const SYSTEM_INFO_SYSTEM_UPDATE = [556, 452];
 const UPDATE_SOFTWARE = [400, 71];
 // the choice: the first of two items

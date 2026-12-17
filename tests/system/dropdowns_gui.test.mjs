@@ -27,16 +27,14 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { MENU_SETTINGS, PAGE, USER_SWITCH_4, openMainMenu, touch, touchWindow, waitForPage } from "../lib/gui.mjs";
+import { MENU_IO, MENU_SETTINGS, MENU_TRIGGER, PAGE, USER_SWITCH_4, openMainMenu, touch, touchWindow, waitForPage } from "../lib/gui.mjs";
 
 // the page of the list of a Dropdown and of the popup (the framework's
 // INTERNAL_PAGE_ID_SELECT_FROM_ENUM)
 const SELECT_PAGE = 32001;
 
 // display coordinates
-const SETTINGS_TRIGGER = [302, 161];
-const SETTINGS_IO = [105, 263];
-const SETTINGS_DATE_TIME = [106, 365];
+const SETTINGS_DATE_TIME = [106, 263];
 const STATUS_SET = [697, 452];
 
 // the list of a Dropdown: the items are 56 px apart, the list is below the
@@ -53,9 +51,15 @@ const userSwitchAction = i => [400, 45 + 56 * i];
 
 const options = { slots: {}, simOnly: true };
 
-async function openSettings(bb3, settings) {
+// a page opened from the main menu
+async function openFromMenu(bb3, tile) {
     await openMainMenu(bb3);
-    await touch(bb3, MENU_SETTINGS);
+    await touch(bb3, tile);
+}
+
+// a page opened from the System Settings
+async function openSettings(bb3, settings) {
+    await openFromMenu(bb3, MENU_SETTINGS);
     await touch(bb3, settings);
 }
 
@@ -93,7 +97,7 @@ async function configValue(bb3, section, key, expected, timeoutMs = 5000) {
 }
 
 test("trigger source: a Dropdown of the trigger sources", options, async bb3 => {
-    await openSettings(bb3, SETTINGS_TRIGGER);
+    await openFromMenu(bb3, MENU_TRIGGER);
     // Bus, Immediate, Manual, Pin1, Pin2, Pin3
     await select(bb3, TRIGGER_SOURCE, triggerSource(2));
     // the page keeps the change until it is set
@@ -102,7 +106,7 @@ test("trigger source: a Dropdown of the trigger sources", options, async bb3 => 
     assert.equal(await bb3.query("TRIG:SOUR?"), "MAN");
 
     // a pin: the input becomes the system trigger
-    await touch(bb3, SETTINGS_TRIGGER);
+    await touch(bb3, MENU_TRIGGER);
     await select(bb3, TRIGGER_SOURCE, triggerSource(3));
     await touch(bb3, STATUS_SET);
     assert.equal(await bb3.query("TRIG:SOUR?"), "PIN1");
@@ -110,7 +114,7 @@ test("trigger source: a Dropdown of the trigger sources", options, async bb3 => 
 
     // after a change by SCPI
     await bb3.write("TRIG:SOUR BUS");
-    await touch(bb3, SETTINGS_TRIGGER);
+    await touch(bb3, MENU_TRIGGER);
     await select(bb3, TRIGGER_SOURCE, triggerSource(1));
     await touch(bb3, STATUS_SET);
     assert.equal(await bb3.query("TRIG:SOUR?"), "IMM");
@@ -119,14 +123,14 @@ test("trigger source: a Dropdown of the trigger sources", options, async bb3 => 
 });
 
 test("digital I/O: the functions of an input in a Dropdown", options, async bb3 => {
-    await openSettings(bb3, SETTINGS_IO);
+    await openFromMenu(bb3, MENU_IO);
     await select(bb3, DIN2_FUNCTION, din2Function(2));
     // the page keeps the change until it is set
     assert.equal(await bb3.query("SYST:DIG:PIN2:FUNC?"), "NONE");
     await touch(bb3, STATUS_SET);
     assert.equal(await bb3.query("SYST:DIG:PIN2:FUNC?"), "INH");
 
-    await touch(bb3, SETTINGS_IO);
+    await touch(bb3, MENU_IO);
     await select(bb3, DIN2_FUNCTION, din2Function(4));
     await touch(bb3, STATUS_SET);
     assert.equal(await bb3.query("SYST:DIG:PIN2:FUNC?"), "DLOG");

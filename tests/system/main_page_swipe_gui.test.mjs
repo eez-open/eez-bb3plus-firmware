@@ -45,7 +45,6 @@ import {
     DISPLAY_Y,
     MENU_FILES,
     MENU_FUNCTION_GENERATOR,
-    MENU_MODULE_SETTINGS,
     MENU_SETTINGS,
     PAGE,
     USER_SWITCH_1,
@@ -100,6 +99,16 @@ async function backToMainPage(bb3, userSwitch) {
     await waitForPage(bb3, page => page === PAGE.MAIN, "the main page");
 }
 
+// The id of the settings page of the only module, by user switch 3 (a swipe
+// from the slot would move the pager of the MIO168+). The main page is shown
+// again.
+async function onlyModuleSettingsPage(bb3) {
+    await touchWindow(bb3, USER_SWITCH_3);
+    const page = await waitForPage(bb3, isModulePage, "the settings of the module");
+    await backToMainPage(bb3, USER_SWITCH_3);
+    return page;
+}
+
 // where the finger starts on the main menu and on the settings pages
 const CENTER = [400, 240];
 // where a swipe up starts on the pages opened from the main menu: the bar at
@@ -124,8 +133,8 @@ async function openMqttSettings(bb3) {
 async function checkSwipes(bb3, { toMenu, toSettings, across, slots }) {
     await waitForGui(bb3);
     const settingsPages = {};
-    for (const slot of Object.keys(slots)) {
-        settingsPages[slot] = await slotSettingsPage(bb3, slot);
+    for (const [slot, from] of Object.entries(slots)) {
+        settingsPages[slot] = await slotSettingsPage(bb3, slot, { from, left: toSettings === swipeLeft });
     }
 
     for (const [slot, point] of Object.entries(slots)) {
@@ -269,7 +278,7 @@ test("a swipe from outside of the slots opens the settings of the first slot wit
     beforeStart: slotView(LAYOUT_3_ROWS),
 }, async bb3 => {
     await waitForGui(bb3);
-    const slot2 = await slotSettingsPage(bb3, 2);
+    const slot2 = await slotSettingsPage(bb3, 2, { from: [400, 260], left: true });
 
     // on the row of the empty slot 1
     await swipeLeft(bb3, [500, 110]);
@@ -328,7 +337,7 @@ test("the pager of the MIO168+ view takes the swipes it can scroll with", {
     beforeStart: slotView(LAYOUT_2_ROWS),
 }, async bb3 => {
     await waitForGui(bb3);
-    const slot1 = await slotSettingsPage(bb3, 1);
+    const slot1 = await onlyModuleSettingsPage(bb3);
 
     // the pages of the pager are side by side, the finger is on it
     const PAGER = [500, 150];
@@ -366,7 +375,7 @@ test("the pager of the MIO168+ column view takes the swipes up and down", {
     beforeStart: slotView(LAYOUT_3_COLUMNS),
 }, async bb3 => {
     await waitForGui(bb3);
-    const slot1 = await slotSettingsPage(bb3, 1);
+    const slot1 = await onlyModuleSettingsPage(bb3);
 
     // the pages of the pager are one below the other
     const PAGER = [130, 300];
@@ -508,19 +517,13 @@ test("a swipe back lifted without a flick past half of the way: the swipe is fin
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("the settings opened from the main menu and with user switch 3 are swiped back to the main page", {
+test("the settings opened with user switch 3 are swiped back to the main page", {
     slots: TWO_MODULES,
     simOnly: true,
 }, async bb3 => {
     await waitForGui(bb3);
     const slot1 = await slotSettingsPage(bb3, 1);
     const slot2 = await slotSettingsPage(bb3, 2);
-
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[2]);
-    await waitForPage(bb3, page => page === slot2, "the settings of slot 2, from the main menu");
-    await swipeDown(bb3, CENTER);
-    await expectPage(bb3, PAGE.MAIN, "back from the settings opened from the main menu");
 
     await touchWindow(bb3, USER_SWITCH_3);
     await expectPage(bb3, slot1, "the settings of slot 1, with user switch 3");
@@ -655,8 +658,8 @@ test("the calibration procedure of a channel ends when another place is shown", 
     beforeStart: stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), '[security]\n\tcalibrationPasswordHash=""\n'),
 }, async bb3 => {
     await bb3.write("INST CH1");
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[1]);
+    await waitForGui(bb3);
+    await touchWindow(bb3, USER_SWITCH_3);
     await waitForPage(bb3, isModulePage, "the settings of slot 1");
     await touch(bb3, SETTINGS_CALIBRATION);
     await expectPage(bb3, PAGE.CH_SETTINGS_CALIBRATION, "the calibration of the channel");
@@ -1023,13 +1026,13 @@ test("a swipe that starts on a tile of the main menu or on a row of the settings
     try {
         assert.deepEqual(await push.command("SUBS:DISP 60"), []);
 
-        // the Files tile of the main menu, the text of Start recording
+        // the Ramp & Delay tile of the main menu, the text of Start recording
         await openMainMenu(bb3);
-        await checkNotPressedBySwipe(bb3, push, "the Files tile", {
-            point: [399, 231],
-            pixel: [345, 160],
-            off: [549, 231],
-            still: [88, 195, 260],
+        await checkNotPressedBySwipe(bb3, push, "the Ramp & Delay tile", {
+            point: [244, 212],
+            pixel: [183, 262],
+            off: [400, 212],
+            still: [88, 75, 135],
             swipe: swipeUp,
         });
         await expectPage(bb3, PAGE.MAIN, "back from the main menu");

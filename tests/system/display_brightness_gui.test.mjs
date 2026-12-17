@@ -26,7 +26,7 @@ import { test } from "../lib/bb3test.mjs";
 import { DISPLAY_X, DISPLAY_Y, MENU_SETTINGS, PAGE, openMainMenu, touch, waitForPage } from "../lib/gui.mjs";
 
 // display coordinates: the Display tile of the settings page
-const SETTINGS_DISPLAY = [302, 263];
+const SETTINGS_DISPLAY = [302, 161];
 // the slider of the Backlight row (the first row of the first group): the knob
 // at 0 and at 100
 const SLIDER_Y = 71;

@@ -47,7 +47,6 @@ import {
     DISPLAY_X,
     DISPLAY_Y,
     MENU_FILES,
-    MENU_MODULE_SETTINGS,
     MENU_SETTINGS,
     PAGE,
     USER_SWITCH_1,
@@ -56,6 +55,7 @@ import {
     activePage,
     isModulePage,
     openMainMenu,
+    openSlotSettings,
     slotSettingsPage,
     touch,
     touchWindow,
@@ -148,10 +148,8 @@ test("user switches 1-3 replace each other's pages", { slots: TWO_MODULES, simOn
     await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
     await press(bb3, USER_SWITCH_1, PAGE.MAIN, "the main page");
 
-    // the settings opened from the main menu
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[1]);
-    await waitForPage(bb3, p => p === slot1, "the settings of slot 1");
+    // the settings opened with a swipe
+    assert.equal(await openSlotSettings(bb3, 1), slot1);
     await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
     await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
 });
@@ -193,9 +191,7 @@ test("a user switch goes back over the pages above its page, then the main page 
     await bb3.write("VOLT:MODE LIST");
     await bb3.write("CURR:MODE LIST");
 
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[1]);
-    const slot1 = await waitForPage(bb3, isModulePage, "the settings of slot 1");
+    const slot1 = await openSlotSettings(bb3, 1);
 
     async function openListEditor() {
         await touch(bb3, DCP405PLUS_LIST_PROGRAM);
@@ -245,7 +241,7 @@ test("user switch 3 follows the scroll position of the main page", {
     beforeStart: scrollPosition(1),
 }, async bb3 => {
     await waitForGui(bb3);
-    const slot2 = await slotSettingsPage(bb3, 2);
+    const slot2 = await slotSettingsPage(bb3, 2, { title: [133, 65] });
 
     await press(bb3, USER_SWITCH_3, slot2, "the settings of slot 2");
 });
@@ -429,7 +425,7 @@ test("user switches 1 and 3 move the screens the way of the page swipes, the slo
     beforeStart: config({ animationsDuration: SLOW_ANIMATIONS, layout: LAYOUT_3_ROWS }),
 }, async bb3 => {
     await waitForGui(bb3);
-    const slot1 = await slotSettingsPage(bb3, 1);
+    const slot1 = await slotSettingsPage(bb3, 1, { from: [400, 110], left: true });
     const display = await Display.connect(bb3);
     try {
         // the main menu comes from the left, the settings from the right
@@ -463,7 +459,7 @@ test("a click that goes back one page moves the page out to the right, the popup
         await display.clickMovesOut(bb3, USER_SWITCH_1, "right", PAGE.MAIN_MENU, "back to the main menu");
 
         // back from the list editor to the settings of the slot under it
-        await touch(bb3, MENU_MODULE_SETTINGS[1]);
+        await touchWindow(bb3, USER_SWITCH_3);
         const slot1 = await waitForPage(bb3, isModulePage, "the settings of slot 1");
         await touch(bb3, DCP405PLUS_LIST_PROGRAM);
         await waitForPage(bb3, p => p === PAGE.EDIT_LIST, "the list editor");

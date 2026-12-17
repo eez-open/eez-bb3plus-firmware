@@ -33,7 +33,7 @@ const FAKE = fileURLToPath(new URL("../lib/fake-settings.mjs", import.meta.url))
 
 // display coordinates
 const SETTINGS_ETHERNET = [498, 59];
-const SETTINGS_DATE_TIME = [106, 365];
+const SETTINGS_DATE_TIME = [106, 263];
 // the rows of the first group of a settings page
 const row = i => [400, 71 + 65 * i];
 const STATUS_SET = [697, 452];

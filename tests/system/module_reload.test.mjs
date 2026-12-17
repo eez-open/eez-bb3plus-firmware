@@ -28,11 +28,10 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
 import {
-    MENU_MODULE_SETTINGS,
     PAGE,
     USER_SWITCH_3,
     isModulePage,
-    openMainMenu,
+    openSlotSettings,
     touch,
     touchWindow,
     waitForGui,
@@ -139,9 +138,7 @@ test("module reload: three times in a row", options, async bb3 => {
 });
 
 test("module reload: the settings page of the module on the page stack is shown again, of the new assets", options, async bb3 => {
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[1]);
-    await waitForPage(bb3, isModulePage, "the settings of slot 1");
+    await openSlotSettings(bb3, 1);
 
     await reload(bb3);
     await waitForPage(bb3, isModulePage, "the settings of slot 1 after the reload");

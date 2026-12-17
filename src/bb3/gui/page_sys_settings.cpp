@@ -148,6 +148,10 @@ void action_show_sys_settings_encoder() {
     pushPage(PAGE_ID_SYS_SETTINGS_ENCODER);
 }
 
+void action_show_sys_settings_user_switches() {
+    pushPage(PAGE_ID_SYS_SETTINGS_USER_SWITCHES);
+}
+
 void action_show_sys_info() {
     pushPage(PAGE_ID_SYS_INFO);
 }
@@ -1166,7 +1170,7 @@ void data_sys_sound_outputs(DataOperationEnum operation, const WidgetCursor &wid
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Encoder and user switch (PAGE_ID_SYS_SETTINGS_ENCODER)
+// Encoder (PAGE_ID_SYS_SETTINGS_ENCODER)
 
 void SysSettingsEncoderPage::readSettings() {
     origConfirmationMode = confirmationMode = persist_conf::devConf.encoderConfirmationMode;
@@ -1236,6 +1240,10 @@ void data_sys_encoder_moving_down_speed(DataOperationEnum operation, const Widge
         }
     }
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// User switches (PAGE_ID_SYS_SETTINGS_USER_SWITCHES): the action of user
+// switch 4, set at once (the page has no Set)
 
 // the action from the dropdown of the page or from the select page of the
 // user switch: every action but Inhibit turns all outputs off and ends the

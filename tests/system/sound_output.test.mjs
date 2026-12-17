@@ -33,7 +33,7 @@ import { MENU_SETTINGS, PAGE, INTERNAL_PAGE, USER_SWITCH_4, openMainMenu, touch,
 
 // display coordinates: the Sound tile of the settings page, the Output
 // dropdown of the sound settings and the items of its list (56 px apart)
-const SETTINGS_SOUND = [694, 263];
+const SETTINGS_SOUND = [694, 161];
 const OUTPUT_DROPDOWN = [546, 201];
 const outputItem = i => [600, 270 + 56 * i];
 const OUTPUT_BUZZER = 0;

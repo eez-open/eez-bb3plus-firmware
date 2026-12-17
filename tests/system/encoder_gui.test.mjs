@@ -37,7 +37,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_MODULE_SETTINGS, MENU_SETTINGS, enterOnKeypad, openMainMenu, touch } from "../lib/gui.mjs";
+import { MENU_SETTINGS, USER_SWITCH_3, enterOnKeypad, isModulePage, openMainMenu, touch, touchWindow, waitForGui, waitForPage } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 
 // The scroll indicator at the right edge of a list as wide as the display:
@@ -143,8 +143,9 @@ test("DCP405+ trigger settings: the presses go through the fields, then to the l
     // the fields of the step: voltage, voltage ramp, current, current ramp, output delay
     await bb3.write("VOLT:MODE STEP");
     await bb3.write("CURR:MODE STEP");
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[1]);
+    await waitForGui(bb3);
+    await touchWindow(bb3, USER_SWITCH_3);
+    await waitForPage(bb3, isModulePage, "the settings of slot 1");
     await touch(bb3, DCP_TRIGGER);
     // the first field has the focus: the indicator of the container is thin
     assert.equal(scrollIndicator(await stableDisplayImage(push)).thickness, 3);

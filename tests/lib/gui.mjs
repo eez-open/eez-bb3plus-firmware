@@ -38,14 +38,18 @@ export const USER_SWITCH_2 = [89, 272];
 export const USER_SWITCH_3 = [89, 404];
 export const USER_SWITCH_4 = [89, 535];
 
-// display coordinates
-export const MENU_MODULE_SETTINGS = { 1: [88, 66], 2: [243, 66] }; // by slot
-export const MENU_FILES = [399, 231];
-export const MENU_FUNCTION_GENERATOR = [711, 231];
-export const MENU_SETTINGS = [555, 348];
-export const MENU_SCRIPTS = [243, 348];
-export const MENU_LOCK = [399, 348]; // Lock, or Unlock while the front panel is locked
-export const MENU_RESET_POWER = [711, 348];
+// the tiles of the main menu (display coordinates)
+export const MENU_FILES = [400, 76];
+export const MENU_SCRIPTS = [556, 76];
+export const MENU_FUNCTION_GENERATOR = [88, 212];
+export const MENU_RAMP_AND_DELAY = [244, 212];
+export const MENU_TRIGGER = [400, 212];
+export const MENU_TRACKING = [556, 212];
+export const MENU_IO = [712, 212];
+export const MENU_SLOT_VIEW = [244, 348];
+export const MENU_SETTINGS = [400, 348];
+export const MENU_LOCK = [556, 348]; // Lock, or Unlock while the front panel is locked
+export const MENU_RESET_POWER = [712, 348];
 
 // the Scripts page: script i of the list (sorted by name) and the Stop button
 // of the running script
@@ -167,12 +171,29 @@ export async function openMainMenu(bb3) {
 // assets were first used.
 export const isModulePage = page => page < 0;
 
-// The id of the settings page of the slot (1 or 2), opened from the main menu.
-// The main page is shown again.
-export async function slotSettingsPage(bb3, slot) {
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[slot]);
-    const page = await waitForPage(bb3, isModulePage, `the settings of slot ${slot}`);
+// Opens the settings page of the slot with a swipe from the slot on the main
+// page: up in the layouts of columns, left in the layouts of rows, from the
+// point `from`; or up from the point `title`, the title of the slot in a layout
+// of columns (a swipe from the MIO168+ view moves its pager). By default from
+// the title of the slot in the layout of 3 columns. Returns the page id.
+const SLOT_TITLE_IN_3_COLUMNS = { 1: [133, 65], 2: [400, 65], 3: [667, 65] };
+export async function openSlotSettings(bb3, slot, { from, left = false, title = SLOT_TITLE_IN_3_COLUMNS[slot] } = {}) {
+    await waitForGui(bb3);
+    await waitForPage(bb3, p => p === PAGE.MAIN, "the main page");
+    if (!from) {
+        const [x, y] = title;
+        await drag(bb3, [x, y], [x, y - 300]);
+    } else {
+        const [x, y] = from;
+        await drag(bb3, from, left ? [x - 300, y] : [x, y - 300]);
+    }
+    return await waitForPage(bb3, isModulePage, `the settings of slot ${slot}`);
+}
+
+// The id of the settings page of the slot (openSlotSettings). The main page is
+// shown again.
+export async function slotSettingsPage(bb3, slot, options) {
+    const page = await openSlotSettings(bb3, slot, options);
     await touchWindow(bb3, USER_SWITCH_3);
     await waitForPage(bb3, p => p === PAGE.MAIN, "the main page");
     return page;

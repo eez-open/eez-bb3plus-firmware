@@ -27,7 +27,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { MENU_MODULE_SETTINGS, openMainMenu, touch } from "../lib/gui.mjs";
+import { openSlotSettings, touch } from "../lib/gui.mjs";
 
 // display coordinates of the Clear protection button of the module settings
 // page (slot_settings)
@@ -91,8 +91,7 @@ test("module action: the Clear protection button of the Demo PSU", { ...options,
     assert.equal(await bb3.queryInt("OUTP?"), 0);
     await bb3.expectError("OUTP ON", 201); // cannot execute before clearing the protection
 
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[1]);
+    await openSlotSettings(bb3, 1);
     await touch(bb3, DEMO_PSU_CLEAR_PROTECTION);
 
     assert.ok(await waitFor(async () => (await bb3.queryInt("CURR:PROT:TRIP?")) === 0), "OCP not cleared");
@@ -117,8 +116,7 @@ test("module action: the Clear protection button of the DCP405+", { ...options, 
     assert.ok(await waitFor(async () => (await bb3.queryInt("SYST:TEMP:PROT:TRIP? (@101)")) === 1), "OTP didn't trip");
     await bb3.write("SIMU:TEMP 25,(@101)");
 
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_MODULE_SETTINGS[1]);
+    await openSlotSettings(bb3, 1);
     await touch(bb3, DCP405PLUS_CLEAR_PROTECTION);
 
     assert.ok(await waitFor(async () => (await bb3.queryInt("SYST:TEMP:PROT:TRIP? (@101)")) === 0), "OTP not cleared");

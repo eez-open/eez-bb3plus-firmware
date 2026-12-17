@@ -99,8 +99,7 @@ static void showPlace(UserSwitchPlace place) {
         break;
 
     case USER_SWITCH_PLACE_SLOT_VIEW_CONFIGURATION:
-        showMainPage();
-        pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
+        showSlotViewConfiguration();
         break;
 
     case USER_SWITCH_PLACE_SLOT_SETTINGS:

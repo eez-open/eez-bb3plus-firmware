@@ -33,5 +33,8 @@ int getMainPageSlotAt(int x, int y);
 // PAGE_ID_SLOT_SETTINGS while the module isn't OK.
 int getSlotSettingsPageId(int slotIndex);
 
+// The slot view configuration (a popup) over the main page.
+void showSlotViewConfiguration();
+
 } // namespace gui
 } // namespace eez

@@ -176,28 +176,6 @@ void data_channel_protection_status(DataOperationEnum operation, const WidgetCur
     }
 }
 
-// The slot button of the main menu: the Select widget shows its children in
-// this order.
-enum SlotMenuState {
-    SLOT_MENU_STATE_EMPTY,
-    SLOT_MENU_STATE_MODULE,
-    // a power channel of the module is tripped or the module is in error
-    SLOT_MENU_STATE_MODULE_ALERT
-};
-
-void data_slot_menu_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        int slotIndex = hmi::g_selectedSlotIndex;
-        if (g_slots[slotIndex]->moduleType == MODULE_TYPE_NONE) {
-            value = SLOT_MENU_STATE_EMPTY;
-        } else if (isErrorSlot(slotIndex) || power_channels::isModuleTripped(slotIndex)) {
-            value = SLOT_MENU_STATE_MODULE_ALERT;
-        } else {
-            value = SLOT_MENU_STATE_MODULE;
-        }
-    }
-}
-
 // the label of a power channel that is off (the slot view of the DCP405+ module)
 void data_channel_off_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
@@ -401,6 +379,15 @@ void data_slot_test_result(DataOperationEnum operation, const WidgetCursor &widg
 
 ////////////////////////////////////////////////////////////////////////////////
 // The slot view configuration and the scrolling of the slots
+
+void showSlotViewConfiguration() {
+    showMainPage();
+    pushPage(PAGE_ID_SLOT_VIEW_CONFIGURATION);
+}
+
+void action_show_slot_view_configuration() {
+    showSlotViewConfiguration();
+}
 
 void data_slot_view_configuration_layout(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
