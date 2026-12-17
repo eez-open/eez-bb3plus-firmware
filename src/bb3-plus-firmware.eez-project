@@ -32329,10 +32329,10 @@
         {
           "objID": "6e9ee58d-defa-47dc-ff9e-2a43a488bc7b",
           "type": "Container",
-          "left": 288,
-          "top": 3,
+          "left": 289,
+          "top": 4,
           "width": 223,
-          "height": 58,
+          "height": 54,
           "customInputs": [],
           "customOutputs": [],
           "data": "",
@@ -32340,10 +32340,10 @@
           "style": {
             "isStateStyle": false,
             "objID": "602951ea-2042-873a-ae2f-aa73ee4a279f",
-            "useStyle": "ui_overlay",
+            "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": [],
-            "opacity": 208
+            "backgroundColor": "transparent"
           },
           "timeline": [],
           "eventHandlers": [],
@@ -32352,8 +32352,8 @@
             {
               "objID": "512a2b04-f7a5-43cf-c6d4-56489429943e",
               "type": "DisplayData",
-              "left": 1,
-              "top": 1,
+              "left": 0,
+              "top": 0,
               "width": 83,
               "height": 54,
               "customInputs": [],
@@ -32394,40 +32394,10 @@
               }
             },
             {
-              "objID": "6ba78286-334b-42ad-9cb9-dae723801749",
-              "type": "Button",
-              "left": 155,
-              "top": 1,
-              "width": 66,
-              "height": 54,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"\\u00b8\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "45dcf537-ad42-6f9c-0198-fb95fc5591a0",
-                "useStyle": "ui_value",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "font": "Icons_Ui24"
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "719de650-3351-fd58-1f9f-5fb6ed211c80",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "function_generator_preview_period_zoom_out",
-                  "userData": 0
-                }
-              ],
-              "enabled": "function_generator_preview_period_zoom_out_enabled"
-            },
-            {
               "objID": "a6a1e2e8-a6ed-4c36-a5eb-175a231a56f8",
               "type": "Button",
-              "left": 86,
-              "top": 1,
+              "left": 87,
+              "top": 0,
               "width": 66,
               "height": 54,
               "customInputs": [],
@@ -32452,6 +32422,36 @@
                 }
               ],
               "enabled": "function_generator_preview_period_zoom_in_enabled"
+            },
+            {
+              "objID": "6ba78286-334b-42ad-9cb9-dae723801749",
+              "type": "Button",
+              "left": 157,
+              "top": 0,
+              "width": 66,
+              "height": 54,
+              "customInputs": [],
+              "customOutputs": [],
+              "data": "\"\\u00b8\"",
+              "style": {
+                "isStateStyle": false,
+                "objID": "45dcf537-ad42-6f9c-0198-fb95fc5591a0",
+                "useStyle": "ui_value",
+                "conditionalStyles": [],
+                "childStyles": [],
+                "font": "Icons_Ui24"
+              },
+              "timeline": [],
+              "eventHandlers": [
+                {
+                  "objID": "719de650-3351-fd58-1f9f-5fb6ed211c80",
+                  "eventName": "CLICKED",
+                  "handlerType": "action",
+                  "action": "function_generator_preview_period_zoom_out",
+                  "userData": 0
+                }
+              ],
+              "enabled": "function_generator_preview_period_zoom_out_enabled"
             }
           ],
           "layout": "static"
