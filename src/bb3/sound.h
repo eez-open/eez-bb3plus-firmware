@@ -53,6 +53,12 @@ void setAudioDevice(const char *name);
 // thread. Empty without audio (the web simulator).
 std::vector<std::string> getAudioDevices();
 
+// Before BB3+ ends (shutdown): starts the sound that is still to start and
+// waits until the audio output has played it, at most timeoutMs. The end of
+// the process, or of the audio of the OS at a power off, would cut it off.
+// The buzzer plays a sound to its end by itself.
+void finish(uint32_t timeoutMs);
+
 #if defined(EEZ_PLATFORM_SIMULATOR)
 // The sounds started on the audio output since the start, the file of the last
 // one and how long it plays, for the tests (SIMUlator:AUDio?).

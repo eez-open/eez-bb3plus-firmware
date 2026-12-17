@@ -148,6 +148,16 @@ static int g_currentSoundIndex = -1;
 static uint32_t g_currentSoundStartPlayTime;
 static uint32_t g_currentSoundDuration; // ms
 
+// The last sound started on the audio output, for finish(): it is heard until
+// so long after its start, under g_mutex.
+static bool g_audioStarted;
+static uint32_t g_audioStartTime;
+static uint32_t g_audioDuration; // ms
+
+// The end of a sound is heard so long after the time of its last sample: the
+// buffer of the device (2048 samples, 43 ms) and the latency of the OS.
+static const uint32_t AUDIO_OUTPUT_LATENCY_MS = 150;
+
 #if defined(EEZ_PLATFORM_SIMULATOR)
 // the sounds started on the audio output, for the tests (SIMUlator:AUDio?),
 // under g_mutex
@@ -300,6 +310,9 @@ static uint32_t startPlay(int iSound) {
 	SDL_PauseAudioDevice(g_audioDevice, 0);
 
 	uint32_t duration = (uint32_t)(samples.size() / CHANNELS * 1000 / SAMPLE_RATE);
+	g_audioStarted = true;
+	g_audioStartTime = millis();
+	g_audioDuration = duration;
 #if defined(EEZ_PLATFORM_SIMULATOR)
 	g_audioCount++;
 	g_audioLastSoundIndex = iSound;
@@ -311,7 +324,9 @@ static uint32_t startPlay(int iSound) {
 #endif
 }
 
-void tick() {
+// mayWait: for the audio output and the open of the device, else that is left
+// to the background thread
+static void doTick(bool mayWait) {
 	bool outputChanged;
 	{
 		std::lock_guard<std::mutex> lock(g_mutex);
@@ -325,8 +340,6 @@ void tick() {
 			return;
 		}
 	}
-
-	bool mayWait = isBackgroundThread() || !g_isBooted;
 
 	std::unique_lock<std::mutex> outputLock(g_outputMutex, std::defer_lock);
 	bool leaveToBackgroundThread = false;
@@ -367,6 +380,30 @@ void tick() {
 
 		g_currentSoundDuration = startPlay(g_currentSoundIndex);
 		g_currentSoundStartPlayTime = millis();
+	}
+}
+
+void tick() {
+	doTick(isBackgroundThread() || !g_isBooted);
+}
+
+void finish(uint32_t timeoutMs) {
+	uint32_t start = millis();
+
+	// the sound that is still to start: the background thread may have ended
+	doTick(true);
+
+	for (;;) {
+		{
+			std::lock_guard<std::mutex> lock(g_mutex);
+			if (!g_audioStarted || millis() - g_audioStartTime >= g_audioDuration + AUDIO_OUTPUT_LATENCY_MS) {
+				return;
+			}
+		}
+		if (millis() - start >= timeoutMs) {
+			return;
+		}
+		sleepMs(10);
 	}
 }
 

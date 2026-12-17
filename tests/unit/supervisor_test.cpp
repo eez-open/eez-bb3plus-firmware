@@ -213,7 +213,8 @@ TEST(supervisor_power_off) {
     sim.inputs.power_switch_off = true;
     sim.run(100);
     CHECK(supervisor_is_power_off(&sim.s));
-    CHECK(sim.when(SUPERVISOR_ACTION_BEEP) >= 0);
+    // no beep until the CM5 has shut down
+    CHECK(sim.count(SUPERVISOR_ACTION_BEEP) == 0);
 
     // BB3+ takes it, ends, Linux runs for 4 s, the CM5 switches off
     sim.hostFlags = SYSMCU_HOST_POWER_OFF;
@@ -227,6 +228,7 @@ TEST(supervisor_power_off) {
     CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), off + SUPERVISOR_CM5_OFF_MS, off + SUPERVISOR_CM5_OFF_MS + 5));
     CHECK(sim.count(SUPERVISOR_ACTION_CUT_POWER) == 1);
     CHECK(sim.count(SUPERVISOR_ACTION_BEEP) == 1);
+    CHECK(sim.when(SUPERVISOR_ACTION_BEEP) == sim.when(SUPERVISOR_ACTION_CUT_POWER));
     CHECK(sim.count(SUPERVISOR_ACTION_PRESS_CM5_BUTTON) == 0);
     CHECK(sim.count(SUPERVISOR_ACTION_RESET_MODULES) == 0);
     CHECK(sim.time() - request < SUPERVISOR_POWER_OFF_TIMEOUT_MS);
@@ -249,6 +251,7 @@ TEST(supervisor_power_off_by_the_host) {
     sim.inputs.cm5_led = false;
     sim.run(2000);
     CHECK(sim.count(SUPERVISOR_ACTION_CUT_POWER) == 1);
+    CHECK(sim.when(SUPERVISOR_ACTION_BEEP) == sim.when(SUPERVISOR_ACTION_CUT_POWER));
 }
 
 TEST(supervisor_linux_hangs) {
@@ -263,6 +266,8 @@ TEST(supervisor_linux_hangs) {
     sim.run(60000);
     CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), request + SUPERVISOR_POWER_OFF_TIMEOUT_MS, request + SUPERVISOR_POWER_OFF_TIMEOUT_MS + 5));
     CHECK(sim.count(SUPERVISOR_ACTION_PRESS_CM5_BUTTON) == 0);
+    // the CM5 may still run
+    CHECK(sim.count(SUPERVISOR_ACTION_BEEP) == 0);
 }
 
 TEST(supervisor_bb3_hangs) {
@@ -323,6 +328,7 @@ TEST(supervisor_cm5_is_already_off) {
     sim.run(10000);
     CHECK(sim.count(SUPERVISOR_ACTION_PRESS_CM5_BUTTON) == 0);
     CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), request, request + 5));
+    CHECK(sim.when(SUPERVISOR_ACTION_BEEP) == sim.when(SUPERVISOR_ACTION_CUT_POWER));
 }
 
 TEST(supervisor_cm5_is_off_without_bb3) {
@@ -363,6 +369,7 @@ TEST(supervisor_switch_off_at_startup) {
     sim.inputs.power_switch_off = true;
     sim.run(10);
     CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), 0, 5));
+    CHECK(sim.count(SUPERVISOR_ACTION_BEEP) == 0);
 }
 
 TEST(supervisor_switch_off_at_startup_cm5_runs) {
@@ -370,13 +377,15 @@ TEST(supervisor_switch_off_at_startup_cm5_runs) {
     Simulation sim;
     sim.inputs.power_switch_off = true;
     sim.run(SUPERVISOR_PRESS_BUTTON_MS + 1000);
-    CHECK(sim.when(SUPERVISOR_ACTION_BEEP) >= 0);
+    CHECK(supervisor_is_power_off(&sim.s));
+    CHECK(sim.count(SUPERVISOR_ACTION_BEEP) == 0);
     CHECK(sim.count(SUPERVISOR_ACTION_CUT_POWER) == 0);
     CHECK(within(sim.when(SUPERVISOR_ACTION_PRESS_CM5_BUTTON), SUPERVISOR_PRESS_BUTTON_MS, SUPERVISOR_PRESS_BUTTON_MS + 5));
     uint32_t off = sim.time();
     sim.inputs.cm5_led = false;
     sim.run(5000);
     CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), off + SUPERVISOR_CM5_OFF_MS, off + SUPERVISOR_CM5_OFF_MS + 5));
+    CHECK(sim.when(SUPERVISOR_ACTION_BEEP) == sim.when(SUPERVISOR_ACTION_CUT_POWER));
 }
 
 TEST(supervisor_switch_off_at_startup_cm5_not_started) {
@@ -411,6 +420,8 @@ TEST(supervisor_switch_again) {
     sim.inputs.power_switch_off = true;
     sim.run(100);
     CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), again, again + 5));
+    // the CM5 still runs
+    CHECK(sim.count(SUPERVISOR_ACTION_BEEP) == 0);
 }
 
 TEST(supervisor_switch_on_again_does_not_cancel) {
@@ -484,6 +495,7 @@ TEST(supervisor_standby_then_switch_off) {
     shutdownWithSwitchOn(sim);
     CHECK(sim.count(SUPERVISOR_ACTION_STANDBY) == 1);
     CHECK(sim.count(SUPERVISOR_ACTION_CUT_POWER) == 0);
+    CHECK(sim.count(SUPERVISOR_ACTION_BEEP) == 0);
     sim.run(600000);
     CHECK(sim.actions.size() == 1);
 
@@ -493,6 +505,7 @@ TEST(supervisor_standby_then_switch_off) {
     sim.run(100);
     CHECK(within(sim.when(SUPERVISOR_ACTION_CUT_POWER), off, off + 5));
     CHECK(sim.count(SUPERVISOR_ACTION_CUT_POWER) == 1);
+    CHECK(sim.when(SUPERVISOR_ACTION_BEEP) == sim.when(SUPERVISOR_ACTION_CUT_POWER));
 }
 
 TEST(supervisor_standby_restart) {

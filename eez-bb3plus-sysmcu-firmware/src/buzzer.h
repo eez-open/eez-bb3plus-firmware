@@ -29,6 +29,9 @@
  * new pattern stops the one that plays. A pattern plays to its end also when
  * the frames stop.
  *
+ * SYSMCU itself plays only the boot sound and the beep when the power is cut
+ * after the CM5 has shut down, with buzzer_play (main.c).
+ *
  * Portable C without dependencies: SYSMCU drives SPKR_OUT with it, the BB3+
  * simulator simulates the buzzer with it and the BB3+ unit tests test it.
  */
@@ -72,6 +75,9 @@ void buzzer_play(buzzer_t *buzzer, const uint16_t pattern[BUZZER_PATTERN_SIZE], 
 // Moves through the pattern; returns the state of the buzzer: true while it
 // sounds.
 bool buzzer_tick(buzzer_t *buzzer, uint32_t now);
+
+// A pattern plays: until the buzzer_tick that reaches its end.
+bool buzzer_is_playing(const buzzer_t *buzzer);
 
 #ifdef __cplusplus
 }

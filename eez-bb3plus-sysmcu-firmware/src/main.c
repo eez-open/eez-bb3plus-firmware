@@ -77,8 +77,6 @@ extern TIM_HandleTypeDef htim3;
 #define DIB1_RESET_PIN (board_revision == BOARD_REV_R1B2 ? R1B2_DIB1_RESET_Pin : DIB1_RESET_Pin)
 #define DIB_SHUTDOWN_PORT (board_revision == BOARD_REV_R1B2 ? R1B2_DIB_SD_SYSMCU_GPIO_Port : DIB_SHUTDOWN_GPIO_Port)
 #define DIB_SHUTDOWN_PIN (board_revision == BOARD_REV_R1B2 ? R1B2_DIB_SD_SYSMCU_Pin : DIB_SHUTDOWN_Pin)
-#define USBC_CONN_DET_PORT (board_revision == BOARD_REV_R1B2 ? R1B2_USBC_CONN_DET_GPIO_Port : USBC_CONN_DET_GPIO_Port)
-#define USBC_CONN_DET_PIN (board_revision == BOARD_REV_R1B2 ? R1B2_USBC_CONN_DET_Pin : USBC_CONN_DET_Pin)
 
 // R1B3 power switch: POWER_SW level in OFF position, and how long it must stay
 // there
@@ -98,33 +96,27 @@ extern TIM_HandleTypeDef htim3;
 static uint8_t board_revision = BOARD_REV_DEFAULT;
 static bool board_revision_known;
 
-// the modules are reset 500 ms after the start
+// the modules are reset 500 ms after the start, with the boot sound
 static uint32_t start_time;
 static bool dib_reset_called;
 
 ////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
-////////////////////////////////////////////////////////////////////////////////
+// The buzzer (buzzer.h): the sounds that BB3+ asks for, and the two sounds of
+// SYSMCU itself:
+// - the boot sound, with the reset of the modules 500 ms after the start: two
+//   beeps, and two more after a pause when the relay driver didn't answer
+//   (relays_init). Each start of the application plays it: the power on, the
+//   restart from the standby, after a firmware update of SYSMCU.
+// - one beep when the power is cut after the CM5 has shut down
+//   (SUPERVISOR_ACTION_BEEP), so the user hears that the power off has ended.
 
-void beep(int n) {
-	for (int i = 0; i < n; i++) {
-	  HAL_GPIO_WritePin(SPKR_OUT_GPIO_Port, SPKR_OUT_Pin, GPIO_PIN_SET);
-	  HAL_Delay(100);
-	  HAL_GPIO_WritePin(SPKR_OUT_GPIO_Port, SPKR_OUT_Pin, GPIO_PIN_RESET);
-    if (i < n - 1) {
-	    HAL_Delay(100);
-    }
-	}
-}
+static const uint16_t SOUND_BOOT[BUZZER_PATTERN_SIZE] = { 100, 100, 100 };
+static const uint16_t SOUND_BOOT_RELAYS_FAILED[BUZZER_PATTERN_SIZE] = { 100, 100, 100, 500, 100, 100, 100 };
+static const uint16_t SOUND_POWER_OFF[BUZZER_PATTERN_SIZE] = { 100 };
 
-void long_beep(uint32_t duration) {
-  HAL_GPIO_WritePin(SPKR_OUT_GPIO_Port, SPKR_OUT_Pin, GPIO_PIN_SET);
-  HAL_Delay(duration);
-  HAL_GPIO_WritePin(SPKR_OUT_GPIO_Port, SPKR_OUT_Pin, GPIO_PIN_RESET);
-}
+// the power is cut after the sound that plays, at most so much later
+#define CUT_POWER_SOUND_WAIT_MS 1000
 
-// The sounds of BB3+ (buzzer.h). The beeps of SYSMCU above stop the main loop
-// while they sound, the buzzer continues its pattern after them.
 static buzzer_t buzzer;
 
 static void buzzer_main_tick(void) {
@@ -132,6 +124,19 @@ static void buzzer_main_tick(void) {
 	HAL_GPIO_WritePin(SPKR_OUT_GPIO_Port, SPKR_OUT_Pin, on ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
+static void sound_play(const uint16_t pattern[BUZZER_PATTERN_SIZE]) {
+	buzzer_play(&buzzer, pattern, HAL_GetTick());
+}
+
+// Before the power is cut: the main loop stops, so the sound plays to its end
+// here.
+static void sound_finish(void) {
+	uint32_t start = HAL_GetTick();
+	while (buzzer_is_playing(&buzzer) && HAL_GetTick() - start < CUT_POWER_SOUND_WAIT_MS) {
+		buzzer_main_tick();
+	}
+	HAL_GPIO_WritePin(SPKR_OUT_GPIO_Port, SPKR_OUT_Pin, GPIO_PIN_RESET);
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////////////////////////////////////////////////////
@@ -199,6 +204,8 @@ static void soft_pwr_off(void) {
 }
 
 static void cut_power(void) {
+	sound_finish();
+
 	if (board_revision == BOARD_REV_R1B2) {
 		GPIO_InitTypeDef GPIO_InitStruct = {0};
 
@@ -339,11 +346,6 @@ static void relays_init(void) {
 		tle75008_reset();
 		relays_ok = tle75008_test_comm();
 	}
-
-	// signal failure with 2 extra beeps
-	if (!relays_ok) {
-		beep(2);
-	}
 }
 
 static void relays_write(void) {
@@ -415,7 +417,6 @@ void encoder_tick(void) {
 
           if (encoder_sw) {
 //            flex_cmd_toggle();
-//            beep(1);
           }
 			  }
 		  } else {
@@ -434,27 +435,6 @@ void encoder_tick(void) {
 			  encoder_value_delta += detents;
 		  }
 	  }
-}
-
-void usbc_conn_det_tick(void) {
-	// USBC_CONN_DET debounce: beep 3 times on change (connect event)
-	static uint32_t debounce_tick = 0;
-	static uint8_t last_stable = 0;
-
-	uint8_t raw = HAL_GPIO_ReadPin(USBC_CONN_DET_PORT, USBC_CONN_DET_PIN);
-	uint32_t now = HAL_GetTick();
-
-	if (raw != last_stable) {
-		if (debounce_tick == 0) {
-			debounce_tick = now;
-		} else if (now - debounce_tick >= 20) {
-      beep(3);
-			last_stable = raw;
-			debounce_tick = 0;
-		}
-	} else {
-		debounce_tick = 0;
-	}
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -735,7 +715,6 @@ static void standby(void) {
 	// the CM5 is off: the power goes off as soon as the switch is OFF (the
 	// button is released), the restart sets it again (bootloader)
 	soft_pwr_off();
-	beep(2);
 }
 
 // From the standby: starts the CM5 and then SYSMCU again.
@@ -768,7 +747,6 @@ static void supervisor_main_tick(void) {
 		dib_reset_pulse();
 		coupling_on_request(0);
 		ac_power_request(&ac_power, false);
-		beep(3);
 	}
 
 	if ((actions & SUPERVISOR_ACTION_PRESS_CM5_BUTTON) != 0) {
@@ -779,7 +757,7 @@ static void supervisor_main_tick(void) {
 	}
 
 	if ((actions & SUPERVISOR_ACTION_BEEP) != 0) {
-		beep(1);
+		sound_play(SOUND_POWER_OFF);
 	}
 
 	if ((actions & SUPERVISOR_ACTION_CUT_POWER) != 0) {
@@ -1024,7 +1002,7 @@ void app_init(void) {
 void app_tick(void) {
   if (!dib_reset_called && HAL_GetTick() - start_time >= 500) {
     dib_reset();
-    beep(2);
+    sound_play(relays_ok ? SOUND_BOOT : SOUND_BOOT_RELAYS_FAILED);
     dib_reset_called = true;
   }
 
@@ -1033,8 +1011,6 @@ void app_tick(void) {
   HAL_GPIO_WritePin(TEST_LED_GPIO_Port, TEST_LED_Pin, HAL_GetTick() % 700 < 350 ? GPIO_PIN_SET : GPIO_PIN_RESET);
 
   encoder_tick();
-
-  usbc_conn_det_tick();
 
   fxl6408_tick();
 

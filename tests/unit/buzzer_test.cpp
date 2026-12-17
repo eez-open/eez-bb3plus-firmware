@@ -81,6 +81,17 @@ TEST(buzzer_plays_all_steps_of_a_full_pattern) {
     CHECK(sim.run(12) == "#.#.#.#.....");
 }
 
+TEST(buzzer_is_playing_until_the_end_of_the_pattern) {
+    Simulation sim;
+    CHECK(!buzzer_is_playing(&sim.buzzer));
+    buzzer_play(&sim.buzzer, TWO, sim.now);
+    CHECK(buzzer_is_playing(&sim.buzzer));
+    sim.run(9);
+    CHECK(buzzer_is_playing(&sim.buzzer));
+    sim.run(1);
+    CHECK(!buzzer_is_playing(&sim.buzzer));
+}
+
 TEST(buzzer_new_pattern_stops_the_one_that_plays) {
     Simulation sim;
     const uint16_t longBeep[BUZZER_PATTERN_SIZE] = { 100 };
@@ -93,7 +104,7 @@ TEST(buzzer_new_pattern_stops_the_one_that_plays) {
 TEST(buzzer_keeps_the_timing_when_the_ticks_are_late) {
     Simulation sim;
     buzzer_play(&sim.buzzer, TWO, sim.now);
-    // no tick for 4 ms (e.g. a beep of SYSMCU): the second on step started at 5
+    // no tick for 4 ms (e.g. a HAL_Delay of SYSMCU): the second on step started at 5
     sim.now += 6;
     CHECK(sim.run(6) == "###...");
 }

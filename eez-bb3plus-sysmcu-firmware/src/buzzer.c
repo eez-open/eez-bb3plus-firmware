@@ -57,3 +57,7 @@ bool buzzer_tick(buzzer_t *buzzer, uint32_t now) {
 	}
 	return false;
 }
+
+bool buzzer_is_playing(const buzzer_t *buzzer) {
+	return buzzer->step < BUZZER_PATTERN_SIZE;
+}

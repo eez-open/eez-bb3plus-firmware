@@ -40,6 +40,7 @@
 #include <bb3/fan.h>
 #include <bb3/storage/storage.h>
 #include <bb3/serial_scpi.h>
+#include <bb3/sound.h>
 #include <bb3/ontime.h>
 #include <bb3/persist_conf.h>
 #include <bb3/datetime.h>
@@ -345,6 +346,9 @@ static const uint32_t AC_POWER_OFF_TIMEOUT_MS = 2000;
 
 static const uint32_t BACKLIGHT_OFF_TIMEOUT_MS = 500;
 
+// the longest sound and the latency of the audio output
+static const uint32_t SOUND_FINISH_TIMEOUT_MS = 2000;
+
 void powerOff() {
     g_powerOff = true;
     shutdown();
@@ -421,6 +425,9 @@ void shutdown() {
     persist_conf::save();
 
     debug_log::flush();
+
+    // the power down sound of changePowerState above, before Linux and BB3+ end
+    sound::finish(SOUND_FINISH_TIMEOUT_MS);
 
     if (g_restart) {
         sleepMs(800);

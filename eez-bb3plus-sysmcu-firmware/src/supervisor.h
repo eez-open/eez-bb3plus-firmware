@@ -30,8 +30,8 @@
  *      SYSMCU_HOST_POWER_OFF.
  *   2. If the host doesn't take the request (it isn't running, or it hangs),
  *      the CM5 power button is pressed: Linux powers off.
- *   3. The power is cut when the CM5 is off, at the latest after
- *      SUPERVISOR_POWER_OFF_TIMEOUT_MS.
+ *   3. The power is cut when the CM5 is off, with a beep, at the latest
+ *      after SUPERVISOR_POWER_OFF_TIMEOUT_MS (without the beep).
  *
  * The host can also start it (Shutdown in BB3+) by sending
  * SYSMCU_HOST_POWER_OFF. The power is cut at once if the CM5 is off (its power
@@ -91,7 +91,10 @@ extern "C" {
 #define SUPERVISOR_ACTION_RESET_MODULES    (1u << 0)
 #define SUPERVISOR_ACTION_PRESS_CM5_BUTTON (1u << 1)
 #define SUPERVISOR_ACTION_CUT_POWER        (1u << 2)
-// the request was accepted, for the user
+// with SUPERVISOR_ACTION_CUT_POWER when the CM5 has shut down: the beep that
+// tells the user the power off has ended. Not when the power is cut while the
+// CM5 may still run (the switch ON and OFF again, the timeout, the switch OFF
+// at the startup of a board without the LED).
 #define SUPERVISOR_ACTION_BEEP             (1u << 3)
 // the CM5 is off, but the power can't be cut now: the module power off
 #define SUPERVISOR_ACTION_STANDBY          (1u << 4)

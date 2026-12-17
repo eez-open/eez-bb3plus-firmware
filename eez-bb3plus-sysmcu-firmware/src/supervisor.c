@@ -124,9 +124,16 @@ static uint32_t cut_power(supervisor_t *s, const supervisor_inputs_t *inputs) {
 	return SUPERVISOR_ACTION_STANDBY;
 }
 
+// The CM5 has shut down: the power is cut with the beep, or the standby.
+static uint32_t cut_power_cm5_off(supervisor_t *s, const supervisor_inputs_t *inputs) {
+	uint32_t actions = cut_power(s, inputs);
+	return (actions & SUPERVISOR_ACTION_CUT_POWER) != 0 ? actions | SUPERVISOR_ACTION_BEEP : actions;
+}
+
 static uint32_t standby_tick(supervisor_t *s, const supervisor_inputs_t *inputs) {
 	if (inputs->power_can_be_cut) {
-		return cut_power(s, inputs);
+		// the CM5 is off since the standby
+		return cut_power_cm5_off(s, inputs);
 	}
 	if (!inputs->encoder_pressed) {
 		s->encoder_released = true;
@@ -155,16 +162,27 @@ static uint32_t power_off_tick(supervisor_t *s, const supervisor_inputs_t *input
 			return 0;
 		}
 		start_power_off(s, inputs, now);
-		// with the LED a running CM5 is always shut down, also at startup
-		if (cm5_off || (!inputs->has_cm5_led && !s->frame_received && now - s->init_tick < SUPERVISOR_STARTUP_MS)) {
-			return SUPERVISOR_ACTION_BEEP | cut_power(s, inputs);
+		if (cm5_off) {
+			return cut_power_cm5_off(s, inputs);
 		}
-		return SUPERVISOR_ACTION_BEEP;
+		// with the LED a running CM5 is always shut down, also at startup
+		if (!inputs->has_cm5_led && !s->frame_received && now - s->init_tick < SUPERVISOR_STARTUP_MS) {
+			return cut_power(s, inputs);
+		}
+		return 0;
 	}
 
 	uint32_t elapsed = now - s->power_off_tick;
 
-	if (power_switch_again(s, inputs) || cm5_off || elapsed >= SUPERVISOR_POWER_OFF_TIMEOUT_MS) {
+	// tracked in every tick
+	bool switched_again = power_switch_again(s, inputs);
+
+	if (cm5_off) {
+		return cut_power_cm5_off(s, inputs);
+	}
+
+	// the CM5 may still run: no beep
+	if (switched_again || elapsed >= SUPERVISOR_POWER_OFF_TIMEOUT_MS) {
 		return cut_power(s, inputs);
 	}
 
