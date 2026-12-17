@@ -60,19 +60,31 @@ void onPluginScriptEnded(uint32_t scriptIndex);
 void shutdown();
 
 // The GUI of the running script: the pages of an app, the GUI a plugin script
-// opened. A user switch hides it (gui/user_switches.cpp), the script runs on in
-// the background; Scripts in the main menu shows it again. GUI thread.
+// opened. A user switch, the Home button or another shown page stack (a page
+// swipe) hides it (gui/user_switches.cpp, gui/app_context.cpp), the script runs
+// on in the background; its stack shown again or Scripts in the main menu
+// shows it again. GUI thread.
 // True if the active page is a page of the GUI.
 bool isGuiActive();
-// True if the GUI of the running script is open but none of its pages is on a
-// page stack.
+// True if the GUI of the running script is open but hidden: its pages are not
+// on a page stack or the stack is not shown.
 bool hasHiddenGui();
-// The GUI of the active page is hidden: called before its pages go off the page
-// stack.
+// The page is of the hidden GUI.
+bool isHiddenGuiPage(int pageId);
+// The GUI of the page (the active page) is hidden, if the script allows it:
+// called before its pages go off the page stack or the stack is hidden.
+void hideGui(int pageId);
 void hideGui();
+// The stack with the page of the hidden GUI on its top is shown again.
+void unhideGui(int pageId);
 // Shows the hidden GUI again (Scripts in the main menu, the Scripts page): the
-// page it showed last, the Scripts page under it.
+// page it showed last, the Scripts page under it. Its pages on a stack that is
+// not shown are closed.
 void showGui();
+// ShowPage in the flow of the external assets, none of their pages on the
+// shown stack: a hidden GUI of them is shown again by the flow, its pages on a
+// stack that is not shown are closed.
+void showGuiByFlow(Assets *assets);
 
 // SCRipt:BACKground: the running script lets the user hide its GUI (true
 // when it starts)

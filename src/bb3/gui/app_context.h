@@ -201,6 +201,9 @@ public:
     // are not drawn anymore. The settings page of a slot is replaced by
     // PAGE_ID_SLOT_SETTINGS.
     void closeExternalPages(Assets *externalAssets);
+    // The pages of the external assets on the page stacks that are not shown
+    // are closed (a script GUI in the background is shown on this stack).
+    void closeHiddenExternalPages(Assets *externalAssets);
     int getExternalAssetsMainPageId() { return getExternalAssetsPageId(g_scriptExternalAssets, 1); }
 
 protected:

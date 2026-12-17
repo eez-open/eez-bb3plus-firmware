@@ -36,6 +36,7 @@ import {
     PAGE,
     USER_SWITCH_1,
     activePage,
+    drag,
     enterOnKeypad,
     openMainMenu,
     scriptsItem,
@@ -361,6 +362,35 @@ test("app: the Scripts page starts the app, it runs on in the background", optio
     await touch(bb3, scriptsItem(0));
     await sleep(1000);
     assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
+    await bb3.write("SCR:STOP");
+});
+
+// A swipe up from the app started on the Scripts page goes to the main page,
+// the app runs on in the background; the swipe down shows the app again. A
+// swipe that is not finished leaves the app.
+test("app: a swipe back to the main page runs the app in the background", options, async bb3 => {
+    await bb3.write("INST CH1");
+    await bb3.write("VOLT 5");
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SCRIPTS);
+    await touch(bb3, scriptsItem(0)); // demo-eezflow-script, the first by name
+    await sleep(1000);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
+    const appPage = await activePage(bb3);
+    assert.ok(appPage < 0, "the page of the app");
+
+    // 80 px in 2 s: the app comes back
+    await drag(bb3, [600, 420], [600, 340], 2000);
+    assert.equal(await activePage(bb3), appPage);
+
+    await drag(bb3, [600, 420], [600, 120]);
+    assert.equal(await activePage(bb3), PAGE.MAIN);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), APP_PATH);
+
+    await drag(bb3, [400, 100], [400, 400]);
+    assert.equal(await activePage(bb3), appPage);
+    await touch(bb3, MAIN_PLUS);
+    assert.equal(parseFloat(await channelQuery(bb3, "VOLT?")), 6);
     await bb3.write("SCR:STOP");
 });
 

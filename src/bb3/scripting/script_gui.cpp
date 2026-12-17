@@ -176,9 +176,10 @@ struct ScriptGui {
     int shownPageId = 0;
     std::condition_variable shownCondition;
 
-    // the user has hidden the shown GUI (a front panel button): its pages are
-    // off the page stack while the script runs on, shownPageId is the page to
-    // show again
+    // the user has sent the shown GUI to the background (a front panel button,
+    // a page swipe): its pages are off the page stack or on a stack that is
+    // not shown while the script runs on, shownPageId is the page to show
+    // again
     bool hidden = false;
 
     std::deque<GuiEvent> events;
@@ -718,20 +719,20 @@ void scriptGuiTick() {
     }
 }
 
-// the GUI whose page is the active page, nullptr if none (mutex not locked)
-static ScriptGui *getActiveGui() {
-    int activePageId = getActivePageId();
-    if (activePageId >= 0) {
+// the shown GUI the page is of, hidden or not, nullptr if none (mutex not
+// locked)
+static ScriptGui *getGuiOfPage(int pageId, bool hidden) {
+    if (pageId >= 0) {
         return nullptr;
     }
     Assets *assets = nullptr;
-    resolveExternalPageHook(activePageId, &assets);
+    resolveExternalPageHook(pageId, &assets);
     if (!assets) {
         return nullptr;
     }
     for (auto &gui : g_guis) {
         std::lock_guard<std::mutex> lock(gui.mutex);
-        if (gui.assets == assets && gui.shown && !gui.hidden) {
+        if (gui.assets == assets && gui.shown && gui.hidden == hidden) {
             return &gui;
         }
     }
@@ -739,7 +740,7 @@ static ScriptGui *getActiveGui() {
 }
 
 bool scriptGuiIsActive() {
-    return getActiveGui() != nullptr;
+    return getGuiOfPage(getActivePageId(), false) != nullptr;
 }
 
 bool scriptGuiIsOnStack() {
@@ -759,14 +760,39 @@ bool scriptGuiIsOnStack() {
     return false;
 }
 
-bool scriptGuiHide() {
-    ScriptGui *gui = getActiveGui();
+bool scriptGuiHide(int pageId) {
+    ScriptGui *gui = getGuiOfPage(pageId, false);
     if (!gui) {
         return false;
     }
     std::lock_guard<std::mutex> lock(gui->mutex);
     gui->hidden = true;
     return true;
+}
+
+bool scriptGuiUnhide(int pageId) {
+    ScriptGui *gui = getGuiOfPage(pageId, true);
+    if (!gui) {
+        return false;
+    }
+    {
+        std::lock_guard<std::mutex> lock(gui->mutex);
+        gui->hidden = false;
+        int lastShownPageId = gui->shownPageId;
+        gui->shownPageId = pageId;
+        if (lastShownPageId == pageId || gui->pageToShow) {
+            return true;
+        }
+        // the script showed another page while it was hidden: it takes the
+        // place of the page on the stack
+        gui->pageToShow = -lastShownPageId & 0xFFFF;
+    }
+    sendMessageToGuiThread(GUI_QUEUE_MESSAGE_SCRIPT_GUI, (uint32_t)(gui - g_guis));
+    return true;
+}
+
+bool scriptGuiIsHiddenPage(int pageId) {
+    return getGuiOfPage(pageId, true) != nullptr;
 }
 
 bool scriptGuiHasHidden() {
@@ -781,12 +807,19 @@ bool scriptGuiHasHidden() {
 
 bool scriptGuiShowHidden() {
     for (auto &gui : g_guis) {
-        int pageId;
+        Assets *assets;
         {
             std::lock_guard<std::mutex> lock(gui.mutex);
             if (!gui.assets || !gui.hidden) {
                 continue;
             }
+            assets = gui.assets;
+        }
+        // the pages left on another stack, still hidden: no closed event
+        g_deviceAppContext.closeHiddenExternalPages(assets);
+        int pageId;
+        {
+            std::lock_guard<std::mutex> lock(gui.mutex);
             gui.hidden = false;
             pageId = gui.shownPageId;
         }
@@ -799,6 +832,14 @@ bool scriptGuiShowHidden() {
 
 void scriptGuiShowAgainByFlow(Assets *assets) {
     for (auto &gui : g_guis) {
+        {
+            std::lock_guard<std::mutex> lock(gui.mutex);
+            if (gui.assets != assets || !gui.hidden) {
+                continue;
+            }
+        }
+        // the pages left on another stack, still hidden: no closed event
+        g_deviceAppContext.closeHiddenExternalPages(assets);
         std::lock_guard<std::mutex> lock(gui.mutex);
         if (gui.assets == assets) {
             gui.hidden = false;

@@ -70,22 +70,30 @@ void scriptGuiTick();
 
 // GUI thread. The user hides the GUI of a script that runs on in the
 // background (scripting::hideGui) and shows it again (scripting::showGui).
+// Its pages are taken off the page stack or stay on a stack that is not shown.
 // True if the active page is a page of a shown GUI.
 bool scriptGuiIsActive();
 // True if a page of a shown GUI is on the page stack (maybe under other
 // pages).
 bool scriptGuiIsOnStack();
-// Marks the GUI of the active page hidden, before its pages go off the page
-// stack (they don't close it then). False if the active page isn't of a GUI.
-bool scriptGuiHide();
+// Marks the GUI of the page (the active page or the top page of the stack that
+// is no longer shown) hidden, before its pages go off the page stack (they
+// don't close it then). False if the page isn't of a shown GUI.
+bool scriptGuiHide(int pageId);
+// The stack with the page of the hidden GUI on its top is shown again: the GUI
+// is no longer hidden. False if the page isn't of a hidden GUI.
+bool scriptGuiUnhide(int pageId);
+// The page is of a hidden GUI.
+bool scriptGuiIsHiddenPage(int pageId);
 // True if an open GUI is hidden.
 bool scriptGuiHasHidden();
 // Pushes the page the hidden GUI showed last (or the one the script showed
 // while it was hidden), the Scripts page under it. False if no GUI is hidden.
 bool scriptGuiShowHidden();
-// ShowPage in the flow of external assets, none of their pages on the page
-// stack: if they are of a script GUI, it is no longer hidden (its page goes
-// over the active page, leaving it goes back there).
+// ShowPage in the flow of external assets, none of their pages on the shown
+// page stack: if they are of a hidden script GUI, it is no longer hidden, its
+// pages on another stack are closed (its page goes over the active page,
+// leaving it goes back there).
 void scriptGuiShowAgainByFlow(Assets *assets);
 
 // GUI thread, the hooks of the external data and actions: true if the widget

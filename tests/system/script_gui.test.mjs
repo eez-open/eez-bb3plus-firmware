@@ -35,6 +35,7 @@ import {
     PAGE,
     USER_SWITCH_1,
     activePage,
+    drag,
     enterOnKeypad,
     openMainMenu,
     scriptsItem,
@@ -337,6 +338,110 @@ test("script GUI: the menu button runs the script in the background", options, a
     await sleep(500);
     await touch(bb3, scriptsItem(0)); // background.py, before flow-error.app
     await waitFor(async () => (await bb3.queryStr("SCR:RUN?")) === "/Scripts/background.py");
+    await bb3.write("SCR:STOP");
+    await waitForIdle(bb3);
+});
+
+// A swipe up (to the main page) from a GUI started on the Scripts page leaves
+// the GUI open on the main menu side, as the other pages opened from the main
+// menu: the script runs on in the background (no closed event), the swipe down
+// (and user switch 1) shows the GUI again. A swipe that is not finished leaves
+// the GUI as it was.
+test("script GUI: a swipe back to the main page runs the script in the background", options, async bb3 => {
+    writeScript(bb3, "away.py", [
+        "import bb3",
+        'ui = bb3.gui.open("demo-script.res")',
+        'log = open("away.txt", "w", buffering=1)',
+        '@ui.on_action("start")',
+        "def start():",
+        '    log.write("action start\\n")',
+        "@ui.on_closed",
+        "def closed():",
+        '    log.write("closed\\n")',
+        'log.write("ready\\n")',
+        "bb3.run()"
+    ]);
+    const startCount = () => readLines(bb3, "away.txt").filter(line => line === "action start").length;
+    const scriptLog = () => debugLog(bb3, "script")
+        .map(record => record.msg)
+        .filter(msg => msg.startsWith("Script in the "));
+
+    await bb3.write("DEBU:LOG:LEV 1");
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SCRIPTS);
+    await touch(bb3, scriptsItem(0)); // away.py, before flow-error.app
+    await waitFor(() => readLines(bb3, "away.txt").includes("ready"));
+    await sleep(500);
+    const guiPage = await activePage(bb3);
+    assert.ok(guiPage < 0, "the page of the GUI");
+
+    // 80 px in 2 s: the GUI comes back
+    await drag(bb3, [600, 380], [600, 300], 2000);
+    assert.equal(await activePage(bb3), guiPage);
+    await touch(bb3, START);
+    await waitFor(() => startCount() === 1);
+    await waitFor(() => scriptLog().length === 2);
+    assert.deepEqual(scriptLog(), ["Script in the background: away.py", "Script in the foreground: away.py"]);
+
+    await drag(bb3, [600, 380], [600, 80]);
+    assert.equal(await activePage(bb3), PAGE.MAIN);
+    await sleep(500);
+    assert.equal(await bb3.queryStr("SCR:RUN?"), "/Scripts/away.py");
+    await waitFor(() => scriptLog().length === 3);
+    assert.equal(scriptLog()[2], "Script in the background: away.py");
+
+    await drag(bb3, [400, 100], [400, 400]);
+    assert.equal(await activePage(bb3), guiPage);
+    await touch(bb3, START);
+    await waitFor(() => startCount() === 2);
+
+    // user switch 1 shows it too
+    await drag(bb3, [600, 380], [600, 80]);
+    assert.equal(await activePage(bb3), PAGE.MAIN);
+    await touchWindow(bb3, USER_SWITCH_1);
+    await sleep(500);
+    assert.equal(await activePage(bb3), guiPage);
+    await touch(bb3, START);
+    await waitFor(() => startCount() === 3);
+    assert.deepEqual(readLines(bb3, "away.txt"), ["ready", "action start", "action start", "action start"]);
+    await waitFor(() => scriptLog().length === 6);
+    assert.deepEqual(scriptLog().slice(3), [
+        "Script in the foreground: away.py",
+        "Script in the background: away.py",
+        "Script in the foreground: away.py"
+    ]);
+
+    await bb3.write("SCR:STOP");
+    await waitForIdle(bb3);
+});
+
+// SCRipt:BACKground OFF: no swipe from the GUI.
+test("script GUI: SCRipt:BACKground OFF, no swipe back from the GUI", options, async bb3 => {
+    writeScript(bb3, "away.py", [
+        "import bb3",
+        'ui = bb3.gui.open("demo-script.res")',
+        'bb3.scpi("SCR:BACK OFF")',
+        'log = open("away.txt", "w", buffering=1)',
+        '@ui.on_action("start")',
+        "def start():",
+        '    log.write("action start\\n")',
+        'log.write("ready\\n")',
+        "bb3.run()"
+    ]);
+
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SCRIPTS);
+    await touch(bb3, scriptsItem(0));
+    await waitFor(() => readLines(bb3, "away.txt").includes("ready"));
+    await sleep(500);
+    const guiPage = await activePage(bb3);
+    assert.ok(guiPage < 0, "the page of the GUI");
+
+    await drag(bb3, [600, 380], [600, 80]);
+    assert.equal(await activePage(bb3), guiPage);
+    await touch(bb3, START);
+    await waitFor(() => readLines(bb3, "away.txt").includes("action start"));
+
     await bb3.write("SCR:STOP");
     await waitForIdle(bb3);
 });

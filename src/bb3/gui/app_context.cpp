@@ -468,6 +468,12 @@ void DeviceAppContext::onShownStackChanged(PageStack &from, PageStack &to) {
 
     // the widget can be gone: it is checked when the page is drawn
     g_isEncoderEnabledInActivePage = false;
+
+    // The GUI of a script on the stack that is no longer shown (a page swipe,
+    // another place) goes to the background and stays on its stack
+    // (isPageClosedWhenHidden), shown again it comes back.
+    scripting::hideGui(from.getTopPageId());
+    scripting::unhideGui(to.getTopPageId());
 }
 
 // Outside of a list a widget with the data of the focused field is focused too.

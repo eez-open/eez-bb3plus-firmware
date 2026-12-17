@@ -217,7 +217,9 @@ bool DeviceAppContext::isPageClosedWhenHidden(const PageStack &stack, int index)
     return
         (&stack == &getMainStack() && index > 0) ||
         isPopup(pageId) ||
-        isScriptPage(pageId) ||
+        // a script GUI the user sent to the background stays, as the other
+        // pages do
+        (isScriptPage(pageId) && !scripting::isHiddenGuiPage(pageId)) ||
         pageId == PAGE_ID_RESET_AND_POWER_MENU ||
         AppContext::isPageClosedWhenHidden(stack, index);
 }
@@ -297,14 +299,32 @@ void DeviceAppContext::closeExternalPages(Assets *externalAssets) {
     finishPageTransition();
 }
 
+void DeviceAppContext::closeHiddenExternalPages(Assets *externalAssets) {
+    std::vector<int> pageIds;
+    forEachPageOnStack([&](const PageStack &stack, const PageOnStack &pageOnStack) {
+        if (&stack != &getShownStack() && pageOnStack.pageId < 0 && getPageAssets(pageOnStack.pageId) == externalAssets) {
+            pageIds.push_back(pageOnStack.pageId);
+        }
+    });
+
+    for (int pageId : pageIds) {
+        // not on the shown stack: removePageFromStack takes it from the other one
+        if (getShownStack().findPage(pageId) == -1) {
+            removePageFromStack(pageId);
+        }
+    }
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // The page swipes, in the direction the places move. From the main page to the
 // main menu and to the settings of the slot under the finger (of the first slot
 // with a module the main page shows where the finger is on no slot), and back
-// from every page of them that is not a popup.
+// from every page of them that is not a popup. The GUI of a script goes to the
+// background then and stays on its stack, the next swipe shows it again
+// (onShownStackChanged).
 
 PageStack *DeviceAppContext::getPageSwipeStack(SwipeDirection direction, const WidgetCursor &foundWidget, int x, int y) {
-    if (isFrontPanelLocked() || g_shutdownInProgress || scripting::isGuiActive()) {
+    if (isFrontPanelLocked() || g_shutdownInProgress || (scripting::isGuiActive() && !scripting::g_backgroundAllowed)) {
         return nullptr;
     }
 

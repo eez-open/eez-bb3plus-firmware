@@ -56,7 +56,9 @@ static char g_scriptPath[MAX_PATH_LENGTH + 1];
 // that runs in BB3+)
 static const bb3_script_plugin_t *g_scriptPlugin;
 
-// the page of the app the user hid (an external page id), 0 if none
+// the user sent the app to the background: its pages are not on the shown
+// page stack, g_hiddenAppPageId (an external page id) is the page to show again
+static bool g_appGuiHidden;
 static int g_hiddenAppPageId;
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -81,6 +83,7 @@ void setStateIdle() {
 	g_state = STATE_IDLE;
 	g_scriptPlugin = nullptr;
 	g_backgroundAllowed = true;
+	g_appGuiHidden = false;
 	g_hiddenAppPageId = 0;
 
 	autoStartCleanup();
@@ -148,6 +151,7 @@ bool startScript(const char *filePath, int *err) {
 	setScriptPath(filePath);
 	g_scriptPlugin = plugin;
 	g_backgroundAllowed = true;
+	g_appGuiHidden = false;
 	g_hiddenAppPageId = 0;
 	g_state = STATE_EXECUTING;
 
@@ -259,22 +263,57 @@ bool hasHiddenGui() {
 	if (g_scriptPlugin) {
 		return scriptGuiHasHidden();
 	}
-	return isAppRunning() && !gui::g_deviceAppContext.isExternalPageOnStack();
+	// also when BB3+ took the pages of the app off the stack
+	return isAppRunning() && (g_appGuiHidden || !gui::g_deviceAppContext.isExternalPageOnStack());
 }
 
-void hideGui() {
-	if (!isGuiActive()) {
+bool isHiddenGuiPage(int pageId) {
+	if (g_state != STATE_EXECUTING) {
+		return false;
+	}
+	if (g_scriptPlugin) {
+		return scriptGuiIsHiddenPage(pageId);
+	}
+	return g_appGuiHidden && isAppPage(pageId);
+}
+
+static void logGuiState(const char *state) {
+	char scriptName[64];
+	getScriptName(scriptName, sizeof(scriptName));
+	DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script in the %s: %s", state, scriptName);
+}
+
+void hideGui(int pageId) {
+	if (g_state != STATE_EXECUTING || !g_backgroundAllowed) {
 		return;
 	}
 	if (g_scriptPlugin) {
-		scriptGuiHide();
+		if (!scriptGuiHide(pageId)) {
+			return;
+		}
+	} else if (isAppRunning() && isAppPage(pageId) && !g_appGuiHidden) {
+		g_appGuiHidden = true;
+		g_hiddenAppPageId = pageId;
 	} else {
-		g_hiddenAppPageId = gui::getActivePageId();
+		return;
 	}
+	logGuiState("background");
+}
 
-	char scriptName[64];
-	getScriptName(scriptName, sizeof(scriptName));
-	DebugLogInfo(debug_log::LEVEL_BASIC, "script", "Script in the background: %s", scriptName);
+void hideGui() {
+	hideGui(gui::getActivePageId());
+}
+
+void unhideGui(int pageId) {
+	if (!isHiddenGuiPage(pageId)) {
+		return;
+	}
+	if (g_scriptPlugin) {
+		scriptGuiUnhide(pageId);
+	} else {
+		g_appGuiHidden = false;
+	}
+	logGuiState("foreground");
 }
 
 void showGui() {
@@ -286,10 +325,24 @@ void showGui() {
 		return;
 	}
 	// the page of the app the user hid, its first page if BB3+ took the pages
-	// off the stack
+	// off the stack; its pages left on another stack are closed
 	int pageId = isAppPage(g_hiddenAppPageId) ? g_hiddenAppPageId : gui::g_deviceAppContext.getExternalAssetsMainPageId();
+	gui::g_deviceAppContext.closeHiddenExternalPages(g_scriptExternalAssets);
+	g_appGuiHidden = false;
 	gui::scripts_page::pushBeforeScriptGui();
 	gui::pushPage(pageId, PAGE_ANIMATION_NONE);
+}
+
+void showGuiByFlow(Assets *assets) {
+	if (g_state != STATE_EXECUTING) {
+		return;
+	}
+	if (g_scriptPlugin) {
+		scriptGuiShowAgainByFlow(assets);
+	} else if (assets == g_scriptExternalAssets && g_appGuiHidden) {
+		gui::g_deviceAppContext.closeHiddenExternalPages(assets);
+		g_appGuiHidden = false;
+	}
 }
 
 } // scripting

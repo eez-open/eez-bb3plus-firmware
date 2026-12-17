@@ -91,10 +91,8 @@ static void executeShowPageComponent(FlowState *flowState, unsigned componentInd
             if (index != -1) {
                 appContext.popPages(appContext.getNumPagesOnStack() - 1 - index);
             } else {
-                if (!appContext.isExternalPageOnStack(flowState->assets)) {
-                    // a script GUI in the background appears again
-                    scripting::scriptGuiShowAgainByFlow(flowState->assets);
-                }
+                // a script GUI in the background appears again
+                scripting::showGuiByFlow(flowState->assets);
                 appContext.pushPage(externalPageId, (gui::PageAnimation)component->animation);
             }
         }
