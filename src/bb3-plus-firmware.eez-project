@@ -9431,8 +9431,7 @@
                         "objID": "6d67ccd1-396f-4232-ef63-4dd8f59588dc",
                         "useStyle": "ui_screen",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "backgroundColor": "line"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [],
@@ -9485,8 +9484,7 @@
                         "objID": "a0855e58-7094-457e-d35e-22ed4a690e30",
                         "useStyle": "ui_screen",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "backgroundColor": "line"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [],
@@ -9539,8 +9537,7 @@
                         "objID": "de5fdf17-d72b-4cbe-e883-1fae44d3e34b",
                         "useStyle": "ui_screen",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "backgroundColor": "line"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [],
@@ -9593,8 +9590,7 @@
                         "objID": "59af8c4b-482f-4660-f8c2-955906e15c85",
                         "useStyle": "ui_screen",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "backgroundColor": "line"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [],
@@ -9647,8 +9643,7 @@
                         "objID": "bd73f384-be66-4ee8-cce2-c46d9db8c264",
                         "useStyle": "ui_screen",
                         "conditionalStyles": [],
-                        "childStyles": [],
-                        "backgroundColor": "line"
+                        "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [],
@@ -9729,8 +9724,7 @@
                     "objID": "d34d82c7-69e6-437d-eacb-1276a3f2d64f",
                     "useStyle": "ui_screen",
                     "conditionalStyles": [],
-                    "childStyles": [],
-                    "backgroundColor": "line"
+                    "childStyles": []
                   },
                   "hiddenInEditor": false,
                   "timeline": [],
@@ -9785,8 +9779,7 @@
                     "objID": "a2626751-36fc-4f75-b40a-e03abedf9b87",
                     "useStyle": "ui_screen",
                     "conditionalStyles": [],
-                    "childStyles": [],
-                    "backgroundColor": "line"
+                    "childStyles": []
                   },
                   "hiddenInEditor": false,
                   "timeline": [],
@@ -9841,8 +9834,7 @@
                     "objID": "25324ed1-1948-4fdd-f354-284e52f463f6",
                     "useStyle": "ui_screen",
                     "conditionalStyles": [],
-                    "childStyles": [],
-                    "backgroundColor": "line"
+                    "childStyles": []
                   },
                   "hiddenInEditor": false,
                   "timeline": [],
@@ -9897,8 +9889,7 @@
                     "objID": "fb589c0b-a7c6-4da7-8a57-3066585f2520",
                     "useStyle": "ui_screen",
                     "conditionalStyles": [],
-                    "childStyles": [],
-                    "backgroundColor": "line"
+                    "childStyles": []
                   },
                   "hiddenInEditor": false,
                   "timeline": [],
@@ -9953,8 +9944,7 @@
                     "objID": "30b38f68-63be-4a7c-aad3-5a3ed79621c4",
                     "useStyle": "ui_screen",
                     "conditionalStyles": [],
-                    "childStyles": [],
-                    "backgroundColor": "line"
+                    "childStyles": []
                   },
                   "hiddenInEditor": false,
                   "timeline": [],
