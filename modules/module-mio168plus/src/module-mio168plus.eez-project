@@ -506,7 +506,7 @@
         "name": "yt_view_rate",
         "tags": "yt-view",
         "type": "float",
-        "defaultValue": "0",
+        "defaultValue": "0.005",
         "persistent": true,
         "native": false,
         "bb3ModuleField": true,

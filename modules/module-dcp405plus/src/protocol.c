@@ -38,9 +38,6 @@
 // answers the status and trigger commands of BB3+ itself, with the callbacks
 // below and the trigger callbacks of trigger.c.
 
-// the default of the field yt_view_rate (the YT view of the module pages)
-#define YT_VIEW_RATE_DEFAULT 0.1f
-
 static float clamp(float value, float min, float max) {
     if (isnan(value) || value < min) {
         return min;
@@ -469,7 +466,6 @@ bool protocol_init(void) {
     module_fields.dv[1].type = CH_DISPLAY_VALUE_CURRENT;
     module_fields.dv[1].scale = CH_DISPLAY_VALUE_SCALE_LIMIT;
     module_fields.dv[1].range = channel_params.I_MAX;
-    module_fields.yt_view_rate = YT_VIEW_RATE_DEFAULT;
 
     return true;
 }

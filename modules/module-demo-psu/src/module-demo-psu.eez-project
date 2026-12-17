@@ -161,7 +161,7 @@
         "tags": "yt-view",
         "description": "Seconds per sample of the YT graph. It is the YT rate field in the module metadata.",
         "type": "float",
-        "defaultValue": "0.01",
+        "defaultValue": "0.005",
         "persistent": true,
         "native": false,
         "bb3ModuleField": true,

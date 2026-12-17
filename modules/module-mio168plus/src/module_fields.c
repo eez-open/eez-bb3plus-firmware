@@ -229,7 +229,7 @@ module_fields_t module_fields = {
     .cal_valid = 0,
     .cal_enabled = 0,
     .cal_channel = 0,
-    .yt_view_rate = 0.0f,
+    .yt_view_rate = 0.005f,
 };
 
 const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
