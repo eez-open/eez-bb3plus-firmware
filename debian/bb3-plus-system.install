@@ -14,3 +14,7 @@ packaging/bb3-plus-system/user@.service.d usr/lib/systemd/system
 packaging/bb3-plus-system/user.conf.d usr/lib/systemd
 packaging/bb3-plus-system/journald.conf.d usr/lib/systemd
 packaging/bb3-plus-system/modules-load.d usr/lib
+packaging/bb3-plus-system/plymouth/bb3-plus.plymouth usr/share/plymouth/themes/bb3-plus
+packaging/bb3-plus-system/plymouth/bb3-plus.script usr/share/plymouth/themes/bb3-plus
+images/logo.png usr/share/plymouth/themes/bb3-plus
+packaging/bb3-plus-system/initramfs-tools usr/share

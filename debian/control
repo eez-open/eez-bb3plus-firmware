@@ -39,12 +39,15 @@ Depends: ${misc:Depends},
          bb3-plus (>= ${source:Version}),
          labwc,
          lightdm,
+         plymouth,
          raspi-utils-core | raspi-utils,
          rpd-wayland-core,
          wlr-randr,
          zenity
+Recommends: plymouth-label
 Description: EEZ BB3+ system configuration
  Configures Raspberry Pi OS with desktop for the EEZ BB3+: the boot
- configuration (config.txt, cmdline.txt, device tree overlay), the desktop
+ configuration (config.txt, cmdline.txt, device tree overlay), the boot
+ screen with the BB3+ logo (a Plymouth theme), the desktop
  session with the BB3+ application on the TFT display, automatic login and
  resource limits. See bb3-plus-setup.

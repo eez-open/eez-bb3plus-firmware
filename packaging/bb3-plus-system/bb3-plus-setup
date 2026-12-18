@@ -142,11 +142,12 @@ config_conflicts() {
 # cmdline.txt: one line, some parameters
 
 # parameter_name <parameter>: what makes two parameters the same one
-# (video=<output>:<mode>, <name>=<value>)
+# (video=<output>:<mode>, <name>=<value>, <flag>)
 parameter_name() {
     case $1 in
     video=*) echo "${1%%:*}:" ;;
-    *) echo "${1%%=*}=" ;;
+    *=*) echo "${1%%=*}=" ;;
+    *) echo "$1" ;;
     esac
 }
 
@@ -154,8 +155,9 @@ parameter_name() {
 find_parameter() {
     local word
     for word in $1; do
-        case $word in
-        "$2"*) echo "$word" ; return ;;
+        case $2 in
+        *= | *:) case $word in "$2"*) echo "$word" ; return ;; esac ;;
+        *) if [ "$word" = "$2" ]; then echo "$word" ; return ; fi ;;
         esac
     done
 }

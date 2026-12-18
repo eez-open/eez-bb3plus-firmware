@@ -1,0 +1,54 @@
+#!/bin/sh
+# EEZ BB3+ Application
+# Copyright (C) 2026-present, Envox d.o.o.
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+#
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+#
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <http://www.gnu.org/licenses/>.
+
+# The boot screen of BB3+ in the initramfs: plymouthd starts there and shows
+# the theme of plymouth.splash=bb3-plus (cmdline.txt). The hook of plymouth
+# copies only the default theme (pix), which stays as it is.
+
+set -e
+
+PREREQ="plymouth"
+
+case $1 in
+prereqs)
+    echo "$PREREQ"
+    exit 0
+    ;;
+esac
+
+. /usr/share/initramfs-tools/hook-functions
+
+THEMES=/usr/share/plymouth/themes
+THEME=bb3-plus
+
+if [ ! -x /usr/sbin/plymouthd ] || [ ! -d "$THEMES/$THEME" ]; then
+    exit 0
+fi
+
+PLUGINS=$(plymouth --get-splash-plugin-path)
+
+# the script plugin, and the label plugin for the messages
+for plugin in script.so label-pango.so; do
+    if [ -f "$PLUGINS/$plugin" ]; then
+        copy_exec "$PLUGINS/$plugin"
+    else
+        echo "W: bb3-plus: the plymouth plugin $plugin is missing"
+    fi
+done
+
+mkdir -p "$DESTDIR$THEMES"
+cp -r "$THEMES/$THEME" "$DESTDIR$THEMES"

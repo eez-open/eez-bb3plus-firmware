@@ -92,6 +92,7 @@ bb3-plus:x:900:
 
 const VIDEO = "video=HDMI-A-2:800x480MR@60D";
 const MOUSE = "usbhid.mousepoll=2";
+const BOOT_SCREEN = "plymouth.splash=bb3-plus logo.nologo";
 
 class System {
     constructor(t) {
@@ -179,7 +180,7 @@ test("apply --direct changes the files, status is ok", t => {
 
     assert.ok(system.config.startsWith(CONFIG));
     assert.match(system.config, /^# >>> bb3-plus .*\n\[cm5\]\n[^]*dtoverlay=bb3-touch-i2c\n\[all\]\n# <<< bb3-plus\n$/m);
-    assert.equal(system.cmdline, `${CMDLINE.trim()} ${VIDEO} ${MOUSE}\n`);
+    assert.equal(system.cmdline, `${CMDLINE.trim()} ${VIDEO} ${MOUSE} ${BOOT_SCREEN}\n`);
     assert.equal(system.read("boot/firmware/overlays/bb3-touch-i2c.dtbo"), "overlay");
     assert.match(system.lightdm, /^user-session=bb3-plus$/m);
     assert.match(system.lightdm, /^autologin-session=bb3-plus$/m);
@@ -204,7 +205,7 @@ test("apply tries the boot configuration out first", t => {
     const tryboot = system.read("boot/firmware/tryboot.txt");
     assert.ok(tryboot.startsWith(CONFIG));
     assert.match(tryboot, /# <<< bb3-plus\n\[all\]\ncmdline=tryboot-cmdline.txt\n$/);
-    assert.equal(system.read("boot/firmware/tryboot-cmdline.txt"), `${CMDLINE.trim()} ${VIDEO} ${MOUSE}\n`);
+    assert.equal(system.read("boot/firmware/tryboot-cmdline.txt"), `${CMDLINE.trim()} ${VIDEO} ${MOUSE} ${BOOT_SCREEN}\n`);
     assert.match(system.setup("status").out, /PENDING/);
 
     // a start without it: nothing happens
@@ -216,7 +217,7 @@ test("apply tries the boot configuration out first", t => {
     assert.match(system.setupOk("confirm"), /works/);
     assert.ok(system.config.endsWith("# <<< bb3-plus\n"));
     assert.ok(!system.config.includes("tryboot"));
-    assert.equal(system.cmdline, `${CMDLINE.trim()} ${VIDEO} ${MOUSE}\n`);
+    assert.equal(system.cmdline, `${CMDLINE.trim()} ${VIDEO} ${MOUSE} ${BOOT_SCREEN}\n`);
     assert.equal(system.read("boot/firmware/config.txt.bb3-plus-backup"), CONFIG);
     assert.ok(!bootFiles(system).some(name => name.startsWith("tryboot") || name.endsWith(".bb3-plus-new")));
     assert.doesNotMatch(system.setup("status").out, /PENDING/);
@@ -300,13 +301,15 @@ test("a new version of the block replaces the old one", t => {
 
 test("parameters of the user in cmdline.txt stay", t => {
     const system = new System(t);
-    const line = `video=HDMI-A-1:1280x720 video=HDMI-A-2:640x480 ${MOUSE} ${CMDLINE.trim()}`;
+    const line = `video=HDMI-A-1:1280x720 video=HDMI-A-2:640x480 ${MOUSE} logo.nologo plymouth.splash=pix ${CMDLINE.trim()}`;
     system.write("boot/firmware/cmdline.txt", line + "\n");
     system.install();
     assert.equal(system.cmdline, line + "\n");
     const { status, out } = system.setup("status");
     assert.equal(status, 1);
     assert.match(out, /DIFFERENT cmdline.txt: video=HDMI-A-2:640x480 instead of/);
+    assert.match(out, /DIFFERENT cmdline.txt: plymouth.splash=pix instead of plymouth.splash=bb3-plus/);
+    assert.match(out, /ok +cmdline.txt: logo.nologo/);
     system.setupOk("remove");
     assert.equal(system.cmdline, line + "\n");
 });

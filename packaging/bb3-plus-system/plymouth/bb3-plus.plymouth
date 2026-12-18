@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=BB3+
+Description=EEZ BB3+ boot screen: the logo, pulsating
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/bb3-plus
+ScriptFile=/usr/share/plymouth/themes/bb3-plus/bb3-plus.script
