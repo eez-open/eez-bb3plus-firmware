@@ -356,7 +356,7 @@
           "type": "Container",
           "left": 0,
           "top": 0,
-          "width": 85,
+          "width": 52,
           "height": 140,
           "customInputs": [],
           "customOutputs": [],
@@ -378,7 +378,7 @@
             {
               "objID": "c17949b9-74e3-4086-9291-3e1a07edf5ef",
               "type": "Text",
-              "left": 28,
+              "left": 12,
               "top": 12,
               "width": 28,
               "height": 28,
@@ -401,91 +401,6 @@
               "eventHandlers": [],
               "preview": "1",
               "fitToContent": "none"
-            },
-            {
-              "objID": "f95ecb21-f278-4b30-a345-c77ab16a5507",
-              "type": "Select",
-              "left": 0,
-              "top": 84,
-              "width": 85,
-              "height": 56,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "channel_protection_status",
-              "resizing": {
-                "pinToEdge": 11,
-                "fixSize": 2
-              },
-              "style": {
-                "isStateStyle": false,
-                "objID": "a870a075-b5d6-4add-9519-9ee4d1dac052",
-                "useStyle": "ui_text",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [
-                {
-                  "objID": "c4212fd4-c231-4ab8-b742-a641145bb1d0",
-                  "eventName": "CLICKED",
-                  "handlerType": "action",
-                  "action": "show_slot_settings",
-                  "userData": 0
-                }
-              ],
-              "widgets": [
-                {
-                  "objID": "a843e078-6e11-4b37-9350-b5a57df91de4",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 85,
-                  "height": 56,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"D\"",
-                  "resizing": {
-                    "pinToEdge": 15,
-                    "fixSize": 0
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "edc48135-7516-4f61-8788-355fb39cbaae",
-                    "useStyle": "ui_icon",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "d02b01ff-35b1-431e-9d1a-4cff0c134ae3",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 85,
-                  "height": 56,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "\"9\"",
-                  "resizing": {
-                    "pinToEdge": 15,
-                    "fixSize": 0
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "f13d3bff-5520-4726-9cde-cca70d02a80f",
-                    "useStyle": "ui_icon",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "color": "warning"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "fitToContent": "none"
-                }
-              ]
             }
           ],
           "layout": "static"
@@ -493,7 +408,7 @@
         {
           "objID": "3ed159e4-8f8d-4419-90e4-aed8be0eeb27",
           "type": "Rectangle",
-          "left": 85,
+          "left": 52,
           "top": 0,
           "width": 1,
           "height": 140,
@@ -516,9 +431,9 @@
         {
           "objID": "c1da107e-1139-4fed-b521-58321aed1dfa",
           "type": "Container",
-          "left": 86,
+          "left": 53,
           "top": 0,
-          "width": 714,
+          "width": 747,
           "height": 146,
           "customInputs": [],
           "customOutputs": [],

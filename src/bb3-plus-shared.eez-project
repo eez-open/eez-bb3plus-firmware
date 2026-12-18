@@ -1288,18 +1288,6 @@
       "implementationType": "native"
     },
     {
-      "objID": "f71679ff-b834-1ba7-9911-e2d3f4185e60",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "id": 21,
-      "name": "show_slot_settings",
-      "tags": "slot-settings",
-      "implementationType": "native"
-    },
-    {
       "objID": "7d6d535e-0a69-10f3-fd1f-62957b63363e",
       "components": [],
       "connectionLines": [],
