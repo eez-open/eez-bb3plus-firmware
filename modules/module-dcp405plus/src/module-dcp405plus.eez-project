@@ -2972,6 +2972,7 @@
                           "height": 28,
                           "customInputs": [],
                           "customOutputs": [],
+                          "visible": "u.mon > 0.1",
                           "style": {
                             "isStateStyle": false,
                             "objID": "849f3103-1c06-4bcb-b383-bc89bc01a77d",
@@ -6411,6 +6412,7 @@
                               "height": 26,
                               "customInputs": [],
                               "customOutputs": [],
+                              "visible": "u.mon > 0.1",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "d4bd701b-0a5c-46ef-8be8-5e2beabe0da4",
@@ -9471,6 +9473,7 @@
                           "height": 28,
                           "customInputs": [],
                           "customOutputs": [],
+                          "visible": "u.mon > 0.1",
                           "style": {
                             "isStateStyle": false,
                             "objID": "70f018a9-b5c0-4f0a-9a39-220516916745",
