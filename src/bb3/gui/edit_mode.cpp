@@ -834,45 +834,6 @@ static void onStepItemSelected(uint16_t item) {
     }
 }
 
-// A toast with the encoder step of the focused value, when the focus moved to
-// it: "Encoder step: 50 mV", "Encoder step: Auto", "Encoder step: 300 mV
-// (custom)". The next one takes its place. Not over a popup of the framework
-// (a question, a list to select from) and not after a toast with a button.
-void showEncoderStep() {
-    if (g_deviceAppContext.isActivePageInternal() || g_deviceAppContext.getToasts().isButtonShown()) {
-        return;
-    }
-
-    if (!isEncoderEnabledInActivePage() || isFocusOnList()) {
-        return;
-    }
-
-    ModuleFieldKey key = getModuleFieldKey(g_focusCursor, g_focusDataId);
-    StepValues stepValues;
-    getStepValues(g_focusCursor, g_focusDataId, key, stepValues);
-    Unit unit = stepValues.count > 0 ? stepValues.unit : get(g_focusCursor, g_focusDataId).getUnit();
-
-    char text[64];
-    stringCopy(text, sizeof(text), "Encoder step: ");
-    float customStep = getCustomStep(g_focusCursor, g_focusDataId, key, stepValues);
-    if (customStep > 0) {
-        makeStepValue(customStep, unit).toText(text + strlen(text), (int)(sizeof(text) - strlen(text)));
-        stringAppendString(text, sizeof(text), " (custom)");
-    } else if (stepValues.count == 0 || stepValues.encoderSettings.mode == ENCODER_MODE_AUTO) {
-        stringAppendString(text, sizeof(text), "Auto");
-    } else {
-        int index = MIN(stepValues.encoderSettings.mode - ENCODER_MODE_STEP1, stepValues.count - 1);
-        makeStepValue(stepValues.values[index], unit).toText(text + strlen(text), (int)(sizeof(text) - strlen(text)));
-    }
-
-    static const int ENCODER_STEP_TOAST_ID = 1;
-
-    Toast toast;
-    toast.message = Value::makeStringRef(text, -1, 0x3a7e52c1);
-    toast.id = ENCODER_STEP_TOAST_ID;
-    g_deviceAppContext.showToast(toast);
-}
-
 void selectEncoderStep() {
     if (isEncoderStepSelectActive()) {
         SelectFromEnumPage::popSelectFromEnumPage();

@@ -141,9 +141,6 @@ void onEncoder(int counter, bool clicked);
 
 static void moveToNextFocusCursor(bool byPress);
 
-// the user moved the focus to a value: tickFocus shows the toast of its encoder
-// step
-static bool g_showEncoderStep;
 static void scrollFocusIntoView();
 static void testIsEncoderEnabledInActivePage();
 
@@ -417,9 +414,6 @@ void DeviceAppContext::tickDisplayOffPage(uint32_t tickCount) {
 void DeviceAppContext::tickFocus() {
 	if (g_setFocusCursor) {
 		g_setFocusCursor = false;
-		if (g_focusCursor != g_focusCursorToSet || g_focusDataId != g_focusDataIdToSet) {
-			g_showEncoderStep = true;
-		}
 		g_focusCursor = g_focusCursorToSet;
 		g_focusDataId = g_focusDataIdToSet;
 		g_focusEditValue = Value();
@@ -431,11 +425,6 @@ void DeviceAppContext::tickFocus() {
     }
 
     scrollFocusIntoView();
-
-    if (g_showEncoderStep) {
-        g_showEncoderStep = false;
-        edit_mode_step::showEncoderStep();
-    }
 }
 
 int DeviceAppContext::getMainPageId() {
@@ -1332,9 +1321,6 @@ static void moveToNextFocusCursor(bool byPress) {
             g_focusHidden = g_nextFocusIsList;
         } else if (moved) {
             g_focusHidden = false;
-        }
-        if (byPress && moved && !g_nextFocusIsList) {
-            g_showEncoderStep = true;
         }
     }
 }

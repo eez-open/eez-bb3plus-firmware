@@ -138,8 +138,7 @@ export async function waitForToast(bb3, what, timeoutMs = 30000) {
     }
 }
 
-// Waits until no toast is shown, e.g. after "Encoder step: 50 mV" when the
-// focus moved (it goes away after 1 s without input).
+// Waits until no toast is shown (e.g. after its Close button was touched).
 export async function waitForNoToast(bb3, timeoutMs = 30000) {
     for (const end = Date.now() + timeoutMs; ; ) {
         const message = await toastMessage(bb3);

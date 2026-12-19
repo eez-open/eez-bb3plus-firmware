@@ -42,7 +42,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { DISPLAY_X, DISPLAY_Y, INTERNAL_PAGE, MENU_SETTINGS, PAGE, USER_SWITCH_1, USER_SWITCH_4, activePage, enterOnKeypad, openMainMenu, toastMessage, touch, touchWindow, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
+import { INTERNAL_PAGE, MENU_SETTINGS, PAGE, USER_SWITCH_1, USER_SWITCH_4, activePage, enterOnKeypad, openMainMenu, touch, touchWindow, waitForGui, waitForPage } from "../lib/gui.mjs";
 
 // more of /config.txt (user switch 4 has the action Encoder step by default)
 function configWith(text = "") {
@@ -145,33 +145,6 @@ test("encoder steps: the user switch opens the popup, a second time closes it", 
     await openMainMenu(bb3);
     await touchWindow(bb3, USER_SWITCH_4);
     assert.notEqual(await activePage(bb3), SELECT_PAGE);
-
-    assert.deepEqual(await bb3.errors(), []);
-});
-
-test("encoder steps: a toast shows the step when the focus moves to a value", options, async bb3 => {
-    await start(bb3);
-    const touchCommand = ([x, y]) => `SIMU:TOUCH ${x + DISPLAY_X},${y + DISPLAY_Y}`;
-    const PRESS = "SIMU:ENC 0,ON";
-
-    // a touch moves the focus to I SET, the toast is above the main page
-    await bb3.write(touchCommand(I_SET));
-    assert.match(await waitForToast(bb3, "the step of I SET"), /^Encoder step/);
-    assert.equal(await activePage(bb3), PAGE.MAIN);
-    await waitForNoToast(bb3);
-
-    // a press moves it to the list of the slots: no toast, the next one to U SET
-    await bb3.write(PRESS);
-    await sleep(400);
-    assert.equal(await toastMessage(bb3), "");
-    await bb3.write(PRESS);
-    assert.match(await waitForToast(bb3, "the step of U SET"), /^Encoder step/);
-    await waitForNoToast(bb3);
-
-    // a touch on the focused field opens the keypad, not the toast
-    await bb3.write(touchCommand(U_SET));
-    await waitForPage(bb3, page => page === PAGE.NUMERIC_KEYPAD, "the keypad of U SET");
-    assert.equal(await toastMessage(bb3), "");
 
     assert.deepEqual(await bb3.errors(), []);
 });

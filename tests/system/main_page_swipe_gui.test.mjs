@@ -451,7 +451,6 @@ test("the encoder focus of the main page stays where it was after a swipe that i
     // focus, the second one opens the keypad
     const I_SET = [132, 445];
     await touch(bb3, I_SET);
-    await waitForNoToast(bb3);
     await expectPage(bb3, PAGE.MAIN, "I SET has the focus");
 
     // the settings page comes in (its first field takes the focus) and goes back
@@ -883,7 +882,6 @@ test("the settings keep their scroll position and the encoder focus after a swip
     await swipeUp(bb3, SETTINGS_SCROLL);
     await sleep(1000);
     await touch(bb3, SETTINGS_LOAD);
-    await waitForNoToast(bb3);
     await expectPage(bb3, settings, "Load has the focus");
 
     // the main page comes in (its first field takes the focus) and goes back
