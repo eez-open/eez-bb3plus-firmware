@@ -23,13 +23,12 @@
 // a turn on Host set a number into the string data (crash) and a turn on
 // Port set it to 0 for good (min = max = 0).
 //
-// The lists in the encoder focus chain (DCP405+ trigger settings): the
-// presses go through the number fields, then to the scrolling container, then
-// back to the first field; a turn scrolls the container with the focus and
-// changes no field. The focused container shows its scroll indicator twice as
-// thick (6 px instead of 3 px, read from the display over the push port). On
-// a page with only a list (Ethernet settings) the list scrolls with the
-// encoder without showing the focus.
+// The lists take the encoder focus only on a page without a field: on the
+// DCP405+ trigger settings the presses go through the number fields and back
+// to the first field, the scrolling container never has the focus (its scroll
+// indicator stays 3 px thick, a focused list has it 6 px, read from the
+// display over the push port). On a page with only a list (Ethernet settings)
+// the list scrolls with the encoder without showing the focus.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -37,7 +36,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MENU_SETTINGS, USER_SWITCH_3, enterOnKeypad, isModulePage, openMainMenu, touch, touchWindow, waitForGui, waitForPage } from "../lib/gui.mjs";
+import { MENU_SETTINGS, USER_SWITCH_3, isModulePage, openMainMenu, touch, touchWindow, waitForGui, waitForPage } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 
 // The scroll indicator at the right edge of a list as wide as the display:
@@ -131,12 +130,10 @@ test("MQTT settings: the encoder changes Port and Period, not the text fields", 
     assert.deepEqual(await bb3.errors(), []);
 });
 
-// display coordinates: the Trigger tile of the DCP405+ settings; the Voltage
-// row of the trigger settings scrolled to the end (Trigger mode there before)
+// display coordinates: the Trigger tile of the DCP405+ settings
 const DCP_TRIGGER = [493, 80];
-const VOLTAGE_SCROLLED = [400, 54];
 
-test("DCP405+ trigger settings: the presses go through the fields, then to the list", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+test("DCP405+ trigger settings: the presses go through the fields, never to the list", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
     const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
     await push.command("SUBS:DISP 30");
     await bb3.write("INST:SEL CH1");
@@ -150,29 +147,17 @@ test("DCP405+ trigger settings: the presses go through the fields, then to the l
     // the first field has the focus: the indicator of the container is thin
     assert.equal(scrollIndicator(await stableDisplayImage(push)).thickness, 3);
 
-    // past the five fields: the scrolling container (its indicator twice as
-    // thick), a turn scrolls it to the end (in the simulator a negative count)
-    // and changes no field
+    // past the five fields the first field again, not the scrolling
+    // container: its indicator stays thin, a turn changes the voltage
     for (let i = 0; i < 5; i++) {
         await click(bb3);
     }
-    assert.equal(scrollIndicator(await stableDisplayImage(push)).thickness, 6);
+    assert.equal(scrollIndicator(await stableDisplayImage(push)).thickness, 3);
     push.close();
-    await turn(bb3, -2);
-    assertNear(await bb3.queryFloat("VOLT:TRIG?"), 0);
-    assertNear(await bb3.queryFloat("CURR:TRIG?"), 0);
-    assertNear(await bb3.queryFloat("OUTP:DEL:DUR?"), 0);
-
-    // after the list the first field again
-    await click(bb3);
     await turn(bb3, 1);
     assertNear(await bb3.queryFloat("VOLT:TRIG?"), 0.005);
-
-    // the container stayed scrolled: the focused Voltage field is up there, a
-    // touch on it opens the keypad (in mV for 5 mV)
-    await touch(bb3, VOLTAGE_SCROLLED);
-    await enterOnKeypad(bb3, "100");
-    assertNear(await bb3.queryFloat("VOLT:TRIG?"), 0.1);
+    assertNear(await bb3.queryFloat("CURR:TRIG?"), 0);
+    assertNear(await bb3.queryFloat("OUTP:DEL:DUR?"), 0);
     assert.deepEqual(await bb3.errors(), []);
 });
 

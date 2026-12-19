@@ -1066,8 +1066,8 @@ static bool isEncoderListWidget(const WidgetCursor &widgetCursor) {
     return isTouchScrollableList(widgetCursor) && !isEncoderFieldWidget(widgetCursor);
 }
 
-// The widgets that take the encoder focus: the fields, then the lists (the
-// first field gets the focus when a page is shown).
+// The widgets that take the encoder focus: the fields, or the lists on a page
+// without a field (the first field gets the focus when a page is shown).
 static bool isEncoderEnabledForWidget(const WidgetCursor &widgetCursor) {
     return isEncoderFieldWidget(widgetCursor) || isEncoderListWidget(widgetCursor);
 }
@@ -1265,7 +1265,7 @@ static int g_findNextFocusCursorState = 0;
 static WidgetCursor g_nextFocusCursor = 0;
 static uint16_t g_nextFocusDataId = DATA_ID_NONE;
 static bool g_nextFocusIsList;
-// the second pass: the lists after the fields
+// the second pass: the lists, on a page without a field
 static bool g_findNextFocusList;
 
 void findNextFocusCursor() {
@@ -1297,15 +1297,15 @@ void findNextFocusCursor() {
 // frame, so it can be scrolled away by touch)
 static bool g_scrollFocusIntoView;
 
-// The focus chain: the fields, then the lists, each in the order of the page.
-// byPress: the encoder press moves the focus; otherwise the focus goes to the
-// first widget of the chain (the focused widget isn't on the page), hidden if
-// that is a list (a page without a field).
+// The focus chain: the fields in the order of the page, the lists only on a
+// page without a field. byPress: the encoder press moves the focus; otherwise
+// the focus goes to the first widget of the chain (the focused widget isn't on
+// the page), hidden if that is a list.
 static void moveToNextFocusCursor(bool byPress) {
     g_findNextFocusCursorState = 0;
     g_findNextFocusList = false;
     forEachWidget(findNextFocusCursor);
-    if (g_findNextFocusCursorState != 3) {
+    if (g_findNextFocusCursorState == 0) {
         g_findNextFocusList = true;
         forEachWidget(findNextFocusCursor);
         g_findNextFocusList = false;
