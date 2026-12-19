@@ -31,10 +31,10 @@
 #include <bb3/gui/document.h>
 
 // The data handlers of the pages that have no code of their own: the general
-// pages (progress, messages, the page stack), the welcome page, the main page
-// and the main menu. The data and action handlers of the other pages are next
-// to their code (page_*.cpp, file_manager.cpp, module/module-gui.cpp, dlog/,
-// function-generator/, ...).
+// pages (progress, messages, the page stack), the welcome page, the shutdown
+// page, the main page and the main menu. The data and action handlers of the
+// other pages are next to their code (page_*.cpp, file_manager.cpp,
+// module/module-gui.cpp, dlog/, function-generator/, ...).
 
 namespace eez {
 namespace gui {
@@ -133,6 +133,15 @@ void data_custom_bitmap(DataOperationEnum operation, const WidgetCursor &widgetC
         if (g_customLogo.pixels) {
             value = Value(&g_customLogo, VALUE_TYPE_POINTER);
         }
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The shutdown page
+
+void data_restarting(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = isRestarting();
     }
 }
 

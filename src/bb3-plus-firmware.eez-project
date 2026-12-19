@@ -3303,6 +3303,15 @@
         "type": "array:string",
         "defaultValue": "[\"Buzzer\", \"Default audio output\"]",
         "native": true
+      },
+      {
+        "objID": "83aa7fcb-8817-4186-966a-635e4d3dd37a",
+        "name": "restarting",
+        "tags": "power-state",
+        "description": "The shutdown page: BB3+ restarts, it starts again after the shutdown (SYSTem:RESTart, the GUI, MQTT, a software update).",
+        "type": "boolean",
+        "defaultValue": "false",
+        "native": true
       }
     ],
     "structures": [
@@ -48368,7 +48377,7 @@
       "userProperties": [],
       "name": "saving",
       "tags": "power-state",
-      "description": "Information about entering standby mode",
+      "description": "Shown at the start of a shutdown (power off, restart, reboot of Linux, end of BB3+) while BB3+ saves the profile, the settings and the event queue; then the shutdown page follows, on a reboot it stays until Linux stops.",
       "style": "ui_screen",
       "left": 0,
       "top": 0,
@@ -48389,7 +48398,7 @@
           "height": 480,
           "customInputs": [],
           "customOutputs": [],
-          "data": "\"Use power switch to turn off\"",
+          "data": "restarting ? \"Restarting...\" : \"Shutting down...\"",
           "style": {
             "isStateStyle": false,
             "objID": "4618deb7-3af1-17bb-a041-2bb3e840cd36",
@@ -48408,7 +48417,7 @@
       "userProperties": [],
       "name": "shutdown",
       "tags": "power-state",
-      "description": "Standby mode page that is displayed when power is applied and last known PSU state was standby.",
+      "description": "Shown at the end of a shutdown, until BB3+ ends: \"Restarting...\" on a restart, otherwise \"Shutting down...\" (power off, end of BB3+).",
       "style": "ui_screen",
       "left": 0,
       "top": 0,

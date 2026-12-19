@@ -46,6 +46,8 @@ bool testMaster();
 bool reset();
 void standBy();
 void restart();
+// restart() was called (the shutdown page)
+bool isRestarting();
 // the exit code of the process: 10 after restart(), otherwise 0
 int getExitCode();
 // Shutdown, and the instrument is powered off (platform::powerOff).

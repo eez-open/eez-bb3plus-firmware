@@ -339,6 +339,10 @@ void restart() {
     shutdown();
 }
 
+bool isRestarting() {
+    return g_restart;
+}
+
 static std::atomic<bool> g_powerOff;
 
 // the soft start that may be in progress (ac_power.h) and the off sequence

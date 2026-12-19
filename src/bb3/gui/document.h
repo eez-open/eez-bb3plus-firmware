@@ -409,7 +409,8 @@ enum DataEnum {
     DATA_ID_REMOTE_DISPLAY_STATE = 370,
     DATA_ID_DISPLAY_BRIGHTNESS = 371,
     DATA_ID_SYS_SOUND_OUTPUT = 372,
-    DATA_ID_SYS_SOUND_OUTPUTS = 373
+    DATA_ID_SYS_SOUND_OUTPUTS = 373,
+    DATA_ID_RESTARTING = 374
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -786,6 +787,7 @@ void data_remote_display_state(DataOperationEnum operation, const WidgetCursor &
 void data_display_brightness(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_sound_output(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_sound_outputs(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_restarting(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -1562,7 +1564,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[440772];
+extern const uint8_t assets[440822];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -1941,14 +1943,15 @@ enum DataEnum {
     DATA_ID_DISPLAY_BRIGHTNESS = 371,
     DATA_ID_SYS_SOUND_OUTPUT = 372,
     DATA_ID_SYS_SOUND_OUTPUTS = 373,
-    DATA_ID_MAIN_APP_VIEW = 374,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 375,
-    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPE = 376,
-    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPE = 377,
-    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPE = 378,
-    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPE = 379,
-    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPE = 380,
-    DATA_ID_FRONT_PANEL_MODULE_TYPES = 381
+    DATA_ID_RESTARTING = 374,
+    DATA_ID_MAIN_APP_VIEW = 375,
+    DATA_ID_FRONT_PANEL_SLOT_VIEW = 376,
+    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPE = 377,
+    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPE = 378,
+    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPE = 379,
+    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPE = 380,
+    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPE = 381,
+    DATA_ID_FRONT_PANEL_MODULE_TYPES = 382
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -2325,6 +2328,7 @@ void data_remote_display_state(DataOperationEnum operation, const WidgetCursor &
 void data_display_brightness(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_sound_output(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_sys_sound_outputs(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_restarting(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot1_module_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -3119,7 +3123,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[469802];
+extern const uint8_t assets[469633];
 
 #endif
 
