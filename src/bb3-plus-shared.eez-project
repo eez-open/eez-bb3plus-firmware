@@ -3334,6 +3334,17 @@
       "conditionalStyles": [],
       "childStyles": [],
       "color": "fg_disabled"
+    },
+    {
+      "isStateStyle": false,
+      "objID": "db3c7028-63a2-4697-9b65-772c2137e4db",
+      "name": "ui_readonly_warning",
+      "useStyle": "ui_readonly",
+      "variant": "warning",
+      "conditionalStyles": [],
+      "childStyles": [],
+      "color": "warning",
+      "blink": true
     }
   ],
   "fonts": [
