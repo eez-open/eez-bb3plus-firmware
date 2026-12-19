@@ -2154,115 +2154,12 @@
       "objID": "a45e6a8a-6901-46ae-93fe-5bca778d9370",
       "components": [
         {
-          "objID": "2c9bf19e-3822-4713-9bab-78d842fd7150",
-          "type": "Container",
-          "left": 0,
-          "top": 0,
-          "width": 266,
-          "height": 52,
-          "customInputs": [],
-          "customOutputs": [],
-          "resizing": {
-            "pinToEdge": 7,
-            "fixSize": 2
-          },
-          "style": {
-            "isStateStyle": false,
-            "objID": "f6d1f735-ef69-45b7-847d-c227914cf4c9",
-            "useStyle": "ui",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [],
-          "name": "Slot title",
-          "widgets": [
-            {
-              "objID": "213fd215-fb37-4dbc-9594-63d9ed3d86f5",
-              "type": "Text",
-              "left": 12,
-              "top": 12,
-              "width": 28,
-              "height": 28,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "slot_number",
-              "variant": "slot",
-              "resizing": {
-                "pinToEdge": 5,
-                "fixSize": 3
-              },
-              "style": {
-                "isStateStyle": false,
-                "objID": "31296adc-d41f-4e84-8f46-6ca5cc6d4c8e",
-                "useStyle": "ui_badge",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "preview": "1",
-              "fitToContent": "none"
-            },
-            {
-              "objID": "dd2914f4-c3cd-4b49-9d86-6ff638d7e8bb",
-              "type": "Text",
-              "left": 48,
-              "top": 12,
-              "width": 206,
-              "height": 28,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "slot_name",
-              "resizing": {
-                "pinToEdge": 7,
-                "fixSize": 2
-              },
-              "style": {
-                "isStateStyle": false,
-                "objID": "7011ad89-88b7-4180-a145-a6e610cc74b1",
-                "useStyle": "ui_body_strong",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "preview": "MIO168+",
-              "fitToContent": "none"
-            }
-          ],
-          "layout": "static"
-        },
-        {
-          "objID": "481b3e5d-cf85-4de5-8ab4-16c5a3e4d5b4",
-          "type": "Rectangle",
-          "left": 0,
-          "top": 52,
-          "width": 266,
-          "height": 1,
-          "customInputs": [],
-          "customOutputs": [],
-          "resizing": {
-            "pinToEdge": 7,
-            "fixSize": 2
-          },
-          "style": {
-            "isStateStyle": false,
-            "objID": "73051d4d-c7e6-4c3f-a59f-0773c6008fde",
-            "useStyle": "ui_divider",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": []
-        },
-        {
           "objID": "c56b7219-d446-4bd5-8e39-f83a2c48ef60",
           "type": "Container",
           "left": 0,
-          "top": 53,
-          "width": 266,
-          "height": 388,
+          "top": 0,
+          "width": 256,
+          "height": 433,
           "customInputs": [],
           "customOutputs": [],
           "resizing": {
@@ -2272,7 +2169,7 @@
           "style": {
             "isStateStyle": false,
             "objID": "47ae1c46-0ad3-4877-b7c6-d4df3a1080d7",
-            "useStyle": "ui_text",
+            "useStyle": "ui_readout_area",
             "conditionalStyles": [],
             "childStyles": []
           },
@@ -2281,19 +2178,99 @@
           "name": "Slot view",
           "widgets": [
             {
+              "objID": "2c9bf19e-3822-4713-9bab-78d842fd7150",
+              "type": "Container",
+              "left": 0,
+              "top": 0,
+              "width": 256,
+              "height": 40,
+              "customInputs": [],
+              "customOutputs": [],
+              "resizing": {
+                "pinToEdge": 7,
+                "fixSize": 2
+              },
+              "style": {
+                "isStateStyle": false,
+                "objID": "f6d1f735-ef69-45b7-847d-c227914cf4c9",
+                "useStyle": "ui_text",
+                "conditionalStyles": [],
+                "childStyles": []
+              },
+              "timeline": [],
+              "eventHandlers": [],
+              "name": "Slot title",
+              "widgets": [
+                {
+                  "objID": "213fd215-fb37-4dbc-9594-63d9ed3d86f5",
+                  "type": "Text",
+                  "left": 12,
+                  "top": 12,
+                  "width": 28,
+                  "height": 28,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "slot_number",
+                  "variant": "slot",
+                  "resizing": {
+                    "pinToEdge": 5,
+                    "fixSize": 3
+                  },
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "31296adc-d41f-4e84-8f46-6ca5cc6d4c8e",
+                    "useStyle": "ui_badge",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "preview": "1",
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "dd2914f4-c3cd-4b49-9d86-6ff638d7e8bb",
+                  "type": "Text",
+                  "left": 48,
+                  "top": 12,
+                  "width": 206,
+                  "height": 28,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "slot_name",
+                  "resizing": {
+                    "pinToEdge": 7,
+                    "fixSize": 2
+                  },
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "7011ad89-88b7-4180-a145-a6e610cc74b1",
+                    "useStyle": "ui_body_strong",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "preview": "MIO168+",
+                  "fitToContent": "none"
+                }
+              ],
+              "layout": "static"
+            },
+            {
               "objID": "ee9e0d97-99db-4491-9a30-91ab27a0e03f",
               "type": "List",
               "left": 0,
-              "top": 0,
-              "width": 266,
-              "height": 388,
+              "top": 40,
+              "width": 256,
+              "height": 393,
               "customInputs": [],
               "customOutputs": [],
               "data": "page_vert",
               "style": {
                 "isStateStyle": false,
                 "objID": "f8a787a8-324d-4808-be89-5bf47d518e70",
-                "useStyle": "ui_screen",
+                "useStyle": "ui_text",
                 "conditionalStyles": [],
                 "childStyles": []
               },
@@ -2304,15 +2281,15 @@
                 "type": "Select",
                 "left": 0,
                 "top": 0,
-                "width": 266,
-                "height": 388,
+                "width": 256,
+                "height": 393,
                 "customInputs": [],
                 "customOutputs": [],
                 "data": "$index",
                 "style": {
                   "isStateStyle": false,
                   "objID": "db2e26be-60ae-4e48-a0a6-b9f59c378b6d",
-                  "useStyle": "ui_screen",
+                  "useStyle": "ui_text",
                   "conditionalStyles": [],
                   "childStyles": []
                 },
@@ -2324,14 +2301,14 @@
                     "type": "Container",
                     "left": 0,
                     "top": 0,
-                    "width": 266,
-                    "height": 388,
+                    "width": 256,
+                    "height": 393,
                     "customInputs": [],
                     "customOutputs": [],
                     "style": {
                       "isStateStyle": false,
                       "objID": "11ff3e4f-99e8-4d9d-98ce-675b7ea277bc",
-                      "useStyle": "ui_screen",
+                      "useStyle": "ui_text",
                       "conditionalStyles": [],
                       "childStyles": []
                     },
@@ -2344,7 +2321,7 @@
                         "type": "Text",
                         "left": 0,
                         "top": 0,
-                        "width": 216,
+                        "width": 206,
                         "height": 40,
                         "customInputs": [],
                         "customOutputs": [],
@@ -2364,7 +2341,7 @@
                       {
                         "objID": "ad5bb38f-046d-48cf-b6ea-8f96363a3513",
                         "type": "Text",
-                        "left": 216,
+                        "left": 206,
                         "top": 0,
                         "width": 50,
                         "height": 40,
@@ -2387,16 +2364,16 @@
                       {
                         "objID": "e93868a6-1604-459b-b09c-c00cf8fc056c",
                         "type": "Container",
-                        "left": 5,
-                        "top": 42,
-                        "width": 256,
-                        "height": 344,
+                        "left": 4,
+                        "top": 40,
+                        "width": 248,
+                        "height": 345,
                         "customInputs": [],
                         "customOutputs": [],
                         "style": {
                           "isStateStyle": false,
                           "objID": "68038ee7-91e3-4bce-e072-c102d82ca947",
-                          "useStyle": "ui_screen",
+                          "useStyle": "ui_text",
                           "conditionalStyles": [],
                           "childStyles": []
                         },
@@ -2407,15 +2384,15 @@
                             "objID": "41a898a7-6b55-4dff-c62c-28aa335633ee",
                             "type": "Container",
                             "left": 0,
-                            "top": 0,
+                            "top": 3,
                             "width": 33,
-                            "height": 344,
+                            "height": 342,
                             "customInputs": [],
                             "customOutputs": [],
                             "style": {
                               "isStateStyle": false,
                               "objID": "406b5e21-b02a-4b4b-a402-26c0b25db784",
-                              "useStyle": "ui_screen",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -2460,78 +2437,56 @@
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "6747cd78-8987-47f8-af72-19ad90689611",
-                                  "useStyle": "ui_screen",
+                                  "useStyle": "ui_text",
                                   "conditionalStyles": [],
                                   "childStyles": []
                                 },
                                 "timeline": [],
                                 "eventHandlers": [],
                                 "itemWidget": {
-                                  "objID": "407aa4af-2586-4ff2-8828-427875a74de4",
-                                  "type": "Container",
+                                  "objID": "3ab732bd-0560-44c4-e600-45997a48e3f3",
+                                  "type": "DisplayData",
                                   "left": 0,
                                   "top": 0,
                                   "width": 33,
-                                  "height": 40,
+                                  "height": 38,
                                   "customInputs": [],
                                   "customOutputs": [],
+                                  "data": "$index + 1",
                                   "variantRules": [
                                     {
-                                      "objID": "2c7bdd8b-de93-4d0c-a67f-79c957af3b48",
+                                      "objID": "4b5ab1af-2abe-4778-affa-e272d9fe1843",
                                       "variant": "high",
                                       "condition": "((din >> $index) & 1) == 1"
                                     }
                                   ],
                                   "style": {
                                     "isStateStyle": false,
-                                    "objID": "4d4102ea-ef6d-4e48-c50e-14a29a887e7e",
-                                    "useStyle": "ui_screen",
+                                    "objID": "a226f9a9-2894-4aea-986c-4404d0d107ae",
+                                    "useStyle": "ui_chip",
                                     "conditionalStyles": [],
-                                    "childStyles": []
+                                    "childStyles": [],
+                                    "font": "RobotoCondensedMedium18"
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
-                                  "widgets": [
-                                    {
-                                      "objID": "3ab732bd-0560-44c4-e600-45997a48e3f3",
-                                      "type": "DisplayData",
-                                      "left": 0,
-                                      "top": 0,
-                                      "width": 33,
-                                      "height": 38,
-                                      "customInputs": [],
-                                      "customOutputs": [],
-                                      "data": "$index + 1",
-                                      "style": {
-                                        "isStateStyle": false,
-                                        "objID": "a226f9a9-2894-4aea-986c-4404d0d107ae",
-                                        "useStyle": "ui_chip",
-                                        "conditionalStyles": [],
-                                        "childStyles": [],
-                                        "font": "RobotoCondensedMedium18"
-                                      },
-                                      "timeline": [],
-                                      "eventHandlers": [],
-                                      "displayOption": 0,
-                                      "refreshRate": "0",
-                                      "labelStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "7125316c-84ba-e5ad-edde-46496549e7c4",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "unitStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "1c8f1e2b-6dbb-a045-f041-13406932b3a3",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      }
-                                    }
-                                  ],
-                                  "layout": "static"
+                                  "displayOption": 0,
+                                  "refreshRate": "0",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "7125316c-84ba-e5ad-edde-46496549e7c4",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "1c8f1e2b-6dbb-a045-f041-13406932b3a3",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  }
                                 },
                                 "listType": "vertical",
-                                "gap": 0,
+                                "gap": 2,
                                 "pageDotsStyle": {
                                   "isStateStyle": false,
                                   "objID": "7aceb41a-5e7d-23b1-77b9-25c8d71814ca",
@@ -2546,15 +2501,15 @@
                             "objID": "0a40a04d-e65b-407f-a818-04ea37275c37",
                             "type": "Container",
                             "left": 35,
-                            "top": 0,
+                            "top": 3,
                             "width": 60,
-                            "height": 344,
+                            "height": 341,
                             "customInputs": [],
                             "customOutputs": [],
                             "style": {
                               "isStateStyle": false,
                               "objID": "75ad9b19-f321-4d16-daff-f6dcd489c4b1",
-                              "useStyle": "ui_screen",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -2586,8 +2541,8 @@
                                 "fitToContent": "none"
                               },
                               {
-                                "objID": "1b74bd80-8456-46ff-c067-ac3e26fdd5a4",
-                                "type": "Grid",
+                                "objID": "87fd2a29-c8ba-42f1-ae7b-efd30a1f2927",
+                                "type": "ListWidget",
                                 "left": 0,
                                 "top": 21,
                                 "width": 60,
@@ -2597,8 +2552,8 @@
                                 "data": "8",
                                 "style": {
                                   "isStateStyle": false,
-                                  "objID": "df80020d-626d-4a19-9d2e-ea167b077ded",
-                                  "useStyle": "ui_screen",
+                                  "objID": "cf05e2cc-552a-4205-8685-f83e31009be9",
+                                  "useStyle": "ui_text",
                                   "conditionalStyles": [],
                                   "childStyles": []
                                 },
@@ -2610,14 +2565,14 @@
                                   "left": 0,
                                   "top": 0,
                                   "width": 60,
-                                  "height": 40,
+                                  "height": 38,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "funcgen[$index].trigger_mode",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "bb5d2a1d-461a-4cfd-fb63-5b3d6564c237",
-                                    "useStyle": "ui_screen",
+                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -2625,85 +2580,41 @@
                                   "eventHandlers": [],
                                   "widgets": [
                                     {
-                                      "objID": "3ba457e1-5951-43e3-8141-5c0e8006efdd",
-                                      "type": "Container",
+                                      "objID": "013955e4-3033-4d7e-9902-903fd4c3b4a4",
+                                      "type": "Text",
                                       "left": 0,
                                       "top": 0,
                                       "width": 60,
-                                      "height": 40,
+                                      "height": 38,
                                       "customInputs": [],
                                       "customOutputs": [],
+                                      "data": "$index + 1",
+                                      "variantRules": [
+                                        {
+                                          "objID": "a226ef9f-fbd9-49fa-c3cd-315706c00311",
+                                          "variant": "high",
+                                          "condition": "((dout >> $index) & 1) == 1"
+                                        }
+                                      ],
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "5ba05936-d793-4931-853f-6f1e3f1fea39",
-                                        "useStyle": "ui_screen",
+                                        "objID": "7213428e-a36c-4215-a0c8-f137cd16a088",
+                                        "useStyle": "ui_value",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [],
-                                      "widgets": [
+                                      "eventHandlers": [
                                         {
-                                          "objID": "21f66d55-4138-4a11-f62f-777a8fe346a5",
-                                          "type": "Container",
-                                          "left": 0,
-                                          "top": 0,
-                                          "width": 60,
-                                          "height": 40,
-                                          "customInputs": [],
-                                          "customOutputs": [],
-                                          "variantRules": [
-                                            {
-                                              "objID": "8b8d22ce-6cc3-4452-94f7-4048e95454b4",
-                                              "variant": "high",
-                                              "condition": "((dout >> $index) & 1) == 1"
-                                            }
-                                          ],
-                                          "style": {
-                                            "isStateStyle": false,
-                                            "objID": "87c8140e-1cc7-40eb-b8e5-5633c85e3aa3",
-                                            "useStyle": "ui_screen",
-                                            "conditionalStyles": [],
-                                            "childStyles": []
-                                          },
-                                          "timeline": [],
-                                          "eventHandlers": [],
-                                          "widgets": [
-                                            {
-                                              "objID": "013955e4-3033-4d7e-9902-903fd4c3b4a4",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 60,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "$index + 1",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "7213428e-a36c-4215-a0c8-f137cd16a088",
-                                                "useStyle": "ui_value",
-                                                "conditionalStyles": [],
-                                                "childStyles": []
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [
-                                                {
-                                                  "objID": "12d43a00-69e7-4151-ee7c-f34c21617de8",
-                                                  "eventName": "CLICKED",
-                                                  "handlerType": "action",
-                                                  "action": "dout_toggle_state",
-                                                  "userData": 0
-                                                }
-                                              ],
-                                              "text": "",
-                                              "fitToContent": "none"
-                                            }
-                                          ],
-                                          "layout": "static"
+                                          "objID": "12d43a00-69e7-4151-ee7c-f34c21617de8",
+                                          "eventName": "CLICKED",
+                                          "handlerType": "action",
+                                          "action": "dout_toggle_state",
+                                          "userData": 0
                                         }
                                       ],
-                                      "layout": "static"
+                                      "text": "",
+                                      "fitToContent": "none"
                                     },
                                     {
                                       "objID": "84a86fe6-436d-4fb3-9c35-3b9eff520e0a",
@@ -2711,7 +2622,7 @@
                                       "left": 0,
                                       "top": 0,
                                       "width": 60,
-                                      "height": 40,
+                                      "height": 38,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "style": {
@@ -2729,7 +2640,7 @@
                                       "left": 0,
                                       "top": 0,
                                       "width": 60,
-                                      "height": 40,
+                                      "height": 38,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "style": {
@@ -2742,153 +2653,138 @@
                                       "eventHandlers": []
                                     },
                                     {
-                                      "objID": "0471e48e-cb35-45f3-b94d-9b6b09c4c518",
-                                      "type": "Container",
+                                      "objID": "e8c4d081-fc83-49e4-cf52-7e7b17dc0f0b",
+                                      "type": "Select",
                                       "left": 0,
                                       "top": 0,
                                       "width": 60,
-                                      "height": 40,
+                                      "height": 38,
                                       "customInputs": [],
                                       "customOutputs": [],
+                                      "data": "trigger_state",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "42894ece-813e-4725-cd52-db13c17e76b2",
-                                        "useStyle": "ui_screen",
+                                        "objID": "f0399f4f-9242-420c-8bf2-4fe7aaa92b71",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [],
+                                      "eventHandlers": [
+                                        {
+                                          "objID": "f0a6f15c-08a6-45fe-8e2b-8854c426f41e",
+                                          "eventName": "CLICKED",
+                                          "handlerType": "action",
+                                          "action": "trigger_manually",
+                                          "userData": 0
+                                        }
+                                      ],
                                       "widgets": [
                                         {
-                                          "objID": "e8c4d081-fc83-49e4-cf52-7e7b17dc0f0b",
-                                          "type": "Select",
+                                          "objID": "f5fd3fb1-10aa-48f2-b12e-777287538c4b",
+                                          "type": "Text",
                                           "left": 0,
                                           "top": 0,
                                           "width": 60,
                                           "height": 38,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "trigger_state",
+                                          "data": "\"Init\"",
                                           "style": {
                                             "isStateStyle": false,
-                                            "objID": "f0399f4f-9242-420c-8bf2-4fe7aaa92b71",
-                                            "useStyle": "ui_text",
+                                            "objID": "c36fd47e-a012-4942-9994-8e9a2e85730b",
+                                            "useStyle": "ui_button",
                                             "conditionalStyles": [],
-                                            "childStyles": []
+                                            "childStyles": [],
+                                            "font": "RobotoMedium14"
                                           },
                                           "timeline": [],
-                                          "eventHandlers": [
-                                            {
-                                              "objID": "f0a6f15c-08a6-45fe-8e2b-8854c426f41e",
-                                              "eventName": "CLICKED",
-                                              "handlerType": "action",
-                                              "action": "trigger_manually",
-                                              "userData": 0
-                                            }
-                                          ],
-                                          "widgets": [
-                                            {
-                                              "objID": "f5fd3fb1-10aa-48f2-b12e-777287538c4b",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 60,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Init\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "c36fd47e-a012-4942-9994-8e9a2e85730b",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "font": "RobotoMedium14"
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "fitToContent": "none"
-                                            },
-                                            {
-                                              "objID": "b6d6f6bd-b77f-4429-c8e0-51c446f656d5",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 60,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Abort\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "5f5e330b-f97c-4a2c-ba9f-c1d6c34119e9",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "font": "RobotoMedium14",
-                                                "padding": "0 2 0 2"
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "fitToContent": "none"
-                                            },
-                                            {
-                                              "objID": "f0519a7a-fb20-4769-9c1c-ffa8f7aa6651",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 60,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Abort\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "8fcab39b-3626-4406-df9d-c8886feca6cf",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "font": "RobotoMedium14",
-                                                "padding": "0 2 0 2"
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "fitToContent": "none"
-                                            },
-                                            {
-                                              "objID": "24a99201-8ae5-454e-94b6-b1a4aaf56712",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 60,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "[\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][funcgen[$index].waveform]",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "95667f8b-ca9d-494a-a43a-ddc48fd1c413",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "font": "RobotoMedium14",
-                                                "padding": "0 0 0 0",
-                                                "blink": true
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "text": "",
-                                              "fitToContent": "none"
-                                            }
-                                          ]
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "b6d6f6bd-b77f-4429-c8e0-51c446f656d5",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 60,
+                                          "height": 38,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"Abort\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "5f5e330b-f97c-4a2c-ba9f-c1d6c34119e9",
+                                            "useStyle": "ui_button",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "font": "RobotoMedium14",
+                                            "padding": "0 2 0 2"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "f0519a7a-fb20-4769-9c1c-ffa8f7aa6651",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 60,
+                                          "height": 38,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"Abort\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "8fcab39b-3626-4406-df9d-c8886feca6cf",
+                                            "useStyle": "ui_button",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "font": "RobotoMedium14",
+                                            "padding": "0 2 0 2"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "24a99201-8ae5-454e-94b6-b1a4aaf56712",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 60,
+                                          "height": 38,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "[\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][funcgen[$index].waveform]",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "95667f8b-ca9d-494a-a43a-ddc48fd1c413",
+                                            "useStyle": "ui_button",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "font": "RobotoMedium14",
+                                            "padding": "0 0 0 0",
+                                            "blink": true
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "text": "",
+                                          "fitToContent": "none"
                                         }
-                                      ],
-                                      "layout": "static"
+                                      ]
                                     }
                                   ]
                                 },
-                                "gridFlow": "row"
+                                "listType": "vertical",
+                                "gap": 2,
+                                "pageDotsStyle": {
+                                  "isStateStyle": false,
+                                  "objID": "1ab2b4c9-9fd1-493f-a254-38bf98a4ba95",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
+                                }
                               }
                             ],
                             "layout": "static"
@@ -2896,17 +2792,17 @@
                           {
                             "objID": "7c0345ee-7142-4290-c956-a2fd74911862",
                             "type": "Select",
-                            "left": 96,
+                            "left": 98,
                             "top": 0,
-                            "width": 160,
-                            "height": 108,
+                            "width": 150,
+                            "height": 104,
                             "customInputs": [],
                             "customOutputs": [],
                             "data": "afe_id != 1 ? 1 : 0",
                             "style": {
                               "isStateStyle": false,
                               "objID": "38b68135-6517-485e-d277-defd0f215090",
-                              "useStyle": "ui_screen",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -2914,19 +2810,19 @@
                             "eventHandlers": [],
                             "widgets": [
                               {
-                                "objID": "6395e32f-6d0d-4d1b-c0a6-24fee9de6453",
-                                "type": "Grid",
+                                "objID": "a07afa7a-96e3-422a-841f-0368ecb375ac",
+                                "type": "ListWidget",
                                 "left": 0,
                                 "top": 0,
-                                "width": 160,
-                                "height": 108,
+                                "width": 150,
+                                "height": 104,
                                 "customInputs": [],
                                 "customOutputs": [],
                                 "data": "4",
                                 "style": {
                                   "isStateStyle": false,
-                                  "objID": "dc65841d-3d7a-43ee-af9a-d4b94b1d09d6",
-                                  "useStyle": "ui_screen",
+                                  "objID": "640ab76c-9191-4400-f967-cc3655bd12b3",
+                                  "useStyle": "ui_text",
                                   "conditionalStyles": [],
                                   "childStyles": []
                                 },
@@ -2937,14 +2833,14 @@
                                   "type": "Container",
                                   "left": 0,
                                   "top": 0,
-                                  "width": 160,
-                                  "height": 27,
+                                  "width": 150,
+                                  "height": 26,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "41d25ab7-69ec-4da2-c386-33eaa3ee5a5f",
-                                    "useStyle": "ui_screen",
+                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -2956,8 +2852,8 @@
                                       "type": "Text",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 50,
-                                      "height": 27,
+                                      "width": 32,
+                                      "height": 26,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "slot_channel_labels[2 + $index]",
@@ -2974,22 +2870,23 @@
                                       "timeline": [],
                                       "eventHandlers": [],
                                       "text": "",
+                                      "preview": "AIN4",
                                       "fitToContent": "none"
                                     },
                                     {
                                       "objID": "081dbbdf-cc5b-4d13-bae3-da24b1697b6b",
                                       "type": "Select",
-                                      "left": 50,
+                                      "left": 32,
                                       "top": 0,
-                                      "width": 110,
-                                      "height": 27,
+                                      "width": 118,
+                                      "height": 26,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "data": "afe_id != 1 || ain[$index].active_range == 255 ? 1 : 0",
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "0f820826-edf0-417b-fc0f-527e1642f5b1",
-                                        "useStyle": "ui_screen",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -3001,15 +2898,15 @@
                                           "type": "Select",
                                           "left": 0,
                                           "top": 0,
-                                          "width": 110,
-                                          "height": 27,
+                                          "width": 118,
+                                          "height": 26,
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "$index % 2",
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "6ff8d0fb-72bb-4c06-b5fd-3bd7f53a9248",
-                                            "useStyle": "ui_screen",
+                                            "useStyle": "ui_text",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -3021,8 +2918,8 @@
                                               "type": "DisplayData",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 110,
-                                              "height": 27,
+                                              "width": 118,
+                                              "height": 26,
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "ain[$index].value",
@@ -3063,8 +2960,8 @@
                                               "type": "DisplayData",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 110,
-                                              "height": 27,
+                                              "width": 118,
+                                              "height": 26,
                                               "customInputs": [],
                                               "customOutputs": [],
                                               "data": "ain[$index].value",
@@ -3107,8 +3004,8 @@
                                           "type": "TextWidget",
                                           "left": 0,
                                           "top": 0,
-                                          "width": 110,
-                                          "height": 27,
+                                          "width": 118,
+                                          "height": 26,
                                           "customInputs": [],
                                           "customOutputs": [],
                                           "data": "\"Error\"",
@@ -3130,6 +3027,14 @@
                                     }
                                   ],
                                   "layout": "static"
+                                },
+                                "listType": "vertical",
+                                "gap": 0,
+                                "pageDotsStyle": {
+                                  "isStateStyle": false,
+                                  "objID": "d8046555-f4a5-4ab2-94b9-bc12b113a3ce",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
                                 }
                               },
                               {
@@ -3137,8 +3042,8 @@
                                 "type": "TextWidget",
                                 "left": 0,
                                 "top": 0,
-                                "width": 160,
-                                "height": 108,
+                                "width": 150,
+                                "height": 104,
                                 "customInputs": [],
                                 "customOutputs": [],
                                 "data": "\"No AFE\"",
@@ -3157,19 +3062,19 @@
                             ]
                           },
                           {
-                            "objID": "2cab4952-a4ea-4542-f780-b156d7c73d80",
-                            "type": "Grid",
-                            "left": 96,
-                            "top": 108,
-                            "width": 160,
+                            "objID": "01ce6a57-c9dd-4e5f-d98c-f6310464a058",
+                            "type": "ListWidget",
+                            "left": 98,
+                            "top": 104,
+                            "width": 150,
                             "height": 160,
                             "customInputs": [],
                             "customOutputs": [],
                             "data": "4",
                             "style": {
                               "isStateStyle": false,
-                              "objID": "d1882a60-eab4-472b-887e-9a35fdba969d",
-                              "useStyle": "ui_screen",
+                              "objID": "b3fa63dc-eef4-4a93-e912-4cab0a99e9f0",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -3180,14 +3085,14 @@
                               "type": "Container",
                               "left": 0,
                               "top": 0,
-                              "width": 160,
-                              "height": 40,
+                              "width": 150,
+                              "height": 38,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "0f161af7-ddd6-4c96-c9a8-85f5bfe81b33",
-                                "useStyle": "ui_screen",
+                                "useStyle": "ui_text",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
@@ -3199,8 +3104,8 @@
                                   "type": "Text",
                                   "left": 0,
                                   "top": 0,
-                                  "width": 40,
-                                  "height": 40,
+                                  "width": 45,
+                                  "height": 38,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "slot_channel_labels[6 + $index]",
@@ -3218,14 +3123,15 @@
                                   "timeline": [],
                                   "eventHandlers": [],
                                   "text": "",
+                                  "preview": "AOUT4",
                                   "fitToContent": "none"
                                 },
                                 {
                                   "objID": "7c715343-45fd-4211-eac3-8483b839bcc7",
                                   "type": "Select",
-                                  "left": 40,
+                                  "left": 47,
                                   "top": 0,
-                                  "width": 120,
+                                  "width": 103,
                                   "height": 38,
                                   "customInputs": [],
                                   "customOutputs": [],
@@ -3233,7 +3139,7 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "2e8a4b77-d112-4f24-fdfa-06dfcf6ad8f2",
-                                    "useStyle": "ui_screen",
+                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -3241,18 +3147,19 @@
                                   "eventHandlers": [],
                                   "widgets": [
                                     {
-                                      "objID": "14f87557-1da2-450a-ca44-2da5931793c3",
-                                      "type": "Container",
+                                      "objID": "ded2fe04-9d6f-481c-ee89-06151c5ddb2c",
+                                      "type": "Select",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 120,
+                                      "width": 103,
                                       "height": 38,
                                       "customInputs": [],
                                       "customOutputs": [],
+                                      "data": "aout[$index].output_enabled == 0 ? 1 : 0",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "8e6ab902-7a60-4988-a2b5-6871717b8d64",
-                                        "useStyle": "ui_screen",
+                                        "objID": "fe492745-cb7f-43ba-c896-315826e71b63",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -3260,108 +3167,85 @@
                                       "eventHandlers": [],
                                       "widgets": [
                                         {
-                                          "objID": "ded2fe04-9d6f-481c-ee89-06151c5ddb2c",
-                                          "type": "Select",
+                                          "objID": "e86e743b-505d-4c00-81b6-ed825b276c20",
+                                          "type": "InputEmbeddedWidget",
                                           "left": 0,
                                           "top": 0,
-                                          "width": 120,
+                                          "width": 103,
                                           "height": 38,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "aout[$index].output_enabled == 0 ? 1 : 0",
+                                          "data": "aout[$index].mode == 0 ? aout[$index].current : aout[$index].voltage",
+                                          "variant": "current",
+                                          "variantRules": [
+                                            {
+                                              "objID": "3b4338dd-4e75-4162-84a3-5eb318fd58bb",
+                                              "variant": "voltage",
+                                              "condition": "aout[$index].mode != 0"
+                                            }
+                                          ],
                                           "style": {
                                             "isStateStyle": false,
-                                            "objID": "fe492745-cb7f-43ba-c896-315826e71b63",
-                                            "useStyle": "ui_screen",
+                                            "objID": "46404487-b2b7-4dd0-95c1-94c5b4ae2b2e",
+                                            "useStyle": "ui_field",
                                             "conditionalStyles": [],
-                                            "childStyles": []
+                                            "childStyles": [],
+                                            "alignHorizontal": "center",
+                                            "alignVertical": "center"
                                           },
                                           "timeline": [],
                                           "eventHandlers": [],
-                                          "widgets": [
+                                          "inputType": "number",
+                                          "min": "aout[$index].mode == 0 ? aout[$index].i_min : aout[$index].u_min",
+                                          "max": "aout[$index].mode == 0 ? aout[$index].i_max : aout[$index].u_max",
+                                          "precision": "aout[$index].mode == 0 ? 0.00001 : 0.001",
+                                          "unit": "aout[$index].mode == 0 ? \"A\" : \"V\"",
+                                          "info": "aout[$index].mode == 0 ? \"Current\" : \"Voltage\"",
+                                          "labelStyle": {
+                                            "isStateStyle": false,
+                                            "objID": "4f7cc7ab-d938-9a89-0aeb-2e38361322a4",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          }
+                                        },
+                                        {
+                                          "objID": "4df6cbc1-3fe4-4d02-c26f-b3bab2582bbb",
+                                          "type": "TextWidget",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 103,
+                                          "height": 38,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"Off\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "4a35853f-3ffc-4ad6-841a-63fc03590308",
+                                            "useStyle": "ui_value",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "color": "fg_muted"
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [
                                             {
-                                              "objID": "e86e743b-505d-4c00-81b6-ed825b276c20",
-                                              "type": "InputEmbeddedWidget",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 120,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "aout[$index].mode == 0 ? aout[$index].current : aout[$index].voltage",
-                                              "variant": "current",
-                                              "variantRules": [
-                                                {
-                                                  "objID": "3b4338dd-4e75-4162-84a3-5eb318fd58bb",
-                                                  "variant": "voltage",
-                                                  "condition": "aout[$index].mode != 0"
-                                                }
-                                              ],
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "46404487-b2b7-4dd0-95c1-94c5b4ae2b2e",
-                                                "useStyle": "ui_field",
-                                                "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "alignHorizontal": "center",
-                                                "alignVertical": "center"
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "inputType": "number",
-                                              "min": "aout[$index].mode == 0 ? aout[$index].i_min : aout[$index].u_min",
-                                              "max": "aout[$index].mode == 0 ? aout[$index].i_max : aout[$index].u_max",
-                                              "precision": "aout[$index].mode == 0 ? 0.00001 : 0.001",
-                                              "unit": "aout[$index].mode == 0 ? \"A\" : \"V\"",
-                                              "info": "aout[$index].mode == 0 ? \"Current\" : \"Voltage\"",
-                                              "labelStyle": {
-                                                "isStateStyle": false,
-                                                "objID": "4f7cc7ab-d938-9a89-0aeb-2e38361322a4",
-                                                "conditionalStyles": [],
-                                                "childStyles": []
-                                              }
-                                            },
-                                            {
-                                              "objID": "4df6cbc1-3fe4-4d02-c26f-b3bab2582bbb",
-                                              "type": "TextWidget",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 120,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Off\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "4a35853f-3ffc-4ad6-841a-63fc03590308",
-                                                "useStyle": "ui_value",
-                                                "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "color": "fg_muted"
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [
-                                                {
-                                                  "objID": "e4cbd6d4-a4d3-4ef2-b207-c43df5e97b6d",
-                                                  "eventName": "CLICKED",
-                                                  "handlerType": "action",
-                                                  "action": "aout_toggle_output_enabled_item",
-                                                  "userData": 0
-                                                }
-                                              ],
-                                              "fitToContent": "none"
+                                              "objID": "e4cbd6d4-a4d3-4ef2-b207-c43df5e97b6d",
+                                              "eventName": "CLICKED",
+                                              "handlerType": "action",
+                                              "action": "aout_toggle_output_enabled_item",
+                                              "userData": 0
                                             }
-                                          ]
+                                          ],
+                                          "fitToContent": "none"
                                         }
-                                      ],
-                                      "layout": "static"
+                                      ]
                                     },
                                     {
                                       "objID": "9da3a1e3-9d3c-4da0-ea7f-08a6d392a21c",
                                       "type": "SpacerWidget",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 120,
+                                      "width": 103,
                                       "height": 38,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -3379,7 +3263,7 @@
                                       "type": "SpacerWidget",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 120,
+                                      "width": 103,
                                       "height": 38,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -3393,171 +3277,157 @@
                                       "eventHandlers": []
                                     },
                                     {
-                                      "objID": "de077465-9b64-4fe7-b932-15d74de94791",
-                                      "type": "Container",
+                                      "objID": "302b15ff-1d5f-4ace-bfd4-15848c2daef1",
+                                      "type": "Select",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 120,
+                                      "width": 103,
                                       "height": 38,
                                       "customInputs": [],
                                       "customOutputs": [],
+                                      "data": "trigger_state",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "fd3efc8b-df34-4a57-e712-46e831585cb7",
-                                        "useStyle": "ui_screen",
+                                        "objID": "6e2331c6-3783-453b-93f8-8b2559de9a21",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [],
+                                      "eventHandlers": [
+                                        {
+                                          "objID": "fbe73492-2fe3-47c2-c226-f1011f7dfff5",
+                                          "eventName": "CLICKED",
+                                          "handlerType": "action",
+                                          "action": "trigger_manually",
+                                          "userData": 0
+                                        }
+                                      ],
                                       "widgets": [
                                         {
-                                          "objID": "302b15ff-1d5f-4ace-bfd4-15848c2daef1",
-                                          "type": "Select",
+                                          "objID": "b6968e4a-9284-41ea-fec1-9e74e2b042de",
+                                          "type": "Text",
                                           "left": 0,
                                           "top": 0,
-                                          "width": 120,
+                                          "width": 103,
                                           "height": 38,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "trigger_state",
+                                          "data": "\"Initiate\"",
                                           "style": {
                                             "isStateStyle": false,
-                                            "objID": "6e2331c6-3783-453b-93f8-8b2559de9a21",
-                                            "useStyle": "ui_text",
+                                            "objID": "70cb005c-788b-44ba-f817-5dc56b93ac69",
+                                            "useStyle": "ui_button",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "9cdcde0e-0dbb-427c-9f55-055ccc1a83cd",
+                                          "type": "Button",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 103,
+                                          "height": 38,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"Trigger\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "5deb46e5-c6e9-4e48-8340-64a2f7da2b18",
+                                            "useStyle": "ui_button",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
                                           "timeline": [],
                                           "eventHandlers": [
                                             {
-                                              "objID": "fbe73492-2fe3-47c2-c226-f1011f7dfff5",
+                                              "objID": "85c27a22-8e1b-4e41-b14b-dc7069fa963b",
                                               "eventName": "CLICKED",
                                               "handlerType": "action",
-                                              "action": "trigger_manually",
+                                              "action": "trigger_generate_manual",
                                               "userData": 0
                                             }
                                           ],
-                                          "widgets": [
-                                            {
-                                              "objID": "b6968e4a-9284-41ea-fec1-9e74e2b042de",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 120,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Initiate\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "70cb005c-788b-44ba-f817-5dc56b93ac69",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": []
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "fitToContent": "none"
-                                            },
-                                            {
-                                              "objID": "9cdcde0e-0dbb-427c-9f55-055ccc1a83cd",
-                                              "type": "Button",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 120,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Trigger\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "5deb46e5-c6e9-4e48-8340-64a2f7da2b18",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": []
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [
-                                                {
-                                                  "objID": "85c27a22-8e1b-4e41-b14b-dc7069fa963b",
-                                                  "eventName": "CLICKED",
-                                                  "handlerType": "action",
-                                                  "action": "trigger_generate_manual",
-                                                  "userData": 0
-                                                }
-                                              ],
-                                              "enabled": "trigger_is_manual"
-                                            },
-                                            {
-                                              "objID": "3e169ced-22b9-4676-a068-e7300f00f75c",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 120,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Abort\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "a458f09c-aefe-44eb-c25a-5b8e1e9af6d2",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": []
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "fitToContent": "none"
-                                            },
-                                            {
-                                              "objID": "ff94bd86-76c0-49ab-8190-0c4083d8a22a",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 120,
-                                              "height": 38,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "[\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][funcgen[8 + $index].waveform]",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "4be7a981-de23-4d18-fb29-39a1ae128bae",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "blink": true
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "text": "",
-                                              "fitToContent": "none"
-                                            }
-                                          ]
+                                          "enabled": "trigger_is_manual"
+                                        },
+                                        {
+                                          "objID": "3e169ced-22b9-4676-a068-e7300f00f75c",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 103,
+                                          "height": 38,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"Abort\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "a458f09c-aefe-44eb-c25a-5b8e1e9af6d2",
+                                            "useStyle": "ui_button",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "ff94bd86-76c0-49ab-8190-0c4083d8a22a",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 103,
+                                          "height": 38,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "[\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][funcgen[8 + $index].waveform]",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "4be7a981-de23-4d18-fb29-39a1ae128bae",
+                                            "useStyle": "ui_button",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "blink": true
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "text": "",
+                                          "fitToContent": "none"
                                         }
-                                      ],
-                                      "layout": "static"
+                                      ]
                                     }
                                   ]
                                 }
                               ],
                               "layout": "static"
+                            },
+                            "listType": "vertical",
+                            "gap": 2,
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "e1773c33-4894-4388-f77b-f26a66c5c586",
+                              "conditionalStyles": [],
+                              "childStyles": []
                             }
                           },
                           {
                             "objID": "044eb0c0-49b3-4d49-ef97-704e23c6c961",
                             "type": "List",
-                            "left": 96,
-                            "top": 269,
-                            "width": 160,
-                            "height": 74,
+                            "left": 98,
+                            "top": 264,
+                            "width": 150,
+                            "height": 80,
                             "customInputs": [],
                             "customOutputs": [],
                             "data": "2",
                             "style": {
                               "isStateStyle": false,
                               "objID": "05ff954d-6b74-4878-b4b6-f7b30ed9053f",
-                              "useStyle": "ui_screen",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -3568,14 +3438,14 @@
                               "type": "Container",
                               "left": 0,
                               "top": 0,
-                              "width": 160,
-                              "height": 37,
+                              "width": 150,
+                              "height": 38,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "b4ac6707-61c8-4b44-a986-c5f879e8282c",
-                                "useStyle": "ui_screen",
+                                "useStyle": "ui_text",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
@@ -3587,8 +3457,8 @@
                                   "type": "Text",
                                   "left": 0,
                                   "top": 0,
-                                  "width": 26,
-                                  "height": 37,
+                                  "width": 43,
+                                  "height": 38,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "slot_channel_labels[10 + $index]",
@@ -3606,15 +3476,16 @@
                                   "timeline": [],
                                   "eventHandlers": [],
                                   "text": "",
+                                  "preview": "PWM2",
                                   "fitToContent": "none"
                                 },
                                 {
                                   "objID": "9664a10e-b0a3-4b54-a460-f873d9d65a00",
                                   "type": "InputEmbeddedWidget",
-                                  "left": 26,
+                                  "left": 47,
                                   "top": 0,
-                                  "width": 76,
-                                  "height": 36,
+                                  "width": 50,
+                                  "height": 38,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "pwm_frequency",
@@ -3647,10 +3518,10 @@
                                 {
                                   "objID": "f1a8d958-1b49-48b4-b823-cd10f5eb2274",
                                   "type": "InputEmbeddedWidget",
-                                  "left": 105,
+                                  "left": 100,
                                   "top": 0,
-                                  "width": 55,
-                                  "height": 36,
+                                  "width": 50,
+                                  "height": 38,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "pwm[$index].duty",
@@ -3684,7 +3555,7 @@
                               "layout": "static"
                             },
                             "listType": "vertical",
-                            "gap": 0,
+                            "gap": 2,
                             "pageDotsStyle": {
                               "isStateStyle": false,
                               "objID": "ddd3510b-1241-cdf7-46fc-651a56d201b3",
@@ -3703,14 +3574,14 @@
                     "type": "Container",
                     "left": 0,
                     "top": 0,
-                    "width": 266,
-                    "height": 388,
+                    "width": 256,
+                    "height": 393,
                     "customInputs": [],
                     "customOutputs": [],
                     "style": {
                       "isStateStyle": false,
                       "objID": "78ca18e8-5b18-41d0-b9f4-5f973f07bfb9",
-                      "useStyle": "ui_screen",
+                      "useStyle": "ui_text",
                       "conditionalStyles": [],
                       "childStyles": []
                     },
@@ -3723,7 +3594,7 @@
                         "type": "Text",
                         "left": 0,
                         "top": 0,
-                        "width": 216,
+                        "width": 202,
                         "height": 40,
                         "customInputs": [],
                         "customOutputs": [],
@@ -3743,7 +3614,7 @@
                       {
                         "objID": "06b362d3-aa94-45d1-a0f3-752ff8efb5d3",
                         "type": "Text",
-                        "left": 216,
+                        "left": 202,
                         "top": 0,
                         "width": 50,
                         "height": 40,
@@ -3768,14 +3639,14 @@
                         "type": "Container",
                         "left": 5,
                         "top": 42,
-                        "width": 256,
+                        "width": 247,
                         "height": 344,
                         "customInputs": [],
                         "customOutputs": [],
                         "style": {
                           "isStateStyle": false,
                           "objID": "6cf38860-5c6b-41b5-c704-7401363420ae",
-                          "useStyle": "ui_screen",
+                          "useStyle": "ui_text",
                           "conditionalStyles": [],
                           "childStyles": []
                         },
@@ -3783,19 +3654,19 @@
                         "eventHandlers": [],
                         "widgets": [
                           {
-                            "objID": "c64b33bd-17a0-4cca-b8f8-f5d3e32a3cbc",
-                            "type": "Grid",
+                            "objID": "8732dcc2-0be8-4f4a-c277-135ea002772a",
+                            "type": "ListWidget",
                             "left": 0,
                             "top": 4,
-                            "width": 256,
+                            "width": 247,
                             "height": 336,
                             "customInputs": [],
                             "customOutputs": [],
                             "data": "8",
                             "style": {
                               "isStateStyle": false,
-                              "objID": "cdbeb7a3-e3fb-450b-dbde-6f5d798a9b61",
-                              "useStyle": "ui_screen",
+                              "objID": "4a731ce6-72be-4a45-cbe2-8babc5d61a06",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -3806,14 +3677,14 @@
                               "type": "Container",
                               "left": 0,
                               "top": 0,
-                              "width": 256,
-                              "height": 42,
+                              "width": 247,
+                              "height": 40,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "5f78d7b6-20c8-4ae5-b4b3-2d07e464ccb0",
-                                "useStyle": "ui_screen",
+                                "useStyle": "ui_text",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
@@ -3826,7 +3697,7 @@
                                   "left": 0,
                                   "top": 0,
                                   "width": 116,
-                                  "height": 42,
+                                  "height": 40,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "slot_pin_labels[$index]",
@@ -3845,73 +3716,58 @@
                                   "fitToContent": "none"
                                 },
                                 {
-                                  "objID": "ede5f15d-a744-4c62-da36-174b2be449d0",
-                                  "type": "Container",
+                                  "objID": "f601433b-c82c-4198-8dc0-5f61973b608d",
+                                  "type": "DisplayData",
                                   "left": 116,
                                   "top": 0,
-                                  "width": 140,
-                                  "height": 42,
+                                  "width": 131,
+                                  "height": 40,
                                   "customInputs": [],
                                   "customOutputs": [],
+                                  "data": "$index + 1",
                                   "variantRules": [
                                     {
-                                      "objID": "fe5bdb61-9dcf-478f-a098-a4485f9f092d",
+                                      "objID": "0ac99c44-af4c-4add-c4b7-0210ec6bdb02",
                                       "variant": "high",
                                       "condition": "((din >> $index) & 1) == 1"
                                     }
                                   ],
                                   "style": {
                                     "isStateStyle": false,
-                                    "objID": "293b6d5f-96b8-4b1c-90cc-2fb0abf5830f",
-                                    "useStyle": "ui_screen",
+                                    "objID": "570ffa46-c02c-4be6-8bdc-e790d8100eb7",
+                                    "useStyle": "ui_chip",
                                     "conditionalStyles": [],
-                                    "childStyles": []
+                                    "childStyles": [],
+                                    "font": "RobotoCondensedMedium18"
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
-                                  "widgets": [
-                                    {
-                                      "objID": "f601433b-c82c-4198-8dc0-5f61973b608d",
-                                      "type": "DisplayData",
-                                      "left": 0,
-                                      "top": 0,
-                                      "width": 138,
-                                      "height": 40,
-                                      "customInputs": [],
-                                      "customOutputs": [],
-                                      "data": "$index + 1",
-                                      "style": {
-                                        "isStateStyle": false,
-                                        "objID": "570ffa46-c02c-4be6-8bdc-e790d8100eb7",
-                                        "useStyle": "ui_chip",
-                                        "conditionalStyles": [],
-                                        "childStyles": [],
-                                        "font": "RobotoCondensedMedium18"
-                                      },
-                                      "timeline": [],
-                                      "eventHandlers": [],
-                                      "displayOption": 0,
-                                      "refreshRate": "0",
-                                      "labelStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "02fb238d-b51d-32d7-1773-0f69c4eb3a15",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      },
-                                      "unitStyle": {
-                                        "isStateStyle": false,
-                                        "objID": "42b2b3f4-a3a2-3108-07a0-9ab09f1af241",
-                                        "conditionalStyles": [],
-                                        "childStyles": []
-                                      }
-                                    }
-                                  ],
-                                  "layout": "static"
+                                  "displayOption": 0,
+                                  "refreshRate": "0",
+                                  "labelStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "02fb238d-b51d-32d7-1773-0f69c4eb3a15",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  },
+                                  "unitStyle": {
+                                    "isStateStyle": false,
+                                    "objID": "42b2b3f4-a3a2-3108-07a0-9ab09f1af241",
+                                    "conditionalStyles": [],
+                                    "childStyles": []
+                                  }
                                 }
                               ],
                               "layout": "static"
                             },
-                            "gridFlow": "row"
+                            "listType": "vertical",
+                            "gap": 2,
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "476c462b-2245-4be8-cccf-27d17bba45f3",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
                           }
                         ],
                         "layout": "static"
@@ -3924,14 +3780,14 @@
                     "type": "Container",
                     "left": 0,
                     "top": 0,
-                    "width": 266,
-                    "height": 388,
+                    "width": 256,
+                    "height": 393,
                     "customInputs": [],
                     "customOutputs": [],
                     "style": {
                       "isStateStyle": false,
                       "objID": "a1b3fe71-c515-4fb8-9ffb-bbc136c196cd",
-                      "useStyle": "ui_screen",
+                      "useStyle": "ui_text",
                       "conditionalStyles": [],
                       "childStyles": []
                     },
@@ -3944,7 +3800,7 @@
                         "type": "Text",
                         "left": 0,
                         "top": 0,
-                        "width": 216,
+                        "width": 202,
                         "height": 40,
                         "customInputs": [],
                         "customOutputs": [],
@@ -3964,7 +3820,7 @@
                       {
                         "objID": "762f1690-9f0b-43f8-b378-a5666456e7c0",
                         "type": "Text",
-                        "left": 216,
+                        "left": 202,
                         "top": 0,
                         "width": 50,
                         "height": 40,
@@ -3987,16 +3843,16 @@
                       {
                         "objID": "3b380c10-e579-46b7-c077-2be675d08b67",
                         "type": "Container",
-                        "left": 5,
-                        "top": 42,
-                        "width": 256,
+                        "left": 4,
+                        "top": 40,
+                        "width": 248,
                         "height": 344,
                         "customInputs": [],
                         "customOutputs": [],
                         "style": {
                           "isStateStyle": false,
                           "objID": "69ff4b75-dd9f-41a0-e79c-b175611ab83f",
-                          "useStyle": "ui_screen",
+                          "useStyle": "ui_text",
                           "conditionalStyles": [],
                           "childStyles": []
                         },
@@ -4004,19 +3860,19 @@
                         "eventHandlers": [],
                         "widgets": [
                           {
-                            "objID": "416a3885-3b43-4b0e-f4a5-89a1cfe53315",
-                            "type": "Grid",
+                            "objID": "cafdcf85-ad49-47ce-e1cb-c6933953bb90",
+                            "type": "ListWidget",
                             "left": 0,
                             "top": 4,
-                            "width": 256,
+                            "width": 248,
                             "height": 336,
                             "customInputs": [],
                             "customOutputs": [],
                             "data": "8",
                             "style": {
                               "isStateStyle": false,
-                              "objID": "a8ea00e7-9737-4f2a-a9a1-e7d4bdd688bf",
-                              "useStyle": "ui_screen",
+                              "objID": "dc2b3339-62bf-41f5-f663-e36afca35043",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -4027,14 +3883,14 @@
                               "type": "Container",
                               "left": 0,
                               "top": 0,
-                              "width": 256,
-                              "height": 42,
+                              "width": 247,
+                              "height": 40,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "b5a82b4e-3519-49db-ac3c-df1265f6226f",
-                                "useStyle": "ui_screen",
+                                "useStyle": "ui_text",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
@@ -4047,7 +3903,7 @@
                                   "left": 0,
                                   "top": 0,
                                   "width": 116,
-                                  "height": 42,
+                                  "height": 40,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "slot_pin_labels[8 + $index]",
@@ -4070,15 +3926,15 @@
                                   "type": "Select",
                                   "left": 116,
                                   "top": 0,
-                                  "width": 140,
-                                  "height": 42,
+                                  "width": 131,
+                                  "height": 40,
                                   "customInputs": [],
                                   "customOutputs": [],
                                   "data": "funcgen[$index].trigger_mode",
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "dcc38da4-1349-4046-de00-c68979059047",
-                                    "useStyle": "ui_screen",
+                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -4086,71 +3942,49 @@
                                   "eventHandlers": [],
                                   "widgets": [
                                     {
-                                      "objID": "e262b61e-fd1c-432d-9ad0-28d510dbb3c5",
-                                      "type": "Container",
+                                      "objID": "493aa297-ee46-4e2b-a84f-0fd10473af71",
+                                      "type": "Text",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 140,
-                                      "height": 42,
+                                      "width": 131,
+                                      "height": 40,
                                       "customInputs": [],
                                       "customOutputs": [],
+                                      "data": "$index + 1",
                                       "variantRules": [
                                         {
-                                          "objID": "44f9913a-f6b0-461d-a8a2-fb0bfb6f8091",
+                                          "objID": "670a38d5-db6c-483d-877a-d17de9d2bfff",
                                           "variant": "high",
                                           "condition": "((dout >> $index) & 1) == 1"
                                         }
                                       ],
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "b78fd587-2f6b-4e8e-cbc4-86b263ba8ede",
-                                        "useStyle": "ui_screen",
+                                        "objID": "a9b5723b-02b5-4b45-8817-8ed4500f3a76",
+                                        "useStyle": "ui_value",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [],
-                                      "widgets": [
+                                      "eventHandlers": [
                                         {
-                                          "objID": "493aa297-ee46-4e2b-a84f-0fd10473af71",
-                                          "type": "Text",
-                                          "left": 0,
-                                          "top": 0,
-                                          "width": 138,
-                                          "height": 40,
-                                          "customInputs": [],
-                                          "customOutputs": [],
-                                          "data": "$index + 1",
-                                          "style": {
-                                            "isStateStyle": false,
-                                            "objID": "a9b5723b-02b5-4b45-8817-8ed4500f3a76",
-                                            "useStyle": "ui_value",
-                                            "conditionalStyles": [],
-                                            "childStyles": []
-                                          },
-                                          "timeline": [],
-                                          "eventHandlers": [
-                                            {
-                                              "objID": "af8075ed-b47f-4a93-935d-e2f4eef572bf",
-                                              "eventName": "CLICKED",
-                                              "handlerType": "action",
-                                              "action": "dout_toggle_state",
-                                              "userData": 0
-                                            }
-                                          ],
-                                          "text": "",
-                                          "fitToContent": "none"
+                                          "objID": "af8075ed-b47f-4a93-935d-e2f4eef572bf",
+                                          "eventName": "CLICKED",
+                                          "handlerType": "action",
+                                          "action": "dout_toggle_state",
+                                          "userData": 0
                                         }
                                       ],
-                                      "layout": "static"
+                                      "text": "",
+                                      "fitToContent": "none"
                                     },
                                     {
                                       "objID": "b8e22218-0413-4429-a4ef-a2218df65da2",
                                       "type": "SpacerWidget",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 140,
-                                      "height": 42,
+                                      "width": 131,
+                                      "height": 40,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "style": {
@@ -4167,8 +4001,8 @@
                                       "type": "SpacerWidget",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 140,
-                                      "height": 42,
+                                      "width": 131,
+                                      "height": 40,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "style": {
@@ -4181,149 +4015,134 @@
                                       "eventHandlers": []
                                     },
                                     {
-                                      "objID": "75efdb8b-f12f-4bf2-8562-856b1dc96ca9",
-                                      "type": "Container",
+                                      "objID": "ad62b480-c281-4d03-9b7d-0d3245104a8d",
+                                      "type": "Select",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 140,
-                                      "height": 42,
+                                      "width": 131,
+                                      "height": 40,
                                       "customInputs": [],
                                       "customOutputs": [],
+                                      "data": "trigger_state",
                                       "style": {
                                         "isStateStyle": false,
-                                        "objID": "1a3626a6-ea6d-49a6-ddd9-666153b80320",
-                                        "useStyle": "ui_screen",
+                                        "objID": "e92d5c81-26f8-4df7-e325-6b7ee795ddf2",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
                                       "timeline": [],
-                                      "eventHandlers": [],
+                                      "eventHandlers": [
+                                        {
+                                          "objID": "ea5e997a-185d-4bac-d2cc-8200f225a391",
+                                          "eventName": "CLICKED",
+                                          "handlerType": "action",
+                                          "action": "trigger_manually",
+                                          "userData": 0
+                                        }
+                                      ],
                                       "widgets": [
                                         {
-                                          "objID": "ad62b480-c281-4d03-9b7d-0d3245104a8d",
-                                          "type": "Select",
+                                          "objID": "a57ef87c-8434-4ff8-f3d0-7321abb6ff91",
+                                          "type": "Text",
                                           "left": 0,
                                           "top": 0,
-                                          "width": 138,
+                                          "width": 131,
                                           "height": 40,
                                           "customInputs": [],
                                           "customOutputs": [],
-                                          "data": "trigger_state",
+                                          "data": "\"Init\"",
                                           "style": {
                                             "isStateStyle": false,
-                                            "objID": "e92d5c81-26f8-4df7-e325-6b7ee795ddf2",
-                                            "useStyle": "ui_text",
+                                            "objID": "cdf8f944-d2b3-4194-e76e-547cb13248a2",
+                                            "useStyle": "ui_button",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
                                           "timeline": [],
-                                          "eventHandlers": [
-                                            {
-                                              "objID": "ea5e997a-185d-4bac-d2cc-8200f225a391",
-                                              "eventName": "CLICKED",
-                                              "handlerType": "action",
-                                              "action": "trigger_manually",
-                                              "userData": 0
-                                            }
-                                          ],
-                                          "widgets": [
-                                            {
-                                              "objID": "a57ef87c-8434-4ff8-f3d0-7321abb6ff91",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 138,
-                                              "height": 40,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Init\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "cdf8f944-d2b3-4194-e76e-547cb13248a2",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": []
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "fitToContent": "none"
-                                            },
-                                            {
-                                              "objID": "b30a0909-3a78-4fc7-e66d-551a1dba9c14",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 138,
-                                              "height": 40,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Abort\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "96bd7b6d-c3bb-4e7c-e359-f74e6e921b3b",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": []
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "fitToContent": "none"
-                                            },
-                                            {
-                                              "objID": "29dd83e0-6068-4ba0-e6c1-120dc220bddb",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 138,
-                                              "height": 40,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "\"Abort\"",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "9411eb3b-bd85-4a05-b532-737a8a0d2c4b",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": []
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "fitToContent": "none"
-                                            },
-                                            {
-                                              "objID": "1e5576a1-ff90-489e-9249-7ddaeaa16bfc",
-                                              "type": "Text",
-                                              "left": 0,
-                                              "top": 0,
-                                              "width": 138,
-                                              "height": 40,
-                                              "customInputs": [],
-                                              "customOutputs": [],
-                                              "data": "[\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][funcgen[$index].waveform]",
-                                              "style": {
-                                                "isStateStyle": false,
-                                                "objID": "f7e88910-2d2d-4f82-ee4c-7032b7119f03",
-                                                "useStyle": "ui_button",
-                                                "conditionalStyles": [],
-                                                "childStyles": [],
-                                                "blink": true
-                                              },
-                                              "timeline": [],
-                                              "eventHandlers": [],
-                                              "text": "",
-                                              "fitToContent": "none"
-                                            }
-                                          ]
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "b30a0909-3a78-4fc7-e66d-551a1dba9c14",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 131,
+                                          "height": 40,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"Abort\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "96bd7b6d-c3bb-4e7c-e359-f74e6e921b3b",
+                                            "useStyle": "ui_button",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "29dd83e0-6068-4ba0-e6c1-120dc220bddb",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 131,
+                                          "height": 40,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "\"Abort\"",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "9411eb3b-bd85-4a05-b532-737a8a0d2c4b",
+                                            "useStyle": "ui_button",
+                                            "conditionalStyles": [],
+                                            "childStyles": []
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "fitToContent": "none"
+                                        },
+                                        {
+                                          "objID": "1e5576a1-ff90-489e-9249-7ddaeaa16bfc",
+                                          "type": "Text",
+                                          "left": 0,
+                                          "top": 0,
+                                          "width": 131,
+                                          "height": 40,
+                                          "customInputs": [],
+                                          "customOutputs": [],
+                                          "data": "[\"None\", \"<font name='Icons_WaveformM'>É</font>\", \"<font name='Icons_WaveformM'>Ã</font>\", \"<font name='Icons_WaveformM'>Ê</font>\", \"<font name='Icons_WaveformM'>Ë</font>\", \"<font name='Icons_WaveformM'>Ä</font>\", \"<font name='Icons_WaveformM'>Å</font>\", \"<font name='Icons_WaveformM'>Æ</font>\", \"<font name='Icons_WaveformM'>Ç</font>\", \"<font name='Icons_WaveformM'>È</font>\"][funcgen[$index].waveform]",
+                                          "style": {
+                                            "isStateStyle": false,
+                                            "objID": "f7e88910-2d2d-4f82-ee4c-7032b7119f03",
+                                            "useStyle": "ui_button",
+                                            "conditionalStyles": [],
+                                            "childStyles": [],
+                                            "blink": true
+                                          },
+                                          "timeline": [],
+                                          "eventHandlers": [],
+                                          "text": "",
+                                          "fitToContent": "none"
                                         }
-                                      ],
-                                      "layout": "static"
+                                      ]
                                     }
                                   ]
                                 }
                               ],
                               "layout": "static"
                             },
-                            "gridFlow": "row"
+                            "listType": "vertical",
+                            "gap": 2,
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "10f4ed60-e718-4c13-be58-9b18a9e89539",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
                           }
                         ],
                         "layout": "static"
@@ -4336,14 +4155,14 @@
                     "type": "Container",
                     "left": 0,
                     "top": 0,
-                    "width": 266,
-                    "height": 388,
+                    "width": 256,
+                    "height": 393,
                     "customInputs": [],
                     "customOutputs": [],
                     "style": {
                       "isStateStyle": false,
                       "objID": "b58ddf0e-39ea-4322-abe6-9b4798f4b0ea",
-                      "useStyle": "ui_screen",
+                      "useStyle": "ui_text",
                       "conditionalStyles": [],
                       "childStyles": []
                     },
@@ -4356,7 +4175,7 @@
                         "type": "Text",
                         "left": 0,
                         "top": 0,
-                        "width": 216,
+                        "width": 202,
                         "height": 40,
                         "customInputs": [],
                         "customOutputs": [],
@@ -4376,7 +4195,7 @@
                       {
                         "objID": "8037c27f-2255-40b5-bf0f-385aa7fe5619",
                         "type": "Text",
-                        "left": 216,
+                        "left": 202,
                         "top": 0,
                         "width": 50,
                         "height": 40,
@@ -4399,9 +4218,9 @@
                       {
                         "objID": "4fb52a7b-3739-40a9-a131-20b85946e118",
                         "type": "Select",
-                        "left": 5,
+                        "left": 4,
                         "top": 42,
-                        "width": 256,
+                        "width": 248,
                         "height": 344,
                         "customInputs": [],
                         "customOutputs": [],
@@ -4409,7 +4228,7 @@
                         "style": {
                           "isStateStyle": false,
                           "objID": "a04b3d5d-48d8-4c88-f27b-49b396f0bbd3",
-                          "useStyle": "ui_screen",
+                          "useStyle": "ui_text",
                           "conditionalStyles": [],
                           "childStyles": []
                         },
@@ -4421,7 +4240,7 @@
                             "type": "ListWidget",
                             "left": 0,
                             "top": 0,
-                            "width": 256,
+                            "width": 248,
                             "height": 344,
                             "customInputs": [],
                             "customOutputs": [],
@@ -4429,7 +4248,7 @@
                             "style": {
                               "isStateStyle": false,
                               "objID": "5f315a0c-db1a-4953-d7f1-75d23a720745",
-                              "useStyle": "ui_screen",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -4440,14 +4259,14 @@
                               "type": "Container",
                               "left": 0,
                               "top": 0,
-                              "width": 256,
+                              "width": 247,
                               "height": 86,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "1725e862-9591-462c-8c3f-5633fbe379cd",
-                                "useStyle": "ui_screen",
+                                "useStyle": "ui_text",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
@@ -4467,7 +4286,7 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "36667fcc-3667-44f6-8bb0-da602eb33703",
-                                    "useStyle": "ui_screen",
+                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -4553,7 +4372,7 @@
                                   "type": "DropDownListWidget",
                                   "left": 60,
                                   "top": 0,
-                                  "width": 193,
+                                  "width": 187,
                                   "height": 41,
                                   "customInputs": [],
                                   "customOutputs": [],
@@ -4574,7 +4393,7 @@
                                   "type": "Select",
                                   "left": 0,
                                   "top": 41,
-                                  "width": 253,
+                                  "width": 247,
                                   "height": 44,
                                   "customInputs": [],
                                   "customOutputs": [],
@@ -4582,7 +4401,7 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "630cf751-4aa0-4275-c6d7-332b27e45953",
-                                    "useStyle": "ui_screen",
+                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -4594,14 +4413,14 @@
                                       "type": "Container",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 253,
+                                      "width": 247,
                                       "height": 44,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "14df8bba-8dfa-4e61-cf4a-5ea4720c101a",
-                                        "useStyle": "ui_screen",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -4613,7 +4432,7 @@
                                           "type": "Select",
                                           "left": 0,
                                           "top": 0,
-                                          "width": 253,
+                                          "width": 247,
                                           "height": 44,
                                           "customInputs": [],
                                           "customOutputs": [],
@@ -4621,7 +4440,7 @@
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "3c2bde9e-2b81-4fe2-897f-3f20a1667f8e",
-                                            "useStyle": "ui_screen",
+                                            "useStyle": "ui_text",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -4633,7 +4452,7 @@
                                               "type": "DisplayData",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 253,
+                                              "width": 247,
                                               "height": 44,
                                               "customInputs": [],
                                               "customOutputs": [],
@@ -4673,7 +4492,7 @@
                                               "type": "DisplayData",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 253,
+                                              "width": 247,
                                               "height": 44,
                                               "customInputs": [],
                                               "customOutputs": [],
@@ -4718,7 +4537,7 @@
                                       "type": "MultilineTextWidget",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 253,
+                                      "width": 247,
                                       "height": 44,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -4756,7 +4575,7 @@
                             "type": "TextWidget",
                             "left": 0,
                             "top": 0,
-                            "width": 256,
+                            "width": 248,
                             "height": 344,
                             "customInputs": [],
                             "customOutputs": [],
@@ -4783,14 +4602,14 @@
                     "type": "Container",
                     "left": 0,
                     "top": 0,
-                    "width": 266,
-                    "height": 388,
+                    "width": 256,
+                    "height": 393,
                     "customInputs": [],
                     "customOutputs": [],
                     "style": {
                       "isStateStyle": false,
                       "objID": "a1a80801-f66c-4a65-80d9-9e0acdb730bc",
-                      "useStyle": "ui_screen",
+                      "useStyle": "ui_text",
                       "conditionalStyles": [],
                       "childStyles": []
                     },
@@ -4803,7 +4622,7 @@
                         "type": "Text",
                         "left": 0,
                         "top": 0,
-                        "width": 216,
+                        "width": 202,
                         "height": 40,
                         "customInputs": [],
                         "customOutputs": [],
@@ -4823,7 +4642,7 @@
                       {
                         "objID": "524fddd6-9e39-4248-9f51-3b75ea80e6ec",
                         "type": "Text",
-                        "left": 216,
+                        "left": 202,
                         "top": 0,
                         "width": 50,
                         "height": 40,
@@ -4846,16 +4665,16 @@
                       {
                         "objID": "b48c5b3f-8b57-4407-e12c-61958d8d7ad8",
                         "type": "Container",
-                        "left": 5,
+                        "left": 4,
                         "top": 42,
-                        "width": 256,
+                        "width": 248,
                         "height": 344,
                         "customInputs": [],
                         "customOutputs": [],
                         "style": {
                           "isStateStyle": false,
                           "objID": "cbd4ca03-c15b-4d00-de07-6eac2618287f",
-                          "useStyle": "ui_screen",
+                          "useStyle": "ui_text",
                           "conditionalStyles": [],
                           "childStyles": []
                         },
@@ -4867,7 +4686,7 @@
                             "type": "Select",
                             "left": 0,
                             "top": 0,
-                            "width": 256,
+                            "width": 247,
                             "height": 344,
                             "customInputs": [],
                             "customOutputs": [],
@@ -4875,7 +4694,7 @@
                             "style": {
                               "isStateStyle": false,
                               "objID": "19d7ce5c-1d13-40a8-ad80-6c1c16fa83b4",
-                              "useStyle": "ui_screen",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -4887,7 +4706,7 @@
                                 "type": "Select",
                                 "left": 0,
                                 "top": 0,
-                                "width": 256,
+                                "width": 247,
                                 "height": 344,
                                 "customInputs": [],
                                 "customOutputs": [],
@@ -4895,7 +4714,7 @@
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "1c6b747d-8764-49f4-ed08-138eeb892917",
-                                  "useStyle": "ui_screen",
+                                  "useStyle": "ui_text",
                                   "conditionalStyles": [],
                                   "childStyles": []
                                 },
@@ -4907,14 +4726,14 @@
                                     "type": "Container",
                                     "left": 0,
                                     "top": 0,
-                                    "width": 256,
+                                    "width": 247,
                                     "height": 344,
                                     "customInputs": [],
                                     "customOutputs": [],
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "4b1bee1f-329f-4ef4-998c-9746804c0b23",
-                                      "useStyle": "ui_screen",
+                                      "useStyle": "ui_text",
                                       "conditionalStyles": [],
                                       "childStyles": []
                                     },
@@ -4924,9 +4743,9 @@
                                       {
                                         "objID": "74f34786-9b98-40d7-ce94-32d1119b2e09",
                                         "type": "Select",
-                                        "left": 1,
+                                        "left": 0,
                                         "top": 140,
-                                        "width": 250,
+                                        "width": 247,
                                         "height": 63,
                                         "customInputs": [],
                                         "customOutputs": [],
@@ -4934,7 +4753,7 @@
                                         "style": {
                                           "isStateStyle": false,
                                           "objID": "9e5f083b-0d1a-4c50-ecea-6fd7839b5707",
-                                          "useStyle": "ui_screen",
+                                          "useStyle": "ui_text",
                                           "conditionalStyles": [],
                                           "childStyles": []
                                         },
@@ -4946,7 +4765,7 @@
                                             "type": "Text",
                                             "left": 0,
                                             "top": 0,
-                                            "width": 250,
+                                            "width": 247,
                                             "height": 63,
                                             "customInputs": [],
                                             "customOutputs": [],
@@ -4968,7 +4787,7 @@
                                             "type": "Text",
                                             "left": 0,
                                             "top": 0,
-                                            "width": 250,
+                                            "width": 247,
                                             "height": 63,
                                             "customInputs": [],
                                             "customOutputs": [],
@@ -5002,14 +4821,14 @@
                                     "type": "ContainerWidget",
                                     "left": 0,
                                     "top": 0,
-                                    "width": 256,
+                                    "width": 247,
                                     "height": 344,
                                     "customInputs": [],
                                     "customOutputs": [],
                                     "style": {
                                       "isStateStyle": false,
                                       "objID": "142c7ef2-703c-45d7-af13-bef69ae6b4fd",
-                                      "useStyle": "ui_screen",
+                                      "useStyle": "ui_text",
                                       "conditionalStyles": [],
                                       "childStyles": []
                                     },
@@ -5043,7 +4862,7 @@
                                         "type": "DisplayData",
                                         "left": 60,
                                         "top": 1,
-                                        "width": 194,
+                                        "width": 187,
                                         "height": 55,
                                         "customInputs": [],
                                         "customOutputs": [],
@@ -5106,7 +4925,7 @@
                                         "type": "DisplayData",
                                         "left": 60,
                                         "top": 58,
-                                        "width": 194,
+                                        "width": 187,
                                         "height": 55,
                                         "customInputs": [],
                                         "customOutputs": [],
@@ -5169,7 +4988,7 @@
                                         "type": "DisplayData",
                                         "left": 60,
                                         "top": 115,
-                                        "width": 194,
+                                        "width": 187,
                                         "height": 55,
                                         "customInputs": [],
                                         "customOutputs": [],
@@ -5232,7 +5051,7 @@
                                         "type": "DisplayData",
                                         "left": 60,
                                         "top": 172,
-                                        "width": 194,
+                                        "width": 187,
                                         "height": 55,
                                         "customInputs": [],
                                         "customOutputs": [],
@@ -5295,7 +5114,7 @@
                                         "type": "DisplayData",
                                         "left": 60,
                                         "top": 229,
-                                        "width": 194,
+                                        "width": 187,
                                         "height": 55,
                                         "customInputs": [],
                                         "customOutputs": [],
@@ -5358,7 +5177,7 @@
                                         "type": "DisplayData",
                                         "left": 60,
                                         "top": 286,
-                                        "width": 192,
+                                        "width": 187,
                                         "height": 55,
                                         "customInputs": [],
                                         "customOutputs": [],
@@ -5403,7 +5222,7 @@
                                 "type": "TextWidget",
                                 "left": 0,
                                 "top": 0,
-                                "width": 256,
+                                "width": 247,
                                 "height": 344,
                                 "customInputs": [],
                                 "customOutputs": [],
@@ -5433,14 +5252,14 @@
                     "type": "Container",
                     "left": 0,
                     "top": 0,
-                    "width": 266,
-                    "height": 388,
+                    "width": 256,
+                    "height": 393,
                     "customInputs": [],
                     "customOutputs": [],
                     "style": {
                       "isStateStyle": false,
                       "objID": "b41e0c7b-2b89-4e1c-894e-b7464a46ad80",
-                      "useStyle": "ui_screen",
+                      "useStyle": "ui_text",
                       "conditionalStyles": [],
                       "childStyles": []
                     },
@@ -5453,7 +5272,7 @@
                         "type": "Text",
                         "left": 0,
                         "top": 0,
-                        "width": 216,
+                        "width": 202,
                         "height": 40,
                         "customInputs": [],
                         "customOutputs": [],
@@ -5473,7 +5292,7 @@
                       {
                         "objID": "d8b54951-6afe-4c1a-ac9b-fcc045206fc8",
                         "type": "Text",
-                        "left": 216,
+                        "left": 202,
                         "top": 0,
                         "width": 50,
                         "height": 40,
@@ -5496,16 +5315,16 @@
                       {
                         "objID": "f87925f0-bd86-4fb1-fa83-400d067e4df6",
                         "type": "Container",
-                        "left": 5,
+                        "left": 4,
                         "top": 42,
-                        "width": 256,
+                        "width": 248,
                         "height": 344,
                         "customInputs": [],
                         "customOutputs": [],
                         "style": {
                           "isStateStyle": false,
                           "objID": "a686ddd3-03a8-4120-ad9b-7cad5fd75d71",
-                          "useStyle": "ui_screen",
+                          "useStyle": "ui_text",
                           "conditionalStyles": [],
                           "childStyles": []
                         },
@@ -5513,19 +5332,19 @@
                         "eventHandlers": [],
                         "widgets": [
                           {
-                            "objID": "1e5c9d4e-ba18-4c14-e035-12248f774f1c",
-                            "type": "Grid",
+                            "objID": "3e36951c-534c-4e1a-f9c2-00e84e60cb4f",
+                            "type": "ListWidget",
                             "left": 0,
                             "top": 0,
-                            "width": 256,
+                            "width": 248,
                             "height": 344,
                             "customInputs": [],
                             "customOutputs": [],
                             "data": "4",
                             "style": {
                               "isStateStyle": false,
-                              "objID": "8edb09e0-c843-4bac-f47e-9c6b1b001a8e",
-                              "useStyle": "ui_screen",
+                              "objID": "9c89f307-2eb8-4545-f990-40af13772df6",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -5536,14 +5355,14 @@
                               "type": "Container",
                               "left": 0,
                               "top": 0,
-                              "width": 256,
+                              "width": 248,
                               "height": 86,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "8aabac7a-7909-40ca-a907-a9c9da81ba40",
-                                "useStyle": "ui_screen",
+                                "useStyle": "ui_text",
                                 "conditionalStyles": [],
                                 "childStyles": []
                               },
@@ -5555,7 +5374,7 @@
                                   "type": "Text",
                                   "left": 0,
                                   "top": 0,
-                                  "width": 256,
+                                  "width": 248,
                                   "height": 30,
                                   "customInputs": [],
                                   "customOutputs": [],
@@ -5578,7 +5397,7 @@
                                   "type": "Select",
                                   "left": 0,
                                   "top": 30,
-                                  "width": 256,
+                                  "width": 248,
                                   "height": 55,
                                   "customInputs": [],
                                   "customOutputs": [],
@@ -5586,7 +5405,7 @@
                                   "style": {
                                     "isStateStyle": false,
                                     "objID": "f67da5b3-c743-4b0b-c5a1-6741534e5109",
-                                    "useStyle": "ui_screen",
+                                    "useStyle": "ui_text",
                                     "conditionalStyles": [],
                                     "childStyles": []
                                   },
@@ -5598,14 +5417,14 @@
                                       "type": "Container",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 256,
+                                      "width": 248,
                                       "height": 55,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "15761cc7-360b-413c-fb53-e819156836fc",
-                                        "useStyle": "ui_screen",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -5659,7 +5478,7 @@
                                           "type": "Select",
                                           "left": 133,
                                           "top": 0,
-                                          "width": 123,
+                                          "width": 115,
                                           "height": 55,
                                           "customInputs": [],
                                           "customOutputs": [],
@@ -5667,7 +5486,7 @@
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "4e52785d-4fd1-409a-a23f-20ac032b3d3d",
-                                            "useStyle": "ui_screen",
+                                            "useStyle": "ui_text",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -5679,7 +5498,7 @@
                                               "type": "Spacer",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 123,
+                                              "width": 115,
                                               "height": 55,
                                               "customInputs": [],
                                               "customOutputs": [],
@@ -5697,7 +5516,7 @@
                                               "type": "DropDownListWidget",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 123,
+                                              "width": 115,
                                               "height": 55,
                                               "customInputs": [],
                                               "customOutputs": [],
@@ -5723,7 +5542,7 @@
                                       "type": "SpacerWidget",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 256,
+                                      "width": 248,
                                       "height": 55,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -5741,7 +5560,7 @@
                                       "type": "SpacerWidget",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 256,
+                                      "width": 248,
                                       "height": 55,
                                       "customInputs": [],
                                       "customOutputs": [],
@@ -5759,14 +5578,14 @@
                                       "type": "Container",
                                       "left": 0,
                                       "top": 0,
-                                      "width": 256,
+                                      "width": 248,
                                       "height": 55,
                                       "customInputs": [],
                                       "customOutputs": [],
                                       "style": {
                                         "isStateStyle": false,
                                         "objID": "7d56c484-bf0e-4b99-e8a6-d34034cfffee",
-                                        "useStyle": "ui_screen",
+                                        "useStyle": "ui_text",
                                         "conditionalStyles": [],
                                         "childStyles": []
                                       },
@@ -5778,7 +5597,7 @@
                                           "type": "Select",
                                           "left": 0,
                                           "top": 0,
-                                          "width": 131,
+                                          "width": 123,
                                           "height": 55,
                                           "customInputs": [],
                                           "customOutputs": [],
@@ -5806,7 +5625,7 @@
                                               "type": "Text",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 131,
+                                              "width": 123,
                                               "height": 55,
                                               "customInputs": [],
                                               "customOutputs": [],
@@ -5827,7 +5646,7 @@
                                               "type": "Button",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 131,
+                                              "width": 123,
                                               "height": 55,
                                               "customInputs": [],
                                               "customOutputs": [],
@@ -5856,7 +5675,7 @@
                                               "type": "Text",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 131,
+                                              "width": 123,
                                               "height": 55,
                                               "customInputs": [],
                                               "customOutputs": [],
@@ -5877,7 +5696,7 @@
                                               "type": "Text",
                                               "left": 0,
                                               "top": 0,
-                                              "width": 131,
+                                              "width": 123,
                                               "height": 55,
                                               "customInputs": [],
                                               "customOutputs": [],
@@ -5900,7 +5719,7 @@
                                         {
                                           "objID": "bf2e4f03-001f-4c40-8fc7-a9ef79970b0c",
                                           "type": "Select",
-                                          "left": 133,
+                                          "left": 125,
                                           "top": 0,
                                           "width": 123,
                                           "height": 55,
@@ -5910,7 +5729,7 @@
                                           "style": {
                                             "isStateStyle": false,
                                             "objID": "da081d8a-42f8-4aab-e993-bee019fb1109",
-                                            "useStyle": "ui_screen",
+                                            "useStyle": "ui_text",
                                             "conditionalStyles": [],
                                             "childStyles": []
                                           },
@@ -5985,6 +5804,14 @@
                                 }
                               ],
                               "layout": "static"
+                            },
+                            "listType": "vertical",
+                            "gap": 0,
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "f5654060-2479-4d03-b8de-36548dc407dd",
+                              "conditionalStyles": [],
+                              "childStyles": []
                             }
                           }
                         ],
@@ -5998,14 +5825,14 @@
                     "type": "Container",
                     "left": 0,
                     "top": 0,
-                    "width": 266,
-                    "height": 388,
+                    "width": 256,
+                    "height": 393,
                     "customInputs": [],
                     "customOutputs": [],
                     "style": {
                       "isStateStyle": false,
                       "objID": "90d6ad82-1c29-41e5-b1d6-313abea284c4",
-                      "useStyle": "ui_screen",
+                      "useStyle": "ui_text",
                       "conditionalStyles": [],
                       "childStyles": []
                     },
@@ -6038,7 +5865,7 @@
                       {
                         "objID": "39e1e837-957f-4ff1-a96b-311f19ab4410",
                         "type": "Text",
-                        "left": 216,
+                        "left": 202,
                         "top": 0,
                         "width": 50,
                         "height": 40,
@@ -6061,16 +5888,16 @@
                       {
                         "objID": "8fbb9a16-cae0-4b37-b07f-0c3796ae69ca",
                         "type": "Container",
-                        "left": 5,
+                        "left": 4,
                         "top": 42,
-                        "width": 256,
+                        "width": 248,
                         "height": 344,
                         "customInputs": [],
                         "customOutputs": [],
                         "style": {
                           "isStateStyle": false,
                           "objID": "70b235c5-199a-4d7d-dc6c-9cc3785520e5",
-                          "useStyle": "ui_screen",
+                          "useStyle": "ui_text",
                           "conditionalStyles": [],
                           "childStyles": []
                         },
@@ -6082,7 +5909,7 @@
                             "type": "List",
                             "left": 0,
                             "top": 0,
-                            "width": 256,
+                            "width": 248,
                             "height": 344,
                             "customInputs": [],
                             "customOutputs": [],
@@ -6090,7 +5917,7 @@
                             "style": {
                               "isStateStyle": false,
                               "objID": "5de74a2e-cb3f-4ee8-d81f-4fdce778598c",
-                              "useStyle": "ui_screen",
+                              "useStyle": "ui_text",
                               "conditionalStyles": [],
                               "childStyles": []
                             },
@@ -6101,8 +5928,8 @@
                               "type": "Container",
                               "left": 0,
                               "top": 0,
-                              "width": 256,
-                              "height": 172,
+                              "width": 248,
+                              "height": 170,
                               "customInputs": [],
                               "customOutputs": [],
                               "style": {
@@ -6120,7 +5947,7 @@
                                   "type": "Text",
                                   "left": 0,
                                   "top": 0,
-                                  "width": 256,
+                                  "width": 248,
                                   "height": 42,
                                   "customInputs": [],
                                   "customOutputs": [],
@@ -6157,7 +5984,7 @@
                                   "type": "InputEmbeddedWidget",
                                   "left": 0,
                                   "top": 42,
-                                  "width": 256,
+                                  "width": 248,
                                   "height": 63,
                                   "customInputs": [],
                                   "customOutputs": [],
@@ -6193,7 +6020,7 @@
                                   "type": "InputEmbeddedWidget",
                                   "left": 0,
                                   "top": 107,
-                                  "width": 256,
+                                  "width": 248,
                                   "height": 63,
                                   "customInputs": [],
                                   "customOutputs": [],
@@ -6228,7 +6055,7 @@
                               "layout": "static"
                             },
                             "listType": "vertical",
-                            "gap": 0,
+                            "gap": 2,
                             "pageDotsStyle": {
                               "isStateStyle": false,
                               "objID": "588e8639-f0e6-b216-e494-f33637eaffd2",
@@ -6266,8 +6093,8 @@
       "style": "ui_screen",
       "left": 0,
       "top": 0,
-      "width": 266,
-      "height": 441,
+      "width": 256,
+      "height": 433,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },

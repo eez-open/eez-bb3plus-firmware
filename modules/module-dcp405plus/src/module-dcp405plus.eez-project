@@ -2561,8 +2561,8 @@
           "type": "Container",
           "left": 0,
           "top": 0,
-          "width": 266,
-          "height": 441,
+          "width": 256,
+          "height": 433,
           "customInputs": [],
           "customOutputs": [],
           "style": {
@@ -2570,8 +2570,7 @@
             "objID": "1d0948a2-1c50-41ef-b9d6-efaf3a613b49",
             "useStyle": "ui_screen",
             "conditionalStyles": [],
-            "childStyles": [],
-            "padding": "4 4 6"
+            "childStyles": []
           },
           "timeline": [],
           "eventHandlers": [],
@@ -2890,9 +2889,9 @@
                           "objID": "5b35c8bc-d711-44c7-ffe1-6e73278d790c",
                           "type": "SpacerWidget",
                           "left": 6,
-                          "top": 8,
-                          "width": 246,
-                          "height": 32,
+                          "top": 6,
+                          "width": 244,
+                          "height": 38,
                           "customInputs": [],
                           "customOutputs": [],
                           "resizing": {
@@ -5183,7 +5182,7 @@
                   "left": 0,
                   "top": 0,
                   "width": 242,
-                  "height": 40,
+                  "height": 52,
                   "customInputs": [],
                   "customOutputs": [],
                   "resizing": {
@@ -6101,8 +6100,8 @@
       "style": "ui_screen",
       "left": 0,
       "top": 0,
-      "width": 266,
-      "height": 441,
+      "width": 256,
+      "height": 433,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
