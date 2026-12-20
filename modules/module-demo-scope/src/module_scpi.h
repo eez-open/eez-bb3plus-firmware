@@ -48,9 +48,7 @@ typedef enum {
 typedef enum {
     SCPI_TRIGGER_SOURCE_CH1 = 0,
     SCPI_TRIGGER_SOURCE_CH2 = 1,
-    SCPI_TRIGGER_SOURCE_CH3 = 2,
-    SCPI_TRIGGER_SOURCE_CH4 = 3,
-    SCPI_TRIGGER_SOURCE_EXTERNAL = 4
+    SCPI_TRIGGER_SOURCE_EXTERNAL = 2
 } scpi_trigger_source_t;
 
 typedef enum {
@@ -86,9 +84,7 @@ typedef enum {
 
 typedef enum {
     SCPI_SCOPE_CHANNEL_CH1 = 0,
-    SCPI_SCOPE_CHANNEL_CH2 = 1,
-    SCPI_SCOPE_CHANNEL_CH3 = 2,
-    SCPI_SCOPE_CHANNEL_CH4 = 3
+    SCPI_SCOPE_CHANNEL_CH2 = 1
 } scpi_scope_channel_t;
 
 typedef enum {

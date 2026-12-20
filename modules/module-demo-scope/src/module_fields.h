@@ -34,93 +34,76 @@ extern const bb3_firmware_info_t module_firmware_info;
 // index of each field, its tag on the wire is BB3_RECORD_TAG_MODULE_FIELD(index); the fields of a group are
 // in the comments, see the index macro of the group
 enum ModuleFieldIndex {
-    MODULE_FIELD_NUM_CHANNELS = 0, // integer
-    MODULE_FIELD_MAX_SAMPLE_RATE = 1, // float
-    MODULE_FIELD_ADC_BITS = 2, // integer
-    MODULE_FIELD_MEMORY_MB = 3, // integer
-    MODULE_FIELD_BANDWIDTH = 4, // float [hertz]
-    MODULE_FIELD_RUN_STATE = 5, // integer, 0 .. 2
-    MODULE_FIELD_ACQ_STATUS = 6, // integer
-    MODULE_FIELD_CAPTURE_RATE = 7, // integer, every 500 ms
-    MODULE_FIELD_SAMPLE_RATE = 8, // float
-    MODULE_FIELD_RECORD_LENGTH = 9, // integer
-    MODULE_FIELD_TIMEBASE_SCALE = 10, // persistent, float [second], 1e-9 .. 50
-    MODULE_FIELD_TIMEBASE_POSITION = 11, // persistent, float [second]
-    MODULE_FIELD_MEMORY_DEPTH = 12, // persistent, integer, 0 .. 5
-    MODULE_FIELD_TRIGGER_SWEEP = 13, // persistent, integer, 0 .. 1
-    MODULE_FIELD_TRIGGER_SOURCE = 14, // persistent, integer, 0 .. 4
-    MODULE_FIELD_TRIGGER_SLOPE = 15, // persistent, integer, 0 .. 2
-    MODULE_FIELD_TRIGGER_LEVEL = 16, // persistent, float [volt]
-    MODULE_FIELD_TRIGGER_COUPLING = 17, // persistent, integer, 0 .. 3
-    MODULE_FIELD_TRIGGER_NOISE_REJECT = 18, // persistent, boolean
-    MODULE_FIELD_TRIGGER_HOLDOFF = 19, // persistent, float [second], 0 .. 10
-    MODULE_FIELD_ACQUIRE_MODE = 20, // persistent, integer, 0 .. 3
-    MODULE_FIELD_AVERAGE_COUNT = 21, // persistent, integer, 2 .. 1024
-    MODULE_FIELD_TRIGGER_LEVEL_DIV = 22, // float
-    MODULE_FIELD_TRIGGER_POSITION_DIV = 23, // float
-    // 24 ch[0].enabled: persistent, boolean
-    // 25 ch[0].scale: persistent, float [volt], 0.001 .. 1000
-    // 26 ch[0].offset: persistent, float [volt]
-    // 27 ch[0].coupling: persistent, integer, 0 .. 2
-    // 28 ch[0].probe: persistent, integer, 0 .. 2
-    // 29 ch[0].bw_limit: persistent, boolean
-    // 30 ch[0].invert: persistent, boolean
-    // 31 ch[0].trace: uint32, trace of 601 points
-    // 32 ch[1].enabled: persistent, boolean
-    // 33 ch[1].scale: persistent, float [volt], 0.001 .. 1000
-    // 34 ch[1].offset: persistent, float [volt]
-    // 35 ch[1].coupling: persistent, integer, 0 .. 2
-    // 36 ch[1].probe: persistent, integer, 0 .. 2
-    // 37 ch[1].bw_limit: persistent, boolean
-    // 38 ch[1].invert: persistent, boolean
-    // 39 ch[1].trace: uint32, trace of 601 points
-    // 40 ch[2].enabled: persistent, boolean
-    // 41 ch[2].scale: persistent, float [volt], 0.001 .. 1000
-    // 42 ch[2].offset: persistent, float [volt]
-    // 43 ch[2].coupling: persistent, integer, 0 .. 2
-    // 44 ch[2].probe: persistent, integer, 0 .. 2
-    // 45 ch[2].bw_limit: persistent, boolean
-    // 46 ch[2].invert: persistent, boolean
-    // 47 ch[2].trace: uint32, trace of 601 points
-    // 48 ch[3].enabled: persistent, boolean
-    // 49 ch[3].scale: persistent, float [volt], 0.001 .. 1000
-    // 50 ch[3].offset: persistent, float [volt]
-    // 51 ch[3].coupling: persistent, integer, 0 .. 2
-    // 52 ch[3].probe: persistent, integer, 0 .. 2
-    // 53 ch[3].bw_limit: persistent, boolean
-    // 54 ch[3].invert: persistent, boolean
-    // 55 ch[3].trace: uint32, trace of 601 points
-    // 56 meas[0].source: persistent, integer, 0 .. 3
-    // 57 meas[0].item: persistent, integer, 0 .. 14
-    // 58 meas[0].kind: integer
-    // 59 meas[0].volts: float [volt], every 250 ms
-    // 60 meas[0].hertz: float [hertz], every 250 ms
-    // 61 meas[0].seconds: float [second], every 250 ms
-    // 62 meas[0].percent: float [percent], every 250 ms
-    // 63 meas[1].source: persistent, integer, 0 .. 3
-    // 64 meas[1].item: persistent, integer, 0 .. 14
-    // 65 meas[1].kind: integer
-    // 66 meas[1].volts: float [volt], every 250 ms
-    // 67 meas[1].hertz: float [hertz], every 250 ms
-    // 68 meas[1].seconds: float [second], every 250 ms
-    // 69 meas[1].percent: float [percent], every 250 ms
-    // 70 meas[2].source: persistent, integer, 0 .. 3
-    // 71 meas[2].item: persistent, integer, 0 .. 14
-    // 72 meas[2].kind: integer
-    // 73 meas[2].volts: float [volt], every 250 ms
-    // 74 meas[2].hertz: float [hertz], every 250 ms
-    // 75 meas[2].seconds: float [second], every 250 ms
-    // 76 meas[2].percent: float [percent], every 250 ms
-    // 77 meas[3].source: persistent, integer, 0 .. 3
-    // 78 meas[3].item: persistent, integer, 0 .. 14
-    // 79 meas[3].kind: integer
-    // 80 meas[3].volts: float [volt], every 250 ms
-    // 81 meas[3].hertz: float [hertz], every 250 ms
-    // 82 meas[3].seconds: float [second], every 250 ms
-    // 83 meas[3].percent: float [percent], every 250 ms
+    MODULE_FIELD_MAX_SAMPLE_RATE = 0, // float
+    MODULE_FIELD_ADC_BITS = 1, // integer
+    MODULE_FIELD_MEMORY_MB = 2, // integer
+    MODULE_FIELD_BANDWIDTH = 3, // float [hertz]
+    MODULE_FIELD_RUN_STATE = 4, // integer, 0 .. 2
+    MODULE_FIELD_ACQ_STATUS = 5, // integer
+    MODULE_FIELD_CAPTURE_RATE = 6, // integer, every 500 ms
+    MODULE_FIELD_SAMPLE_RATE = 7, // float
+    MODULE_FIELD_RECORD_LENGTH = 8, // integer
+    MODULE_FIELD_TIMEBASE_SCALE = 9, // persistent, float [second], 1e-9 .. 50
+    MODULE_FIELD_TIMEBASE_POSITION = 10, // persistent, float [second]
+    MODULE_FIELD_MEMORY_DEPTH = 11, // persistent, integer, 0 .. 5
+    MODULE_FIELD_TRIGGER_SWEEP = 12, // persistent, integer, 0 .. 1
+    MODULE_FIELD_TRIGGER_SOURCE = 13, // persistent, integer, 0 .. 2
+    MODULE_FIELD_TRIGGER_SLOPE = 14, // persistent, integer, 0 .. 2
+    MODULE_FIELD_TRIGGER_LEVEL = 15, // persistent, float [volt]
+    MODULE_FIELD_TRIGGER_COUPLING = 16, // persistent, integer, 0 .. 3
+    MODULE_FIELD_TRIGGER_NOISE_REJECT = 17, // persistent, boolean
+    MODULE_FIELD_TRIGGER_HOLDOFF = 18, // persistent, float [second], 0 .. 10
+    MODULE_FIELD_ACQUIRE_MODE = 19, // persistent, integer, 0 .. 3
+    MODULE_FIELD_AVERAGE_COUNT = 20, // persistent, integer, 2 .. 1024
+    MODULE_FIELD_TRIGGER_LEVEL_DIV = 21, // float
+    MODULE_FIELD_TRIGGER_POSITION_DIV = 22, // float
+    // 23 ch[0].enabled: persistent, boolean
+    // 24 ch[0].scale: persistent, float [volt], 0.001 .. 1000
+    // 25 ch[0].offset: persistent, float [volt]
+    // 26 ch[0].coupling: persistent, integer, 0 .. 2
+    // 27 ch[0].probe: persistent, integer, 0 .. 2
+    // 28 ch[0].bw_limit: persistent, boolean
+    // 29 ch[0].invert: persistent, boolean
+    // 30 ch[0].trace: uint32, trace of 601 points
+    // 31 ch[1].enabled: persistent, boolean
+    // 32 ch[1].scale: persistent, float [volt], 0.001 .. 1000
+    // 33 ch[1].offset: persistent, float [volt]
+    // 34 ch[1].coupling: persistent, integer, 0 .. 2
+    // 35 ch[1].probe: persistent, integer, 0 .. 2
+    // 36 ch[1].bw_limit: persistent, boolean
+    // 37 ch[1].invert: persistent, boolean
+    // 38 ch[1].trace: uint32, trace of 601 points
+    // 39 meas[0].source: persistent, integer, 0 .. 1
+    // 40 meas[0].item: persistent, integer, 0 .. 14
+    // 41 meas[0].kind: integer
+    // 42 meas[0].volts: float [volt], every 250 ms
+    // 43 meas[0].hertz: float [hertz], every 250 ms
+    // 44 meas[0].seconds: float [second], every 250 ms
+    // 45 meas[0].percent: float [percent], every 250 ms
+    // 46 meas[1].source: persistent, integer, 0 .. 1
+    // 47 meas[1].item: persistent, integer, 0 .. 14
+    // 48 meas[1].kind: integer
+    // 49 meas[1].volts: float [volt], every 250 ms
+    // 50 meas[1].hertz: float [hertz], every 250 ms
+    // 51 meas[1].seconds: float [second], every 250 ms
+    // 52 meas[1].percent: float [percent], every 250 ms
+    // 53 meas[2].source: persistent, integer, 0 .. 1
+    // 54 meas[2].item: persistent, integer, 0 .. 14
+    // 55 meas[2].kind: integer
+    // 56 meas[2].volts: float [volt], every 250 ms
+    // 57 meas[2].hertz: float [hertz], every 250 ms
+    // 58 meas[2].seconds: float [second], every 250 ms
+    // 59 meas[2].percent: float [percent], every 250 ms
+    // 60 meas[3].source: persistent, integer, 0 .. 1
+    // 61 meas[3].item: persistent, integer, 0 .. 14
+    // 62 meas[3].kind: integer
+    // 63 meas[3].volts: float [volt], every 250 ms
+    // 64 meas[3].hertz: float [hertz], every 250 ms
+    // 65 meas[3].seconds: float [second], every 250 ms
+    // 66 meas[3].percent: float [percent], every 250 ms
 };
 
-#define MODULE_NUM_FIELDS 84
+#define MODULE_NUM_FIELDS 67
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -172,16 +155,16 @@ typedef struct {
 // MODULE_FIELD_<GROUP>(i, MODULE_<STRUCTURE>_<MEMBER>).
 
 // ch: array:struct:ch
-#define MODULE_FIELD_CH_FIRST 24
-#define MODULE_FIELD_CH_COUNT 4
+#define MODULE_FIELD_CH_FIRST 23
+#define MODULE_FIELD_CH_COUNT 2
 #define MODULE_FIELD_CH(i, field) (MODULE_FIELD_CH_FIRST + (i) * MODULE_CH_NUM_FIELDS + (field))
-#define MODULE_FIELD_CH_LAST 55
+#define MODULE_FIELD_CH_LAST 38
 
 // meas: array:struct:meas
-#define MODULE_FIELD_MEAS_FIRST 56
+#define MODULE_FIELD_MEAS_FIRST 39
 #define MODULE_FIELD_MEAS_COUNT 4
 #define MODULE_FIELD_MEAS(i, field) (MODULE_FIELD_MEAS_FIRST + (i) * MODULE_MEAS_NUM_FIELDS + (field))
-#define MODULE_FIELD_MEAS_LAST 83
+#define MODULE_FIELD_MEAS_LAST 66
 
 // The enums of the project (Variables): the values of the fields that hold
 // one, the same values the flows of the project use.
@@ -214,6 +197,12 @@ typedef enum {
     MODULE_ENUM_TRIGGER_SWEEP_AUTO = 0,
     MODULE_ENUM_TRIGGER_SWEEP_NORMAL = 1
 } module_enum_trigger_sweep_t;
+
+typedef enum {
+    MODULE_ENUM_TRIGGER_SOURCE_CH1 = 0,
+    MODULE_ENUM_TRIGGER_SOURCE_CH2 = 1,
+    MODULE_ENUM_TRIGGER_SOURCE_EXT = 2
+} module_enum_trigger_source_t;
 
 typedef enum {
     MODULE_ENUM_TRIGGER_SLOPE_RISING = 0,
@@ -274,7 +263,6 @@ typedef enum {
 } module_enum_measure_kind_t;
 
 typedef struct {
-    int32_t num_channels;
     float max_sample_rate;
     int32_t adc_bits;
     int32_t memory_mb;

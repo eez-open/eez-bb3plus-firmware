@@ -35,12 +35,9 @@
 #include "module_scpi.h"
 #include "scope_config.h"
 
-// The input channels of the scope, BB3+ sees them as analog input channels
-#define NUM_CHANNELS SCOPE_NUM_CHANNELS
-
-// The project has the fields of 4 channels (the group ch); a 2-channel scope
-// doesn't use the last two
-#define PROJECT_CHANNELS MODULE_FIELD_CH_COUNT
+// The input channels of the scope (the group ch of the project), BB3+ sees
+// them as analog input channels
+#define NUM_CHANNELS MODULE_FIELD_CH_COUNT
 
 // The points of a trace across the screen: Trace points of ch.trace in the
 // project
@@ -54,9 +51,9 @@
 // (see hw.h)
 #define ADC_DIVISIONS 5.0f
 
-// The field trigger_source: a channel index, or this for the trigger input
-// (the BB3+ trigger). The pages list the channels of the scope and then EXT.
-#define TRIGGER_SOURCE_EXT NUM_CHANNELS
+// The field trigger_source (Trigger_source): a channel index, or EXT for the
+// trigger input (the BB3+ trigger)
+_Static_assert(MODULE_ENUM_TRIGGER_SOURCE_EXT == NUM_CHANNELS, "Trigger_source: the channels, then EXT");
 
 // At this timebase and slower, in RUN with the AUTO sweep, the scope rolls:
 // the trace moves left as the samples come in, without a trigger

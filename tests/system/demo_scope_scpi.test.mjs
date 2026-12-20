@@ -18,8 +18,8 @@
 
 // The Demo Scope (modules/module-demo-scope) in its default configuration: 2
 // channels, 50 MSa/s, 12 bits, 16 MB (4 M samples per channel with both
-// channels on), and the last test in another one: 4 channels, 100 MSa/s, 8
-// bits, 64 MB. Its simulator has a signal at each input, through a 10x probe:
+// channels on), and the last test in another one: 100 MSa/s, 8 bits, 64 MB.
+// Its simulator has a signal at each input, through a 10x probe:
 // IN1 a sine of 1 kHz, 3 Vpp, IN2 a square of 1 kHz from 0 to 2 V. The
 // traces come from DEBUg:MODule:TRACe? (what the ScopeChart widget draws).
 
@@ -118,9 +118,9 @@ test("demo scope defaults: 2 channels, 50 MSa/s, the record of the screen", opti
     assert.equal(await bb3.queryInt("ACQ:AVER?"), 16);
     // the channels the scope doesn't have
     await bb3.expectError("CHAN3:DISP ON", -114);
-    await bb3.expectError("TRIG:EDG:SOUR CH3", -241);
-    await bb3.expectError("MEAS:ITEM? VPP,CH3", -241);
-    await bb3.expectError("WAV:SOUR CH4", -241);
+    await bb3.expectError("TRIG:EDG:SOUR CH3", -224);
+    await bb3.expectError("MEAS:ITEM? VPP,CH3", -224);
+    await bb3.expectError("WAV:SOUR CH3", -224);
 });
 
 test("demo scope measures the signals of the inputs", options, async bb3 => {
@@ -559,14 +559,14 @@ test("demo scope EXTernal trigger: INITiate and *TRG of BB3+", options, async bb
     assert.equal((await trace(bb3, 0)).capture, before + 1);
 });
 
-// The library of the scope built for 4 channels, 100 MSa/s, 8 bits and 64 MB
+// The library of the scope built for 100 MSa/s, 8 bits and 64 MB
 // (tests/build.mjs)
 function scopeVariantLibrary() {
     const build = path.join(REPO_ROOT, "modules", "module-demo-scope", "simulator", "build");
     const file = {
-        win32: path.join(build, "win64-4ch", "Debug", "module-demo-scope.dll"),
-        darwin: path.join(build, "macos-4ch", "module-demo-scope.dylib")
-    }[process.platform] ?? path.join(build, "linux-4ch", "module-demo-scope.so");
+        win32: path.join(build, "win64-variant", "Debug", "module-demo-scope.dll"),
+        darwin: path.join(build, "macos-variant", "module-demo-scope.dylib")
+    }[process.platform] ?? path.join(build, "linux-variant", "module-demo-scope.so");
     if (!fs.existsSync(file)) {
         throw new Error(`${file} not found, build it with node tests/build.mjs`);
     }
@@ -578,41 +578,33 @@ const variantOptions = {
     changeSimulator: dir => fs.copyFileSync(scopeVariantLibrary(), path.join(dir, path.basename(scopeVariantLibrary())))
 };
 
-test("demo scope built for 4 channels, 100 MSa/s, 8 bits, 64 MB", variantOptions, async bb3 => {
+test("demo scope built for 100 MSa/s, 8 bits, 64 MB", variantOptions, async bb3 => {
     await waitReady(bb3);
     assertNear(await bb3.queryFloat("ACQ:SRAT?"), 100e6);
     // 5 ms at 100 MSa/s and 8 samples on each side
     assert.equal(await bb3.queryInt("ACQ:POIN?"), 500016);
-    for (const channel of [1, 2, 3, 4]) {
-        assert.equal(await bb3.query(`CHAN${channel}:DISP?`), "1");
-    }
-    await bb3.expectError("CHAN5:DISP ON", -114);
 
-    // IN3 a triangle of 500 Hz, 4 Vpp, IN4 the probe compensation output: 1 kHz
-    // from 0 to 3 V
-    await freshTrace(bb3, 3);
-    assertNear(await measure(bb3, "FREQ", 3), 500, { rel: 0.002 });
-    assertNear(await measure(bb3, "VPP", 3), 4, { abs: 0.15 });
-    assertNear(await measure(bb3, "FREQ", 4), 1000, { rel: 0.002 });
-    assertNear(await measure(bb3, "VTOP", 4), 3, { abs: 0.1 });
-    assertNear(await measure(bb3, "VBAS", 4), 0, { abs: 0.1 });
-    assert.equal((await trace(bb3, 3)).points.length, 601);
+    // IN2 a square of 1 kHz from 0 to 2 V
+    await freshTrace(bb3, 1);
+    assertNear(await measure(bb3, "FREQ", 2), 1000, { rel: 0.002 });
+    assertNear(await measure(bb3, "VTOP", 2), 2, { abs: 0.1 });
+    assertNear(await measure(bb3, "VBAS", 2), 0, { abs: 0.1 });
+    assert.equal((await trace(bb3, 1)).points.length, 601);
 
-    // the trigger on channel 4: its rising edge in the middle of the screen
-    await bb3.write("TRIG:EDG:SOUR CH4");
-    await bb3.write("TRIG:EDG:LEV 1.5");
-    assert.equal(await bb3.query("TRIG:EDG:SOUR?"), "CH4");
-    const t = await freshTrace(bb3, 3);
-    // 1.5 V is 1.5 divisions at 1 V/div
-    assert.ok(middle(t.points[290]) < 1500 && middle(t.points[310]) > 1500, "rising at the trigger point");
+    // the trigger on channel 2: its rising edge in the middle of the screen
+    await bb3.write("TRIG:EDG:SOUR CH2");
+    await bb3.write("TRIG:EDG:LEV 1");
+    assert.equal(await bb3.query("TRIG:EDG:SOUR?"), "CH2");
+    const t = await freshTrace(bb3, 1);
+    // 1 V is 1 division at 1 V/div
+    assert.ok(middle(t.points[290]) < 1000 && middle(t.points[310]) > 1000, "rising at the trigger point");
 
-    // MAX: 64 MB of 8-bit samples (1 byte) is 64 M samples, a quarter for each
-    // of the four channels, a half for each of two
+    // MAX: 64 MB of 8-bit samples (1 byte) is 64 M samples, a half for each
+    // of the two channels, all of them for one
     await bb3.write("ACQ:MDEP MAX");
-    assert.equal(await bb3.queryInt("ACQ:POIN?"), 16777216);
-    await bb3.write("CHAN3:DISP OFF");
-    await bb3.write("CHAN4:DISP OFF");
     assert.equal(await bb3.queryInt("ACQ:POIN?"), 33554432);
+    await bb3.write("CHAN2:DISP OFF");
+    assert.equal(await bb3.queryInt("ACQ:POIN?"), 67108864);
 
     // the samples of the record are codes of the 8-bit ADC: the top 8 bits of
     // 16 (a multiple of 2^7 in the 15 bits of a sample), 80 us around the

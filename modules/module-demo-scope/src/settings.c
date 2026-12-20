@@ -35,10 +35,10 @@
 // fitted to what the scope can do before it is stored.
 
 void settings_reset(void) {
-    for (int i = 0; i < PROJECT_CHANNELS; i++) {
+    for (int i = 0; i < NUM_CHANNELS; i++) {
         module_ch_t *ch = &module_fields.ch[i];
-        // every channel of the scope is on: each input has a signal
-        ch->enabled = i < NUM_CHANNELS;
+        // every channel is on: each input has a signal
+        ch->enabled = true;
         ch->probe = MODULE_ENUM_PROBE_X10;
         ch->scale = 1.0f;
         ch->offset = 0.0f;

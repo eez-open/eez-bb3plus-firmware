@@ -157,7 +157,7 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         break;
 
     case MODULE_FIELD_TRIGGER_SOURCE:
-        if (value->i32 > TRIGGER_SOURCE_EXT) {
+        if (value->i32 > MODULE_ENUM_TRIGGER_SOURCE_EXT) {
             return false;
         }
         module_fields.trigger_source = value->i32;

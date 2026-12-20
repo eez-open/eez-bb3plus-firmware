@@ -342,23 +342,15 @@ bb3_scpi_result_t scpi_cmd_triggerSweepQ(bb3_scpi_req_t *req) {
 }
 
 bb3_scpi_result_t scpi_cmd_triggerEdgeSource(bb3_scpi_req_t *req, int32_t source) {
-    int32_t value;
-    if (source == SCPI_TRIGGER_SOURCE_EXTERNAL) {
-        value = TRIGGER_SOURCE_EXT;
-    } else if (source < NUM_CHANNELS) {
-        value = source;
-    } else {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
-    }
-    module_fields.trigger_source = value;
+    // the members of TriggerSource are in the order of Trigger_source
+    module_fields.trigger_source = source;
     settings_fit();
     settings_changed();
     return BB3_SCPI_RESULT_OK;
 }
 
 bb3_scpi_result_t scpi_cmd_triggerEdgeSourceQ(bb3_scpi_req_t *req) {
-    int32_t source = module_fields.trigger_source;
-    return bb3_scpi_result_choice(req, source == TRIGGER_SOURCE_EXT ? SCPI_TRIGGER_SOURCE_EXTERNAL : source);
+    return bb3_scpi_result_choice(req, module_fields.trigger_source);
 }
 
 bb3_scpi_result_t scpi_cmd_triggerEdgeSlope(bb3_scpi_req_t *req, int32_t slope) {
@@ -461,9 +453,6 @@ bb3_scpi_result_t scpi_cmd_autoscaleQ(bb3_scpi_req_t *req) {
 
 bb3_scpi_result_t scpi_cmd_measureItemQ(bb3_scpi_req_t *req, int32_t item, const int32_t *source) {
     int32_t channel = source ? *source : 0;
-    if (channel >= NUM_CHANNELS) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
-    }
     // the members of MeasureItem are in the order of measure_item_t
     float value;
     if (!module_fields.ch[channel].enabled || !measure_get((uint8_t)channel, (measure_item_t)item, &value)) {
@@ -485,9 +474,6 @@ static struct {
 } waveform = { 0, SCPI_WAVEFORM_MODE_NORMAL, SCPI_WAVEFORM_FORMAT_WORD, 1, TRACE_POINTS };
 
 bb3_scpi_result_t scpi_cmd_waveformSource(bb3_scpi_req_t *req, int32_t source) {
-    if (source >= NUM_CHANNELS) {
-        return bb3_scpi_error(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
-    }
     waveform.source = (uint8_t)source;
     return BB3_SCPI_RESULT_OK;
 }

@@ -8,8 +8,7 @@ project(${PROJECT_NAME} C)
 set(CMAKE_C_STANDARD 11)
 
 # The hardware of the scope (src/scope_config.h):
-#   cmake -S . -B build/win64 -A x64 -DSCOPE_NUM_CHANNELS=4 -DSCOPE_ADC_BITS=8
-set(SCOPE_NUM_CHANNELS 2 CACHE STRING "The number of input channels: 2 or 4")
+#   cmake -S . -B build/win64 -A x64 -DSCOPE_SAMPLE_RATE_MHZ=100 -DSCOPE_ADC_BITS=8
 set(SCOPE_SAMPLE_RATE_MHZ 50 CACHE STRING "The sample rate of the ADC in MSa/s: 20, 50, 80 or 100")
 set(SCOPE_ADC_BITS 12 CACHE STRING "The resolution of the ADC: 8, 10, 12 or 16 bits")
 set(SCOPE_MEMORY_MB 16 CACHE STRING "The sample memory in MB: 8, 16, 32 or 64")
@@ -33,7 +32,6 @@ add_library(${PROJECT_NAME} SHARED
 # The code of src/ that is different in the simulator tests BB3_MODULE_SIMULATOR
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     BB3_MODULE_SIMULATOR
-    SCOPE_NUM_CHANNELS=${SCOPE_NUM_CHANNELS}
     SCOPE_SAMPLE_RATE_MHZ=${SCOPE_SAMPLE_RATE_MHZ}
     SCOPE_ADC_BITS=${SCOPE_ADC_BITS}
     SCOPE_MEMORY_MB=${SCOPE_MEMORY_MB}

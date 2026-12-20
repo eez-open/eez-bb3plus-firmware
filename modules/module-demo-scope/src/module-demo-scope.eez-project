@@ -84,17 +84,6 @@
     "objID": "5f41d70a-a47e-4f4a-b334-b7b45117bef5",
     "globalVariables": [
       {
-        "objID": "3e32b627-0636-4e8f-ae12-a569bee7a072",
-        "name": "num_channels",
-        "tags": "info",
-        "description": "The number of input channels (SCOPE_NUM_CHANNELS): the pages hide channels 3 and 4 of a 2-channel scope",
-        "type": "integer",
-        "defaultValue": "2",
-        "persistent": false,
-        "native": false,
-        "bb3ModuleField": true
-      },
-      {
         "objID": "06253d23-5d29-4734-90ba-dd18ecbb837b",
         "name": "max_sample_rate",
         "tags": "info",
@@ -253,14 +242,14 @@
         "objID": "6450734f-7668-41b1-b0cc-12aa6df69de3",
         "name": "trigger_source",
         "tags": "trigger",
-        "description": "The channel index, or num_channels for EXT (the BB3+ trigger)",
+        "description": "Trigger_source: CH1, CH2 or EXT (the BB3+ trigger)",
         "type": "integer",
         "defaultValue": "0",
         "persistent": true,
         "native": false,
         "bb3ModuleField": true,
         "bb3ModuleFieldMin": 0,
-        "bb3ModuleFieldMax": 4
+        "bb3ModuleFieldMax": 2
       },
       {
         "objID": "405591bd-c1ca-43f3-9f58-7bfff27a2b49",
@@ -378,7 +367,7 @@
         "name": "ch",
         "tags": "channels",
         "type": "array:struct:ch",
-        "size": 4,
+        "size": 2,
         "native": false,
         "bb3ModuleField": true,
         "bb3ModuleFieldValues": [
@@ -387,18 +376,6 @@
             "path": "ch[1].trace",
             "bb3ModuleFieldLabel": "CH2",
             "bb3ModuleFieldColor": "scope_ch2"
-          },
-          {
-            "objID": "6cae757a-4ac4-4835-a134-0d4f6cf471c5",
-            "path": "ch[2].trace",
-            "bb3ModuleFieldLabel": "CH3",
-            "bb3ModuleFieldColor": "scope_ch3"
-          },
-          {
-            "objID": "90f83398-3ea0-429e-96ff-4b255f847108",
-            "path": "ch[3].trace",
-            "bb3ModuleFieldLabel": "CH4",
-            "bb3ModuleFieldColor": "scope_ch4"
           }
         ]
       },
@@ -531,7 +508,7 @@
             "defaultValue": "0",
             "persistent": true,
             "bb3ModuleFieldMin": 0,
-            "bb3ModuleFieldMax": 3
+            "bb3ModuleFieldMax": 1
           },
           {
             "objID": "eed680e5-7f38-41cb-a399-6824cc368981",
@@ -722,6 +699,31 @@
             "name": "Normal",
             "automaticValue": false,
             "specificValue": 1
+          }
+        ]
+      },
+      {
+        "objID": "99023cfc-653c-4455-a646-27c41c2c0c75",
+        "name": "Trigger_source",
+        "tags": "trigger",
+        "members": [
+          {
+            "objID": "8d87725c-bf58-4211-bf72-12fcf0510825",
+            "name": "CH1",
+            "automaticValue": false,
+            "specificValue": 0
+          },
+          {
+            "objID": "1043dbbf-f322-4c12-96f1-62be05499514",
+            "name": "CH2",
+            "automaticValue": false,
+            "specificValue": 1
+          },
+          {
+            "objID": "e980b581-6de8-4a1a-b5e0-b1e2a6484d80",
+            "name": "EXT",
+            "automaticValue": false,
+            "specificValue": 2
           }
         ]
       },
@@ -1222,16 +1224,6 @@
                       "objID": "87490c49-bd70-40c8-995b-078eb332e507",
                       "field": "ch[1].trace",
                       "visible": "ch[1].enabled"
-                    },
-                    {
-                      "objID": "8890bcd6-4784-4f73-9ab5-aaafd5d52ef2",
-                      "field": "ch[2].trace",
-                      "visible": "num_channels > 2 && ch[2].enabled"
-                    },
-                    {
-                      "objID": "e9dc2c87-db93-49a7-acdd-540b2762034f",
-                      "field": "ch[3].trace",
-                      "visible": "num_channels > 2 && ch[3].enabled"
                     }
                   ],
                   "markers": [
@@ -1254,31 +1246,13 @@
                       "visible": "ch[1].enabled"
                     },
                     {
-                      "objID": "84a04741-4554-406c-8b7e-94bc5628f8cc",
-                      "side": "left",
-                      "position": "ch[2].offset / ch[2].scale",
-                      "color": "scope_ch3",
-                      "label": "3",
-                      "line": false,
-                      "visible": "num_channels > 2 && ch[2].enabled"
-                    },
-                    {
-                      "objID": "7705cb82-1a14-4691-9955-c6e509dad17f",
-                      "side": "left",
-                      "position": "ch[3].offset / ch[3].scale",
-                      "color": "scope_ch4",
-                      "label": "4",
-                      "line": false,
-                      "visible": "num_channels > 2 && ch[3].enabled"
-                    },
-                    {
                       "objID": "23b5d2f5-565c-4ae0-99f1-ea2938716abb",
                       "side": "right",
                       "position": "trigger_level_div",
                       "color": "scope_trigger",
                       "label": "T",
                       "line": false,
-                      "visible": "trigger_source < num_channels && acq_status != Acquisition_status.Roll"
+                      "visible": "trigger_source != Trigger_source.EXT && acq_status != Acquisition_status.Roll"
                     },
                     {
                       "objID": "67773825-b49f-4ba1-ac7e-03f7d248b436",
@@ -1294,10 +1268,10 @@
                 {
                   "objID": "40b0b632-2866-4463-bf37-6de837ef53fc",
                   "type": "Container",
-                  "left": 5,
-                  "top": 218,
+                  "left": 0,
+                  "top": 167,
                   "width": 256,
-                  "height": 230,
+                  "height": 249,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -1314,10 +1288,10 @@
                     {
                       "objID": "de35b89d-531a-4a6d-86ea-4cc86c4b9eed",
                       "type": "SelectWidget",
-                      "left": 5,
-                      "top": 6,
-                      "width": 122,
-                      "height": 36,
+                      "left": 0,
+                      "top": 3,
+                      "width": 126,
+                      "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "run_state == Run_state.Stop ? 1 : 0",
@@ -1336,8 +1310,8 @@
                           "type": "TextWidget",
                           "left": 0,
                           "top": 0,
-                          "width": 122,
-                          "height": 36,
+                          "width": 126,
+                          "height": 56,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "[\"STOP\", \"ARM\", \"READY\", \"TRIG'D\", \"AUTO\", \"ROLL\"][acq_status]",
@@ -1359,6 +1333,7 @@
                               "userData": 0
                             }
                           ],
+                          "preview": "READY",
                           "fitToContent": "none"
                         },
                         {
@@ -1366,11 +1341,12 @@
                           "type": "TextWidget",
                           "left": 0,
                           "top": 0,
-                          "width": 122,
-                          "height": 36,
+                          "width": 126,
+                          "height": 56,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "[\"STOP\", \"ARM\", \"READY\", \"TRIG'D\", \"AUTO\", \"ROLL\"][acq_status]",
+                          "visible": "",
                           "style": {
                             "isStateStyle": false,
                             "objID": "37b35148-db91-4614-b991-7dca7ff98e27",
@@ -1389,6 +1365,7 @@
                               "userData": 0
                             }
                           ],
+                          "preview": "TRIG'D",
                           "fitToContent": "none"
                         }
                       ]
@@ -1396,10 +1373,10 @@
                     {
                       "objID": "72d0ba1a-d828-467e-87cc-0526e7d87e82",
                       "type": "InputEmbeddedWidget",
-                      "left": 129,
-                      "top": 6,
-                      "width": 122,
-                      "height": 36,
+                      "left": 130,
+                      "top": 3,
+                      "width": 126,
+                      "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "timebase_scale",
@@ -1427,35 +1404,12 @@
                       }
                     },
                     {
-                      "objID": "750b049f-a72d-467c-9ee0-018fdbe6010a",
-                      "type": "TextWidget",
-                      "left": 5,
-                      "top": 44,
-                      "width": 52,
-                      "height": 36,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"CH1\"",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "fad100e9-9d91-4b0d-8744-5accbb700d37",
-                        "useStyle": "ui_body_muted",
-                        "conditionalStyles": [],
-                        "childStyles": [],
-                        "alignHorizontal": "center",
-                        "color": "scope_ch1"
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "fitToContent": "none"
-                    },
-                    {
                       "objID": "5ca6d060-63c4-418e-a3a2-75603909ba9d",
                       "type": "InputEmbeddedWidget",
-                      "left": 59,
-                      "top": 44,
-                      "width": 192,
-                      "height": 36,
+                      "left": 0,
+                      "top": 62,
+                      "width": 126,
+                      "height": 76,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "ch[0].scale",
@@ -1475,43 +1429,27 @@
                       "unit": "\"V\"",
                       "displayUnit": "\"auto\"",
                       "info": "\"CH1 volts per division\"",
+                      "label": "\"CH1\"",
+                      "labelPosition": "top",
                       "labelStyle": {
                         "isStateStyle": false,
                         "objID": "691ae4a9-b3a9-47c8-b645-2e91f00c48ef",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
-                    },
-                    {
-                      "objID": "02ad2bc2-a9b6-4e84-9ac1-ac42bef677bd",
-                      "type": "TextWidget",
-                      "left": 5,
-                      "top": 81,
-                      "width": 52,
-                      "height": 36,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"CH2\"",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "c9a5b7b9-2c5a-48c4-8ac2-9e76a20d216d",
-                        "useStyle": "ui_body_muted",
+                        "useStyle": "ui_label",
                         "conditionalStyles": [],
                         "childStyles": [],
+                        "font": "RobotoCondensedMedium18",
                         "alignHorizontal": "center",
-                        "color": "scope_ch2"
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "fitToContent": "none"
+                        "color": "scope_ch1",
+                        "padding": "0 0 4"
+                      }
                     },
                     {
                       "objID": "121d27ee-cf04-4dd0-8835-42a420aba1c4",
                       "type": "InputEmbeddedWidget",
-                      "left": 59,
-                      "top": 81,
-                      "width": 192,
-                      "height": 36,
+                      "left": 130,
+                      "top": 62,
+                      "width": 126,
+                      "height": 76,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "ch[1].scale",
@@ -1531,164 +1469,30 @@
                       "unit": "\"V\"",
                       "displayUnit": "\"auto\"",
                       "info": "\"CH2 volts per division\"",
+                      "label": "\"CH2\"",
+                      "labelPosition": "top",
                       "labelStyle": {
                         "isStateStyle": false,
                         "objID": "d2226e8f-cd79-41b9-bd0c-f32f64ec38e2",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
-                    },
-                    {
-                      "objID": "c2d53d46-e58a-47ac-90e7-773885d679ce",
-                      "type": "TextWidget",
-                      "left": 5,
-                      "top": 118,
-                      "width": 52,
-                      "height": 36,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"CH3\"",
-                      "visible": "num_channels > 2",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "de934788-c748-4750-b13d-267bc89e6423",
-                        "useStyle": "ui_body_muted",
+                        "useStyle": "ui_label",
                         "conditionalStyles": [],
                         "childStyles": [],
+                        "font": "RobotoCondensedMedium18",
                         "alignHorizontal": "center",
-                        "color": "scope_ch3"
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "fitToContent": "none"
-                    },
-                    {
-                      "objID": "24032d7f-6f57-4283-b1c8-fd6b85ec1631",
-                      "type": "InputEmbeddedWidget",
-                      "left": 59,
-                      "top": 118,
-                      "width": 192,
-                      "height": 36,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "ch[2].scale",
-                      "visible": "num_channels > 2",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "8a9f8605-e77a-4883-a74f-29f74c73775a",
-                        "useStyle": "ui_value",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "inputType": "number",
-                      "min": "0.001",
-                      "max": "1000",
-                      "precision": "0.001",
-                      "unit": "\"V\"",
-                      "displayUnit": "\"auto\"",
-                      "info": "\"CH3 volts per division\"",
-                      "labelStyle": {
-                        "isStateStyle": false,
-                        "objID": "42653009-d354-4af1-8cdb-3c8519c10c45",
-                        "conditionalStyles": [],
-                        "childStyles": []
+                        "color": "scope_ch2",
+                        "padding": "0 0 4"
                       }
-                    },
-                    {
-                      "objID": "8f3a8b17-32e7-4fa0-a5ec-15b0d014b386",
-                      "type": "TextWidget",
-                      "left": 5,
-                      "top": 155,
-                      "width": 52,
-                      "height": 36,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"CH4\"",
-                      "visible": "num_channels > 2",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "ceef0bff-0152-4cf0-89a3-1e3a5aa7ad4b",
-                        "useStyle": "ui_body_muted",
-                        "conditionalStyles": [],
-                        "childStyles": [],
-                        "alignHorizontal": "center",
-                        "color": "scope_ch4"
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "fitToContent": "none"
-                    },
-                    {
-                      "objID": "55fe78b5-3be2-43b8-a841-a15d2edcead4",
-                      "type": "InputEmbeddedWidget",
-                      "left": 59,
-                      "top": 155,
-                      "width": 192,
-                      "height": 36,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "ch[3].scale",
-                      "visible": "num_channels > 2",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "a1831996-2a2e-4cb9-b3ae-f224e951abc0",
-                        "useStyle": "ui_value",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "inputType": "number",
-                      "min": "0.001",
-                      "max": "1000",
-                      "precision": "0.001",
-                      "unit": "\"V\"",
-                      "displayUnit": "\"auto\"",
-                      "info": "\"CH4 volts per division\"",
-                      "labelStyle": {
-                        "isStateStyle": false,
-                        "objID": "755ebdce-0e65-4bc7-8826-8966ffce81b8",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
-                    },
-                    {
-                      "objID": "0ab3ffb3-d838-407f-957b-a7a2a2956ded",
-                      "type": "TextWidget",
-                      "left": 5,
-                      "top": 118,
-                      "width": 52,
-                      "height": 36,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"Trig\"",
-                      "visible": "num_channels <= 2",
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "b9849a87-738c-4f52-8993-3c5a592dcaa0",
-                        "useStyle": "ui_body_muted",
-                        "conditionalStyles": [],
-                        "childStyles": [],
-                        "alignHorizontal": "center",
-                        "color": "scope_trigger"
-                      },
-                      "timeline": [],
-                      "eventHandlers": [],
-                      "fitToContent": "none"
                     },
                     {
                       "objID": "f57c8e85-7cca-4464-b5d7-3cf2bbef1e40",
                       "type": "InputEmbeddedWidget",
-                      "left": 59,
-                      "top": 118,
-                      "width": 192,
-                      "height": 36,
+                      "left": 0,
+                      "top": 142,
+                      "width": 126,
+                      "height": 76,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "trigger_level",
-                      "visible": "num_channels <= 2",
                       "style": {
                         "isStateStyle": false,
                         "objID": "745a0e86-d724-4ae8-bf0d-7d84ad1e630c",
@@ -1705,24 +1509,30 @@
                       "unit": "\"V\"",
                       "displayUnit": "\"auto\"",
                       "info": "\"Trigger level\"",
+                      "label": "\"Trig\"",
+                      "labelPosition": "top",
                       "labelStyle": {
                         "isStateStyle": false,
                         "objID": "16624ce2-daad-4947-94e0-137ab17a0b23",
+                        "useStyle": "ui_label",
                         "conditionalStyles": [],
-                        "childStyles": []
+                        "childStyles": [],
+                        "font": "RobotoCondensedMedium18",
+                        "alignHorizontal": "center",
+                        "color": "scope_trigger",
+                        "padding": "0 0 4"
                       }
                     },
                     {
                       "objID": "97f3fed3-b6dd-4fb3-be6d-1b7c9ffae865",
                       "type": "SelectWidget",
-                      "left": 5,
-                      "top": 156,
-                      "width": 72,
-                      "height": 36,
+                      "left": 130,
+                      "top": 151,
+                      "width": 126,
+                      "height": 28,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "meas[0].source",
-                      "visible": "num_channels <= 2",
                       "style": {
                         "isStateStyle": false,
                         "objID": "85663e17-e132-4372-afdc-f5cd0758968e",
@@ -1738,8 +1548,8 @@
                           "type": "Text",
                           "left": 0,
                           "top": 0,
-                          "width": 72,
-                          "height": 36,
+                          "width": 126,
+                          "height": 28,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[0].item]",
@@ -1753,12 +1563,12 @@
                             "useStyle": "ui_body_muted",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "alignHorizontal": "left",
+                            "alignHorizontal": "center",
                             "color": "scope_ch1"
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "preview": "Demo PSU",
+                          "preview": "Period",
                           "fitToContent": "none"
                         },
                         {
@@ -1766,8 +1576,8 @@
                           "type": "Text",
                           "left": 0,
                           "top": 0,
-                          "width": 72,
-                          "height": 36,
+                          "width": 126,
+                          "height": 28,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[0].item]",
@@ -1781,68 +1591,12 @@
                             "useStyle": "ui_body_muted",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "alignHorizontal": "left",
+                            "alignHorizontal": "center",
                             "color": "scope_ch2"
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "preview": "Demo PSU",
-                          "fitToContent": "none"
-                        },
-                        {
-                          "objID": "2e0e802d-3ce1-44f2-bdf1-56a01ccd089b",
-                          "type": "Text",
-                          "left": 0,
-                          "top": 0,
-                          "width": 72,
-                          "height": 36,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[0].item]",
-                          "resizing": {
-                            "pinToEdge": 7,
-                            "fixSize": 2
-                          },
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "591d96c4-bb89-4035-a165-102433947ff1",
-                            "useStyle": "ui_body_muted",
-                            "conditionalStyles": [],
-                            "childStyles": [],
-                            "alignHorizontal": "left",
-                            "color": "scope_ch3"
-                          },
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "preview": "Demo PSU",
-                          "fitToContent": "none"
-                        },
-                        {
-                          "objID": "0dfb0be1-100b-4b64-ad5d-823c16559609",
-                          "type": "Text",
-                          "left": 0,
-                          "top": 0,
-                          "width": 72,
-                          "height": 36,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[0].item]",
-                          "resizing": {
-                            "pinToEdge": 7,
-                            "fixSize": 2
-                          },
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "f41e3f0b-3940-40ec-92b7-04422e7591db",
-                            "useStyle": "ui_body_muted",
-                            "conditionalStyles": [],
-                            "childStyles": [],
-                            "alignHorizontal": "left",
-                            "color": "scope_ch4"
-                          },
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "preview": "Demo PSU",
+                          "preview": "Period",
                           "fitToContent": "none"
                         }
                       ]
@@ -1850,14 +1604,13 @@
                     {
                       "objID": "553bb2b4-19bd-436f-a1be-cfaf2760f14c",
                       "type": "SelectWidget",
-                      "left": 77,
-                      "top": 156,
-                      "width": 174,
-                      "height": 36,
+                      "left": 130,
+                      "top": 180,
+                      "width": 126,
+                      "height": 28,
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "meas[0].kind",
-                      "visible": "num_channels <= 2",
                       "style": {
                         "isStateStyle": false,
                         "objID": "dac7d66f-a73d-4a4d-a422-b3ab1c0e3887",
@@ -1873,8 +1626,8 @@
                           "type": "DisplayDataWidget",
                           "left": 0,
                           "top": 0,
-                          "width": 174,
-                          "height": 36,
+                          "width": 126,
+                          "height": 28,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "meas[0].volts",
@@ -1884,7 +1637,7 @@
                             "useStyle": "ui_readonly",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "alignHorizontal": "left"
+                            "alignHorizontal": "center"
                           },
                           "timeline": [],
                           "eventHandlers": [],
@@ -1908,8 +1661,8 @@
                           "type": "DisplayDataWidget",
                           "left": 0,
                           "top": 0,
-                          "width": 174,
-                          "height": 36,
+                          "width": 126,
+                          "height": 28,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "meas[0].hertz",
@@ -1919,7 +1672,7 @@
                             "useStyle": "ui_readonly",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "alignHorizontal": "left"
+                            "alignHorizontal": "center"
                           },
                           "timeline": [],
                           "eventHandlers": [],
@@ -1943,8 +1696,8 @@
                           "type": "DisplayDataWidget",
                           "left": 0,
                           "top": 0,
-                          "width": 174,
-                          "height": 36,
+                          "width": 126,
+                          "height": 28,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "meas[0].seconds",
@@ -1954,7 +1707,7 @@
                             "useStyle": "ui_readonly",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "alignHorizontal": "left"
+                            "alignHorizontal": "center"
                           },
                           "timeline": [],
                           "eventHandlers": [],
@@ -1978,8 +1731,8 @@
                           "type": "DisplayDataWidget",
                           "left": 0,
                           "top": 0,
-                          "width": 174,
-                          "height": 36,
+                          "width": 126,
+                          "height": 28,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "meas[0].percent",
@@ -1989,7 +1742,7 @@
                             "useStyle": "ui_readonly",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "alignHorizontal": "left"
+                            "alignHorizontal": "center"
                           },
                           "timeline": [],
                           "eventHandlers": [],
@@ -2013,8 +1766,8 @@
                           "type": "Text",
                           "left": 0,
                           "top": 0,
-                          "width": 174,
-                          "height": 36,
+                          "width": 126,
+                          "height": 28,
                           "customInputs": [],
                           "customOutputs": [],
                           "data": "\"----\"",
@@ -2028,7 +1781,7 @@
                             "useStyle": "ui_readonly",
                             "conditionalStyles": [],
                             "childStyles": [],
-                            "alignHorizontal": "left"
+                            "alignHorizontal": "center"
                           },
                           "timeline": [],
                           "eventHandlers": [],
@@ -2040,13 +1793,13 @@
                     {
                       "objID": "1baeac65-653e-4e7c-9f1f-ddd0e605898c",
                       "type": "Text",
-                      "left": 5,
-                      "top": 191,
+                      "left": 0,
+                      "top": 218,
                       "width": 126,
-                      "height": 36,
+                      "height": 31,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "sample_rate >= 1000000 ? String.format(\"%.3g\", sample_rate / 1000000) + \" MSa/s\" : sample_rate >= 1000 ? String.format(\"%.3g\", sample_rate / 1000) + \" kSa/s\" : String.format(\"%.3g\", sample_rate) + \" Sa/s\"",
+                      "data": "sample_rate >= 1000000 ? String.format(\"%.3g\", sample_rate / 1000000) + \" MSa/s\" : \nsample_rate >= 1000    ? String.format(\"%.3g\", sample_rate / 1000)    + \" kSa/s\" : \n                         String.format(\"%.3g\", sample_rate)           + \" Sa/s\"",
                       "resizing": {
                         "pinToEdge": 7,
                         "fixSize": 2
@@ -2061,19 +1814,19 @@
                       },
                       "timeline": [],
                       "eventHandlers": [],
-                      "preview": "Demo PSU",
+                      "preview": "1.234 kSa/s",
                       "fitToContent": "none"
                     },
                     {
                       "objID": "b3427834-b5b3-4d63-b06b-8cb818740bd0",
                       "type": "Text",
-                      "left": 131,
-                      "top": 191,
-                      "width": 120,
-                      "height": 36,
+                      "left": 130,
+                      "top": 218,
+                      "width": 126,
+                      "height": 31,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "(trigger_source < num_channels ? `CH${trigger_source + 1}` : \"EXT\") + [\" Rising\", \" Falling\", \" Either\"][trigger_slope]",
+                      "data": "[\"CH1\", \"CH2\", \"EXT\"][trigger_source] + [\" Rising\", \" Falling\", \" Either\"][trigger_slope]",
                       "resizing": {
                         "pinToEdge": 7,
                         "fixSize": 2
@@ -2089,7 +1842,7 @@
                       },
                       "timeline": [],
                       "eventHandlers": [],
-                      "preview": "Demo PSU",
+                      "preview": "CH1 Falling",
                       "fitToContent": "none"
                     }
                   ],
@@ -2254,16 +2007,6 @@
                   "objID": "a21b526f-e91b-4dc8-bb08-d0f6c496dde9",
                   "field": "ch[1].trace",
                   "visible": "ch[1].enabled"
-                },
-                {
-                  "objID": "4ed1fd7a-b225-4d67-a424-2dc636ec2392",
-                  "field": "ch[2].trace",
-                  "visible": "num_channels > 2 && ch[2].enabled"
-                },
-                {
-                  "objID": "396ab8c4-5c54-44b6-800c-c7c8b85d585b",
-                  "field": "ch[3].trace",
-                  "visible": "num_channels > 2 && ch[3].enabled"
                 }
               ],
               "markers": [
@@ -2286,31 +2029,13 @@
                   "visible": "ch[1].enabled"
                 },
                 {
-                  "objID": "1d8dd537-848a-4ac8-9b3e-fd3f3d2a890b",
-                  "side": "left",
-                  "position": "ch[2].offset / ch[2].scale",
-                  "color": "scope_ch3",
-                  "label": "3",
-                  "line": false,
-                  "visible": "num_channels > 2 && ch[2].enabled"
-                },
-                {
-                  "objID": "671f81d7-8c21-47d8-ab4e-82b1e62293ce",
-                  "side": "left",
-                  "position": "ch[3].offset / ch[3].scale",
-                  "color": "scope_ch4",
-                  "label": "4",
-                  "line": false,
-                  "visible": "num_channels > 2 && ch[3].enabled"
-                },
-                {
                   "objID": "4db5f9b8-0214-4fa3-8e98-fb7693fe4b8b",
                   "side": "right",
                   "position": "trigger_level_div",
                   "color": "scope_trigger",
                   "label": "T",
                   "line": false,
-                  "visible": "trigger_source < num_channels && acq_status != Acquisition_status.Roll"
+                  "visible": "trigger_source != Trigger_source.EXT && acq_status != Acquisition_status.Roll"
                 },
                 {
                   "objID": "7d801f48-2f6f-4768-b412-3d947b89a621",
@@ -2435,33 +2160,11 @@
               "fitToContent": "none"
             },
             {
-              "objID": "e87c6757-b09c-4c05-9c3c-5930af14f7cc",
-              "type": "TextWidget",
-              "left": 209,
-              "top": 52,
-              "width": 58,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Time\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "c16b8fd8-c6cd-4a79-a9c3-646375ae0518",
-                "useStyle": "ui_body_muted",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "alignHorizontal": "center"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
               "objID": "01eb9077-0912-4a8f-9042-798ced3c5e79",
               "type": "InputEmbeddedWidget",
-              "left": 269,
+              "left": 209,
               "top": 52,
-              "width": 184,
+              "width": 244,
               "height": 42,
               "customInputs": [],
               "customOutputs": [],
@@ -2482,42 +2185,24 @@
               "unit": "\"s\"",
               "displayUnit": "\"auto\"",
               "info": "\"Seconds per division\"",
+              "label": "\"Time\"",
+              "labelPosition": "left",
               "labelStyle": {
                 "isStateStyle": false,
                 "objID": "edb6652c-b4b5-4012-af84-947e1e8457c4",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "39c30d48-da7f-49b3-9583-b82385fb2c20",
-              "type": "TextWidget",
-              "left": 209,
-              "top": 100,
-              "width": 58,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Trig\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "c4470678-a757-4a62-a966-fbe186458299",
-                "useStyle": "ui_body_muted",
+                "useStyle": "ui_label",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "alignHorizontal": "center",
-                "color": "scope_trigger"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
+                "font": "RobotoCondensedMedium18",
+                "padding": "0 8 0 0"
+              }
             },
             {
               "objID": "a4845d2c-1c36-439a-bf83-1db2ba38bdaa",
               "type": "InputEmbeddedWidget",
-              "left": 269,
+              "left": 209,
               "top": 100,
-              "width": 184,
+              "width": 244,
               "height": 42,
               "customInputs": [],
               "customOutputs": [],
@@ -2538,48 +2223,29 @@
               "unit": "\"V\"",
               "displayUnit": "\"auto\"",
               "info": "\"Trigger level\"",
+              "label": "\"Trig\"",
+              "labelPosition": "left",
               "labelStyle": {
                 "isStateStyle": false,
                 "objID": "1db3e2d0-46ff-4d02-95be-b6a80da5e446",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "4d111989-ec06-47f0-99f1-a6eac2fa162f",
-              "type": "TextWidget",
-              "left": 459,
-              "top": 4,
-              "width": 58,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"CH1\"",
-              "visible": "num_channels <= 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "42f7b5fb-7130-4712-9376-c1ed8f5a95c6",
-                "useStyle": "ui_body_muted",
+                "useStyle": "ui_label",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "alignHorizontal": "center",
-                "color": "scope_ch1"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
+                "font": "RobotoCondensedMedium18",
+                "color": "scope_trigger",
+                "padding": "0 8 0 0"
+              }
             },
             {
               "objID": "e49a62fc-78d1-4c78-ae1f-465ac16dc3b7",
               "type": "InputEmbeddedWidget",
-              "left": 519,
+              "left": 459,
               "top": 4,
-              "width": 224,
+              "width": 284,
               "height": 42,
               "customInputs": [],
               "customOutputs": [],
               "data": "ch[0].scale",
-              "visible": "num_channels <= 2",
               "style": {
                 "isStateStyle": false,
                 "objID": "31dd284f-42ba-42d2-b5b6-a4fa09fc7176",
@@ -2596,48 +2262,29 @@
               "unit": "\"V\"",
               "displayUnit": "\"auto\"",
               "info": "\"CH1 volts per division\"",
+              "label": "\"CH1\"",
+              "labelPosition": "left",
               "labelStyle": {
                 "isStateStyle": false,
                 "objID": "fe53d2ad-9555-43a2-8fdc-8a9fd91c7e90",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "d58a5b16-0974-4fe7-96b6-f8a5eda19322",
-              "type": "TextWidget",
-              "left": 459,
-              "top": 52,
-              "width": 58,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"CH2\"",
-              "visible": "num_channels <= 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "5a357c5e-7770-48dd-88c9-7ca98cfca51c",
-                "useStyle": "ui_body_muted",
+                "useStyle": "ui_label",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "alignHorizontal": "center",
-                "color": "scope_ch2"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
+                "font": "RobotoCondensedMedium18",
+                "color": "scope_ch1",
+                "padding": "0 8 0 0"
+              }
             },
             {
               "objID": "817fc2db-f94c-429f-8c46-899bdd52baff",
               "type": "InputEmbeddedWidget",
-              "left": 519,
+              "left": 459,
               "top": 52,
-              "width": 224,
+              "width": 284,
               "height": 42,
               "customInputs": [],
               "customOutputs": [],
               "data": "ch[1].scale",
-              "visible": "num_channels <= 2",
               "style": {
                 "isStateStyle": false,
                 "objID": "bdd7f316-69c0-487c-b612-312226ef160b",
@@ -2654,243 +2301,17 @@
               "unit": "\"V\"",
               "displayUnit": "\"auto\"",
               "info": "\"CH2 volts per division\"",
+              "label": "\"CH2\"",
+              "labelPosition": "left",
               "labelStyle": {
                 "isStateStyle": false,
                 "objID": "905f3b50-3ea5-4bbb-b2f4-12c6c623288d",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "a26d0340-a7a7-4b99-8b14-057ed683516d",
-              "type": "TextWidget",
-              "left": 459,
-              "top": 4,
-              "width": 50,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"CH1\"",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "f703dad3-f159-4985-8101-46f247a6f350",
-                "useStyle": "ui_body_muted",
+                "useStyle": "ui_label",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "alignHorizontal": "center",
-                "color": "scope_ch1"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "fe157fe8-76a7-428f-83c7-d1803f979d8d",
-              "type": "InputEmbeddedWidget",
-              "left": 511,
-              "top": 4,
-              "width": 88,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "ch[0].scale",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "cfe2cb22-e678-45fe-a35d-a2f2ebf188ee",
-                "useStyle": "ui_value",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "inputType": "number",
-              "min": "0.001",
-              "max": "1000",
-              "precision": "0.001",
-              "unit": "\"V\"",
-              "displayUnit": "\"auto\"",
-              "info": "\"CH1 volts per division\"",
-              "labelStyle": {
-                "isStateStyle": false,
-                "objID": "d3cd6a74-9d9c-4bfc-b316-bdd92132afe8",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "acc33ffa-a4f7-4b59-bc0a-9e96ea053a70",
-              "type": "TextWidget",
-              "left": 603,
-              "top": 4,
-              "width": 50,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"CH2\"",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "98705d60-35de-42a2-9225-233b19eff36c",
-                "useStyle": "ui_body_muted",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "alignHorizontal": "center",
-                "color": "scope_ch2"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "a5d5cc8b-2a40-49c2-b2ed-6889ecba0d35",
-              "type": "InputEmbeddedWidget",
-              "left": 655,
-              "top": 4,
-              "width": 88,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "ch[1].scale",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "d71f194a-e23f-4e23-9564-e0df3971578a",
-                "useStyle": "ui_value",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "inputType": "number",
-              "min": "0.001",
-              "max": "1000",
-              "precision": "0.001",
-              "unit": "\"V\"",
-              "displayUnit": "\"auto\"",
-              "info": "\"CH2 volts per division\"",
-              "labelStyle": {
-                "isStateStyle": false,
-                "objID": "bfa009a2-bd23-41ca-ba6b-3615011b1092",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "8b6ddad3-1c49-400b-a490-cc707948a75c",
-              "type": "TextWidget",
-              "left": 459,
-              "top": 52,
-              "width": 50,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"CH3\"",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "d318c35b-1805-40e4-a10e-f7d179e2361c",
-                "useStyle": "ui_body_muted",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "alignHorizontal": "center",
-                "color": "scope_ch3"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "7cc9fc84-030f-40ea-b587-361e5e1cf5d7",
-              "type": "InputEmbeddedWidget",
-              "left": 511,
-              "top": 52,
-              "width": 88,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "ch[2].scale",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "0be30389-b781-488d-8a6a-8cf5cdaedf93",
-                "useStyle": "ui_value",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "inputType": "number",
-              "min": "0.001",
-              "max": "1000",
-              "precision": "0.001",
-              "unit": "\"V\"",
-              "displayUnit": "\"auto\"",
-              "info": "\"CH3 volts per division\"",
-              "labelStyle": {
-                "isStateStyle": false,
-                "objID": "2b818824-f3b6-4862-85a4-38db21914f62",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "756eec04-ac81-4766-ac1c-c703e7a8c576",
-              "type": "TextWidget",
-              "left": 603,
-              "top": 52,
-              "width": 50,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"CH4\"",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "fb2a6e05-6e64-4076-bfac-dec6d69454c8",
-                "useStyle": "ui_body_muted",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "alignHorizontal": "center",
-                "color": "scope_ch4"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "c689e049-aa0f-4246-92dc-28c503bcdb5b",
-              "type": "InputEmbeddedWidget",
-              "left": 655,
-              "top": 52,
-              "width": 88,
-              "height": 42,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "ch[3].scale",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "76715763-5584-4eef-9a4b-130b20ad735f",
-                "useStyle": "ui_value",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "inputType": "number",
-              "min": "0.001",
-              "max": "1000",
-              "precision": "0.001",
-              "unit": "\"V\"",
-              "displayUnit": "\"auto\"",
-              "info": "\"CH4 volts per division\"",
-              "labelStyle": {
-                "isStateStyle": false,
-                "objID": "be6fd1c9-27e8-44f7-84ca-99690eb0a78b",
-                "conditionalStyles": [],
-                "childStyles": []
+                "font": "RobotoCondensedMedium18",
+                "color": "scope_ch2",
+                "padding": "0 8 0 0"
               }
             },
             {
@@ -2963,62 +2384,6 @@
                     "childStyles": [],
                     "alignHorizontal": "left",
                     "color": "scope_ch2"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "bc4efa1b-b72e-4c9f-8733-919548e55ec0",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 74,
-                  "height": 42,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[0].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "6675d3b8-2733-49ef-a357-2023e911deff",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch3"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "c48e68f8-7f26-41a1-ac2c-6dc6e02ab805",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 74,
-                  "height": 42,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[0].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "af2e0ce0-8e1c-479f-89fe-dd4d70132e47",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch4"
                   },
                   "timeline": [],
                   "eventHandlers": [],
@@ -3265,7 +2630,7 @@
             {
               "objID": "4821b33d-7e39-4b87-8f9f-7cc4f5e69224",
               "type": "Text",
-              "left": 250,
+              "left": 178,
               "top": 20,
               "width": 132,
               "height": 28,
@@ -3292,7 +2657,7 @@
             {
               "objID": "f8f1ca50-57ff-4c04-bb49-7ba376551dde",
               "type": "Text",
-              "left": 384,
+              "left": 312,
               "top": 20,
               "width": 106,
               "height": 28,
@@ -3319,7 +2684,7 @@
             {
               "objID": "a8ff8df7-d7f6-4c58-b6bf-5f940e3f8927",
               "type": "Text",
-              "left": 492,
+              "left": 420,
               "top": 20,
               "width": 108,
               "height": 28,
@@ -3348,7 +2713,7 @@
               "type": "ScopeChart",
               "left": 8,
               "top": 54,
-              "width": 592,
+              "width": 520,
               "height": 338,
               "customInputs": [],
               "customOutputs": [],
@@ -3373,16 +2738,6 @@
                   "objID": "dc28625e-8d82-44f1-b658-e4a5587c8a32",
                   "field": "ch[1].trace",
                   "visible": "ch[1].enabled"
-                },
-                {
-                  "objID": "2e39fc6a-e45a-4813-b822-79501f44c398",
-                  "field": "ch[2].trace",
-                  "visible": "num_channels > 2 && ch[2].enabled"
-                },
-                {
-                  "objID": "6949de66-45d3-4b11-938c-3a6ddef28243",
-                  "field": "ch[3].trace",
-                  "visible": "num_channels > 2 && ch[3].enabled"
                 }
               ],
               "markers": [
@@ -3405,31 +2760,13 @@
                   "visible": "ch[1].enabled"
                 },
                 {
-                  "objID": "92786e60-39ef-4697-8a89-fb8771d736cb",
-                  "side": "left",
-                  "position": "ch[2].offset / ch[2].scale",
-                  "color": "scope_ch3",
-                  "label": "3",
-                  "line": false,
-                  "visible": "num_channels > 2 && ch[2].enabled"
-                },
-                {
-                  "objID": "88c661e1-ab3b-4e5a-ba36-05fe3569379f",
-                  "side": "left",
-                  "position": "ch[3].offset / ch[3].scale",
-                  "color": "scope_ch4",
-                  "label": "4",
-                  "line": false,
-                  "visible": "num_channels > 2 && ch[3].enabled"
-                },
-                {
                   "objID": "9da76539-238b-4a9b-80dd-a6c32fad4a9e",
                   "side": "right",
                   "position": "trigger_level_div",
                   "color": "scope_trigger",
                   "label": "T",
                   "line": false,
-                  "visible": "trigger_source < num_channels && acq_status != Acquisition_status.Roll"
+                  "visible": "trigger_source != Trigger_source.EXT && acq_status != Acquisition_status.Roll"
                 },
                 {
                   "objID": "51e18c68-c155-4a39-b228-0ba0f3f8d496",
@@ -3445,9 +2782,9 @@
             {
               "objID": "db6674f6-8bd1-4870-8f43-3cc278519005",
               "type": "SelectWidget",
-              "left": 608,
+              "left": 536,
               "top": 8,
-              "width": 184,
+              "width": 256,
               "height": 40,
               "customInputs": [],
               "customOutputs": [],
@@ -3467,7 +2804,7 @@
                   "type": "TextWidget",
                   "left": 0,
                   "top": 0,
-                  "width": 184,
+                  "width": 256,
                   "height": 40,
                   "customInputs": [],
                   "customOutputs": [],
@@ -3497,7 +2834,7 @@
                   "type": "TextWidget",
                   "left": 0,
                   "top": 0,
-                  "width": 184,
+                  "width": 256,
                   "height": 40,
                   "customInputs": [],
                   "customOutputs": [],
@@ -3527,9 +2864,9 @@
             {
               "objID": "a89e8d13-85af-4a0f-b64d-f57c1ec469dc",
               "type": "TextWidget",
-              "left": 608,
+              "left": 536,
               "top": 52,
-              "width": 90,
+              "width": 126,
               "height": 36,
               "customInputs": [],
               "customOutputs": [],
@@ -3556,9 +2893,9 @@
             {
               "objID": "7fcc2970-d32d-4fae-b532-5d219cd0f851",
               "type": "TextWidget",
-              "left": 702,
+              "left": 666,
               "top": 52,
-              "width": 90,
+              "width": 126,
               "height": 36,
               "customInputs": [],
               "customOutputs": [],
@@ -3583,34 +2920,12 @@
               "fitToContent": "none"
             },
             {
-              "objID": "971463aa-022e-4519-8656-9488b7a5a61d",
-              "type": "TextWidget",
-              "left": 608,
-              "top": 92,
-              "width": 58,
-              "height": 36,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Time\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "1b4b749c-c5a9-4e03-b118-3ae5ed0e6723",
-                "useStyle": "ui_body_muted",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "alignHorizontal": "center"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
               "objID": "f13bddd6-c596-4e4f-bec6-8f221c0017d3",
               "type": "InputEmbeddedWidget",
-              "left": 668,
+              "left": 536,
               "top": 92,
-              "width": 124,
-              "height": 36,
+              "width": 126,
+              "height": 76,
               "customInputs": [],
               "customOutputs": [],
               "data": "timebase_scale",
@@ -3630,42 +2945,26 @@
               "unit": "\"s\"",
               "displayUnit": "\"auto\"",
               "info": "\"Seconds per division\"",
+              "label": "\"Time\"",
+              "labelPosition": "top",
               "labelStyle": {
                 "isStateStyle": false,
                 "objID": "fe7c224b-9f9c-49bd-ad64-7efdca39ff2a",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "ef39ea17-9372-4e83-9304-eac3ae099de5",
-              "type": "TextWidget",
-              "left": 608,
-              "top": 132,
-              "width": 58,
-              "height": 36,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Pos\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "5debea99-5de0-4ad1-ad63-7dfa90c50b04",
-                "useStyle": "ui_body_muted",
+                "useStyle": "ui_label",
                 "conditionalStyles": [],
                 "childStyles": [],
-                "alignHorizontal": "center"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
+                "font": "RobotoCondensedMedium18",
+                "alignHorizontal": "center",
+                "padding": "0 0 4"
+              }
             },
             {
               "objID": "8ac1cfca-f781-4dd7-a347-c3a6752973e6",
               "type": "InputEmbeddedWidget",
-              "left": 668,
-              "top": 132,
-              "width": 124,
-              "height": 36,
+              "left": 666,
+              "top": 92,
+              "width": 126,
+              "height": 76,
               "customInputs": [],
               "customOutputs": [],
               "data": "timebase_position",
@@ -3685,43 +2984,26 @@
               "unit": "\"s\"",
               "displayUnit": "\"auto\"",
               "info": "\"Position from the trigger\"",
+              "label": "\"Pos\"",
+              "labelPosition": "top",
               "labelStyle": {
                 "isStateStyle": false,
                 "objID": "90705dc9-eb3d-446d-b772-a45292600a1c",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "c5e759f0-de1b-4e26-8c65-8d996501e6d8",
-              "type": "TextWidget",
-              "left": 608,
-              "top": 172,
-              "width": 58,
-              "height": 36,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"Trig\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "95370b3c-885b-4ad9-af66-700e66d3d1a2",
-                "useStyle": "ui_body_muted",
+                "useStyle": "ui_label",
                 "conditionalStyles": [],
                 "childStyles": [],
+                "font": "RobotoCondensedMedium18",
                 "alignHorizontal": "center",
-                "color": "scope_trigger"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
+                "padding": "0 0 4"
+              }
             },
             {
               "objID": "175dbb80-1159-4b3a-95e8-a985bfebfa23",
               "type": "InputEmbeddedWidget",
-              "left": 668,
+              "left": 536,
               "top": 172,
-              "width": 124,
-              "height": 36,
+              "width": 126,
+              "height": 76,
               "customInputs": [],
               "customOutputs": [],
               "data": "trigger_level",
@@ -3741,23 +3023,30 @@
               "unit": "\"V\"",
               "displayUnit": "\"auto\"",
               "info": "\"Trigger level\"",
+              "label": "\"Trig\"",
+              "labelPosition": "top",
               "labelStyle": {
                 "isStateStyle": false,
                 "objID": "0cc73f9a-be46-4444-b2e1-7f8a6af5079e",
+                "useStyle": "ui_label",
                 "conditionalStyles": [],
-                "childStyles": []
+                "childStyles": [],
+                "font": "RobotoCondensedMedium18",
+                "alignHorizontal": "center",
+                "color": "scope_trigger",
+                "padding": "0 0 4"
               }
             },
             {
               "objID": "31c6e80d-1555-4986-9320-2c1e23f7696d",
               "type": "Text",
-              "left": 608,
-              "top": 210,
-              "width": 184,
-              "height": 28,
+              "left": 666,
+              "top": 179,
+              "width": 126,
+              "height": 31,
               "customInputs": [],
               "customOutputs": [],
-              "data": "(trigger_source < num_channels ? `CH${trigger_source + 1}` : \"EXT\") + [\" Rising\", \" Falling\", \" Either\"][trigger_slope] + \"  \" + (trigger_sweep == Trigger_sweep.Auto ? \"Auto\" : \"Normal\")",
+              "data": "[\"CH1\", \"CH2\", \"EXT\"][trigger_source] + [\" Rising\", \" Falling\", \" Either\"][trigger_slope]",
               "resizing": {
                 "pinToEdge": 0,
                 "fixSize": 0
@@ -3773,39 +3062,44 @@
               },
               "timeline": [],
               "eventHandlers": [],
-              "preview": "Trigger info",
+              "preview": "CH1 Falling",
               "fitToContent": "none"
             },
             {
-              "objID": "a837561c-fb40-4f69-8c79-a3bfd852d370",
-              "type": "TextWidget",
-              "left": 608,
-              "top": 242,
-              "width": 58,
-              "height": 36,
+              "objID": "bac958a9-3552-45db-990b-1bc7a18fa0e7",
+              "type": "Text",
+              "left": 666,
+              "top": 210,
+              "width": 126,
+              "height": 31,
               "customInputs": [],
               "customOutputs": [],
-              "data": "\"CH1\"",
+              "data": "trigger_sweep == Trigger_sweep.Auto ? \"Auto\" : \"Normal\"",
+              "resizing": {
+                "pinToEdge": 0,
+                "fixSize": 0
+              },
               "style": {
                 "isStateStyle": false,
-                "objID": "4e5c1ce4-cc7e-4cea-b8cc-dbcaed3f4039",
+                "objID": "e580beee-f16f-4237-8086-729c41b80192",
                 "useStyle": "ui_body_muted",
                 "conditionalStyles": [],
                 "childStyles": [],
                 "alignHorizontal": "center",
-                "color": "scope_ch1"
+                "color": "scope_trigger"
               },
               "timeline": [],
               "eventHandlers": [],
+              "preview": "Normal",
               "fitToContent": "none"
             },
             {
               "objID": "c91d3671-0888-4ada-9358-f9d5dce5a2ac",
               "type": "InputEmbeddedWidget",
-              "left": 668,
-              "top": 242,
-              "width": 124,
-              "height": 36,
+              "left": 536,
+              "top": 252,
+              "width": 126,
+              "height": 76,
               "customInputs": [],
               "customOutputs": [],
               "data": "ch[0].scale",
@@ -3825,43 +3119,27 @@
               "unit": "\"V\"",
               "displayUnit": "\"auto\"",
               "info": "\"CH1 volts per division\"",
+              "label": "\"CH1\"",
+              "labelPosition": "top",
               "labelStyle": {
                 "isStateStyle": false,
                 "objID": "25e8a7ee-1c4d-4254-841d-3b86c851c580",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "84882bfa-7b9d-40ff-9996-61f93fc2e2e7",
-              "type": "TextWidget",
-              "left": 608,
-              "top": 282,
-              "width": 58,
-              "height": 36,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"CH2\"",
-              "style": {
-                "isStateStyle": false,
-                "objID": "73ee7cc1-30dc-4f2e-93c0-9f3bb86da91a",
-                "useStyle": "ui_body_muted",
+                "useStyle": "ui_label",
                 "conditionalStyles": [],
                 "childStyles": [],
+                "font": "RobotoCondensedMedium18",
                 "alignHorizontal": "center",
-                "color": "scope_ch2"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
+                "color": "scope_ch1",
+                "padding": "0 0 4"
+              }
             },
             {
               "objID": "0b5a8838-8a19-4746-aa44-9fcbe4366982",
               "type": "InputEmbeddedWidget",
-              "left": 668,
-              "top": 282,
-              "width": 124,
-              "height": 36,
+              "left": 666,
+              "top": 252,
+              "width": 126,
+              "height": 76,
               "customInputs": [],
               "customOutputs": [],
               "data": "ch[1].scale",
@@ -3881,127 +3159,18 @@
               "unit": "\"V\"",
               "displayUnit": "\"auto\"",
               "info": "\"CH2 volts per division\"",
+              "label": "\"CH2\"",
+              "labelPosition": "top",
               "labelStyle": {
                 "isStateStyle": false,
                 "objID": "fe7d68de-fde0-4574-adc8-22678436159b",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "c1b2d154-a8cb-44d1-b0da-affcc7f0a7e4",
-              "type": "TextWidget",
-              "left": 608,
-              "top": 322,
-              "width": 58,
-              "height": 36,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"CH3\"",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "95dfa9d2-55a7-4a63-8a21-2d4bbfa2c1ca",
-                "useStyle": "ui_body_muted",
+                "useStyle": "ui_label",
                 "conditionalStyles": [],
                 "childStyles": [],
+                "font": "RobotoCondensedMedium18",
                 "alignHorizontal": "center",
-                "color": "scope_ch3"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "89ce78a3-33ea-4ccf-821a-e7f79b3c0ea5",
-              "type": "InputEmbeddedWidget",
-              "left": 668,
-              "top": 322,
-              "width": 124,
-              "height": 36,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "ch[2].scale",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "6dece527-5097-425f-b6a1-9bb9bc4ea042",
-                "useStyle": "ui_value",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "inputType": "number",
-              "min": "0.001",
-              "max": "1000",
-              "precision": "0.001",
-              "unit": "\"V\"",
-              "displayUnit": "\"auto\"",
-              "info": "\"CH3 volts per division\"",
-              "labelStyle": {
-                "isStateStyle": false,
-                "objID": "5e94f7df-ec76-453c-95e9-d1fbbdc7ee1b",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
-            },
-            {
-              "objID": "93c339ae-506d-4d02-88fe-1fe52fced9df",
-              "type": "TextWidget",
-              "left": 608,
-              "top": 362,
-              "width": 58,
-              "height": 36,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "\"CH4\"",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "1e89c606-ca15-41cd-80ce-b54138656252",
-                "useStyle": "ui_body_muted",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "alignHorizontal": "center",
-                "color": "scope_ch4"
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "fitToContent": "none"
-            },
-            {
-              "objID": "5395f88d-4937-4e26-9372-38b48c20e9a3",
-              "type": "InputEmbeddedWidget",
-              "left": 668,
-              "top": 362,
-              "width": 124,
-              "height": 36,
-              "customInputs": [],
-              "customOutputs": [],
-              "data": "ch[3].scale",
-              "visible": "num_channels > 2",
-              "style": {
-                "isStateStyle": false,
-                "objID": "0a2009d9-7289-4013-aa04-7a75015e526e",
-                "useStyle": "ui_value",
-                "conditionalStyles": [],
-                "childStyles": []
-              },
-              "timeline": [],
-              "eventHandlers": [],
-              "inputType": "number",
-              "min": "0.001",
-              "max": "1000",
-              "precision": "0.001",
-              "unit": "\"V\"",
-              "displayUnit": "\"auto\"",
-              "info": "\"CH4 volts per division\"",
-              "labelStyle": {
-                "isStateStyle": false,
-                "objID": "8edc2eb7-c3af-48b1-a97d-aa0e6ab763b0",
-                "conditionalStyles": [],
-                "childStyles": []
+                "color": "scope_ch2",
+                "padding": "0 0 4"
               }
             },
             {
@@ -4074,62 +3243,6 @@
                     "childStyles": [],
                     "alignHorizontal": "left",
                     "color": "scope_ch2"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "faaa12cc-782a-423f-9a62-40bc11cbd502",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 70,
-                  "height": 34,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[0].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "967b41ae-0e90-4717-b0e3-0e6e5f437370",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch3"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "a7e9841a-4c1a-4944-a3e5-1e2fdfc855f2",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 70,
-                  "height": 34,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[0].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "21f7baf2-c4aa-43f2-80ab-540d0d1a5772",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch4"
                   },
                   "timeline": [],
                   "eventHandlers": [],
@@ -4402,62 +3515,6 @@
                   "eventHandlers": [],
                   "preview": "Demo PSU",
                   "fitToContent": "none"
-                },
-                {
-                  "objID": "ec030465-515c-4e7f-afd5-baac3848dfab",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 70,
-                  "height": 34,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[1].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "05783556-c390-4b45-9636-905c5a87fb10",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch3"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "cbf34c52-305b-40be-accd-06007ee7f80e",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 70,
-                  "height": 34,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[1].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "488fc0d5-7572-4b4b-b228-c9868660a398",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch4"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
                 }
               ]
             },
@@ -4725,62 +3782,6 @@
                   "eventHandlers": [],
                   "preview": "Demo PSU",
                   "fitToContent": "none"
-                },
-                {
-                  "objID": "a3abcf58-4949-40a3-8122-251169e2859f",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 70,
-                  "height": 34,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[2].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "96f56c10-8e63-4b6b-b84f-19c891e4522e",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch3"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "c567710f-5d7e-42bb-b414-59902cddea8c",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 70,
-                  "height": 34,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[2].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "8691a107-ca9d-484c-8e0b-28f10f060473",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch4"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
                 }
               ]
             },
@@ -5043,62 +4044,6 @@
                     "childStyles": [],
                     "alignHorizontal": "left",
                     "color": "scope_ch2"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "111761c8-82a8-4fef-bc8e-472bb4eebab0",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 70,
-                  "height": 34,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[3].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "0665367d-52ef-468f-9554-18efec859c72",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch3"
-                  },
-                  "timeline": [],
-                  "eventHandlers": [],
-                  "preview": "Demo PSU",
-                  "fitToContent": "none"
-                },
-                {
-                  "objID": "e6c71b61-6cdd-48f9-8a8e-945f08b27038",
-                  "type": "Text",
-                  "left": 0,
-                  "top": 0,
-                  "width": 70,
-                  "height": 34,
-                  "customInputs": [],
-                  "customOutputs": [],
-                  "data": "[\"Vpp\", \"Vmax\", \"Vmin\", \"Vavg\", \"Vrms\", \"Vamp\", \"Vtop\", \"Vbase\", \"Freq\", \"Period\", \"+Width\", \"-Width\", \"+Duty\", \"Rise\", \"Fall\"][meas[3].item]",
-                  "resizing": {
-                    "pinToEdge": 7,
-                    "fixSize": 2
-                  },
-                  "style": {
-                    "isStateStyle": false,
-                    "objID": "73758184-272c-472c-a25e-ecd1f13219ff",
-                    "useStyle": "ui_body_muted",
-                    "conditionalStyles": [],
-                    "childStyles": [],
-                    "alignHorizontal": "left",
-                    "color": "scope_ch4"
                   },
                   "timeline": [],
                   "eventHandlers": [],
@@ -5539,7 +4484,6 @@
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "\"Channel 1\"",
-                      "visible": "num_channels <= 2",
                       "variantRules": [
                         {
                           "objID": "4b4f15fa-94ac-4f7b-92d2-bee52bfc8341",
@@ -5575,7 +4519,6 @@
                       "customInputs": [],
                       "customOutputs": [],
                       "data": "\"Channel 2\"",
-                      "visible": "num_channels <= 2",
                       "variantRules": [
                         {
                           "objID": "4d5ba12f-04af-4454-add1-96fdff3333e0",
@@ -5594,42 +4537,6 @@
                       "eventHandlers": [
                         {
                           "objID": "a0f286e3-a5f7-4361-8271-e723ddac3eb1",
-                          "eventName": "CLICKED",
-                          "handlerType": "flow",
-                          "userData": 0
-                        }
-                      ],
-                      "flexGrow": true
-                    },
-                    {
-                      "objID": "ce927be9-0802-47ef-b5dd-f6bcd3e558ef",
-                      "type": "ButtonWidget",
-                      "left": 0,
-                      "top": 0,
-                      "width": 88,
-                      "height": 48,
-                      "customInputs": [],
-                      "customOutputs": [],
-                      "data": "\"Channels\"",
-                      "visible": "num_channels > 2",
-                      "variantRules": [
-                        {
-                          "objID": "7a9f4d9f-1dbe-4cb2-aa8e-181e00a3a9e1",
-                          "variant": "selected",
-                          "condition": "settings_tab == 2"
-                        }
-                      ],
-                      "style": {
-                        "isStateStyle": false,
-                        "objID": "e5ef2299-9924-46aa-af15-fbccc98f33f6",
-                        "useStyle": "tab",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      },
-                      "timeline": [],
-                      "eventHandlers": [
-                        {
-                          "objID": "e35e306e-24fe-4a16-864a-ff922fca9133",
                           "eventName": "CLICKED",
                           "handlerType": "flow",
                           "userData": 0
@@ -6599,7 +5506,7 @@
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
-                                  "options": "num_channels > 2 ? [\"CH1\", \"CH2\", \"CH3\", \"CH4\", \"EXT\"] : [\"CH1\", \"CH2\", \"EXT\"]",
+                                  "options": "[\"CH1\", \"CH2\", \"EXT\"]",
                                   "label": "\"Source\"",
                                   "labelStyle": {
                                     "isStateStyle": false,
@@ -6787,7 +5694,7 @@
                               "height": 56,
                               "customInputs": [],
                               "customOutputs": [],
-                              "visible": "trigger_source < num_channels",
+                              "visible": "trigger_source != Trigger_source.EXT",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "8eb3888e-e755-4154-9220-86a3c2e6dc62",
@@ -7041,88 +5948,6 @@
                       "eventHandlers": [],
                       "name": "Channel",
                       "widgets": [
-                        {
-                          "objID": "c4b999bc-2468-4f08-87c7-420cf0ff853f",
-                          "type": "ContainerWidget",
-                          "left": 0,
-                          "top": 0,
-                          "width": 776,
-                          "height": 56,
-                          "customInputs": [],
-                          "customOutputs": [],
-                          "visible": "num_channels > 2",
-                          "style": {
-                            "isStateStyle": false,
-                            "objID": "92048b01-a97a-4f87-8a87-d9135c6ebd7f",
-                            "useStyle": "ui_text",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          },
-                          "timeline": [],
-                          "eventHandlers": [],
-                          "name": "Channel",
-                          "widgets": [
-                            {
-                              "objID": "8e29d4c0-a90c-4747-9edc-d3e7d183f052",
-                              "type": "ContainerWidget",
-                              "left": 0,
-                              "top": 0,
-                              "width": 384,
-                              "height": 56,
-                              "customInputs": [],
-                              "customOutputs": [],
-                              "style": {
-                                "isStateStyle": false,
-                                "objID": "4aea87d5-7aab-4767-b960-527e974b9a48",
-                                "useStyle": "ui_group",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              },
-                              "timeline": [],
-                              "eventHandlers": [],
-                              "name": "Channel",
-                              "widgets": [
-                                {
-                                  "objID": "66c1ece1-5f27-43ea-8260-a57b58d70163",
-                                  "type": "DropDownListWidget",
-                                  "left": 0,
-                                  "top": 0,
-                                  "width": 382,
-                                  "height": 54,
-                                  "customInputs": [],
-                                  "customOutputs": [],
-                                  "data": "settings_channel",
-                                  "preset": "Dropdown row",
-                                  "style": {
-                                    "isStateStyle": false,
-                                    "objID": "348ce689-bd20-462e-bab1-2b11a3bd68d5",
-                                    "useStyle": "ui_value",
-                                    "conditionalStyles": [],
-                                    "childStyles": []
-                                  },
-                                  "timeline": [],
-                                  "eventHandlers": [],
-                                  "options": "[\"CH1\", \"CH2\", \"CH3\", \"CH4\"]",
-                                  "label": "\"Channel\"",
-                                  "labelStyle": {
-                                    "isStateStyle": false,
-                                    "objID": "33fdeb88-3310-4e26-81ba-828be7fed06b",
-                                    "useStyle": "ui_row_label",
-                                    "conditionalStyles": [],
-                                    "childStyles": [],
-                                    "padding": "8 10 8 16"
-                                  },
-                                  "boxWidth": 140
-                                }
-                              ],
-                              "layout": "vertical",
-                              "gap": 0,
-                              "alignItems": "stretch"
-                            }
-                          ],
-                          "layout": "horizontal",
-                          "gap": 8
-                        },
                         {
                           "objID": "e9531a5e-2ec9-4b9e-8451-2d4915580afb",
                           "type": "ContainerWidget",
@@ -7753,7 +6578,7 @@
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
-                                  "options": "num_channels > 2 ? [\"CH1\", \"CH2\", \"CH3\", \"CH4\"] : [\"CH1\", \"CH2\"]",
+                                  "options": "[\"CH1\", \"CH2\"]",
                                   "label": "\"Meas. 1 source\"",
                                   "labelStyle": {
                                     "isStateStyle": false,
@@ -7891,7 +6716,7 @@
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
-                                  "options": "num_channels > 2 ? [\"CH1\", \"CH2\", \"CH3\", \"CH4\"] : [\"CH1\", \"CH2\"]",
+                                  "options": "[\"CH1\", \"CH2\"]",
                                   "label": "\"Meas. 2 source\"",
                                   "labelStyle": {
                                     "isStateStyle": false,
@@ -8029,7 +6854,7 @@
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
-                                  "options": "num_channels > 2 ? [\"CH1\", \"CH2\", \"CH3\", \"CH4\"] : [\"CH1\", \"CH2\"]",
+                                  "options": "[\"CH1\", \"CH2\"]",
                                   "label": "\"Meas. 3 source\"",
                                   "labelStyle": {
                                     "isStateStyle": false,
@@ -8167,7 +6992,7 @@
                                   },
                                   "timeline": [],
                                   "eventHandlers": [],
-                                  "options": "num_channels > 2 ? [\"CH1\", \"CH2\", \"CH3\", \"CH4\"] : [\"CH1\", \"CH2\"]",
+                                  "options": "[\"CH1\", \"CH2\"]",
                                   "label": "\"Meas. 4 source\"",
                                   "labelStyle": {
                                     "isStateStyle": false,
@@ -8299,7 +7124,7 @@
                               "height": 48,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "num_channels",
+                              "data": "2",
                               "preset": "Info row",
                               "style": {
                                 "isStateStyle": false,
@@ -8718,24 +7543,6 @@
           ]
         },
         {
-          "objID": "65543ad1-3538-44b2-a4ea-946b4b58f417",
-          "type": "SetVariableActionComponent",
-          "left": 900,
-          "top": 460,
-          "width": 260,
-          "height": 57,
-          "customInputs": [],
-          "customOutputs": [],
-          "description": "Tab Channels",
-          "entries": [
-            {
-              "objID": "9338f449-f6cb-4353-9455-b37ba17408e2",
-              "variable": "settings_tab",
-              "value": "2"
-            }
-          ]
-        },
-        {
           "objID": "6c985a12-0475-4cf9-91d3-fe589e4efd7b",
           "type": "SetVariableActionComponent",
           "left": 900,
@@ -8799,13 +7606,6 @@
           "source": "40323c47-4062-44a0-959b-46c8f79a2b9e",
           "output": "CLICKED",
           "target": "542d999e-27af-441c-ad5c-cb2efc01acbf",
-          "input": "@seqin"
-        },
-        {
-          "objID": "6379feab-2639-4d22-bb49-d8db5b40be7e",
-          "source": "ce927be9-0802-47ef-b5dd-f6bcd3e558ef",
-          "output": "CLICKED",
-          "target": "65543ad1-3538-44b2-a4ea-946b4b58f417",
           "input": "@seqin"
         },
         {
@@ -8942,7 +7742,7 @@
             "objID": "77a1ac9a-ba4a-400a-8840-030db21ee70b",
             "name": "CHANnel#:DISPlay",
             "tags": "channels",
-            "description": "Turns the channel on or off. `<n>` is the channel: 1 or 2 (1 to 4 on a 4-channel scope), else error -114. `*RST`: channels 1 and 2 on.",
+            "description": "Turns the channel on or off. `<n>` is the channel: 1 or 2, else error -114. `*RST`: channels 1 and 2 on.",
             "parameters": [
               {
                 "objID": "e4da8771-146f-412f-af1f-e005efcd1699",
@@ -8995,7 +7795,7 @@
             "objID": "adf5e66c-d46d-4eb3-aca8-c0dfea28dd09",
             "name": "CHANnel#:SCALe",
             "tags": "channels",
-            "description": "Sets the volts per division of the channel, at the probe tip: from 1 mV to 10 V times the probe attenuation (`CHANnel<n>:PROBe`). Any value in the range (the fine adjustment); the pages step in 1-2-5. `<n>` is the channel: 1 or 2 (1 to 4 on a 4-channel scope), else error -114. `*RST`: 10 V/div at the tip with the 10x probe... 1 V.",
+            "description": "Sets the volts per division of the channel, at the probe tip: from 1 mV to 10 V times the probe attenuation (`CHANnel<n>:PROBe`). Any value in the range (the fine adjustment); the pages step in 1-2-5. `<n>` is the channel: 1 or 2, else error -114. `*RST`: 10 V/div at the tip with the 10x probe... 1 V.",
             "parameters": [
               {
                 "objID": "7ea0bf2c-167f-4471-b927-a0e93d55c58d",
@@ -9065,7 +7865,7 @@
             "objID": "b15886db-d626-471d-8aab-7e1c63264eb8",
             "name": "CHANnel#:OFFSet",
             "tags": "channels",
-            "description": "Sets the offset of the channel: the volts the front end adds to the signal, so 0 V is that far above the middle of the screen. Up to ±2 V at the input connector below 0.5 V/div, ±40 V from 0.5 V/div (times the probe attenuation); a value beyond is set to the limit. `<n>` is the channel: 1 or 2 (1 to 4 on a 4-channel scope), else error -114. `*RST`: 0 V.",
+            "description": "Sets the offset of the channel: the volts the front end adds to the signal, so 0 V is that far above the middle of the screen. Up to ±2 V at the input connector below 0.5 V/div, ±40 V from 0.5 V/div (times the probe attenuation); a value beyond is set to the limit. `<n>` is the channel: 1 or 2, else error -114. `*RST`: 0 V.",
             "parameters": [
               {
                 "objID": "209725ed-f3f7-4674-a389-a318243f833f",
@@ -9121,7 +7921,7 @@
             "objID": "bf47ef01-f487-47b2-930a-aed31e9f2d57",
             "name": "CHANnel#:COUPling",
             "tags": "channels",
-            "description": "Sets the input coupling of the channel. `<n>` is the channel: 1 or 2 (1 to 4 on a 4-channel scope), else error -114. `*RST`: `DC`.",
+            "description": "Sets the input coupling of the channel. `<n>` is the channel: 1 or 2, else error -114. `*RST`: `DC`.",
             "parameters": [
               {
                 "objID": "d2e1666e-1bf5-4534-aa9b-614e5ea3b9f8",
@@ -9176,7 +7976,7 @@
             "objID": "3496f806-f5c0-45ab-993a-f5b5571e882a",
             "name": "CHANnel#:PROBe",
             "tags": "channels",
-            "description": "Sets the attenuation of the probe the scope counts with: the volts the scope shows are the volts at the input connector times it. The volts per division and the offset change with it, so the trace stays where it is. `<n>` is the channel: 1 or 2 (1 to 4 on a 4-channel scope), else error -114. `*RST`: 10.",
+            "description": "Sets the attenuation of the probe the scope counts with: the volts the scope shows are the volts at the input connector times it. The volts per division and the offset change with it, so the trace stays where it is. `<n>` is the channel: 1 or 2, else error -114. `*RST`: 10.",
             "parameters": [
               {
                 "objID": "be16af72-349e-48ba-b585-b4ec7c99e186",
@@ -9230,7 +8030,7 @@
             "objID": "e81e5e69-998f-4be2-9c2c-d4deb842205d",
             "name": "CHANnel#:BWLimit",
             "tags": "channels",
-            "description": "Turns the bandwidth limit filter of the channel on or off: it cuts the bandwidth to a fifth (and the noise with it). `<n>` is the channel: 1 or 2 (1 to 4 on a 4-channel scope), else error -114. `*RST`: off.",
+            "description": "Turns the bandwidth limit filter of the channel on or off: it cuts the bandwidth to a fifth (and the noise with it). `<n>` is the channel: 1 or 2, else error -114. `*RST`: off.",
             "parameters": [
               {
                 "objID": "61fc1368-4ed7-4c0e-87ba-69368c863e93",
@@ -9283,7 +8083,7 @@
             "objID": "71e86075-7761-4ea4-93c5-3ee69c5d5fcf",
             "name": "CHANnel#:INVert",
             "tags": "channels",
-            "description": "Turns the trace of the channel upside down. The trigger and the measurements see the inverted signal. `<n>` is the channel: 1 or 2 (1 to 4 on a 4-channel scope), else error -114. `*RST`: off.",
+            "description": "Turns the trace of the channel upside down. The trigger and the measurements see the inverted signal. `<n>` is the channel: 1 or 2, else error -114. `*RST`: off.",
             "parameters": [
               {
                 "objID": "bce52d40-a4cc-4fe2-b782-11e9cb028493",
@@ -9584,7 +8384,7 @@
             "objID": "79a65f53-c413-4deb-b3fd-72c7cfd27710",
             "name": "ACQuire:MDEPth",
             "tags": "acquisition",
-            "description": "Sets the memory depth: the samples of each channel in a record. The channels that are on share the memory: one channel has all of it, two a half each, three or four a quarter each; a peak detect sample takes two. `*RST`: `AUTO`.",
+            "description": "Sets the memory depth: the samples of each channel in a record. The channels that are on share the memory: one channel has all of it, two a half each; a peak detect sample takes two. `*RST`: `AUTO`.",
             "parameters": [
               {
                 "objID": "3ef6327c-e814-4a83-a3d3-b9edcca4fec9",
@@ -9783,7 +8583,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "- `CH1` to `CH4`: a channel (error -241 for a channel the scope doesn't have).\n- `EXTernal`: the BB3+ trigger: `INITiate` arms the scope and `*TRG` triggers it at its sync pulse."
+                "description": "- `CH1` or `CH2`: a channel.\n- `EXTernal`: the BB3+ trigger: `INITiate` arms the scope and `*TRG` triggers it at its sync pulse."
               }
             ],
             "response": {
@@ -9813,7 +8613,7 @@
                 }
               ],
               "items": [],
-              "description": "`CH1` to `CH4` or `EXTernal`."
+              "description": "`CH1`, `CH2` or `EXTernal`."
             },
             "addressing": {
               "objID": "22470b29-345f-47b7-b065-a836ca448f82",
@@ -10262,7 +9062,7 @@
                   }
                 ],
                 "isOptional": true,
-                "description": "`CH1` to `CH4`, `CH1` if not given."
+                "description": "`CH1` or `CH2`, `CH1` if not given."
               }
             ],
             "response": {
@@ -10306,7 +9106,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "`CH1` to `CH4`."
+                "description": "`CH1` or `CH2`."
               }
             ],
             "response": {
@@ -10336,7 +9136,7 @@
                 }
               ],
               "items": [],
-              "description": "`CH1` to `CH4`."
+              "description": "`CH1` or `CH2`."
             },
             "addressing": {
               "objID": "5ad01b0c-99b1-417e-b757-e9466eea5784",
@@ -11242,19 +10042,9 @@
             "value": "1"
           },
           {
-            "objID": "29509f7c-f209-4a39-8253-709b174b8f2c",
-            "name": "CH3",
-            "value": "2"
-          },
-          {
-            "objID": "79f5023f-25ee-4b72-9059-c4707763f2ba",
-            "name": "CH4",
-            "value": "3"
-          },
-          {
             "objID": "1aa8f172-80f2-4913-a43f-5fa78e47cdc9",
             "name": "EXTernal",
-            "value": "4"
+            "value": "2"
           }
         ]
       },
@@ -11403,16 +10193,6 @@
             "objID": "8862c05f-8951-436f-8f22-cfc0283783b8",
             "name": "CH2",
             "value": "1"
-          },
-          {
-            "objID": "e3381f5a-f3f4-48b0-86c5-fc8dacdb2b1e",
-            "name": "CH3",
-            "value": "2"
-          },
-          {
-            "objID": "ae3593db-c5e1-4938-8ec3-23d5f071dacf",
-            "name": "CH4",
-            "value": "3"
           }
         ]
       },
@@ -11518,26 +10298,6 @@
         "Dark": "#38D0F0",
         "Light": "#00789C",
         "Legacy": "#60D8F8"
-      }
-    },
-    {
-      "objID": "e012f8bf-89b3-4cb0-8511-5f9e53691deb",
-      "name": "scope_ch3",
-      "tags": "scope",
-      "themeValues": {
-        "Dark": "#F060D0",
-        "Light": "#B0108C",
-        "Legacy": "#F888E0"
-      }
-    },
-    {
-      "objID": "5f6321a4-93d3-4316-9b0f-d26451933042",
-      "name": "scope_ch4",
-      "tags": "scope",
-      "themeValues": {
-        "Dark": "#6C9CFF",
-        "Light": "#1E4FD0",
-        "Legacy": "#88B0FF"
       }
     },
     {

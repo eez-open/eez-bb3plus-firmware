@@ -134,8 +134,8 @@ static struct {
     // the traces as BB3+ gets them, in two buffers: the runtime reads the
     // last one sent (and sends it again when BB3+ asks for the assets), the
     // next one is written in the other
-    int16_t trace_points[2][PROJECT_CHANNELS][2 * TRACE_POINTS];
-    bb3_trace_t traces[2][PROJECT_CHANNELS];
+    int16_t trace_points[2][NUM_CHANNELS][2 * TRACE_POINTS];
+    bb3_trace_t traces[2][NUM_CHANNELS];
     uint8_t write_buffer;
     bool publish;
     uint32_t capture;
@@ -199,12 +199,12 @@ static int count_channels(uint8_t channels) {
     return count;
 }
 
-// The memory has a bank for each pair of channels: one channel has all of
-// it, two channels a half each, three or four a quarter each. A sample of a
-// peak detect acquisition has two numbers.
+// The channels that are on share the memory: one channel has all of it, two
+// channels a half each. A sample of a peak detect acquisition has two
+// numbers.
 uint32_t scope_get_memory_per_channel(void) {
     int count = count_channels(get_enabled_channels());
-    uint32_t samples = SCOPE_MEMORY_SAMPLES / (count <= 1 ? 1 : count == 2 ? 2 : 4);
+    uint32_t samples = SCOPE_MEMORY_SAMPLES / (count <= 1 ? 1 : 2);
     if (module_fields.acquire_mode == MODULE_ENUM_ACQUIRE_MODE_PEAK) {
         samples /= 2;
     }
@@ -393,12 +393,12 @@ static int16_t volts_to_trace(uint8_t channel, float volts) {
 // tick in which the runtime is not sending another capture
 static void build_traces(void) {
     uint8_t buffer = scope.write_buffer;
-    for (uint8_t i = 0; i < PROJECT_CHANNELS; i++) {
+    for (uint8_t i = 0; i < NUM_CHANNELS; i++) {
         bb3_trace_t *trace = &scope.traces[buffer][i];
         int16_t *points = scope.trace_points[buffer][i];
         trace->field_index = MODULE_FIELD_CH(i, MODULE_CH_TRACE);
         trace->points = points;
-        if (i >= NUM_CHANNELS || !module_fields.ch[i].enabled || !scope.has_points[i]) {
+        if (!module_fields.ch[i].enabled || !scope.has_points[i]) {
             trace->num_points = 0;
             continue;
         }
@@ -420,7 +420,7 @@ static void build_traces(void) {
 
 static void publish(void) {
     if (scope.publish && !bb3_traces_is_sending()) {
-        bb3_traces_send(++scope.capture, scope.traces[scope.write_buffer], PROJECT_CHANNELS);
+        bb3_traces_send(++scope.capture, scope.traces[scope.write_buffer], NUM_CHANNELS);
         scope.write_buffer ^= 1;
         scope.publish = false;
     }
@@ -1062,7 +1062,7 @@ static void update_status_fields(void) {
 static bb3_scpi_error_t trigger_initiate(uint32_t *channels) {
     *channels = 0;
     scope.ext_started = false;
-    if (module_fields.trigger_source == TRIGGER_SOURCE_EXT && module_fields.run_state != MODULE_ENUM_RUN_STATE_STOP && !scope.acquisition.roll) {
+    if (module_fields.trigger_source == MODULE_ENUM_TRIGGER_SOURCE_EXT && module_fields.run_state != MODULE_ENUM_RUN_STATE_STOP && !scope.acquisition.roll) {
         *channels = 1;
     }
     return 0;

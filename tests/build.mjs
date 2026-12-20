@@ -38,10 +38,10 @@ const MODULES = [
 ];
 
 // The Demo Scope in another configuration of its hardware, for its test in
-// demo_scope_scpi.test.mjs: in its own build folder (<build>-4ch), not copied
-// next to the simulator
+// demo_scope_scpi.test.mjs: in its own build folder (<build>-variant), not
+// copied next to the simulator
 const SCOPE = path.join(REPO, "modules/module-demo-scope/simulator");
-const SCOPE_VARIANT = ["-DSCOPE_NUM_CHANNELS=4", "-DSCOPE_SAMPLE_RATE_MHZ=100", "-DSCOPE_ADC_BITS=8", "-DSCOPE_MEMORY_MB=64", "-DSIMULATOR_DIR="];
+const SCOPE_VARIANT = ["-DSCOPE_SAMPLE_RATE_MHZ=100", "-DSCOPE_ADC_BITS=8", "-DSCOPE_MEMORY_MB=64", "-DSIMULATOR_DIR="];
 
 const jobs = String(os.availableParallelism());
 
@@ -79,4 +79,4 @@ function buildModule(folder, suffix = "", options = []) {
 for (const folder of MODULES) {
     buildModule(folder);
 }
-buildModule(SCOPE, "-4ch", SCOPE_VARIANT);
+buildModule(SCOPE, "-variant", SCOPE_VARIANT);

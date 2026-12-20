@@ -121,11 +121,9 @@ typedef struct {
 static input_t inputs[NUM_CHANNELS];
 
 static void reset_inputs(void) {
-    static const input_t defaults[4] = {
+    static const input_t defaults[NUM_CHANNELS] = {
         { FUNCTION_SINE, 1e3, 3.0, 0.0, 50, 0, 2e-3, 5e-9, 10 },
         { FUNCTION_SQUARE, 1e3, 2.0, 1.0, 50, 0, 2e-3, 10e-9, 10 },
-        { FUNCTION_TRIANGLE, 500, 4.0, 0.0, 50, 0, 2e-3, 5e-9, 10 },
-        { FUNCTION_PROBE_COMPENSATION, 1e3, 3.0, 1.5, 50, 0, 1e-3, 2e-6, 10 },
     };
     for (int i = 0; i < NUM_CHANNELS; i++) {
         inputs[i] = defaults[i];

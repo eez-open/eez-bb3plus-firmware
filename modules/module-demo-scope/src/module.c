@@ -35,7 +35,6 @@ bool module_init(void) {
     }
 
     // what the scope is, for the pages (the build options of scope_config.h)
-    module_fields.num_channels = NUM_CHANNELS;
     module_fields.max_sample_rate = (float)SCOPE_MAX_SAMPLE_RATE;
     module_fields.adc_bits = SCOPE_ADC_BITS;
     module_fields.memory_mb = SCOPE_MEMORY_MB;

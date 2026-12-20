@@ -27,14 +27,9 @@
 #define SCOPE_CONFIG_H
 
 // The hardware of the scope, chosen when the firmware is built (the CMake
-// cache variables of simulator/CMakeLists.txt set them). The defaults are
-// the scope of the README: 2 channels, 50 MSa/s, a 12-bit ADC and 16 MB of
-// sample memory.
-
-// The number of input channels: 2 or 4
-#ifndef SCOPE_NUM_CHANNELS
-#define SCOPE_NUM_CHANNELS 2
-#endif
+// cache variables of simulator/CMakeLists.txt set them). The scope has 2
+// channels; the defaults are the scope of the README: 50 MSa/s, a 12-bit ADC
+// and 16 MB of sample memory.
 
 // The sample rate of the ADC in MSa/s: 20, 50, 80 or 100. Every channel has
 // its own ADC, so the rate is the same with all the channels on.
@@ -50,10 +45,6 @@
 // The sample memory in MB: 8, 16, 32 or 64. The channels that are on share it.
 #ifndef SCOPE_MEMORY_MB
 #define SCOPE_MEMORY_MB 16
-#endif
-
-#if SCOPE_NUM_CHANNELS != 2 && SCOPE_NUM_CHANNELS != 4
-#error "SCOPE_NUM_CHANNELS must be 2 or 4"
 #endif
 
 #if SCOPE_SAMPLE_RATE_MHZ != 20 && SCOPE_SAMPLE_RATE_MHZ != 50 && SCOPE_SAMPLE_RATE_MHZ != 80 && SCOPE_SAMPLE_RATE_MHZ != 100
