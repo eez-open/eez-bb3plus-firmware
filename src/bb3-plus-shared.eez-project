@@ -379,13 +379,7 @@
               "layout": "static"
             },
             "listType": "vertical",
-            "gap": 0,
-            "pageDotsStyle": {
-              "isStateStyle": false,
-              "objID": "6a2d91fb-65db-a10b-874c-73b1170c9acb",
-              "conditionalStyles": [],
-              "childStyles": []
-            }
+            "gap": 0
           }
         },
         {
@@ -2205,35 +2199,6 @@
     },
     {
       "isStateStyle": false,
-      "objID": "a1f41cd2-c628-4d29-b154-571fdea87b2e",
-      "id": 21,
-      "name": "ui_page_dot",
-      "tags": "design",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoRegular17",
-      "alignHorizontal": "center",
-      "alignVertical": "center",
-      "color": "fg",
-      "backgroundColor": "line_strong",
-      "borderSize": "0",
-      "borderRadius": "4",
-      "borderColor": "line_strong",
-      "padding": "4"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "3639e6ad-e176-4a4b-939d-3845e5ab8c32",
-      "name": "ui_page_dot_selected",
-      "tags": "design",
-      "useStyle": "ui_page_dot",
-      "state": "selected",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "backgroundColor": "fg"
-    },
-    {
-      "isStateStyle": false,
       "objID": "a5c02666-4a2c-4d9a-8b96-8516b4df13db",
       "name": "ui_badge_outline",
       "tags": "design",
@@ -2416,7 +2381,7 @@
     {
       "isStateStyle": false,
       "objID": "a4716717-ebcc-45fb-be61-e62ea1a030d7",
-      "id": 48,
+      "id": 21,
       "name": "ui_value_joined",
       "tags": "design",
       "description": "a value field joined to the right of another control in one frame: no corners at the left, its left border is the divider; the variants on and warning color the frame only",

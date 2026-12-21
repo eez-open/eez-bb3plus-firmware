@@ -8704,13 +8704,7 @@
             "layout": "static"
           },
           "listType": "vertical",
-          "gap": 0,
-          "pageDotsStyle": {
-            "isStateStyle": false,
-            "objID": "f8df049e-0ac7-61f0-7029-b878a161beda",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
+          "gap": 0
         }
       ],
       "connectionLines": [],
@@ -9481,13 +9475,7 @@
                         "context": "slot_list_context"
                       },
                       "listType": "horizontal",
-                      "gap": 8,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "968776cb-1bd7-82f6-9198-c9c7f204f401",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 8
                     },
                     {
                       "objID": "8ca0e599-bd1f-4dc2-9bbb-b81442b15756",
@@ -9535,13 +9523,7 @@
                         "context": "slot_list_context"
                       },
                       "listType": "horizontal",
-                      "gap": 8,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "30a5af51-7473-97de-f258-8491061849df",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 8
                     },
                     {
                       "objID": "246afb39-405b-4220-ae37-8847949793b5",
@@ -9588,13 +9570,7 @@
                         "context": "slot_list_context"
                       },
                       "listType": "vertical",
-                      "gap": 1,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "06b55506-bcc4-5d1f-8cfe-2724f46e2ba5",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 1
                     },
                     {
                       "objID": "33a31687-9cb3-425f-8e40-6a3c1081cf91",
@@ -9641,13 +9617,7 @@
                         "context": "slot_list_context"
                       },
                       "listType": "vertical",
-                      "gap": 1,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "9624086a-2c14-3f0c-a80c-af99df61b8f5",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 1
                     },
                     {
                       "objID": "57c818c8-4d51-45cb-8521-adae75e85fd8",
@@ -9695,13 +9665,7 @@
                         "context": "slot_list_context"
                       },
                       "listType": "horizontal",
-                      "gap": 1,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "0e7d511b-5689-1560-908a-d93015446d40",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 1
                     }
                   ]
                 }
@@ -9778,13 +9742,7 @@
                     "context": "slot_list_context"
                   },
                   "listType": "horizontal",
-                  "gap": 8,
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "70e520d3-9f53-3376-aa8c-b3fe5296adc1",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "gap": 8
                 },
                 {
                   "objID": "25eff95c-bf10-4146-c824-ddcc86813d9d",
@@ -9834,13 +9792,7 @@
                     "context": "slot_list_context"
                   },
                   "listType": "horizontal",
-                  "gap": 8,
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "f4aee3e4-4a73-d5b8-20e2-9104f865cb7a",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "gap": 8
                 },
                 {
                   "objID": "2f6d43f1-45a9-40eb-cf39-6d0729256f5f",
@@ -9889,13 +9841,7 @@
                     "context": "slot_list_context"
                   },
                   "listType": "vertical",
-                  "gap": 1,
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "00bf3506-ba52-68eb-686e-09a101cee78c",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "gap": 1
                 },
                 {
                   "objID": "f447d1c3-9d49-4995-d5a3-56c1992327b7",
@@ -9944,13 +9890,7 @@
                     "context": "slot_list_context"
                   },
                   "listType": "vertical",
-                  "gap": 1,
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "6965413c-a652-9477-fc59-bde68f16c15e",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "gap": 1
                 },
                 {
                   "objID": "78a0e400-0953-4613-d19f-bfcbbab838fd",
@@ -10000,13 +9940,7 @@
                     "context": "slot_list_context"
                   },
                   "listType": "horizontal",
-                  "gap": 1,
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "32db89ca-8431-e9ed-7ddf-5318e4854b8c",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "gap": 1
                 }
               ]
             }
@@ -13172,13 +13106,7 @@
             "layout": "static"
           },
           "listType": "horizontal",
-          "gap": 10,
-          "pageDotsStyle": {
-            "isStateStyle": false,
-            "objID": "d5aec4b7-57b7-1a92-985b-0aa4a904eb6b",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
+          "gap": 10
         },
         {
           "objID": "765699d6-65e8-4822-c9e4-7d8ee2eebbc4",
@@ -13281,13 +13209,7 @@
             "layout": "static"
           },
           "listType": "horizontal",
-          "gap": 8,
-          "pageDotsStyle": {
-            "isStateStyle": false,
-            "objID": "f6be7471-3ee7-fdce-08c6-291d442ec254",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
+          "gap": 8
         },
         {
           "objID": "8e9207b9-3698-425b-be8d-23bdf8284f41",
@@ -15105,13 +15027,7 @@
                       }
                     ]
                   },
-                  "listType": "vertical",
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "f1fdf13d-f889-aaed-d103-e9ffdd771ebe",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "listType": "vertical"
                 },
                 {
                   "objID": "711e038a-0e11-4660-b9d3-051c3f693095",
@@ -23676,13 +23592,7 @@
                             ],
                             "layout": "static"
                           },
-                          "listType": "vertical",
-                          "pageDotsStyle": {
-                            "isStateStyle": false,
-                            "objID": "11cce9aa-d88a-1af3-5df5-ace2aa5b9dd4",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
+                          "listType": "vertical"
                         }
                       ],
                       "layout": "vertical",
@@ -30262,13 +30172,7 @@
                           }
                         ]
                       },
-                      "listType": "vertical",
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "ae2e05f0-7a60-e25f-c60e-f2e98d296ba2",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "listType": "vertical"
                     }
                   ],
                   "layout": "vertical",
@@ -31017,13 +30921,7 @@
                             ]
                           },
                           "listType": "vertical",
-                          "gap": 0,
-                          "pageDotsStyle": {
-                            "isStateStyle": false,
-                            "objID": "c1214137-b25a-6e3a-840c-97bb0df9dcf4",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
+                          "gap": 0
                         },
                         {
                           "objID": "1103fe72-188f-4309-e497-dc8146dc9114",
@@ -32813,13 +32711,7 @@
                     ]
                   },
                   "listType": "vertical",
-                  "gap": 0,
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "87162cdb-1c4e-4d4f-dff0-0b5ea836a5c5",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "gap": 0
                 }
               ],
               "layout": "static"
@@ -34381,13 +34273,7 @@
                             ],
                             "layout": "static"
                           },
-                          "listType": "vertical",
-                          "pageDotsStyle": {
-                            "isStateStyle": false,
-                            "objID": "baa40784-9359-b8c5-e9df-2b7b93099d29",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
+                          "listType": "vertical"
                         }
                       ],
                       "layout": "vertical",
@@ -34685,13 +34571,7 @@
                 "layout": "static"
               },
               "listType": "horizontal",
-              "gap": 2,
-              "pageDotsStyle": {
-                "isStateStyle": false,
-                "objID": "011b85e5-6c64-99c1-c0dc-831bc7ae0608",
-                "conditionalStyles": [],
-                "childStyles": []
-              }
+              "gap": 2
             },
             {
               "objID": "7a2e2fbc-7bcf-42d4-e2f5-edd1a16a68b6",
@@ -40304,13 +40184,7 @@
                         "layout": "static"
                       },
                       "listType": "vertical",
-                      "gap": 1,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "a6398058-fdb1-ef80-5e8c-eff5c50e8a8f",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 1
                     }
                   ],
                   "layout": "static"
@@ -42001,13 +41875,7 @@
                     ]
                   },
                   "listType": "vertical",
-                  "gap": 0,
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "3df6b18a-cb42-298d-4dfa-fbc58b496c83",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "gap": 0
                 },
                 {
                   "objID": "0e37986f-7eb9-430e-f67c-8aec6dc30afe",
@@ -45013,13 +44881,7 @@
                         "layout": "static"
                       },
                       "listType": "vertical",
-                      "gap": 0,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "42430045-b9bd-53c7-db19-ee24f035ad5a",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 0
                     }
                   ],
                   "layout": "static"
@@ -46418,13 +46280,7 @@
                             ]
                           },
                           "listType": "vertical",
-                          "gap": 0,
-                          "pageDotsStyle": {
-                            "isStateStyle": false,
-                            "objID": "ece694d7-ac9f-e32a-7c88-23fe6c2d6a6f",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
+                          "gap": 0
                         }
                       ],
                       "layout": "static"
@@ -49275,13 +49131,7 @@
                         "layout": "static"
                       },
                       "listType": "vertical",
-                      "gap": 0,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "130a89b2-f967-3ad1-b9a1-000ab9e8f21c",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 0
                     }
                   ],
                   "layout": "static"
@@ -49640,13 +49490,7 @@
                         ],
                         "layout": "static"
                       },
-                      "listType": "vertical",
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "86285944-65ba-401d-bdf8-70d6b2beb2bc",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "listType": "vertical"
                     }
                   ],
                   "layout": "vertical",
@@ -50610,13 +50454,7 @@
                                 ],
                                 "layout": "static"
                               },
-                              "listType": "vertical",
-                              "pageDotsStyle": {
-                                "isStateStyle": false,
-                                "objID": "344e806e-ac2d-40f0-9b97-54cc6bc01b10",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
+                              "listType": "vertical"
                             }
                           ],
                           "layout": "vertical",
@@ -51875,13 +51713,7 @@
                         "layout": "static"
                       },
                       "listType": "vertical",
-                      "gap": 8,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "d029d1fb-17f1-4b6f-8017-ed3d47268588",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 8
                     },
                     {
                       "objID": "ce8714b3-fdbf-4bea-bd01-90a094c3d82a",
@@ -53914,13 +53746,7 @@
                     ]
                   },
                   "listType": "vertical",
-                  "gap": 0,
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "1ed85498-81b4-65b2-6013-2515e2c1b354",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "gap": 0
                 },
                 {
                   "objID": "972a172a-0451-424c-8b4d-d34f24b15f2b",
@@ -54369,13 +54195,7 @@
                         ]
                       },
                       "listType": "vertical",
-                      "gap": 0,
-                      "pageDotsStyle": {
-                        "isStateStyle": false,
-                        "objID": "36c8b5c5-dec1-fff5-93d2-8cbc88f8b007",
-                        "conditionalStyles": [],
-                        "childStyles": []
-                      }
+                      "gap": 0
                     }
                   ]
                 }
@@ -55157,13 +54977,7 @@
             ]
           },
           "listType": "vertical",
-          "gap": 0,
-          "pageDotsStyle": {
-            "isStateStyle": false,
-            "objID": "3d109337-894c-1eec-ddcd-19a9210a6ee3",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
+          "gap": 0
         }
       ],
       "connectionLines": [],

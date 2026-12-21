@@ -16417,13 +16417,7 @@
                     "layout": "static"
                   },
                   "listType": "horizontal",
-                  "gap": 16,
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "e5602048-b180-0af4-21ad-ac0eed11f802",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "gap": 16
                 },
                 {
                   "objID": "d31cb071-5bf3-4df7-99a3-5b38c3b47518",

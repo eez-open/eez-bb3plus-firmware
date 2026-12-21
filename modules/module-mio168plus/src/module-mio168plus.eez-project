@@ -2538,13 +2538,7 @@
                                     },
                                     "listType": "vertical",
                                     "gap": 3,
-                                    "fitItems": "all",
-                                    "pageDotsStyle": {
-                                      "isStateStyle": false,
-                                      "objID": "7aceb41a-5e7d-23b1-77b9-25c8d71814ca",
-                                      "conditionalStyles": [],
-                                      "childStyles": []
-                                    }
+                                    "fitItems": "all"
                                   }
                                 ],
                                 "layout": "vertical"
@@ -2833,13 +2827,7 @@
                                     },
                                     "listType": "vertical",
                                     "gap": 3,
-                                    "fitItems": "all",
-                                    "pageDotsStyle": {
-                                      "isStateStyle": false,
-                                      "objID": "1ab2b4c9-9fd1-493f-a254-38bf98a4ba95",
-                                      "conditionalStyles": [],
-                                      "childStyles": []
-                                    }
+                                    "fitItems": "all"
                                   }
                                 ],
                                 "layout": "vertical"
@@ -3107,13 +3095,7 @@
                                         },
                                         "listType": "vertical",
                                         "gap": 0,
-                                        "fitItems": "all",
-                                        "pageDotsStyle": {
-                                          "isStateStyle": false,
-                                          "objID": "d8046555-f4a5-4ab2-94b9-bc12b113a3ce",
-                                          "conditionalStyles": [],
-                                          "childStyles": []
-                                        }
+                                        "fitItems": "all"
                                       },
                                       {
                                         "objID": "e8c2a8c5-4a70-481f-bc25-e9e7297b2e4e",
@@ -3486,13 +3468,7 @@
                                     },
                                     "listType": "vertical",
                                     "gap": 2,
-                                    "fitItems": "all",
-                                    "pageDotsStyle": {
-                                      "isStateStyle": false,
-                                      "objID": "e1773c33-4894-4388-f77b-f26a66c5c586",
-                                      "conditionalStyles": [],
-                                      "childStyles": []
-                                    }
+                                    "fitItems": "all"
                                   },
                                   {
                                     "objID": "044eb0c0-49b3-4d49-ef97-704e23c6c961",
@@ -3637,13 +3613,7 @@
                                     },
                                     "listType": "vertical",
                                     "gap": 2,
-                                    "fitItems": "all",
-                                    "pageDotsStyle": {
-                                      "isStateStyle": false,
-                                      "objID": "ddd3510b-1241-cdf7-46fc-651a56d201b3",
-                                      "conditionalStyles": [],
-                                      "childStyles": []
-                                    }
+                                    "fitItems": "all"
                                   }
                                 ],
                                 "layout": "vertical",
@@ -3849,13 +3819,7 @@
                                   "layout": "static"
                                 },
                                 "listType": "vertical",
-                                "gap": 2,
-                                "pageDotsStyle": {
-                                  "isStateStyle": false,
-                                  "objID": "476c462b-2245-4be8-cccf-27d17bba45f3",
-                                  "conditionalStyles": [],
-                                  "childStyles": []
-                                }
+                                "gap": 2
                               }
                             ],
                             "layout": "static"
@@ -4224,13 +4188,7 @@
                                   "layout": "static"
                                 },
                                 "listType": "vertical",
-                                "gap": 2,
-                                "pageDotsStyle": {
-                                  "isStateStyle": false,
-                                  "objID": "10f4ed60-e718-4c13-be58-9b18a9e89539",
-                                  "conditionalStyles": [],
-                                  "childStyles": []
-                                }
+                                "gap": 2
                               }
                             ],
                             "layout": "static"
@@ -4650,13 +4608,7 @@
                                   "layout": "static"
                                 },
                                 "listType": "vertical",
-                                "gap": 0,
-                                "pageDotsStyle": {
-                                  "isStateStyle": false,
-                                  "objID": "d5ca295f-c390-6d71-a417-10d939b588e7",
-                                  "conditionalStyles": [],
-                                  "childStyles": []
-                                }
+                                "gap": 0
                               },
                               {
                                 "objID": "ecb6fd40-2a86-4ce7-d347-3421d7130851",
@@ -5894,13 +5846,7 @@
                                   "layout": "static"
                                 },
                                 "listType": "vertical",
-                                "gap": 0,
-                                "pageDotsStyle": {
-                                  "isStateStyle": false,
-                                  "objID": "f5654060-2479-4d03-b8de-36548dc407dd",
-                                  "conditionalStyles": [],
-                                  "childStyles": []
-                                }
+                                "gap": 0
                               }
                             ],
                             "layout": "static"
@@ -6143,13 +6089,7 @@
                                   "layout": "static"
                                 },
                                 "listType": "vertical",
-                                "gap": 2,
-                                "pageDotsStyle": {
-                                  "isStateStyle": false,
-                                  "objID": "588e8639-f0e6-b216-e494-f33637eaffd2",
-                                  "conditionalStyles": [],
-                                  "childStyles": []
-                                }
+                                "gap": 2
                               }
                             ],
                             "layout": "static"
@@ -6161,13 +6101,7 @@
                   },
                   "listType": "vertical",
                   "gap": 0,
-                  "fitItems": "single",
-                  "pageDotsStyle": {
-                    "isStateStyle": false,
-                    "objID": "cddd00ea-dc3b-947c-242b-836a22587ddb",
-                    "conditionalStyles": [],
-                    "childStyles": []
-                  }
+                  "fitItems": "single"
                 }
               ],
               "layout": "vertical"
@@ -7093,13 +7027,7 @@
                                 },
                                 "listType": "vertical",
                                 "gap": 0,
-                                "fitItems": "all",
-                                "pageDotsStyle": {
-                                  "isStateStyle": false,
-                                  "objID": "7ae89af3-86ef-4fa2-b9eb-1956800d007a",
-                                  "conditionalStyles": [],
-                                  "childStyles": []
-                                }
+                                "fitItems": "all"
                               },
                               {
                                 "objID": "b3062b4c-9c0d-4673-986f-74670f899d61",
@@ -7517,13 +7445,7 @@
                             },
                             "listType": "vertical",
                             "gap": 0,
-                            "fitItems": "all",
-                            "pageDotsStyle": {
-                              "isStateStyle": false,
-                              "objID": "00543cc9-89be-4ffc-86d0-be5122626db4",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            }
+                            "fitItems": "all"
                           },
                           {
                             "objID": "d749da20-1743-4c17-bdb2-2fe9d201f038",
@@ -7678,13 +7600,7 @@
                               "layout": "static"
                             },
                             "listType": "vertical",
-                            "gap": 0,
-                            "pageDotsStyle": {
-                              "isStateStyle": false,
-                              "objID": "fef1bf3f-0cce-d8ef-0e98-6d66c35e39a3",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            }
+                            "gap": 0
                           }
                         ],
                         "layout": "static"
@@ -7863,13 +7779,7 @@
                             },
                             "listType": "horizontal",
                             "gap": 0,
-                            "fitItems": "all",
-                            "pageDotsStyle": {
-                              "isStateStyle": false,
-                              "objID": "dc87d394-0594-49f4-9d08-02b41aad3144",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            }
+                            "fitItems": "all"
                           },
                           {
                             "objID": "487eaaec-e887-4db0-8f2f-4656b397ac4a",
@@ -8433,13 +8343,7 @@
                             },
                             "listType": "horizontal",
                             "gap": 0,
-                            "fitItems": "all",
-                            "pageDotsStyle": {
-                              "isStateStyle": false,
-                              "objID": "32c03480-f250-499b-9315-928d3ec81178",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            }
+                            "fitItems": "all"
                           }
                         ],
                         "layout": "static"
@@ -8840,13 +8744,7 @@
                                   "layout": "static"
                                 },
                                 "listType": "horizontal",
-                                "gap": 0,
-                                "pageDotsStyle": {
-                                  "isStateStyle": false,
-                                  "objID": "e59171f5-17a3-dd66-5ab9-9f0b6dae1eda",
-                                  "conditionalStyles": [],
-                                  "childStyles": []
-                                }
+                                "gap": 0
                               },
                               {
                                 "objID": "e2f45a78-3199-460b-9f38-952993d07aea",
@@ -10220,13 +10118,7 @@
                             },
                             "listType": "horizontal",
                             "gap": 0,
-                            "fitItems": "all",
-                            "pageDotsStyle": {
-                              "isStateStyle": false,
-                              "objID": "7867f143-e074-4ee3-b1b8-5117572121c5",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            }
+                            "fitItems": "all"
                           }
                         ],
                         "layout": "static"
@@ -10424,13 +10316,7 @@
                               "layout": "static"
                             },
                             "listType": "horizontal",
-                            "gap": 0,
-                            "pageDotsStyle": {
-                              "isStateStyle": false,
-                              "objID": "dbf130a2-1171-fb19-2f5f-e6ee1f1173ff",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            }
+                            "gap": 0
                           }
                         ],
                         "layout": "static"
@@ -10441,16 +10327,7 @@
                 ]
               },
               "listType": "horizontal",
-              "gap": 0,
-              "pageDotsStyle": {
-                "isStateStyle": false,
-                "objID": "8cf94e2e-d9fd-47a7-9eba-dd5c7fdf63c0",
-                "useStyle": "ui_page_dot",
-                "conditionalStyles": [],
-                "childStyles": [],
-                "borderRadius": "3",
-                "padding": "3"
-              }
+              "gap": 0
             }
           ],
           "layout": "static"
@@ -11474,13 +11351,7 @@
                                 },
                                 "listType": "vertical",
                                 "gap": 0,
-                                "fitItems": "all",
-                                "pageDotsStyle": {
-                                  "isStateStyle": false,
-                                  "objID": "6a91a64b-3b45-4ca7-a4c6-bfbf67348823",
-                                  "conditionalStyles": [],
-                                  "childStyles": []
-                                }
+                                "fitItems": "all"
                               }
                             ],
                             "layout": "static"
@@ -11994,13 +11865,7 @@
                             },
                             "listType": "vertical",
                             "gap": 0,
-                            "fitItems": "all",
-                            "pageDotsStyle": {
-                              "isStateStyle": false,
-                              "objID": "c5d19693-58eb-497d-b39d-6dfddfb7f48e",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            }
+                            "fitItems": "all"
                           }
                         ],
                         "layout": "static"
@@ -12175,13 +12040,7 @@
                           "layout": "static"
                         },
                         "listType": "horizontal",
-                        "gap": 0,
-                        "pageDotsStyle": {
-                          "isStateStyle": false,
-                          "objID": "46cedf44-ffac-3dfa-e683-492bc7a6e8cc",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        }
+                        "gap": 0
                       }
                     ],
                     "layout": "static"
@@ -12431,13 +12290,7 @@
                             },
                             "listType": "horizontal",
                             "gap": 0,
-                            "fitItems": "all",
-                            "pageDotsStyle": {
-                              "isStateStyle": false,
-                              "objID": "7958ac5a-eb0a-4f84-9cd7-2fdf326dcdbe",
-                              "conditionalStyles": [],
-                              "childStyles": []
-                            }
+                            "fitItems": "all"
                           }
                         ],
                         "layout": "static"
@@ -13324,13 +13177,7 @@
                         },
                         "listType": "horizontal",
                         "gap": 0,
-                        "fitItems": "all",
-                        "pageDotsStyle": {
-                          "isStateStyle": false,
-                          "objID": "6d38023c-c4c6-4987-aa04-143f95b2869c",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        }
+                        "fitItems": "all"
                       }
                     ],
                     "layout": "static"
@@ -14054,13 +13901,7 @@
                                   "layout": "static"
                                 },
                                 "listType": "vertical",
-                                "gap": 0,
-                                "pageDotsStyle": {
-                                  "isStateStyle": false,
-                                  "objID": "3955ded3-2158-f9c7-487d-61813135f43b",
-                                  "conditionalStyles": [],
-                                  "childStyles": []
-                                }
+                                "gap": 0
                               }
                             ],
                             "layout": "static"
@@ -16448,13 +16289,7 @@
                         },
                         "listType": "vertical",
                         "gap": 0,
-                        "fitItems": "all",
-                        "pageDotsStyle": {
-                          "isStateStyle": false,
-                          "objID": "33375783-b519-4c81-9313-d8d8ed05df5c",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        }
+                        "fitItems": "all"
                       }
                     ],
                     "layout": "static"
@@ -16674,13 +16509,7 @@
                           "layout": "static"
                         },
                         "listType": "vertical",
-                        "gap": 0,
-                        "pageDotsStyle": {
-                          "isStateStyle": false,
-                          "objID": "69c60876-b1ec-1593-0bd6-9bc9e356f25b",
-                          "conditionalStyles": [],
-                          "childStyles": []
-                        }
+                        "gap": 0
                       }
                     ],
                     "layout": "static"
@@ -16691,13 +16520,7 @@
             ]
           },
           "listType": "vertical",
-          "gap": 0,
-          "pageDotsStyle": {
-            "isStateStyle": false,
-            "objID": "5ff49124-656a-010b-b5d5-19899640498b",
-            "conditionalStyles": [],
-            "childStyles": []
-          }
+          "gap": 0
         }
       ],
       "connectionLines": [],
@@ -16999,13 +16822,7 @@
                               },
                               "listType": "vertical",
                               "gap": 0,
-                              "fitItems": "all",
-                              "pageDotsStyle": {
-                                "isStateStyle": false,
-                                "objID": "327a481e-507d-4736-9421-77efceda6d64",
-                                "conditionalStyles": [],
-                                "childStyles": []
-                              }
+                              "fitItems": "all"
                             },
                             {
                               "objID": "e14a9a0c-4e11-4d60-fa7b-cf0b71483cfd",
@@ -17197,13 +17014,7 @@
                           },
                           "listType": "vertical",
                           "gap": 0,
-                          "fitItems": "all",
-                          "pageDotsStyle": {
-                            "isStateStyle": false,
-                            "objID": "deffd7d6-309b-4bc4-b286-b35a3bd31efd",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
+                          "fitItems": "all"
                         }
                       ],
                       "layout": "static"
@@ -18097,13 +17908,7 @@
                           },
                           "listType": "vertical",
                           "gap": 0,
-                          "fitItems": "all",
-                          "pageDotsStyle": {
-                            "isStateStyle": false,
-                            "objID": "d18ee910-2fba-401c-a3a1-959d7d341861",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
+                          "fitItems": "all"
                         },
                         {
                           "objID": "8d970687-4d0d-4943-9659-c9cbc4ff3a76",
@@ -18281,13 +18086,7 @@
                           },
                           "listType": "vertical",
                           "gap": 0,
-                          "fitItems": "all",
-                          "pageDotsStyle": {
-                            "isStateStyle": false,
-                            "objID": "cf71cded-a9d4-421c-b0d1-2f6fa0a6b369",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
+                          "fitItems": "all"
                         },
                         {
                           "objID": "448ed1a0-ef1d-4025-a81a-a159c7e42414",
@@ -18823,13 +18622,7 @@
                           },
                           "listType": "vertical",
                           "gap": 0,
-                          "fitItems": "all",
-                          "pageDotsStyle": {
-                            "isStateStyle": false,
-                            "objID": "c8085962-fab0-4833-8c50-5f96eccc70cb",
-                            "conditionalStyles": [],
-                            "childStyles": []
-                          }
+                          "fitItems": "all"
                         }
                       ],
                       "layout": "static"
