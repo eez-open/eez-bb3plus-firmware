@@ -44,15 +44,21 @@ namespace gui {
 // Each user switch has the action selected by the user (persist_conf
 // userSwitchActions), every action but None on one user switch at most.
 //
-// The actions Main menu, Slot view configuration and Module settings have a
-// place each: the main menu, the slot view configuration (a popup over the
-// main page) and the settings of the first slot the main page shows; Module
-// settings is also for the settings of another slot. While its place is shown
-// a click goes back one page, from the first page of the place to the main
-// page. Otherwise the click shows the place, as it was left. Pages with unsaved
-// changes that a click would close are asked about first, "No" stays there.
+// The actions Main menu and Module settings have a place each: the main menu
+// and the settings of the first slot the main page shows; Module settings is
+// also for the settings of another slot. While its place is shown a click goes
+// back one page, from the first page of the place to the main page. Otherwise
+// the click shows the place, as it was left.
+//
+// The action Slot view configuration opens the slot view configuration (a
+// popup over the main page) only while the main page is the active page, from
+// any other page (the slot view configuration too) it shows the main page.
+//
+// Pages with unsaved changes that a click would close are asked about first,
+// "No" stays there.
 
 enum UserSwitchPlace {
+    USER_SWITCH_PLACE_MAIN_PAGE,
     USER_SWITCH_PLACE_MAIN_MENU,
     USER_SWITCH_PLACE_SLOT_VIEW_CONFIGURATION,
     USER_SWITCH_PLACE_SLOT_SETTINGS
@@ -86,16 +92,19 @@ static bool isPlaceShown(UserSwitchPlace place) {
     switch (place) {
     case USER_SWITCH_PLACE_MAIN_MENU:
         return isMainMenuShown();
-    case USER_SWITCH_PLACE_SLOT_VIEW_CONFIGURATION:
-        return isPageOnShownStack(PAGE_ID_SLOT_VIEW_CONFIGURATION);
     case USER_SWITCH_PLACE_SLOT_SETTINGS:
         return getShownSlotSettings() != -1;
+    default:
+        return false;
     }
-    return false;
 }
 
 static void showPlace(UserSwitchPlace place) {
     switch (place) {
+    case USER_SWITCH_PLACE_MAIN_PAGE:
+        showMainPage();
+        break;
+
     case USER_SWITCH_PLACE_MAIN_MENU:
         showMainMenu();
         break;
@@ -166,6 +175,13 @@ static void onPlaceClicked(UserSwitchPlace place) {
     }
 }
 
+static void onSlotViewConfigurationClicked() {
+    if (!arePlacesEnabled()) {
+        return;
+    }
+    goToPlace(isMainPageShown() ? USER_SWITCH_PLACE_SLOT_VIEW_CONFIGURATION : USER_SWITCH_PLACE_MAIN_PAGE);
+}
+
 static void onModuleSettingsClicked() {
     if (arePlacesEnabled() && isNextSlotSettingsClick()) {
         int slotIndex = getNextShownModuleSlot(g_moduleSettingsSlotIndex);
@@ -216,7 +232,7 @@ static void onUserSwitchClicked(int switchIndex) {
         return;
     }
     if (action == persist_conf::USER_SWITCH_ACTION_SLOT_VIEW_CONFIGURATION) {
-        onPlaceClicked(USER_SWITCH_PLACE_SLOT_VIEW_CONFIGURATION);
+        onSlotViewConfigurationClicked();
         return;
     }
     if (action == persist_conf::USER_SWITCH_ACTION_MODULE_SETTINGS) {

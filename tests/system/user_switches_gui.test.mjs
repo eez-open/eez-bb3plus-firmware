@@ -16,15 +16,17 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The actions of user switches 1-3 by default, Main menu, Slot view
-// configuration and Module settings, show the main menu, the slot view
-// configuration and the settings page of the first slot the main page shows
-// (the page the slot button of the main menu opens). Each user switch can have
-// any action (the last part of the file). The main menu and the settings of each slot
-// are shown with the pages opened from them that were left open. While the
-// pages of the switch are shown, a click goes back one page, to the main page
-// at the end; a page with unsaved changes asks first. Otherwise a click shows
-// the pages of the switch at once, the pages shown stay open. User switch 3
+// The actions of user switches 1 and 3 by default, Main menu and Module
+// settings, show the main menu and the settings page of the first slot the main
+// page shows (the page the slot button of the main menu opens). Each user
+// switch can have any action (the last part of the file). The main menu and the
+// settings of each slot are shown with the pages opened from them that were
+// left open. While the pages of the switch are shown, a click goes back one
+// page, to the main page at the end; a page with unsaved changes asks first.
+// Otherwise a click shows the pages of the switch at once, the pages shown stay
+// open. User switch 2, Slot view configuration by default, opens the slot view
+// configuration only from the main page, from any other page (the slot view
+// configuration too) it shows the main page. User switch 3
 // clicked again within 2 s, without a touch of the display or the encoder in
 // between, shows the settings of the next slot shown, after the last one the
 // main page. The page of a module has a negative id, which depends on the
@@ -147,6 +149,7 @@ test("user switches 1-3 replace each other's pages", { slots: TWO_MODULES, simOn
 
     await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
     await press(bb3, USER_SWITCH_3, slot1, "the settings of slot 1");
+    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
     await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
     await press(bb3, USER_SWITCH_3, slot1, "the settings of slot 1");
     await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
@@ -154,6 +157,7 @@ test("user switches 1-3 replace each other's pages", { slots: TWO_MODULES, simOn
 
     // the settings opened with a swipe
     assert.equal(await openSlotSettings(bb3, 1), slot1);
+    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
     await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
     await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
 });
@@ -182,9 +186,11 @@ test("user switch 1 goes back one page per click through the pages opened from t
 
 test("a user switch whose page is not shown shows its page at once, the pages before stay open", { simOnly: true }, async bb3 => {
     await openMqttSettings(bb3);
+    // user switch 2 from a page that is not the main page: the main page
+    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
     await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
     // the main page under it
-    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
+    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page again");
     await press(bb3, USER_SWITCH_1, PAGE.SYS_SETTINGS_MQTT, "the MQTT settings");
     assert.deepEqual(await bb3.errors(), []);
 });
@@ -212,7 +218,7 @@ test("a user switch goes back over the pages above its page, then the main page 
     await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
     await press(bb3, USER_SWITCH_1, PAGE.MAIN, "the main page");
     await press(bb3, USER_SWITCH_3, PAGE.EDIT_LIST, "the list editor again");
-    await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
+    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page, by user switch 2");
     await press(bb3, USER_SWITCH_3, PAGE.EDIT_LIST, "the list editor once more");
     assert.deepEqual(await bb3.errors(), []);
 });
@@ -221,7 +227,7 @@ test("a user switch that goes back from a page with unsaved changes asks first",
     // to the page of the switch: the changes stay, no question
     await openMqttSettings(bb3);
     await touch(bb3, MQTT_SWITCH);
-    await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
+    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page, by user switch 2");
     await press(bb3, USER_SWITCH_1, PAGE.SYS_SETTINGS_MQTT, "the MQTT settings");
 
     // one page back
@@ -464,7 +470,8 @@ test("a click that goes back one page moves the page out to the right, the popup
         await display.clickShows(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
         await display.clickShows(bb3, USER_SWITCH_2, PAGE.MAIN, "the slot view configuration closed");
         await display.clickSlides(bb3, USER_SWITCH_1, "down", PAGE.MAIN_MENU, "the main menu");
-        await display.clickShows(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration from the main menu");
+        // user switch 2 from the main menu: the main page, as user switch 1
+        await display.clickSlides(bb3, USER_SWITCH_2, "up", PAGE.MAIN, "the main page from the main menu");
     } finally {
         display.close();
     }
@@ -541,6 +548,7 @@ test("the default actions: the main menu, the slot view configuration, the modul
     await waitForGui(bb3);
     const settings = await slotSettingsPage(bb3, 1);
     await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu, by user switch 1");
+    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page, by user switch 2");
     await press(bb3, USER_SWITCH_2, PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration, by user switch 2");
     await press(bb3, USER_SWITCH_3, settings, "the settings of slot 1, by user switch 3");
     await press(bb3, USER_SWITCH_3, PAGE.MAIN, "the main page, by user switch 3");

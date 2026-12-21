@@ -97,7 +97,7 @@ test("Slot view of the main menu opens the slot view configuration over the main
     await openMainMenu(bb3);
     await touch(bb3, MENU_SLOT_VIEW);
     await waitForPage(bb3, p => p === PAGE.SLOT_VIEW_CONFIGURATION, "the slot view configuration");
-    // user switch 2 shows the same place: its click goes back to the main page
+    // user switch 2 from the slot view configuration shows the main page
     await touchWindow(bb3, USER_SWITCH_2);
     await waitForPage(bb3, p => p === PAGE.MAIN, "the main page under the popup");
     assert.deepEqual(await bb3.errors(), []);
