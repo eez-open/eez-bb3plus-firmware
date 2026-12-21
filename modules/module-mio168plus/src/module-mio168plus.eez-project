@@ -6875,7 +6875,7 @@
                             "widgets": [
                               {
                                 "objID": "031bd834-330c-4fdd-bb6e-b322549e234c",
-                                "type": "Grid",
+                                "type": "ListWidget",
                                 "left": 0,
                                 "top": 0,
                                 "width": 175,
@@ -7090,6 +7090,15 @@
                                     }
                                   ],
                                   "layout": "static"
+                                },
+                                "listType": "vertical",
+                                "gap": 0,
+                                "fitItems": "all",
+                                "pageDotsStyle": {
+                                  "isStateStyle": false,
+                                  "objID": "7ae89af3-86ef-4fa2-b9eb-1956800d007a",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
                                 }
                               },
                               {
@@ -7118,7 +7127,7 @@
                           },
                           {
                             "objID": "c3a0ac83-5fc0-452d-d124-3901db8918e6",
-                            "type": "Grid",
+                            "type": "ListWidget",
                             "left": 361,
                             "top": 1,
                             "width": 188,
@@ -7505,6 +7514,15 @@
                                 }
                               ],
                               "layout": "static"
+                            },
+                            "listType": "vertical",
+                            "gap": 0,
+                            "fitItems": "all",
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "00543cc9-89be-4ffc-86d0-be5122626db4",
+                              "conditionalStyles": [],
+                              "childStyles": []
                             }
                           },
                           {
@@ -7716,7 +7734,7 @@
                         "widgets": [
                           {
                             "objID": "14656ebf-542e-43ae-acea-160ecc06caab",
-                            "type": "Grid",
+                            "type": "ListWidget",
                             "left": 0,
                             "top": 0,
                             "width": 710,
@@ -7843,7 +7861,15 @@
                               ],
                               "layout": "static"
                             },
-                            "gridFlow": "row"
+                            "listType": "horizontal",
+                            "gap": 0,
+                            "fitItems": "all",
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "dc87d394-0594-49f4-9d08-02b41aad3144",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
                           },
                           {
                             "objID": "487eaaec-e887-4db0-8f2f-4656b397ac4a",
@@ -8086,7 +8112,7 @@
                         "widgets": [
                           {
                             "objID": "5ce56d7a-4755-47e3-f42a-b572644de3f3",
-                            "type": "Grid",
+                            "type": "ListWidget",
                             "left": 3,
                             "top": 0,
                             "width": 706,
@@ -8405,7 +8431,15 @@
                               ],
                               "layout": "static"
                             },
-                            "gridFlow": "row"
+                            "listType": "horizontal",
+                            "gap": 0,
+                            "fitItems": "all",
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "32c03480-f250-499b-9315-928d3ec81178",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
                           }
                         ],
                         "layout": "static"
@@ -9712,7 +9746,7 @@
                         "widgets": [
                           {
                             "objID": "91893c45-b885-4639-b7f8-ffe5d87db398",
-                            "type": "Grid",
+                            "type": "ListWidget",
                             "left": 0,
                             "top": 0,
                             "width": 710,
@@ -10183,6 +10217,15 @@
                                 }
                               ],
                               "layout": "static"
+                            },
+                            "listType": "horizontal",
+                            "gap": 0,
+                            "fitItems": "all",
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "7867f143-e074-4ee3-b1b8-5117572121c5",
+                              "conditionalStyles": [],
+                              "childStyles": []
                             }
                           }
                         ],
@@ -11220,7 +11263,7 @@
                               },
                               {
                                 "objID": "91007466-c6c4-4491-ccb6-54598d96b07e",
-                                "type": "Grid",
+                                "type": "ListWidget",
                                 "left": 1,
                                 "top": 56,
                                 "width": 265,
@@ -11428,6 +11471,15 @@
                                       "fitToContent": "none"
                                     }
                                   ]
+                                },
+                                "listType": "vertical",
+                                "gap": 0,
+                                "fitItems": "all",
+                                "pageDotsStyle": {
+                                  "isStateStyle": false,
+                                  "objID": "6a91a64b-3b45-4ca7-a4c6-bfbf67348823",
+                                  "conditionalStyles": [],
+                                  "childStyles": []
                                 }
                               }
                             ],
@@ -11521,7 +11573,7 @@
                           },
                           {
                             "objID": "4da25ca6-4360-41a2-c341-f7080759ce56",
-                            "type": "Grid",
+                            "type": "ListWidget",
                             "left": 1,
                             "top": 56,
                             "width": 281,
@@ -11939,6 +11991,15 @@
                                   "layout": "static"
                                 }
                               ]
+                            },
+                            "listType": "vertical",
+                            "gap": 0,
+                            "fitItems": "all",
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "c5d19693-58eb-497d-b39d-6dfddfb7f48e",
+                              "conditionalStyles": [],
+                              "childStyles": []
                             }
                           }
                         ],
@@ -12241,7 +12302,7 @@
                           },
                           {
                             "objID": "e6dde931-659a-4a14-976c-3010abe755d8",
-                            "type": "Grid",
+                            "type": "ListWidget",
                             "left": 8,
                             "top": 102,
                             "width": 786,
@@ -12368,7 +12429,15 @@
                               ],
                               "layout": "static"
                             },
-                            "gridFlow": "row"
+                            "listType": "horizontal",
+                            "gap": 0,
+                            "fitItems": "all",
+                            "pageDotsStyle": {
+                              "isStateStyle": false,
+                              "objID": "7958ac5a-eb0a-4f84-9cd7-2fdf326dcdbe",
+                              "conditionalStyles": [],
+                              "childStyles": []
+                            }
                           }
                         ],
                         "layout": "static"
@@ -12913,7 +12982,7 @@
                       },
                       {
                         "objID": "98310378-e4b4-4660-cfc1-47b8f0ef377a",
-                        "type": "Grid",
+                        "type": "ListWidget",
                         "left": 8,
                         "top": 102,
                         "width": 786,
@@ -13253,7 +13322,15 @@
                           ],
                           "layout": "static"
                         },
-                        "gridFlow": "row"
+                        "listType": "horizontal",
+                        "gap": 0,
+                        "fitItems": "all",
+                        "pageDotsStyle": {
+                          "isStateStyle": false,
+                          "objID": "6d38023c-c4c6-4987-aa04-143f95b2869c",
+                          "conditionalStyles": [],
+                          "childStyles": []
+                        }
                       }
                     ],
                     "layout": "static"
@@ -15905,7 +15982,7 @@
                       },
                       {
                         "objID": "4f3dcf7d-e0e0-4517-c287-e5184d0c524c",
-                        "type": "Grid",
+                        "type": "ListWidget",
                         "left": 0,
                         "top": 56,
                         "width": 800,
@@ -16368,6 +16445,15 @@
                             }
                           ],
                           "layout": "static"
+                        },
+                        "listType": "vertical",
+                        "gap": 0,
+                        "fitItems": "all",
+                        "pageDotsStyle": {
+                          "isStateStyle": false,
+                          "objID": "33375783-b519-4c81-9313-d8d8ed05df5c",
+                          "conditionalStyles": [],
+                          "childStyles": []
                         }
                       }
                     ],
@@ -16754,7 +16840,7 @@
                           "widgets": [
                             {
                               "objID": "2bac43f6-201b-4733-e1fd-3196dc8f1df7",
-                              "type": "Grid",
+                              "type": "ListWidget",
                               "left": 0,
                               "top": 0,
                               "width": 184,
@@ -16910,6 +16996,15 @@
                                   }
                                 ],
                                 "layout": "static"
+                              },
+                              "listType": "vertical",
+                              "gap": 0,
+                              "fitItems": "all",
+                              "pageDotsStyle": {
+                                "isStateStyle": false,
+                                "objID": "327a481e-507d-4736-9421-77efceda6d64",
+                                "conditionalStyles": [],
+                                "childStyles": []
                               }
                             },
                             {
@@ -16983,7 +17078,7 @@
                         },
                         {
                           "objID": "0fe2dc46-2946-458e-9ab8-19072331d9b2",
-                          "type": "Grid",
+                          "type": "ListWidget",
                           "left": 0,
                           "top": 32,
                           "width": 184,
@@ -17099,6 +17194,15 @@
                               }
                             ],
                             "layout": "static"
+                          },
+                          "listType": "vertical",
+                          "gap": 0,
+                          "fitItems": "all",
+                          "pageDotsStyle": {
+                            "isStateStyle": false,
+                            "objID": "deffd7d6-309b-4bc4-b286-b35a3bd31efd",
+                            "conditionalStyles": [],
+                            "childStyles": []
                           }
                         }
                       ],
@@ -17726,7 +17830,7 @@
                         },
                         {
                           "objID": "fa27d84d-4a4b-40c4-92fd-91cb2b352ee3",
-                          "type": "Grid",
+                          "type": "ListWidget",
                           "left": 0,
                           "top": 33,
                           "width": 382,
@@ -17991,7 +18095,15 @@
                             ],
                             "layout": "static"
                           },
-                          "gridFlow": "row"
+                          "listType": "vertical",
+                          "gap": 0,
+                          "fitItems": "all",
+                          "pageDotsStyle": {
+                            "isStateStyle": false,
+                            "objID": "d18ee910-2fba-401c-a3a1-959d7d341861",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
                         },
                         {
                           "objID": "8d970687-4d0d-4943-9659-c9cbc4ff3a76",
@@ -18014,7 +18126,7 @@
                         },
                         {
                           "objID": "2a778558-3269-4ac1-e260-b396741b8ffc",
-                          "type": "Grid",
+                          "type": "ListWidget",
                           "left": 383,
                           "top": 33,
                           "width": 382,
@@ -18167,7 +18279,15 @@
                             ],
                             "layout": "static"
                           },
-                          "gridFlow": "row"
+                          "listType": "vertical",
+                          "gap": 0,
+                          "fitItems": "all",
+                          "pageDotsStyle": {
+                            "isStateStyle": false,
+                            "objID": "cf71cded-a9d4-421c-b0d1-2f6fa0a6b369",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
                         },
                         {
                           "objID": "448ed1a0-ef1d-4025-a81a-a159c7e42414",
@@ -18464,7 +18584,7 @@
                         },
                         {
                           "objID": "75754f47-f9fc-429d-9094-6bae1dfc12e2",
-                          "type": "Grid",
+                          "type": "ListWidget",
                           "left": 0,
                           "top": 33,
                           "width": 766,
@@ -18701,7 +18821,15 @@
                             ],
                             "layout": "static"
                           },
-                          "gridFlow": "row"
+                          "listType": "vertical",
+                          "gap": 0,
+                          "fitItems": "all",
+                          "pageDotsStyle": {
+                            "isStateStyle": false,
+                            "objID": "c8085962-fab0-4833-8c50-5f96eccc70cb",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          }
                         }
                       ],
                       "layout": "static"
