@@ -139,9 +139,9 @@ void data_slot_default_view(DataOperationEnum operation, const WidgetCursor &wid
     }
 }
 
-// The slot view is a page of the module: it has the slot title bar, so
-// slot_column_view, slot_row_view and slot_max_view show the title bar only
-// around the BB3+ pages of a slot without a running module.
+// The slot view is a page of the module: it shows the slot number and the
+// slot name itself, so slot_column_view, slot_row_view and slot_max_view show
+// them only around the BB3+ pages of a slot without a running module.
 void data_slot_module_view(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         int pageId = getSlotViewPageId(hmi::g_selectedSlotIndex);

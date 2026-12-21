@@ -950,7 +950,7 @@
               "style": {
                 "isStateStyle": false,
                 "objID": "3459ace2-0a50-40d7-aecb-23e0b9024e0a",
-                "useStyle": "ui",
+                "useStyle": "ui_text",
                 "conditionalStyles": [],
                 "childStyles": [],
                 "padding": "0 10"
@@ -1014,7 +1014,8 @@
                 }
               ],
               "layout": "horizontal",
-              "gap": 8
+              "gap": 8,
+              "alignItems": "center"
             },
             {
               "objID": "aecb4244-5972-4c91-bd82-d73464d8197f",

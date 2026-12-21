@@ -204,7 +204,8 @@
                 }
               ],
               "layout": "horizontal",
-              "gap": 8
+              "gap": 8,
+              "alignItems": "center"
             },
             {
               "objID": "6f106f75-e8da-4937-ab63-9792548bf518",
