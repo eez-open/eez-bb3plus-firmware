@@ -122,7 +122,7 @@ python3 serve.py
 
 `build.sh` takes the SDK from `$EMSDK` or from `~/emsdk`. Open http://localhost:8080/.
 
-The web simulator shows the front of BB3+ in 3D. Turn on **Rotate** to turn the enclosure by dragging it (with Shift or the right button to move it) and to zoom with the mouse wheel. Choose the modules below it. Its files are kept in the browser, at most 100 MB of them is the field history: the oldest samples are deleted first.
+The web simulator shows the front of BB3+ in 3D. Turn on **Rotate** to turn the enclosure by dragging it (with Shift or the right button to move it) and to zoom with the mouse wheel. Choose the modules below it. **Copy screenshot** copies the picture of the display, or of BB3+ with its enclosure, to the clipboard. The files of the simulator are kept in the browser, at most 100 MB of them is the field history: the oldest samples are deleted first.
 
 ### CM5 firmware
 

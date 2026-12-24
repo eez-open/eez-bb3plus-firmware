@@ -181,6 +181,72 @@ function drawFrame() {
 requestAnimationFrame(drawFrame);
 
 ////////////////////////////////////////////////////////////////////////////////
+// The screenshots: the display in its own size, or BB3+ with its enclosure
+
+var copyDisplayElement = document.getElementById("copy-display");
+var copyEnclosureElement = document.getElementById("copy-enclosure");
+var COPIED_TIME_MS = 1500;
+
+// the last picture of the display: { pixels, width, height }
+var displayFrame = null;
+
+function getDisplayPicture() {
+    var canvas = document.createElement("canvas");
+    canvas.width = displayFrame.width;
+    canvas.height = displayFrame.height;
+    var context = canvas.getContext("2d");
+    var image = context.createImageData(canvas.width, canvas.height);
+    image.data.set(displayFrame.pixels);
+    for (var i = 3; i < image.data.length; i += 4) {
+        image.data[i] = 255;
+    }
+    context.putImageData(image, 0, 0);
+    return canvas;
+}
+
+function getPng(canvas) {
+    return new Promise(function (resolve, reject) {
+        canvas.toBlob(function (blob) {
+            if (blob) {
+                resolve(blob);
+            } else {
+                reject(new Error("no PNG"));
+            }
+        }, "image/png");
+    });
+}
+
+// getPicture returns a canvas
+function initCopyButton(button, getPicture) {
+    var text = button.textContent;
+    var timer;
+    button.addEventListener("click", function () {
+        // what this throws is reported as the other errors
+        new Promise(function (resolve) {
+            // the promise and not the PNG: Safari allows the write only in the click
+            resolve(navigator.clipboard.write([new ClipboardItem({ "image/png": getPng(getPicture()) })]));
+        })
+            .then(function () {
+                // the button keeps its width
+                button.style.minWidth = button.offsetWidth + "px";
+                button.textContent = "Copied";
+                clearTimeout(timer);
+                timer = setTimeout(function () {
+                    button.textContent = text;
+                }, COPIED_TIME_MS);
+            })
+            .catch(function (error) {
+                consoleAppend("The screenshot is not copied: " + error.message, "error");
+            });
+    });
+}
+
+initCopyButton(copyDisplayElement, getDisplayPicture);
+initCopyButton(copyEnclosureElement, function () {
+    return frontPanel.getPicture();
+});
+
+////////////////////////////////////////////////////////////////////////////////
 // The modules in the slots. They can be changed while BB3+ runs.
 
 var slotSelects = [];
@@ -351,7 +417,10 @@ function stop() {
 var Module = {
     // the picture of the display, see web-page-library.js
     onDisplayFrame: function (pixels, width, height) {
+        displayFrame = { pixels: pixels, width: width, height: height };
+        copyDisplayElement.disabled = false;
         if (frontPanel) {
+            copyEnclosureElement.disabled = false;
             frontPanel.setDisplayPicture(pixels, width, height);
         }
     },

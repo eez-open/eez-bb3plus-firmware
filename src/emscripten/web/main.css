@@ -92,6 +92,33 @@ main {
   border-color: var(--text-dim);
 }
 
+#copy-screenshot {
+  margin-left: auto;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--text-dim);
+}
+
+#copy-screenshot button {
+  padding: 4px 10px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  cursor: pointer;
+}
+
+#copy-screenshot button:hover:enabled {
+  border-color: var(--text-dim);
+}
+
+#copy-screenshot button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 #rotation {
   position: absolute;
   top: 0;

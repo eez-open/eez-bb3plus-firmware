@@ -68,6 +68,10 @@ var FrontPanel = (function () {
     // what the camera shows from straight in front
     var VIEW_BOX = { x1: -13, x2: 251, z1: -19, z2: 119, y1: -19 };
     var FIELD_OF_VIEW = (24 * Math.PI) / 180;
+    // --background of main.css
+    var BACKGROUND = [0x16, 0x18, 0x1d];
+    // of getPicture, pixels: a pixel of the display is about a pixel of the picture
+    var PICTURE_SIZE = 2000;
 
     // azimuth and elevation in degrees; x, y, z: how far the target of the camera is
     // moved. It is changed only while the rotation is enabled (setRotation).
@@ -270,19 +274,27 @@ var FrontPanel = (function () {
         "    v_ndc = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2) * 2.0 - 1.0;\n" +
         "    gl_Position = vec4(v_ndc, 0.0, 1.0);\n" +
         "}\n";
-    // The picture of everything else has the alpha 0 where the display is seen.
+    // The picture of everything else has the alpha 0 where the display is seen, and
+    // around BB3+ if the picture is transparent there.
     var FULL_FRAGMENT =
         "#version 300 es\n" +
         "precision highp float;\n" +
         "uniform sampler2D u_scene, u_display;\n" +
         "uniform mat3 u_displayFromNdc;\n" +
+        "uniform bool u_transparent;\n" +
         "in vec2 v_ndc;\n" +
         "out vec4 o_color;\n" +
         "void main() {\n" +
         "    vec4 scene = texelFetch(u_scene, ivec2(gl_FragCoord.xy), 0);\n" +
         "    vec3 p = u_displayFromNdc * vec3(v_ndc, 1.0);\n" +
-        "    vec3 display = texture(u_display, p.xy / p.z, -0.6).rgb;\n" +
-        "    o_color = vec4(scene.rgb + display * (1.0 - scene.a), 1.0);\n" +
+        "    vec2 uv = p.xy / p.z;\n" +
+        "    vec3 display = texture(u_display, uv, -0.6).rgb;\n" +
+        // with a bit of what is around the display: the edge of its place is smoothed
+        "    bool isDisplay = p.z > 0.0 && all(lessThan(abs(uv - 0.5), vec2(0.52)));\n" +
+        "    if (u_transparent && !isDisplay)\n" +
+        "        o_color = scene;\n" +
+        "    else\n" +
+        "        o_color = vec4(scene.rgb + display * (1.0 - scene.a), 1.0);\n" +
         "}\n";
 
     var ROUGHNESS = { metal: 0.55, plastic: 0.5, knob: 0.42, silicone: 0.85, print: 0.9, pcb: 0.5, screen: 0.25, led: 0.4 };
@@ -294,7 +306,7 @@ var FrontPanel = (function () {
         this.callbacks = callbacks;
         this.enabled = false;
 
-        var gl = (this.gl = canvas.getContext("webgl2", { antialias: false, alpha: false, depth: false }));
+        var gl = (this.gl = canvas.getContext("webgl2", { antialias: false, alpha: true, depth: false }));
         if (!gl) {
             throw new Error("This browser can't show the simulator: it needs WebGL 2.");
         }
@@ -693,8 +705,9 @@ var FrontPanel = (function () {
     FrontPanel.prototype.resize = function () {
         var gl = this.gl;
         var ratio = Math.min(window.devicePixelRatio || 1, 2);
-        var width = Math.max(Math.round(this.canvas.clientWidth * ratio), 1);
-        var height = Math.max(Math.round(this.canvas.clientHeight * ratio), 1);
+        var size = this.pictureSize || { width: this.canvas.clientWidth * ratio, height: this.canvas.clientHeight * ratio };
+        var width = Math.max(Math.round(size.width), 1);
+        var height = Math.max(Math.round(size.height), 1);
         if (this.sceneFramebuffer && width == this.width && height == this.height) {
             return;
         }
@@ -1063,8 +1076,11 @@ var FrontPanel = (function () {
         var gl = this.gl;
         gl.bindFramebuffer(gl.FRAMEBUFFER, this.sceneFramebuffer);
         gl.viewport(0, 0, this.width, this.height);
-        // --background of main.css
-        gl.clearColor(0x16 / 255, 0x18 / 255, 0x1d / 255, 1);
+        if (this.pictureSize) {
+            gl.clearColor(0, 0, 0, 0);
+        } else {
+            gl.clearColor(BACKGROUND[0] / 255, BACKGROUND[1] / 255, BACKGROUND[2] / 255, 1);
+        }
         gl.enable(gl.DEPTH_TEST);
         gl.depthMask(true);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -1154,6 +1170,7 @@ var FrontPanel = (function () {
         gl.disable(gl.DEPTH_TEST);
         gl.useProgram(this.fullProgram.program);
         gl.uniformMatrix3fv(this.fullProgram.u_displayFromNdc, false, invert3(ndcFromDisplay));
+        gl.uniform1i(this.fullProgram.u_transparent, this.pictureSize ? 1 : 0);
         gl.uniform1i(this.fullProgram.u_scene, 0);
         gl.uniform1i(this.fullProgram.u_display, 1);
         gl.activeTexture(gl.TEXTURE1);
@@ -1162,6 +1179,94 @@ var FrontPanel = (function () {
         gl.bindTexture(gl.TEXTURE_2D, this.sceneTexture);
         gl.bindVertexArray(this.emptyVertexArray);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+    };
+
+    // Only what is around BB3+ stays transparent: the openings one can look through
+    // (USB-C, beside the buttons) get the color of the background, as on the page.
+    function fillOpenings(image) {
+        var width = image.width;
+        var height = image.height;
+        var data = image.data;
+        // 1: around BB3+, reached from the edges of the picture
+        var around = new Uint8Array(width * height);
+        var stack = [];
+        function visit(x, y) {
+            var i = y * width + x;
+            if (x >= 0 && x < width && y >= 0 && y < height && !around[i] && data[4 * i + 3] == 0) {
+                around[i] = 1;
+                stack.push(i);
+            }
+        }
+        for (var x = 0; x < width; x++) {
+            visit(x, 0);
+            visit(x, height - 1);
+        }
+        for (var y = 0; y < height; y++) {
+            visit(0, y);
+            visit(width - 1, y);
+        }
+        while (stack.length > 0) {
+            var i = stack.pop();
+            x = i % width;
+            y = (i - x) / width;
+            visit(x - 1, y);
+            visit(x + 1, y);
+            visit(x, y - 1);
+            visit(x, y + 1);
+        }
+
+        // the smoothed edge of BB3+
+        function isEdge(x, y) {
+            for (var y1 = Math.max(y - 1, 0); y1 <= Math.min(y + 1, height - 1); y1++) {
+                for (var x1 = Math.max(x - 1, 0); x1 <= Math.min(x + 1, width - 1); x1++) {
+                    if (around[y1 * width + x1]) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+        for (i = 0; i < around.length; i++) {
+            var alpha = data[4 * i + 3] / 255;
+            if (alpha < 1 && !around[i] && !isEdge(i % width, Math.floor(i / width))) {
+                for (var k = 0; k < 3; k++) {
+                    data[4 * i + k] = Math.round(data[4 * i + k] * alpha + BACKGROUND[k] * (1 - alpha));
+                }
+                data[4 * i + 3] = 255;
+            }
+        }
+    }
+
+    // A canvas with BB3+ as it is seen now, transparent around it. Its size doesn't
+    // depend on the size on the page.
+    FrontPanel.prototype.getPicture = function () {
+        if (this.contextLost || this.canvas.clientWidth == 0) {
+            throw new Error("BB3+ is not drawn");
+        }
+        var aspect = this.rotationEnabled ?
+            this.canvas.clientWidth / this.canvas.clientHeight :
+            (VIEW_BOX.x2 - VIEW_BOX.x1) / (VIEW_BOX.z2 - VIEW_BOX.z1);
+        this.pictureSize = { width: PICTURE_SIZE * Math.min(aspect, 1), height: PICTURE_SIZE / Math.max(aspect, 1) };
+
+        var picture = document.createElement("canvas");
+        try {
+            this.sceneChanged = true;
+            this.draw();
+            picture.width = this.width;
+            picture.height = this.height;
+            // at once: what is drawn is lost after this task
+            var context = picture.getContext("2d");
+            context.drawImage(this.canvas, 0, 0);
+            var image = context.getImageData(0, 0, picture.width, picture.height);
+            fillOpenings(image);
+            context.putImageData(image, 0, 0);
+        } finally {
+            // the page shows only this one
+            this.pictureSize = null;
+            this.sceneChanged = true;
+            this.draw();
+        }
+        return picture;
     };
 
     ////////////////////////////////////////////////////////////////////////////
