@@ -618,10 +618,7 @@ static void MX_GPIO_Init(void)
                           |DIB3_CSB_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOD, FLEX_CMD_Pin|DIB1_RESET_Pin|TEST_LED_Pin, GPIO_PIN_RESET);
-
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(DVID_PWR_ON_GPIO_Port, DVID_PWR_ON_Pin, GPIO_PIN_SET);
+  HAL_GPIO_WritePin(GPIOD, FLEX_CMD_Pin|DVID_PWR_ON_Pin|DIB1_RESET_Pin|TEST_LED_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pins : DIB4_BOOT0_Pin DIB5_BOOT0_Pin DIB3_BOOT0_Pin */
   GPIO_InitStruct.Pin = DIB4_BOOT0_Pin|DIB5_BOOT0_Pin|DIB3_BOOT0_Pin;

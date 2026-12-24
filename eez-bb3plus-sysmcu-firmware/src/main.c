@@ -100,6 +100,21 @@ static bool board_revision_known;
 static uint32_t start_time;
 static bool dib_reset_called;
 
+// DVID_PWR_ON is low from the GPIO initialization and goes high so long after
+// the start of SYSMCU (HAL_Init). Not on R1B2, the pin is USBC_IRQ there.
+#define DVID_PWR_ON_DELAY_MS 1000
+
+static bool dvid_pwr_on_done;
+
+static void dvid_pwr_on_tick(void) {
+	if (!dvid_pwr_on_done && HAL_GetTick() >= DVID_PWR_ON_DELAY_MS) {
+		if (board_revision != BOARD_REV_R1B2) {
+			HAL_GPIO_WritePin(DVID_PWR_ON_GPIO_Port, DVID_PWR_ON_Pin, GPIO_PIN_SET);
+		}
+		dvid_pwr_on_done = true;
+	}
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // The buzzer (buzzer.h): the sounds that BB3+ asks for, and the two sounds of
 // SYSMCU itself:
@@ -1000,6 +1015,8 @@ void app_init(void) {
 }
 
 void app_tick(void) {
+  dvid_pwr_on_tick();
+
   if (!dib_reset_called && HAL_GetTick() - start_time >= 500) {
     dib_reset();
     sound_play(relays_ok ? SOUND_BOOT : SOUND_BOOT_RELAYS_FAILED);
