@@ -1944,6 +1944,15 @@
         "native": true
       },
       {
+        "objID": "8c4818de-ca45-42e3-8a3d-6a35358929e0",
+        "name": "slot_is_enabled",
+        "tags": "slots",
+        "description": "The switch Enabled of the slot settings: the same as SYSTem:SLOT:STATe",
+        "type": "boolean",
+        "defaultValue": "1",
+        "native": true
+      },
+      {
         "objID": "91d8a954-b78c-9c1c-c52d-239323801b79",
         "name": "color_is_selected",
         "tags": "labels-colors",
@@ -38297,7 +38306,7 @@
                   "left": 0,
                   "top": 0,
                   "width": 768,
-                  "height": 163,
+                  "height": 228,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -38338,7 +38347,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 768,
-                      "height": 131,
+                      "height": 196,
                       "customInputs": [],
                       "customOutputs": [],
                       "style": {
@@ -38389,6 +38398,42 @@
                             "conditionalStyles": [],
                             "childStyles": [],
                             "padding": "0 0 0 12"
+                          }
+                        },
+                        {
+                          "objID": "d9d4820a-757e-49c4-bd55-a372da03342a",
+                          "type": "SwitchWidget",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "slot_is_enabled",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "dcb9e990-c8ef-47f2-a5ae-c80dc2f01848",
+                            "useStyle": "ui_switch_row",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "label": "\"Enabled\"",
+                          "labelStyle": {
+                            "isStateStyle": false,
+                            "objID": "31854928-f5ac-436a-8ecb-67bfb607f237",
+                            "useStyle": "ui_row_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "showStateText": true,
+                          "stateTextStyle": {
+                            "isStateStyle": false,
+                            "objID": "8fd20c94-d42d-44cf-8282-5da74241ca65",
+                            "useStyle": "ui_switch_state",
+                            "conditionalStyles": [],
+                            "childStyles": []
                           }
                         },
                         {

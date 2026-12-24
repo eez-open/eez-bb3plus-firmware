@@ -32,6 +32,7 @@
 #include <bb3/ontime.h>
 #include <bb3/persist_conf.h>
 #include <bb3/power_channels.h>
+#include <bb3/tasks.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/module/module.h>
 #include <bb3/module/module-gui.h>
@@ -329,6 +330,15 @@ void data_slot_firmware_version(DataOperationEnum operation, const WidgetCursor 
 void data_module_is_resync_supported(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = true;
+    }
+}
+
+// as SYSTem:SLOT:STATe
+void data_slot_is_enabled(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = g_slots[hmi::g_selectedSlotIndex]->enabled;
+    } else if (operation == DATA_OPERATION_SET) {
+        sendMessageToControlThread(CONTROL_MESSAGE_SLOT_SET_ENABLED, (hmi::g_selectedSlotIndex << 8) | (value.toBool() ? 1 : 0));
     }
 }
 
