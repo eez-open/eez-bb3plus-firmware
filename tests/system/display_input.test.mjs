@@ -30,7 +30,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { INTERNAL_PAGE, MENU_SETTINGS, PAGE, activePage, waitForGui } from "../lib/gui.mjs";
+import { INTERNAL_PAGE, MENU_SETTINGS, PAGE, activePage, showAllOnMainPage, waitForGui } from "../lib/gui.mjs";
 import { DisplayImage, PushClient } from "../lib/push.mjs";
 
 const options = { simOnly: true };
@@ -242,7 +242,7 @@ function iconPixels(push) {
     return { count, color: sum.map(c => Math.round(c / Math.max(count, 1))) };
 }
 
-test("remote display: the icon of the notifications bar", options, async bb3 => {
+test("remote display: the icon of the notifications bar", { ...options, beforeStart: showAllOnMainPage() }, async bb3 => {
     const push = await connect(bb3);
     try {
         // the main page

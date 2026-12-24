@@ -25,20 +25,16 @@
 // and the level doesn't change.
 
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { enterOnKeypad, touch, waitForGui } from "../lib/gui.mjs";
+import { enterOnKeypad, showAllOnMainPage, touch, waitForGui } from "../lib/gui.mjs";
 
 const options = {
     slots: { 1: "mio168plus" },
     simOnly: true,
     // the horizontal slot views (3 rows)
-    beforeStart: stateDir => {
-        fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), "[slot_view]\n\tlayout=2\n");
-    }
+    beforeStart: showAllOnMainPage("layout=2")
 };
 
 // display coordinates, slot 1

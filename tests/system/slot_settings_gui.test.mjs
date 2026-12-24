@@ -25,7 +25,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { configValue, test } from "../lib/bb3test.mjs";
 import { METADATA_VERSION, makeLibraryIncompatible } from "../lib/firmware.mjs";
-import { PAGE, drag, isModulePage, touch, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
+import { PAGE, drag, isModulePage, showAllOnMainPage, touch, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
 
 // display coordinates: the switch, the view of slot 1 in 3 columns
 const ENABLED_SWITCH = [735, 137];
@@ -47,7 +47,7 @@ async function openSlot1Settings(bb3) {
 test(
     "the slot of a module that needs a firmware update is disabled and enabled with the switch",
     {
-        slots: { 1: "demo-psu", 2: "dcp405plus" }, simOnly: true,
+        slots: { 1: "demo-psu", 2: "dcp405plus" }, simOnly: true, beforeStart: showAllOnMainPage(),
         changeSimulator: dir => makeLibraryIncompatible(dir, "demo-psu", { metadataVersion: METADATA_VERSION - 1 })
     },
     async bb3 => {
@@ -72,7 +72,7 @@ test(
 
 test(
     "a working module that was disabled is enabled with the switch, its settings page is shown",
-    { slots: { 1: "dcp405plus" }, simOnly: true },
+    { slots: { 1: "dcp405plus" }, simOnly: true, beforeStart: showAllOnMainPage() },
     async bb3 => {
         await waitForGui(bb3);
         await bb3.write("SYST:SLOT:STAT 1,OFF");

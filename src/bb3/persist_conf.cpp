@@ -219,6 +219,8 @@ static void initDefaultDevConf() {
     for (auto &displayMode : conf.slotViewDisplayModes) {
         displayMode = SLOT_VIEW_CONFIGURATION_DISPLAY_MODE_NUMERIC;
     }
+    conf.slotViewHideErrorSlots = true;
+    conf.slotViewHideNotificationsBar = true;
 
     conf.sortFilesOption = SORT_FILES_BY_TIME_DESC;
 

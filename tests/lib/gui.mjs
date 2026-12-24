@@ -168,6 +168,16 @@ export async function openMainMenu(bb3) {
     }
 }
 
+// beforeStart of a test of the main page with the notifications bar and all the
+// slots, also the empty ones and those that don't work (by default they are
+// hidden). lines: more properties of [slot_view], e.g. "layout=2".
+export const showAllOnMainPage = (...lines) => stateDir => {
+    fs.appendFileSync(
+        path.join(stateDir, "storage", "config.txt"),
+        ["[slot_view]", "hideErrorSlots=0", "hideNotificationsBar=0", ...lines].join("\n\t") + "\n"
+    );
+};
+
 // The page of a module has a negative id, which depends on the order the
 // assets were first used.
 export const isModulePage = page => page < 0;
@@ -177,7 +187,7 @@ export const isModulePage = page => page < 0;
 // point `from`; or up from the point `title`, the title of the slot in a layout
 // of columns (a swipe from the MIO168+ view moves its pager). By default from
 // the title of the slot in the layout of 3 columns. Returns the page id.
-const SLOT_TITLE_IN_3_COLUMNS = { 1: [133, 65], 2: [400, 65], 3: [667, 65] };
+const SLOT_TITLE_IN_3_COLUMNS = { 1: [133, 26], 2: [400, 26], 3: [667, 26] };
 export async function openSlotSettings(bb3, slot, { from, left = false, title = SLOT_TITLE_IN_3_COLUMNS[slot] } = {}) {
     await waitForGui(bb3);
     await waitForPage(bb3, p => p === PAGE.MAIN, "the main page");

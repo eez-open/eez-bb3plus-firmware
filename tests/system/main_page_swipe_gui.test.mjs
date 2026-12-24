@@ -53,6 +53,7 @@ import {
     drag,
     isModulePage,
     openMainMenu,
+    showAllOnMainPage,
     slotSettingsPage,
     touch,
     touchWindow,
@@ -256,7 +257,7 @@ test("a finger lifted without a flick past half of the way: the swipe is finishe
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("no swipe to the settings of an empty slot", { slots: TWO_MODULES, simOnly: true }, async bb3 => {
+test("no swipe to the settings of an empty slot", { slots: TWO_MODULES, simOnly: true, beforeStart: showAllOnMainPage() }, async bb3 => {
     await waitForGui(bb3);
 
     // slot 3
@@ -275,7 +276,7 @@ test("no swipe to the settings of an empty slot", { slots: TWO_MODULES, simOnly:
 test("a swipe from outside of the slots opens the settings of the first slot with a module", {
     slots: { 2: "demo-psu" },
     simOnly: true,
-    beforeStart: slotView(LAYOUT_3_ROWS),
+    beforeStart: showAllOnMainPage(`layout=${LAYOUT_3_ROWS}`),
 }, async bb3 => {
     await waitForGui(bb3);
     const slot2 = await slotSettingsPage(bb3, 2, { from: [400, 260], left: true });
@@ -426,7 +427,7 @@ test("the pager of the MIO168+ column view takes the swipes up and down", {
     // the pages of the pager are one below the other
     const PAGER = [130, 300];
     // the title of the slot is outside of the pager
-    const TITLE = [130, 65];
+    const TITLE = [130, 26];
 
     await swipeDown(bb3, PAGER);
     await expectPage(bb3, PAGE.MAIN_MENU, "the main menu, the pager at its first page");
@@ -968,6 +969,7 @@ async function queryModule(bb3) {
 test("the slot settings page takes the place of the settings of a module put in error, and back: over the main page, swiped back", {
     slots: TWO_MODULES,
     simOnly: true,
+    beforeStart: showAllOnMainPage(),
     env: { EEZ_BB3_SIM_MUTE: `1:${MUTE_START_MS}:${MUTE_MS}` },
 }, async bb3 => {
     const startTime = Date.now();

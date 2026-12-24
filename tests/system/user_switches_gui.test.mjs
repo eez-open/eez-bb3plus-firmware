@@ -62,6 +62,7 @@ import {
     isModulePage,
     openMainMenu,
     openSlotSettings,
+    showAllOnMainPage,
     slotSettingsPage,
     touch,
     touchWindow,
@@ -119,7 +120,6 @@ test("user switch 3 clicked again within 2 s shows the next slot, after the last
     const slot2 = await slotSettingsPage(bb3, 2);
     assert.notEqual(slot1, slot2);
 
-    // slot 3 is shown, but empty
     await click(bb3, USER_SWITCH_3, slot1, "the settings of slot 1");
     await click(bb3, USER_SWITCH_3, slot2, "the settings of slot 2");
     await click(bb3, USER_SWITCH_3, PAGE.MAIN, "the main page");
@@ -251,7 +251,7 @@ test("user switch 3 follows the scroll position of the main page", {
     beforeStart: scrollPosition(1),
 }, async bb3 => {
     await waitForGui(bb3);
-    const slot2 = await slotSettingsPage(bb3, 2, { title: [133, 65] });
+    const slot2 = await slotSettingsPage(bb3, 2, { title: [133, 26] });
 
     await press(bb3, USER_SWITCH_3, slot2, "the settings of slot 2");
 });
@@ -263,7 +263,7 @@ test("user switch 3 skips an empty slot", { slots: { 2: "demo-psu" }, simOnly: t
     await press(bb3, USER_SWITCH_3, slot2, "the settings of slot 2");
 });
 
-test("user switch 3 does nothing when the slots shown are empty", { slots: { 5: "demo-psu" }, simOnly: true }, async bb3 => {
+test("user switch 3 does nothing when the slots shown are empty", { slots: { 5: "demo-psu" }, simOnly: true, beforeStart: showAllOnMainPage() }, async bb3 => {
     await waitForGui(bb3);
     assert.equal(await activePage(bb3), PAGE.MAIN);
 
