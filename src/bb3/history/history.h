@@ -368,7 +368,12 @@ Result deleteRange(double from, double to, const std::string &sourceKey);
 
 // the limits, percents of the disk
 struct Limits {
+#if defined(__EMSCRIPTEN__)
+    // the disk is only for the history (WEB_DISK_SIZE)
+    double maxSize = 100;
+#else
     double maxSize = 20; // of the history
+#endif
     double minFree = 10; // of the free space
 };
 struct Usage {

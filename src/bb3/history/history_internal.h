@@ -54,10 +54,21 @@ static const float FOLLOWER_PERIOD = modules::FieldStreams::YT_PERIOD_MIN;
 // a new detail file, sooner if the rule keeps only a little: whole files are
 // deleted
 static const double MAX_DETAIL_FILE_TIME = 3600;
+#if defined(__EMSCRIPTEN__)
+static const uint64_t MAX_DETAIL_FILE_SIZE = 4 * 1024 * 1024;
+#else
 static const uint64_t MAX_DETAIL_FILE_SIZE = 64 * 1024 * 1024;
+#endif
 
-// without this much free space on the disk nothing is written
+// MIN_FREE_SPACE: without this much free space on the disk nothing is written
+#if defined(__EMSCRIPTEN__)
+// The web simulator keeps its files in the memory of the page and in the browser:
+// all of the history, with the recordings, has a disk of this size.
+static const uint64_t WEB_DISK_SIZE = 100 * 1024 * 1024;
+static const uint64_t MIN_FREE_SPACE = 4 * 1024 * 1024;
+#else
 static const uint64_t MIN_FREE_SPACE = 256 * 1024 * 1024;
+#endif
 
 static const auto READ_TIMEOUT = std::chrono::seconds(20);
 
@@ -135,6 +146,8 @@ void reportError(const std::string &message);
 // The first error after a write without one is reported.
 void onWriteResult(bool ok, const char *what);
 void removeFile(const std::string &path);
+// The size of the disk of the history and what is free on it, false if it isn't known.
+bool getDiskSpace(uint64_t &size, uint64_t &free);
 
 // The queued events to the database.
 void writeEvents();

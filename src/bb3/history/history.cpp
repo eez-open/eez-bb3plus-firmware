@@ -81,7 +81,12 @@ static const size_t MAX_QUEUED_FIELD_VALUES = 10000;
 
 static const uint32_t EVENTS_PAGE = 1000;
 
+#if defined(__EMSCRIPTEN__)
+// its disk is small
+static const double RETENTION_PERIOD = 10;
+#else
 static const double RETENTION_PERIOD = 60;
+#endif
 
 static const double MIN_DETAIL_FILE_TIME = 60;
 static const uint64_t MIN_DETAIL_FILE_SIZE = 64 * 1024;
@@ -1259,6 +1264,25 @@ void removeFile(const std::string &path) {
     fs::remove(fs::u8path(path), ec);
 }
 
+bool getDiskSpace(uint64_t &size, uint64_t &free) {
+    std::error_code ec;
+#if defined(__EMSCRIPTEN__)
+    uint64_t used = 0;
+    for (fs::recursive_directory_iterator it(fs::u8path(g_folder), ec), end; !ec && it != end; it.increment(ec)) {
+        std::error_code fileError;
+        uint64_t fileSize = it->is_regular_file(fileError) ? it->file_size(fileError) : 0;
+        used += fileError ? 0 : fileSize;
+    }
+    size = WEB_DISK_SIZE;
+    free = WEB_DISK_SIZE - std::min(used, WEB_DISK_SIZE);
+#else
+    fs::space_info space = fs::space(fs::u8path(g_folder), ec);
+    size = space.capacity;
+    free = space.available;
+#endif
+    return !ec;
+}
+
 static void removeSummaryDay(const std::string &key, int64_t day) {
     for (int level = NUM_LEVELS - 1; level >= 0; level--) {
         removeFile(getSummaryFilePath(getSummaryFolder(key), day, level));
@@ -1352,11 +1376,11 @@ static bool getStoredFiles(std::vector<StoredFile> &files) {
 }
 
 static void updateRetention() {
-    std::error_code ec;
-    fs::space_info space = fs::space(fs::u8path(g_folder), ec);
+    uint64_t diskSize;
+    DiskLimits disk;
     std::vector<StoredFile> files;
     std::vector<Source> sources;
-    if (ec || !getStoredFiles(files) || !g_database.getSources(sources)) {
+    if (!getDiskSpace(diskSize, disk.free) || !getStoredFiles(files) || !g_database.getSources(sources)) {
         return;
     }
 
@@ -1369,10 +1393,13 @@ static void updateRetention() {
         }
     }
     Limits limits = getLimits();
-    DiskLimits disk;
-    disk.maxSize = (uint64_t)(limits.maxSize / 100 * (double)space.capacity);
-    disk.minFree = (uint64_t)(limits.minFree / 100 * (double)space.capacity);
-    disk.free = space.available;
+    disk.maxSize = (uint64_t)(limits.maxSize / 100 * (double)diskSize);
+    disk.minFree = (uint64_t)(limits.minFree / 100 * (double)diskSize);
+#if defined(__EMSCRIPTEN__)
+    // Also with the limit 0 the history doesn't get bigger than its disk: this
+    // is more than what is written until the next time.
+    disk.minFree = std::max(disk.minFree, 2 * MIN_FREE_SPACE);
+#endif
 
     double now = getMonotonicTime() + g_utcOffset;
     RetentionPlan plan = planRetention(files, ruleLimits, disk, getDatabaseSize(), now);
@@ -1414,7 +1441,7 @@ static void updateRetention() {
         }
     }
 
-    g_diskFull = space.available < std::min(MIN_FREE_SPACE, disk.minFree);
+    g_diskFull = disk.free < std::min(MIN_FREE_SPACE, disk.minFree);
     if (plan.isFull != g_detailOff) {
         g_detailOff = plan.isFull;
         addEvent(g_detailOff ? EVENT_DETAIL_STOPPED : EVENT_DETAIL_STARTED, -1, -1, "disk limits");
@@ -2764,10 +2791,8 @@ Result deleteRange(double from, double to, const std::string &sourceKey) {
 
 Result getUsage(Usage &usage) {
     return read<Usage>([](Usage &output) {
-        std::error_code ec;
-        fs::space_info space = fs::space(fs::u8path(g_folder), ec);
         std::vector<StoredFile> files;
-        if (ec || !getStoredFiles(files)) {
+        if (!getDiskSpace(output.diskSize, output.freeSpace) || !getStoredFiles(files)) {
             return RESULT_FILE_ERROR;
         }
         output.limits = getLimits();
@@ -2787,8 +2812,6 @@ Result getUsage(Usage &usage) {
                 source.rules[file.rule] += file.size;
             }
         }
-        output.freeSpace = space.available;
-        output.diskSize = space.capacity;
         return RESULT_OK;
     }, usage);
 }

@@ -166,9 +166,9 @@ bool removeRecording(int64_t id) {
 }
 
 static bool isDiskFull() {
-    std::error_code ec;
-    fs::space_info space = fs::space(fs::u8path(g_folder), ec);
-    return !ec && space.available < MIN_FREE_SPACE;
+    uint64_t size;
+    uint64_t free;
+    return getDiskSpace(size, free) && free < MIN_FREE_SPACE;
 }
 
 // The recorders with the readings of the field: its own one, or the ones of the fields of a product.
