@@ -78,6 +78,21 @@ uint32_t utcToLocal(uint32_t utc) {
     return makeTime(tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
 }
 
+uint32_t localToUtc(uint32_t local) {
+    // The offset is the one of a day before or of a day after: the first is the one
+    // before a change.
+    static const uint32_t DAY = 24 * 60 * 60;
+    if (local < 2 * DAY) {
+        return local;
+    }
+    uint32_t before = local - (utcToLocal(local - DAY) - (local - DAY));
+    if (utcToLocal(before) == local) {
+        return before;
+    }
+    uint32_t after = local - (utcToLocal(local + DAY) - (local + DAY));
+    return utcToLocal(after) == local ? after : before;
+}
+
 int getUtcOffsetMinutes() {
     uint32_t utc = nowUtc();
     return (int)((int64_t)utcToLocal(utc) - (int64_t)utc) / 60;

@@ -731,15 +731,15 @@ void data_function_generator_channels(DataOperationEnum operation, const WidgetC
 			selectItemChannel(cursor, value);
 		} else if (operation == DATA_OPERATION_DESELECT) {
 			deselectItemChannel(value);
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+		} else if (operation == DATA_OPERATION_SCROLL_GET_SIZE) {
 			value = Value(getNumFuncgenResources(), VALUE_TYPE_UINT32);
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+		} else if (operation == DATA_OPERATION_SCROLL_GET_POSITION) {
 			value = Value(g_functionGeneratorPage.getScrollPosition(), VALUE_TYPE_UINT32);
-		} else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+		} else if (operation == DATA_OPERATION_SCROLL_SET_POSITION) {
 			g_functionGeneratorPage.setScrollPosition((int)value.getUInt32());
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+		} else if (operation == DATA_OPERATION_SCROLL_GET_POSITION_INCREMENT) {
 			value = 1;
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+		} else if (operation == DATA_OPERATION_SCROLL_GET_PAGE_SIZE) {
 			value = FunctionGeneratorPage::ITEMS_PER_PAGE;
 		}
 		// scrollbar encoder support
@@ -776,15 +776,15 @@ void data_function_generator_channels(DataOperationEnum operation, const WidgetC
 			selectItemChannel(cursor, value);
 		} else if (operation == DATA_OPERATION_DESELECT) {
 			deselectItemChannel(value);
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+		} else if (operation == DATA_OPERATION_SCROLL_GET_SIZE) {
 			value = Value(getNumResources(), VALUE_TYPE_UINT32);
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+		} else if (operation == DATA_OPERATION_SCROLL_GET_POSITION) {
 			value = Value(g_functionGeneratorSelectChannelsPage.getScrollPosition(), VALUE_TYPE_UINT32);
-		} else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+		} else if (operation == DATA_OPERATION_SCROLL_SET_POSITION) {
 			g_functionGeneratorSelectChannelsPage.setScrollPosition((int)value.getUInt32());
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+		} else if (operation == DATA_OPERATION_SCROLL_GET_POSITION_INCREMENT) {
 			value = 1;
-		} else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+		} else if (operation == DATA_OPERATION_SCROLL_GET_PAGE_SIZE) {
 			value = FunctionGeneratorSelectChannelsPage::ITEMS_PER_PAGE;
 		}
 	}

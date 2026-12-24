@@ -61,6 +61,8 @@
 #include <bb3/firmware.h>
 #include <bb3/bb3_fields.h>
 #include <bb3/debug_log.h>
+#include <bb3/history/history.h>
+#include <bb3/history/segments.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
@@ -184,6 +186,8 @@ struct Client {
 
     // under g_mutex
     int state = CLIENT_FREE;
+    // counts the connections: an answer can come after its connection was closed
+    uint32_t connection = 0;
     std::string input;
     bool inputMessageSent = false;
     std::string queue;
@@ -938,6 +942,73 @@ bool clearSubscriptions(scpi_t *context) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// The field history
+
+static void putFloat(std::string &data, float value) {
+    uint32_t bits;
+    memcpy(&bits, &value, sizeof(bits));
+    putU32(data, bits);
+}
+
+static void putDouble(std::string &data, double value) {
+    uint64_t bits;
+    memcpy(&bits, &value, sizeof(bits));
+    putU32(data, (uint32_t)bits);
+    putU32(data, (uint32_t)(bits >> 32));
+}
+
+static std::string getHistoryDataPayload(uint32_t id, int error, const std::vector<history::DataPoint> &data) {
+    std::vector<history::Segment> segments = history::getSegments(data);
+    std::string payload;
+    payload.reserve(HISTORY_DATA_HEADER_SIZE + segments.size() * HISTORY_SEGMENT_HEADER_SIZE + data.size() * sizeof(history::Record));
+    putU32(payload, id);
+    putU16(payload, (uint16_t)(int16_t)error);
+    putU32(payload, (uint32_t)segments.size());
+    for (const auto &segment : segments) {
+        putDouble(payload, segment.time);
+        putDouble(payload, segment.period);
+        putU32(payload, segment.count);
+        payload += (char)(segment.samples ? HISTORY_SAMPLES : HISTORY_RECORDS);
+        for (uint32_t i = segment.first; i < segment.first + segment.count; i++) {
+            const history::Record &record = data[i].record;
+            putFloat(payload, record.min);
+            if (!segment.samples) {
+                putFloat(payload, record.max);
+                putFloat(payload, record.avg);
+                putFloat(payload, record.validTime);
+            }
+        }
+    }
+    return payload;
+}
+
+int requestHistory(scpi_t *context, uint32_t id, int64_t recordingId, const std::string &source, const std::string &field,
+                   double from, double to, uint32_t maxPoints) {
+    Client *client = findClient(context);
+    if (!client) {
+        return SCPI_ERROR_PUSH_PORT_ONLY;
+    }
+    uint32_t connection;
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        connection = client->connection;
+    }
+
+    auto onData = [client, connection, id](history::Result result, const std::vector<history::DataPoint> &data) {
+        int error = result == history::RESULT_OK ? 0 :
+            result == history::RESULT_NOT_FOUND ? SCPI_ERROR_ILLEGAL_PARAMETER_VALUE : SCPI_ERROR_MASS_STORAGE_ERROR;
+        std::string payload = getHistoryDataPayload(id, error, data);
+        std::lock_guard<std::mutex> lock(g_mutex);
+        if (client->state == CLIENT_OPEN && client->connection == connection) {
+            appendFrame(client->queue, FRAME_HISTORY_DATA, payload.data(), payload.size());
+        }
+    };
+    bool ok = recordingId ? history::requestRecordingData(recordingId, source, field, from, to, maxPoints, onData) :
+        history::requestData(source, field, from, to, maxPoints, onData);
+    return ok ? 0 : SCPI_ERROR_MASS_STORAGE_ERROR;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // Module fields (push thread)
 //
 // The module of a slot is never freed. A reload (Module::reload) replaces its
@@ -1387,6 +1458,7 @@ static void closeClient(Client &client, const char *reason) {
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         client.state = CLIENT_CLOSING;
+        client.connection++;
         client.input.clear();
         client.inputMessageSent = false;
         client.queue.clear();
@@ -1664,6 +1736,11 @@ bool subscribeDisplay(scpi_t *context, int fps) {
 
 bool getDisplaySubscription(scpi_t *context, int &fps) {
     return false;
+}
+
+int requestHistory(scpi_t *context, uint32_t id, int64_t recordingId, const std::string &source, const std::string &field,
+                   double from, double to, uint32_t maxPoints) {
+    return SCPI_ERROR_PUSH_PORT_ONLY;
 }
 
 bool clearSubscriptions(scpi_t *context) {

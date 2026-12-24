@@ -21,7 +21,11 @@
 // failed.
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#ifdef _MSC_VER
+#include <crtdbg.h>
+#endif
 
 #include <string>
 #include <vector>
@@ -61,6 +65,15 @@ void testFail(const char *file, int line, const char *format, ...) {
 }
 
 int main(int argc, char **argv) {
+#ifdef _MSC_VER
+    // a failed assertion of the library ends the tests, no message box waits for a click
+    _CrtSetReportMode(_CRT_ASSERT, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(_CRT_ASSERT, _CRTDBG_FILE_STDERR);
+    _CrtSetReportMode(_CRT_ERROR, _CRTDBG_MODE_FILE);
+    _CrtSetReportFile(_CRT_ERROR, _CRTDBG_FILE_STDERR);
+    _set_abort_behavior(0, _WRITE_ABORT_MSG | _CALL_REPORTFAULT);
+#endif
+
     int passed = 0;
     int failed = 0;
     for (const TestCase &test : testCases()) {

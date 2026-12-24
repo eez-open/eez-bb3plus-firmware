@@ -25,6 +25,7 @@
 #include <eez/core/assets.h>
 #include <eez/core/util.h>
 #include <eez/gui/display.h>
+#include <eez/gui/gui.h>
 
 #include <scpi/scpi.h>
 
@@ -401,6 +402,58 @@ std::string getColorPerTheme(Assets *assets, uint16_t colorIndex) {
         text += value;
     }
     return text;
+}
+
+static int hexDigit(char c) {
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+}
+
+// "#RRGGBB" or "#RRGGBBAA" (the alpha is not used) at text
+static bool parseColor(const char *text, uint8_t &r, uint8_t &g, uint8_t &b) {
+    if (*text != '#') {
+        return false;
+    }
+    uint8_t rgb[3];
+    for (int i = 0; i < 3; i++) {
+        int high = hexDigit(text[1 + 2 * i]);
+        int low = high == -1 ? -1 : hexDigit(text[2 + 2 * i]);
+        if (low == -1) {
+            return false;
+        }
+        rgb[i] = (uint8_t)(high * 16 + low);
+    }
+    r = rgb[0];
+    g = rgb[1];
+    b = rgb[2];
+    return true;
+}
+
+// The color of the theme in a color per theme:
+// the entry with the theme name, else the first entry.
+static bool getThemeColor(const char *text, const char *themeName, uint8_t &r, uint8_t &g, uint8_t &b) {
+    const char *first = nullptr;
+    size_t nameLength = themeName ? strlen(themeName) : 0;
+    for (const char *entry = text; *entry;) {
+        const char *end = strchr(entry, ';');
+        const char *equal = strchr(entry, '=');
+        if (equal && (!end || equal < end)) {
+            if (!first) {
+                first = equal + 1;
+            }
+            if (nameLength > 0 && (size_t)(equal - entry) == nameLength && strncmp(entry, themeName, nameLength) == 0) {
+                return parseColor(equal + 1, r, g, b);
+            }
+        }
+        if (!end) {
+            break;
+        }
+        entry = end + 1;
+    }
+    return first && parseColor(first, r, g, b);
+}
+
+bool getThemeColor(const char *text, uint8_t &r, uint8_t &g, uint8_t &b) {
+    return getThemeColor(text, getThemeName(gui::g_hooks.getSelectedThemeIndex()), r, g, b);
 }
 
 std::string getSlotColorPerTheme(int slotIndex) {

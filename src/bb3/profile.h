@@ -72,10 +72,6 @@ struct EncoderModes {
 
     unsigned rampAndDelayDuration: 3;
 
-    unsigned recording: 3;
-    unsigned visibleValueDiv: 3;
-    unsigned xAxisOffset: 3;
-
     unsigned scrollBar: 3;    
 
 	unsigned functionGeneratorFrequency: 3;

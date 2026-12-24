@@ -23,8 +23,8 @@
 // digital inputs the platform can sample (platform.h getDinSamplerInputs), a
 // sampled bit field as the din of MIO168+. Its stream (FieldStreams without
 // the YT history) runs only for the push port subscriptions
-// (SUBScribe:SAMPles 0,"din",<period>) and the data logging (the items
-// "DIN1",(@0) ..., dlog_parameters.h), the platform sampler takes the
+// (SUBScribe:SAMPles 0,"din",<period>) and the followers (the field history,
+// also of a recording of the items "DIN1",(@0) ...), the platform sampler takes the
 // readings and finds the sync pulses in them. BB3+ has no fields without a
 // sampler (CM5 for now).
 
@@ -77,6 +77,9 @@ int findField(const char *name);
 // the label of a channel and of a pin (1 ..) of a bit field
 const char *getChannelLabel(uint8_t channel);
 const char *getPinLabel(uint32_t fieldIndex, int pin);
+// the number of the input of a bit (0 is the first) of a bit field: 3 for DIN3,
+// also if DIN2 is not sampled
+int getPinNumber(uint32_t fieldIndex, int bit);
 // copy of the values of all the fields (any thread)
 void getValues(std::vector<uint8_t> &values);
 

@@ -48,7 +48,7 @@ static const int CONTROL_THREAD_NICE = -10;
 #include <bb3/scpi/scpi.h>
 #include <bb3/scpi/sequencing.h>
 #include <bb3/dlog/dlog_record.h>
-#include <bb3/dlog/dlog_view.h>
+#include <bb3/history/recording_source.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/datetime.h>
 #include <bb3/push/push.h>
@@ -222,19 +222,10 @@ static void onBackgroundThreadMessage(BackgroundThreadMessage type, uint32_t par
         list::onSaveListMessage(param);
         break;
     case BACKGROUND_MESSAGE_DLOG_STATE_TRANSITION:
-        dlog_record::stateTransition(param);
-        break;
-    case BACKGROUND_MESSAGE_DLOG_SHOW_FILE:
-        dlog_view::openFile(nullptr);
-        break;
-    case BACKGROUND_MESSAGE_DLOG_LOAD_SAMPLES:
-        dlog_view::loadSamples();
-        break;
-    case BACKGROUND_MESSAGE_DLOG_LOAD_BOOKMARKS:
-        dlog_view::loadBookmarks();
+        dlog_record::onStateTransitionMessage(param);
         break;
     case BACKGROUND_MESSAGE_DLOG_UPLOAD_FILE:
-        dlog_view::uploadFile();
+        history_view::onUploadRecordingMessage();
         break;
     case BACKGROUND_MESSAGE_ABORT_DOWNLOADING:
         file_transfer::abortDownload();
@@ -343,8 +334,6 @@ static void backgroundThreadTick() {
     hmi::tick();
 
     uart::tick();
-
-    dlog_view::tick();
 }
 
 static void backgroundThreadOneIter() {

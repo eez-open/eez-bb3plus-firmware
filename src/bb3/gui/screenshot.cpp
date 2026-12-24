@@ -21,6 +21,7 @@
 #include <stdio.h>
 
 #include <atomic>
+#include <vector>
 
 #include <eez/core/os.h>
 #include <eez/core/sound.h>
@@ -51,12 +52,12 @@ void takeScreenshot() {
     }
 }
 
-static bool writeFile(const char *filePath, const unsigned char *imageData, size_t imageDataSize) {
+static bool writeFile(const char *filePath, const std::vector<uint8_t> &image) {
     storage::File file;
     if (!file.open(filePath, storage::File::MODE_CREATE)) {
         return false;
     }
-    if (file.write(imageData, imageDataSize) != imageDataSize) {
+    if (file.write(image.data(), image.size()) != image.size()) {
         file.close();
         return false;
     }
@@ -67,14 +68,8 @@ static void doSaveScreenshot() {
     sound::playShutter();
 
     const uint8_t *screenshotPixels = display::takeScreenshot();
-
-    unsigned char *imageData;
-    size_t imageDataSize;
-    if (jpegEncode(screenshotPixels, display::getScreenshotWidth(), display::getScreenshotHeight(), &imageData, &imageDataSize)) {
-        event_queue::pushEvent(SCPI_ERROR_OUT_OF_MEMORY_FOR_REQ_OP);
-        display::releaseScreenshot();
-        return;
-    }
+    std::vector<uint8_t> image = jpegEncode(screenshotPixels, display::getScreenshotWidth(), display::getScreenshotHeight());
+    display::releaseScreenshot();
 
     char fileName[64];
     if (!datetime::getDateTimeAsFileName(fileName, sizeof(fileName))) {
@@ -85,16 +80,14 @@ static void doSaveScreenshot() {
     snprintf(filePath, sizeof(filePath), "%s/%s.jpg", SCREENSHOTS_DIR, fileName);
 
     uint32_t startMs = millis();
-    while (!writeFile(filePath, imageData, imageDataSize)) {
+    while (!writeFile(filePath, image)) {
         if (millis() - startMs >= SAVE_TIMEOUT_MS) {
-            display::releaseScreenshot();
             event_queue::pushEvent(SCPI_ERROR_MASS_STORAGE_ERROR);
             return;
         }
         sleepMs(10);
     }
 
-    display::releaseScreenshot();
     g_deviceAppContext.infoMessage("Screenshot saved");
     event_queue::pushEvent(event_queue::EVENT_INFO_SCREENSHOT_SAVED);
     onStorageFileChangeHook(filePath);

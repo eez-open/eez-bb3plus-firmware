@@ -392,18 +392,18 @@ void data_time_zone_items(DataOperationEnum operation, const WidgetCursor &widge
     uint32_t size = (uint32_t)g_timeZoneItems.size();
     if (operation == DATA_OPERATION_COUNT) {
         value = (int)size;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_SIZE) {
         value = Value(size, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION) {
         value = Value(g_timeZonePosition, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_SET_POSITION) {
         uint32_t pageSize = TIME_ZONE_COLUMNS * TIME_ZONE_ROWS;
         uint32_t lines = (size + TIME_ZONE_COLUMNS - 1) / TIME_ZONE_COLUMNS * TIME_ZONE_COLUMNS;
         uint32_t max = lines > pageSize ? lines - pageSize : 0;
         g_timeZonePosition = std::min(value.getUInt32(), max) / TIME_ZONE_COLUMNS * TIME_ZONE_COLUMNS;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION_INCREMENT) {
         value = Value(TIME_ZONE_COLUMNS, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_PAGE_SIZE) {
         value = Value(TIME_ZONE_COLUMNS * TIME_ZONE_ROWS, VALUE_TYPE_UINT32);
     }
 }

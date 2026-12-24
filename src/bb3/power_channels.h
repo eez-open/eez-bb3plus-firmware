@@ -130,6 +130,8 @@ bool isOutputEnabled(int powerChannelIndex);
 bool isTripped(int powerChannelIndex);
 /// A power channel of the module is tripped.
 bool isModuleTripped(int slotIndex);
+/// The output of a power channel of the module was on at least once since BB3+ was started.
+bool wasModuleOutputOn(int slotIndex);
 
 /// OUTPut of the channel (applied on the next sync), returns 0 or the
 /// SCPI error (always 0 from the control thread, the command is sent later).

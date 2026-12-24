@@ -20,6 +20,8 @@
 
 #pragma once
 
+#include <string>
+
 #include <scpi/scpi.h>
 
 #include <bb3/push/push_protocol.h>
@@ -62,6 +64,12 @@ int getSamplesSubscription(scpi_t *context, int slotIndex, const char *fieldName
 // SUBScribe:DISPlay, false if the context is not of a push port connection
 bool subscribeDisplay(scpi_t *context, int fps);
 bool getDisplaySubscription(scpi_t *context, int &fps);
+
+// SENSe:HISTory:REQuest and, with a recordingId that is not 0, SENSe:HISTory:RECording:REQuest: the
+// answer is a FRAME_HISTORY_DATA. 0 or the SCPI error
+// (SCPI_ERROR_PUSH_PORT_ONLY if the context is not of a push port connection).
+int requestHistory(scpi_t *context, uint32_t id, int64_t recordingId, const std::string &source, const std::string &field,
+                   double from, double to, uint32_t maxPoints);
 
 } // namespace push
 } // namespace eez

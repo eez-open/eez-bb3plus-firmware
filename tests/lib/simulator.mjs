@@ -209,6 +209,23 @@ export class Simulator {
         this._spawn();
     }
 
+    // Ends the simulator at once, as a power cut ends BB3+.
+    async kill() {
+        this.process.kill("SIGKILL");
+        await this._exited;
+    }
+
+    // Starts the simulator that ended (kill, stop) again with the same data
+    // folder and ports, waits for the modules and returns the SCPI connection.
+    async startAgain(timeout = 60000) {
+        this.exitCode = null;
+        this._spawn();
+        const deadline = Date.now() + timeout;
+        const scpi = await this._connect(deadline);
+        await this._waitForModules(scpi, deadline);
+        return scpi;
+    }
+
     _spawn() {
         const env = { ...process.env, ...this.env, SDL_AUDIODRIVER: "dummy" };
         if (!this.show) {

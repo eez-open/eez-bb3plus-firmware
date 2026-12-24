@@ -239,10 +239,23 @@ export class Scpi {
     // A query whose answer is a definite length block (#<n><length><data>),
     // returns the data as a Buffer.
     async queryBlock(command) {
+        return (await this.queryValueAndBlock(command)).data;
+    }
+
+    // The same with a number before the block: { value, data }, value undefined without it.
+    async queryValueAndBlock(command) {
         this._send(command + "\n*OPC?\n");
         const errors = [];
+        let value;
         for (;;) {
-            const head = (await this._readExact(1)).toString("latin1");
+            let head = (await this._readExact(1)).toString("latin1");
+            if (/\d/.test(head)) {
+                while (!head.endsWith(",")) {
+                    head += (await this._readExact(1)).toString("latin1");
+                }
+                value = Number(head.slice(0, -1));
+                head = (await this._readExact(1)).toString("latin1");
+            }
             if (head === "#") {
                 break;
             }
@@ -257,16 +270,29 @@ export class Scpi {
                 throw new Error(`${command}: unexpected response ${JSON.stringify(line)}`);
             }
         }
-        const digits = parseInt((await this._readExact(1)).toString("latin1"));
-        const length = parseInt((await this._readExact(digits)).toString("latin1"));
-        const data = await this._readExact(length);
+        const data = await this._readBlockAfterHash();
         if ((await this._readLine()) !== "") {
             throw new Error(`${command}: no line end after the block`);
         }
         if ((await this._readLine()) !== "1") {
             throw new Error(`${command}: no *OPC? response`);
         }
-        return data;
+        return { value, data };
+    }
+
+    async _readBlockAfterHash() {
+        const digits = parseInt((await this._readExact(1)).toString("latin1"));
+        const length = parseInt((await this._readExact(digits)).toString("latin1"));
+        return this._readExact(length);
+    }
+
+    // A block that BB3+ sends without a query (Upload file in its GUI), without a line end.
+    async readBlock() {
+        const head = (await this._readExact(1)).toString("latin1");
+        if (head !== "#") {
+            throw new Error(`not a block: ${JSON.stringify(head + (await this._readLine()))}`);
+        }
+        return this._readBlockAfterHash();
     }
 
     // The display as a JPEG image (DISPlay:DATA?).

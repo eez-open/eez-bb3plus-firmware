@@ -48,6 +48,8 @@ bool test();
 std::string getRealPath(const char *path);
 
 bool exists(const char *path, int *err);
+// The path, or if there is such a file, one with a number: "/Recordings/U (2).dlog".
+std::string getFreeFilePath(const std::string &filePath);
 // Makes the folder of the file, with its parents.
 bool makeParentDir(const char *filePath, int *err);
 

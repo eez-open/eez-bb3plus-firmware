@@ -24,10 +24,13 @@
 
 #include <stdio.h>
 
+#include <string>
+
 #include <bb3/firmware.h>
 
 #include <bb3/scpi/scpi.h>
 #include <bb3/dlog/dlog_record.h>
+#include <bb3/dlog/recording_file.h>
 
 namespace eez {
 namespace scpi {
@@ -71,26 +74,31 @@ static bool getTextParam(scpi_t *context, char *text, size_t maxLength, int16_t 
 
 ////////////////////////////////////////////////////////////////////////////////
 
-scpi_result_t scpi_cmd_abortDlog(scpi_t *context) {
-    dlog_record::abort();
-    return SCPI_RES_OK;
-}
-
-static scpi_result_t initiate(scpi_t *context, bool trace) {
-    char filePath[MAX_PATH_LENGTH + 1];
-    if (!getFilePath(context, filePath, true)) {
-        return SCPI_RES_ERR;
-    }
-
-    stringCopy(g_recordingParameters.filePath, sizeof(g_recordingParameters.filePath), filePath);
-
-    int err = trace ? dlog_record::initiateTrace() : dlog_record::initiate();
+static scpi_result_t resultOf(scpi_t *context, int err) {
     if (err != SCPI_ERROR_NO_ERROR) {
         SCPI_ErrorPush(context, err);
         return SCPI_RES_ERR;
     }
-
     return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_abortDlog(scpi_t *context) {
+    return resultOf(context, dlog_record::abortAndWait());
+}
+
+static scpi_result_t initiate(scpi_t *context, bool trace) {
+    char filePath[MAX_PATH_LENGTH + 1];
+    bool hasFile = true;
+    if (!getFilePath(context, filePath, trace, trace ? nullptr : &hasFile)) {
+        return SCPI_RES_ERR;
+    }
+    if (!checkIdle(context)) {
+        return SCPI_RES_ERR;
+    }
+
+    stringCopy(g_recordingParameters.filePath, sizeof(g_recordingParameters.filePath), hasFile ? filePath : "");
+
+    return resultOf(context, trace ? dlog_record::initiateTrace() : dlog_record::initiate());
 }
 
 scpi_result_t scpi_cmd_initiateDlog(scpi_t *context) {
@@ -352,6 +360,38 @@ scpi_result_t scpi_cmd_senseDlogTime(scpi_t *context) {
 
 scpi_result_t scpi_cmd_senseDlogTimeQ(scpi_t *context) {
     resultNumber(context, g_recordingParameters.duration);
+    return SCPI_RES_OK;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// Only of a recording of the field history
+
+scpi_result_t scpi_cmd_senseDlogBefore(scpi_t *context) {
+    float before;
+    if (!checkIdle(context) ||
+        !getNumberParam(context, UNIT_SECOND, dlog_record::BEFORE_MIN, dlog_record::BEFORE_MAX, dlog_record::BEFORE_DEFAULT, before)) {
+        return SCPI_RES_ERR;
+    }
+    g_recordingParameters.before = before;
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_senseDlogBeforeQ(scpi_t *context) {
+    resultNumber(context, g_recordingParameters.before);
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_senseDlogName(scpi_t *context) {
+    std::string name;
+    if (!checkIdle(context) || !getStringParam(context, name, dlog_record::MAX_NAME_LENGTH)) {
+        return SCPI_RES_ERR;
+    }
+    stringCopy(g_recordingParameters.name, sizeof(g_recordingParameters.name), name.c_str());
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_senseDlogNameQ(scpi_t *context) {
+    SCPI_ResultText(context, g_recordingParameters.name);
     return SCPI_RES_OK;
 }
 
@@ -693,7 +733,7 @@ scpi_result_t scpi_cmd_senseDlogTraceData(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    auto &parameters = dlog_record::g_activeRecording.parameters;
+    const auto &parameters = recording_file::getParameters();
 
     float values[MAX_NUM_OF_Y_AXES];
     for (int yAxisIndex = 0; yAxisIndex < parameters.numYAxes; yAxisIndex++) {
@@ -708,6 +748,7 @@ scpi_result_t scpi_cmd_senseDlogTraceData(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_senseDlogClear(scpi_t *context) {
+    dlog_record::abortAndWait();
     dlog_record::reset();
 
     return SCPI_RES_OK;

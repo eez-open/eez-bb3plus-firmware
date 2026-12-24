@@ -62,6 +62,9 @@ void updateTimeZone();
 
 /// the local time of the OS of the time (seconds since 1970)
 uint32_t utcToLocal(uint32_t utc);
+/// the other way around; of a local time that is twice in the year (the end of the daylight
+/// saving time) the first one, one that doesn't exist (its start) is an hour later
+uint32_t localToUtc(uint32_t local);
 /// the offset of the local time from UTC now in minutes, the daylight saving
 /// time included
 int getUtcOffsetMinutes();

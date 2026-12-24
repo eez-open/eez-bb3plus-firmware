@@ -18,74 +18,63 @@
 
 #pragma once
 
-#include <bb3/trigger.h>
+#include <stddef.h>
+
+#include <eez/gui/gui.h>
+
 #include <bb3/dlog/dlog_parameters.h>
-#include <bb3/dlog/dlog_view.h>
+#include <bb3/trigger.h>
 
 namespace eez {
 namespace dlog_record {
 
 // the parameters of the next recording
 extern Parameters g_recordingParameters;
-// the recording in progress, or the last one (the live view shows it)
-extern dlog_view::Recording g_activeRecording;
 
-enum State {
-    STATE_IDLE,
-    STATE_INITIATED,
-    STATE_EXECUTING
-};
-
-extern State g_state;
-// the recording is logged with SENSe:DLOG:TRACe[:DATA]
-extern bool g_traceInitiated;
-
-inline State getState() { return g_state; }
-inline bool isIdle() { return g_state == STATE_IDLE; }
-inline bool isInitiated() { return g_state == STATE_INITIATED; }
-inline bool isExecuting() { return g_state == STATE_EXECUTING; }
-inline bool isTraceExecuting() { return g_state == STATE_EXECUTING && g_traceInitiated; }
-// a state change asked for in another thread is not done yet
-bool isInStateTransition();
-
-double getCurrentTime();
-uint32_t getFileLength();
+// Of a recording of the sampled fields, which the field history makes (history/history.h), or of one
+// that is logged with SENSe:DLOG:TRACe[:DATA]: only one can wait for its trigger or run. Any thread.
+bool isIdle();
+// it waits for the trigger
+bool isInitiated();
+bool isExecuting();
+bool isTraceExecuting();
+// the last recording that ran was a trace recording
+bool isLatestTrace();
+// toggleStart, and it is not done yet
+bool isStarting();
 
 void setTriggerSource(trigger::Source source);
 
-// The state changes are done in the background thread: from another thread
-// they are sent to it, then the result is SCPI_ERROR_NO_ERROR and an error is
-// reported later (scpi::generateError).
+// Only in the background thread, the result is the SCPI error. The DLOG file is
+// g_recordingParameters.filePath, initiate can be without one: the recording is then only in the
+// field history.
 int initiate();
 int initiateTrace();
+// Ends the recording and waits until everything is written.
+int abortAndWait();
+
+// Any thread. Something that is done later in the background thread reports its error there.
+// SCPI_ERROR_EXECUTION_ERROR: no recording waits for a trigger.
 int startImmediately();
+// a recording waits for the trigger of the source
+bool isWaitingForTrigger(trigger::Source source);
 void triggerGenerated();
 void toggleStart();
-void toggleStop();
 void abort();
+// abort, and the default parameters
 void reset();
 
-void init();
+// BACKGROUND_MESSAGE_DLOG_STATE_TRANSITION
+void onStateTransitionMessage(int event);
 // the background thread tick
 void tick();
 
-// A row of a recording logged with SENSe:DLOG:TRACe[:DATA]: a value per
-// column.
+// A row of a trace recording: a value per column. The background thread.
 void logTraceRow(const float *values);
+// Of the recording that runs, the background thread.
 void logBookmark(const char *text, size_t textLen);
 
-// BACKGROUND_MESSAGE_DLOG_STATE_TRANSITION
-void stateTransition(int event, int *perr = nullptr);
-
-const char *getLatestFilePath();
-
 eez::gui::SetPage *getParamsPage();
-
-// For dlog_streams.cpp: the period of the rows is known, and a row: a value
-// per column (0 or 1 for a bit column, NAN for a lost value). writeRow
-// returns false if the file writes don't keep up (the buffer is full).
-void setRowPeriod(double rowPeriod);
-bool writeRow(const float *values);
 
 } // namespace dlog_record
 } // namespace eez

@@ -32,7 +32,6 @@
 #include <bb3/event_queue.h>
 #include <bb3/scpi/scpi.h>
 
-#include <bb3/dlog/dlog_record.h>
 #include <bb3/module/module.h>
 
 namespace eez {
@@ -120,10 +119,11 @@ scpi_result_t scpi_cmd_debugModuleFieldQ(scpi_t *context) {
 }
 
 // DEBUg:MODule:SAMPles? <slot>, <field name>[, <count>]
-// YT history of a sampled module field of the module in the slot (see
+// YT history of a sampled or a product field of the module in the slot (see
 // module/module-field-stream.h): the YT period in seconds, the YT position
-// (number of values since the history was cleared) and the last count values
-// (default 10, at most 1024), the oldest first, NAN where there is no value.
+// (number of values since the history was cleared) and the last count averages
+// (default 10, at most 1024), the oldest first, NAN where there is no value. Of
+// a bit field the AND of the readings in bits 0 - 7 and the OR in bits 8 - 15.
 scpi_result_t scpi_cmd_debugModuleSamplesQ(scpi_t *context) {
     Module *module;
     int fieldIndex;
@@ -137,18 +137,26 @@ scpi_result_t scpi_cmd_debugModuleSamplesQ(scpi_t *context) {
             return SCPI_RES_ERR;
         }
     }
-    if (count < 1 || count > (int32_t)modules::FieldStream::YT_HISTORY_SIZE) {
+    if (count < 1 || count > (int32_t)modules::YtHistory::SIZE) {
         SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
         return SCPI_RES_ERR;
     }
 
-    float values[modules::FieldStream::YT_HISTORY_SIZE];
+    flow::YtHistoryValue history[modules::YtHistory::SIZE];
     uint32_t position;
     float period;
-    if (!module->fieldStreams.getYtHistory(fieldIndex, 0xFFFFFFFF, values, count, position, period)) {
-        // not a sampled field
+    if (!module->fieldStreams.getYtHistory(fieldIndex, flow::YT_HISTORY_NEWEST, history, count, position, period)) {
+        // not a sampled or a product field
         SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return SCPI_RES_ERR;
+    }
+
+    const modules::FieldStream *stream = module->fieldStreams.findStream(fieldIndex);
+    bool bits = stream && stream->numBits > 0;
+    float values[modules::YtHistory::SIZE];
+    for (int32_t i = 0; i < count; i++) {
+        const auto &value = history[i];
+        values[i] = !bits || isnan(value.min) ? value.avg : (float)((int)value.min | ((int)value.max << 8));
     }
 
     resultNumber(context, period);
@@ -218,8 +226,8 @@ scpi_result_t scpi_cmd_debugModuleResync(scpi_t *context) {
 // The assets of the module (pages, flows, fields, SCPI commands) are loaded
 // again as after a firmware update with other assets, without a restart of
 // BB3+ (Module::reloadIfAssetsChanged), also if they are the same. Done when
-// the command returns, then the slot is resynced. Not while the data logging
-// runs. For the tests and the module development.
+// the command returns, then the slot is resynced. For the tests and the module
+// development.
 scpi_result_t scpi_cmd_debugModuleReload(scpi_t *context) {
     int slotIndex;
     if (!getSlotParam(context, slotIndex)) {
@@ -232,7 +240,7 @@ scpi_result_t scpi_cmd_debugModuleReload(scpi_t *context) {
         return SCPI_RES_ERR;
     }
 
-    if (!dlog_record::isIdle() || !module->startReloadCheck(true)) {
+    if (!module->startReloadCheck(true)) {
         SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
         return SCPI_RES_ERR;
     }

@@ -35,7 +35,7 @@
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
 #include <bb3/storage/file_transfer.h>
-#include <bb3/dlog/dlog_view.h>
+#include <bb3/history/history_view.h>
 
 #include <bb3/scpi/scpi.h>
 
@@ -552,9 +552,8 @@ void openFile() {
     }
 
     if (fileItem->type == FILE_TYPE_DLOG) {
-        dlog_view::g_showLatest = false;
-        dlog_view::openFile(filePath);
-        pushPage(gui::PAGE_ID_DLOG_VIEW);
+        history_view::showFile(filePath);
+        pushPage(gui::PAGE_ID_HISTORY);
     } else if (fileItem->type == FILE_TYPE_IMAGE) {
         openImageFile(filePath, gui::PAGE_ID_IMAGE_VIEW);
     }
@@ -893,15 +892,15 @@ void data_file_manager_layout(DataOperationEnum operation, const WidgetCursor &w
 void data_file_manager_files(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_COUNT) {
         value = (int)MAX(getFilesCount(), getFilesPageSize());
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_SIZE) {
         value = Value(getFilesCount(), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION) {
         value = Value(getFilesStartPosition(), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_SET_POSITION) {
         setFilesStartPosition(value.getUInt32());
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION_INCREMENT) {
         value = Value(getFilesPositionIncrement(), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_PAGE_SIZE) {
         value = Value(getFilesPageSize(), VALUE_TYPE_UINT32);
     }
 }

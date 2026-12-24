@@ -237,6 +237,40 @@
     sends only its display, not the front panel around it.
 
     ----------------------------------------------------------------------------------------------
+    FRAME_HISTORY_DATA
+
+    The answer to a SENSe:HISTory:REQuest or SENSe:HISTory:RECording:REQuest command.
+
+        u32 id           of the command
+        i16 error        SCPI error code, 0: none
+        u32 count        number of segments
+        count x {
+            f64 time     UTC, seconds since 1970: the start of the first point
+            f64 period   seconds of a point
+            u32 count    number of points
+            u8  kind     HISTORY_...
+            the points, one after another:
+                HISTORY_SAMPLES: f32 value, a sample of the detail (of a bit field its bits)
+                HISTORY_RECORDS: f32 min, f32 max, f32 avg, f32 valid (the seconds with
+                valid readings). Of a bit field min is the AND of the values, max the OR and
+                avg is NAN.
+        }
+
+    The segments are in the order of their time. The points of a segment follow each other
+    without a gap. The next segment starts where the last one ended if nothing is missing.
+
+    ----------------------------------------------------------------------------------------------
+    HISTORY
+
+    SENSe:HISTory:REQuest <id>, <source>, <field>, <from>, <to>[, <points>]
+        As SENSe:HISTory:DATA?, with up to 1000000 points (default 1000), but the command
+        doesn't wait: the answer is a FRAME_HISTORY_DATA with the id, after its FRAME_SCPI_DONE or
+        before it. The answers come in the order of the commands. Only on a push port connection.
+
+    SENSe:HISTory:RECording:REQuest <id>, <recording>, <source>, <field>, <from>, <to>[, <points>]
+        The same as SENSe:HISTory:RECording:DATA?, of the samples of a recording.
+
+    ----------------------------------------------------------------------------------------------
     SUBSCRIPTION COMMANDS
 
     The SUBScribe commands are accepted only on a push port connection
@@ -314,8 +348,16 @@ enum FrameType {
     FRAME_SAMPLES = 7,
     FRAME_SAMPLES_RANGE = 8,
     FRAME_DISPLAY = 9,
-    FRAME_SAMPLES_TIME = 10
+    FRAME_SAMPLES_TIME = 10,
+    FRAME_HISTORY_DATA = 11
 };
+
+// FRAME_HISTORY_DATA: the kinds of a segment, the header before the segments and the
+// header of a segment before its points
+static const uint8_t HISTORY_SAMPLES = 0;
+static const uint8_t HISTORY_RECORDS = 1;
+static const int HISTORY_DATA_HEADER_SIZE = 10;
+static const int HISTORY_SEGMENT_HEADER_SIZE = 21;
 
 // SUBScribe:FIELds interval limits, milliseconds
 static const int MIN_FIELDS_INTERVAL = 10;

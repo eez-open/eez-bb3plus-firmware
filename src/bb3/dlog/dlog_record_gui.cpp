@@ -17,12 +17,14 @@
  */
 
 // The page with the parameters of a recording (Start recording in the main menu), the
-// recording itself is in dlog_record.cpp.
+// recording itself is started in dlog_record.cpp.
 
 #include <eez/conf-internal.h>
 
 #include <string.h>
 #include <stdio.h>
+
+#include <string>
 
 #include <bb3/bb3_fields.h>
 #include <bb3/module/module.h>
@@ -32,8 +34,9 @@
 
 #include <bb3/firmware.h>
 #include <bb3/datetime.h>
-#include <bb3/dlog/dlog_view.h>
 #include <bb3/dlog/dlog_record.h>
+#include <bb3/history/history_gui.h>
+#include <bb3/persist_conf.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/settings_page.h>
@@ -53,67 +56,38 @@ namespace dlog_record {
 class DlogParamsPage : public gui::SettingsPage {
 public:
     static Parameters g_parameters;
+    // a DLOG file too
+    static bool g_saveFile;
     static const int ITEMS_PER_PAGE = 6;
     static int g_scrollPosition;
 
     void readSettings() override {
         memcpy(&g_parameters, &dlog_record::g_recordingParameters, sizeof(Parameters));
         memcpy(&g_parametersOrig, &dlog_record::g_recordingParameters, sizeof(Parameters));
+        g_saveFile = persist_conf::devConf.saveDlogFile;
     }
 
     int getDirty() override {
-        return memcmp(&g_parameters, &g_parametersOrig, sizeof(Parameters)) != 0;
+        return memcmp(&g_parameters, &g_parametersOrig, sizeof(Parameters)) != 0 || g_saveFile != persist_conf::devConf.saveDlogFile;
     }
 
     void set() override {
         gui::popPage();
-
-        memcpy(&dlog_record::g_recordingParameters, &DlogParamsPage::g_parameters, sizeof(DlogParamsPage::g_parameters));
+        store();
     }
 
     void start() {
-        // the name entered, or the date and time
-        char fileName[MAX_PATH_LENGTH + 1];
-        if (isStringEmpty(DlogParamsPage::g_parameters.filePath)) {
-            uint8_t year, month, day, hour, minute, second;
-            datetime::getDateTime(year, month, day, hour, minute, second);
-
-            bool dayFirst = persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_12;
-            int datePart1 = dayFirst ? day : month;
-            int datePart2 = dayFirst ? month : day;
-
-            if (persist_conf::devConf.dateTimeFormat == datetime::FORMAT_DMY_24 || persist_conf::devConf.dateTimeFormat == datetime::FORMAT_MDY_24) {
-                snprintf(fileName, sizeof(fileName), "%02d_%02d_%02d-%02d_%02d_%02d",
-                    datePart1, datePart2, (int)year, (int)hour, (int)minute, (int)second);
-            } else {
-                bool am;
-                datetime::convertTime24to12(hour, am);
-                snprintf(fileName, sizeof(fileName), "%02d_%02d_%02d-%02d_%02d_%02d_%s",
-                    datePart1, datePart2, (int)year, (int)hour, (int)minute, (int)second, am ? "AM" : "PM");
-            }
-        } else {
-            stringCopy(fileName, sizeof(fileName), DlogParamsPage::g_parameters.filePath);
-        }
-
-        char filePath[MAX_PATH_LENGTH + 1];
-        int n = snprintf(filePath, sizeof(filePath), "%s/%s.dlog", RECORDINGS_DIR, fileName);
-
-        if (n >= MAX_PATH_LENGTH + 1) {
-            gui::g_deviceAppContext.errorMessage("File name too big!");
+        if (!history::isOn()) {
+            gui::g_deviceAppContext.errorMessage("The history is off,\na recording can't be made without it");
             return;
         }
 
         gui::popPage();
 
-        DlogParamsPage::g_parameters.comment[0] = 0;
-        DlogParamsPage::g_parameters.xAxis.label[0] = 0;
-        for (int i = 0; i < DlogParamsPage::g_parameters.numYAxes; i++) {
-            DlogParamsPage::g_parameters.yAxes[i].label[0] = 0;
-        }
-
-        memcpy(&dlog_record::g_recordingParameters, &DlogParamsPage::g_parameters, sizeof(DlogParamsPage::g_parameters));
-
-        stringCopy(dlog_record::g_recordingParameters.filePath, sizeof(dlog_record::g_recordingParameters.filePath), filePath);
+        g_parameters.comment[0] = 0;
+        std::string filePath = g_saveFile ? gui::history_gui::getRecordingFilePath(*g_parameters.name ? g_parameters.name : getTimeName()) : "";
+        stringCopy(g_parameters.filePath, sizeof(g_parameters.filePath), filePath.c_str());
+        store();
 
         dlog_record::toggleStart();
     }
@@ -137,27 +111,21 @@ public:
 	}
 
     // what can be logged on all the channels (the list of the page), BB3+
-    // itself first
+    // itself last, as in Add traces of the history
     static int getNumLoggableItems() {
-        int count = dlog_record::getNumLoggableItems(ChannelAddress{DlogItem::SLOT_BB3, 0});
+        int count = 0;
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
             int numChannels = (int)g_slots[slotIndex]->numChannels;
             for (int channelIndex = 0; channelIndex < numChannels; channelIndex++) {
                 count += dlog_record::getNumLoggableItems(ChannelAddress{slotIndex, channelIndex});
             }
         }
+        count += dlog_record::getNumLoggableItems(ChannelAddress{DlogItem::SLOT_BB3, 0});
         return count;
     }
 
     // the item of the list row, by slot and channel
     static bool findItem(int rowIndex, ChannelAddress &channelAddress, DlogItem &item) {
-        channelAddress = ChannelAddress{DlogItem::SLOT_BB3, 0};
-        int numBb3Items = dlog_record::getNumLoggableItems(channelAddress);
-        if (rowIndex < numBb3Items) {
-            return getLoggableItem(channelAddress, rowIndex, item);
-        }
-        rowIndex -= numBb3Items;
-
         for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
             int numChannels = (int)g_slots[slotIndex]->numChannels;
             for (int channelIndex = 0; channelIndex < numChannels; channelIndex++) {
@@ -170,25 +138,49 @@ public:
             }
         }
 
-        return false;
+        channelAddress = ChannelAddress{DlogItem::SLOT_BB3, 0};
+        return rowIndex < dlog_record::getNumLoggableItems(channelAddress) &&
+            getLoggableItem(channelAddress, rowIndex, item);
     }
 
-    static void editFileName() {
-        gui::startTextKeypad(0, DlogParamsPage::g_parameters.filePath, 0, MAX_PATH_LENGTH, false, onSetFileName, 0);
+    static void editName() {
+        gui::startTextKeypad("Name: ", g_parameters.name, 0, MAX_NAME_LENGTH, false, onSetName, gui::popPage);
     }
 
 private:
     static Parameters g_parametersOrig;
 
-    static void onSetFileName(char *value) {
-        gui::popPage();
-        stringCopy(g_parameters.filePath, sizeof(g_parameters.filePath), value);
+    static void store() {
+        memcpy(&dlog_record::g_recordingParameters, &g_parameters, sizeof(g_parameters));
+        persist_conf::setSaveDlogFile(g_saveFile);
     }
 
+    // of the file of a recording without a name: the date and the time
+    static std::string getTimeName() {
+        uint8_t year, month, day, hour, minute, second;
+        datetime::getDateTime(year, month, day, hour, minute, second);
+        auto format = persist_conf::devConf.dateTimeFormat;
+        bool dayFirst = format == datetime::FORMAT_DMY_24 || format == datetime::FORMAT_DMY_12;
+        bool is24Hour = format == datetime::FORMAT_DMY_24 || format == datetime::FORMAT_MDY_24;
+        bool am = false;
+        if (!is24Hour) {
+            datetime::convertTime24to12(hour, am);
+        }
+        char name[64];
+        snprintf(name, sizeof(name), "%02d_%02d_%02d-%02d_%02d_%02d%s", (int)(dayFirst ? day : month), (int)(dayFirst ? month : day),
+                 (int)year, (int)hour, (int)minute, (int)second, is24Hour ? "" : am ? "_AM" : "_PM");
+        return name;
+    }
+
+    static void onSetName(char *value) {
+        stringCopy(g_parameters.name, sizeof(g_parameters.name), value);
+        gui::popPage();
+    }
 };
 
 Parameters DlogParamsPage::g_parameters;
 Parameters DlogParamsPage::g_parametersOrig;
+bool DlogParamsPage::g_saveFile;
 int DlogParamsPage::g_scrollPosition;
 
 static DlogParamsPage g_dlogParamsPage;
@@ -202,7 +194,6 @@ SetPage *getParamsPage() {
 namespace gui {
 
 using namespace dlog_record;
-using namespace dlog_view;
 
 // the Dlog_toggle_state enum of bb3-plus-firmware.eez-project, the same order
 enum DlogToggleState {
@@ -214,17 +205,11 @@ enum DlogToggleState {
     DLOG_TOGGLE_STATE_DISABLED
 };
 
-void data_dlog_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = dlog_record::getState();
-    }
-}
-
 void data_dlog_toggle_state(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
     	if (DlogParamsPage::getNumLoggableItems() == 0) {
             value = DLOG_TOGGLE_STATE_DISABLED;
-        } else if (dlog_record::isInStateTransition()) {
+        } else if (dlog_record::isStarting()) {
     		value = DLOG_TOGGLE_STATE_STATE_TRANSITION;
     	} else if (dlog_record::isIdle()) {
             value = DLOG_TOGGLE_STATE_OFF;
@@ -286,9 +271,41 @@ void data_dlog_duration(DataOperationEnum operation, const WidgetCursor &widgetC
     }
 }
 
-void data_dlog_file_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_dlog_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = *DlogParamsPage::g_parameters.filePath ? DlogParamsPage::g_parameters.filePath : "<time>";
+        value = *DlogParamsPage::g_parameters.name ? DlogParamsPage::g_parameters.name : "Optional";
+    }
+}
+
+// the time before the trigger
+void data_dlog_before(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = Value(DlogParamsPage::g_parameters.before, UNIT_SECOND);
+    } else if (operation == DATA_OPERATION_GET_UNIT) {
+        value = UNIT_SECOND;
+    } else if (operation == DATA_OPERATION_GET_MIN) {
+        value = Value(BEFORE_MIN, UNIT_SECOND);
+    } else if (operation == DATA_OPERATION_GET_MAX) {
+        value = Value(BEFORE_MAX, UNIT_SECOND);
+    } else if (operation == DATA_OPERATION_SET) {
+        DlogParamsPage::g_parameters.before = value.getFloat();
+    } else if (operation == DATA_OPERATION_GET_NAME) {
+        value = "Before trigger";
+    }
+}
+
+// one that starts immediately has no time before it
+void data_dlog_has_trigger(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = DlogParamsPage::g_parameters.triggerSource != trigger::SOURCE_IMMEDIATE ? 1 : 0;
+    }
+}
+
+void data_dlog_save_file(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = DlogParamsPage::g_saveFile ? 1 : 0;
+    } else if (operation == DATA_OPERATION_SET) {
+        DlogParamsPage::g_saveFile = value.getInt() != 0;
     }
 }
 
@@ -305,30 +322,32 @@ void data_dlog_items(DataOperationEnum operation, const WidgetCursor &widgetCurs
     } else if (operation == DATA_OPERATION_SELECT) {
         ChannelAddress channelAddress;
         DlogItem item;
-        // a row of BB3+ itself has no slot to select
-        if (DlogParamsPage::findItem(cursor, channelAddress, item) && channelAddress.slotIndex != DlogItem::SLOT_BB3) {
-            // the slot and the channel for DATA_OPERATION_DESELECT
+        if (DlogParamsPage::findItem(cursor, channelAddress, item)) {
+            // the selected slot and channel for DATA_OPERATION_DESELECT
             value.type = VALUE_TYPE_UINT32;
-            value.pairOfUint16Value.first = channelAddress.slotIndex;
-            value.pairOfUint16Value.second = channelAddress.channelIndex;
+            value.pairOfUint16Value.first = (uint16_t)hmi::g_selectedSlotIndex;
+            value.pairOfUint16Value.second = (uint16_t)hmi::g_selectedChannelIndex;
 
+            // DlogItem::SLOT_BB3 for a row of BB3+ itself, for its color
+            // (transformColorHook in app_context.cpp)
             hmi::g_selectedSlotIndex = channelAddress.slotIndex;
             hmi::g_selectedChannelIndex = channelAddress.channelIndex;
         }
     } else if (operation == DATA_OPERATION_DESELECT) {
         if (value.getType() == VALUE_TYPE_UINT32) {
-            hmi::g_selectedSlotIndex = value.pairOfUint16Value.first;
-            hmi::g_selectedChannelIndex = value.pairOfUint16Value.second;
+            // -1 if no slot or channel was selected
+            hmi::g_selectedSlotIndex = (int16_t)value.pairOfUint16Value.first;
+            hmi::g_selectedChannelIndex = (int16_t)value.pairOfUint16Value.second;
         }
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_SIZE) {
         value = Value(DlogParamsPage::getNumLoggableItems(), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION) {
         value = Value(DlogParamsPage::g_scrollPosition, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_SET_POSITION) {
         DlogParamsPage::setScrollPosition((int)value.getUInt32());
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION_INCREMENT) {
         value = 1;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_PAGE_SIZE) {
         value = DlogParamsPage::ITEMS_PER_PAGE;
     }
 }
@@ -422,7 +441,7 @@ void action_dlog_toggle() {
     if (gui::getActivePageId() == PAGE_ID_DLOG_PARAMS) {
         g_dlogParamsPage.start();
     } else {
-        toggleStop();
+        dlog_record::abort();
     }
 }
 
@@ -443,8 +462,8 @@ void action_show_dlog_params() {
     pushPage(PAGE_ID_DLOG_PARAMS);
 }
 
-void action_dlog_edit_file_name() {
-    DlogParamsPage::editFileName();
+void action_dlog_edit_name() {
+    DlogParamsPage::editName();
 }
 
 } // namespace gui

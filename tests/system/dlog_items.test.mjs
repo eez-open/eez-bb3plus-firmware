@@ -32,16 +32,17 @@ import { moduleProjectFields } from "../lib/module-project.mjs";
 const slots = { 1: "dcp405plus", 2: "dcp405plus", 3: "mio168plus", 4: "demo-psu" };
 const options = { slots, simOnly: true, timeout: 180000 };
 
-// what can be logged, by channel, in the order of the module fields
+// what can be logged, by channel: the streams in the order of the module fields, then the
+// computed fields
 const CATALOG = {
-    "101": ["U", "I"],
-    "201": ["U", "I"],
+    "101": ["U", "I", "P"],
+    "201": ["U", "I", "P"],
     "301": ["DIN1", "DIN2", "DIN3", "DIN4", "DIN5", "DIN6", "DIN7", "DIN8"],
     "303": ["AIN1"],
     "304": ["AIN2"],
     "305": ["AIN3"],
     "306": ["AIN4"],
-    "401": ["U", "I"],
+    "401": ["U", "I", "P"],
     "402": ["DIN1", "DIN2", "DIN3", "DIN4"]
 };
 
@@ -84,7 +85,7 @@ test("dlog items: set, query, delete, clear", options, async bb3 => {
 
 test("dlog items: errors", options, async bb3 => {
     // a label the channel doesn't have
-    await bb3.expectError('SENS:DLOG:ITEM1 "P",(@101)', -224);
+    await bb3.expectError('SENS:DLOG:ITEM1 "R",(@101)', -224);
     await bb3.expectError('SENS:DLOG:ITEM1 "AIN1",(@304)', -224);
     // DIN has 4 bits in the demo module
     await bb3.expectError('SENS:DLOG:ITEM1 "DIN5",(@402)', -224);
@@ -234,7 +235,7 @@ const MODULE_PROJECTS = {
 // writes it
 function fieldColor(slot, label) {
     const project = MODULE_PROJECTS[slots[slot]];
-    const field = moduleProjectFields(project).find(v => v.bb3ModuleFieldSampled && (v.bb3ModuleFieldLabel == label || (v.bb3ModuleFieldBits && label.startsWith(v.bb3ModuleFieldLabel))));
+    const field = moduleProjectFields(project).find(v => (v.bb3ModuleFieldSampled || v.bb3ModuleFieldProduct) && (v.bb3ModuleFieldLabel == label || (v.bb3ModuleFieldBits && label.startsWith(v.bb3ModuleFieldLabel))));
     assert.ok(field, `slot ${slot}: ${label}`);
     const color = project.colors.find(c => c.name == field.bb3ModuleFieldColor);
     assert.ok(color, field.bb3ModuleFieldColor);
@@ -298,6 +299,9 @@ test("dlog items: a recording from four modules, with the parts of the names and
         } else if (label == "I") {
             // UNIT_AMPER
             assert.equal(column.unit, 3, what);
+        } else if (label == "P") {
+            // UNIT_WATT
+            assert.equal(column.unit, 6, what);
         }
     }
 

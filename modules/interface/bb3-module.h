@@ -719,8 +719,8 @@ typedef struct {
     // runtime counts a reading that is more than that many readings away from
     // the last one, before it or after it, as lost: a link that couldn't send
     // its samples for long continues near the last reading. Only the first
-    // reading of a stream that starts at a sync pulse (get_sync_position) can
-    // be one not taken yet.
+    // reading at a new rate (bb3_streams_change_rate) can be one not taken
+    // yet.
     uint32_t (*get_oldest_reading)(void);
 
     // Gets the value of a reading. Returns false if the reading is not valid
@@ -736,11 +736,11 @@ typedef struct {
     bool (*get_transform)(uint8_t source, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end);
 
     // Optional. BB3+ started or stopped streams. Called once for a frame,
-    // after all its FIELD_STREAM records and before the streams they armed
-    // start, so the module can change the reading rate here.
+    // after all its FIELD_STREAM records, so the module can change the reading
+    // rate here.
     //   min_raw_period  the shortest period (seconds) BB3+ asked for among
-    //                   the RAW streams that are armed or running, 0 if there
-    //                   is none. BB3+ gets every reading whatever the period.
+    //                   the RAW streams that are running, 0 if there is none.
+    //                   BB3+ gets every reading whatever the period.
     void (*on_streams_changed)(float min_raw_period);
 
     // Optional. Called from bb3_sync_on_pulse. Returns the number of readings
@@ -797,7 +797,7 @@ void bb3_streams_change_rate(double readings_per_second, uint32_t reading, bb3_s
 ////////////////////////////////////////////////////////////////////////////////
 // Traces
 //
-// A trace field shows what the module captured on a ScopeChart widget, e.g. a
+// A trace field shows what the module captured on a Chart widget, e.g. a
 // channel of a scope. The module decimates each capture to the points of its
 // trace fields and sends them together, see "Traces" in
 // docs/module_firmware.md. The runtime reads the points from the buffers of
@@ -959,8 +959,7 @@ struct bb3_link {
 struct bb3_stream_state {
     bb3_stream_def_t def;
     uint8_t generation;
-    uint8_t state;
-    bool sync_seen;
+    bool running;
     bool started_after_pulse;
     float requested_period;
     uint32_t first_reading;

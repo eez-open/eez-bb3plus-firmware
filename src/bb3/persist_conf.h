@@ -90,10 +90,61 @@ struct EncoderStep {
     bool custom;
 };
 
-enum DlogViewLegendViewOption {
-    DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN,
-    DLOG_VIEW_LEGEND_VIEW_OPTION_FLOAT,
-    DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK
+// What the history page shows (history/history_view.h).
+static const int MAX_HISTORY_TRACES = 12;
+static const int MAX_HISTORY_SCALES = 12;
+static const size_t HISTORY_NAME_SIZE = 64;
+
+struct HistoryTrace {
+    // the key of the source and the name of the field, empty: a free entry
+    char source[HISTORY_NAME_SIZE];
+    char field[HISTORY_NAME_SIZE];
+    // 0: the color of the field, 1 ...: a color of the channels (labels_and_colors)
+    uint8_t color;
+};
+
+// the scale of the lane of a unit set by the user, div 0: a free entry
+struct HistoryScale {
+    uint16_t unit;
+    float div;
+    float offset;
+};
+
+struct HistoryView {
+    float timePerDivision; // in seconds
+    bool overlay;
+    // the traces of a recording have the colors of the channels
+    bool channelColors;
+    bool drawerIsOpen;
+    uint8_t drawerTab;
+    // the used entries first
+    HistoryTrace traces[MAX_HISTORY_TRACES];
+    HistoryScale scales[MAX_HISTORY_SCALES];
+};
+
+// How the analysis page shows and computes its results (analysis/analysis_view.h).
+struct AnalysisView {
+    uint8_t view; // analysis_view::View
+    bool drawerIsOpen;
+    uint8_t drawerTab;
+    uint8_t window; // analysis::Window
+    uint8_t harmonicsMethod; // analysis::HarmonicsMethod
+    uint8_t iecValue; // analysis::IecValue
+    bool iecSmoothing;
+    uint8_t harmonics; // measured, with the fundamental
+    float fundamental; // Hz, 0: automatic
+    bool thdOfTotal;
+    bool linearScale;
+    bool logarithmicAxis;
+    // Live: what is asked for, per second and seconds (0: as many samples as possible)
+    float liveSampleRate;
+    float liveTime;
+    uint8_t liveAverage; // analysis_view::Average
+    // of the harmonics of a current
+    uint8_t limitClass; // analysis::LimitClass
+    // of the power of a current in the history: as in HistoryTrace, empty: none
+    char voltageSource[HISTORY_NAME_SIZE];
+    char voltageField[HISTORY_NAME_SIZE];
 };
 
 /// The device configuration. It is saved in /config.txt, in the text format
@@ -170,12 +221,11 @@ struct DeviceConfiguration {
 
     int eventQueueFilter; // event_queue::EVENT_TYPE_...
 
-    // the DLOG view
-    DlogViewLegendViewOption dlogViewLegendViewOption;
-    bool dlogViewShowLabels;
-    // the traces have the channel colors instead of the field colors
-    bool dlogViewChannelColors;
-    bool dlogViewDrawerIsOpen;
+    HistoryView historyView;
+
+    // of the page "dlog_params": a recording also makes a DLOG file
+    bool saveDlogFile;
+    AnalysisView analysisView;
 
     uint8_t debugLogLevel; // debug_log::LEVEL_...
 
@@ -312,10 +362,12 @@ void setUpdateAnnounced(const char *version);
 
 void setIsInhibitedByUser(int isInhibitedByUser);
 
-void setDlogViewLegendViewOption(DlogViewLegendViewOption dlogViewLegendViewOption);
-void setDlogViewShowLabels(bool showLabels);
-void setDlogViewChannelColors(bool channelColors);
-void setDlogViewDrawerIsOpen(bool drawerIsOpen);
+
+// The padding of the view and the characters after the end of its texts must be zero
+// (made with memset).
+void setHistoryView(const HistoryView &historyView);
+void setSaveDlogFile(bool saveDlogFile);
+void setAnalysisView(const AnalysisView &analysisView);
 
 bool isSlotEnabled(int slotIndex);
 void setSlotEnabled(int slotIndex, bool enabled);

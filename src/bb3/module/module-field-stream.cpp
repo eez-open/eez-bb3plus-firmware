@@ -20,9 +20,10 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <algorithm>
+
 #include <eez/core/alloc.h>
 #include <eez/core/util.h>
-#include <eez/flow/hooks.h>
 
 #include <bb3-protocol.h>
 
@@ -38,6 +39,10 @@ namespace modules {
 // period rounded by the module)
 static const double PERIOD_TOLERANCE = 1e-4;
 
+// the YT history of a stream that starts again is at most this much behind the
+// ones of the other streams (seconds)
+static const double MAX_YT_LAG = 0.1;
+
 static PushSamplesHandler g_pushSamplesHandler;
 static PushSyncHandler g_pushSyncHandler;
 
@@ -49,65 +54,121 @@ void setPushSyncHandler(PushSyncHandler handler) {
     g_pushSyncHandler = handler;
 }
 
-void FieldStream::clearYtHistory() {
-    for (uint32_t i = 0; i < YT_HISTORY_SIZE; i++) {
-        ytHistory[i] = NAN;
+void YtHistory::clear() {
+    for (auto &value : values) {
+        value = { NAN, NAN, NAN };
     }
-    ytPosition = 0;
-    resetYtValue();
+    position = 0;
+    resetValue();
 }
 
-void FieldStream::resetYtValue() {
-    ytSum = 0;
-    ytAnd = 0xFF;
-    ytOr = 0;
-    ytValidTime = 0;
-    ytTime = 0;
+void YtHistory::resetValue() {
+    m_sum = 0;
+    m_min = INFINITY;
+    m_max = -INFINITY;
+    m_bitsAnd = 0xFF;
+    m_bitsOr = 0;
+    m_validTime = 0;
+    m_time = 0;
 }
 
-// Adds count samples of the value, each covering the stream period, to the
-// YT history: averaged with the next samples if the YT period is longer
-// (bits: AND and OR), repeated if it is shorter. A NAN sample (lost) is left
-// out, a YT value without a valid sample is NAN.
-void FieldStream::addSample(float value, float ytPeriod, uint32_t count) {
+void YtHistory::add(float value, double period, float ytPeriod, bool bits, uint32_t count) {
     bool valid = !isnan(value);
-    uint8_t bitsValue = numBits > 0 && value >= 0 && value <= 255 ? (uint8_t)value : 0;
-    double remaining = (double)period * count;
+    uint8_t bitsValue = bits && value >= 0 && value <= 255 ? (uint8_t)value : 0;
+    double remaining = period * count;
     uint32_t numValues = 0;
     while (remaining > 0) {
-        double time = ytPeriod - ytTime;
+        double time = ytPeriod - m_time;
         if (time > remaining) {
             time = remaining;
         }
         if (valid) {
-            if (numBits > 0) {
-                ytAnd &= bitsValue;
-                ytOr |= bitsValue;
+            if (bits) {
+                m_bitsAnd &= bitsValue;
+                m_bitsOr |= bitsValue;
             } else {
-                ytSum += value * time;
+                m_sum += value * time;
+                m_min = std::min(m_min, value);
+                m_max = std::max(m_max, value);
             }
-            ytValidTime += time;
+            m_validTime += time;
         }
-        ytTime += time;
+        m_time += time;
         remaining -= time;
 
-        if (ytTime >= ytPeriod * (1 - PERIOD_TOLERANCE)) {
-            ytHistory[ytPosition % YT_HISTORY_SIZE] = !(ytValidTime > 0) ? NAN : numBits > 0 ? (float)(ytAnd | (ytOr << 8)) : (float)(ytSum / ytValidTime);
-            ytPosition++;
-            resetYtValue();
-
-            // the rest would only overwrite the whole history again
-            if (++numValues == YT_HISTORY_SIZE) {
-                break;
+        if (m_time >= ytPeriod * (1 - PERIOD_TOLERANCE)) {
+            flow::YtHistoryValue &ytValue = values[position % SIZE];
+            if (!(m_validTime > 0)) {
+                ytValue = { NAN, NAN, NAN };
+            } else if (bits) {
+                ytValue = { (float)m_bitsAnd, (float)m_bitsOr, NAN };
+            } else {
+                ytValue = { m_min, m_max, (float)(m_sum / m_validTime) };
             }
+            position++;
+            resetValue();
+
+            // the whole history has this value, the next ones only move it
+            if (++numValues == SIZE) {
+                uint64_t skip = (uint64_t)(remaining / ytPeriod);
+                position += skip;
+                remaining -= skip * (double)ytPeriod;
+            }
+        }
+    }
+}
+
+void YtHistory::get(uint32_t endPosition, flow::YtHistoryValue *result, uint32_t count) const {
+    // endPosition has only the low 32 bits of a position
+    int64_t end = (int64_t)position;
+    if (endPosition != flow::YT_HISTORY_NEWEST) {
+        end -= (int32_t)((uint32_t)position - endPosition);
+    }
+    for (uint32_t i = 0; i < count; i++) {
+        // it must be written and not overwritten yet
+        int64_t valuePosition = end - count + i;
+        if (valuePosition < 0 || valuePosition >= (int64_t)position || (int64_t)position - valuePosition > SIZE) {
+            result[i] = { NAN, NAN, NAN };
+        } else {
+            result[i] = values[valuePosition % SIZE];
+        }
+    }
+}
+
+void FieldProduct::clear() {
+    multiplier = {};
+    ytHistory.clear();
+}
+
+void FieldProduct::addReadings(const FieldStream *stream, double time, const float *values, uint32_t count, float ytPeriod) {
+    history::Block readings;
+    readings.time = time;
+    readings.period = stream->period;
+    readings.values.assign(values, values + count);
+    for (int i = 0; i < 2; i++) {
+        if (streams[i] == stream) {
+            multiplier.add(i, readings);
+        }
+    }
+
+    std::vector<history::Block> blocks;
+    multiplier.take(std::max(streams[0]->ytHistory.getTime(ytPeriod), streams[1]->ytHistory.getTime(ytPeriod)), blocks);
+    for (const auto &block : blocks) {
+        // the history has the same positions as the ones of the two fields
+        double missing = block.time - ytHistory.getTime(ytPeriod);
+        if (missing > block.period / 2) {
+            ytHistory.add(NAN, missing, ytPeriod, false);
+        }
+        for (float value : block.values) {
+            ytHistory.add(value, block.period, ytPeriod, false);
         }
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// the state of a new stream: not asked for yet, no data logging or push
-// subscriptions, empty YT history
+// the state of a new stream: not asked for yet, no push subscriptions or
+// followers, empty YT history
 static void resetStream(FieldStream &stream) {
     stream.rangeMin = NAN;
     stream.rangeMax = NAN;
@@ -116,10 +177,9 @@ static void resetStream(FieldStream &stream) {
     stream.receiving = false;
     stream.period = 0;
     stream.nextSeq = 0;
-    stream.dlogSink = nullptr;
-    stream.dlogGeneration = 0;
     stream.pushPeriod = 0;
-    stream.clearYtHistory();
+    stream.numFollowers = 0;
+    stream.ytHistory.clear();
 }
 
 FieldStream *FieldStreams::init(FieldStreamsOwner *owner_, int slotIndex_, const Metadata *metadata) {
@@ -133,7 +193,7 @@ FieldStream *FieldStreams::init(FieldStreamsOwner *owner_, int slotIndex_, const
         }
     }
 
-    // 4 KB of YT history per field, from the eez allocator as the other
+    // 12 KB of YT history per field, from the eez allocator as the other
     // module buffers
     FieldStream *newStreams = nullptr;
     if (count > 0) {
@@ -165,6 +225,28 @@ FieldStream *FieldStreams::init(FieldStreamsOwner *owner_, int slotIndex_, const
         }
     }
 
+    std::vector<std::unique_ptr<FieldProduct>> newProducts;
+    for (uint32_t fieldIndex = 0; fieldIndex < metadata->moduleFields.count; fieldIndex++) {
+        const ModuleFieldMetadata *moduleField = metadata->moduleFields[fieldIndex];
+        if (!moduleField->isProduct()) {
+            continue;
+        }
+        auto product = std::make_unique<FieldProduct>();
+        product->fieldIndex = (uint16_t)fieldIndex;
+        for (int j = 0; j < 2; j++) {
+            product->streams[j] = nullptr;
+            for (unsigned k = 0; k < count; k++) {
+                if (newStreams[k].fieldIndex == moduleField->productFields[j] && newStreams[k].numBits == 0) {
+                    product->streams[j] = &newStreams[k];
+                }
+            }
+        }
+        if (product->streams[0] && product->streams[1]) {
+            product->clear();
+            newProducts.push_back(std::move(product));
+        }
+    }
+
     // from the metadata, Module::findModuleField needs the module assets, they
     // are set after this
     const char *ytRateField = (const char *)metadata->ytRateField;
@@ -186,9 +268,17 @@ FieldStream *FieldStreams::init(FieldStreamsOwner *owner_, int slotIndex_, const
     // them without the mutex
     std::lock_guard<std::mutex> lock(mutex);
     FieldStream *oldStreams = streams;
+    for (unsigned j = 0; j < numStreams; j++) {
+        FieldStream &stream = oldStreams[j];
+        for (unsigned k = 0; k < stream.numFollowers; k++) {
+            stream.followers[k].sink->onFieldStreamLost();
+        }
+        stream.numFollowers = 0;
+    }
     numStreams = 0;
     streams = newStreams;
     numStreams = count;
+    products = std::move(newProducts);
     ytRateFieldIndex = newYtRateFieldIndex;
     ytPeriod = 0;
     return oldStreams;
@@ -233,7 +323,10 @@ void FieldStreams::queueFields() {
             std::lock_guard<std::mutex> lock(mutex);
             ytPeriod = period;
             for (unsigned i = 0; i < numStreams; i++) {
-                streams[i].clearYtHistory();
+                streams[i].ytHistory.clear();
+            }
+            for (auto &product : products) {
+                product->clear();
             }
         }
     }
@@ -241,20 +334,18 @@ void FieldStreams::queueFields() {
     for (unsigned i = 0; i < numStreams; i++) {
         FieldStream &stream = streams[i];
 
-        // while the data logging reads the stream, its period doesn't change
-        // (the YT history follows it), unless it must be asked for again
-        if (stream.dlogSink && !isnan(stream.requestedPeriod)) {
-            continue;
-        }
-
-        // a push port subscription can need it faster than the YT history,
-        // without the YT history only the subscription (0: stopped)
+        // a push port subscription or a follower can need it faster than the
+        // YT history, without the YT history only they need it (0: stopped)
         float period = hasYtHistory ? ytPeriod : 0;
         {
             std::lock_guard<std::mutex> lock(mutex);
+            if (isPeriodLocked(stream)) {
+                continue;
+            }
             if (stream.pushPeriod > 0 && (period == 0 || stream.pushPeriod < period)) {
                 period = stream.pushPeriod;
             }
+            period = getFollowersPeriod(stream, period);
         }
 
         float streamPeriod = period > 0 ? limitPeriod(stream, period) : 0;
@@ -262,19 +353,11 @@ void FieldStreams::queueFields() {
             continue;
         }
 
-        FieldStreamSink *lostSink;
         {
             std::lock_guard<std::mutex> lock(mutex);
-            // e.g. after resync, the stream restarts without sync
-            lostSink = stream.dlogSink;
-            stream.dlogSink = nullptr;
             restart(stream, streamPeriod);
         }
-        if (lostSink) {
-            lostSink->onFieldStreamLost();
-        }
-
-        requestStream(stream, 0);
+        owner->requestFieldStream(stream.fieldIndex, stream.generation, stream.requestedPeriod);
     }
 }
 
@@ -287,51 +370,67 @@ float FieldStreams::limitPeriod(const FieldStream &stream, float period) {
     return period;
 }
 
+// The period, or the shortest one of the followers if it is shorter (period
+// 0: none yet), called with the mutex locked.
+float FieldStreams::getFollowersPeriod(const FieldStream &stream, float period) {
+    for (unsigned i = 0; i < stream.numFollowers; i++) {
+        if (period == 0 || stream.followers[i].period < period) {
+            period = stream.followers[i].period;
+        }
+    }
+    return period;
+}
+
+// The stream is as fast as its locked followers need it, called with the mutex locked.
+bool FieldStreams::isPeriodLocked(const FieldStream &stream) {
+    bool isLocked = false;
+    for (unsigned i = 0; i < stream.numFollowers; i++) {
+        const FieldStream::Follower &follower = stream.followers[i];
+        if (follower.lockedPeriod > 0) {
+            // (NAN: it must be asked for again)
+            if (!(stream.requestedPeriod > 0 && stream.requestedPeriod <= limitPeriod(stream, follower.lockedPeriod))) {
+                return false;
+            }
+            isLocked = true;
+        }
+    }
+    return isLocked;
+}
+
 // New generation with the period, called with the mutex locked.
 void FieldStreams::restart(FieldStream &stream, float period) {
     stream.generation = stream.generation == 255 ? 1 : stream.generation + 1;
     stream.requestedPeriod = period;
     // the chunks of the previous generation are ignored from now on
     stream.receiving = false;
-    stream.resetYtValue();
+
+    for (unsigned i = 0; i < stream.numFollowers; i++) {
+        stream.followers[i].sink->onFieldStreamRestarted();
+    }
 }
 
-void FieldStreams::requestStream(const FieldStream &stream, uint8_t flags) {
-    owner->requestFieldStream(stream.fieldIndex, stream.generation, flags, stream.requestedPeriod);
-}
-
-float FieldStreams::getDlogPeriod(int fieldIndex, float period) {
-    FieldStream *stream = findStream(fieldIndex);
-    if (!stream) {
-        return 0;
+// The stream started again, its first chunk is of this duration: the time it was
+// stopped is without a value, the YT histories of all the fields stay at the same
+// time. Called with the mutex locked.
+void FieldStreams::continueYtHistory(FieldStream &stream, double duration) {
+    // a value of a short YT period is always of whole readings
+    bool isShort = ytPeriod < MAX_YT_LAG;
+    if (isShort) {
+        stream.ytHistory.resetValue();
     }
 
-    // the YT history can need it faster
-    float streamPeriod = period;
-    if (ytPeriod > 0 && ytPeriod < streamPeriod) {
-        streamPeriod = ytPeriod;
+    double newest = 0;
+    for (unsigned i = 0; i < numStreams; i++) {
+        newest = std::max(newest, streams[i].ytHistory.getTime(ytPeriod));
     }
-    return limitPeriod(*stream, streamPeriod);
-}
-
-float FieldStreams::startDlog(int fieldIndex, FieldStreamSink *sink, float period) {
-    FieldStream *stream = findStream(fieldIndex);
-    if (!stream) {
-        return 0;
+    double lag = newest - stream.ytHistory.getTime(ytPeriod) - duration;
+    if (lag > MAX_YT_LAG) {
+        if (isShort) {
+            stream.ytHistory.add(NAN, ytPeriod, ytPeriod, stream.numBits > 0, (uint32_t)(lag / ytPeriod));
+        } else {
+            stream.ytHistory.add(NAN, lag, ytPeriod, stream.numBits > 0);
+        }
     }
-
-    float streamPeriod = getDlogPeriod(fieldIndex, period);
-
-    {
-        std::lock_guard<std::mutex> lock(mutex);
-        restart(*stream, streamPeriod);
-        stream->dlogSink = sink;
-        stream->dlogGeneration = stream->generation;
-    }
-
-    requestStream(*stream, BB3_FIELD_STREAM_FLAG_START_ON_SYNC);
-
-    return streamPeriod;
 }
 
 bool FieldStreams::setPushPeriod(int fieldIndex, float period) {
@@ -344,16 +443,46 @@ bool FieldStreams::setPushPeriod(int fieldIndex, float period) {
     return true;
 }
 
-void FieldStreams::stopDlog(int fieldIndex) {
+bool FieldStreams::addFollower(int fieldIndex, FieldStreamSink *sink, float period, float lockedPeriod) {
+    if (!(period > 0)) {
+        return false;
+    }
+    std::lock_guard<std::mutex> lock(mutex);
     FieldStream *stream = findStream(fieldIndex);
-    if (stream) {
-        std::lock_guard<std::mutex> lock(mutex);
-        stream->dlogSink = nullptr;
-        if (!stream->receiving) {
-            // it didn't start (no sync), queueFields starts it again
-            stream->requestedPeriod = NAN;
+    if (!stream) {
+        return false;
+    }
+    unsigned i = 0;
+    while (i < stream->numFollowers && stream->followers[i].sink != sink) {
+        i++;
+    }
+    if (i == FieldStream::MAX_FOLLOWERS) {
+        return false;
+    }
+    stream->followers[i].sink = sink;
+    stream->followers[i].period = period;
+    stream->followers[i].lockedPeriod = lockedPeriod;
+    if (i == stream->numFollowers) {
+        stream->numFollowers++;
+    }
+    return true;
+}
+
+bool FieldStreams::removeFollower(int fieldIndex, FieldStreamSink *sink) {
+    std::lock_guard<std::mutex> lock(mutex);
+    FieldStream *stream = findStream(fieldIndex);
+    for (unsigned i = 0; stream && i < stream->numFollowers; i++) {
+        if (stream->followers[i].sink == sink) {
+            stream->followers[i] = stream->followers[--stream->numFollowers];
+            return true;
         }
     }
+    return false;
+}
+
+float FieldStreams::getFollowerPeriod(int fieldIndex, float period) {
+    FieldStream *stream = findStream(fieldIndex);
+    return stream ? limitPeriod(*stream, period) : 0;
 }
 
 uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLength, uint32_t &lostSamples) {
@@ -447,7 +576,9 @@ uint32_t FieldStreams::addSamples(uint16_t fieldIndex, uint8_t generation, uint3
         stream->receiving = true;
         stream->period = period;
         stream->nextSeq = seq;
-        stream->resetYtValue();
+        if (hasYtHistory) {
+            continueYtHistory(*stream, (double)period * count);
+        }
     }
 
     if (seq != stream->nextSeq) {
@@ -457,15 +588,21 @@ uint32_t FieldStreams::addSamples(uint16_t fieldIndex, uint8_t generation, uint3
             // the time of the lost (or invalid) samples, the YT values
             // without a valid sample are NAN
             if (hasYtHistory) {
-                stream->addSample(NAN, ytPeriod, numLost);
+                stream->ytHistory.add(NAN, period, ytPeriod, stream->numBits > 0, numLost);
             }
         }
         stream->nextSeq = seq;
     }
 
     if (hasYtHistory) {
+        double time = stream->ytHistory.getTime(ytPeriod);
         for (uint32_t i = 0; i < count; i++) {
-            stream->addSample(values[i], ytPeriod);
+            stream->ytHistory.add(values[i], period, ytPeriod, stream->numBits > 0);
+        }
+        for (auto &product : products) {
+            if (product->streams[0] == stream || product->streams[1] == stream) {
+                product->addReadings(stream, time, values, count, ytPeriod);
+            }
         }
     }
 
@@ -474,8 +611,8 @@ uint32_t FieldStreams::addSamples(uint16_t fieldIndex, uint8_t generation, uint3
     stream->rangeMin = rangeMin;
     stream->rangeMax = rangeMax;
 
-    if (stream->dlogSink && generation == stream->dlogGeneration) {
-        stream->dlogSink->onFieldSamples(seq, values, count, period);
+    for (unsigned i = 0; i < stream->numFollowers; i++) {
+        stream->followers[i].sink->onFieldSamples(seq, values, count, period);
     }
     if (stream->pushPeriod > 0 && g_pushSamplesHandler) {
         g_pushSamplesHandler(slotIndex, fieldIndex, generation, seq, period, values, count, bits, rangeMin, rangeMax);
@@ -498,18 +635,20 @@ void FieldStreams::onSyncReceived(const uint8_t *value, uint32_t valueLength) {
     for (uint8_t i = 0; i < header.count; i++, p += sizeof(bb3_field_sync_entry_t)) {
         bb3_field_sync_entry_t entry;
         memcpy(&entry, p, sizeof(entry));
-        addSync(entry.field_index, entry.generation, header.sync_seq, entry.sample, entry.fraction, (entry.flags & BB3_FIELD_SYNC_FLAG_STARTED) != 0);
+        addSync(entry.field_index, entry.generation, header.sync_seq, entry.sample, entry.fraction);
     }
 }
 
-void FieldStreams::addSync(uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq, float fraction, bool started) {
+void FieldStreams::addSync(uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq, float fraction) {
     std::lock_guard<std::mutex> lock(mutex);
     FieldStream *stream = findStream(fieldIndex);
     if (!stream) {
         return;
     }
-    if (stream->dlogSink && generation == stream->dlogGeneration) {
-        stream->dlogSink->onFieldSync(syncSeq, seq, fraction, started);
+    if (generation == stream->generation) {
+        for (unsigned i = 0; i < stream->numFollowers; i++) {
+            stream->followers[i].sink->onFieldSync(syncSeq, seq, fraction);
+        }
     }
     if (stream->pushPeriod > 0 && generation == stream->generation && g_pushSyncHandler) {
         g_pushSyncHandler(slotIndex, fieldIndex, generation, syncSeq, seq, fraction);
@@ -546,32 +685,26 @@ float FieldStreams::getMaxSampleRate() {
     return maxSampleRate;
 }
 
-bool FieldStreams::getYtHistory(int fieldIndex, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {
-    FieldStream *stream = findStream(fieldIndex);
-    if (!stream) {
+bool FieldStreams::getYtHistory(int fieldIndex, uint32_t endPosition, flow::YtHistoryValue *values, uint32_t count, uint32_t &position, float &period) {
+    std::lock_guard<std::mutex> lock(mutex);
+
+    const YtHistory *ytHistory = nullptr;
+    if (const FieldStream *stream = findStream(fieldIndex)) {
+        ytHistory = &stream->ytHistory;
+    } else {
+        for (const auto &product : products) {
+            if (product->fieldIndex == fieldIndex) {
+                ytHistory = &product->ytHistory;
+            }
+        }
+    }
+    if (!ytHistory) {
         return false;
     }
 
-    std::lock_guard<std::mutex> lock(mutex);
-
-    position = stream->ytPosition;
+    position = (uint32_t)ytHistory->position;
     period = ytPeriod;
-
-    if (endPosition == flow::YT_HISTORY_NEWEST) {
-        endPosition = position;
-    }
-
-    for (uint32_t i = 0; i < count; i++) {
-        // position of the value, oldest first, it must be written and not
-        // overwritten yet
-        int64_t valuePosition = (int64_t)endPosition - count + i;
-        if (valuePosition < 0 || valuePosition >= position || position - valuePosition > FieldStream::YT_HISTORY_SIZE) {
-            values[i] = NAN;
-        } else {
-            values[i] = stream->ytHistory[valuePosition % FieldStream::YT_HISTORY_SIZE];
-        }
-    }
-
+    ytHistory->get(endPosition, values, count);
     return true;
 }
 

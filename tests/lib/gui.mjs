@@ -40,6 +40,7 @@ export const USER_SWITCH_3 = [89, 404];
 export const USER_SWITCH_4 = [89, 535];
 
 // the tiles of the main menu (display coordinates)
+export const MENU_HISTORY = [244, 76];
 export const MENU_FILES = [400, 76];
 export const MENU_SCRIPTS = [556, 76];
 export const MENU_FUNCTION_GENERATOR = [88, 212];

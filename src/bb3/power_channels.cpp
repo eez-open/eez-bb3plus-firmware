@@ -35,6 +35,7 @@
 #include <bb3/firmware.h>
 #include <bb3/system.h>
 #include <bb3/event_queue.h>
+#include <bb3/history/history.h>
 #include <bb3/list/list_program.h>
 #include <bb3/list/list_feeder.h>
 #include <bb3/power_channels.h>
@@ -88,6 +89,9 @@ static const uint32_t TEMPERATURE_MAX_AGE_MS = 3 * TEMPERATURE_POLL_PERIOD_MS;
 static std::atomic<float> g_temperature[CH_MAX];
 static std::atomic<uint32_t> g_temperatureTime[CH_MAX];
 static std::atomic<bool> g_hasTemperature[CH_MAX];
+
+// the output was on at least once since BB3+ was started
+static std::atomic<bool> g_wasOutputOn[CH_MAX];
 
 // Lists: a feeder per power channel, fed from the module thread while the
 // module runs the trigger (runLists .. stopLists), see list_feeder.h
@@ -173,6 +177,48 @@ static void applyRegisterBits(int powerChannelIndex, uint16_t condition, uint16_
     }
 }
 
+// The output and the protections of the channel to the field history.
+static void addToHistory(ModuleChannel *channel, int powerChannelIndex, uint16_t quesEvent, uint16_t operCondition,
+                         uint16_t operEvent) {
+    int slotIndex = channel->channelAddress.slotIndex;
+    int channelIndex = channel->channelAddress.channelIndex;
+
+    static bool g_outputOn[CH_MAX];
+    bool on = !(operCondition & BB3_OPER_OE_OFF);
+    bool wasOn = g_outputOn[powerChannelIndex];
+    g_outputOn[powerChannelIndex] = on;
+    // switched off since the last status: if it was off then, it was on in
+    // between (e.g. a protection tripped at once)
+    bool switchedOff = !on && (wasOn || (operEvent & BB3_OPER_OE_OFF));
+    if (on || switchedOff) {
+        g_wasOutputOn[powerChannelIndex] = true;
+    }
+    if (!wasOn && (on || switchedOff)) {
+        history::addEvent(history::EVENT_OUTPUT_ON, slotIndex, channelIndex);
+    }
+
+    static const struct {
+        uint16_t bit;
+        const char *name;
+    } TRIPS[] = {
+        { BB3_QUES_OVP, "OVP" },
+        { BB3_QUES_OCP, "OCP" },
+        { BB3_QUES_OPP, "OPP" },
+        { BB3_QUES_TEMP, "OTP" },
+        { BB3_QUES_FAULT, "FAULT" },
+    };
+    for (const auto &trip : TRIPS) {
+        // without the AC power every channel has a fault
+        if ((quesEvent & trip.bit) && (trip.bit != BB3_QUES_FAULT || (g_powerIsUp && g_acPowerSettled))) {
+            history::addEvent(history::EVENT_TRIP, slotIndex, channelIndex, trip.name);
+        }
+    }
+
+    if (switchedOff) {
+        history::addEvent(history::EVENT_OUTPUT_OFF, slotIndex, channelIndex);
+    }
+}
+
 void onChannelStatus(ModuleChannel *channel, uint16_t quesCondition, uint16_t quesEvent, uint16_t operCondition, uint16_t operEvent) {
     int powerChannelIndex = getPowerChannelIndex(channel->channelAddress);
     if (powerChannelIndex == -1) {
@@ -181,6 +227,8 @@ void onChannelStatus(ModuleChannel *channel, uint16_t quesCondition, uint16_t qu
 
     applyRegisterBits(powerChannelIndex, quesCondition, quesEvent, true);
     applyRegisterBits(powerChannelIndex, operCondition, operEvent, false);
+
+    addToHistory(channel, powerChannelIndex, quesEvent, operCondition, operEvent);
 
     // the module already handled them, BB3+ applies its own settings
     // (shutdown or all outputs off when tripped)
@@ -481,6 +529,16 @@ bool isModuleTripped(int slotIndex) {
     for (int i = 0; i < CH_NUM; i++) {
         auto powerChannel = get(i);
         if (powerChannel && powerChannel->channelAddress.slotIndex == slotIndex && isTripped(powerChannel)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool wasModuleOutputOn(int slotIndex) {
+    for (int i = 0; i < CH_NUM; i++) {
+        auto powerChannel = get(i);
+        if (powerChannel && powerChannel->channelAddress.slotIndex == slotIndex && g_wasOutputOn[i]) {
             return true;
         }
     }

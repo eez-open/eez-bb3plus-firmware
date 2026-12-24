@@ -153,6 +153,19 @@ test("LIST:VOLTage and LIST:CURRent take numbers only", { slots: dcp }, async bb
     assert.equal(await bb3.query("LIST:VOLT?"), "1,2");
 });
 
+// an answer that is left out would also be missed by the client that waits for it
+test("queries without a value answer an empty line", { slots: { 1: "dcp405plus", 2: "demo-psu" } }, async bb3 => {
+    for (const channel of [1, 2]) {
+        await bb3.write(`INST:SEL CH${channel}`);
+        for (const list of ["VOLT", "CURR", "DWEL"]) {
+            assert.equal(await bb3.query(`LIST:${list}?`), "", `${list} of CH${channel}`);
+        }
+    }
+    assert.equal(await bb3.query("SENS:DLOG:TRAC:X:UNIT?"), "");
+    assert.equal(await bb3.query("*OPC?;LIST:VOLT?"), "1;");
+    assert.equal(await bb3.query("LIST:VOLT?;*OPC?"), ";1");
+});
+
 test("TRIGger:IMMediate triggers whatever the source", { slots: dcp }, async bb3 => {
     await bb3.expectError("TRIG", -211);
     await bb3.write("LIST:VOLT 1,2");

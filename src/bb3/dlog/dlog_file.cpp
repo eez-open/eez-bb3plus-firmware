@@ -39,6 +39,16 @@ void Parameters::initYAxis(int yAxisIndex) {
 	yAxes[yAxisIndex].transformScale = 1.0f;
 }
 
+std::string cutText(const std::string &text, size_t size) {
+    if (text.size() <= size) {
+        return text;
+    }
+    while (size > 0 && ((uint8_t)text[size] & 0xC0) == 0x80) {
+        size--;
+    }
+    return text.substr(0, size);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 Writer::Writer()

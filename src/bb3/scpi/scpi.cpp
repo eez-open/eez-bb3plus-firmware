@@ -318,9 +318,10 @@ void resultChoiceName(scpi_t *context, const scpi_choice_def_t *choice, int tag)
 
             // character response data, without quotes
             SCPI_ResultMnemonic(context, text);
-            break;
+            return;
         }
     }
+    SCPI_ResultCharacters(context, "", 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

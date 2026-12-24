@@ -128,3 +128,27 @@ test("demo psu SIMUlator:LOAD MIN, MAX, DEF", { slots, simOnly: true }, async bb
     assertNear(await bb3.queryFloat("SIMU:LOAD?"), 10);
     await bb3.expectError("SIMU:LOAD 0.5", -222);
 });
+
+// The Chart widget draws the power from the same history as the voltage and the
+// current: the product of each two readings
+test("demo psu the YT history of the power", { slots, simOnly: true }, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT 10");
+    await bb3.write("CURR 2");
+    await bb3.write("OUTP ON");
+    let values = [];
+    for (let i = 0; i < 50 && !(values.at(-1) > 1); i++) {
+        await sleep(100);
+        values = (await bb3.query('DEBU:MOD:SAMP? 1,"p.mon",5')).split(",").slice(2).map(Number);
+    }
+    await sleep(500);
+    const samples = async field =>
+        (await bb3.query(`DEBU:MOD:SAMP? 1,"${field}",100`)).split(",").map(Number);
+    const [period, position, ...power] = await samples("p.mon");
+    const [uPeriod, uPosition, ...voltage] = await samples("u.mon");
+    const [, , ...current] = await samples("i.mon");
+    assert.equal(period, uPeriod);
+    assert.ok(Math.abs(uPosition - position) * period < 0.5, `positions ${uPosition} and ${position}`);
+    assert.ok(power.every(value => value > 1), `${power}`);
+    assertNear(power.at(-1), voltage.at(-1) * current.at(-1), { rel: 0.05 });
+});

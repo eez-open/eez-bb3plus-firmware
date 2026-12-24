@@ -38,6 +38,7 @@
 #include <bb3/scripting/scripting.h>
 #include <bb3/uart.h>
 #include <bb3/fan.h>
+#include <bb3/analysis/remote_analysis.h>
 #include <bb3/storage/storage.h>
 #include <bb3/serial_scpi.h>
 #include <bb3/sound.h>
@@ -55,9 +56,8 @@
 #include <bb3/trigger.h>
 #include <bb3/temperature.h>
 #include <bb3/dlog/dlog_record.h>
-#include <bb3/dlog/dlog_streams.h>
-#include <bb3/dlog/dlog_view.h>
 #include <bb3/function-generator/function_generator.h>
+#include <bb3/history/history.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/ethernet_scpi.h>
 #include <bb3/push/push.h>
@@ -93,9 +93,12 @@ void boot() {
     storage::init();
 
     eez::initMemory();
+
+    // before the threads are started: also the ones that aren't the GUI thread read the colors
+    // of the assets (the history, the push port)
+    loadMainAssets(gui::eezAssets, gui::eezAssetsSize);
+
     uart::init();
-    dlog_view::init();
-    dlog_record::init();
     function_generator::init();
 
     persist_conf::init();
@@ -111,6 +114,9 @@ void boot() {
     platform::init();
 
     bb3_fields::init();
+
+    // after bb3_fields::init: it records the fields of BB3+ too
+    history::init();
 
     // after persist_conf::init: the total time is stored in the configuration
     ontime::g_systemCounter.init();
@@ -418,6 +424,8 @@ void shutdown() {
 
     event_queue::shutdownSave();
 
+    history::shutdown();
+
     // save on-time counters
     persist_conf::writeTotalOnTime(ontime::g_systemCounter.getType(), ontime::g_systemCounter.getTotalTime());
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
@@ -514,12 +522,6 @@ void onControlThreadMessage(ControlThreadMessage type, uint32_t param) {
         break;
     case CONTROL_MESSAGE_SLOT_SET_ENABLED:
         g_slots[(param >> 8) & 0xFF]->setEnabled(param & 0xFF ? true : false);
-        break;
-    case CONTROL_MESSAGE_DLOG_START_STREAMS:
-        dlog_streams::startInControlThread();
-        break;
-    case CONTROL_MESSAGE_DLOG_STOP_STREAMS:
-        dlog_streams::stopInControlThread();
         break;
     }
 }
@@ -637,6 +639,8 @@ bool resetState() {
 
     //
     io_pins::reset();
+
+    analysis::remote::reset();
 
 	//
 	function_generator::reset();

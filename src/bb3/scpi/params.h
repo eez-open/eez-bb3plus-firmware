@@ -18,6 +18,8 @@
 
 #pragma once
 
+#include <string>
+
 #include <eez/core/unit.h>
 
 #include <bb3/firmware.h>
@@ -100,6 +102,17 @@ bool checkPassword(scpi_t *context, persist_conf::PasswordType passwordType);
 // The file path parameter as an absolute path. Without the parameter
 // (mandatory false) the current directory of the context.
 bool getFilePath(scpi_t *context, char *filePath, bool mandatory, bool *isParameterSpecified = nullptr);
+
+// A quoted string of at most maxLength bytes, false also if an optional one is omitted.
+bool getStringParam(scpi_t *context, std::string &text, size_t maxLength, bool mandatory = true);
+
+// A number from min to max, without a unit.
+bool getRangeParam(scpi_t *context, double &value, double min, double max);
+
+// UTC, seconds since 1970, up to the year 9999.
+static const double MAX_TIME = 253402300800.0;
+// The start and the end of a time range, UTC. reversed: from can be later than to.
+bool getTimeRangeParams(scpi_t *context, double &from, double &to, bool reversed = false);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Results

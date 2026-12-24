@@ -35,7 +35,7 @@ const options = { slots: { 1: "dcp405plus", 3: "demo-psu" }, simOnly: true };
 
 // display coordinates
 const RESOURCE_ROWS = [[100, 235], [100, 287]]; // 101 Ch1 U, 301 Ch2 U
-const FREQUENCY = [497, 293]; // a touch opens the keypad
+const FREQUENCY = [497, 293]; // the first touch focuses it, the second one opens the keypad
 const START = [603, 453];
 const SELECT_CHANNELS = [435, 453];
 // the select channels page
@@ -99,6 +99,7 @@ test("function generator, tracking: a frequency goes to the group", options, asy
     await openWithTrackedSine(bb3);
 
     await touch(bb3, FREQUENCY);
+    await touch(bb3, FREQUENCY);
     await enterOnKeypad(bb3, "150");
 
     const [ch1, ch2] = await frequencies(bb3);
@@ -111,6 +112,7 @@ test("function generator, tracking: a frequency outside one range is refused", o
     await openWithTrackedSine(bb3);
 
     // in the range of the demo PSU, not of the DCP405+
+    await touch(bb3, FREQUENCY);
     await touch(bb3, FREQUENCY);
     await enterOnKeypad(bb3, "500");
 

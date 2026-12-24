@@ -102,6 +102,15 @@ scpi_result_t scpi_cmd_sourceListCountQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// An empty list is an empty line, a query always has an answer.
+static void resultList(scpi_t *context, const float *list, uint16_t listLength) {
+    if (listLength > 0) {
+        resultNumbers(context, list, listLength);
+    } else {
+        SCPI_ResultCharacters(context, "", 0);
+    }
+}
+
 scpi_result_t scpi_cmd_sourceListCurrentLevel(scpi_t *context) {
     ChannelAddress channelAddress;
     if (!getPowerChannelFromCommandNumber(context, channelAddress)) {
@@ -178,7 +187,7 @@ scpi_result_t scpi_cmd_sourceListCurrentLevelQ(scpi_t *context) {
 
     uint16_t listLength;
     float *list = list::getCurrentList(iChannel, &listLength);
-    resultNumbers(context, list, listLength);
+    resultList(context, list, listLength);
 
     return SCPI_RES_OK;
 }
@@ -241,7 +250,7 @@ scpi_result_t scpi_cmd_sourceListDwellQ(scpi_t *context) {
 
     uint16_t listLength;
     float *list = list::getDwellList(iChannel, &listLength);
-    resultNumbers(context, list, listLength);
+    resultList(context, list, listLength);
 
     return SCPI_RES_OK;
 }
@@ -322,7 +331,7 @@ scpi_result_t scpi_cmd_sourceListVoltageLevelQ(scpi_t *context) {
 
     uint16_t listLength;
     float *list = list::getVoltageList(iChannel, &listLength);
-    resultNumbers(context, list, listLength);
+    resultList(context, list, listLength);
 
     return SCPI_RES_OK;
 }

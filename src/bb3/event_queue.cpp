@@ -32,6 +32,7 @@
 
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
+#include <bb3/history/history.h>
 #include <bb3/storage/storage.h>
 
 #include <bb3/platform/ethernet.h>
@@ -277,6 +278,13 @@ static bool isErrorMessageAllowed() {
         activePageId != PAGE_ID_DISPLAY_OFF;
 }
 
+// the errors and the warnings are also in the field history
+static void addToHistory(int eventType, const char *message) {
+    if (eventType == EVENT_TYPE_ERROR || eventType == EVENT_TYPE_WARNING) {
+        history::addEvent(eventType == EVENT_TYPE_ERROR ? history::EVENT_ERROR : history::EVENT_WARNING, -1, -1, message);
+    }
+}
+
 void pushEvent(int16_t eventId, const char *info) {
     addEventToWriteQueue(eventId, info);
 
@@ -292,6 +300,7 @@ void pushEvent(int16_t eventId, const char *info) {
     }
 
     eez::platform::ethernet::pushEvent(eventId, message);
+    addToHistory(getEventType(eventId), message);
 
     if (getEventType(eventId) == EVENT_TYPE_ERROR) {
         g_lastErrorEventId = eventId;
@@ -328,6 +337,7 @@ void pushModuleEvent(int eventType, const char *text) {
     }
 
     eez::platform::ethernet::pushEvent(eventId, text);
+    addToHistory(eventType, text);
 
     if (eventType == EVENT_TYPE_ERROR) {
         g_lastErrorEventId = eventId;
@@ -787,13 +797,13 @@ void data_event_queue_last_event_type(DataOperationEnum operation, const WidgetC
 void data_event_queue_events(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_COUNT) {
         value = (int)g_numEvents;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_SIZE) {
         value = Value(g_numEvents, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION) {
         value = Value(g_displayFromPosition, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_SET_POSITION) {
         setDisplayFromPosition(value.getUInt32());
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_PAGE_SIZE) {
         value = Value(EVENTS_PER_PAGE, VALUE_TYPE_UINT32);
     }
 }

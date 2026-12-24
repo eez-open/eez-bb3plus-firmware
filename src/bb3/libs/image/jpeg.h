@@ -18,8 +18,11 @@
 
 #pragma once
 
+#include <vector>
+
 #include <bb3/libs/image/image.h>
 
-int jpegEncode(const uint8_t *screenshotPixels, int width, int height, unsigned char **imageData, size_t *imageDataSize);
+// RGB pixels. One at a time: only between display::takeScreenshot and releaseScreenshot.
+std::vector<uint8_t> jpegEncode(const uint8_t *screenshotPixels, int width, int height);
 
 ImageDecodeResult jpegDecode(const char *filePath, eez::Image *image);

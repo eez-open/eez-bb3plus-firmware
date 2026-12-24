@@ -23,6 +23,7 @@
 
 #include <atomic>
 #include <mutex>
+#include <vector>
 
 #include <eez/core/os.h>
 #include <eez/core/value.h>
@@ -97,11 +98,6 @@ void reportModuleError(int slotIndex, const char *format, ...)
 
 Module *createModule(uint16_t moduleType);
 
-// Starts the sync of the modules in the slots now, not joined with the other
-// requests (requestSync), e.g. the start of the dlog streams. Only from the
-// control thread and only when isSyncIdle(), otherwise nothing is sent and it
-// returns false. tick() finishes it without waiting for the modules.
-bool startSyncNow(const bool *slots);
 // Called every tick of the control thread, after all the modules ticks.
 void tick();
 // All the modules were reset by the mainboard (SYSMCU, see the watchdog in
@@ -177,6 +173,9 @@ struct Module : FieldStreamsOwner {
     // checked against them under the lock (fieldValueLocked).
     bool *moduleFieldsDirty;
     unsigned moduleFieldsCount;
+    // The module sent the value or it was set here since the metadata was read, before it the value
+    // is 0. Also under moduleFieldsMutex.
+    std::vector<bool> moduleFieldsKnown;
     std::mutex moduleFieldsMutex;
 
     // The value of the field in moduleFields, nullptr if the field isn't in
@@ -285,7 +284,7 @@ struct Module : FieldStreamsOwner {
     // sample streams and YT histories of the sampled module fields
     FieldStreams fieldStreams;
 
-    // the traces of the trace fields (ScopeChart widget)
+    // the traces of the trace fields (Chart widget)
     ModuleTraces traces;
 
     Module();
@@ -337,9 +336,7 @@ struct Module : FieldStreamsOwner {
         // mode): the link stays stopped
         RELOAD_RESTART_NEEDED,
         // the module didn't send its assets
-        RELOAD_NO_RESPONSE,
-        // the data logging runs, nothing was done
-        RELOAD_DLOG_RUNNING
+        RELOAD_NO_RESPONSE
     };
     // With the link stopped (stopLink), not from the GUI or the control
     // thread: reads the assets of the module, and if they differ from the
@@ -426,7 +423,9 @@ struct Module : FieldStreamsOwner {
 
     // FieldStreamsOwner: the module field, FIELD_STREAM to the module
     float getFieldStreamsFieldValue(int fieldIndex) override;
-    void requestFieldStream(uint16_t fieldIndex, uint8_t generation, uint8_t flags, float period) override;
+    // any thread
+    bool isModuleFieldKnown(int fieldIndex);
+    void requestFieldStream(uint16_t fieldIndex, uint8_t generation, float period) override;
     // the value of the field from its raw bytes (of the field type)
     Value getModuleFieldValue(ModuleFieldMetadata *moduleField, const uint8_t *raw);
     void onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueLength);
@@ -463,7 +462,7 @@ void setModuleField(uint32_t moduleFieldId, const Value &sourceValue);
 // action.
 bool executeModuleAction(Assets *assets, int nativeActionIndex, const Value &inputValue);
 // YT history of the module field, see flow::getModuleFieldYtHistoryHook
-bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
+bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, flow::YtHistoryValue *values, uint32_t count, uint32_t &position, float &period);
 // trace of the module trace field, see flow::getModuleTraceHook
 bool getModuleTrace(uint32_t moduleFieldId, int16_t *points, uint16_t maxPoints, uint16_t &numPoints, uint32_t &capture);
 
@@ -490,9 +489,6 @@ void reloadPendingModules();
 // before it)
 void freeRetiredModuleData();
 
-// Sync can be sent now: no sync in progress and no "apply on sync" command
-// executing
-bool isSyncIdle();
 // Sync to the modules in the slots, joined with the other requests
 void requestSync(const bool *slots);
 // Waits until the sync requested so far to the modules in the slots is done

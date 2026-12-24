@@ -121,6 +121,8 @@ offsets the Writer remembers.
 
 #include <stdint.h>
 
+#include <string>
+
 #include <eez/core/unit.h>
 
 namespace eez {
@@ -218,6 +220,9 @@ enum DataType {
     DATA_TYPE_DOUBLE,
     DATA_TYPE_DOUBLE_BE,
 };
+
+// The text up to the size, not in the middle of a character (UTF-8).
+std::string cutText(const std::string &text, size_t size);
 
 static const size_t MAX_BOOKMARK_TEXT_LEN = 25;
 static const size_t NUM_BYTES_PER_BOOKMARK_IN_INDEX = 8;

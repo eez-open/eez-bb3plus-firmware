@@ -50,7 +50,11 @@
 #include <bb3/event_queue.h>
 #include <bb3/temperature.h>
 #include <bb3/trigger.h>
-#include <bb3/dlog/dlog_view.h>
+#include <bb3/analysis/analysis_view.h>
+#include <bb3/history/history_gui.h>
+#include <bb3/history/history_settings_gui.h>
+#include <bb3/history/recordings_gui.h>
+#include <bb3/history/history_view.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/storage/storage.h>
 #include <bb3/os_settings/os_settings.h>
@@ -263,7 +267,11 @@ void DeviceAppContext::stateManagment() {
 
     showTextMessagePage();
 
-    dlog_view::stateManagment();
+    history_gui::tick();
+    history_view::tick();
+    analysis_view::tick();
+    tickHistorySettings();
+    tickRecordings();
 
     if (getActivePageId() == PAGE_ID_ASYNC_OPERATION_IN_PROGRESS && m_asyncOperationInProgressParams.checkStatus) {
         m_asyncOperationInProgressParams.checkStatus();
@@ -1072,7 +1080,16 @@ static bool isEncoderEnabledForWidget(const WidgetCursor &widgetCursor) {
     return isEncoderFieldWidget(widgetCursor) || isEncoderListWidget(widgetCursor);
 }
 
+// The active page has a field. A popup with fields has a focus chain of its own: the
+// fields of the page below it are not in it.
+static bool g_activePageHasField;
+
+static bool isBelowFocusChain() {
+    return g_activePageHasField && !g_deviceAppContext.isTopPageEnumerated();
+}
+
 static bool g_focusCursorIsEnabled;
+static bool g_focusCursorIsBelow; // on the page below such a popup
 static int16_t g_focusCursorAction;
 
 static void isEnabledFocusCursorStep() {
@@ -1080,6 +1097,10 @@ static void isEnabledFocusCursorStep() {
 
     if (isEncoderEnabledForWidget(widgetCursor)) {
         if (g_focusCursor == widgetCursor && g_focusDataId == widgetCursor.widget->data) {
+            if (isBelowFocusChain()) {
+                g_focusCursorIsBelow = true;
+                return;
+            }
             // the same widget, its flow state can be another one now
             g_focusCursor = widgetCursor;
             g_focusCursorIsEnabled = true;
@@ -1121,6 +1142,7 @@ bool isFocusOnList() {
 // encoder can edit it
 static bool isFocusCursorEnabled() {
     g_focusCursorIsEnabled = false;
+    g_focusCursorIsBelow = false;
     g_focusCursorAction = ACTION_ID_NONE;
     forEachWidget(isEnabledFocusCursorStep);
     return g_focusCursorIsEnabled;
@@ -1133,17 +1155,49 @@ void isEncoderEnabledInActivePageCheckWidget() {
         g_isEncoderEnabledInActivePage = false;
     } else if (isEncoderEnabledForWidget(widgetCursor)) {
         g_isEncoderEnabledInActivePage = true;
+        if (g_deviceAppContext.isTopPageEnumerated() && isEncoderFieldWidget(widgetCursor)) {
+            g_activePageHasField = true;
+        }
     }
+}
+
+// The focus of the page below a popup with fields, it is back when the popup is closed.
+static WidgetCursor g_focusCursorBelow;
+static int16_t g_focusDataIdBelow = DATA_ID_NONE;
+
+static bool restoreFocusBelow() {
+    if (!g_focusCursorBelow) {
+        return false;
+    }
+    WidgetCursor focusCursor = g_focusCursor;
+    int16_t focusDataId = g_focusDataId;
+    g_focusCursor = g_focusCursorBelow;
+    g_focusDataId = g_focusDataIdBelow;
+    if (isFocusCursorEnabled()) {
+        g_focusCursorBelow = WidgetCursor();
+        return true;
+    }
+    g_focusCursor = focusCursor;
+    g_focusDataId = focusDataId;
+    return false;
 }
 
 static void testIsEncoderEnabledInActivePage() {
     // encoder is enabled if active page contains widget with "edit" action
     g_isEncoderEnabledInActivePage = false;
+    g_activePageHasField = false;
     forEachWidget(isEncoderEnabledInActivePageCheckWidget);
-	
-	if (!isFocusCursorEnabled()) {
-		moveToNextFocusCursor(false);
-	}
+
+    if (isFocusCursorEnabled()) {
+        return;
+    }
+    if (g_focusCursorIsBelow) {
+        g_focusCursorBelow = g_focusCursor;
+        g_focusDataIdBelow = g_focusDataId;
+        moveToNextFocusCursor(false);
+    } else if (!restoreFocusBelow()) {
+        moveToNextFocusCursor(false);
+    }
 }
 
 bool isEncoderEnabledInActivePage() {
@@ -1267,12 +1321,22 @@ static uint16_t g_nextFocusDataId = DATA_ID_NONE;
 static bool g_nextFocusIsList;
 // the second pass: the lists, on a page without a field
 static bool g_findNextFocusList;
+static bool g_findNextFocusByPress;
 
 void findNextFocusCursor() {
     const WidgetCursor& widgetCursor = g_widgetCursor;
 
+    if (isBelowFocusChain()) {
+        return;
+    }
+
     if (g_findNextFocusList ? isEncoderListWidget(widgetCursor) : isEncoderFieldWidget(widgetCursor)) {
-        if (g_findNextFocusCursorState == 0) {
+        // A chart gets the focus without a press only on a page without another field: it doesn't show
+        // that the encoder would set its cursor.
+        bool insteadOfChart = g_findNextFocusCursorState == 1 && !g_findNextFocusByPress &&
+            g_nextFocusCursor.widget->type == WIDGET_TYPE_CHART && widgetCursor.widget->type != WIDGET_TYPE_CHART;
+
+        if (g_findNextFocusCursorState == 0 || insteadOfChart) {
             g_nextFocusCursor = widgetCursor;
             g_nextFocusDataId = widgetCursor.widget->data;
             g_nextFocusIsList = g_findNextFocusList;
@@ -1300,8 +1364,10 @@ static bool g_scrollFocusIntoView;
 // The focus chain: the fields in the order of the page, the lists only on a
 // page without a field. byPress: the encoder press moves the focus; otherwise
 // the focus goes to the first widget of the chain (the focused widget isn't on
-// the page), hidden if that is a list.
+// the page), but to a chart only if there is no other field, and hidden if that
+// is a list.
 static void moveToNextFocusCursor(bool byPress) {
+    g_findNextFocusByPress = byPress;
     g_findNextFocusCursorState = 0;
     g_findNextFocusList = false;
     forEachWidget(findNextFocusCursor);
@@ -1312,7 +1378,8 @@ static void moveToNextFocusCursor(bool byPress) {
     }
     if (g_findNextFocusCursorState > 0) {
         bool moved = g_focusCursor != g_nextFocusCursor || g_focusDataId != g_nextFocusDataId;
-        if (moved) {
+        if (moved && byPress) {
+            // a page is opened at its top (or where it was scrolled), also if its first field is below
             g_scrollFocusIntoView = true;
         }
         g_focusCursor = g_nextFocusCursor;
@@ -1392,8 +1459,14 @@ void onEncoder(int counter, bool clicked) {
             focusIsList = scrollFocusList(lines);
         }
 
+        // the data that changes its value itself
+        bool isIncremented = encoderEnabled && !focusIsList && incrementByEncoder(g_focusCursor, g_focusDataId, counter);
+        if (isIncremented) {
+            g_scrollFocusIntoView = true;
+        }
+
         Value value;
-        if (encoderEnabled && !focusIsList) {
+        if (encoderEnabled && !focusIsList && !isIncremented) {
             if (persist_conf::devConf.encoderConfirmationMode && g_focusEditValue.getType() != VALUE_TYPE_UNDEFINED) {
                 value = g_focusEditValue;
             } else {
@@ -1402,7 +1475,7 @@ void onEncoder(int counter, bool clicked) {
         }
         // the encoder changes a number only (a string set as a number would be
         // read as a pointer by the data)
-        if (encoderEnabled && !focusIsList && (value.isFloat() || value.isDouble() || value.isInt32OrLess())) {
+        if (value.isFloat() || value.isDouble() || value.isInt32OrLess()) {
             g_scrollFocusIntoView = true;
 
             float min = getMin(g_focusCursor, g_focusDataId).toFloat();
@@ -1624,6 +1697,9 @@ Page *getPageFromIdHook(int pageId) {
     case PAGE_ID_SYS_SETTINGS_LABELS_AND_COLORS:
         page = &g_LabelsAndColorsPage;
         break;
+    case PAGE_ID_SYS_SETTINGS_HISTORY_RULE:
+        page = getHistoryRulePage();
+        break;
     case PAGE_ID_DLOG_PARAMS:
         page = dlog_record::getParamsPage();
         break;
@@ -1645,16 +1721,9 @@ Page *getPageFromIdHook(int pageId) {
     return page;
 }
 
-// the dlog legend labels have the colors of their traces
-uint16_t overrideStyleColorHook(const WidgetCursor &widgetCursor, const Style *style) {
-    if (widgetCursor.widget->type == WIDGET_TYPE_TEXT && widgetCursor.widget->data == DATA_ID_DLOG_VISIBLE_VALUE_LABEL) {
-        return dlog_view::getLegendLabelColor(widgetCursor);
-    }
-    return style->color;
-}
-
 // COLOR_ID_CHANNEL1 and COLOR_ID_CHANNEL1_TEXT are the colors of the selected
-// slot or channel, the color rules are in labels-and-colors.h
+// slot or channel, the color rules are in labels-and-colors.h. BB3+ itself
+// (DlogItem::SLOT_BB3) has the color of its fields (bb3_fields.cpp).
 uint16_t transformColorHook(uint16_t color) {
     if (color == COLOR_ID_CHANNEL1 || color == COLOR_ID_CHANNEL1_TEXT) {
         int slotIndex = hmi::g_selectedSlotIndex;
@@ -1664,6 +1733,9 @@ uint16_t transformColorHook(uint16_t color) {
                 labels_and_colors::getChannelColorOffset(ChannelAddress{slotIndex, channelIndex}) :
                 labels_and_colors::getSlotColorOffset(slotIndex);
             return color + colorOffset;
+        }
+        if (slotIndex == dlog_record::DlogItem::SLOT_BB3) {
+            return color + (COLOR_ID_CHANNEL24 - COLOR_ID_CHANNEL1);
         }
     } else if (color == COLOR_ID_LABELS_AND_COLORS_PAGE_SLOT_COLOR) {
         return COLOR_ID_CHANNEL1 + LabelsAndColorsPage::getEditedSlotColorOffset(hmi::g_selectedSlotIndex);
@@ -1811,7 +1883,6 @@ void initHooks() {
     g_hooks.stateManagment = stateManagmentHook;
     g_hooks.pageHasBackdrop = pageHasBackdropHook;
     g_hooks.isEventHandlingDisabled = isEventHandlingDisabledHook;
-    g_hooks.overrideStyleColor = overrideStyleColorHook;
     g_hooks.transformColor = transformColorHook;
     g_hooks.styleGetSmallerFont = styleGetSmallerFontHook;
     g_hooks.getSelectedThemeIndex = display::getSelectedThemeIndexHook;

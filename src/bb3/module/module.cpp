@@ -36,6 +36,7 @@
 #include <bb3/platform/platform.h>
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
+#include <bb3/history/history.h>
 #include <bb3/power_channels.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/tracking/tracking.h>
@@ -48,7 +49,6 @@
 
 #include <bb3/flow/flow.h>
 
-#include <bb3/dlog/dlog_record.h>
 #include <bb3/push/push.h>
 
 #include <bb3/gui/app_context.h>
@@ -304,6 +304,7 @@ void Module::start() {
         firmwareMinorVersion = (uint8_t)(metadata->firmwareVersion & 0xFF);
 
         allocModuleFields(metadata, moduleFields, moduleFieldsDirty, moduleFieldsSize, moduleFieldsCount);
+        moduleFieldsKnown.assign(moduleFieldsCount, false);
 
         moduleName = (const char *)metadata->moduleName;
         moduleBrand = (const char *)metadata->moduleBrand;
@@ -668,11 +669,6 @@ struct RetiredModuleData {
 static std::vector<RetiredModuleData> g_retiredModuleData;
 
 Module::ReloadResult Module::reloadIfAssetsChanged(bool force, uint32_t retryTimeoutMs) {
-    // the field streams the data logging reads are replaced
-    if (!dlog_record::isIdle()) {
-        return RELOAD_DLOG_RUNNING;
-    }
-
     Assets *newAssets = nullptr;
     AssetsRead read;
     uint32_t startTime = millis();
@@ -772,8 +768,8 @@ bool Module::startReloadCheck(bool force) {
         // shown by profilers, debuggers and top -H
         pthread_setname_np(pthread_self(), "module-reload");
 #endif
-        ReloadResult result = RELOAD_DLOG_RUNNING;
-        if (dlog_record::isIdle() && stopLink(RELOAD_STOP_LINK_TIMEOUT_MS)) {
+        ReloadResult result = RELOAD_NO_RESPONSE;
+        if (stopLink(RELOAD_STOP_LINK_TIMEOUT_MS)) {
             result = reloadIfAssetsChanged(force, 0);
         }
 
@@ -792,7 +788,7 @@ bool Module::startReloadCheck(bool force) {
             if (linkStopped) {
                 resumeLink();
             } else {
-                // the data logging runs or the link didn't stop: only the resync
+                // the link didn't stop: only the resync
                 comm.resyncRequested = true;
                 wakeUpControlThread();
             }
@@ -873,6 +869,7 @@ void Module::reload() {
         moduleFieldsDirty = newDirty;
         moduleFieldsSize = newSize;
         moduleFieldsCount = newCount;
+        moduleFieldsKnown.assign(newCount, false);
         assets = newAssets;
     }
 
@@ -1169,6 +1166,8 @@ void allOutputsOff(bool onlyPowerChannels) {
     }
 }
 
+static void startSync(const bool *slots);
+
 // called from tick(), when no sync is in progress
 static void sendRequestedSync() {
     if (g_syncGroupDepth > 0) {
@@ -1194,7 +1193,7 @@ static void sendRequestedSync() {
         // the leader and the follower of a coupling apply their changes at the
         // same pulse
         coupling::addPartnerSlots(slots);
-        startSyncNow(slots);
+        startSync(slots);
     }
 }
 
@@ -1390,7 +1389,7 @@ uint32_t Module::getProfileVariableValue(int profileVariableIndex) {
 
 // Called from the control thread while the module flows run in the GUI thread: the
 // values are plain integers and floats, the scrollbar position is changed in
-// place (as DATA_OPERATION_YT_DATA_SET_POSITION does).
+// place (as DATA_OPERATION_SCROLL_SET_POSITION does).
 void Module::setProfileVariableValue(int profileVariableIndex, uint32_t raw) {
     auto &profileVariable = profileVariables[profileVariableIndex];
     Value &value = *assets->flowDefinition->globalVariables[profileVariable.globalVariableIndex];
@@ -1809,13 +1808,22 @@ float Module::getFieldStreamsFieldValue(int fieldIndex) {
     return getModuleField(fieldIndex).toFloat();
 }
 
-void Module::requestFieldStream(uint16_t fieldIndex, uint8_t generation, uint8_t flags, float period) {
+bool Module::isModuleFieldKnown(int fieldIndex) {
+    std::lock_guard<std::mutex> lock(moduleFieldsMutex);
+    return fieldIndex >= 0 && (size_t)fieldIndex < moduleFieldsKnown.size() && moduleFieldsKnown[fieldIndex];
+}
+
+void Module::requestFieldStream(uint16_t fieldIndex, uint8_t generation, float period) {
     bb3_field_stream_record_t record;
     record.field_index = fieldIndex;
     record.generation = generation;
-    record.flags = flags;
+    record.reserved = 0;
     record.period = period;
     comm.queueRecord(BB3_RECORD_TAG_FIELD_STREAM, &record, sizeof(record));
+    if (DebugLogEnabled(debug_log::LEVEL_MODULE)) {
+        debug_log::message(debug_log::LEVEL_MODULE, "module", nullptr, slotIndex, "stream of %s, period %g s",
+                           (const char *)getMetadata()->moduleFields[fieldIndex]->name, period);
+    }
 }
 
 void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
@@ -1843,7 +1851,9 @@ void Module::setModuleField(int fieldIndex, const Value &sourceValue) {
             }
             memcpy(value, raw, moduleField->size);
             moduleFieldsDirty[fieldIndex] = true;
+            moduleFieldsKnown[fieldIndex] = true;
         }
+        history::onModuleField(slotIndex, fieldIndex);
         // the module sends back only a value it changes: a coupling field set
         // here goes to the partner here
         if (getCouplingDirection(moduleField) == COUPLING_WRITE) {
@@ -1894,7 +1904,11 @@ void Module::onModuleFieldReceived(uint16_t tag, uint8_t *value, uint32_t valueL
             if (fieldValue && !moduleFieldsDirty[fieldIndex]) {
                 memcpy(fieldValue, value, valueLength);
             }
+            if (fieldValue) {
+                moduleFieldsKnown[fieldIndex] = true;
+            }
         }
+        history::onModuleField(slotIndex, fieldIndex);
         if (direction == COUPLING_WRITE) {
             copyCouplingField(moduleField, value, valueLength);
         }
@@ -1957,12 +1971,16 @@ void Module::copyCouplingField(ModuleFieldMetadata *moduleField, const uint8_t *
         return;
     }
 
-    std::lock_guard<std::mutex> lock(partner->moduleFieldsMutex);
-    uint8_t *partnerValue = partner->fieldValueLocked(partnerFieldIndex, partnerField);
-    if (partnerValue && memcmp(partnerValue, value, valueLength) != 0) {
+    {
+        std::lock_guard<std::mutex> lock(partner->moduleFieldsMutex);
+        uint8_t *partnerValue = partner->fieldValueLocked(partnerFieldIndex, partnerField);
+        if (!partnerValue || memcmp(partnerValue, value, valueLength) == 0) {
+            return;
+        }
         memcpy(partnerValue, value, valueLength);
         partner->moduleFieldsDirty[partnerFieldIndex] = true;
     }
+    history::onModuleField(partnerSlotIndex, partnerFieldIndex);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -2274,11 +2292,8 @@ static void setSyncPulse(bool value) {
     }
 }
 
-bool startSyncNow(const bool *slots) {
-    if (g_syncState != SYNC_IDLE) {
-        return false;
-    }
-
+// Only when g_syncState is SYNC_IDLE. tick() finishes it without waiting for the modules.
+static void startSync(const bool *slots) {
     // Records queued before SYNC pulse must be processed by the modules before
     // the pulse. Modules in the slots get SYNC after the queued records and
     // must acknowledge it.
@@ -2292,7 +2307,6 @@ bool startSyncNow(const bool *slots) {
 
     g_syncState = SYNC_WAIT_ACK;
     g_syncStateTime = millis();
-    return true;
 }
 
 // how long a module has to start after a reset
@@ -2463,10 +2477,6 @@ bool executeModuleAction(Assets *assets, int nativeActionIndex, const Value &inp
     return true;
 }
 
-bool isSyncIdle() {
-    return g_syncState == SYNC_IDLE && g_syncGroupDepth == 0;
-}
-
 bool waitSync(const bool *slots, uint32_t timeoutMs) {
     uint32_t requestSeqs[NUM_SLOTS];
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
@@ -2511,7 +2521,7 @@ bool getSyncPulseTime(uint32_t syncSeq, double &time) {
     return true;
 }
 
-bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period) {
+bool getModuleFieldYtHistory(uint32_t moduleFieldId, uint32_t endPosition, flow::YtHistoryValue *values, uint32_t count, uint32_t &position, float &period) {
     int fieldIndex;
     Module *module = decodeModuleFieldId(moduleFieldId, fieldIndex);
     if (!module) {

@@ -72,10 +72,6 @@ extern EncoderMode g_dutyEncoderMode;
 
 extern EncoderMode g_rampAndDelayDurationEncoderMode;
 
-extern EncoderMode g_recordingEncoderMode;
-extern EncoderMode g_visibleValueDivEncoderMode;
-extern EncoderMode g_xAxisOffsetEncoderMode;
-
 extern EncoderMode g_scrollBarEncoderMode;
 
 extern EncoderMode g_functionGeneratorFrequencyEncoderMode;

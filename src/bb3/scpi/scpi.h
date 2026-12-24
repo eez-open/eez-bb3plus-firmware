@@ -91,7 +91,8 @@ void emptyBuffer(scpi_t &context);
 void onBufferOverrun(scpi_t &context);
 
 // Writes the short form of the choice name of the tag as character response
-// data (no quotes), e.g. IMMediate -> IMM.
+// data (no quotes), e.g. IMMediate -> IMM. Empty if no choice has the tag, a
+// query always has an answer.
 void resultChoiceName(scpi_t *context, const scpi_choice_def_t *choice, int tag);
 
 /// Sends the output of a remote interface context, writeContext is the one

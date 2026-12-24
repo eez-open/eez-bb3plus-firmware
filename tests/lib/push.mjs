@@ -297,6 +297,32 @@ function parseDoneErrors(payload) {
     return errors;
 }
 
+// The payload of FRAME_HISTORY_DATA: the points of a segment are { min, max, avg, valid }
+export function parseHistoryData(payload) {
+    const segments = [];
+    let offset = 10;
+    for (let i = payload.readUInt32LE(6); i > 0; i--) {
+        const time = payload.readDoubleLE(offset);
+        const period = payload.readDoubleLE(offset + 8);
+        const count = payload.readUInt32LE(offset + 16);
+        const samples = payload[offset + 20] === 0;
+        offset += 21;
+        const points = [];
+        for (let j = 0; j < count; j++) {
+            const value = k => payload.readFloatLE(offset + 4 * k);
+            points.push(samples
+                ? { min: value(0), max: value(0), avg: value(0), valid: period }
+                : { min: value(0), max: value(1), avg: value(2), valid: value(3) });
+            offset += samples ? 4 : 16;
+        }
+        segments.push({ time, period, samples, points });
+    }
+    if (offset !== payload.length) {
+        throw new Error(`FRAME_HISTORY_DATA: ${payload.length} bytes, not ${offset}`);
+    }
+    return { id: payload.readUInt32LE(0), error: payload.readInt16LE(4), segments };
+}
+
 // the frames of a push port connection: [type, payload]
 export class PushClient {
     // the push thread opens the port a bit after the SCPI port; localAddress:

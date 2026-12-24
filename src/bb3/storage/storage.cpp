@@ -21,13 +21,16 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
+#include <algorithm>
 #include <filesystem>
+#include <string>
 #include <system_error>
 
 #include <eez/core/util.h>
 
 #include <bb3/datetime.h>
 #include <bb3/firmware.h>
+#include <bb3/history/history.h>
 #include <bb3/persist_conf.h>
 #include <bb3/platform/platform.h>
 #include <bb3/scpi/regs.h>
@@ -144,6 +147,15 @@ bool exists(const char *path, int *err) {
     return true;
 }
 
+std::string getFreeFilePath(const std::string &filePath) {
+    std::string freePath = filePath;
+    size_t nameEnd = std::min(filePath.rfind('.'), filePath.size());
+    for (int i = 2; exists(freePath.c_str(), nullptr); i++) {
+        freePath = filePath.substr(0, nameEnd) + " (" + std::to_string(i) + ")" + filePath.substr(nameEnd);
+    }
+    return freePath;
+}
+
 bool makeParentDir(const char *filePath, int *err) {
     char dirPath[MAX_PATH_LENGTH + 1];
     getParentDir(filePath, dirPath);
@@ -233,6 +245,7 @@ bool moveFile(const char *sourcePath, const char *destinationPath, int *err) {
         return false;
     }
 
+    history::onFileMoved(sourcePath, destinationPath);
     onStorageFileChangeHook(sourcePath, destinationPath);
 
     return true;
@@ -312,6 +325,7 @@ bool deleteFile(const char *filePath, int *err) {
         return false;
     }
 
+    history::onFileDeleted();
     onStorageFileChangeHook(filePath);
 
     return true;

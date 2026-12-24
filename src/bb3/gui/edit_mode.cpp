@@ -98,6 +98,10 @@ void enter(bool setFocus) {
         }
     }
 
+    if (!isActive(&g_deviceAppContext) && openEditor(getFoundWidgetAtDown(), getFoundWidgetAtDown().widget->data)) {
+        return;
+    }
+
     // showPage closes the editValue keypad without calling its callbacks
     clearEditValue();
 
@@ -567,10 +571,6 @@ EncoderMode g_dutyEncoderMode = ENCODER_MODE_AUTO;
 
 EncoderMode g_rampAndDelayDurationEncoderMode = ENCODER_MODE_AUTO;
 
-EncoderMode g_recordingEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_visibleValueDivEncoderMode = ENCODER_MODE_AUTO;
-EncoderMode g_xAxisOffsetEncoderMode = ENCODER_MODE_AUTO;
-
 EncoderMode g_scrollBarEncoderMode = ENCODER_MODE_AUTO;
 
 EncoderMode g_functionGeneratorFrequencyEncoderMode = ENCODER_MODE_AUTO;
@@ -877,10 +877,6 @@ void getProfileParameters(profile::Parameters &parameters) {
 
     parameters.encoderModes.rampAndDelayDuration = g_rampAndDelayDurationEncoderMode;
 
-    parameters.encoderModes.recording = g_recordingEncoderMode;
-    parameters.encoderModes.visibleValueDiv = g_visibleValueDivEncoderMode;
-    parameters.encoderModes.xAxisOffset = g_xAxisOffsetEncoderMode;
-
     parameters.encoderModes.scrollBar = g_scrollBarEncoderMode;
 
     parameters.encoderModes.functionGeneratorFrequency = g_functionGeneratorFrequencyEncoderMode;
@@ -896,10 +892,6 @@ void setProfileParameters(const profile::Parameters &parameters) {
     g_dutyEncoderMode = (EncoderMode)parameters.encoderModes.duty;
 
     g_rampAndDelayDurationEncoderMode = (EncoderMode)parameters.encoderModes.rampAndDelayDuration;
-
-    g_recordingEncoderMode = (EncoderMode)parameters.encoderModes.recording;
-    g_visibleValueDivEncoderMode = (EncoderMode)parameters.encoderModes.visibleValueDiv;
-    g_xAxisOffsetEncoderMode = (EncoderMode)parameters.encoderModes.xAxisOffset;
 
     g_scrollBarEncoderMode = (EncoderMode)parameters.encoderModes.scrollBar;
 
@@ -918,10 +910,6 @@ bool writeProfileProperties(profile::WriteContext &ctx, const profile::Parameter
     if (parameters.encoderModes.duty) WRITE_PROPERTY("duty", parameters.encoderModes.duty);
 
     if (parameters.encoderModes.rampAndDelayDuration) WRITE_PROPERTY("rampAndDelayDuration", parameters.encoderModes.rampAndDelayDuration);
-
-    if (parameters.encoderModes.recording) WRITE_PROPERTY("recording", parameters.encoderModes.recording);
-    if (parameters.encoderModes.visibleValueDiv) WRITE_PROPERTY("visibleValueDiv", parameters.encoderModes.visibleValueDiv);
-    if (parameters.encoderModes.xAxisOffset) WRITE_PROPERTY("xAxisOffset", parameters.encoderModes.xAxisOffset);
 
     if (parameters.encoderModes.scrollBar) WRITE_PROPERTY("scrollBar", parameters.encoderModes.scrollBar);
 
@@ -948,10 +936,6 @@ bool readProfileProperties(profile::ReadContext &ctx, profile::Parameters &param
     READ_FLAG("duty", parameters.encoderModes.duty);
 
     READ_FLAG("rampAndDelayDuration", parameters.encoderModes.rampAndDelayDuration);
-
-    READ_FLAG("recording", parameters.encoderModes.recording);
-    READ_FLAG("visibleValueDiv", parameters.encoderModes.visibleValueDiv);
-    READ_FLAG("xAxisOffset", parameters.encoderModes.xAxisOffset);
 
     READ_FLAG("scrollBar", parameters.encoderModes.scrollBar);
 

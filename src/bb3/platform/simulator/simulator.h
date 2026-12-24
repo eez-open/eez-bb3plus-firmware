@@ -51,5 +51,11 @@ std::string uartTakeTransmitted();
 // exits on an unknown option.
 void parseCommandLine(int argc, char **argv);
 
+// Windows 11 may ignore the 1 ms timer resolution SDL asks for, e.g. while the
+// window is minimized or covered. A wait of the control thread then takes 16 ms,
+// too long for the streams of the modules at the maximum rate (half of the
+// readings is lost). This tells Windows to keep the resolution.
+void keepTimerResolution();
+
 } // namespace simulator
 } // namespace eez

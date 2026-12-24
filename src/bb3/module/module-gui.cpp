@@ -176,6 +176,13 @@ void data_channel_protection_status(DataOperationEnum operation, const WidgetCur
     }
 }
 
+// the slot views show the button of the history of the module
+void data_channel_was_on(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = power_channels::wasModuleOutputOn(hmi::g_selectedSlotIndex);
+    }
+}
+
 // the label of a power channel that is off (the slot view of the DCP405+ module)
 void data_channel_off_label(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
@@ -471,15 +478,15 @@ void data_slots_scrollbar_state(DataOperationEnum operation, const WidgetCursor 
         value = Value::makeDynamicArray(&g_slotsScrollbarState);
     } else if (operation == DATA_OPERATION_COUNT) {
         value = getNumVisibleSlots();
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_SIZE) {
         value = Value(getNumVisibleSlots(), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_PAGE_SIZE) {
         value = Value(getSlotsPerPage(), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION_INCREMENT) {
         value = Value(1, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION) {
         value = Value(getSlotsScrollPosition(), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_SET_POSITION) {
         setSlotsScrollPosition(value.toInt32());
     }
 }

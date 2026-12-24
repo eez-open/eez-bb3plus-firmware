@@ -21,7 +21,7 @@
 // channels on), and the last test in another one: 100 MSa/s, 8 bits, 64 MB.
 // Its simulator has a signal at each input, through a 10x probe:
 // IN1 a sine of 1 kHz, 3 Vpp, IN2 a square of 1 kHz from 0 to 2 V. The
-// traces come from DEBUg:MODule:TRACe? (what the ScopeChart widget draws).
+// traces come from DEBUg:MODule:TRACe? (what the Chart widget draws).
 
 import assert from "node:assert/strict";
 import fs from "node:fs";

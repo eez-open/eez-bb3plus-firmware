@@ -174,11 +174,10 @@ struct Frame {
         return *this;
     }
 
-    Frame &fieldStream(uint8_t generation, double period, uint8_t flags = 0) {
+    Frame &fieldStream(uint8_t generation, double period) {
         bb3_field_stream_record_t value = {};
         value.field_index = FIELD_INDEX;
         value.generation = generation;
-        value.flags = flags;
         value.period = (float)period;
         return record(BB3_RECORD_TAG_FIELD_STREAM, &value, sizeof(value));
     }
@@ -476,34 +475,50 @@ TEST(module_streams_bb3_restarted) {
     CHECK_EQ(reader.nextSample, 200);
 }
 
-// A stream started at a sync pulse whose first reading is not taken yet: the
-// link waits for it, also after a rate change right after the start.
-TEST(module_streams_start_on_sync) {
-    for (int rateChange = 0; rateChange < 2; rateChange++) {
-        Module module(0xFFFFFFF0u);
-        Reader reader;
-        syncPositionAhead = 3;
+// The first reading at a new rate is not taken yet: the link waits for it.
+// The reading numbers wrap around meanwhile.
+TEST(module_streams_rate_change_ahead) {
+    Module module(0xFFFFFFF0u);
+    Reader reader;
 
-        Frame().fieldStream(1, 1 / RATE, BB3_FIELD_STREAM_FLAG_START_ON_SYNC).sync(7).send();
-        uint32_t first = readingsTaken + syncPositionAhead;
-        bb3_sync_on_pulse();
-        if (rateChange) {
-            bb3_streams_change_rate(RATE / 2, readingsTaken, BB3_SAMPLE_FORMAT_INT24);
-        }
-        reader.start(1, first);
+    Frame().fieldStream(1, 1 / RATE).send();
+    reader.start(1, readingsTaken);
+    streamReadings(reader, 10);
 
-        Received received = receive();
-        CHECK(received.chunks.empty());
-        CHECK_EQ(received.syncEntries.size(), 1);
-        if (received.syncEntries.size() == 1) {
-            CHECK_EQ(received.syncEntries[0].sample, 0);
-            CHECK_EQ(received.syncEntries[0].flags, BB3_FIELD_SYNC_FLAG_STARTED);
-        }
+    bb3_streams_change_rate(RATE / 2, readingsTaken + 3, BB3_SAMPLE_FORMAT_INT24);
+    CHECK(receive().chunks.empty());
+    readingsTaken += 2;
+    CHECK(receive().chunks.empty());
 
-        readingsTaken += 10;
-        reader.frame();
-        CHECK_EQ(reader.firstSample, 0);
-        CHECK_EQ(reader.samples, 7);
-        CHECK(reader.period == (float)(1 / (rateChange ? RATE / 2 : RATE)));
+    readingsTaken += 8;
+    reader.frame();
+    CHECK_EQ(reader.firstSample, 13);
+    CHECK_EQ(reader.samples, 7);
+    CHECK(reader.period == (float)(1 / (RATE / 2)));
+}
+
+// FIELD_SYNC has the sample in progress at the pulse, of the streams that ran
+// at it.
+TEST(module_streams_sync) {
+    Module module(0xFFFFFFF0u);
+    syncPositionAhead = 1;
+
+    // no stream runs
+    Frame().sync(6).send();
+    bb3_sync_on_pulse();
+    CHECK(receive().syncEntries.empty());
+
+    Frame().fieldStream(1, 1 / RATE).sync(7).send();
+    readingsTaken += 20;
+    bb3_sync_on_pulse();
+    readingsTaken += 5;
+    Received received = receive();
+    CHECK_EQ(received.syncEntries.size(), 1);
+    if (received.syncEntries.size() == 1) {
+        CHECK_EQ(received.syncEntries[0].generation, 1);
+        CHECK_EQ(received.syncEntries[0].sample, 21);
     }
+
+    // once for a pulse
+    CHECK(receive().syncEntries.empty());
 }

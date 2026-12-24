@@ -952,7 +952,7 @@
               },
               "timeline": [],
               "eventHandlers": [],
-              "name": "Status line",
+              "name": "Title bar",
               "widgets": [
                 {
                   "objID": "e2744552-238f-48d5-97e1-63a192eee68f",

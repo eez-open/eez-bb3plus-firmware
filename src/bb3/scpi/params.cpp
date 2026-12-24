@@ -532,6 +532,43 @@ bool getFilePath(scpi_t *context, char *filePath, bool mandatory, bool *isParame
     return true;
 }
 
+bool getStringParam(scpi_t *context, std::string &text, size_t maxLength, bool mandatory) {
+    // longer than any text, a longer parameter is cut
+    char buffer[1024];
+    size_t length;
+    if (!SCPI_ParamCopyText(context, buffer, sizeof(buffer), &length, mandatory)) {
+        return false;
+    }
+    if (length > maxLength) {
+        SCPI_ErrorPush(context, SCPI_ERROR_CHARACTER_DATA_TOO_LONG);
+        return false;
+    }
+    text.assign(buffer, length);
+    return true;
+}
+
+bool getTimeRangeParams(scpi_t *context, double &from, double &to, bool reversed) {
+    if (!SCPI_ParamDouble(context, &from, true) || !SCPI_ParamDouble(context, &to, true)) {
+        return false;
+    }
+    if (!(from >= 0 && from <= MAX_TIME && to >= 0 && to <= MAX_TIME && (to >= from || reversed))) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return false;
+    }
+    return true;
+}
+
+bool getRangeParam(scpi_t *context, double &value, double min, double max) {
+    if (!SCPI_ParamDouble(context, &value, true)) {
+        return false;
+    }
+    if (!(value >= min && value <= max)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return false;
+    }
+    return true;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // Results
 

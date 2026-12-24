@@ -33,7 +33,7 @@ struct Metadata;
 // BB3_TRACE_FLAG_LAST. Each trace field has the trace it shows and the trace
 // being received: at the end of a capture the traces of it that arrived
 // whole are shown, all at once (a lost frame keeps the old trace of that
-// field). The ScopeChart widget draws the shown traces
+// field). The Chart widget draws the shown traces
 // (flow::getModuleTraceHook).
 struct ModuleTraces {
     // the most trace fields of a module that BB3+ keeps traces of

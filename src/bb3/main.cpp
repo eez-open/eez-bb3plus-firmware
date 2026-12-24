@@ -142,6 +142,7 @@ static void setDisplayLostHandler() {
 int main(int argc, char **argv) {
 #if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
     eez::simulator::parseCommandLine(argc, argv);
+    eez::simulator::keepTimerResolution();
 #endif
 
 #if defined(EEZ_PLATFORM_CM5_RASPI)

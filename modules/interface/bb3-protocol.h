@@ -175,6 +175,10 @@ typedef enum {
 // the value to the number of the capture it shows. See "Traces".
 #define BB3_FIELD_FLAG_TRACE (1U << 6)
 
+// A set value, e.g. the voltage set by the user: BB3+ stores its changes in
+// the history. In the metadata only, not in bb3_field_def_t.
+#define BB3_FIELD_FLAG_SET_VALUE (1U << 7)
+
 // The value of a field, in the member of its type.
 typedef union {
     bool b;
@@ -301,12 +305,10 @@ typedef enum {
 typedef struct {
     uint16_t field_index;
     uint8_t generation; // BB3+ increments it for every FIELD_STREAM of the field
-    uint8_t flags;      // BB3_FIELD_STREAM_FLAG_...
-    float period;       // seconds between the samples BB3+ needs, 0 stops the stream
+    uint8_t reserved;
+    float period; // seconds between the samples BB3+ needs, 0 stops the stream
 } bb3_field_stream_record_t;
 BB3_CHECK_WIRE_SIZE(bb3_field_stream_record_t, 8);
-
-#define BB3_FIELD_STREAM_FLAG_START_ON_SYNC (1U << 0)
 
 // The value of BB3_RECORD_TAG_FIELD_SAMPLES is this header, the transform for
 // a raw format, then count samples.
@@ -347,19 +349,17 @@ BB3_CHECK_WIRE_SIZE(bb3_field_sync_header_t, 8);
 typedef struct {
     uint16_t field_index;
     uint8_t generation;
-    uint8_t flags;   // BB3_FIELD_SYNC_FLAG_...
+    uint8_t reserved;
     uint32_t sample; // the number of the sample in progress at the pulse
     float fraction;  // the part of the period of that sample before the pulse, 0 to 1
 } bb3_field_sync_entry_t;
 BB3_CHECK_WIRE_SIZE(bb3_field_sync_entry_t, 12);
 
-#define BB3_FIELD_SYNC_FLAG_STARTED (1U << 0)
-
 ////////////////////////////////////////////////////////////////////////////////
 // Traces
 //
 // A trace is what a module captured, e.g. a channel of a scope, decimated to
-// the points of a ScopeChart widget. The module sends a capture, the traces of
+// the points of a Chart widget. The module sends a capture, the traces of
 // all its trace fields, in BB3_RECORD_TAG_TRACE_DATA records. See "Traces" in
 // docs/module_protocol.md.
 

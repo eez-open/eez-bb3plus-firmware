@@ -74,6 +74,7 @@ extern "C" {
     X(SCPI_ERROR_HARDWARE_MISSING,                          -241, "Hardware missing")                             \
     X(SCPI_ERROR_MASS_STORAGE_ERROR,                        -250, "Mass storage error")                           \
     X(SCPI_ERROR_MISSING_MASS_MEDIA,                        -252, "Missing media")                                \
+    X(SCPI_ERROR_MEDIA_FULL,                                -254, "Media full")                                   \
     X(SCPI_ERROR_FILE_NAME_NOT_FOUND,                       -256, "File name not found")                          \
     X(SCPI_ERROR_FILE_NAME_ERROR,                           -257, "File name error")                              \
     X(SCPI_ERROR_MEDIA_PROTECTED,                           -258, "Media protected")                              \

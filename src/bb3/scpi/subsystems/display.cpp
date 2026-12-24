@@ -30,8 +30,7 @@
 #include <bb3/system.h>
 
 #include <bb3/storage/storage.h>
-#include <bb3/dlog/dlog_record.h>
-#include <bb3/dlog/dlog_view.h>
+#include <bb3/history/history_view.h>
 
 #include <bb3/libs/image/jpeg.h>
 
@@ -138,28 +137,16 @@ scpi_result_t scpi_cmd_displayWindowTextClear(scpi_t *context) {
 
 scpi_result_t scpi_cmd_displayDataQ(scpi_t *context) {
     const uint8_t *screenshotPixels = display::takeScreenshot();
+    std::vector<uint8_t> image = jpegEncode(screenshotPixels, display::getScreenshotWidth(), display::getScreenshotHeight());
+    display::releaseScreenshot();
 
-    unsigned char* imageData;
-    size_t imageDataSize;
-
-    if (jpegEncode(screenshotPixels, display::getScreenshotWidth(), display::getScreenshotHeight(), &imageData, &imageDataSize)) {
-    	SCPI_ErrorPush(context, SCPI_ERROR_OUT_OF_MEMORY_FOR_REQ_OP);
-        display::releaseScreenshot();
-    	return SCPI_RES_ERR;
-    }
-
-    SCPI_ResultArbitraryBlockHeader(context, imageDataSize);
+    SCPI_ResultArbitraryBlockHeader(context, image.size());
 
     static const size_t CHUNK_SIZE = 16 * 1024;
 
-    while (imageDataSize > 0) {
-        size_t n = MIN(imageDataSize, CHUNK_SIZE);
-        SCPI_ResultArbitraryBlockData(context, imageData, n);
-        imageData += n;
-        imageDataSize -= n;
+    for (size_t i = 0; i < image.size(); i += CHUNK_SIZE) {
+        SCPI_ResultArbitraryBlockData(context, image.data() + i, MIN(image.size() - i, CHUNK_SIZE));
     }
-
-    display::releaseScreenshot();
 
     return SCPI_RES_OK;
 }
@@ -177,23 +164,16 @@ scpi_result_t scpi_cmd_displayWindowDlog(scpi_t *context) {
     }
 
     if (isFilePathSpecified) {
-        dlog_view::g_showLatest = false;
+        history_view::RecordingHeader header;
         int err;
-        if (!dlog_view::openFile(filePath, &err)) {
+        if (!history_view::readRecordingHeader(filePath, header, err)) {
             SCPI_ErrorPush(context, err);
             return SCPI_RES_ERR;
         }
-
-    } else {
-        dlog_view::g_showLatest = true;
-        if (!dlog_record::isExecuting()) {
-            if (dlog_record::getLatestFilePath()) {
-                dlog_view::openFile(dlog_record::getLatestFilePath());
-            }
-        }
     }
 
-    gui::openPage(PAGE_ID_DLOG_VIEW);
+    history_view::requestRecording(isFilePathSpecified ? filePath : "");
+    gui::openPage(PAGE_ID_HISTORY);
     return SCPI_RES_OK;
 }
 

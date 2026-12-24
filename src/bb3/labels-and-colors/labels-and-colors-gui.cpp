@@ -270,15 +270,15 @@ void data_labels_and_colors_scrollbar_state(DataOperationEnum operation, const W
         value = Value::makeDynamicArray(&g_slotsScrollbarState);
     } else if (operation == DATA_OPERATION_COUNT) {
         value = NUM_SLOTS;
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_SIZE) {
         value = Value(NUM_SLOTS, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_PAGE_SIZE) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_PAGE_SIZE) {
         value = Value(SLOTS_PER_PAGE, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION_INCREMENT) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION_INCREMENT) {
         value = Value(1, VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_GET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_GET_POSITION) {
         value = Value(getSlotsScrollPosition(), VALUE_TYPE_UINT32);
-    } else if (operation == DATA_OPERATION_YT_DATA_SET_POSITION) {
+    } else if (operation == DATA_OPERATION_SCROLL_SET_POSITION) {
         g_slotsScrollPosition = value.toInt32();
     }
 }

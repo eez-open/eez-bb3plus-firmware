@@ -20,138 +20,103 @@
 
 #include <string.h>
 
-#include <eez/core/util.h>
+#include <algorithm>
+#include <mutex>
 
-#include <bb3/firmware.h>
 #include <bb3/dlog/dlog_bookmarks.h>
 #include <bb3/dlog/dlog_file.h>
-#include <bb3/event_queue.h>
-#include <bb3/storage/storage.h>
-#include <bb3/storage/file.h>
 
 namespace eez {
 namespace dlog_bookmarks {
 
-static const uint32_t COPY_CHUNK_SIZE = 64 * 1024;
-static uint8_t g_copyBuffer[COPY_CHUNK_SIZE];
+static std::mutex g_liveBookmarksMutex;
+static std::vector<Bookmark> g_liveBookmarks;
 
-static char g_dlogFilePath[MAX_PATH_LENGTH + 1];
-static bool g_filesOpened;
-// a write failed, the bookmarks are not complete
-static bool g_error;
-static storage::File g_indexFile;
-static storage::File g_textFile;
-
-static void getFilePath(char *filePath, const char *extension) {
-    stringCopy(filePath, MAX_PATH_LENGTH, g_dlogFilePath);
-    stringAppendString(filePath, MAX_PATH_LENGTH, extension);
+void start() {
+    std::lock_guard<std::mutex> lock(g_liveBookmarksMutex);
+    g_liveBookmarks.clear();
 }
 
-static void reportError(int16_t eventId) {
-    if (!g_error) {
-        g_error = true;
-        event_queue::pushEvent(eventId);
-    }
+void log(uint32_t row, const std::string &text) {
+    std::lock_guard<std::mutex> lock(g_liveBookmarksMutex);
+    g_liveBookmarks.push_back({ row, dlog_file::cutText(text, dlog_file::MAX_BOOKMARK_TEXT_LEN) });
 }
 
-void start(const char *dlogFilePath) {
-    stringCopy(g_dlogFilePath, sizeof(g_dlogFilePath), dlogFilePath);
-    g_filesOpened = false;
-    g_error = false;
-}
-
-void log(uint32_t row, const char *text, size_t textLen) {
-    if (g_error) {
-        return;
-    }
-
-    if (!g_filesOpened) {
-        char filePath[MAX_PATH_LENGTH];
-
-        getFilePath(filePath, ".dlog-bi");
-        if (!g_indexFile.open(filePath, storage::File::MODE_CREATE)) {
-            reportError(event_queue::EVENT_ERROR_DLOG_FILE_OPEN_ERROR);
-            return;
+std::vector<Bookmark> getLiveBookmarks(double first, double end) {
+    std::lock_guard<std::mutex> lock(g_liveBookmarksMutex);
+    std::vector<Bookmark> bookmarks;
+    for (const auto &bookmark : g_liveBookmarks) {
+        if (bookmark.row >= first && bookmark.row < end) {
+            bookmarks.push_back(bookmark);
         }
-
-        getFilePath(filePath, ".dlog-bt");
-        if (!g_textFile.open(filePath, storage::File::MODE_CREATE)) {
-            g_indexFile.close();
-            reportError(event_queue::EVENT_ERROR_DLOG_FILE_OPEN_ERROR);
-            return;
-        }
-
-        g_filesOpened = true;
     }
-
-    uint32_t entry[2] = { row, (uint32_t)g_textFile.size() };
-    if (g_indexFile.write(entry, sizeof(entry)) != sizeof(entry)) {
-        reportError(event_queue::EVENT_ERROR_DLOG_WRITE_ERROR);
-    }
-    g_indexFile.sync();
-
-    if (textLen > dlog_file::MAX_BOOKMARK_TEXT_LEN) {
-        textLen = dlog_file::MAX_BOOKMARK_TEXT_LEN;
-    }
-    if (g_textFile.write(text, textLen) != textLen) {
-        reportError(event_queue::EVENT_ERROR_DLOG_WRITE_ERROR);
-    }
-    g_textFile.sync();
+    return bookmarks;
 }
 
-// Appends the side file to the DLOG file and deletes it.
-static bool appendFile(storage::File &dlogFile, storage::File &file, const char *extension) {
-    file.close();
+struct IndexEntry {
+    uint32_t row;
+    uint32_t textOffset;
+};
+static_assert(sizeof(IndexEntry) == dlog_file::NUM_BYTES_PER_BOOKMARK_IN_INDEX, "IndexEntry");
 
-    char filePath[MAX_PATH_LENGTH];
-    getFilePath(filePath, extension);
-
-    if (!file.open(filePath, storage::File::MODE_READ)) {
+bool readBookmarks(storage::File &file, uint64_t indexOffset, uint32_t numBookmarks, double first, double end,
+                   size_t maxCount, std::vector<Bookmark> &bookmarks) {
+    if (numBookmarks == 0) {
+        return true;
+    }
+    // the last entry has the end of the last text
+    uint64_t textsOffset = indexOffset + ((uint64_t)numBookmarks + 1) * sizeof(IndexEntry);
+    if (textsOffset > file.size()) {
         return false;
     }
 
-    uint32_t fileSize = (uint32_t)file.size();
-    bool ok = true;
-    for (uint32_t i = 0; ok && i < fileSize; i += COPY_CHUNK_SIZE) {
-        uint32_t n = MIN(COPY_CHUNK_SIZE, fileSize - i);
-        ok = file.read(g_copyBuffer, n) == n && dlogFile.write(g_copyBuffer, n) == n;
+    // the first one of the range
+    uint32_t low = 0;
+    uint32_t high = numBookmarks;
+    while (low < high) {
+        uint32_t middle = low + (high - low) / 2;
+        IndexEntry entry;
+        if (!file.seek((size_t)(indexOffset + (uint64_t)middle * sizeof(entry))) || file.read(&entry, sizeof(entry)) != sizeof(entry)) {
+            return false;
+        }
+        if (entry.row < first) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
     }
 
-    file.close();
-    storage::deleteFile(filePath, nullptr);
-
-    return ok;
+    std::vector<IndexEntry> entries(std::min<size_t>(numBookmarks - low, maxCount) + 1);
+    size_t size = entries.size() * sizeof(IndexEntry);
+    if (!file.seek((size_t)(indexOffset + (uint64_t)low * sizeof(IndexEntry))) || file.read(entries.data(), size) != size) {
+        return false;
+    }
+    for (size_t i = 0; i + 1 < entries.size() && entries[i].row < end; i++) {
+        // a longer text of another program is cut
+        char text[128];
+        uint32_t length = std::min<uint32_t>(entries[i + 1].textOffset - entries[i].textOffset, sizeof(text));
+        if (!file.seek((size_t)(textsOffset + entries[i].textOffset)) || file.read(text, length) != length) {
+            return false;
+        }
+        bookmarks.push_back({ entries[i].row, std::string(text, length) });
+    }
+    return true;
 }
 
-void finish(storage::File &dlogFile, uint32_t bookmarksSizeFieldOffset, uint32_t dataEnd) {
-    if (!g_filesOpened) {
-        return;
+bool write(storage::File &file, const std::vector<Bookmark> &bookmarks) {
+    if (bookmarks.empty()) {
+        return true;
     }
-    g_filesOpened = false;
-
-    uint32_t textSize = (uint32_t)g_textFile.size();
-    uint32_t bookmarksSize = (uint32_t)(g_indexFile.size() / dlog_file::NUM_BYTES_PER_BOOKMARK_IN_INDEX);
-
-    bool ok = dlogFile.seek(bookmarksSizeFieldOffset) &&
-        dlogFile.write(&bookmarksSize, sizeof(bookmarksSize)) == sizeof(bookmarksSize) &&
-        dlogFile.seek(dataEnd) &&
-        appendFile(dlogFile, g_indexFile, ".dlog-bi");
-
-    if (ok) {
-        // the end of the last text
-        uint32_t entry[2] = { 0, textSize };
-        ok = dlogFile.write(entry, sizeof(entry)) == sizeof(entry);
+    std::vector<IndexEntry> index;
+    std::string texts;
+    for (const auto &bookmark : bookmarks) {
+        index.push_back({ bookmark.row, (uint32_t)texts.size() });
+        texts += dlog_file::cutText(bookmark.text, dlog_file::MAX_BOOKMARK_TEXT_LEN);
     }
-
-    if (ok) {
-        ok = appendFile(dlogFile, g_textFile, ".dlog-bt");
-    } else {
-        g_textFile.close();
-    }
-
-    if (!ok) {
-        reportError(event_queue::EVENT_ERROR_DLOG_WRITE_ERROR);
-    }
+    // the end of the last text
+    index.push_back({ 0, (uint32_t)texts.size() });
+    size_t size = index.size() * sizeof(IndexEntry);
+    return file.write(index.data(), size) == size && file.write(texts.data(), texts.size()) == texts.size();
 }
 
 } // namespace dlog_bookmarks

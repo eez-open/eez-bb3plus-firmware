@@ -43,3 +43,71 @@ if(MSVC)
 else()
     target_compile_options(unit-tests PRIVATE -Wall -Wextra)
 endif()
+
+# BB3+ code that needs the headers of BB3+ and eez-framework, with the settings
+# of the simulator
+add_library(bb3 OBJECT
+    field_streams_test.cpp
+    ${SRC}/bb3/module/module-field-stream.cpp
+    history_test.cpp
+    history_detail_test.cpp
+    history_recordings_test.cpp
+    history_row_maker_test.cpp
+    chart_axes_test.cpp
+    ${SRC}/bb3/history/chart_axes.cpp
+    followed_end_test.cpp
+    ${SRC}/bb3/history/followed_end.cpp
+    set_value_changes_test.cpp
+    ${SRC}/bb3/history/set_value_changes.cpp
+    analysis_axes_test.cpp
+    ${SRC}/bb3/analysis/analysis_axes.cpp
+    analysis_test.cpp
+    ${SRC}/bb3/analysis/measurements.cpp
+    ${SRC}/bb3/analysis/spectrum.cpp
+    ${SRC}/bb3/analysis/spectrum_average.cpp
+    ${SRC}/bb3/analysis/spectrum_limits.cpp
+    ${SRC}/bb3/analysis/analysis.cpp
+    live_samples_test.cpp
+    ${SRC}/bb3/analysis/live_samples.cpp
+    ${SRC}/bb3/analysis/matched_samples.cpp
+    recording_test.cpp
+    ${SRC}/bb3/dlog/dlog_file.cpp
+    ${SRC}/bb3/dlog/dlog_rows.cpp
+    ${SRC}/bb3/dlog/recording_data.cpp
+    ${SRC}/eez-framework/src/eez/core/unit.cpp
+    ${SRC}/bb3/history/detail_file.cpp
+    ${SRC}/bb3/history/detail_parts.cpp
+    ${SRC}/bb3/history/detail_recorder.cpp
+    ${SRC}/bb3/history/detail_writer.cpp
+    ${SRC}/bb3/history/recording_sampler.cpp
+    ${SRC}/bb3/history/row_maker.cpp
+    ${SRC}/bb3/history/samples.cpp
+    ${SRC}/bb3/history/sample_times.cpp
+    ${SRC}/bb3/history/retention.cpp
+    ${SRC}/bb3/history/rule.cpp
+    ${SRC}/bb3/history/chunk_file.cpp
+    ${SRC}/bb3/history/summary_file.cpp
+    ${SRC}/bb3/history/field_recorder.cpp
+    ${SRC}/bb3/history/multiplier.cpp
+    ${SRC}/bb3/history/rows.cpp
+    ${SRC}/bb3/history/segments.cpp
+    ${SRC}/bb3/history/summary_maker.cpp
+    ${SRC}/bb3/history/database.cpp
+    ${SRC}/bb3/libs/sqlite/sqlite3.c
+)
+include(${SRC}/bb3/libs/sqlite/sqlite.cmake)
+target_include_directories(bb3 PRIVATE
+    ${SRC}
+    ${SRC}/bb3/conf
+    ${SRC}/bb3/scpi
+    ${SRC}/eez-framework/src
+    ${SRC}/eez-framework/src/eez/libs/libscpi/inc
+    ${INTERFACE}
+)
+target_compile_definitions(bb3 PRIVATE EEZ_PLATFORM_SIMULATOR SCPI_USER_CONFIG=1 HAVE_STRTOLL)
+if(WIN32)
+    target_compile_definitions(bb3 PRIVATE EEZ_PLATFORM_SIMULATOR_WIN32 NOMINMAX _CRT_SECURE_NO_WARNINGS)
+else()
+    target_compile_definitions(bb3 PRIVATE EEZ_PLATFORM_SIMULATOR_UNIX)
+endif()
+target_link_libraries(unit-tests PRIVATE bb3)

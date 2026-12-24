@@ -139,7 +139,8 @@
         "bb3ModuleField": true,
         "bb3ModuleFieldUnit": "ohm",
         "bb3ModuleFieldMin": 1,
-        "bb3ModuleFieldMax": 1000
+        "bb3ModuleFieldMax": 1000,
+        "bb3ModuleFieldSetValue": true
       },
       {
         "objID": "1d80f857-11cb-43f4-b471-a01991575378",
@@ -243,7 +244,8 @@
             "persistent": true,
             "bb3ModuleFieldTrackingRole": "u_func_waveform",
             "bb3ModuleFieldMin": 1,
-            "bb3ModuleFieldMax": 8
+            "bb3ModuleFieldMax": 8,
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "d232f15c-b34e-4fa4-b144-8a592b78948d",
@@ -255,7 +257,8 @@
             "bb3ModuleFieldUnit": "hertz",
             "bb3ModuleFieldTrackingRole": "u_func_frequency",
             "bb3ModuleFieldMin": 0.01,
-            "bb3ModuleFieldMax": 1000
+            "bb3ModuleFieldMax": 1000,
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "c64045e8-3004-40d3-9b98-379a9ac8234a",
@@ -267,7 +270,8 @@
             "bb3ModuleFieldUnit": "degree",
             "bb3ModuleFieldTrackingRole": "u_func_phase_shift",
             "bb3ModuleFieldMin": 0,
-            "bb3ModuleFieldMax": 360
+            "bb3ModuleFieldMax": 360,
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "c2c55ff7-33de-4234-8657-767f30fb65c5",
@@ -277,7 +281,8 @@
             "defaultValue": "0",
             "persistent": true,
             "bb3ModuleFieldUnit": "volt",
-            "bb3ModuleFieldTrackingRole": "u_func_amplitude"
+            "bb3ModuleFieldTrackingRole": "u_func_amplitude",
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "f1464e80-786f-4a44-b275-d77eec1bc5b6",
@@ -287,7 +292,8 @@
             "defaultValue": "0",
             "persistent": true,
             "bb3ModuleFieldUnit": "volt",
-            "bb3ModuleFieldTrackingRole": "u_func_offset"
+            "bb3ModuleFieldTrackingRole": "u_func_offset",
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "f444bb75-b012-4080-b76c-17e21fd38a5a",
@@ -299,7 +305,8 @@
             "bb3ModuleFieldUnit": "percent",
             "bb3ModuleFieldTrackingRole": "u_func_duty",
             "bb3ModuleFieldMin": 0,
-            "bb3ModuleFieldMax": 100
+            "bb3ModuleFieldMax": 100,
+            "bb3ModuleFieldSetValue": true
           }
         ]
       },
@@ -319,7 +326,8 @@
             "bb3ModuleFieldUnit": "volt",
             "bb3ModuleFieldTrackingRole": "u_set",
             "bb3ModuleFieldMin": 0,
-            "bb3ModuleFieldMax": 40
+            "bb3ModuleFieldMax": 40,
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "e4377416-5b78-4b25-8fb6-d832b509810d",
@@ -330,7 +338,8 @@
             "persistent": true,
             "bb3ModuleFieldTrackingRole": "u_trigger_mode",
             "bb3ModuleFieldMin": 0,
-            "bb3ModuleFieldMax": 3
+            "bb3ModuleFieldMax": 3,
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "4c27c839-ecea-44e8-8293-22f38ed4b976",
@@ -370,7 +379,8 @@
             "bb3ModuleFieldUnit": "amper",
             "bb3ModuleFieldTrackingRole": "i_set",
             "bb3ModuleFieldMin": 0,
-            "bb3ModuleFieldMax": 5
+            "bb3ModuleFieldMax": 5,
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "edc73078-f78e-4557-8166-0decfbe8f3f1",
@@ -381,7 +391,8 @@
             "persistent": true,
             "bb3ModuleFieldTrackingRole": "i_trigger_mode",
             "bb3ModuleFieldMin": 0,
-            "bb3ModuleFieldMax": 3
+            "bb3ModuleFieldMax": 3,
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "82dc56ef-9862-43c7-8199-b9885d84e6cf",
@@ -414,7 +425,11 @@
             "defaultValue": "0",
             "persistent": false,
             "bb3ModuleFieldUnit": "watt",
-            "bb3ModuleFieldUpdatePeriod": 20
+            "bb3ModuleFieldUpdatePeriod": 20,
+            "bb3ModuleFieldLabel": "P",
+            "bb3ModuleFieldColor": "power",
+            "bb3ModuleFieldChannel": 0,
+            "bb3ModuleFieldProduct": "u.mon, i.mon"
           }
         ]
       },
@@ -431,7 +446,8 @@
             "type": "boolean",
             "defaultValue": "false",
             "persistent": true,
-            "bb3ModuleFieldTrackingRole": "ovp_state"
+            "bb3ModuleFieldTrackingRole": "ovp_state",
+            "bb3ModuleFieldSetValue": true
           },
           {
             "objID": "24979c6a-2bf0-4b28-be7e-ff4821432c81",
@@ -443,7 +459,8 @@
             "bb3ModuleFieldUnit": "volt",
             "bb3ModuleFieldTrackingRole": "ovp_level",
             "bb3ModuleFieldMin": 0,
-            "bb3ModuleFieldMax": 40
+            "bb3ModuleFieldMax": 40,
+            "bb3ModuleFieldSetValue": true
           }
         ]
       },
@@ -460,7 +477,8 @@
             "type": "boolean",
             "defaultValue": "false",
             "persistent": true,
-            "bb3ModuleFieldTrackingRole": "ocp_state"
+            "bb3ModuleFieldTrackingRole": "ocp_state",
+            "bb3ModuleFieldSetValue": true
           }
         ]
       },
@@ -1264,7 +1282,7 @@
                         },
                         {
                           "objID": "1f7fafcc-fa42-5376-872f-ec4f023d90a5",
-                          "type": "YTChart",
+                          "type": "Chart",
                           "left": 0,
                           "top": 0,
                           "width": 246,
@@ -1288,10 +1306,13 @@
                               "userData": 0
                             }
                           ],
+                          "horizontalAxis": "time",
+                          "mode": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0",
+                          "horizontalDivisions": 0,
+                          "verticalDivisions": 0,
                           "traces": [
                             {
                               "objID": "a405eef1-5f50-54ad-8cd9-5a763077e7a6",
-                              "type": "field",
                               "field": "u.mon",
                               "min": "0",
                               "max": "40",
@@ -1299,14 +1320,13 @@
                             },
                             {
                               "objID": "b30bc049-6a36-5701-be56-fd5c38482e91",
-                              "type": "field",
                               "field": "i.mon",
                               "min": "0",
                               "max": "5",
                               "visible": "true"
                             }
                           ],
-                          "mode": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0"
+                          "markers": []
                         }
                       ]
                     },
@@ -1771,7 +1791,7 @@
                 },
                 {
                   "objID": "5940aa59-8299-465c-837f-fd8bfd7adb6d",
-                  "type": "YTChart",
+                  "type": "Chart",
                   "left": 0,
                   "top": 0,
                   "width": 280,
@@ -1795,10 +1815,13 @@
                       "userData": 0
                     }
                   ],
+                  "horizontalAxis": "time",
+                  "mode": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0",
+                  "horizontalDivisions": 0,
+                  "verticalDivisions": 0,
                   "traces": [
                     {
                       "objID": "94ea638f-ac79-4ead-b542-bd2684d47a25",
-                      "type": "field",
                       "field": "u.mon",
                       "min": "0",
                       "max": "40",
@@ -1806,14 +1829,13 @@
                     },
                     {
                       "objID": "9be1a725-f7dc-4646-bdb7-0fa9da1e8123",
-                      "type": "field",
                       "field": "i.mon",
                       "min": "0",
                       "max": "5",
                       "visible": "true"
                     }
                   ],
-                  "mode": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0"
+                  "markers": []
                 }
               ]
             },
@@ -2236,7 +2258,7 @@
                 },
                 {
                   "objID": "90cf80d9-44c4-49a3-ae71-b24c121faf0d",
-                  "type": "YTChart",
+                  "type": "Chart",
                   "left": 0,
                   "top": 0,
                   "width": 520,
@@ -2260,10 +2282,13 @@
                       "userData": 0
                     }
                   ],
+                  "horizontalAxis": "time",
+                  "mode": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0",
+                  "horizontalDivisions": 0,
+                  "verticalDivisions": 0,
                   "traces": [
                     {
                       "objID": "44b0905d-7106-4bbe-91df-ea606dba52d0",
-                      "type": "field",
                       "field": "u.mon",
                       "min": "0",
                       "max": "40",
@@ -2271,14 +2296,13 @@
                     },
                     {
                       "objID": "e7d48300-8280-4694-a576-7d7003e25573",
-                      "type": "field",
                       "field": "i.mon",
                       "min": "0",
                       "max": "5",
                       "visible": "true"
                     }
                   ],
-                  "mode": "slot_view_configuration_display_mode == SlotViewConfigurationDisplayMode.YtScan ? 1 : 0"
+                  "markers": []
                 }
               ]
             },
@@ -3102,7 +3126,7 @@
               },
               "timeline": [],
               "eventHandlers": [],
-              "name": "Status line",
+              "name": "Title bar",
               "widgets": [
                 {
                   "objID": "cf147c18-688b-574c-9309-a6d2065e29ef",
@@ -3192,7 +3216,19 @@
     "ytRateField": "yt_view_rate",
     "couplingCommonGround": true,
     "couplingSplitRails": true,
-    "couplingParallel": true
+    "couplingParallel": true,
+    "historyRules": [
+      {
+        "objID": "6932c5e8-f5b4-4c57-949a-85673739408c",
+        "name": "output",
+        "fields": "u.mon, i.mon, p.mon",
+        "condition": "output_enable = 1",
+        "period": 0.01,
+        "before": 5,
+        "after": 5,
+        "keep": 604800
+      }
+    ]
   },
   "bitmaps": [],
   "scpi": {
@@ -5643,6 +5679,16 @@
         "Dark": "#e0e0e0",
         "Light": "#000000",
         "Legacy": "#e0e0e0"
+      }
+    },
+    {
+      "objID": "373c6553-bc72-4bc0-acf5-9f531567e5b4",
+      "name": "power",
+      "tags": "yt-view",
+      "themeValues": {
+        "Dark": "#80ff80",
+        "Light": "#008000",
+        "Legacy": "#80ff80"
       }
     }
   ],

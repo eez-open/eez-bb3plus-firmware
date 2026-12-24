@@ -34,21 +34,25 @@ namespace modules {
 // group is named by its path, e.g. funcgen[11].phase_shift.
 static constexpr size_t MODULE_FIELD_NAME_MAX_LENGTH = 99;
 
+// productFields of a field that is not a product
+static constexpr uint16_t MODULE_FIELD_NO_PRODUCT = 0xFFFF;
+
 struct ModuleFieldMetadata {
     uint16_t valueType; // bb3_field_type_t
     // BB3_FIELD_FLAG_PERSISTENT (saved in the profile), BB3_FIELD_FLAG_SAMPLED
     // (the module streams the field samples, see module-field-stream.h),
     // BB3_FIELD_FLAG_TRACE (the module sends traces of it, see
-    // module-traces.h) and the coupling flags
+    // module-traces.h), BB3_FIELD_FLAG_SET_VALUE (its changes are in the
+    // history) and the coupling flags
     uint8_t flags;
-    // the module channel index of a sampled field or a field with a tracking
-    // role
+    // the module channel index of a sampled field, a product field or a field
+    // with a tracking role
     uint8_t channel;
     uint32_t offset;
     uint32_t size;
     AssetsPtr<const char> name;
-    // the name of a sampled field in BB3+ and in its views ("U", "AIN1",
-    // "DIN"), empty for the other fields; unique among the sampled fields of
+    // the name of a sampled or product field in BB3+ and in its views ("U",
+    // "AIN1", "DIN"), empty for the other fields; unique among these fields of
     // the module channel (with the bit numbers of a bit field: "DIN1")
     AssetsPtr<const char> label;
     uint16_t unit; // eez Unit (UNIT_UNKNOWN if not set) of the float field
@@ -63,12 +67,32 @@ struct ModuleFieldMetadata {
     // are shown with the decimals of it (FLOAT_OPTIONS_FIXED_DECIMALS), the
     // default of the widgets without a precision (see getValueInUnit)
     float resolution;
-    // the color of a sampled field or a trace field: a color index of the
+    // the color of a sampled, product or trace field: a color index of the
     // module assets (as their widgets have it, see getThemeColorRGBA),
     // TRANSPARENT_COLOR_INDEX for the other fields
     uint16_t color;
     // the number of points of a trace field (2 - BB3_TRACE_MAX_POINTS), 0 for the other fields
     uint16_t tracePoints;
+    // a float field that is the product of two sampled fields of the module
+    // (e.g. the power): their indexes. The history computes it from all the
+    // readings of the two. MODULE_FIELD_NO_PRODUCT for the other fields.
+    uint16_t productFields[2];
+
+    bool isProduct() const {
+        return productFields[0] != MODULE_FIELD_NO_PRODUCT && productFields[1] != MODULE_FIELD_NO_PRODUCT;
+    }
+};
+
+// A rule of the detail of the history (history/rule.h) of the module, used
+// until the user changes it.
+struct HistoryRuleMetadata {
+    AssetsPtr<const char> name;
+    AssetsPtr<const char> fields; // the names, separated by commas
+    AssetsPtr<const char> condition;
+    float period; // seconds
+    float before;
+    float after;
+    float keep;
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -145,7 +169,7 @@ struct ScpiCommandMetadata {
 // metadata and of the assets, and the records of the frames
 // (BB3_MODULE_METADATA_VERSION in EEZ Studio). Changed when one of them
 // changes.
-static const uint16_t MODULE_METADATA_VERSION = 8;
+static const uint16_t MODULE_METADATA_VERSION = 10;
 
 // The native action index of module action 0 in the module assets
 // (BB3_MODULE_ACTION_INDEX_FIRST in EEZ Studio). A module flow calls a module
@@ -176,6 +200,7 @@ struct Metadata {
     // the names of the module actions, index is the action id
     // (BB3_RECORD_TAG_ACTION)
     ListOfAssetsPtr<const char> actionNames;
+    ListOfAssetsPtr<HistoryRuleMetadata> historyRules;
 };
 
 // the metadata in the assets of a module

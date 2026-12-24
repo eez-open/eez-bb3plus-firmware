@@ -576,6 +576,7 @@ static const unsigned DFU_PID = 0xDF11;
 static const unsigned DFU_MAX_TRANSFER_SIZE = 4096;
 
 static const unsigned DFU_ENUMERATION_TIMEOUT_MS = 5000;
+static const unsigned DFU_ACCESS_TIMEOUT_MS = 2000;
 static const unsigned DFU_CONTROL_TIMEOUT_MS = 5000;
 static const unsigned DFU_COMMAND_TIMEOUT_MS = 5000;
 static const unsigned DFU_ERASE_TIMEOUT_MS = 60000;
@@ -716,7 +717,12 @@ public:
 
         char path[64];
         snprintf(path, sizeof(path), "/dev/bus/usb/%03u/%03u", device.busnum, device.devnum);
-        m_fd = ::open(path, O_RDWR | O_CLOEXEC);
+        // the device is in sysfs before udev has made its file and applied the rule
+        uint64_t deadline = nowMs() + DFU_ACCESS_TIMEOUT_MS;
+        while ((m_fd = ::open(path, O_RDWR | O_CLOEXEC)) < 0 && (errno == EACCES || errno == ENOENT) &&
+               nowMs() < deadline) {
+            sleepMs(50);
+        }
         if (m_fd < 0) {
             if (errno == EACCES) {
                 error = format("No access to %s, a udev rule for USB %04X:%04X is needed (src/cm5/README.md)", path, DFU_VID, DFU_PID);

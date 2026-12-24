@@ -78,6 +78,7 @@ static const size_t MODULE_EVENT_TEXT_MAX_SIZE = 64;
 	EVENT_ERROR(SLOT2_FIRMWARE_MISMATCH, 161, "Firmware mismatch on module 2")                     \
 	EVENT_ERROR(SLOT3_FIRMWARE_MISMATCH, 162, "Firmware mismatch on module 3")                     \
     EVENT_ERROR(MODULE, 170, "%s")                                                                 \
+    EVENT_ERROR(FIELD_HISTORY, 171, "Field history:")                                              \
     EVENT_WARNING(ETHERNET_NOT_CONNECTED, 20, "Ethernet not connected")                            \
     EVENT_WARNING(AUTO_RECALL_VALUES_MISMATCH, 21, "Auto-recall values mismatch")                  \
     EVENT_WARNING(FILE_UPLOAD_ABORTED, 23, "File upload aborted")                                  \

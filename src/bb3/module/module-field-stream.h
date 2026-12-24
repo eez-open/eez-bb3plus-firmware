@@ -20,18 +20,25 @@
 
 #include <stdint.h>
 
+#include <memory>
 #include <mutex>
+#include <vector>
+
+#include <eez/flow/yt_history.h>
 
 #include <bb3-protocol.h>
+
+#include <bb3/history/multiplier.h>
 
 namespace eez {
 namespace modules {
 
 struct Metadata;
 
-// Gets the samples of a field stream for the data logging
-// (dlog_streams.cpp), called in the control thread while it handles a frame
-// of the module.
+// A follower of a field stream (FieldStreams::addFollower): gets its samples,
+// also after the stream is restarted, e.g. for another period. Called in the
+// control thread while it handles a frame of the module, with the FieldStreams
+// mutex locked: it must not call the FieldStreams.
 struct FieldStreamSink {
     // count samples from the sequence number seq (from 0 at the stream
     // start), period is the stream period as produced by the module
@@ -39,12 +46,20 @@ struct FieldStreamSink {
 
     // position of the stream at the sync pulse with the sequence number
     // syncSeq: the sample in progress and the part of its period before
-    // the pulse, started if the stream started at it
-    virtual void onFieldSync(uint32_t syncSeq, uint32_t seq, float fraction, bool started) = 0;
+    // the pulse
+    virtual void onFieldSync(uint32_t syncSeq, uint32_t seq, float fraction) = 0;
 
-    // the stream was restarted by BB3+ (e.g. after the comm error), no more
-    // samples come to the sink
+    // No more samples come to the sink: the module was reloaded
+    // (Module::reload), called in its thread; the follower is already removed.
     virtual void onFieldStreamLost() = 0;
+
+    // The stream is restarted. The next samples and sync
+    // positions are of the new stream, numbered from 0 at its start, and the
+    // samples between the two streams are missing. The new stream can come
+    // much later (no link to the module) or be restarted before it sends
+    // anything.
+    virtual void onFieldStreamRestarted() {
+    }
 };
 
 // Gets the samples of the streams with a push port subscription
@@ -66,12 +81,48 @@ typedef void (*PushSyncHandler)(int slotIndex, uint16_t fieldIndex, uint8_t gene
                                 float fraction);
 void setPushSyncHandler(PushSyncHandler handler);
 
+// The YT history of a field: for each YT period (FieldStreams::ytPeriod) the min,
+// the max and the average of the readings in it, the lost (NAN) ones left out. Of
+// a bit field the AND of the readings in min and the OR in max: a bit that changed
+// in the period is 0 in the AND and 1 in the OR.
+struct YtHistory {
+    static const uint32_t SIZE = 1024;
+
+    // The number of values since the history was cleared, the newest one is at
+    // (position - 1) % SIZE.
+    uint64_t position;
+    flow::YtHistoryValue values[SIZE];
+
+    void clear();
+    // Drops the value being made.
+    void resetValue();
+    // Adds count readings of the value, each covering the period: averaged with
+    // the next ones if the YT period is longer, repeated if it is shorter.
+    void add(float value, double period, float ytPeriod, bool bits, uint32_t count = 1);
+    // The seconds of the readings since the history was cleared.
+    double getTime(float ytPeriod) const {
+        return position * (double)ytPeriod + m_time;
+    }
+    // See flow::getModuleFieldYtHistoryHook.
+    void get(uint32_t endPosition, flow::YtHistoryValue *result, uint32_t count) const;
+
+private:
+    // the value being made: of the valid readings the sum of value * seconds,
+    // the min and the max (bits: the AND and the OR), and the seconds of them and
+    // of all
+    double m_sum;
+    float m_min;
+    float m_max;
+    uint8_t m_bitsAnd;
+    uint8_t m_bitsOr;
+    double m_validTime;
+    double m_time;
+};
+
 // Sample stream of one sampled module field (BB3_FIELD_FLAG_SAMPLED, see
 // "Field sample streams" in docs/module_protocol.md) and the YT history built
 // from it.
 struct FieldStream {
-    static const uint32_t YT_HISTORY_SIZE = 1024;
-
     // labels are at most 10 characters (with the bit number of a bit field)
     static const size_t LABEL_SIZE = 16;
 
@@ -102,7 +153,7 @@ struct FieldStream {
     // The last stream asked for (FieldStreamsOwner::requestFieldStream): its
     // generation (1 to 255, the next after 255 is 1) and period, 0 if the
     // stream is stopped. requestedPeriod NAN: not asked for yet or to be
-    // asked for again, queueFields does it (resetSentState, stopDlog).
+    // asked for again, queueFields does it (resetSentState).
     uint8_t generation;
     float requestedPeriod;
 
@@ -112,37 +163,37 @@ struct FieldStream {
     float period;
     uint32_t nextSeq;
 
-    // YT history: the samples averaged over the YT period of the module
-    // (FieldStreams::ytPeriod), the lost (NAN) ones left out, NAN where there
-    // is no valid sample. ytPosition
-    // is the number of values written since the history was cleared, the
-    // newest value is at (ytPosition - 1) % YT_HISTORY_SIZE. For the bit
-    // fields a value has the AND of the samples in bits 0..7 and the OR in
-    // bits 8..15 (a bit that changed within the YT period is 0 in the AND and
-    // 1 in the OR).
-    float ytHistory[YT_HISTORY_SIZE];
-    uint32_t ytPosition;
-
-    // the YT value being made: sum of value * seconds (bits: the AND and the
-    // OR) of the valid samples, the seconds of the valid samples and of all
-    double ytSum;
-    uint8_t ytAnd;
-    uint8_t ytOr;
-    double ytValidTime;
-    double ytTime;
-
-    // data logging (FieldStreams::startDlog): the samples of the generation
-    // go to the sink as well, the period doesn't change until stopDlog
-    FieldStreamSink *dlogSink;
-    uint8_t dlogGeneration;
+    YtHistory ytHistory;
 
     // the longest period the push port subscriptions accept, 0 if there is
     // no subscription (FieldStreams::setPushPeriod, under the mutex)
     float pushPeriod;
 
-    void clearYtHistory();
-    void resetYtValue();
-    void addSample(float value, float ytPeriod, uint32_t count = 1);
+    // the followers (FieldStreams::addFollower, under the mutex) and the
+    // longest period each accepts
+    // (the history, the analysis page and its SCPI commands)
+    static const unsigned MAX_FOLLOWERS = 3;
+    struct Follower {
+        FieldStreamSink *sink;
+        float period;
+        // 0: not locked
+        float lockedPeriod;
+    };
+    Follower followers[MAX_FOLLOWERS];
+    unsigned numFollowers;
+};
+
+// The YT history of a product field (ModuleFieldMetadata::productFields, e.g. the
+// power), computed from the readings of the streams of its two fields.
+struct FieldProduct {
+    uint16_t fieldIndex;
+    const FieldStream *streams[2];
+    history::Multiplier multiplier;
+    YtHistory ytHistory;
+
+    void clear();
+    // the readings of the stream from the time (YtHistory::getTime)
+    void addReadings(const FieldStream *stream, double time, const float *values, uint32_t count, float ytPeriod);
 };
 
 // What the field streams are of: a module (Module, the streams of its
@@ -154,15 +205,14 @@ struct FieldStreamsOwner {
     virtual float getFieldStreamsFieldValue(int fieldIndex) = 0;
 
     // Starts the stream of the field again with the generation, the period
-    // (seconds) and the BB3_FIELD_STREAM_FLAG_... flags, the period 0 stops
-    // it (only a stream without the YT history, FieldStreams::hasYtHistory).
-    // A module gets FIELD_STREAM.
-    virtual void requestFieldStream(uint16_t fieldIndex, uint8_t generation, uint8_t flags, float period) = 0;
+    // (seconds), the period 0 stops it (only a stream without the YT history,
+    // FieldStreams::hasYtHistory). A module gets FIELD_STREAM.
+    virtual void requestFieldStream(uint16_t fieldIndex, uint8_t generation, float period) = 0;
 };
 
 // Field sample streams of a module (or of BB3+ itself): requests the samples
-// of all the sampled fields at the period the module YT history needs, or the
-// data logging (startDlog), and keeps the YT history of each field.
+// of all the sampled fields at the period the module YT history, the push port
+// and the followers need, and keeps the YT history of each field.
 struct FieldStreams {
     // seconds per YT history value: from the module YT rate field
     // (Metadata::ytRateField), clamped to these limits
@@ -176,12 +226,15 @@ struct FieldStreams {
 
     // The streams make the YT histories (a module): every stream runs, at
     // least at the YT period, a bit field at its max sample rate. False (BB3+
-    // itself): a stream runs only for the push port and the data logging, at
+    // itself): a stream runs only for the push port and the followers, at
     // the period they ask for, and is stopped when nothing needs it.
     bool hasYtHistory = true;
 
     FieldStream *streams = nullptr;
     unsigned numStreams = 0;
+
+    // the product fields of the module, with the YT history (under the mutex)
+    std::vector<std::unique_ptr<FieldProduct>> products;
 
     // module field with the YT period, -1 if none (YT_PERIOD_MIN is used)
     int ytRateFieldIndex = -1;
@@ -193,7 +246,8 @@ struct FieldStreams {
     std::mutex mutex;
 
     // The streams of the sampled fields of the metadata, with empty YT
-    // histories and no data logging or push subscriptions. Returns the streams
+    // histories and no push subscriptions or followers (the ones
+    // of the streams it replaces get onFieldStreamLost). Returns the streams
     // it replaced (a reload, Module::reload), nullptr the first time: the
     // caller frees them once no thread can use them any more.
     FieldStream *init(FieldStreamsOwner *owner_, int slotIndex_, const Metadata *metadata);
@@ -208,7 +262,8 @@ struct FieldStreams {
 
     // Control thread, every frame: clears the YT histories when the YT period
     // changes and queues FIELD_STREAM for each stream whose period changed
-    // (the YT period, or shorter if a push port subscription needs it).
+    // (the YT period, or shorter if a push port subscription or a follower
+    // needs it).
     void queueFields();
 
     // FIELD_SAMPLES received from the module (control thread). Returns the number
@@ -229,27 +284,32 @@ struct FieldStreams {
 
     // The position of a stream at the sync pulse syncSeq as FIELD_SYNC has it
     // (control thread): the sample seq of the generation in progress at the
-    // pulse, the part of its period before the pulse, started if the stream
-    // started at it. To the data logging sink and the push port.
-    void addSync(uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq, float fraction, bool started);
-
-    // Data logging (control thread): (re)starts the stream of the field at the
-    // sync pulse after the next SYNC record
-    // (BB3_FIELD_STREAM_FLAG_START_ON_SYNC; BB3+ itself: the next pulse), with
-    // the period, or shorter if the YT history needs it, and the samples go
-    // to the sink too. Returns the period asked for, 0 if the field is not
-    // sampled.
-    float startDlog(int fieldIndex, FieldStreamSink *sink, float period);
-    // The period startDlog would ask for, 0 if the field is not sampled.
-    float getDlogPeriod(int fieldIndex, float period);
-    // No more samples go to the sink, the stream goes on at the YT period.
-    void stopDlog(int fieldIndex);
+    // pulse, the part of its period before the pulse. To the followers and the
+    // push port.
+    void addSync(uint16_t fieldIndex, uint8_t generation, uint32_t syncSeq, uint32_t seq, float fraction);
 
     // Push port subscriptions of the field (any thread): the stream runs at
     // least this fast (0: no subscription) and its samples go to the
-    // PushSamplesHandler. While the data logging reads the stream its period
-    // doesn't change. False if the field is not sampled.
+    // PushSamplesHandler. False if the field is not sampled.
     bool setPushPeriod(int fieldIndex, float period);
+
+    // Adds a follower of the stream of the field, or changes its period (any
+    // thread): the stream runs at least this fast. A sink follows only one
+    // stream. It can start in the middle of the stream: its first sample has
+    // any number. False if the field is not sampled or has
+    // FieldStream::MAX_FOLLOWERS already.
+    // lockedPeriod: once the stream is fast enough for this one (0: none) its period
+    // doesn't change, whatever is asked for, so that no samples are missing.
+    bool addFollower(int fieldIndex, FieldStreamSink *sink, float period, float lockedPeriod = 0);
+    // Any thread. After it nothing is called in the sink, except if it was not a
+    // follower any more (false): the thread that reloads the module can still be in
+    // onFieldStreamLost.
+    bool removeFollower(int fieldIndex, FieldStreamSink *sink);
+
+    // The period of a stream that is fast enough for a follower that asks for the
+    // period: it is longer if the field can't be sampled that fast. 0 if the field is
+    // not sampled.
+    float getFollowerPeriod(int fieldIndex, float period);
 
     // stream of the module field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);
@@ -262,16 +322,19 @@ struct FieldStreams {
 
 private:
     float limitPeriod(const FieldStream &stream, float period);
+    float getFollowersPeriod(const FieldStream &stream, float period);
+    bool isPeriodLocked(const FieldStream &stream);
     void restart(FieldStream &stream, float period);
-    void requestStream(const FieldStream &stream, uint8_t flags);
+    void continueYtHistory(FieldStream &stream, double duration);
 
 public:
 
     // Copies the count YT values of the field that end before endPosition
-    // (flow::YT_HISTORY_NEWEST: up to the newest value), the oldest first, NAN where
-    // there is no value. Returns the YT position and period (see
-    // flow::getModuleFieldYtHistoryHook), false if the field is not sampled.
-    bool getYtHistory(int fieldIndex, uint32_t endPosition, float *values, uint32_t count, uint32_t &position, float &period);
+    // (flow::YT_HISTORY_NEWEST: up to the newest value), the oldest first, min NAN
+    // where there is no value. Returns the YT position and period (see
+    // flow::getModuleFieldYtHistoryHook), false if the field is not a sampled or a
+    // product field.
+    bool getYtHistory(int fieldIndex, uint32_t endPosition, flow::YtHistoryValue *values, uint32_t count, uint32_t &position, float &period);
 };
 
 } // namespace modules

@@ -25,7 +25,7 @@
 
 // File transfer between BB3+ and a SCPI client, with a progress page.
 // MMEMory:UPLoad? and MMEMory:DOWNload are its SCPI commands (mmem.cpp); the
-// file manager and the dlog view upload files too.
+// file manager and the history page upload files too.
 
 namespace eez {
 namespace file_transfer {

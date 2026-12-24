@@ -281,28 +281,32 @@ test("bb3 fields: a slower subscription gets the reading in the middle of the bl
     }
 });
 
-test("bb3 fields: the sampler runs only while a subscription needs it", options, async bb3 => {
+test("bb3 fields: the sampler goes back to the period of the history when a subscription ends", options, async bb3 => {
+    // the field history needs the readings every millisecond all the time
+    const HISTORY = / period 0\.001 s/;
+    const SUBSCRIPTION = / period 0\.0001 s/;
+
     const push = await connect(bb3);
     try {
         assert.deepEqual(await push.command("SUBS:LOG 3"), []);
-        assert.deepEqual(await push.command('SUBS:SAMP 0,"din",0.001'), []);
-        await waitFor(() => logMessages(push, "din").some(msg => / period 0\.001 s/.test(msg)), "the sampler at 1 ms");
+        assert.deepEqual(await push.command('SUBS:SAMP 0,"din",0.0001'), []);
+        await waitFor(() => logMessages(push, "din").some(msg => SUBSCRIPTION.test(msg)), "the sampler at 0.1 ms");
         await waitFor(() => samples(push).length > 0, "samples");
 
         assert.deepEqual(await push.command('SUBS:SAMP 0,"din",0'), []);
-        await waitFor(() => / period 0 s/.test(logMessages(push, "din").at(-1)), "the sampler stopped");
+        await waitFor(() => HISTORY.test(logMessages(push, "din").at(-1)), "the sampler back at 1 ms");
         await sleep(100);
         const from = push.frames.length;
         await sleep(300);
         assert.equal(samples(push, from).length, 0, "samples after the end of the subscription");
 
         // the subscriptions of a connection end with it
-        assert.deepEqual(await push.command('SUBS:SAMP 0,"din",0.001'), []);
+        assert.deepEqual(await push.command('SUBS:SAMP 0,"din",0.0001'), []);
         const other = await connect(bb3);
         assert.deepEqual(await other.command("SUBS:LOG 3"), []);
         const logFrom = other.frames.length;
         push.close();
-        await waitFor(() => other.frames.slice(logFrom).some(([type, payload]) => type === FRAME_LOG && / period 0 s/.test(JSON.parse(payload.toString("utf8")).msg ?? "")), "the sampler stopped with the connection");
+        await waitFor(() => other.frames.slice(logFrom).some(([type, payload]) => type === FRAME_LOG && HISTORY.test(JSON.parse(payload.toString("utf8")).msg ?? "")), "the sampler back at 1 ms with the end of the connection");
         other.close();
     } finally {
         push.close();

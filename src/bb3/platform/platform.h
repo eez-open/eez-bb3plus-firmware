@@ -82,7 +82,7 @@ static const int NUM_DIN_SAMPLER_INPUTS = 3;
 // the GPIOs it reaches (not DIN3 of r1B2, not DIN2 of r1B3). Simulator: the
 // states set with SIMUlator:PIN1 .. PIN3, or a binary counter incremented
 // BB3PLUS_TEST_DIN_HZ times a second (the environment variable, for the
-// tests).
+// tests), only the inputs of BB3PLUS_TEST_DIN_PINS ("1,3") if it is set.
 // The inputs it samples (DIN1 ..) in the order of the bits, returns their
 // count, 0 if there is no sampler.
 int getDinSamplerInputs(uint8_t pins[NUM_DIN_SAMPLER_INPUTS]);

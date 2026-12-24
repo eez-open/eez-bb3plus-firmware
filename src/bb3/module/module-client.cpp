@@ -281,6 +281,9 @@ void ModuleClient::pollStatus() {
                 // its event was read before
                 if (firstPoll) {
                     status.quesEvent |= (uint16_t)(quesCondition & BB3_QUES_FAULT);
+                    // from the start of the module, not from an output that
+                    // was switched off
+                    operEvent &= ~BB3_OPER_OE_OFF;
                 }
                 status.operEvent |= (uint16_t)operEvent;
             }

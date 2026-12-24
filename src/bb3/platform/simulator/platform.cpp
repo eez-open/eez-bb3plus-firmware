@@ -125,6 +125,17 @@ void parseCommandLine(int argc, char **argv) {
     }
 }
 
+void keepTimerResolution() {
+#ifdef _WIN32
+    // fails on Windows 10, which always keeps the resolution
+    PROCESS_POWER_THROTTLING_STATE state = {};
+    state.Version = PROCESS_POWER_THROTTLING_CURRENT_VERSION;
+    state.ControlMask = PROCESS_POWER_THROTTLING_IGNORE_TIMER_RESOLUTION;
+    state.StateMask = 0;
+    SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &state, sizeof(state));
+#endif
+}
+
 } // namespace simulator
 
 namespace platform {
@@ -204,11 +215,44 @@ static double getDinSamplerTime(std::chrono::steady_clock::time_point time) {
     return std::chrono::duration<double>(time - epoch).count();
 }
 
+// the inputs it samples, a bit for each (bit 0 is DIN1)
+static uint8_t getSampledDinPins() {
+    static const uint8_t ALL_PINS = 0x07;
+    static uint8_t pins = 0;
+    if (pins == 0) {
+        const char *value = getenv("BB3PLUS_TEST_DIN_PINS");
+        for (; value && *value; value++) {
+            if (*value >= '1' && *value <= '3') {
+                pins |= 1 << (*value - '1');
+            }
+        }
+        if (pins == 0) {
+            pins = ALL_PINS;
+        }
+    }
+    return pins;
+}
+
 int getDinSamplerInputs(uint8_t pins[NUM_DIN_SAMPLER_INPUTS]) {
-    pins[0] = DIN1;
-    pins[1] = DIN2;
-    pins[2] = DIN3;
-    return 3;
+    int count = 0;
+    for (uint8_t i = 0; i < NUM_DIN_SAMPLER_INPUTS; i++) {
+        if (getSampledDinPins() & (1 << i)) {
+            pins[count++] = DIN1 + i;
+        }
+    }
+    return count;
+}
+
+// from a bit for each input to a bit for each one that is sampled
+static uint8_t getDinReading(uint8_t inputs) {
+    uint8_t reading = 0;
+    int count = 0;
+    for (int i = 0; i < NUM_DIN_SAMPLER_INPUTS; i++) {
+        if (getSampledDinPins() & (1 << i)) {
+            reading |= ((inputs >> i) & 1) << count++;
+        }
+    }
+    return reading;
 }
 
 float getDinSamplerMaxRate() {
@@ -259,10 +303,10 @@ uint32_t readDinSampler(uint8_t *readings, uint32_t maxCount, uint32_t &seq) {
         double startTime = getDinSamplerTime(g_dinSamplerStartTime);
         for (uint32_t i = 0; i < count; i++) {
             double time = startTime + (double)(next + i) * g_dinSamplerPeriod;
-            readings[i] = (uint8_t)((uint64_t)(time * g_testDinHz) & 0x07);
+            readings[i] = getDinReading((uint8_t)((uint64_t)(time * g_testDinHz) & 0x07));
         }
     } else {
-        uint8_t reading = (uint8_t)((g_pins[DIN1] ? 1 : 0) | (g_pins[DIN2] ? 2 : 0) | (g_pins[DIN3] ? 4 : 0));
+        uint8_t reading = getDinReading((uint8_t)((g_pins[DIN1] ? 1 : 0) | (g_pins[DIN2] ? 2 : 0) | (g_pins[DIN3] ? 4 : 0)));
         memset(readings, reading, (size_t)count);
     }
     g_dinSamplerNextSeq = next + count;

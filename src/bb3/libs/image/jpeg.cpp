@@ -32,32 +32,19 @@
 
 #include <bb3/libs/image/jpeg.h>
 
-// the JPEG of a screenshot (jpegEncode)
-static const uint32_t SCREENSHOT_JPEG_BUFFER_SIZE = 256 * 1024;
-static uint8_t g_screenshotJpegBuffer[SCREENSHOT_JPEG_BUFFER_SIZE];
+// what jpegEncode writes to, TooJpeg has no parameter for it
+static std::vector<uint8_t> *g_encodedImage;
 
-static size_t g_imageDataSize;
-static bool g_imageDataOverflow;
+std::vector<uint8_t> jpegEncode(const uint8_t *screenshotPixels, int width, int height) {
+    // most of the screenshots are smaller, one with many details can be several times bigger
+    static const size_t USUAL_SIZE = 256 * 1024;
 
-void WRITE_ONE_BYTE(unsigned char byte) {
-	if (g_imageDataSize < SCREENSHOT_JPEG_BUFFER_SIZE) {
-		g_screenshotJpegBuffer[g_imageDataSize++] = byte;
-	} else {
-		g_imageDataOverflow = true;
-	}
-}
-
-// returns 0 on success, 1 if the image doesn't fit in g_screenshotJpegBuffer
-int jpegEncode(const uint8_t *screenshotPixels, int width, int height, unsigned char **imageData, size_t *imageDataSize) {
-	g_imageDataSize = 0;
-	g_imageDataOverflow = false;
-	TooJpeg::writeJpeg(WRITE_ONE_BYTE, screenshotPixels, width, height);
-	if (g_imageDataOverflow) {
-		return 1;
-	}
-    *imageData = g_screenshotJpegBuffer;
-    *imageDataSize = g_imageDataSize;
-    return 0;
+    std::vector<uint8_t> image;
+    image.reserve(USUAL_SIZE);
+    g_encodedImage = &image;
+    TooJpeg::writeJpeg([](unsigned char byte) { g_encodedImage->push_back(byte); }, screenshotPixels, width, height);
+    g_encodedImage = nullptr;
+    return image;
 }
 
 // nanojpeg.c is compiled on its own (with malloc and free), here only its

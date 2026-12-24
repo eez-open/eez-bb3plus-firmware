@@ -59,6 +59,9 @@ set_source_files_properties(${src_sysmcu} PROPERTIES INCLUDE_DIRECTORIES "${SYSM
 # shared with the modules: the function generator waveforms
 list(APPEND src_files "${CMAKE_CURRENT_SOURCE_DIR}/../../modules/interface/bb3-waveform.c")
 
+# SQLite of the field history
+include(../bb3/libs/sqlite/sqlite.cmake)
+
 add_executable(${PROJECT_NAME} ${src_files})
 
 set_target_properties(${PROJECT_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${WEB_DIR}")

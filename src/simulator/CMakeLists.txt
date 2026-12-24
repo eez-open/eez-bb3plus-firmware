@@ -117,6 +117,9 @@ endif()
 
 add_executable(${PROJECT_NAME} ${src_files} ${header_files})
 
+# SQLite of the field history
+include(../bb3/libs/sqlite/sqlite.cmake)
+
 # the sounds (src/bb3/sounds/*.wav)
 include(../bb3/sounds/sounds.cmake)
 bb3_add_sounds(${PROJECT_NAME})

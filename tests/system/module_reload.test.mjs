@@ -37,6 +37,7 @@ import {
     waitForGui,
     waitForPage,
 } from "../lib/gui.mjs";
+import { readRecording } from "../lib/dlog.mjs";
 import { PushClient } from "../lib/push.mjs";
 
 const slots = { 1: "dcp405plus", 2: "demo-psu" };
@@ -159,16 +160,22 @@ test("module reload: the settings page of the module on the page stack is shown 
     assertNoFlowErrors(bb3);
 });
 
-test("module reload: refused while the data logging runs", options, async bb3 => {
+test("module reload: the data logging goes on, its file has no values meanwhile", options, async bb3 => {
     await bb3.write('SENS:DLOG:ITEM1 "U",(@101)');
     await bb3.write("SENS:DLOG:PER 0.01");
     await bb3.write("SENS:DLOG:TIME 60");
     await bb3.write('INIT:DLOG "/Recordings/reload.dlog"');
-    try {
-        await bb3.expectError("DEBU:MOD:REL 1", -200);
-    } finally {
-        await bb3.write("ABOR:DLOG");
-    }
+    await sleep(1500);
+    await reload(bb3);
+    await sleep(2500);
+    await bb3.write("ABOR:DLOG");
+    const { rows, duration } = readRecording(path.join(bb3.sim.stateDir, "storage", "Recordings", "reload.dlog"));
+    assertNear(rows.length * 0.01, duration, { abs: 0.02 });
+    const missing = rows.map(({ values }, i) => (Number.isNaN(values[0]) ? i : -1)).filter(i => i !== -1);
+    assert.ok(missing.length > 0 && missing.length < rows.length / 2, `${missing.length} of ${rows.length}`);
+    // one break
+    assert.equal(missing.at(-1) - missing[0] + 1, missing.length);
+    assert.ok(missing[0] > 50 && missing.at(-1) < rows.length - 50, `${missing[0]} - ${missing.at(-1)}`);
 });
 
 test("module reload: an unknown slot or a slot without a module", options, async bb3 => {

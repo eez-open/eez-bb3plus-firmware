@@ -1196,7 +1196,7 @@
               "widgets": [
                 {
                   "objID": "a6271d53-7b68-4dac-905e-24af38936e66",
-                  "type": "ScopeChart",
+                  "type": "Chart",
                   "left": 1,
                   "top": 53,
                   "width": 256,
@@ -1213,17 +1213,23 @@
                   "timeline": [],
                   "eventHandlers": [],
                   "flexGrow": true,
+                  "horizontalAxis": "divisions",
+                  "mode": "0",
                   "horizontalDivisions": 10,
                   "verticalDivisions": 8,
                   "traces": [
                     {
                       "objID": "c66c45ab-8e09-47ce-bf5f-aca0f99f1df8",
                       "field": "ch[0].trace",
+                      "min": "0",
+                      "max": "1",
                       "visible": "ch[0].enabled"
                     },
                     {
                       "objID": "87490c49-bd70-40c8-995b-078eb332e507",
                       "field": "ch[1].trace",
+                      "min": "0",
+                      "max": "1",
                       "visible": "ch[1].enabled"
                     }
                   ],
@@ -1980,7 +1986,7 @@
           "widgets": [
             {
               "objID": "8e146439-03ee-47d1-be3a-0017c4449f6c",
-              "type": "ScopeChart",
+              "type": "Chart",
               "left": 4,
               "top": 4,
               "width": 201,
@@ -1996,17 +2002,23 @@
               },
               "timeline": [],
               "eventHandlers": [],
+              "horizontalAxis": "divisions",
+              "mode": "0",
               "horizontalDivisions": 10,
               "verticalDivisions": 8,
               "traces": [
                 {
                   "objID": "a9faa112-7b9a-4020-b32b-d8a4be589152",
                   "field": "ch[0].trace",
+                  "min": "0",
+                  "max": "1",
                   "visible": "ch[0].enabled"
                 },
                 {
                   "objID": "a21b526f-e91b-4dc8-bb08-d0f6c496dde9",
                   "field": "ch[1].trace",
+                  "min": "0",
+                  "max": "1",
                   "visible": "ch[1].enabled"
                 }
               ],
@@ -2711,7 +2723,7 @@
             },
             {
               "objID": "440f81a6-cdbb-418a-93c2-8a941391b9f3",
-              "type": "ScopeChart",
+              "type": "Chart",
               "left": 8,
               "top": 54,
               "width": 520,
@@ -2727,17 +2739,23 @@
               },
               "timeline": [],
               "eventHandlers": [],
+              "horizontalAxis": "divisions",
+              "mode": "0",
               "horizontalDivisions": 10,
               "verticalDivisions": 8,
               "traces": [
                 {
                   "objID": "2f466c7c-a39c-499c-b319-6535d1b6a6da",
                   "field": "ch[0].trace",
+                  "min": "0",
+                  "max": "1",
                   "visible": "ch[0].enabled"
                 },
                 {
                   "objID": "dc28625e-8d82-44f1-b658-e4a5587c8a32",
                   "field": "ch[1].trace",
+                  "min": "0",
+                  "max": "1",
                   "visible": "ch[1].enabled"
                 }
               ],
@@ -7403,7 +7421,7 @@
               },
               "timeline": [],
               "eventHandlers": [],
-              "name": "Status line",
+              "name": "Title bar",
               "widgets": [
                 {
                   "objID": "8fed4d58-68ce-4fe7-81b4-6cdc2c9b75c3",

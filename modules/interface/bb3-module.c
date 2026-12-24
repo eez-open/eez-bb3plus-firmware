@@ -1258,15 +1258,6 @@ static void bb3_scpi_put_response(bb3_writer_t *writer, const bb3_link_t *link) 
 //             stream
 //   sync_seq  the sequence number of a SYNC record
 
-// The values of bb3_stream_state_t.state.
-enum {
-    BB3_STREAM_STATE_STOPPED,
-    // FIELD_STREAM with BB3_FIELD_STREAM_FLAG_START_ON_SYNC, waits for the
-    // pulse after the next SYNC record (sync_seen)
-    BB3_STREAM_STATE_ARMED,
-    BB3_STREAM_STATE_RUNNING
-};
-
 static bb3_stream_state_t *bb3_streams;
 
 // Read in an interrupt, see bb3_streams_ops.
@@ -1312,7 +1303,7 @@ static float bb3_streams_get_min_raw_period(void) {
     float min_period = 0;
     for (uint8_t i = 0; i < bb3_num_streams; i++) {
         const bb3_stream_state_t *stream = &bb3_streams[i];
-        if (stream->def.kind == BB3_STREAM_KIND_RAW && stream->state != BB3_STREAM_STATE_STOPPED && stream->requested_period > 0 &&
+        if (stream->def.kind == BB3_STREAM_KIND_RAW && stream->running &&
             (min_period == 0 || stream->requested_period < min_period)) {
             min_period = stream->requested_period;
         }
@@ -1327,19 +1318,9 @@ static void bb3_streams_on_changed(void) {
     }
 }
 
-// Starts the stream. Its sample 0 is the reading.
-static void bb3_streams_start(bb3_stream_state_t *stream, uint32_t reading) {
-    stream->state = BB3_STREAM_STATE_RUNNING;
-    stream->first_reading = reading;
-    stream->first_sample = 0;
-    stream->period = (float)(1.0 / bb3_streams_readings_per_second);
-    stream->started_after_pulse = bb3_streams_pulse_seq != bb3_streams_pulse_handled;
-}
-
-// Handles the last sync pulse, in the main loop: the armed streams start at
-// it, and the positions of the streams at it go to the link that got the
-// SYNC record. Called before the streams change, so the positions are of the
-// streams as they were at the pulse.
+// Handles the last sync pulse, in the main loop: the positions of the streams
+// at it go to the link that got the SYNC record. Called before the streams
+// change, so the positions are of the streams as they were at the pulse.
 static void bb3_streams_handle_pulse(void) {
     uint32_t seq = bb3_streams_pulse_seq;
     if (seq == bb3_streams_pulse_handled) {
@@ -1373,21 +1354,15 @@ static void bb3_streams_handle_pulse(void) {
         bb3_stream_link_state_t *ls = &link->streams[i];
         ls->sync_valid = false;
 
-        if (stream->state == BB3_STREAM_STATE_ARMED && stream->sync_seen) {
-            // the reading in progress is the first sample
-            bb3_streams_start(stream, reading);
-            ls->sync.sample = 0;
-            ls->sync.flags = BB3_FIELD_SYNC_FLAG_STARTED;
-        } else if (stream->state == BB3_STREAM_STATE_RUNNING && !started_after_pulse) {
-            ls->sync.sample = reading - stream->first_reading;
-            ls->sync.flags = 0;
-        } else {
+        if (!stream->running || started_after_pulse) {
             continue;
         }
 
-        ls->sync.fraction = fraction;
         ls->sync.field_index = stream->def.field_index;
         ls->sync.generation = stream->generation;
+        ls->sync.reserved = 0;
+        ls->sync.sample = reading - stream->first_reading;
+        ls->sync.fraction = fraction;
         ls->sync_valid = true;
         link->stream_sync_count++;
     }
@@ -1407,7 +1382,7 @@ static void bb3_streams_on_assets(bb3_link_t *link) {
     for (uint8_t i = 0; i < bb3_num_streams; i++) {
         bb3_stream_state_t *stream = &bb3_streams[i];
         stream->generation = 0;
-        stream->state = BB3_STREAM_STATE_STOPPED;
+        stream->running = false;
         stream->requested_period = 0;
         stream->first_sample = 0;
         link->streams[i].generation = 0;
@@ -1436,7 +1411,7 @@ static void bb3_streams_on_stream_record(const uint8_t *value, uint32_t length) 
         // restart: the samples not sent yet are dropped, the links see the
         // new generation and start from the sample 0
         stream->generation = record.generation;
-        stream->state = BB3_STREAM_STATE_STOPPED;
+        stream->running = false;
         stream->first_sample = 0;
 
         if (!(record.period > 0) || !(bb3_streams_readings_per_second > 0)) {
@@ -1445,13 +1420,10 @@ static void bb3_streams_on_stream_record(const uint8_t *value, uint32_t length) 
         }
 
         stream->requested_period = record.period;
-
-        if (record.flags & BB3_FIELD_STREAM_FLAG_START_ON_SYNC) {
-            stream->state = BB3_STREAM_STATE_ARMED;
-            stream->sync_seen = false;
-        } else {
-            bb3_streams_start(stream, bb3_streams_callbacks->get_readings_taken());
-        }
+        stream->running = true;
+        stream->first_reading = bb3_streams_callbacks->get_readings_taken();
+        stream->period = (float)(1.0 / bb3_streams_readings_per_second);
+        stream->started_after_pulse = bb3_streams_pulse_seq != bb3_streams_pulse_handled;
         return;
     }
 }
@@ -1464,12 +1436,6 @@ static void bb3_streams_on_sync_record(bb3_link_t *link, uint32_t sync_seq) {
 
     bb3_streams_sync_link = link;
     bb3_streams_sync_link_sync_seq = sync_seq;
-
-    for (uint8_t i = 0; i < bb3_num_streams; i++) {
-        if (bb3_streams[i].state == BB3_STREAM_STATE_ARMED) {
-            bb3_streams[i].sync_seen = true;
-        }
-    }
 }
 
 // The sync pulse. It can run in an interrupt, so it only keeps the position.
@@ -1495,16 +1461,12 @@ void bb3_streams_change_rate(double readings_per_second, uint32_t reading, bb3_s
     bb3_streams_readings_per_second = readings_per_second;
     bb3_streams_rate_changes++;
 
-    uint32_t kept = bb3_streams_callbacks->get_readings_taken() - bb3_streams_callbacks->get_oldest_reading();
     for (uint8_t i = 0; i < bb3_num_streams; i++) {
         bb3_stream_state_t *stream = &bb3_streams[i];
-        if (stream->state == BB3_STREAM_STATE_RUNNING) {
+        if (stream->running) {
             // the samples continue from the reading at the new period, the
-            // ones before it not sent yet are lost (bb3_streams_skip_lost);
-            // all of them if the first reading is not taken yet (a stream
-            // started at a sync pulse)
-            uint32_t sample = reading - stream->first_reading;
-            stream->first_sample = 0U - sample <= kept ? 0 : sample;
+            // ones before it not sent yet are lost (bb3_streams_skip_lost)
+            stream->first_sample = reading - stream->first_reading;
             stream->period = (float)(1.0 / readings_per_second);
         }
     }
@@ -1537,8 +1499,8 @@ static bool bb3_streams_skip_lost(bb3_link_t *link, uint8_t i) {
     uint32_t readings_taken = bb3_streams_callbacks->get_readings_taken();
     uint32_t kept = readings_taken - bb3_streams_callbacks->get_oldest_reading();
     uint32_t behind = readings_taken - stream->first_reading - ls->next_sample;
-    // ahead: the first sample is a reading not taken yet (a stream started at
-    // a sync pulse), the link waits for it
+    // ahead: the first reading at a new rate is not taken yet, the link waits
+    // for it
     uint32_t ahead = 0U - behind;
     if (behind <= kept || ahead <= kept) {
         return false;
@@ -1561,7 +1523,7 @@ static uint32_t bb3_streams_get_available(bb3_link_t *link, uint8_t i) {
         ls->next_sample = stream->first_sample;
     }
 
-    if (stream->state != BB3_STREAM_STATE_RUNNING) {
+    if (!stream->running) {
         return 0;
     }
 

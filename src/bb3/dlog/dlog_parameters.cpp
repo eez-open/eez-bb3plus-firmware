@@ -21,11 +21,15 @@
 #include <stdio.h>
 #include <string.h>
 
+#include <mutex>
+#include <vector>
+
 #include <eez/core/util.h>
 
 #include <bb3/dlog/dlog_parameters.h>
 #include <bb3/bb3_fields.h>
 #include <bb3/coupling/coupling.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/scpi/scpi.h>
 
 #include <eez/gui/gui.h>
@@ -36,22 +40,21 @@ namespace dlog_record {
 ////////////////////////////////////////////////////////////////////////////////
 // What can be logged
 
-modules::FieldStream *getItemStream(const DlogItem &item) {
-    auto fieldStreams = getSlotStreams(item.slotIndex);
-    if (!fieldStreams) {
-        return nullptr;
-    }
-    auto stream = fieldStreams->findStream(item.fieldIndex);
-    if (!stream) {
-        return nullptr;
-    }
-    if (item.bit == DlogItem::BIT_NONE ? stream->numBits != 0 : item.bit >= stream->numBits) {
-        return nullptr;
-    }
-    return stream;
-}
+struct LoggableField {
+    uint16_t fieldIndex;
+    uint8_t channelIndex;
+    // 0: not a bit field
+    uint8_t numBits;
+    std::string label;
 
-modules::FieldStreams *getSlotStreams(int slotIndex) {
+    int getNumItems() const {
+        return numBits > 0 ? numBits : 1;
+    }
+};
+
+// The field streams of the slot (DlogItem::SLOT_BB3: of BB3+ itself), nullptr
+// if nothing can be logged in it.
+static modules::FieldStreams *getSlotStreams(int slotIndex) {
     if (slotIndex == DlogItem::SLOT_BB3) {
         return bb3_fields::getNumFields() > 0 ? &bb3_fields::getFieldStreams() : nullptr;
     }
@@ -62,39 +65,71 @@ modules::FieldStreams *getSlotStreams(int slotIndex) {
     return module && module->isStarted() ? &module->fieldStreams : nullptr;
 }
 
-int getNumLoggableItems(ChannelAddress channelAddress) {
-    auto fieldStreams = getSlotStreams(channelAddress.slotIndex);
+// the sampled fields, then the products
+static std::vector<LoggableField> getLoggableFields(int slotIndex) {
+    std::vector<LoggableField> fields;
+    auto fieldStreams = getSlotStreams(slotIndex);
     if (!fieldStreams) {
-        return 0;
+        return fields;
     }
-    int count = 0;
+    std::lock_guard<std::mutex> lock(fieldStreams->mutex);
     for (unsigned i = 0; i < fieldStreams->numStreams; i++) {
-        auto &stream = fieldStreams->streams[i];
-        if (stream.channelIndex == channelAddress.channelIndex) {
-            count += stream.numBits > 0 ? stream.numBits : 1;
+        const auto &stream = fieldStreams->streams[i];
+        fields.push_back({ stream.fieldIndex, stream.channelIndex, stream.numBits, stream.label });
+    }
+    if (!fieldStreams->products.empty()) {
+        const modules::Metadata *metadata = modules::getModule(slotIndex)->getMetadata();
+        for (const auto &product : fieldStreams->products) {
+            if (metadata && product->fieldIndex < metadata->moduleFields.count) {
+                const modules::ModuleFieldMetadata *field = metadata->moduleFields[product->fieldIndex];
+                const char *label = (const char *)field->label;
+                fields.push_back({ product->fieldIndex, field->channel, 0, label ? label : "" });
+            }
+        }
+    }
+    return fields;
+}
+
+static bool findItemField(const DlogItem &item, LoggableField &itemField) {
+    for (const auto &field : getLoggableFields(item.slotIndex)) {
+        if (field.fieldIndex == item.fieldIndex) {
+            itemField = field;
+            return item.bit == DlogItem::BIT_NONE ? field.numBits == 0 : item.bit < field.numBits;
+        }
+    }
+    return false;
+}
+
+bool canLogItem(const DlogItem &item) {
+    LoggableField field;
+    return findItemField(item, field);
+}
+
+int getNumLoggableItems(ChannelAddress channelAddress) {
+    int count = 0;
+    for (const auto &field : getLoggableFields(channelAddress.slotIndex)) {
+        if (field.channelIndex == channelAddress.channelIndex) {
+            count += field.getNumItems();
         }
     }
     return count;
 }
 
 bool getLoggableItem(ChannelAddress channelAddress, int index, DlogItem &item) {
-    auto fieldStreams = getSlotStreams(channelAddress.slotIndex);
-    if (!fieldStreams || index < 0) {
+    if (index < 0) {
         return false;
     }
-    for (unsigned i = 0; i < fieldStreams->numStreams; i++) {
-        auto &stream = fieldStreams->streams[i];
-        if (stream.channelIndex != channelAddress.channelIndex) {
+    for (const auto &field : getLoggableFields(channelAddress.slotIndex)) {
+        if (field.channelIndex != channelAddress.channelIndex) {
             continue;
         }
-        int numItems = stream.numBits > 0 ? stream.numBits : 1;
-        if (index < numItems) {
+        if (index < field.getNumItems()) {
             item.slotIndex = channelAddress.slotIndex;
-            item.fieldIndex = stream.fieldIndex;
-            item.bit = stream.numBits > 0 ? (uint8_t)index : DlogItem::BIT_NONE;
+            item.fieldIndex = field.fieldIndex;
+            item.bit = field.numBits > 0 ? (uint8_t)index : DlogItem::BIT_NONE;
             return true;
         }
-        index -= numItems;
+        index -= field.getNumItems();
     }
     return false;
 }
@@ -113,23 +148,60 @@ bool findLoggableItem(ChannelAddress channelAddress, const char *label, DlogItem
     return false;
 }
 
+int getPinNumber(int slotIndex, uint16_t fieldIndex, int bit) {
+    return slotIndex == DlogItem::SLOT_BB3 ? bb3_fields::getPinNumber(fieldIndex, bit) : bit + 1;
+}
+
 void getItemLabel(const DlogItem &item, char *text, size_t size) {
-    auto stream = getItemStream(item);
-    if (!stream) {
+    LoggableField field;
+    if (!findItemField(item, field)) {
         *text = 0;
     } else if (item.bit == DlogItem::BIT_NONE) {
-        stringCopy(text, size, stream->label);
+        stringCopy(text, size, field.label.c_str());
     } else {
-        snprintf(text, size, "%s%d", stream->label, item.bit + 1);
+        snprintf(text, size, "%s%d", field.label.c_str(), getPinNumber(item.slotIndex, item.fieldIndex, item.bit));
     }
 }
 
+void setYAxisNames(dlog_file::YAxis &yAxis, const DlogItem &item, int channelIndex, const std::string &color) {
+    auto set = [](auto &destination, const char *text) {
+        stringCopy(destination, sizeof(destination), text ? text : "");
+    };
+
+    int pin = item.bit == DlogItem::BIT_NONE ? 0 : item.bit + 1;
+    const char *pinLabel = "";
+    yAxis.channel = channelIndex + 1;
+    set(yAxis.color, color.c_str());
+
+    if (item.slotIndex == DlogItem::SLOT_BB3) {
+        yAxis.slot = 0;
+        set(yAxis.module, bb3_fields::getName());
+        set(yAxis.slotLabel, bb3_fields::getLabel());
+        set(yAxis.channelLabel, bb3_fields::getChannelLabel(channelIndex));
+        set(yAxis.channelColor, color.c_str());
+        if (pin) {
+            pinLabel = bb3_fields::getPinLabel(item.fieldIndex, pin);
+        }
+    } else {
+        ChannelAddress channelAddress(item.slotIndex, channelIndex);
+        yAxis.slot = item.slotIndex + 1;
+        set(yAxis.module, modules::getModule(item.slotIndex)->moduleName);
+        set(yAxis.slotLabel, labels_and_colors::getSlotLabelOrDefault(item.slotIndex));
+        set(yAxis.channelLabel, labels_and_colors::getChannelLabelOrDefault(channelAddress));
+        set(yAxis.channelColor, labels_and_colors::getChannelColorPerTheme(channelAddress).c_str());
+        if (pin && (labels_and_colors::getChannelPinLabel(channelAddress, pin, pinLabel) != 0 || !*pinLabel)) {
+            pinLabel = labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin);
+        }
+    }
+    set(yAxis.pinLabel, pinLabel);
+}
+
 bool getItemChannel(const DlogItem &item, ChannelAddress &channelAddress) {
-    auto stream = getItemStream(item);
-    if (!stream) {
+    LoggableField field;
+    if (!findItemField(item, field)) {
         return false;
     }
-    channelAddress = ChannelAddress(item.slotIndex, stream->channelIndex);
+    channelAddress = ChannelAddress(item.slotIndex, field.channelIndex);
     return true;
 }
 

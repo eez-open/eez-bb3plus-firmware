@@ -30,10 +30,13 @@
 #include <type_traits>
 
 #include <bb3/system.h>
+#include <bb3/analysis/spectrum.h>
+#include <bb3/analysis/spectrum_limits.h>
 #include <bb3/firmware.h>
 #include <bb3/platform/encoder.h>
 #include <bb3/event_queue.h>
 #include <bb3/fan.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 #include <eez/gui/gui.h>
 #include <eez/gui/thread.h>
 #include <bb3/gui/document.h>
@@ -184,7 +187,6 @@ static void initDefaultDevConf() {
     conf.profileAutoRecallEnabled = true;
     conf.profileAutoRecallLocation = 0;
 
-
     conf.ethernetEnabled = true;
     conf.ethernetScpiPort = TCP_PORT;
 
@@ -222,10 +224,15 @@ static void initDefaultDevConf() {
 
     conf.eventQueueFilter = event_queue::EVENT_TYPE_INFO;
 
-    conf.dlogViewLegendViewOption = DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK;
-    conf.dlogViewShowLabels = true;
-    conf.dlogViewChannelColors = false;
-    conf.dlogViewDrawerIsOpen = false;
+    conf.historyView.timePerDivision = 300;
+
+    conf.analysisView.drawerIsOpen = true;
+    conf.analysisView.window = analysis::WINDOW_BLACKMAN_HARRIS;
+    conf.analysisView.harmonicsMethod = analysis::HARMONICS_SYNCHRONOUS;
+    conf.analysisView.iecValue = analysis::IEC_GROUP;
+    conf.analysisView.harmonics = 40;
+    conf.analysisView.liveSampleRate = 16000;
+    conf.analysisView.liveTime = 1;
 
     conf.debugLogLevel = debug_log::LEVEL_OFF;
     conf.developerMode = false;
@@ -252,8 +259,10 @@ static void initDefaultDevConf() {
 // without '=' are skipped.
 // The scalar properties are in PROPERTIES, the slot groups ([system],
 // [slot1] ... [slot5]) and the encoder steps of the module fields
-// ([encoder_step1] ...: moduleType, field, step, custom) are written and read
-// by their own functions.
+// ([encoder_step1] ...: moduleType, field, step, custom) and the traces and the
+// scales of the history page ([history_trace1] ...: source, field, color,
+// [history_scale1] ...: unit, div, offset) are written and read by their own
+// functions.
 
 #define CONFIG_FILE_PATH "/config.txt"
 // written first, then renamed to CONFIG_FILE_PATH: a power loss while saving
@@ -424,10 +433,32 @@ static const Property PROPERTIES[] = {
 
     RANGE_PROPERTY("event_queue", "filter", eventQueueFilter, event_queue::EVENT_TYPE_INFO, event_queue::EVENT_TYPE_ERROR),
 
-    RANGE_PROPERTY("dlog_view", "legendViewOption", dlogViewLegendViewOption, DLOG_VIEW_LEGEND_VIEW_OPTION_HIDDEN, DLOG_VIEW_LEGEND_VIEW_OPTION_DOCK),
-    PROPERTY("dlog_view", "showLabels", dlogViewShowLabels),
-    PROPERTY("dlog_view", "channelColors", dlogViewChannelColors),
-    PROPERTY("dlog_view", "drawerIsOpen", dlogViewDrawerIsOpen),
+    PROPERTY("dlog", "saveFile", saveDlogFile),
+
+    RANGE_PROPERTY("history_view", "timePerDivision", historyView.timePerDivision, 1e-6, 1e9),
+    PROPERTY("history_view", "overlay", historyView.overlay),
+    PROPERTY("history_view", "channelColors", historyView.channelColors),
+    PROPERTY("history_view", "drawerIsOpen", historyView.drawerIsOpen),
+    RANGE_PROPERTY("history_view", "drawerTab", historyView.drawerTab, 0, 2),
+
+    RANGE_PROPERTY("analysis", "view", analysisView.view, 0, 2),
+    PROPERTY("analysis", "drawerIsOpen", analysisView.drawerIsOpen),
+    RANGE_PROPERTY("analysis", "drawerTab", analysisView.drawerTab, 0, 1),
+    RANGE_PROPERTY("analysis", "window", analysisView.window, analysis::WINDOW_RECTANGULAR, analysis::WINDOW_FLAT_TOP),
+    RANGE_PROPERTY("analysis", "harmonicsMethod", analysisView.harmonicsMethod, analysis::HARMONICS_FFT, analysis::HARMONICS_IEC),
+    RANGE_PROPERTY("analysis", "iecValue", analysisView.iecValue, analysis::IEC_HARMONIC, analysis::IEC_GROUP),
+    PROPERTY("analysis", "iecSmoothing", analysisView.iecSmoothing),
+    RANGE_PROPERTY("analysis", "harmonics", analysisView.harmonics, 2, 100),
+    RANGE_PROPERTY("analysis", "fundamental", analysisView.fundamental, 0, 1e6),
+    PROPERTY("analysis", "thdOfTotal", analysisView.thdOfTotal),
+    PROPERTY("analysis", "linearScale", analysisView.linearScale),
+    PROPERTY("analysis", "logarithmicAxis", analysisView.logarithmicAxis),
+    RANGE_PROPERTY("analysis", "liveSampleRate", analysisView.liveSampleRate, 1, 1e6),
+    RANGE_PROPERTY("analysis", "liveTime", analysisView.liveTime, 0, 1000),
+    RANGE_PROPERTY("analysis", "liveAverage", analysisView.liveAverage, 0, 7),
+    RANGE_PROPERTY("analysis", "limitClass", analysisView.limitClass, analysis::LIMIT_CLASS_NONE, analysis::LIMIT_CLASS_D),
+    PROPERTY("analysis", "voltageSource", analysisView.voltageSource),
+    PROPERTY("analysis", "voltageField", analysisView.voltageField),
 
     RANGE_PROPERTY("debug_log", "level", debugLogLevel, debug_log::LEVEL_OFF, debug_log::LEVEL_MAX),
     PROPERTY("developer", "mode", developerMode),
@@ -479,7 +510,82 @@ static bool writeProperties(profile::WriteContext &ctx, const DeviceConfiguratio
         WRITE_PROPERTY("custom", entry.custom ? 1 : 0);
     }
 
+    for (int i = 0; i < MAX_HISTORY_TRACES && conf.historyView.traces[i].source[0]; i++) {
+        auto &trace = conf.historyView.traces[i];
+        if (!ctx.group("history_trace", i + 1)) {
+            return false;
+        }
+        WRITE_PROPERTY("source", trace.source);
+        WRITE_PROPERTY("field", trace.field);
+        WRITE_PROPERTY("color", (unsigned int)trace.color);
+    }
+
+    for (int i = 0; i < MAX_HISTORY_SCALES && conf.historyView.scales[i].div > 0; i++) {
+        auto &scale = conf.historyView.scales[i];
+        if (!ctx.group("history_scale", i + 1)) {
+            return false;
+        }
+        WRITE_PROPERTY("unit", (unsigned int)scale.unit);
+        WRITE_PROPERTY("div", scale.div);
+        WRITE_PROPERTY("offset", scale.offset);
+    }
+
     return true;
+}
+
+// the groups [history_trace1] ... and [history_scale1] ...
+static bool readHistoryViewProperty(profile::ReadContext &ctx, DeviceConfiguration &conf, bool &valid) {
+    int number;
+    if (ctx.matchGroup("history_trace", number) && number >= 1 && number <= MAX_HISTORY_TRACES) {
+        auto &trace = conf.historyView.traces[number - 1];
+        if (ctx.matchProperty("source")) {
+            valid = FieldType<decltype(trace.source)>::read(ctx, "source", trace.source, 0, 0);
+        } else if (ctx.matchProperty("field")) {
+            valid = FieldType<decltype(trace.field)>::read(ctx, "field", trace.field, 0, 0);
+        } else if (ctx.matchProperty("color")) {
+            valid = FieldType<uint8_t>::read(ctx, "color", &trace.color, 0, labels_and_colors::NUM_COLORS);
+        } else {
+            return false;
+        }
+        return true;
+    }
+    if (ctx.matchGroup("history_scale", number) && number >= 1 && number <= MAX_HISTORY_SCALES) {
+        auto &scale = conf.historyView.scales[number - 1];
+        if (ctx.matchProperty("unit")) {
+            valid = FieldType<uint16_t>::read(ctx, "unit", &scale.unit, 0, UINT16_MAX);
+        } else if (ctx.matchProperty("div")) {
+            valid = FieldType<float>::read(ctx, "div", &scale.div, FLT_MIN, FLT_MAX);
+        } else if (ctx.matchProperty("offset")) {
+            valid = FieldType<float>::read(ctx, "offset", &scale.offset, -FLT_MAX, FLT_MAX);
+        } else {
+            return false;
+        }
+        return true;
+    }
+    return false;
+}
+
+// After the load: the complete traces and scales without gaps. False if one was
+// dropped.
+static bool compactHistoryView(HistoryView &view) {
+    bool result = true;
+    int count = 0;
+    for (int i = 0; i < MAX_HISTORY_TRACES; i++) {
+        if (view.traces[i].source[0] && view.traces[i].field[0]) {
+            memmove(&view.traces[count++], &view.traces[i], sizeof(HistoryTrace));
+        } else if (view.traces[i].source[0] || view.traces[i].field[0]) {
+            result = false;
+        }
+    }
+    memset(&view.traces[count], 0, (MAX_HISTORY_TRACES - count) * sizeof(HistoryTrace));
+    count = 0;
+    for (int i = 0; i < MAX_HISTORY_SCALES; i++) {
+        if (view.scales[i].div > 0) {
+            memmove(&view.scales[count++], &view.scales[i], sizeof(HistoryScale));
+        }
+    }
+    memset(&view.scales[count], 0, (MAX_HISTORY_SCALES - count) * sizeof(HistoryScale));
+    return result;
 }
 
 // the groups of the encoder steps: [encoder_step1] ... [encoder_step32]
@@ -602,7 +708,8 @@ static bool readProperty(profile::ReadContext &ctx, DeviceConfiguration &conf, b
         }
     }
 
-    return readSlotProperty(ctx, conf, valid) || readEncoderStepProperty(ctx, conf, valid);
+    return readSlotProperty(ctx, conf, valid) || readEncoderStepProperty(ctx, conf, valid) ||
+        readHistoryViewProperty(ctx, conf, valid);
 }
 
 // Reads /config.txt into g_devConf. False if there is no file or it has an
@@ -631,6 +738,10 @@ static bool load() {
     file.close();
 
     if (!compactEncoderSteps(g_devConf)) {
+        result = false;
+    }
+
+    if (!compactHistoryView(g_devConf.historyView)) {
         result = false;
     }
 
@@ -1127,20 +1238,16 @@ void setIsInhibitedByUser(int isInhibitedByUser) {
     g_devConf.isInhibitedByUser = isInhibitedByUser != 0;
 }
 
-void setDlogViewLegendViewOption(DlogViewLegendViewOption dlogViewLegendViewOption) {
-    g_devConf.dlogViewLegendViewOption = dlogViewLegendViewOption;
+void setHistoryView(const HistoryView &historyView) {
+    memcpy(&g_devConf.historyView, &historyView, sizeof(HistoryView));
 }
 
-void setDlogViewShowLabels(bool showLabels) {
-    g_devConf.dlogViewShowLabels = showLabels;
+void setSaveDlogFile(bool saveDlogFile) {
+    g_devConf.saveDlogFile = saveDlogFile;
 }
 
-void setDlogViewChannelColors(bool channelColors) {
-    g_devConf.dlogViewChannelColors = channelColors;
-}
-
-void setDlogViewDrawerIsOpen(bool drawerIsOpen) {
-    g_devConf.dlogViewDrawerIsOpen = drawerIsOpen;
+void setAnalysisView(const AnalysisView &analysisView) {
+    memcpy(&g_devConf.analysisView, &analysisView, sizeof(AnalysisView));
 }
 
 bool isSlotEnabled(int slotIndex) {

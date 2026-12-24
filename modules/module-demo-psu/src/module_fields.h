@@ -24,7 +24,7 @@
 #define MODULE_INFO_TYPE 0x999C
 #define MODULE_INFO_REVISION 0x0001
 #define MODULE_INFO_FIRMWARE_VERSION 0x0001
-#define MODULE_INFO_METADATA_VERSION 8
+#define MODULE_INFO_METADATA_VERSION 10
 #define MODULE_INFO_NAME "Demo PSU"
 #define MODULE_INFO_BRAND "Envox"
 
@@ -54,7 +54,7 @@ enum ModuleFieldIndex {
     MODULE_FIELD_LIST_STOP = 17, // persistent, integer, 0 .. 3
     MODULE_FIELD_YT_VIEW_RATE = 18, // persistent, float [second], 0.001 .. 300
     MODULE_FIELD_STATUS = 19, // integer
-    // 20 p.mon: float [watt], every 20 ms
+    // 20 p.mon: float [watt], every 20 ms, the product of u.mon, i.mon
     MODULE_FIELD_TEMPERATURE = 21, // float [celsius], every 500 ms
     MODULE_FIELD_DIN = 22, // integer, sampled up to 1000 S/s
     // 23 coupling.u_set: float [volt]

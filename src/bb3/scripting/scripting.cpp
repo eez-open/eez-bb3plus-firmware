@@ -404,19 +404,10 @@ void action_sys_settings_scripting_clear_auto_start_script() {
 	g_scriptingParameters.autoStartScript[0] = 0;
 }
 
-// the running script (the main page, the main menu, the dlog view)
+// the running script (the main page, the main menu)
 void data_script_is_started(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = scripting::isIdle() ? 0 : 1;
-    }
-}
-
-void data_script_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        // a copy: the script ends in the background thread
-        char scriptName[MAX_PATH_LENGTH + 1];
-        scripting::getScriptName(scriptName, sizeof(scriptName));
-        value = Value::makeStringRef(scriptName, -1, 0x6e41b7d9);
     }
 }
 

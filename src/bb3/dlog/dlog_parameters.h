@@ -22,6 +22,8 @@
 // the duration, the file and the trigger. Set by SCPI (SENSe:DLOG...) and the
 // dlog parameters page, used by dlog_record.
 
+#include <string>
+
 #include <bb3/firmware.h>
 #include <bb3/dlog/dlog_file.h>
 #include <bb3/module/module.h>
@@ -39,8 +41,15 @@ static const float DURATION_MIN = 1.0f;
 static const float DURATION_MAX = 86400000.0f;
 static const float DURATION_DEFAULT = 60.0f;
 
-// What a column logs: a sampled field of the module in the slot, or one bit
-// of a sampled bit field.
+// the time before the trigger, only of a recording of the field history
+static const float BEFORE_MIN = 0;
+static const float BEFORE_MAX = 60.0f;
+static const float BEFORE_DEFAULT = 0;
+
+static const size_t MAX_NAME_LENGTH = 128;
+
+// What a column logs: a sampled field of the module in the slot, one bit of a
+// sampled bit field, or the product of two sampled fields (the power).
 struct DlogItem {
     // the whole field
     static const uint8_t BIT_NONE = 0xFF;
@@ -65,6 +74,10 @@ static const size_t ITEM_LABEL_SIZE = 16;
 struct Parameters : public dlog_file::Parameters {
 	char filePath[MAX_PATH_LENGTH + 1] = { 0 };
 
+    // only of a recording of the field history
+    char name[MAX_NAME_LENGTH + 1] = { 0 };
+    float before = BEFORE_DEFAULT;
+
     // the columns, in order
     DlogItem dlogItems[MAX_NUM_OF_Y_AXES];
     int numDlogItems = 0;
@@ -87,27 +100,32 @@ struct Parameters : public dlog_file::Parameters {
     void toggleDlogItem(const DlogItem &item);
 };
 
-// The stream of the field of the item, nullptr if it can't be logged: the
-// module is not started, the field is not sampled (or not a bit field for a
-// bit item), or the slot is the follower of a coupling (the leader logs the
-// coupled channel).
-modules::FieldStream *getItemStream(const DlogItem &item);
-// The field streams of the slot (DlogItem::SLOT_BB3: of BB3+ itself), nullptr
-// if nothing can be logged in it.
-modules::FieldStreams *getSlotStreams(int slotIndex);
+// False if the item can't be logged: the module is not started, the field is
+// not sampled or a product (or not a bit field for a bit item), or the slot is
+// the follower of a coupling (the leader logs the coupled channel).
+bool canLogItem(const DlogItem &item);
 
 // What can be logged on a channel: every sampled field of the module channel
 // (of BB3+ itself on the channel 0 of DlogItem::SLOT_BB3), a bit field gives
-// an item per bit. In the order of the fields.
+// an item per bit, then the product fields. In the order of the fields.
 int getNumLoggableItems(ChannelAddress channelAddress);
 bool getLoggableItem(ChannelAddress channelAddress, int index, DlogItem &item);
 // The item of the channel with the label (compared without case), false if
 // there is none.
 bool findLoggableItem(ChannelAddress channelAddress, const char *label, DlogItem &item);
 
-// The label of the item: the label of its field, with the bit number (from 1)
+// The number of the pin of a bit (0 is the first) of a bit field of the slot (DlogItem::SLOT_BB3: of
+// BB3+ itself).
+int getPinNumber(int slotIndex, uint16_t fieldIndex, int bit);
+// The label of the item: the label of its field, with the number of the pin
 // for a bit item ("U", "AIN1", "DIN3"). Empty if the item can't be logged.
 void getItemLabel(const DlogItem &item, char *text, size_t size);
+// The parts of the name and the colors of the column of the item
+// (FIELD_ID_Y_MODULE .. FIELD_ID_Y_CHANNEL_COLOR of dlog_file.h): the names the
+// slot, the channel and the pin have now. A column of BB3+ itself has no slot.
+// The channel is the module channel of the field, the color is the one of the field
+// per theme.
+void setYAxisNames(dlog_file::YAxis &yAxis, const DlogItem &item, int channelIndex, const std::string &color);
 // The module channel of the item, false if the item can't be logged.
 bool getItemChannel(const DlogItem &item, ChannelAddress &channelAddress);
 
