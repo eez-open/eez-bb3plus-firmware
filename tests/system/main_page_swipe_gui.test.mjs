@@ -290,6 +290,52 @@ test("a swipe from outside of the slots opens the settings of the first slot wit
     assert.deepEqual(await bb3.errors(), []);
 });
 
+// No module to show: nothing is installed, or the slots of the modules are
+// hidden (Show only working slots). A module without a simulator library has no
+// firmware.
+const onlyWorkingSlots = (layout, hideNotificationsBar = 0) => stateDir => {
+    fs.appendFileSync(
+        path.join(stateDir, "storage", "config.txt"),
+        `[slot_view]\n\tlayout=${layout}\n\thideErrorSlots=1\n\thideNotificationsBar=${hideNotificationsBar}\n`
+    );
+};
+
+for (const [name, layout, swipe, swipeBack] of [
+    ["2 columns", LAYOUT_2_COLUMNS, swipeUp, swipeDown],
+    ["2 rows", LAYOUT_2_ROWS, swipeLeft, swipeRight],
+]) {
+    test(`no module installed, ${name}: the swipe to the settings shows a page with a message, the opposite swipe goes back`, {
+        slots: {},
+        simOnly: true,
+        beforeStart: onlyWorkingSlots(layout),
+    }, async bb3 => {
+        await waitForGui(bb3);
+        await swipe(bb3, [400, 380]);
+        await expectPage(bb3, PAGE.NO_MODULE_SETTINGS, "the page without a module");
+        await swipeBack(bb3, [400, 100]);
+        await expectPage(bb3, PAGE.MAIN, "the main page");
+        await swipeBack(bb3, [400, 100]);
+        await expectPage(bb3, PAGE.MAIN_MENU, "the main menu");
+        assert.deepEqual(await bb3.errors(), []);
+    });
+}
+
+test("the only module is hidden because it doesn't work: the swipe to the settings shows a page with a message", {
+    slots: {},
+    simOnly: true,
+    beforeStart: stateDir => {
+        onlyWorkingSlots(LAYOUT_2_COLUMNS)(stateDir);
+        fs.writeFileSync(path.join(stateDir, "storage", "slot_types.txt"), "slot1=0x0001\n");
+    },
+}, async bb3 => {
+    await waitForGui(bb3);
+    await swipeUp(bb3, [400, 380]);
+    await expectPage(bb3, PAGE.NO_MODULE_SETTINGS, "the page without a module");
+    await swipeDown(bb3, [400, 100]);
+    await expectPage(bb3, PAGE.MAIN, "the main page");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
 // the Close button of the error toast
 const TOAST_CLOSE = [400, 145];
 const LOCKED = "Front panel is locked!";
@@ -317,7 +363,7 @@ test("no swipe while the front panel is locked", { slots: TWO_MODULES, simOnly: 
     // and no swipe back; the finger starts on the Settings tile (the Unlock
     // tile works while the front panel is locked: no message)
     await bb3.write("SYST:COMM:RLST REM");
-    await startDrag(bb3, [556, 400], [556, 100], 1500);
+    await startDrag(bb3, [400, 400], [400, 100], 1500);
     await sleep(800);
     await expectPage(bb3, PAGE.MAIN_MENU, "the finger moves on the main menu");
     assert.equal(await waitForToast(bb3, "a touch while locked, on the main menu"), LOCKED);

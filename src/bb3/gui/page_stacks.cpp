@@ -39,6 +39,7 @@ namespace gui {
 
 static PageStack g_mainMenuStack;
 static PageStack g_slotSettingsStacks[NUM_SLOTS];
+static PageStack g_noModuleSettingsStack;
 
 ////////////////////////////////////////////////////////////////////////////////
 // The pages
@@ -143,6 +144,11 @@ static PageStack &getSlotSettingsStack(int slotIndex) {
     return stack;
 }
 
+static PageStack &getNoModuleSettingsStack() {
+    g_noModuleSettingsStack.setRootPage(PAGE_ID_NO_MODULE_SETTINGS);
+    return g_noModuleSettingsStack;
+}
+
 // the main page is under the place
 static void showPlace(PageStack &stack, PageAnimation animation) {
     if (g_deviceAppContext.getMainStack().getPage(0).pageId != PAGE_ID_MAIN) {
@@ -195,9 +201,27 @@ int getShownSlotSettings() {
     return -1;
 }
 
+void showNoModuleSettings() {
+    if (!isNoModuleSettingsShown()) {
+        showPlace(getNoModuleSettingsStack(), getSlotSettingsAnimation());
+    }
+}
+
+bool isNoModuleSettingsShown() {
+    return &g_deviceAppContext.getShownStack() == &g_noModuleSettingsStack;
+}
+
 // The shown settings of a slot follow its module: the settings page of the
-// module while it is OK, otherwise PAGE_ID_SLOT_SETTINGS.
+// module while it is OK, otherwise PAGE_ID_SLOT_SETTINGS. The page without a
+// module closes when there is a module to show.
 void DeviceAppContext::tickSlotSettingsPage() {
+    if (isNoModuleSettingsShown()) {
+        if (isAnyModuleToShow()) {
+            showMainPage();
+        }
+        return;
+    }
+
     int slotIndex = getShownSlotSettings();
     if (slotIndex == -1) {
         return;
@@ -318,7 +342,8 @@ void DeviceAppContext::closeHiddenExternalPages(Assets *externalAssets) {
 ////////////////////////////////////////////////////////////////////////////////
 // The page swipes, in the direction the places move. From the main page to the
 // main menu and to the settings of the slot under the finger (of the first slot
-// with a module the main page shows where the finger is on no slot), and back
+// with a module the main page shows where the finger is on no slot, of no
+// module if there is none to show), and back
 // from every page of them that is not a popup. The GUI of a script goes to the
 // background then and stays on its stack, the next swipe shows it again
 // (onShownStackChanged).
@@ -335,6 +360,9 @@ PageStack *DeviceAppContext::getPageSwipeStack(SwipeDirection direction, const W
             return &getMainMenuStack();
         }
         if (animation == getSlotSettingsAnimation()) {
+            if (!isAnyModuleToShow()) {
+                return &getNoModuleSettingsStack();
+            }
             int slotIndex = getMainPageSlotAt(x, y);
             if (slotIndex == -1) {
                 slotIndex = getNextShownModuleSlot(-1);

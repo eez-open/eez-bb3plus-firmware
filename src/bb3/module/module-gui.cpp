@@ -90,6 +90,44 @@ static int getVisibleSlotIndex(int visibleIndex) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// No module to show: the message in the place of the slots on the main page and
+// of the module settings (the user widget no_modules)
+
+static bool isAnyModuleInstalled() {
+    for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
+        if (g_slots[slotIndex]->moduleType != MODULE_TYPE_NONE) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool isAnyModuleToShow() {
+    return isAnyModuleInstalled() && getNumVisibleSlots() > 0;
+}
+
+// also the empty slots are slots to show, unless they are hidden
+void data_main_page_has_slots(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = getNumVisibleSlots() > 0;
+    }
+}
+
+void data_no_modules_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = isAnyModuleInstalled() ? "No working modules" : "No modules installed";
+    }
+}
+
+void data_no_modules_text(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = isAnyModuleInstalled() ?
+            "Slots without a working module are hidden. To see them, turn off \"Show only working slots\" in the slot view configuration." :
+            "Switch BB3+ off before you install a module.";
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // The slot context: the widgets in it show the slot (hmi::g_selectedSlotIndex)
 
 static void slotContextOperation(int slotIndex, DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {

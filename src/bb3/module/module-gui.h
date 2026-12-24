@@ -25,6 +25,10 @@ namespace gui {
 // one) that has a module, -1 if there is none. An empty slot has no settings.
 int getNextShownModuleSlot(int slotIndex);
 
+// false: no module is installed, or the slots of all of them are hidden (Show
+// only working slots). The module settings are PAGE_ID_NO_MODULE_SETTINGS then.
+bool isAnyModuleToShow();
+
 // The slot whose view of the main page is at the point of the display, -1 if
 // there is none. Not to be called while the widgets are drawn.
 int getMainPageSlotAt(int x, int y);

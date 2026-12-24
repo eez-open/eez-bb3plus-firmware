@@ -271,6 +271,25 @@ test("user switch 3 does nothing when the slots shown are empty", { slots: { 5: 
     assert.equal(await activePage(bb3), PAGE.MAIN);
 });
 
+test("user switch 3 without a module installed shows a page with a message, a click or its Home icon closes it", { slots: {}, simOnly: true }, async bb3 => {
+    await waitForGui(bb3);
+    assert.equal(await activePage(bb3), PAGE.MAIN);
+
+    await click(bb3, USER_SWITCH_3, PAGE.NO_MODULE_SETTINGS, "the page without a module");
+    await click(bb3, USER_SWITCH_3, PAGE.MAIN, "the main page");
+
+    await press(bb3, USER_SWITCH_3, PAGE.NO_MODULE_SETTINGS, "the page without a module");
+    await touch(bb3, [34, 452]);
+    await waitForPage(bb3, p => p === PAGE.MAIN, "the main page");
+
+    // the other places
+    await press(bb3, USER_SWITCH_3, PAGE.NO_MODULE_SETTINGS, "the page without a module");
+    await press(bb3, USER_SWITCH_1, PAGE.MAIN_MENU, "the main menu");
+    await press(bb3, USER_SWITCH_3, PAGE.NO_MODULE_SETTINGS, "the page without a module");
+    await press(bb3, USER_SWITCH_2, PAGE.MAIN, "the main page");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
 ////////////////////////////////////////////////////////////////////////////////
 // the screens move as with the page swipes and the animations of the pages
 

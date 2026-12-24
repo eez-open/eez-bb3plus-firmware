@@ -55,6 +55,11 @@ void showSlotSettings(int slotIndex);
 // the slot whose settings, or a page opened from them, are shown, -1: none
 int getShownSlotSettings();
 
+// The place of the module settings while there is no module to show
+// (isAnyModuleToShow): a page with a message.
+void showNoModuleSettings();
+bool isNoModuleSettingsShown();
+
 // One page deeper. A page that covers the display comes in from the right, a
 // popup (a smaller page) fades in, they go out the opposite way.
 void pushPage(int pageId);

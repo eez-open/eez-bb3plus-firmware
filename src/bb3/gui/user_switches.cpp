@@ -46,9 +46,10 @@ namespace gui {
 //
 // The actions Main menu and Module settings have a place each: the main menu
 // and the settings of the first slot the main page shows; Module settings is
-// also for the settings of another slot. While its place is shown a click goes
-// back one page, from the first page of the place to the main page. Otherwise
-// the click shows the place, as it was left.
+// also for the settings of another slot, and a page with a message if there is
+// no module to show. While its place is shown a click goes back one page, from
+// the first page of the place to the main page. Otherwise the click shows the
+// place, as it was left.
 //
 // The action Slot view configuration opens the slot view configuration (a
 // popup over the main page) only while the main page is the active page, from
@@ -93,7 +94,7 @@ static bool isPlaceShown(UserSwitchPlace place) {
     case USER_SWITCH_PLACE_MAIN_MENU:
         return isMainMenuShown();
     case USER_SWITCH_PLACE_SLOT_SETTINGS:
-        return getShownSlotSettings() != -1;
+        return getShownSlotSettings() != -1 || isNoModuleSettingsShown();
     default:
         return false;
     }
@@ -118,6 +119,8 @@ static void showPlace(UserSwitchPlace place) {
             int slotIndex = getNextShownModuleSlot(-1);
             if (slotIndex != -1) {
                 showModuleSettings(slotIndex);
+            } else if (!isAnyModuleToShow()) {
+                showNoModuleSettings();
             } else {
                 showMainPage();
             }
