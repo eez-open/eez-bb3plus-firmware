@@ -72,6 +72,12 @@ void restoreGroup(uint32_t group);
 // *RST
 void reset();
 
+// The power channels get other indexes, the control thread waits
+// (power_channels.cpp): the group stays, without the removed channel (cleared
+// if less than two remain).
+void onPowerChannelInserted(int powerChannelIndex);
+void onPowerChannelRemoved(int powerChannelIndex);
+
 // A module page sets the field: false if it is refused (a field with the role
 // REFUSED or REMOTE_PROGRAMMING of a tracked channel, the error is shown),
 // else the field with the same role of the other channels of the group is set

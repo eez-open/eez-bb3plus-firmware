@@ -2,7 +2,12 @@
 # (the folder with the CMakeLists.txt that builds the module library
 # module-<name> for the other simulators), built here as a WebAssembly module:
 # module-<name>.wasm in the folder of the web simulator. modules.json there is
-# the list of the module files, the web page loads them from it.
+# the list of the modules, the web page loads their files from it:
+#
+#   { "file": "module-<name>.wasm", "mesh": "module-<name>.mesh" }
+#
+# The mesh is the module in 3D, the file front.mesh in the folder of the module
+# (tools/make-front-panel.py makes it). A module without it has a plain mask.
 #
 # BB3_WEB_MODULES is the list of the folders. Without it, the modules of this
 # repository. To build other modules:
@@ -69,6 +74,19 @@ function(bb3_add_web_module dir)
     string(MD5 hash "${dir}")
     add_subdirectory("${dir}" "${CMAKE_BINARY_DIR}/modules/${hash}")
     message(STATUS "Module: ${dir}")
+
+    if(EXISTS "${dir}/front.mesh")
+        get_property(module_targets GLOBAL PROPERTY BB3_WEB_MODULE_TARGETS)
+        list(GET module_targets -1 module_target)
+        set(mesh "${WEB_DIR}/${module_target}.mesh")
+        add_custom_command(
+            OUTPUT "${mesh}"
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different "${dir}/front.mesh" "${mesh}"
+            DEPENDS "${dir}/front.mesh"
+        )
+        set_property(GLOBAL APPEND PROPERTY BB3_WEB_MODULE_MESHES "${mesh}")
+        set_property(GLOBAL PROPERTY BB3_WEB_MESH_OF_${module_target} "${module_target}.mesh")
+    endif()
 endfunction()
 
 foreach(dir ${BB3_WEB_MODULES})
@@ -80,7 +98,12 @@ get_property(module_targets GLOBAL PROPERTY BB3_WEB_MODULE_TARGETS)
 set(json "[")
 set(separator "")
 foreach(module_target ${module_targets})
-    string(APPEND json "${separator}\n    \"${module_target}.wasm\"")
+    string(APPEND json "${separator}\n    { \"file\": \"${module_target}.wasm\"")
+    get_property(mesh GLOBAL PROPERTY BB3_WEB_MESH_OF_${module_target})
+    if(mesh)
+        string(APPEND json ", \"mesh\": \"${mesh}\"")
+    endif()
+    string(APPEND json " }")
     set(separator ",")
 endforeach()
 string(APPEND json "\n]\n")

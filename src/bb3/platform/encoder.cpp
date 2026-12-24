@@ -42,6 +42,11 @@ namespace encoder {
 // written by the thread that reads SYSMCU frames, read by the GUI thread
 static std::atomic<int> g_counter;
 static std::atomic<float> g_speed;
+#if defined(EEZ_PLATFORM_SIMULATOR)
+static std::atomic<int> g_position;
+static std::atomic<bool> g_isMouseWheel{true};
+static std::atomic<bool> g_isMouseOverKnob;
+#endif
 
 // a click (the middle mouse button, SIMUlator:ENCoder, the switch of a remote
 // GUI) until the GUI thread reads it; the simulator writes the mouse state in
@@ -72,11 +77,37 @@ float getSpeed() {
 }
 
 void write(int counter, bool clicked) {
+#if defined(EEZ_PLATFORM_SIMULATOR)
+	if (counter != 0) {
+		g_isMouseWheel = !g_isMouseOverKnob;
+	}
+#endif
 	addCounter(counter);
 	if (clicked) {
 		g_clicked = true;
 	}
 }
+
+#if defined(EEZ_PLATFORM_SIMULATOR)
+void turnKnob(int counter) {
+    if (counter != 0) {
+        g_isMouseWheel = false;
+        addCounter(counter);
+    }
+}
+
+void setMouseOverKnob(bool isOver) {
+    g_isMouseOverKnob = isOver;
+}
+
+bool isMouseWheel() {
+    return g_isMouseWheel;
+}
+
+int getPosition() {
+    return g_position;
+}
+#endif
 
 void setRemoteButtonState(bool pressed) {
     if (!g_remoteButtonPressed.exchange(pressed) && pressed) {
@@ -162,6 +193,9 @@ static void addCounter(int counter) {
         // the speed first, the GUI thread reads it after the counter
         updateSpeed(counter, millis());
         g_counter += counter;
+#if defined(EEZ_PLATFORM_SIMULATOR)
+        g_position += counter;
+#endif
     }
 }
 

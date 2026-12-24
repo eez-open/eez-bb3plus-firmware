@@ -33,7 +33,9 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#include <atomic>
 #include <filesystem>
+#include <mutex>
 #include <string>
 
 #include <eez/flow/flow.h>
@@ -61,9 +63,25 @@ typedef bb3_module_library_t *(*GetModuleLibraryFuncType)();
 // the longest path of a module library file and of the folders used here
 static const size_t MAX_LIBRARY_PATH_LENGTH = 1024;
 
-static bb3_module_library_t *g_moduleLibraries[MAX_MODULE_LIBRARIES];
-static char g_moduleLibraryPaths[MAX_MODULE_LIBRARIES][MAX_LIBRARY_PATH_LENGTH];
+// A library is one module instance (its state is in its globals).
+struct LoadedLibrary {
+    void *handle = nullptr;
+    bb3_module_library_t *library = nullptr;
+};
+
+struct ModuleLibrary {
+    ModuleLibraryInfo info;
+    std::string path;
+    LoadedLibrary loaded;
+};
+
+static ModuleLibrary g_moduleLibraries[MAX_MODULE_LIBRARIES];
 static int g_numModuleLibraries;
+
+// the libraries used by the slots (init and destroy)
+static std::mutex g_slotLibrariesMutex;
+
+static std::atomic<uint32_t> g_moduleLeds[eez::NUM_SLOTS];
 
 // the library file names: module-<name>.dll (.so, .dylib)
 static const char LIBRARY_FILE_PREFIX[] = "module-";
@@ -94,45 +112,87 @@ static char *getExecutableDir() {
     return path;
 }
 
-static void addDynamicModule(const char *fullpath) {
+static void unloadLibrary(LoadedLibrary &loaded) {
+    if (loaded.handle) {
+#ifdef _WIN32
+        FreeLibrary((HMODULE)loaded.handle);
+#else
+        dlclose(loaded.handle);
+#endif
+    }
+    loaded = {};
+}
+
+static bool loadLibrary(const char *path, LoadedLibrary &loaded) {
+#ifdef _WIN32
+    loaded.handle = LoadLibraryA(path);
+#else
+    loaded.handle = dlopen(path, RTLD_LAZY);
+#endif
+    if (!loaded.handle) {
+        eez::debug_log::report("error", "module", -1, "Error loading module library: %s", path);
+        return false;
+    }
+
+    GetModuleLibraryFuncType getModuleLibraryFunc;
+#ifdef _WIN32
+    getModuleLibraryFunc = (GetModuleLibraryFuncType)GetProcAddress((HMODULE)loaded.handle, GET_MODULE_LIBRARY_FUNC_NAME);
+#else
+    getModuleLibraryFunc = (GetModuleLibraryFuncType)dlsym(loaded.handle, GET_MODULE_LIBRARY_FUNC_NAME);
+#endif
+    if (!getModuleLibraryFunc) {
+        eez::debug_log::report("error", "module", -1, "Error getting the function %s from the module library: %s", GET_MODULE_LIBRARY_FUNC_NAME, path);
+        unloadLibrary(loaded);
+        return false;
+    }
+
+    loaded.library = getModuleLibraryFunc();
+    if (!loaded.library) {
+        eez::debug_log::report("error", "module", -1, "%s returned NULL in the module library: %s", GET_MODULE_LIBRARY_FUNC_NAME, path);
+        unloadLibrary(loaded);
+        return false;
+    }
+
+    return true;
+}
+
+static void getLibraryInfo(const bb3_module_library_t *library, ModuleLibraryInfo &info) {
+    info.moduleType = library->module_type;
+    info.name = library->name;
+
+    const bb3_sim_front_t *front = library->front;
+    if (!front) {
+        return;
+    }
+    info.hasFront = true;
+    info.width = front->width == 2 ? 2 : 1;
+    if (front->mask) {
+        info.mask.assign(front->mask, front->mask + front->mask_size);
+    }
+    for (int i = 0; i < front->num_leds && i < BB3_SIM_MAX_LEDS; i++) {
+        const bb3_sim_led_t &led = front->leds[i];
+        info.leds.push_back({ led.name, led.x, led.y, led.size, { led.colors, led.colors + led.num_colors } });
+    }
+}
+
+static void addDynamicModule(const char *path, const std::string &libraryName) {
     if (g_numModuleLibraries == MAX_MODULE_LIBRARIES) {
         eez::debug_log::report("error", "module", -1, "Too many dynamic modules");
         return;
     }
 
-    // handle
-    void* handle;
-#ifdef _WIN32
-    handle = LoadLibraryA(fullpath);
-#else
-    handle = dlopen(fullpath, RTLD_LAZY);
-#endif
-    if (!handle) {
-        eez::debug_log::report("error", "module", -1, "Error loading module library: %s", fullpath);
+    ModuleLibrary &moduleLibrary = g_moduleLibraries[g_numModuleLibraries];
+    if (!loadLibrary(path, moduleLibrary.loaded)) {
         return;
     }
-
-    // get_module_library_func
-    GetModuleLibraryFuncType get_module_library_func;
-#ifdef _WIN32
-    get_module_library_func = (GetModuleLibraryFuncType)GetProcAddress((HMODULE)handle, GET_MODULE_LIBRARY_FUNC_NAME);
-#else
-    get_module_library_func = (GetModuleLibraryFuncType)dlsym(handle, GET_MODULE_LIBRARY_FUNC_NAME);
-#endif
-    if (!get_module_library_func) {
-        eez::debug_log::report("error", "module", -1, "Error getting the function %s from the module library: %s", GET_MODULE_LIBRARY_FUNC_NAME, fullpath);
+    if (findModuleLibrary(moduleLibrary.loaded.library->module_type)) {
+        eez::debug_log::report("warning", "module", -1, "Another module library has the module type 0x%04X, not used: %s", moduleLibrary.loaded.library->module_type, path);
+        unloadLibrary(moduleLibrary.loaded);
         return;
     }
-
-    bb3_module_library_t *module_library = get_module_library_func();
-    if (!module_library) {
-        eez::debug_log::report("error", "module", -1, "%s returned NULL in the module library: %s", GET_MODULE_LIBRARY_FUNC_NAME, fullpath);
-        return;
-    }
-
-    g_moduleLibraries[g_numModuleLibraries] = module_library;
-    snprintf(g_moduleLibraryPaths[g_numModuleLibraries], sizeof(g_moduleLibraryPaths[0]), "%s", fullpath);
-
+    moduleLibrary.path = path;
+    moduleLibrary.info.libraryName = libraryName;
+    getLibraryInfo(moduleLibrary.loaded.library, moduleLibrary.info);
     g_numModuleLibraries++;
 }
 
@@ -179,7 +239,7 @@ static void enumDynamicModules() {
                 const char *start = filename + LIBRARY_FILE_PREFIX_LENGTH;
                 const char *end = strrchr(start, '.');
                 if (end && strcmp(end, ext) == 0) {
-                    addDynamicModule(fullpath);
+                    addDynamicModule(fullpath, std::string(start, end - start));
                 }
             }
 
@@ -208,27 +268,49 @@ int getNumModuleLibraries() {
     return g_numModuleLibraries;
 }
 
-const bb3_module_library_t *getModuleLibrary(int index) {
-    return index >= 0 && index < g_numModuleLibraries ? g_moduleLibraries[index] : nullptr;
+const ModuleLibraryInfo *getModuleLibrary(int index) {
+    return index >= 0 && index < g_numModuleLibraries ? &g_moduleLibraries[index].info : nullptr;
+}
+
+static int findLibraryIndex(uint16_t moduleType) {
+    for (int i = 0; i < g_numModuleLibraries; i++) {
+        if (g_moduleLibraries[i].info.moduleType == moduleType) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+const ModuleLibraryInfo *findModuleLibrary(uint16_t moduleType) {
+    return getModuleLibrary(findLibraryIndex(moduleType));
+}
+
+uint32_t getModuleLeds(int slotIndex) {
+    return slotIndex >= 0 && slotIndex < eez::NUM_SLOTS ? g_moduleLeds[slotIndex].load() : 0;
 }
 
 // Same as the USB frames, large enough for the field samples of the data
 // logging at 128 kSPS.
 #define FRAME_SIZE 4096
 
-// Library used by each slot. A library is one module instance (its state is
-// in its globals), so the slots with the same module type get different
-// libraries: a copy of the library file made by loadLibraryCopy. The module
-// tells its instances apart by the slot (init).
-static int g_slotLibraryIndex[eez::NUM_SLOTS] = { -1, -1, -1, -1, -1 };
+// The library of each slot. The slots with the same module type get different
+// instances: the first one uses the library itself, the others a copy of its file
+// made by loadLibraryCopy. The module tells its instances apart by the slot (init).
+struct SlotLibrary {
+    // in g_moduleLibraries, -1: none
+    int index = -1;
+    // the copy, if the slot has one
+    LoadedLibrary copy;
+};
+static SlotLibrary g_slotLibraries[eez::NUM_SLOTS];
 
 // Loads another instance of the library for the slot: a copy of the library
 // file in the folder "module-copies" of the data folder, the OS loads a file at
-// another path as a new module with its own globals. -1 if it is not possible
+// another path as a new module with its own globals. False if it is not possible
 // (e.g. the copy is still loaded by another simulator instance with the same
 // data folder), then the slot shares the module instance.
-static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
-    const char *path = g_moduleLibraryPaths[libraryIndex];
+static bool loadLibraryCopy(int libraryIndex, uint8_t slotIndex, LoadedLibrary &copy) {
+    const char *path = g_moduleLibraries[libraryIndex].path.c_str();
 
     const char *fileName = strrchr(path, '/');
 #ifdef _WIN32
@@ -241,7 +323,7 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
 
     const char *ext = strrchr(fileName, '.');
     if (!ext) {
-        return -1;
+        return false;
     }
 
     std::string dir = eez::platform::getDataFolderPath() + "/module-copies";
@@ -275,17 +357,15 @@ static int loadLibraryCopy(int libraryIndex, uint8_t slotIndex) {
 #endif
     if (!copied) {
         eez::debug_log::report("warning", "module", slotIndex, "Can't copy module library %s to %s, slot %d shares the module instance", path, copyPath, slotIndex + 1);
-        return -1;
+        return false;
     }
 
-    int copyIndex = g_numModuleLibraries;
-    addDynamicModule(copyPath);
-    if (g_numModuleLibraries == copyIndex || g_moduleLibraries[copyIndex]->module_type != g_moduleLibraries[libraryIndex]->module_type) {
-        return -1;
+    if (!loadLibrary(copyPath, copy)) {
+        return false;
     }
 
     DebugLogInfo(eez::debug_log::LEVEL_BASIC, "module", "module library copy %s loaded for slot %d", copyPath, slotIndex + 1);
-    return copyIndex;
+    return true;
 }
 
 // Module library transmit is synchronous, so the exchange is done in
@@ -314,67 +394,41 @@ static bool module_bridge_local_is_firmware_installed(uint8_t slotIndex, uint16_
 
     loadDynamicModuleLibraries();
 
-    for (int i = 0; i < g_numModuleLibraries; i++) {
-        if (g_moduleLibraries[i]->module_type == moduleType) {
-            return true;
-        }
-    }
-
-    return false;
+    return findLibraryIndex(moduleType) != -1;
 }
 
 static void *module_bridge_local_init(uint8_t slotIndex, uint16_t moduleType) {
     loadDynamicModuleLibraries();
 
-    const int numSlots = sizeof(g_slotLibraryIndex) / sizeof(g_slotLibraryIndex[0]);
-    if (slotIndex >= numSlots) {
+    if (slotIndex >= eez::NUM_SLOTS) {
         return nullptr;
     }
 
-    // the library of the type the slot used before, else the first one of the
-    // type not used by another slot, else the first one of the type
-    int libraryIndex = g_slotLibraryIndex[slotIndex];
-    if (libraryIndex == -1 || g_moduleLibraries[libraryIndex]->module_type != moduleType) {
-        libraryIndex = -1;
-        for (int i = 0; i < g_numModuleLibraries; i++) {
-            if (g_moduleLibraries[i]->module_type != moduleType) {
-                continue;
-            }
-            bool usedByOtherSlot = false;
-            for (int j = 0; j < numSlots; j++) {
-                if (j != slotIndex && g_slotLibraryIndex[j] == i) {
-                    usedByOtherSlot = true;
-                }
-            }
-            if (libraryIndex == -1 || !usedByOtherSlot) {
-                libraryIndex = i;
-            }
-            if (!usedByOtherSlot) {
-                break;
-            }
-        }
-    }
-
+    int libraryIndex = findLibraryIndex(moduleType);
     if (libraryIndex == -1) {
         return nullptr;
     }
 
-    // used by another slot: this slot gets its own module instance
+    std::lock_guard<std::mutex> lock(g_slotLibrariesMutex);
+
     bool usedByOtherSlot = false;
-    for (int j = 0; j < numSlots; j++) {
-        if (j != slotIndex && g_slotLibraryIndex[j] == libraryIndex) {
+    for (int i = 0; i < eez::NUM_SLOTS; i++) {
+        if (i != slotIndex && g_slotLibraries[i].index == libraryIndex && !g_slotLibraries[i].copy.handle) {
             usedByOtherSlot = true;
         }
     }
+
+    SlotLibrary &slotLibrary = g_slotLibraries[slotIndex];
+    unloadLibrary(slotLibrary.copy);
+    slotLibrary.index = libraryIndex;
     if (usedByOtherSlot) {
-        int copyIndex = loadLibraryCopy(libraryIndex, slotIndex);
-        if (copyIndex != -1) {
-            libraryIndex = copyIndex;
-        }
+        loadLibraryCopy(libraryIndex, slotIndex, slotLibrary.copy);
     }
 
-    g_slotLibraryIndex[slotIndex] = libraryIndex;
-    bb3_module_library_t *moduleLibrary = g_moduleLibraries[libraryIndex];
+    bb3_module_library_t *moduleLibrary = slotLibrary.copy.library ? slotLibrary.copy.library : g_moduleLibraries[libraryIndex].loaded.library;
+    if (!moduleLibrary) {
+        return nullptr;
+    }
 
     const bb3_sim_board_t *board = nullptr;
 #if defined(EEZ_PLATFORM_SIMULATOR)
@@ -549,6 +603,21 @@ static bool isAssetsFrameLost(ModuleBridgeLocalContext *context) {
 }
 #endif
 
+// the LEDs after the module ran
+static void updateLeds(ModuleBridgeLocalContext *context) {
+    const bb3_sim_front_t *front = context->moduleLibrary->front;
+    if (!front || !front->get_leds) {
+        return;
+    }
+    uint8_t states[BB3_SIM_MAX_LEDS] = {};
+    front->get_leds(states);
+    uint32_t leds = 0;
+    for (int i = 0; i < BB3_SIM_MAX_LEDS; i++) {
+        leds |= (uint32_t)(states[i] & 0x0F) << (4 * i);
+    }
+    g_moduleLeds[context->slotIndex] = leds;
+}
+
 static int module_bridge_local_transmit_start(void *context_, const uint8_t *in_data, int data_length) {
     ModuleBridgeLocalContext *context = (ModuleBridgeLocalContext *)context_;
     if (context->transmitStarted || data_length <= 0 || data_length > FRAME_SIZE) {
@@ -563,6 +632,7 @@ static int module_bridge_local_transmit_start(void *context_, const uint8_t *in_
     onAssetsLostTransmit(context, data_length);
 #endif
     context->transmitResult = context->moduleLibrary->transmit(context->txBuffer, context->rxBuffer, data_length);
+    updateLeds(context);
     context->transmitStarted = true;
     return 0;
 }
@@ -596,6 +666,39 @@ static void module_bridge_local_sync_pulse(void *context_) {
     }
 }
 
+// The next instance starts with new globals: a copy is unloaded, the library
+// itself is loaded again.
+static void module_bridge_local_destroy(void *context_) {
+    ModuleBridgeLocalContext *context = (ModuleBridgeLocalContext *)context_;
+    uint8_t slotIndex = context->slotIndex;
+    delete context;
+
+    std::lock_guard<std::mutex> lock(g_slotLibrariesMutex);
+
+    SlotLibrary &slotLibrary = g_slotLibraries[slotIndex];
+    if (slotLibrary.copy.handle) {
+        unloadLibrary(slotLibrary.copy);
+    } else {
+        // not while a slot without a copy of its own shares it (loadLibraryCopy failed)
+        bool isShared = false;
+        for (int i = 0; i < eez::NUM_SLOTS; i++) {
+            isShared = isShared || (i != slotIndex && g_slotLibraries[i].index == slotLibrary.index && !g_slotLibraries[i].copy.handle);
+        }
+        if (!isShared) {
+            ModuleLibrary &moduleLibrary = g_moduleLibraries[slotLibrary.index];
+            unloadLibrary(moduleLibrary.loaded);
+            loadLibrary(moduleLibrary.path.c_str(), moduleLibrary.loaded);
+        }
+    }
+    slotLibrary.index = -1;
+
+    g_moduleLeds[slotIndex] = 0;
+#if defined(EEZ_PLATFORM_SIMULATOR)
+    // no power stage and ~DIB_FAULT of the module
+    eez::simulator::board::resetSlot(slotIndex);
+#endif
+}
+
 ModuleBridge g_moduleBridgeLocal = {
     FRAME_SIZE,
     false,
@@ -605,5 +708,7 @@ ModuleBridge g_moduleBridgeLocal = {
     module_bridge_local_transmit_poll,
     nullptr,
     nullptr,
-    module_bridge_local_sync_pulse
+    module_bridge_local_sync_pulse,
+    nullptr,
+    module_bridge_local_destroy
 };

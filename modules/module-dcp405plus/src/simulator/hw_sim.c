@@ -46,6 +46,9 @@ response to the assets request frame.
 // frame exchange, the EEPROM file
 #include <bb3-module-sim.h>
 
+// the picture of the front mask, made of front_mask.qoi by the build (CMakeLists.txt)
+#include "front_mask_qoi.h"
+
 // Resistive load connected to the output (SIMUlator:LOAD), 0 is a short
 // circuit, INFINITY an open circuit.
 #define LOAD_OHM_MIN 0.0f
@@ -709,12 +712,45 @@ static void sync_pulse(void) {
     bb3_sync_on_pulse();
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// The front mask and its LEDs, as the hardware drives them (hw/hw.c)
+
+enum { LED_CC, LED_CV, LED_RPC, LED_RPV, LED_SENSE, LED_OE, NUM_LEDS };
+
+static const bb3_sim_led_t leds[NUM_LEDS] = {
+    [LED_CC] = { "CC", 7.8f, 26.5f, 2.9f, 1, { 0xFF2A1A } },
+    [LED_CV] = { "CV", 12.85f, 26.5f, 2.9f, 1, { 0xFFD000 } },
+    [LED_RPC] = { "RPC: remote programming of the current", 7.8f, 33.5f, 2.9f, 1, { 0xFF2A1A } },
+    [LED_RPV] = { "RPV: remote programming of the voltage", 12.85f, 33.5f, 2.9f, 1, { 0x20E040 } },
+    [LED_SENSE] = { "Remote sense", 17.95f, 33.5f, 2.9f, 1, { 0xFFD000 } },
+    [LED_OE] = { "Output: green on, red coupled", 9.05f, 53.55f, 2.95f, 2, { 0x20E040, 0xFF2A1A } },
+};
+
+static void get_leds(uint8_t *states) {
+    states[LED_CC] = hw.output_enabled && hw.cc;
+    states[LED_CV] = hw.output_enabled && hw.cv;
+    states[LED_RPC] = hw.rprog == CH_RPROG_CURRENT;
+    states[LED_RPV] = hw.rprog == CH_RPROG_VOLTAGE;
+    states[LED_SENSE] = hw.remote_sense;
+    states[LED_OE] = !hw.output_enabled ? 0 : hw.coupled_led ? 2 : 1;
+}
+
+static const bb3_sim_front_t front = {
+    .width = 2,
+    .mask = front_mask_qoi,
+    .mask_size = sizeof(front_mask_qoi),
+    .leds = leds,
+    .num_leds = NUM_LEDS,
+    .get_leds = get_leds
+};
+
 static bb3_module_library_t module_library = {
     .module_type = MODULE_INFO_TYPE,
     .name = "DCP405+ Sim",
     .init = init,
     .transmit = transmit,
-    .sync_pulse = sync_pulse
+    .sync_pulse = sync_pulse,
+    .front = &front
 };
 
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {

@@ -38,10 +38,13 @@
 #include <bb3/history/history.h>
 #include <bb3/list/list_program.h>
 #include <bb3/list/list_feeder.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
+#include <bb3/mqtt.h>
 #include <bb3/power_channels.h>
 #include <bb3/coupling/coupling.h>
 #include <bb3/scpi/regs.h>
 #include <bb3/scpi/scpi.h>
+#include <bb3/tracking/tracking.h>
 #include <bb3/trigger.h>
 
 #include <bb3/module/module.h>
@@ -92,6 +95,8 @@ static std::atomic<bool> g_hasTemperature[CH_MAX];
 
 // the output was on at least once since BB3+ was started
 static std::atomic<bool> g_wasOutputOn[CH_MAX];
+// the output in the last status (addToHistory)
+static bool g_outputOn[CH_MAX];
 
 // Lists: a feeder per power channel, fed from the module thread while the
 // module runs the trigger (runLists .. stopLists), see list_feeder.h
@@ -129,18 +134,67 @@ static ModuleChannel *get(int powerChannelIndex) {
 ////////////////////////////////////////////////////////////////////////////////
 // Hooks
 
+// what BB3+ keeps by the power channel index, for a channel that gets another
+// one
+static void moveChannel(int from, int to) {
+    g_powerChannels[to] = g_powerChannels[from];
+    g_highTemperature[to] = g_highTemperature[from];
+    g_temperature[to] = g_temperature[from].load();
+    g_temperatureTime[to] = g_temperatureTime[from].load();
+    g_hasTemperature[to] = g_hasTemperature[from].load();
+    g_wasOutputOn[to] = g_wasOutputOn[from].load();
+    g_outputOn[to] = g_outputOn[from];
+    g_listExitStandby[to] = g_listExitStandby[from];
+    list::moveChannelList(from, to);
+    labels_and_colors::movePowerChannel(from, to);
+}
+
+static void applyRegisterBits(int powerChannelIndex, uint16_t condition, uint16_t event, bool ques);
+
+// After the power channels got other numbers: oldNum is CH_NUM before it.
+static void onChannelsRenumbered(int oldNum) {
+    for (int i = 0; i < CH_NUM || i < oldNum; i++) {
+        bool exists = i < CH_NUM;
+        applyRegisterBits(i, exists ? g_powerChannels[i]->quesCondition : 0, 0, true);
+        applyRegisterBits(i, exists ? g_powerChannels[i]->operCondition : 0, 0, false);
+    }
+    labels_and_colors::onPowerChannelsRenumbered();
+    mqtt::onPowerChannelsChanged();
+}
+
 bool onChannelCreated(ModuleChannel *channel) {
     if (channel->channelType != BB3_CHANNEL_TYPE_POWER || CH_NUM >= CH_MAX) {
         return false;
     }
 
-    int powerChannelIndex = CH_NUM++;
+    ControlThreadLock lock;
+
+    int oldNum = CH_NUM;
+    int powerChannelIndex = oldNum;
+    while (powerChannelIndex > 0 && g_powerChannels[powerChannelIndex - 1]->channelAddress.slotIndex > channel->channelAddress.slotIndex) {
+        powerChannelIndex--;
+    }
+    bool renumbered = powerChannelIndex < oldNum;
+    for (int i = oldNum; i > powerChannelIndex; i--) {
+        moveChannel(i - 1, i);
+    }
+
     g_powerChannels[powerChannelIndex] = channel;
-    g_listExitStandby[powerChannelIndex] = false;
+    g_highTemperature[powerChannelIndex] = {};
     g_temperature[powerChannelIndex] = NAN;
     g_hasTemperature[powerChannelIndex] = false;
+    g_wasOutputOn[powerChannelIndex] = false;
+    g_outputOn[powerChannelIndex] = false;
+    g_listExitStandby[powerChannelIndex] = false;
+    CH_NUM = oldNum + 1;
 
     list::resetChannelList(powerChannelIndex);
+
+    if (renumbered) {
+        labels_and_colors::clearPowerChannel(powerChannelIndex);
+        tracking::onPowerChannelInserted(powerChannelIndex);
+        onChannelsRenumbered(oldNum);
+    }
 
     // the first power channel of the module: the jobs in the module thread
     int slotIndex = channel->channelAddress.slotIndex;
@@ -153,6 +207,31 @@ bool onChannelCreated(ModuleChannel *channel) {
     }
 
     return true;
+}
+
+void onModuleRemoved(int slotIndex) {
+    ControlThreadLock lock;
+
+    stopLists(slotIndex);
+
+    int oldNum = CH_NUM;
+    for (int i = CH_NUM - 1; i >= 0; i--) {
+        if (g_powerChannels[i]->channelAddress.slotIndex != slotIndex) {
+            continue;
+        }
+        tracking::onPowerChannelRemoved(i);
+        // first the others move, so g_powerChannels never has an index
+        // without a channel below CH_NUM
+        for (int j = i; j + 1 < CH_NUM; j++) {
+            moveChannel(j + 1, j);
+        }
+        CH_NUM--;
+        labels_and_colors::clearPowerChannel(CH_NUM);
+    }
+
+    if (CH_NUM != oldNum) {
+        onChannelsRenumbered(oldNum);
+    }
 }
 
 // The status of the channel to the BB3+ registers: a bit that went to 1 and
@@ -183,7 +262,6 @@ static void addToHistory(ModuleChannel *channel, int powerChannelIndex, uint16_t
     int slotIndex = channel->channelAddress.slotIndex;
     int channelIndex = channel->channelAddress.channelIndex;
 
-    static bool g_outputOn[CH_MAX];
     bool on = !(operCondition & BB3_OPER_OE_OFF);
     bool wasOn = g_outputOn[powerChannelIndex];
     g_outputOn[powerChannelIndex] = on;

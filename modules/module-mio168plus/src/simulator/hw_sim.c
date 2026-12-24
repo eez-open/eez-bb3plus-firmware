@@ -54,6 +54,9 @@ response to the assets request frame.
 // frame exchange, the EEPROM file
 #include <bb3-module-sim.h>
 
+// the picture of the front mask, made of front_mask.qoi by the build (CMakeLists.txt)
+#include "front_mask_qoi.h"
+
 ////////////////////////////////////////////////////////////////////////////////
 // Test settings
 //
@@ -534,12 +537,20 @@ static void sync_pulse(void) {
     bb3_sync_on_pulse();
 }
 
+// The front mask, it has no LEDs
+static const bb3_sim_front_t front = {
+    .width = 1,
+    .mask = front_mask_qoi,
+    .mask_size = sizeof(front_mask_qoi)
+};
+
 static bb3_module_library_t module_library = {
     .module_type = MODULE_INFO_TYPE,
     .name = "MIO168+ Sim",
     .init = init,
     .transmit = transmit,
-    .sync_pulse = sync_pulse
+    .sync_pulse = sync_pulse,
+    .front = &front
 };
 
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {

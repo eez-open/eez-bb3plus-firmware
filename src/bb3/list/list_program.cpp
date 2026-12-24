@@ -83,6 +83,11 @@ void resetChannelList(int powerChannelIndex) {
     g_version++;
 }
 
+void moveChannelList(int fromPowerChannelIndex, int toPowerChannelIndex) {
+    g_channelsLists[toPowerChannelIndex] = g_channelsLists[fromPowerChannelIndex];
+    g_version++;
+}
+
 void reset() {
     for (int powerChannelIndex = 0; powerChannelIndex < CH_NUM; ++powerChannelIndex) {
         resetChannelList(powerChannelIndex);

@@ -29,7 +29,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { REPO_ROOT, test } from "../lib/bb3test.mjs";
 import { moduleProjectFields } from "../lib/module-project.mjs";
 
-const slots = { 1: "dcp405plus", 2: "dcp405plus", 3: "mio168plus", 4: "demo-psu" };
+const slots = { 1: "dcp405plus", 2: "dcp405plus", 4: "mio168plus", 5: "demo-psu" };
 const options = { slots, simOnly: true, timeout: 180000 };
 
 // what can be logged, by channel: the streams in the order of the module fields, then the
@@ -37,13 +37,13 @@ const options = { slots, simOnly: true, timeout: 180000 };
 const CATALOG = {
     "101": ["U", "I", "P"],
     "201": ["U", "I", "P"],
-    "301": ["DIN1", "DIN2", "DIN3", "DIN4", "DIN5", "DIN6", "DIN7", "DIN8"],
-    "303": ["AIN1"],
-    "304": ["AIN2"],
-    "305": ["AIN3"],
-    "306": ["AIN4"],
-    "401": ["U", "I", "P"],
-    "402": ["DIN1", "DIN2", "DIN3", "DIN4"]
+    "401": ["DIN1", "DIN2", "DIN3", "DIN4", "DIN5", "DIN6", "DIN7", "DIN8"],
+    "403": ["AIN1"],
+    "404": ["AIN2"],
+    "405": ["AIN3"],
+    "406": ["AIN4"],
+    "501": ["U", "I", "P"],
+    "502": ["DIN1", "DIN2", "DIN3", "DIN4"]
 };
 
 const catalogAnswer = channels => channels.flatMap(ch => CATALOG[ch].map(label => `"${label}",(@${ch})`)).join(",");
@@ -60,12 +60,12 @@ test("dlog items: set, query, delete, clear", options, async bb3 => {
     // the label without case
     await bb3.write('SENS:DLOG:ITEM1 "u",(@101)');
     await bb3.write('SENS:DLOG:ITEM2 "I",(@101)');
-    await bb3.write('SENS:DLOG:ITEM3 "DIN3",(@301)');
-    await bb3.write('SENS:DLOG:ITEM4 "AIN2",(@304)');
+    await bb3.write('SENS:DLOG:ITEM3 "DIN3",(@401)');
+    await bb3.write('SENS:DLOG:ITEM4 "AIN2",(@404)');
     assert.equal(await bb3.queryInt("SENS:DLOG:ITEM:COUN?"), 4);
     assert.equal(await bb3.query("SENS:DLOG:ITEM1?"), '"U",(@101)');
-    assert.equal(await bb3.query("SENS:DLOG:ITEM3?"), '"DIN3",(@301)');
-    assert.equal(await bb3.query("SENS:DLOG:ITEM4?"), '"AIN2",(@304)');
+    assert.equal(await bb3.query("SENS:DLOG:ITEM3?"), '"DIN3",(@401)');
+    assert.equal(await bb3.query("SENS:DLOG:ITEM4?"), '"AIN2",(@404)');
 
     // replace: the same item again, another item
     await bb3.write('SENS:DLOG:ITEM1 "U",(@101)');
@@ -75,8 +75,8 @@ test("dlog items: set, query, delete, clear", options, async bb3 => {
     // the later items move up
     await bb3.write("SENS:DLOG:ITEM2:DEL");
     assert.equal(await bb3.queryInt("SENS:DLOG:ITEM:COUN?"), 3);
-    assert.equal(await bb3.query("SENS:DLOG:ITEM2?"), '"DIN3",(@301)');
-    assert.equal(await bb3.query("SENS:DLOG:ITEM3?"), '"AIN2",(@304)');
+    assert.equal(await bb3.query("SENS:DLOG:ITEM2?"), '"DIN3",(@401)');
+    assert.equal(await bb3.query("SENS:DLOG:ITEM3?"), '"AIN2",(@404)');
     await bb3.expectError("SENS:DLOG:ITEM4:DEL", -114);
 
     await bb3.write("SENS:DLOG:ITEM:CLE");
@@ -86,18 +86,18 @@ test("dlog items: set, query, delete, clear", options, async bb3 => {
 test("dlog items: errors", options, async bb3 => {
     // a label the channel doesn't have
     await bb3.expectError('SENS:DLOG:ITEM1 "R",(@101)', -224);
-    await bb3.expectError('SENS:DLOG:ITEM1 "AIN1",(@304)', -224);
+    await bb3.expectError('SENS:DLOG:ITEM1 "AIN1",(@404)', -224);
     // DIN has 4 bits in the demo module
-    await bb3.expectError('SENS:DLOG:ITEM1 "DIN5",(@402)', -224);
+    await bb3.expectError('SENS:DLOG:ITEM1 "DIN5",(@502)', -224);
     // a bit field only by bits
-    await bb3.expectError('SENS:DLOG:ITEM1 "DIN",(@301)', -224);
+    await bb3.expectError('SENS:DLOG:ITEM1 "DIN",(@401)', -224);
     // longer than any label
     await bb3.expectError('SENS:DLOG:ITEM1 "ABCDEFGHIJKLMNOP",(@101)', -224);
     // the channel is required, one channel
     await bb3.expectError('SENS:DLOG:ITEM1 "U"', -109);
     await bb3.expectError('SENS:DLOG:ITEM1 "U",(@101,201)', -241);
-    // no module in slot 5: the channel doesn't exist
-    await bb3.expectError('SENS:DLOG:ITEM1 "U",(@501)', -224);
+    // no module in slot 3: the channel doesn't exist
+    await bb3.expectError('SENS:DLOG:ITEM1 "U",(@301)', -224);
 
     // an item is in the list once
     await bb3.write('SENS:DLOG:ITEM1 "U",(@101)');
@@ -109,7 +109,7 @@ test("dlog items: errors", options, async bb3 => {
     await bb3.write("TRIG:DLOG:SOUR BUS");
     await bb3.write('INIT:DLOG "/Recordings/items.dlog"');
     try {
-        await bb3.expectError('SENS:DLOG:ITEM3 "DIN1",(@301)', 752);
+        await bb3.expectError('SENS:DLOG:ITEM3 "DIN1",(@401)', 752);
         await bb3.expectError("SENS:DLOG:ITEM1:DEL", 752);
         await bb3.expectError("SENS:DLOG:ITEM:CLE", 752);
         // the queries work
@@ -126,9 +126,9 @@ test("dlog items: errors", options, async bb3 => {
 
 test("dlog items: the catalog", options, async bb3 => {
     assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT? (@101)"), catalogAnswer(["101"]));
-    assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT? (@301,402)"), catalogAnswer(["301", "402"]));
-    // the DOUT channel (302) has nothing to log
-    assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT? (@302)"), '""');
+    assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT? (@401,502)"), catalogAnswer(["401", "502"]));
+    // the DOUT channel (402) has nothing to log
+    assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT? (@402)"), '""');
     // all the channels, the inputs of BB3+ itself first (dlog_bb3_fields.test.mjs)
     assert.equal(await bb3.query("SENS:DLOG:ITEM:CAT?"), `"DIN1",(@0),"DIN2",(@0),"DIN3",(@0),${catalogAnswer(Object.keys(CATALOG))}`);
 });
@@ -267,7 +267,7 @@ test("dlog items: a recording from four modules, with the parts of the names and
     assert.ok(dataSize >= 150 && dataSize <= 210, `rows ${dataSize}`);
     assert.equal(ids.has(FIELD_ID_Y_CHANNEL_INDEX), false);
 
-    const MODULE_NAMES = { 1: "DCP405+", 2: "DCP405+", 3: "MIO168+", 4: "Demo PSU" };
+    const MODULE_NAMES = { 1: "DCP405+", 2: "DCP405+", 4: "MIO168+", 5: "Demo PSU" };
     for (let i = 0; i < items.length; i++) {
         const [label, ch] = items[i];
         const slot = Number(ch[0]);

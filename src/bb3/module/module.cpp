@@ -63,6 +63,7 @@
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
 #include "module-bridge-local.h"
+#include "module-slot-change.h"
 #elif defined(EEZ_PLATFORM_CM5_RASPI)
 #include "dib-bridge-spi.h"
 #include "dib-bridge-usb.h"
@@ -517,7 +518,10 @@ void Module::resync(bool checkAssets) {
     if (!started) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
         // firmware is programmed by changing the module type in slot_types.txt
-        readSlotModuleType(slotIndex, moduleType);
+        uint16_t storedModuleType;
+        if (readSlotModuleType(slotIndex, storedModuleType) && modules::isPlaceFree(slotIndex, storedModuleType)) {
+            moduleType = storedModuleType;
+        }
 #endif
         start();
         return;
@@ -655,6 +659,8 @@ static const uint32_t RELOAD_GUI_TIMEOUT_MS = 10000;
 static const uint32_t RETIRED_FREE_DELAY_MS = 10000;
 
 struct RetiredModuleData {
+    // the module taken out of its slot (Module::retire), nullptr for a reload
+    Module *module;
     Assets *assets;
     uint8_t *moduleFields;
     bool *moduleFieldsDirty;
@@ -910,6 +916,31 @@ void Module::reload() {
     }
 }
 
+void Module::retire() {
+    started = false;
+    startCount++;
+
+    clearPendingActions();
+    eez::scpi::unregisterModuleCommands(slotIndex);
+
+    if (assets) {
+        gui::g_deviceAppContext.closeExternalPages(assets);
+        flow::stop(assets);
+        forgetExternalAssets(assets);
+    }
+    push::onModuleReloaded(slotIndex);
+
+    RetiredModuleData retired = {};
+    retired.module = this;
+    retired.assets = assets;
+    retired.moduleFields = moduleFields;
+    retired.moduleFieldsDirty = moduleFieldsDirty;
+    retired.streams = fieldStreams.release();
+    retired.profileVariables = profileVariables;
+    retired.time = millis();
+    g_retiredModuleData.push_back(retired);
+}
+
 void reloadPendingModules() {
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
         Module *module = getModule(slotIndex);
@@ -928,6 +959,9 @@ void freeRetiredModuleData() {
             continue;
         }
 
+        if (retired.module) {
+            retired.module->comm.free();
+        }
         if (retired.assets) {
             free(retired.assets);
         }
@@ -943,9 +977,11 @@ void freeRetiredModuleData() {
         if (retired.profileVariables) {
             free(retired.profileVariables);
         }
-        g_retiredModuleData.erase(g_retiredModuleData.begin() + i);
+        DebugLogInfo(debug_log::LEVEL_BASIC, "module",
+                     retired.module ? "the data of the removed module are freed"
+                                    : "the assets replaced by a reload are freed");
 
-        DebugLogInfo(debug_log::LEVEL_BASIC, "module", "the assets replaced by a reload are freed");
+        g_retiredModuleData.erase(g_retiredModuleData.begin() + i);
     }
 }
 

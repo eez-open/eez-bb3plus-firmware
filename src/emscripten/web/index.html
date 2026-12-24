@@ -16,7 +16,15 @@
   </header>
 
   <main>
-    <canvas id="canvas" tabindex="0" width="1840" height="862"></canvas>
+    <div id="front-panel">
+      <canvas id="canvas" tabindex="0"></canvas>
+      <label id="rotation" title="Drag the enclosure to turn it, with Shift or the right button to move it, the wheel zooms.">
+        <input id="rotation-toggle" type="checkbox" autocomplete="off">
+        Rotate
+      </label>
+    </div>
+
+    <div id="slots"></div>
 
     <section id="console">
       <div id="console-output" aria-live="polite"></div>
@@ -28,6 +36,7 @@
     </section>
   </main>
 
+  <script src="front-panel.js"></script>
   <script src="main.js"></script>
   <script async src="bb3-plus.js"></script>
 </body>

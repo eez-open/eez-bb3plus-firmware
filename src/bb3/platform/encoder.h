@@ -48,6 +48,20 @@ void setRemoteButtonState(bool pressed);
 void write(int counter);
 #endif
 
+#if defined(EEZ_PLATFORM_SIMULATOR)
+// The knob of the simulated front panel, any thread: turned by counter detents
+// (clockwise is positive).
+void turnKnob(int counter);
+// The mouse is over the knob: its wheel turns the knob.
+void setMouseOverKnob(bool isOver);
+// The last counts came from the mouse wheel over the display and not from the
+// knob: a list then scrolls as in other programs, the other way than with the
+// knob.
+bool isMouseWheel();
+// all the counts so far, the angle of the knob in detents
+int getPosition();
+#endif
+
 bool isButtonPressed();
 
 } // namespace encoder

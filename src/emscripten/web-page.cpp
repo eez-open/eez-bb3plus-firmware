@@ -24,6 +24,11 @@
 
 #include <emscripten.h>
 
+#include <stdio.h>
+
+#include <string>
+#include <vector>
+
 #include <eez/core/os.h>
 #include <eez/gui/gui.h>
 #include <eez/gui/display.h>
@@ -31,42 +36,160 @@
 #include <bb3/console.h>
 #include <bb3/firmware.h>
 #include <bb3/keyboard.h>
+#include <bb3/libs/image/qoi.h>
+#include <bb3/module/module.h>
+#include <bb3/module/module-bridge-local.h>
+#include <bb3/module/module-slot-change.h>
+#include <bb3/platform/button.h>
+#include <bb3/platform/encoder.h>
 
 extern "C" {
 
-// web-page-library.js: draws the frame on the canvas of the page
+// web-page-library.js: gives the frame to the page
 void bb3_web_page_put_frame(const uint32_t *frame, int width, int height);
 
 ////////////////////////////////////////////////////////////////////////////////
 // The display
 
-EMSCRIPTEN_KEEPALIVE int bb3_web_page_get_display_width() {
-    return DISPLAY_WIDTH;
-}
-
-EMSCRIPTEN_KEEPALIVE int bb3_web_page_get_display_height() {
-    return DISPLAY_HEIGHT;
-}
-
-// Called for every frame of the page (requestAnimationFrame): draws the frame
-// of the display if there is a new one. Returns 1 if it is drawn.
-EMSCRIPTEN_KEEPALIVE int bb3_web_page_draw_frame() {
+// Called for every frame of the page (requestAnimationFrame): gives the picture
+// of the display to the page (Module.onDisplayFrame) if there is a new one.
+EMSCRIPTEN_KEEPALIVE void bb3_web_page_update_display() {
     static uint32_t g_drawnFrameCounter;
 
     uint32_t counter;
     const uint32_t *frame = eez::gui::display::getPresentedFrame(counter);
     if (!frame || counter == g_drawnFrameCounter) {
-        return 0;
+        return;
     }
     g_drawnFrameCounter = counter;
 
     bb3_web_page_put_frame(frame, DISPLAY_WIDTH, DISPLAY_HEIGHT);
-    return 1;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The keyboard. The mouse and the mouse wheel (the encoder) are onPointerEvent
-// and onMouseWheelEvent of the EEZ Framework.
+// The front panel (web/front-panel.js). The mouse and the mouse wheel over the
+// display are onPointerEvent and onMouseWheelEvent of the EEZ Framework.
+
+// index: 0 to 3
+EMSCRIPTEN_KEEPALIVE void bb3_web_page_set_user_switch(int index, int pressed) {
+    if (index >= 0 && index < 4) {
+        eez::platform::g_userSwitchPressed[index] = pressed != 0;
+    }
+}
+
+// counter: detents, clockwise is positive
+EMSCRIPTEN_KEEPALIVE void bb3_web_page_turn_knob(int counter) {
+    eez::platform::encoder::turnKnob(counter);
+}
+
+EMSCRIPTEN_KEEPALIVE void bb3_web_page_click_knob() {
+    eez::platform::encoder::write(0, true);
+}
+
+// the angle of the knob in detents
+EMSCRIPTEN_KEEPALIVE int bb3_web_page_get_knob_position() {
+    return eez::platform::encoder::getPosition();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The modules
+
+static std::string toJson(const std::string &text) {
+    std::string json = "\"";
+    for (char c : text) {
+        if (c == '"' || c == '\\') {
+            json += '\\';
+        }
+        if ((unsigned char)c >= ' ') {
+            json += c;
+        }
+    }
+    return json + "\"";
+}
+
+// The module types that can be put in the slots, after the boot. JSON:
+//
+//   [{ type, library, name, width, leds: [{ name, x, y, size, colors: [0xRRGGBB, ...] }, ...] }, ...]
+//
+// library is <library> of the file module-<library>.wasm, for the others see
+// ModuleLibraryInfo.
+EMSCRIPTEN_KEEPALIVE const char *bb3_web_page_get_module_types() {
+    static std::string json;
+    json = "[";
+    for (int i = 0; i < getNumModuleLibraries(); i++) {
+        const ModuleLibraryInfo *library = getModuleLibrary(i);
+        json += i > 0 ? "," : "";
+        json += "{\"type\":" + std::to_string(library->moduleType);
+        json += ",\"library\":" + toJson(library->libraryName);
+        json += ",\"name\":" + toJson(library->name);
+        json += ",\"width\":" + std::to_string(library->width);
+        json += ",\"leds\":[";
+        for (size_t j = 0; j < library->leds.size(); j++) {
+            const ModuleLibraryInfo::Led &led = library->leds[j];
+            json += j > 0 ? "," : "";
+            json += "{\"name\":" + toJson(led.name);
+            json += ",\"x\":" + std::to_string(led.x);
+            json += ",\"y\":" + std::to_string(led.y);
+            json += ",\"size\":" + std::to_string(led.size);
+            json += ",\"colors\":[";
+            for (size_t k = 0; k < led.colors.size(); k++) {
+                json += (k > 0 ? "," : "") + std::to_string(led.colors[k]);
+            }
+            json += "]}";
+        }
+        json += "]}";
+    }
+    json += "]";
+    return json.c_str();
+}
+
+// The picture of the front mask of a module type: size is set to its width and
+// height, the result are its pixels (R, G, B, A), valid until the next call. NULL
+// if it has none.
+EMSCRIPTEN_KEEPALIVE const uint32_t *bb3_web_page_get_module_mask(int moduleType, int *size) {
+    static std::vector<uint32_t> pixels;
+    const ModuleLibraryInfo *library = findModuleLibrary((uint16_t)moduleType);
+    if (!library || library->mask.empty() || !qoiDecode(library->mask.data(), library->mask.size(), pixels, size[0], size[1])) {
+        return nullptr;
+    }
+    return pixels.data();
+}
+
+EMSCRIPTEN_KEEPALIVE int bb3_web_page_get_num_slots() {
+    return eez::NUM_SLOTS;
+}
+
+// 0 for an empty slot
+EMSCRIPTEN_KEEPALIVE int bb3_web_page_get_slot_module_type(int slotIndex) {
+    return eez::modules::getSlotModuleType(slotIndex);
+}
+
+// 1 while the module of the slot is being changed
+EMSCRIPTEN_KEEPALIVE int bb3_web_page_is_slot_changing(int slotIndex) {
+    return eez::modules::isSlotChanging(slotIndex);
+}
+
+// 1 if the module can be in the slot (module/module-slot-change.h)
+EMSCRIPTEN_KEEPALIVE int bb3_web_page_fits_in_slot(int slotIndex, int moduleType) {
+    return eez::modules::fitsInSlot(slotIndex, (uint16_t)moduleType);
+}
+
+// the slot of the wide module that covers this slot, -1 if none
+EMSCRIPTEN_KEEPALIVE int bb3_web_page_get_covering_slot(int slotIndex) {
+    return eez::modules::getCoveringSlot(slotIndex);
+}
+
+EMSCRIPTEN_KEEPALIVE void bb3_web_page_set_slot_module_type(int slotIndex, int moduleType) {
+    eez::modules::changeSlotModule(slotIndex, (uint16_t)moduleType);
+}
+
+// see getModuleLeds
+EMSCRIPTEN_KEEPALIVE uint32_t bb3_web_page_get_slot_leds(int slotIndex) {
+    return getModuleLeds(slotIndex);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The keyboard
 
 // mod: KEY_MOD_..., scancode: the USB HID usage of the key (KEY_...)
 EMSCRIPTEN_KEEPALIVE void bb3_web_page_on_key_down(int mod, int scancode) {

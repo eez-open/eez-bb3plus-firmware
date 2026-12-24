@@ -937,7 +937,8 @@ static void updateSources() {
 
         bool running = recording && recording->running;
         if (recording) {
-            bool lost = false;
+            // another module in the slot
+            bool lost = started && recording->streams != &module->fieldStreams;
             for (auto &field : recording->fields) {
                 lost = lost || (field.recorder && field.recorder->isLost());
             }

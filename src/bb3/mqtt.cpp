@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <atomic>
+
 #include <eez/conf-internal.h>
 
 #include <stdlib.h>
@@ -410,6 +412,28 @@ const char *getClientId() {
 bool peekEvent(int16_t &eventId, const char *&text);
 void removeEvent();
 
+static std::atomic<bool> g_powerChannelsChanged{false};
+
+void onPowerChannelsChanged() {
+    g_powerChannelsChanged = true;
+}
+
+// everything of the power channels is published again
+static void resetChannelStates() {
+    for (int i = 0; i < CH_MAX; i++) {
+        g_channelStates[i].modelPublished = false;
+        g_channelStates[i].oe = -1;
+        g_channelStates[i].uSet.value = NAN;
+        g_channelStates[i].iSet.value = NAN;
+        g_channelStates[i].temperature.value = NAN;
+        g_channelStates[i].totalOnTime = 0xFFFFFFFF;
+        g_channelStates[i].lastOnTime = 0xFFFFFFFF;
+    }
+
+    g_lastChannelIndex = 0;
+    g_lastValueIndex = 0;
+}
+
 void setState(ConnectionState connectionState) {
     if (connectionState == CONNECTION_STATE_CONNECTED) {
         if (g_lastError != EEZ_MQTT_ERROR_NONE) {
@@ -426,18 +450,7 @@ void setState(ConnectionState connectionState) {
         mqtt_subscribe(&g_client, subTopicSystem, 0);
         mqtt_subscribe(&g_client, subTopicDcpsupply, 0);
 
-        for(int i = 0; i < CH_NUM; i++) {
-            g_channelStates[i].modelPublished = false;
-            g_channelStates[i].oe = -1;
-            g_channelStates[i].uSet.value = NAN;
-            g_channelStates[i].iSet.value = NAN;
-            g_channelStates[i].temperature.value = NAN;
-            g_channelStates[i].totalOnTime = 0xFFFFFFFF;
-            g_channelStates[i].lastOnTime = 0xFFFFFFFF;
-        }
-
-        g_lastChannelIndex = 0;
-        g_lastValueIndex = 0;
+        resetChannelStates();
     }
 
     g_connectionState = connectionState;
@@ -479,6 +492,10 @@ static void publishMeasuredValue(int powerChannelIndex, const char *header, cons
 }
 
 void tick() {
+    if (g_powerChannelsChanged.exchange(false)) {
+        resetChannelStates();
+    }
+
     uint32_t tickCount = millis();
 
     if (ethernet::g_testResult != TEST_OK) {

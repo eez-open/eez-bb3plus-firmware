@@ -1186,12 +1186,31 @@ static void sync_pulse(void) {
     bb3_sync_on_pulse();
 }
 
+// The front: a plain mask with the name of the module and a LED for the
+// acquisition
+static const bb3_sim_led_t leds[] = {
+    { "Yellow: waits for the trigger, green: triggered", 8.9f, 26.5f, 2.9f, 2, { 0xFFD000, 0x20E040 } }
+};
+
+static void get_leds(uint8_t *states) {
+    hw_state_t state = hw_acquisition_get_state();
+    states[0] = state == HW_STATE_IDLE ? 0 : state == HW_STATE_PRE_TRIGGER || state == HW_STATE_WAIT_TRIGGER ? 1 : 2;
+}
+
+static const bb3_sim_front_t front = {
+    .width = 1,
+    .leds = leds,
+    .num_leds = 1,
+    .get_leds = get_leds
+};
+
 static bb3_module_library_t module_library = {
     .module_type = MODULE_INFO_TYPE,
     .name = "Demo Scope",
     .init = init,
     .transmit = transmit,
-    .sync_pulse = sync_pulse
+    .sync_pulse = sync_pulse,
+    .front = &front
 };
 
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {

@@ -428,9 +428,9 @@ async function recordFile(bb3, period, duration) {
     return { recording, file: readRecording(getFile(bb3, "file.dlog")), exported: await exportRecording(bb3, recording.id) };
 }
 
-test("recordings: the DLOG file of more modules, and the export", { slots: { 1: "dcp405plus", 2: "dcp405plus", 3: "mio168plus" }, env, simOnly: true, timeout: 180000 }, async bb3 => {
-    await getSource(bb3, 3);
-    const items = [["U", 101], ["U", 201], ["AIN1", 303], ["DIN1", 301]];
+test("recordings: the DLOG file of more modules, and the export", { slots: { 1: "dcp405plus", 2: "dcp405plus", 4: "mio168plus" }, env, simOnly: true, timeout: 180000 }, async bb3 => {
+    await getSource(bb3, 4);
+    const items = [["U", 101], ["U", 201], ["AIN1", 403], ["DIN1", 401]];
     await setItems(bb3, ...items);
     // by the clock of BB3+, and by the one of a module
     for (const period of [0.02, 0.001]) {

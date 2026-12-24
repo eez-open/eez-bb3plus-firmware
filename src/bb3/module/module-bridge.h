@@ -69,4 +69,10 @@ typedef struct {
     // only while no exchange is in progress. nullptr if the bridge has
     // nothing to close.
     void (*close)(void *context);
+
+    // The module is taken out of the slot: the bridge context is deleted, the
+    // next init starts the module from its power on state. Called only while no
+    // exchange is in progress. nullptr if the bridge doesn't support it (the
+    // modules of the hardware are changed with the power off).
+    void (*destroy)(void *context);
 } ModuleBridge;

@@ -38,6 +38,7 @@
 #include <sys/stat.h>
 
 #include <algorithm>
+#include <atomic>
 #include <condition_variable>
 #include <mutex>
 #include <string>
@@ -85,6 +86,13 @@ void bb3_module_host_unload(int instanceId);
 int bb3_module_host_call_init(int instanceId, uint32_t func, int slotIndex);
 int bb3_module_host_call_transmit(int instanceId, uint32_t func, const uint8_t *inData, uint8_t *outData, int dataLength);
 void bb3_module_host_call_sync_pulse(int instanceId, uint32_t func);
+// bb3_sim_front_t.get_leds: count states, 0 if off
+void bb3_module_host_call_get_leds(int instanceId, uint32_t func, uint8_t *states, uint32_t count);
+
+// Copies size bytes at ptr of the memory of the module.
+void bb3_module_host_read(int instanceId, uint32_t ptr, void *data, uint32_t size);
+// The zero terminated string at ptr of the memory of the module, "" if NULL.
+void bb3_module_host_read_string(int instanceId, uint32_t ptr, char *text, uint32_t size);
 
 } // extern "C"
 
@@ -130,13 +138,9 @@ EMSCRIPTEN_KEEPALIVE int bb3_module_host_file_write(const char *fileName, const 
 // The module libraries: the module files
 
 struct ModuleFile {
-    // library name: the file name without "module-" and the extension
-    char libraryName[MAX_NAME_LENGTH];
     uint8_t *wasm;
     uint32_t wasmSize;
-    // module_type and name, for the front panel
-    bb3_module_library_t library;
-    char name[MAX_NAME_LENGTH];
+    ModuleLibraryInfo info;
 };
 
 static ModuleFile g_moduleFiles[MAX_MODULE_LIBRARIES];
@@ -144,6 +148,42 @@ static int g_numModuleFiles;
 
 // instanceId of bb3_module_host_load: 0 while a module file is added
 static int g_lastInstanceId;
+
+// The front of the module: frontPtr is bb3_module_library_t.front, a pointer of
+// the module. The structures are the same in both memories, the pointers in them
+// are of the module.
+static void readFront(int instanceId, uint32_t frontPtr, ModuleLibraryInfo &info) {
+    if (!frontPtr) {
+        return;
+    }
+
+    bb3_sim_front_t front;
+    bb3_module_host_read(instanceId, frontPtr, &front, sizeof(front));
+
+    info.hasFront = true;
+    info.width = front.width;
+    if (front.mask && front.mask_size > 0) {
+        info.mask.resize(front.mask_size);
+        bb3_module_host_read(instanceId, (uint32_t)(uintptr_t)front.mask, info.mask.data(), front.mask_size);
+    }
+
+    for (int i = 0; i < front.num_leds && i < BB3_SIM_MAX_LEDS; i++) {
+        bb3_sim_led_t led;
+        bb3_module_host_read(instanceId, (uint32_t)(uintptr_t)(front.leds + i), &led, sizeof(led));
+        char name[MAX_NAME_LENGTH];
+        bb3_module_host_read_string(instanceId, (uint32_t)(uintptr_t)led.name, name, sizeof(name));
+
+        ModuleLibraryInfo::Led ledInfo;
+        ledInfo.name = name;
+        ledInfo.x = led.x;
+        ledInfo.y = led.y;
+        ledInfo.size = led.size;
+        for (int j = 0; j < led.num_colors && j < BB3_SIM_LED_MAX_COLORS; j++) {
+            ledInfo.colors.push_back(led.colors[j]);
+        }
+        info.leds.push_back(ledInfo);
+    }
+}
 
 static void addModuleFile(const char *path, const char *libraryName, size_t libraryNameLength) {
     if (g_numModuleFiles == MAX_MODULE_LIBRARIES) {
@@ -170,23 +210,23 @@ static void addModuleFile(const char *path, const char *libraryName, size_t libr
         return;
     }
 
-    snprintf(moduleFile.libraryName, sizeof(moduleFile.libraryName), "%.*s", (int)libraryNameLength, libraryName);
+    moduleFile.info.libraryName = std::string(libraryName, libraryNameLength);
 
-    // an instance only to get module_type and name
-    if (!bb3_module_host_load(0, wasm, (uint32_t)size, moduleFile.libraryName, &moduleFile.library, sizeof(moduleFile.library), moduleFile.name, sizeof(moduleFile.name), FRAME_SIZE)) {
+    // an instance only to get what the module says about itself
+    bb3_module_library_t library;
+    char name[MAX_NAME_LENGTH];
+    if (!bb3_module_host_load(0, wasm, (uint32_t)size, moduleFile.info.libraryName.c_str(), &library, sizeof(library), name, sizeof(name), FRAME_SIZE)) {
         free(wasm);
         eez::debug_log::report("error", "module", -1, "Error loading module: %s", path);
         return;
     }
+    moduleFile.info.moduleType = library.module_type;
+    moduleFile.info.name = name;
+    readFront(0, (uint32_t)(uintptr_t)library.front, moduleFile.info);
     bb3_module_host_unload(0);
 
     moduleFile.wasm = wasm;
     moduleFile.wasmSize = (uint32_t)size;
-    // the functions are called only in the instances
-    moduleFile.library.name = moduleFile.name;
-    moduleFile.library.init = nullptr;
-    moduleFile.library.transmit = nullptr;
-    moduleFile.library.sync_pulse = nullptr;
 
     g_numModuleFiles++;
 }
@@ -230,8 +270,29 @@ int getNumModuleLibraries() {
     return g_numModuleFiles;
 }
 
-const bb3_module_library_t *getModuleLibrary(int index) {
-    return index >= 0 && index < g_numModuleFiles ? &g_moduleFiles[index].library : nullptr;
+const ModuleLibraryInfo *getModuleLibrary(int index) {
+    return index >= 0 && index < g_numModuleFiles ? &g_moduleFiles[index].info : nullptr;
+}
+
+static ModuleFile *findModuleFile(uint16_t moduleType) {
+    for (int i = 0; i < g_numModuleFiles; i++) {
+        if (g_moduleFiles[i].info.moduleType == moduleType) {
+            return &g_moduleFiles[i];
+        }
+    }
+    return nullptr;
+}
+
+const ModuleLibraryInfo *findModuleLibrary(uint16_t moduleType) {
+    ModuleFile *moduleFile = findModuleFile(moduleType);
+    return moduleFile ? &moduleFile->info : nullptr;
+}
+
+// written by the threads of the modules
+static std::atomic<uint32_t> g_moduleLeds[eez::NUM_SLOTS];
+
+uint32_t getModuleLeds(int slotIndex) {
+    return slotIndex >= 0 && slotIndex < eez::NUM_SLOTS ? g_moduleLeds[slotIndex].load() : 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -254,7 +315,7 @@ struct ModuleInstance {
     State state = STARTING;
 
     // the call waiting for the thread or made by it
-    enum Call { CALL_NONE, CALL_TRANSMIT, CALL_SYNC_PULSE };
+    enum Call { CALL_NONE, CALL_TRANSMIT, CALL_SYNC_PULSE, CALL_END };
     Call call = CALL_NONE;
 
     // from transmit_start until transmit_poll returns the result
@@ -266,6 +327,8 @@ struct ModuleInstance {
     uint8_t rxBuffer[FRAME_SIZE];
 
     void threadMain();
+    // Ends the thread. No other call after it.
+    void end();
 };
 
 void ModuleInstance::threadMain() {
@@ -274,7 +337,14 @@ void ModuleInstance::threadMain() {
     char name[MAX_NAME_LENGTH];
 
     bool ok = bb3_module_host_load(instanceId, moduleFile->wasm, moduleFile->wasmSize, label, &library, sizeof(library), name, sizeof(name), FRAME_SIZE) != 0;
+    uint32_t getLeds = 0;
+    size_t numLeds = moduleFile->info.leds.size();
     if (ok) {
+        if (library.front && numLeds > 0) {
+            bb3_sim_front_t front;
+            bb3_module_host_read(instanceId, (uint32_t)(uintptr_t)library.front, &front, sizeof(front));
+            getLeds = (uint32_t)(uintptr_t)front.get_leds;
+        }
         ok = bb3_module_host_call_init(instanceId, (uint32_t)(uintptr_t)library.init, slotIndex) != 0;
     }
 
@@ -285,6 +355,7 @@ void ModuleInstance::threadMain() {
     changed.notify_all();
 
     if (!ok) {
+        bb3_module_host_unload(instanceId);
         return;
     }
 
@@ -296,10 +367,24 @@ void ModuleInstance::threadMain() {
             currentCall = call;
         }
 
+        if (currentCall == CALL_END) {
+            bb3_module_host_unload(instanceId);
+            return;
+        }
+
         int result = 0;
         if (currentCall == CALL_TRANSMIT) {
             // txBuffer and rxBuffer are not used by the other threads until transmitDone
             result = bb3_module_host_call_transmit(instanceId, (uint32_t)(uintptr_t)library.transmit, txBuffer, rxBuffer, transmitLength);
+            if (getLeds) {
+                uint8_t states[BB3_SIM_MAX_LEDS];
+                bb3_module_host_call_get_leds(instanceId, getLeds, states, (uint32_t)numLeds);
+                uint32_t leds = 0;
+                for (size_t i = 0; i < numLeds; i++) {
+                    leds |= (uint32_t)(states[i] & 0xF) << (4 * i);
+                }
+                g_moduleLeds[slotIndex] = leds;
+            }
         } else if (library.sync_pulse) {
             bb3_module_host_call_sync_pulse(instanceId, (uint32_t)(uintptr_t)library.sync_pulse);
         }
@@ -316,10 +401,20 @@ void ModuleInstance::threadMain() {
     }
 }
 
+void ModuleInstance::end() {
+    {
+        std::unique_lock<std::mutex> lock(mutex);
+        changed.wait(lock, [this] { return state != STARTING && (state == FAILED || call == CALL_NONE); });
+        call = CALL_END;
+    }
+    changed.notify_all();
+    thread.join();
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 // The bridge
 
-// the instance of each slot, never destroyed
+// the instance of each slot, until the module is taken out of it (destroy)
 static ModuleInstance *g_slotInstances[eez::NUM_SLOTS];
 static std::mutex g_slotInstancesMutex;
 
@@ -330,13 +425,18 @@ static bool module_bridge_wasm_is_firmware_installed(uint8_t slotIndex, uint16_t
 
     loadDynamicModuleLibraries();
 
-    for (int i = 0; i < g_numModuleFiles; i++) {
-        if (g_moduleFiles[i].library.module_type == moduleType) {
-            return true;
-        }
-    }
+    return findModuleFile(moduleType) != nullptr;
+}
 
-    return false;
+// The next module of the slot gets a new instance.
+static void module_bridge_wasm_destroy(void *context) {
+    ModuleInstance *instance = (ModuleInstance *)context;
+
+    std::lock_guard<std::mutex> lock(g_slotInstancesMutex);
+    instance->end();
+    g_moduleLeds[instance->slotIndex] = 0;
+    g_slotInstances[instance->slotIndex] = nullptr;
+    delete instance;
 }
 
 static void *module_bridge_wasm_init(uint8_t slotIndex, uint16_t moduleType) {
@@ -353,16 +453,10 @@ static void *module_bridge_wasm_init(uint8_t slotIndex, uint16_t moduleType) {
         // the slot keeps its instance
         instance = g_slotInstances[slotIndex];
         if (instance) {
-            return instance->moduleFile->library.module_type == moduleType ? instance : nullptr;
+            return instance->moduleFile->info.moduleType == moduleType ? instance : nullptr;
         }
 
-        ModuleFile *moduleFile = nullptr;
-        for (int i = 0; i < g_numModuleFiles; i++) {
-            if (g_moduleFiles[i].library.module_type == moduleType) {
-                moduleFile = &g_moduleFiles[i];
-                break;
-            }
-        }
+        ModuleFile *moduleFile = findModuleFile(moduleType);
         if (!moduleFile) {
             return nullptr;
         }
@@ -371,22 +465,26 @@ static void *module_bridge_wasm_init(uint8_t slotIndex, uint16_t moduleType) {
         instance->instanceId = ++g_lastInstanceId;
         instance->moduleFile = moduleFile;
         instance->slotIndex = slotIndex;
-        snprintf(instance->label, sizeof(instance->label), "%s, slot %d", moduleFile->libraryName, slotIndex + 1);
+        snprintf(instance->label, sizeof(instance->label), "%s, slot %d", moduleFile->info.libraryName.c_str(), slotIndex + 1);
 
         g_slotInstances[slotIndex] = instance;
     }
 
     instance->thread = std::thread([instance] { instance->threadMain(); });
-    instance->thread.detach();
 
-    std::unique_lock<std::mutex> lock(instance->mutex);
-    instance->changed.wait(lock, [instance] { return instance->state != ModuleInstance::STARTING; });
-    if (instance->state == ModuleInstance::FAILED) {
-        eez::debug_log::report("error", "module", slotIndex, "Error starting module %s", instance->moduleFile->libraryName);
+    bool failed;
+    {
+        std::unique_lock<std::mutex> lock(instance->mutex);
+        instance->changed.wait(lock, [instance] { return instance->state != ModuleInstance::STARTING; });
+        failed = instance->state == ModuleInstance::FAILED;
+    }
+    if (failed) {
+        eez::debug_log::report("error", "module", slotIndex, "Error starting module %s", instance->moduleFile->info.libraryName.c_str());
+        module_bridge_wasm_destroy(instance);
         return nullptr;
     }
 
-    DebugLogInfo(eez::debug_log::LEVEL_BASIC, "module", "module %s started for slot %d", instance->moduleFile->libraryName, slotIndex + 1);
+    DebugLogInfo(eez::debug_log::LEVEL_BASIC, "module", "module %s started for slot %d", instance->moduleFile->info.libraryName.c_str(), slotIndex + 1);
     return instance;
 }
 
@@ -453,5 +551,6 @@ ModuleBridge g_moduleBridgeLocal = {
     module_bridge_wasm_transmit_poll,
     nullptr,
     nullptr,
-    module_bridge_wasm_sync_pulse
+    module_bridge_wasm_sync_pulse,
+    module_bridge_wasm_destroy
 };

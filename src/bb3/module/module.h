@@ -351,6 +351,12 @@ struct Module : FieldStreamsOwner {
     // GUI thread, before the flow tick: replaces the assets with the ones
     // reloadIfAssetsChanged received
     void reload();
+    // GUI thread, before the flow tick: the module is taken out of its slot
+    // (module-slot-change.h), its link and its client are stopped. Its pages and
+    // flows end, the assets and the buffers are freed later
+    // (freeRetiredModuleData). The object itself and its channels stay, without
+    // anything large: other threads can have the pointer.
+    void retire();
     std::atomic<bool> reloadCheckRunning{false};
     std::atomic<bool> reloadPending{false};
     std::mutex reloadMutex;

@@ -210,5 +210,9 @@ void onCommandForwarded(int slotIndex);
 /// onCommandForwarded.
 uint32_t getForwardedCommandCount(int slotIndex);
 
+/// The module is taken out of the slot: what is known about its commands is
+/// forgotten.
+void forgetCommands(int slotIndex);
+
 } // namespace modules
 } // namespace eez

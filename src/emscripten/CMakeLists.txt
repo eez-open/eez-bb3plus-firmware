@@ -6,7 +6,7 @@ cmake_minimum_required(VERSION 3.22)
 #   cmake --build build -j
 #
 # The result is the folder build/web: index.html, bb3-plus.js, bb3-plus.wasm
-# and the modules (module-*.wasm, modules.json).
+# and the modules (module-*.wasm, module-*.mesh, modules.json).
 
 set (PROJECT_NAME bb3-plus)
 
@@ -106,7 +106,7 @@ target_link_options(${PROJECT_NAME} PRIVATE
     -lidbfs.js
     -lnodefs.js
     -sEXIT_RUNTIME=1
-    "-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,NODEFS,addRunDependency,removeRunDependency,ccall"
+    "-sEXPORTED_RUNTIME_METHODS=FS,IDBFS,NODEFS,addRunDependency,removeRunDependency,ccall,HEAPU8,HEAP32"
     "-sEXPORTED_FUNCTIONS=_main,_malloc,_free"
     "SHELL:--js-library ${CMAKE_CURRENT_SOURCE_DIR}/module-host.js"
     "SHELL:--js-library ${CMAKE_CURRENT_SOURCE_DIR}/web-page-library.js"
@@ -123,6 +123,9 @@ set_property(TARGET ${PROJECT_NAME} APPEND PROPERTY LINK_DEPENDS
 # The web page
 
 set(web_files
+    enclosure.mesh
+    enclosure-rear.mesh
+    front-panel.js
     index.html
     main.css
     main.js
@@ -137,4 +140,7 @@ foreach(file ${web_files})
     list(APPEND web_outputs "${WEB_DIR}/${file}")
 endforeach()
 
-add_custom_target(web ALL DEPENDS ${web_outputs})
+# the modules in 3D (modules.cmake)
+get_property(module_meshes GLOBAL PROPERTY BB3_WEB_MODULE_MESHES)
+
+add_custom_target(web ALL DEPENDS ${web_outputs} ${module_meshes})

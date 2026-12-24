@@ -56,6 +56,8 @@ void onConnectionClosed(scpi_t *context);
 // The user switch is pressed (GUI thread, once per tick): a press is read at
 // least once, also if it is released before.
 bool readUserSwitch(int index);
+// the state now, any thread
+bool isUserSwitchPressed(int index);
 
 // the icon of the notifications bar (data remote_display_state)
 enum RemoteDisplayState {

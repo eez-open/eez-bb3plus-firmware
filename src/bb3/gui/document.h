@@ -2547,13 +2547,24 @@ enum DataEnum {
     DATA_ID_DLOG_HAS_TRIGGER = 522,
     DATA_ID_DLOG_SAVE_FILE = 523,
     DATA_ID_MAIN_APP_VIEW = 524,
-    DATA_ID_FRONT_PANEL_SLOT_VIEW = 525,
-    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPE = 526,
-    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPE = 527,
-    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPE = 528,
-    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPE = 529,
-    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPE = 530,
-    DATA_ID_FRONT_PANEL_MODULE_TYPES = 531
+    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPE = 525,
+    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPE = 526,
+    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPE = 527,
+    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPE = 528,
+    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPE = 529,
+    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPES = 530,
+    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPES = 531,
+    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPES = 532,
+    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPES = 533,
+    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPES = 534,
+    DATA_ID_FRONT_PANEL_SLOTS = 535,
+    DATA_ID_FRONT_PANEL_SWITCHES = 536,
+    DATA_ID_FRONT_PANEL_KNOB = 537,
+    DATA_ID_FRONT_PANEL_SLOT1_NAME = 538,
+    DATA_ID_FRONT_PANEL_SLOT2_NAME = 539,
+    DATA_ID_FRONT_PANEL_SLOT3_NAME = 540,
+    DATA_ID_FRONT_PANEL_SLOT4_NAME = 541,
+    DATA_ID_FRONT_PANEL_SLOT5_NAME = 542
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -3081,13 +3092,24 @@ void data_dlog_before(DataOperationEnum operation, const WidgetCursor &cursor, V
 void data_dlog_has_trigger(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_save_file(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_front_panel_slot_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot1_module_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot2_module_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot3_module_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot4_module_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot5_module_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
-void data_front_panel_module_types(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot1_module_types(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot2_module_types(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot3_module_types(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot4_module_types(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot5_module_types(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slots(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_switches(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_knob(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot1_name(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot2_name(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot3_name(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot4_name(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_front_panel_slot5_name(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -3782,13 +3804,14 @@ enum ColorsEnum {
 	COLOR_ID_CUSTOM_D3D3D3 = 88,
 	COLOR_ID_CUSTOM_00FF1E = 89,
 	COLOR_ID_CUSTOM_FFFFFF = 90,
-	COLOR_ID_CUSTOM_9B9B00 = 91,
-	COLOR_ID_CUSTOM_808080 = 92,
-	COLOR_ID_CUSTOM_C0C0C0 = 93,
+	COLOR_ID_CUSTOM_3B3B3B = 91,
+	COLOR_ID_CUSTOM_3F4341 = 92,
+	COLOR_ID_CUSTOM_9DA1A6 = 93,
 	COLOR_ID_CUSTOM_62563E = 94,
 	COLOR_ID_CUSTOM_D5CDBD = 95,
 	COLOR_ID_CUSTOM_555555 = 96,
-	COLOR_ID_CUSTOM_F2F0EC = 97
+	COLOR_ID_CUSTOM_F2F0EC = 97,
+	COLOR_ID_CUSTOM_C0C0C0 = 98
 };
 
 enum PagesEnum {
@@ -3890,8 +3913,7 @@ enum PagesEnum {
     PAGE_ID_FILE_MANAGER_LARGE_ICONS_VIEW = 95,
     PAGE_ID_SLOT_COUPLED = 96,
     PAGE_ID_FRONT_PANEL = 97,
-    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 98,
-    PAGE_ID_FRONT_PANEL_EMPTY_SLOT = 99
+    PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD = 98
 };
 
 enum FlowGlobalVariables {
@@ -4029,7 +4051,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[481196];
+extern const uint8_t assets[488204];
 
 #endif
 

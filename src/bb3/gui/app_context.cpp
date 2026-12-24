@@ -28,6 +28,7 @@
 #include <eez/core/sound.h>
 
 #include <bb3/module/module.h>
+#include <bb3/module/module-slot-change.h>
 #include <bb3/module/module-gui.h>
 #include <bb3/assets.h>
 #include <bb3/debug_log.h>
@@ -1434,7 +1435,8 @@ void onEncoder(int counter, bool clicked) {
 
     if (counter != 0 && !toasts.isButtonShown()) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
-        if (g_focusCursorAction == ACTION_ID_SCROLL) {
+        bool isMouseWheel = platform::encoder::isMouseWheel();
+        if (isMouseWheel && g_focusCursorAction == ACTION_ID_SCROLL) {
             counter = -counter;
         }
 #endif
@@ -1450,7 +1452,7 @@ void onEncoder(int counter, bool clicked) {
 #if defined(EEZ_PLATFORM_SIMULATOR)
                 // the mouse wheel turned toward the user (the encoder turned
                 // counterclockwise) scrolls toward the end, as in other programs
-                lines = -counter;
+                lines = isMouseWheel ? -counter : counter;
 #else
                 // clockwise toward the end
                 lines = counter;
@@ -1582,7 +1584,7 @@ namespace eez {
 namespace gui {
 
 void stateManagmentHook() {
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if OPTION_FRONT_PANEL_2D
     g_frontPanelAppContext.stateManagment();
 #endif
     g_deviceAppContext.stateManagment();
@@ -1591,6 +1593,9 @@ void stateManagmentHook() {
 	// hook), which deletes the stopped flow states
 	modules::updateFlowsAfterError();
 	modules::reloadPendingModules();
+#if defined(EEZ_PLATFORM_SIMULATOR)
+	modules::tickSlotChange();
+#endif
 
 	// the Date functions of the flows use the time zone of the OS (its offset
 	// now, the daylight saving time included) and the BB3+ format setting
@@ -1753,8 +1758,13 @@ AppContext *getAppContextFromId(int16_t id) {
     }
 
 #if defined(EEZ_PLATFORM_SIMULATOR)
+    // the root of the pages in the simulator
     if (id == APP_CONTEXT_ID_SIMULATOR_FRONT_PANEL) {
+#if OPTION_FRONT_PANEL_2D
         return &g_frontPanelAppContext;
+#else
+        return &g_deviceAppContext;
+#endif
     }
 #endif
 

@@ -201,6 +201,14 @@ int getShownSlotSettings() {
     return -1;
 }
 
+void closeSlotSettings(int slotIndex) {
+    if (getShownSlotSettings() == slotIndex) {
+        showMainPage();
+    }
+    // also while it slides out
+    g_deviceAppContext.clearStack(g_slotSettingsStacks[slotIndex]);
+}
+
 void showNoModuleSettings() {
     if (!isNoModuleSettingsShown()) {
         showPlace(getNoModuleSettingsStack(), getSlotSettingsAnimation());

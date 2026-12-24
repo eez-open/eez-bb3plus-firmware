@@ -123,3 +123,60 @@ void qoiEncodeRgb(const uint32_t *pixels, int stride, int width, int height, std
 
     out.append((const char *)QOI_END_MARKER, sizeof(QOI_END_MARKER));
 }
+
+bool qoiDecode(const uint8_t *data, size_t size, std::vector<uint32_t> &pixels, int &width, int &height) {
+    static const size_t HEADER_SIZE = 14;
+    static const uint32_t MAX_SIZE = 8192;
+    if (size < HEADER_SIZE || memcmp(data, "qoif", 4) != 0) {
+        return false;
+    }
+    auto readU32 = [data](size_t i) {
+        return ((uint32_t)data[i] << 24) | ((uint32_t)data[i + 1] << 16) | ((uint32_t)data[i + 2] << 8) | data[i + 3];
+    };
+    uint32_t w = readU32(4);
+    uint32_t h = readU32(8);
+    if (w == 0 || h == 0 || w > MAX_SIZE || h > MAX_SIZE) {
+        return false;
+    }
+    width = (int)w;
+    height = (int)h;
+    pixels.resize((size_t)w * h);
+
+    uint8_t index[64][4] = {};
+    uint8_t pixel[4] = { 0, 0, 0, 255 };
+    int run = 0;
+    size_t p = HEADER_SIZE;
+    for (uint32_t &out : pixels) {
+        if (run > 0) {
+            run--;
+        } else {
+            // the longest chunk is 5 bytes, the 8 bytes of the end marker follow
+            if (p + 5 > size) {
+                return false;
+            }
+            uint8_t b = data[p++];
+            if (b == 0xFE || b == 0xFF) {
+                int numChannels = b == 0xFE ? 3 : 4;
+                memcpy(pixel, data + p, numChannels);
+                p += numChannels;
+            } else if ((b & 0xC0) == 0x00) {
+                memcpy(pixel, index[b], 4);
+            } else if ((b & 0xC0) == 0x40) {
+                pixel[0] += ((b >> 4) & 3) - 2;
+                pixel[1] += ((b >> 2) & 3) - 2;
+                pixel[2] += (b & 3) - 2;
+            } else if ((b & 0xC0) == 0x80) {
+                uint8_t b2 = data[p++];
+                int dg = (b & 0x3F) - 32;
+                pixel[0] += dg - 8 + (b2 >> 4);
+                pixel[1] += dg;
+                pixel[2] += dg - 8 + (b2 & 0x0F);
+            } else {
+                run = b & 0x3F;
+            }
+            memcpy(index[(pixel[0] * 3 + pixel[1] * 5 + pixel[2] * 7 + pixel[3] * 11) % 64], pixel, 4);
+        }
+        memcpy(&out, pixel, 4);
+    }
+    return true;
+}

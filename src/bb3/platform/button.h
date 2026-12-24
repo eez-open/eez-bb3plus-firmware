@@ -22,7 +22,8 @@ namespace eez {
 namespace platform {
 
 // The user switches 1-4, true while pressed. Set by the IO expander on CM5
-// (cm5/ioexp.cpp), always false in the simulator.
+// (cm5/ioexp.cpp) and by the page of the web simulator, always false in the PC
+// simulator.
 extern bool g_userSwitchPressed[4];
 
 class Button {

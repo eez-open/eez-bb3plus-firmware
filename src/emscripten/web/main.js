@@ -17,9 +17,10 @@
  */
 
 // The page of the BB3+ web simulator. BB3+ (bb3-plus.js, bb3-plus.wasm) runs
-// in its own threads. This page draws its display on the canvas, passes the
-// mouse, the mouse wheel (the encoder) and the keyboard to it, and has the
-// console: the serial SCPI interface of BB3+.
+// in its own threads. This page shows it in 3D (front-panel.js) and passes the
+// display, the user switches, the knob of the encoder and the keyboard to it,
+// changes the modules in the slots, and has the console: the serial SCPI
+// interface of BB3+.
 
 "use strict";
 
@@ -95,83 +96,182 @@ consoleInputElement.addEventListener("keydown", function (event) {
 });
 
 ////////////////////////////////////////////////////////////////////////////////
-// The display
+// The front panel
+
+var frontPanel = null;
+
+try {
+    frontPanel = new FrontPanel(canvasElement, {
+        onDisplayPointer: function (x, y, pressed) {
+            Module._onPointerEvent(x, y, pressed ? 1 : 0);
+        },
+        // The mouse wheel over the display is the encoder too, but a list scrolls
+        // with it as in other programs.
+        onDisplayWheel: function (steps) {
+            Module._onMouseWheelEvent(steps, 0);
+        },
+        onDisplayClick: function () {
+            Module._bb3_web_page_click_knob();
+        },
+        onUserSwitch: function (index, pressed) {
+            Module._bb3_web_page_set_user_switch(index, pressed ? 1 : 0);
+        },
+        onKnobTurn: function (detents) {
+            Module._bb3_web_page_turn_knob(detents);
+        },
+        onKnobClick: function () {
+            Module._bb3_web_page_click_knob();
+        }
+    });
+
+    // off by default: only the front is seen. The rest of the enclosure is loaded when
+    // it is turned on for the first time.
+    var isRearLoaded = false;
+    document.getElementById("rotation-toggle").addEventListener("change", function (event) {
+        frontPanel.setRotation(event.target.checked);
+        if (event.target.checked && !isRearLoaded) {
+            isRearLoaded = true;
+            frontPanel.loadEnclosure("enclosure-rear.mesh").catch(function (error) {
+                isRearLoaded = false;
+                consoleAppend("The rear of the enclosure is not loaded: " + error, "error");
+            });
+        }
+    });
+
+    frontPanel.loadEnclosure("enclosure.mesh").catch(function (error) {
+        consoleAppend("The enclosure is not loaded: " + error, "error");
+    });
+
+    // the modules in 3D: { file: "module-<library>.wasm", mesh }
+    fetch("modules.json")
+        .then(function (response) {
+            return response.json();
+        })
+        .then(function (modules) {
+            modules.forEach(function (item) {
+                if (item.mesh) {
+                    var library = item.file.replace(/^module-/, "").replace(/\.wasm$/, "");
+                    frontPanel.loadModule(library, item.mesh).catch(function (error) {
+                        consoleAppend("The picture of a module is not loaded: " + error, "error");
+                    });
+                }
+            });
+        })
+        .catch(function (error) {
+            consoleAppend("modules.json is not loaded: " + error, "error");
+        });
+} catch (error) {
+    setStatus(error.message, true);
+}
 
 function drawFrame() {
-    if (!running) {
-        return;
+    if (running) {
+        Module._bb3_web_page_update_display();
+        updateSlots();
+        if (frontPanel) {
+            frontPanel.setKnobPosition(Module._bb3_web_page_get_knob_position());
+        }
     }
-    Module._bb3_web_page_draw_frame();
-    requestAnimationFrame(drawFrame);
+    if (frontPanel) {
+        frontPanel.draw();
+        requestAnimationFrame(drawFrame);
+    }
 }
+
+requestAnimationFrame(drawFrame);
 
 ////////////////////////////////////////////////////////////////////////////////
-// The mouse and the mouse wheel
+// The modules in the slots. They can be changed while BB3+ runs.
 
-var pointerPressed = false;
+var slotSelects = [];
+// module type -> { type, library, name, width, leds }
+var moduleTypes = {};
 
-function sendPointerEvent(event) {
-    if (!running) {
-        return;
-    }
-    // the canvas is scaled to fit the page
-    var rect = canvasElement.getBoundingClientRect();
-    var x = Math.round(((event.clientX - rect.left) * canvasElement.width) / rect.width);
-    var y = Math.round(((event.clientY - rect.top) * canvasElement.height) / rect.height);
-    Module._onPointerEvent(x, y, pointerPressed ? 1 : 0);
+function getSlotType(slotIndex) {
+    return Module._bb3_web_page_get_slot_module_type(slotIndex);
 }
 
-canvasElement.addEventListener("pointerdown", function (event) {
-    canvasElement.focus();
-    if (event.button == 0) {
-        pointerPressed = true;
-        canvasElement.setPointerCapture(event.pointerId);
-    } else if (event.button == 1 && running) {
-        // the middle button is the encoder switch
-        Module._onMouseWheelEvent(0, 1);
+// Called when BB3+ has booted.
+function initSlots() {
+    var types = JSON.parse(Module.ccall("bb3_web_page_get_module_types", "string", [], []));
+    var sizePtr = Module._malloc(8);
+    types.forEach(function (type) {
+        moduleTypes[type.type] = type;
+        var pixels = Module._bb3_web_page_get_module_mask(type.type, sizePtr);
+        if (pixels) {
+            var width = Module.HEAP32[sizePtr >> 2];
+            var height = Module.HEAP32[(sizePtr >> 2) + 1];
+            // a copy, not shared between the threads
+            type.mask = { width: width, height: height, pixels: Uint8Array.from(Module.HEAPU8.subarray(pixels, pixels + width * height * 4)) };
+        }
+    });
+    Module._free(sizePtr);
+    if (frontPanel) {
+        frontPanel.setModuleTypes(types);
     }
-    sendPointerEvent(event);
-    event.preventDefault();
-});
 
-canvasElement.addEventListener("pointermove", sendPointerEvent);
-
-function onPointerUp(event) {
-    if (event.button == 0 || event.type == "pointercancel") {
-        pointerPressed = false;
+    var numSlots = Module._bb3_web_page_get_num_slots();
+    for (var i = 0; i < numSlots; i++) {
+        addSlotSelect(i, types);
+        if (frontPanel) {
+            frontPanel.setSlot(i, getSlotType(i), false);
+        }
     }
-    sendPointerEvent(event);
 }
 
-canvasElement.addEventListener("pointerup", onPointerUp);
-canvasElement.addEventListener("pointercancel", onPointerUp);
+function addSlotSelect(slotIndex, types) {
+    var label = document.createElement("label");
+    label.append("Slot " + (slotIndex + 1));
+    var select = document.createElement("select");
+    select.id = "slot-" + (slotIndex + 1);
 
-canvasElement.addEventListener("contextmenu", function (event) {
-    event.preventDefault();
-});
-
-// The mouse wheel is the encoder: one step for a notch of the wheel (100
-// pixels, or 3 lines)
-var wheelRemainder = 0;
-
-canvasElement.addEventListener(
-    "wheel",
-    function (event) {
-        event.preventDefault();
-        if (!running) {
-            return;
+    function addOption(type, name) {
+        var option = document.createElement("option");
+        option.value = type;
+        option.textContent = name;
+        select.append(option);
+        return option;
+    }
+    addOption(0, "Empty");
+    types.forEach(function (type) {
+        // the names end with " Sim", it is clear here
+        var option = addOption(type.type, type.name.replace(/ Sim$/, ""));
+        if (!Module._bb3_web_page_fits_in_slot(slotIndex, type.type)) {
+            option.disabled = true;
         }
-        var notches = event.deltaMode == WheelEvent.DOM_DELTA_PIXEL ? event.deltaY / 100 : event.deltaMode == WheelEvent.DOM_DELTA_LINE ? event.deltaY / 3 : event.deltaY;
-        // down is negative for the encoder
-        wheelRemainder -= notches;
-        var steps = Math.trunc(wheelRemainder);
-        if (steps != 0) {
-            wheelRemainder -= steps;
-            Module._onMouseWheelEvent(Math.max(-99, Math.min(99, steps)), 0);
+    });
+
+    select.addEventListener("change", function () {
+        Module._bb3_web_page_set_slot_module_type(slotIndex, parseInt(select.value));
+        saveFiles();
+    });
+    label.append(select);
+    document.getElementById("slots").append(label);
+    slotSelects.push(select);
+}
+
+// Called for every frame of the page.
+function updateSlots() {
+    slotSelects.forEach(function (select, slotIndex) {
+        var type = getSlotType(slotIndex);
+        if (frontPanel) {
+            frontPanel.setSlot(slotIndex, type, true);
+            frontPanel.setLeds(slotIndex, Module._bb3_web_page_get_slot_leds(slotIndex));
         }
-    },
-    { passive: false }
-);
+
+        // a type that is not in the list, e.g. a module without firmware, is shown
+        // as nothing
+        if (select.value != String(type) && !(select.selectedIndex == -1 && moduleTypes[type] === undefined && type != 0)) {
+            select.value = type;
+        }
+        var coveringSlot = Module._bb3_web_page_get_covering_slot(slotIndex);
+        var disabled = coveringSlot != -1 || !running;
+        if (select.disabled != disabled) {
+            select.disabled = disabled;
+            select.title = coveringSlot != -1 ? "Covered by the module in slot " + (coveringSlot + 1) : "";
+        }
+    });
+}
 
 ////////////////////////////////////////////////////////////////////////////////
 // The keyboard: KeyboardEvent.code to the USB HID usage of the key
@@ -236,8 +336,25 @@ document.addEventListener("visibilitychange", function () {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+function stop() {
+    running = false;
+    consoleInputElement.disabled = true;
+    consoleSendElement.disabled = true;
+    slotSelects.forEach(function (select) {
+        select.disabled = true;
+    });
+    if (frontPanel) {
+        frontPanel.setEnabled(false);
+    }
+}
+
 var Module = {
-    canvas: canvasElement,
+    // the picture of the display, see web-page-library.js
+    onDisplayFrame: function (pixels, width, height) {
+        if (frontPanel) {
+            frontPanel.setDisplayPicture(pixels, width, height);
+        }
+    },
 
     print: function (text) {
         consoleAppend(text);
@@ -258,10 +375,6 @@ var Module = {
         running = true;
         setStatus("Starting...");
 
-        canvasElement.width = Module._bb3_web_page_get_display_width();
-        canvasElement.height = Module._bb3_web_page_get_display_height();
-
-        requestAnimationFrame(drawFrame);
         setInterval(saveFiles, SAVE_FILES_INTERVAL_MS);
 
         var bootTimer = setInterval(function () {
@@ -270,6 +383,10 @@ var Module = {
             } else if (Module._bb3_web_page_is_booted()) {
                 clearInterval(bootTimer);
                 setStatus("Running");
+                initSlots();
+                if (frontPanel) {
+                    frontPanel.setEnabled(true);
+                }
                 consoleInputElement.disabled = false;
                 consoleSendElement.disabled = false;
             }
@@ -278,16 +395,14 @@ var Module = {
 
     // BB3+ is shut down or restarted
     onExit: function () {
-        running = false;
-        consoleInputElement.disabled = true;
-        consoleSendElement.disabled = true;
+        stop();
         saveFiles(function () {
             setStatus("Stopped. Reload the page to start it again.");
         });
     },
 
     onAbort: function (what) {
-        running = false;
+        stop();
         setStatus("Failed: " + what, true);
     }
 };

@@ -444,6 +444,9 @@
     SCPI_COMMAND("SIMUlator:QUIT", scpi_cmd_simulatorQuit) \
     SCPI_COMMAND("SIMUlator:RELay", scpi_cmd_simulatorRelay) \
     SCPI_COMMAND("SIMUlator:RELay?", scpi_cmd_simulatorRelayQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LEDs?", scpi_cmd_simulatorSlotLedsQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:MODule", scpi_cmd_simulatorSlotModule) \
+    SCPI_COMMAND("SIMUlator:SLOT:MODule?", scpi_cmd_simulatorSlotModuleQ) \
     SCPI_COMMAND("SIMUlator:TEMPerature", scpi_cmd_simulatorTemperature) \
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \
@@ -878,6 +881,9 @@
     SCPI_COMMAND("SIMUlator:QUIT", scpi_cmd_simulatorQuit) \
     SCPI_COMMAND("SIMUlator:RELay", scpi_cmd_simulatorRelay) \
     SCPI_COMMAND("SIMUlator:RELay?", scpi_cmd_simulatorRelayQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LEDs?", scpi_cmd_simulatorSlotLedsQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:MODule", scpi_cmd_simulatorSlotModule) \
+    SCPI_COMMAND("SIMUlator:SLOT:MODule?", scpi_cmd_simulatorSlotModuleQ) \
     SCPI_COMMAND("SIMUlator:TEMPerature", scpi_cmd_simulatorTemperature) \
     SCPI_COMMAND("SIMUlator:TEMPerature?", scpi_cmd_simulatorTemperatureQ) \
     SCPI_COMMAND("SIMUlator:TOUCH", scpi_cmd_simulatorTouch) \

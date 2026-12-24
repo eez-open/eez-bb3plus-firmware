@@ -360,6 +360,19 @@ void reset() {
     g_group = 0;
 }
 
+void onPowerChannelInserted(int powerChannelIndex) {
+    uint32_t group = g_group;
+    uint32_t below = (1u << powerChannelIndex) - 1;
+    g_group = (group & below) | ((group & ~below) << 1);
+}
+
+void onPowerChannelRemoved(int powerChannelIndex) {
+    uint32_t group = g_group;
+    uint32_t below = (1u << powerChannelIndex) - 1;
+    group = (group & below) | ((group >> 1) & ~below);
+    g_group = countChannels(group) >= 2 ? group : 0;
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 bool onSetModuleField(Module *module, int fieldIndex, const Value &value) {

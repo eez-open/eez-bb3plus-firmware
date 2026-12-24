@@ -56,6 +56,9 @@ struct ModuleChannel;
 ///   can't wait for the module.
 struct ModuleClient {
     void start(Module *module);
+    // The module is taken out of its slot: the thread ends (its jobs fail, the
+    // link is stopped), this waits for it. Jobs posted later are dropped.
+    void stop();
 
     // The job runs in the module thread, it is dropped if there is no thread.
     void post(std::function<void()> job);
@@ -116,6 +119,9 @@ private:
     // guarded by jobsMutex
     std::vector<PeriodicJob> periodicJobs;
 
+    std::atomic<bool> stopRequested{false};
+    // under jobsMutex
+    bool stopped = false;
     std::atomic<bool> connected{false};
     std::atomic<bool> refreshRequested{false};
     uint32_t forwardedCommandCount = 0;

@@ -49,7 +49,7 @@
           "objID": "a62ada2e-942d-3e8b-b6ef-e1a713efccae",
           "name": "simulator",
           "description": "Cross-platfrom simulator for EEZ PSU",
-          "properties": "{\n  \"connection\": {\n    \"ethernet\": {\n      \"port\": 5025\n    },\n    \"serial\": {\n      \"baudRates\": [9600, 19200, 38400, 57600, 74880, 115200, 230400, 250000],\n      \"defaultBaudRate\": 115200\n    },\n    \"webSimulator\": {\n        \"files\": [\n            [\"emscripten/build/web/bb3-plus.js\", \"web-simulator/bb3-plus.js\"],\n            [\"emscripten/build/web/bb3-plus.wasm\", \"web-simulator/bb3-plus.wasm\"],\n            [\"emscripten/build/web/index.html\", \"web-simulator/index.html\"],\n            [\"emscripten/build/web/main.css\", \"web-simulator/main.css\"],\n            [\"emscripten/build/web/main.js\", \"web-simulator/main.js\"],\n            [\"emscripten/build/web/module-dcp405plus.wasm\", \"web-simulator/module-dcp405plus.wasm\"],\n            [\"emscripten/build/web/module-demo-psu.wasm\", \"web-simulator/module-demo-psu.wasm\"],\n            [\"emscripten/build/web/module-mio168plus.wasm\", \"web-simulator/module-mio168plus.wasm\"],\n            [\"emscripten/build/web/modules.json\", \"web-simulator/modules.json\"]\n        ],\n        \"src\": \"web-simulator/index.html\",\n        \"width\": 1024,\n        \"height\": 480\n    }\n  },\n  \"channels\": [\n    {\n      \"maxVoltage\": 40,\n      \"maxCurrent\": 5,\n      \"maxPower\": 155\n    },\n    {\n      \"maxVoltage\": 40,\n      \"maxCurrent\": 5,\n      \"maxPower\": 155\n    }\n  ],\n  \"lists\": {\n    \"maxPoints\": 256,\n    \"minDwell\": 0.0001,\n    \"maxDwell\": 65535,\n    \"dwellDigits\": 4,\n    \"voltageDigits\": 3,\n    \"currentDigits\": 3\n  },\n  \"fileDownload\": {\n    \"shortFileName\": false,\n    \"startCommand\": \"MMEM:DOWN:FNAMe <file>\",\n    \"fileSizeCommand\": \"MMEM:DOWN:SIZE <filesize>\",\n    \"sendChunkCommand\": \"MMEM:DOWN:DATA <chunk>\",\n    \"finishCommand\": \"MMEM:DOWN:FNAMe \\\"\\\"\",\n    \"abortCommand\": \"MMEM:DOWN:ABORt\",\n    \"chunkSize\": 1024,\n    \"favoriteDestinationPaths\": [\n        { \"path\": \"/\"},\n        { \"ext\": \".list\", \"path\": \"/Lists\"},\n        { \"ext\": \".profile\", \"path\": \"/Profiles\" },\n        { \"ext\": \"py\", \"path\": \"/Scripts\" },\n        { \"ext\": \"res\", \"path\": \"/Scripts\" },\n        { \"ext\": \"app\", \"path\": \"/Scripts\" },\n        { \"ext\": \"hex\", \"path\": \"/Updates\" },\n        { \"ext\": \"dlog\", \"path\": \"/Recordings\" }\n    ]\n  }\n}"
+          "properties": "{\n  \"connection\": {\n    \"ethernet\": {\n      \"port\": 5025\n    },\n    \"serial\": {\n      \"baudRates\": [9600, 19200, 38400, 57600, 74880, 115200, 230400, 250000],\n      \"defaultBaudRate\": 115200\n    },\n    \"webSimulator\": {\n        \"files\": [\n            [\"emscripten/build/web/bb3-plus.js\", \"web-simulator/bb3-plus.js\"],\n            [\"emscripten/build/web/bb3-plus.wasm\", \"web-simulator/bb3-plus.wasm\"],\n            [\"emscripten/build/web/enclosure.mesh\", \"web-simulator/enclosure.mesh\"],\n            [\"emscripten/build/web/enclosure-rear.mesh\", \"web-simulator/enclosure-rear.mesh\"],\n            [\"emscripten/build/web/front-panel.js\", \"web-simulator/front-panel.js\"],\n            [\"emscripten/build/web/index.html\", \"web-simulator/index.html\"],\n            [\"emscripten/build/web/main.css\", \"web-simulator/main.css\"],\n            [\"emscripten/build/web/main.js\", \"web-simulator/main.js\"],\n            [\"emscripten/build/web/module-dcp405plus.mesh\", \"web-simulator/module-dcp405plus.mesh\"],\n            [\"emscripten/build/web/module-dcp405plus.wasm\", \"web-simulator/module-dcp405plus.wasm\"],\n            [\"emscripten/build/web/module-demo-psu.wasm\", \"web-simulator/module-demo-psu.wasm\"],\n            [\"emscripten/build/web/module-demo-scope.wasm\", \"web-simulator/module-demo-scope.wasm\"],\n            [\"emscripten/build/web/module-mio168plus.mesh\", \"web-simulator/module-mio168plus.mesh\"],\n            [\"emscripten/build/web/module-mio168plus.wasm\", \"web-simulator/module-mio168plus.wasm\"],\n            [\"emscripten/build/web/modules.json\", \"web-simulator/modules.json\"]\n        ],\n        \"src\": \"web-simulator/index.html\",\n        \"width\": 1024,\n        \"height\": 480\n    }\n  },\n  \"channels\": [\n    {\n      \"maxVoltage\": 40,\n      \"maxCurrent\": 5,\n      \"maxPower\": 155\n    },\n    {\n      \"maxVoltage\": 40,\n      \"maxCurrent\": 5,\n      \"maxPower\": 155\n    }\n  ],\n  \"lists\": {\n    \"maxPoints\": 256,\n    \"minDwell\": 0.0001,\n    \"maxDwell\": 65535,\n    \"dwellDigits\": 4,\n    \"voltageDigits\": 3,\n    \"currentDigits\": 3\n  },\n  \"fileDownload\": {\n    \"shortFileName\": false,\n    \"startCommand\": \"MMEM:DOWN:FNAMe <file>\",\n    \"fileSizeCommand\": \"MMEM:DOWN:SIZE <filesize>\",\n    \"sendChunkCommand\": \"MMEM:DOWN:DATA <chunk>\",\n    \"finishCommand\": \"MMEM:DOWN:FNAMe \\\"\\\"\",\n    \"abortCommand\": \"MMEM:DOWN:ABORt\",\n    \"chunkSize\": 1024,\n    \"favoriteDestinationPaths\": [\n        { \"path\": \"/\"},\n        { \"ext\": \".list\", \"path\": \"/Lists\"},\n        { \"ext\": \".profile\", \"path\": \"/Profiles\" },\n        { \"ext\": \"py\", \"path\": \"/Scripts\" },\n        { \"ext\": \"res\", \"path\": \"/Scripts\" },\n        { \"ext\": \"app\", \"path\": \"/Scripts\" },\n        { \"ext\": \"hex\", \"path\": \"/Updates\" },\n        { \"ext\": \"dlog\", \"path\": \"/Recordings\" }\n    ]\n  }\n}"
         }
       ],
       "files": [
@@ -79081,6 +79081,131 @@
             },
             "addressing": {
               "objID": "be3088d1-17cc-4c1a-8266-e0c8d723b290",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "237c7f1a-7cb9-48a0-9804-c71c4db6c8aa",
+            "name": "SIMUlator:SLOT:LEDs?",
+            "tags": "simulator, slots",
+            "description": "The LEDs on the front mask of the module in the slot, for the tests. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "92531bba-e8ae-4af1-a5f2-f2effe997c13",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "6094d196-47d0-4545-8675-6a00c6e29082",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              }
+            ],
+            "response": {
+              "objID": "110bd383-852d-4988-bc89-31c93d332d24",
+              "type": [
+                {
+                  "objID": "b7be1a2a-1934-4180-b512-27c3d2eae278",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "The states of the LEDs, separated by commas: `0` is off, `n` is on in the color n of the LED (e.g. the output LED of DCP405+: `1` green, `2` red). `NONE` if the module has no LEDs."
+            },
+            "addressing": {
+              "objID": "92fccb07-09e6-48b8-98d8-65c0e929e73b",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "289512e6-0749-4579-ba3d-b5977a14c175",
+            "name": "SIMUlator:SLOT:MODule",
+            "tags": "simulator, slots",
+            "description": "Takes the module out of the slot and puts another one in it, as the module selection on the front panel of the simulator. The trigger system is aborted if it is not idle, a coupling of the slot is switched off. The new module starts as after the power on. Returns when it has started. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "3ad81a01-7159-48b6-96b2-8eee503985c1",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "30cc2c34-4fa5-4ad4-888d-15f2441d3e90",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              },
+              {
+                "objID": "fef8ea90-8768-4aa2-adbd-853a57dcb069",
+                "name": "type",
+                "type": [
+                  {
+                    "objID": "a2ed2fd9-3dec-47c0-aacc-d7ed06579469",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The module type, e.g. `#H999A` (39322) is DCP405+, `#H9999` (39321) MIO168+, `0` an empty slot, `1` a module without firmware."
+              }
+            ],
+            "response": {
+              "objID": "ecb1034b-434d-454d-a0cf-5685c80d7e79",
+              "type": [
+                {
+                  "objID": "ba406161-faa9-46b4-9deb-e8c9f7d5e0dc",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "991e1417-eda8-4cfe-82c3-75e446f8fe13",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "ab1afa20-bc07-47b6-af6b-0cb0d456e568",
+            "name": "SIMUlator:SLOT:MODule?",
+            "tags": "simulator, slots",
+            "description": "The module type of the module in the slot. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "a244160a-09b9-493b-854e-98364a29aca6",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "d5f30cf4-21a7-45ae-99f1-7dcd0c3be429",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              }
+            ],
+            "response": {
+              "objID": "d7bd6480-c916-4165-a23b-d0774fb6d235",
+              "type": [
+                {
+                  "objID": "78d2a587-3277-4bc0-b281-7894c10e2cfe",
+                  "type": "integer"
+                }
+              ],
+              "items": [],
+              "description": "The module type, decimal, `0` for an empty slot."
+            },
+            "addressing": {
+              "objID": "9c2c7e23-eb2e-45ef-841c-56301ed1dceb",
               "kind": "auto"
             }
           },

@@ -110,9 +110,9 @@ function checkContinuous(data) {
     }
 }
 
-test("history: the catalog, the records of the seconds and the events", { slots: { 1: "dcp405plus", 2: "dcp405plus", 3: "mio168plus" }, simOnly: true }, async bb3 => {
+test("history: the catalog, the records of the seconds and the events", { slots: { 1: "dcp405plus", 2: "dcp405plus", 4: "mio168plus" }, simOnly: true }, async bb3 => {
     const start = now();
-    const sources = [await getSource(bb3, 1), await getSource(bb3, 2), await getSource(bb3, 3)];
+    const sources = [await getSource(bb3, 1), await getSource(bb3, 2), await getSource(bb3, 4)];
     assert.equal(new Set(sources).size, 3);
 
     const catalog = await getCatalog(bb3);

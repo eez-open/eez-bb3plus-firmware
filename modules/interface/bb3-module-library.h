@@ -102,6 +102,48 @@ typedef struct {
 } bb3_sim_board_t;
 
 ////////////////////////////////////////////////////////////////////////////////
+// The front of the module on the front panel of the simulator: the picture of its
+// front mask and its LEDs.
+//
+// A mask is 111.5 mm high and has one or two places of 17.75 mm on the front
+// panel. The picture has 800 pixels for 108 mm (the pixels of the display): 131 x
+// 826, or 263 x 826 for two places. The places of the LEDs are in mm from the left
+// top corner of the mask.
+
+#define BB3_SIM_MAX_LEDS 8
+#define BB3_SIM_LED_MAX_COLORS 3
+
+typedef struct {
+    const char *name; // e.g. "CC", for the tooltip
+    // the center and the diameter, mm
+    float x;
+    float y;
+    float size;
+    // the colors it can light in, 0xRRGGBB
+    uint8_t num_colors;
+    uint32_t colors[BB3_SIM_LED_MAX_COLORS];
+} bb3_sim_led_t;
+
+typedef struct {
+    // places: 1 or 2 (as DCP405+, it covers the place beside the slot)
+    uint8_t width;
+
+    // the picture, a QOI file (https://qoiformat.org; bb3_embed_file in
+    // interface/cmake/embed-file.cmake makes the array of it); NULL for a plain
+    // mask with the name of the module
+    const uint8_t *mask;
+    uint32_t mask_size;
+
+    const bb3_sim_led_t *leds;
+    uint8_t num_leds;
+
+    // The states of the LEDs, called after transmit: states[i] is 0 if the LED i
+    // is off, n if it lights in its color n - 1. All are 0 before the call. NULL
+    // if there are no LEDs.
+    void (*get_leds)(uint8_t *states);
+} bb3_sim_front_t;
+
+////////////////////////////////////////////////////////////////////////////////
 // The module library
 
 typedef struct {
@@ -128,6 +170,9 @@ typedef struct {
     // The sync pulse (rising edge), as there is no sync line in the simulator.
     // NULL if the module doesn't need it.
     void (*sync_pulse)(void);
+
+    // The front of the module, NULL for a plain mask with the name.
+    const bb3_sim_front_t *front;
 } bb3_module_library_t;
 
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library(void);

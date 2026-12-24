@@ -130,6 +130,38 @@ test("MQTT settings: the encoder changes Port and Period, not the text fields", 
     assert.deepEqual(await bb3.errors(), []);
 });
 
+// The knob on the front panel of the simulator (window coordinates of its center).
+const KNOB = [605, 756];
+
+// Drags the knob from 45 degrees left of its top to the top or back: 3 detents.
+async function dragKnob(bb3, clockwise, duration = 1800) {
+    const [x, y] = KNOB;
+    const xs = clockwise ? [x - 41, x + 1] : [x + 1, x - 41];
+    await bb3.write(`SIMU:TOUCH ${xs[0]},${y - 40},${xs[1]},${y - 40},${duration}`);
+    await sleep(duration + 500);
+}
+
+test("the knob of the front panel turns and clicks the encoder", { simOnly: true }, async bb3 => {
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SETTINGS);
+    await touch(bb3, SETTINGS_MQTT);
+    await touch(bb3, MQTT_SWITCH);
+
+    // a slow start of a drag is not a press
+    await dragKnob(bb3, true, 8000); // Port 1883 -> 1886
+    await touchWindow(bb3, KNOB); // Period
+    await dragKnob(bb3, false); // 15 -> 14.7
+    await touch(bb3, PAGE_SET);
+
+    let config = {};
+    for (let i = 0; i < 20 && config.enabled !== "1"; i++) {
+        await sleep(250);
+        config = mqttConfig(bb3.sim.stateDir);
+    }
+    assert.equal(config.port, "1886");
+    assertNear(parseFloat(config.period), 14.7, { abs: 1e-4 });
+});
+
 // display coordinates: the Trigger tile of the DCP405+ settings
 const DCP_TRIGGER = [493, 80];
 

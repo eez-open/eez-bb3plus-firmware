@@ -20,9 +20,23 @@
 
 #include <stdint.h>
 
+// The simulator draws the front panel (platform/simulator/front_panel.h) around
+// the display. Not the web simulator: its page has the front panel in 3D
+// (src/emscripten/web/front-panel.js), BB3+ draws only the display.
+#if defined(EEZ_PLATFORM_SIMULATOR) && !defined(__EMSCRIPTEN__)
+#define OPTION_FRONT_PANEL_2D 1
+#else
+#define OPTION_FRONT_PANEL_2D 0
+#endif
+
 #if defined(EEZ_PLATFORM_SIMULATOR)
-static const uint32_t DISPLAY_WIDTH = 1840;
-static const uint32_t DISPLAY_HEIGHT = 862;
+#if OPTION_FRONT_PANEL_2D
+static const uint32_t DISPLAY_WIDTH = 1900;
+static const uint32_t DISPLAY_HEIGHT = 920;
+#else
+static const uint32_t DISPLAY_WIDTH = 800;
+static const uint32_t DISPLAY_HEIGHT = 480;
+#endif
 
 // RGBA8888
 #define DISPLAY_BPP 32

@@ -186,6 +186,32 @@ static const char *getTypeLabel(bb3_channel_type_t channelType) {
     }
 }
 
+void movePowerChannel(int fromPowerChannelIndex, int toPowerChannelIndex) {
+    g_powerChannelParameters[toPowerChannelIndex] = g_powerChannelParameters[fromPowerChannelIndex];
+}
+
+void clearPowerChannel(int powerChannelIndex) {
+    memset(&g_powerChannelParameters[powerChannelIndex], 0, sizeof(g_powerChannelParameters[powerChannelIndex]));
+}
+
+void onModuleRemoved(int slotIndex) {
+    memset(&g_slotParameters[slotIndex], 0, sizeof(g_slotParameters[slotIndex]));
+    memset(g_defaultChannelLabels[slotIndex], 0, sizeof(g_defaultChannelLabels[slotIndex]));
+    memset(g_defaultPinLabels[slotIndex], 0, sizeof(g_defaultPinLabels[slotIndex]));
+    onPowerChannelsRenumbered();
+}
+
+void onPowerChannelsRenumbered() {
+    for (int i = 0; i < CH_NUM; i++) {
+        ChannelAddress channelAddress = power_channels::getChannelAddress(i);
+        if (channelAddress.channelIndex < MAX_CHANNEL_LABELS) {
+            char *label = g_defaultChannelLabels[channelAddress.slotIndex][channelAddress.channelIndex];
+            snprintf(label, POWER_CHANNEL_LABEL_MAX_LENGTH + 1, "Ch%d", i + 1);
+        }
+    }
+    onChangedAll();
+}
+
 void onModuleNameChanged(int slotIndex) {
     if (isValidSlotIndex(slotIndex)) {
         snprintf(g_defaultSlotLabels[slotIndex], sizeof(g_defaultSlotLabels[slotIndex]), "%s #%d", g_slots[slotIndex]->moduleName, slotIndex + 1);

@@ -20,30 +20,25 @@
 
 addToLibrary({
     $bb3WebPage: {
-        context: null,
-        imageData: null
+        pixels: null
     },
 
-    // Draws the frame (width x height pixels, RGBA) on the canvas of the page
-    // (Module.canvas). Called on the main thread of the page.
+    // Gives the frame (width x height pixels, RGBA) to the page:
+    // Module.onDisplayFrame(pixels, width, height), the pixels are valid until the
+    // next one. Called on the main thread of the page.
     bb3_web_page_put_frame__deps: ["$bb3WebPage"],
     bb3_web_page_put_frame: function (frame, width, height) {
-        var canvas = Module["canvas"];
-        if (!canvas) {
+        if (!Module["onDisplayFrame"]) {
             return;
         }
 
-        var imageData = bb3WebPage.imageData;
-        if (!imageData || imageData.width != width || imageData.height != height) {
-            canvas.width = width;
-            canvas.height = height;
-            // the alpha of the frame is not used
-            bb3WebPage.context = canvas.getContext("2d", { alpha: false });
-            imageData = bb3WebPage.imageData = bb3WebPage.context.createImageData(width, height);
+        var size = width * height * 4;
+        if (!bb3WebPage.pixels || bb3WebPage.pixels.length != size) {
+            bb3WebPage.pixels = new Uint8Array(size);
         }
 
         // a copy: the memory of BB3+ is shared between the threads
-        imageData.data.set(HEAPU8.subarray(frame, frame + width * height * 4));
-        bb3WebPage.context.putImageData(imageData, 0, 0);
+        bb3WebPage.pixels.set(HEAPU8.subarray(frame, frame + size));
+        Module["onDisplayFrame"](bb3WebPage.pixels, width, height);
     }
 });

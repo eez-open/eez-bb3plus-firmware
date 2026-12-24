@@ -32,6 +32,8 @@
 #ifdef EEZ_PLATFORM_SIMULATOR
 
 #include <bb3/io_pins.h>
+#include <bb3/module/module-bridge-local.h>
+#include <bb3/module/module-slot-change.h>
 
 #include <eez/platform/simulator/events.h>
 
@@ -43,6 +45,9 @@
 static const float SIM_TEMP_MIN = -100.0f;
 static const float SIM_TEMP_DEF = 25.0f;
 static const float SIM_TEMP_MAX = 200.0f;
+
+// a module is taken out of a slot and another one started (SIMUlator:SLOT:MODule)
+static const uint32_t SLOT_CHANGE_TIMEOUT_MS = 20000;
 
 namespace eez {
 
@@ -128,7 +133,7 @@ scpi_result_t scpi_cmd_simulatorEncoder(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
-// touch at the simulator window coordinates (the display is at 179, 99), for
+// touch at the simulator window coordinates (the display is at 204, 126), for
 // the GUI tests
 scpi_result_t scpi_cmd_simulatorTouch(scpi_t *context) {
     int32_t x;
@@ -334,6 +339,69 @@ scpi_result_t scpi_cmd_simulatorAudioQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// SIMUlator:SLOT:MODule <slot>,<module type>: puts another module in the slot
+// (0: none), as the dropdown of the slot on the front panel. Returns when it is
+// done. A module that covers the next slot takes out the module there.
+scpi_result_t scpi_cmd_simulatorSlotModule(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    uint32_t moduleType;
+    if (!SCPI_ParamUInt32(context, &moduleType, true)) {
+        return SCPI_RES_ERR;
+    }
+    if (moduleType > 0xFFFF) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+
+    if (!modules::changeSlotModule(slotIndex, (uint16_t)moduleType)) {
+        // it doesn't fit in the slot, or a wide module covers the slot
+        SCPI_ErrorPush(context, SCPI_ERROR_SETTINGS_CONFLICT);
+        return SCPI_RES_ERR;
+    }
+
+    if (!modules::waitSlotChanges(SLOT_CHANGE_TIMEOUT_MS)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_EXECUTION_ERROR);
+        return SCPI_RES_ERR;
+    }
+
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotModuleQ(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    SCPI_ResultUInt32(context, modules::getSlotModuleType(slotIndex));
+    return SCPI_RES_OK;
+}
+
+// The LEDs on the front mask of the module: 0 is off, n is on in the color n.
+// NONE if it has none.
+scpi_result_t scpi_cmd_simulatorSlotLedsQ(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    const ModuleLibraryInfo *library = findModuleLibrary(modules::getSlotModuleType(slotIndex));
+    if (!library || library->leds.empty()) {
+        SCPI_ResultCharacters(context, "NONE", 4);
+        return SCPI_RES_OK;
+    }
+
+    uint32_t leds = getModuleLeds(slotIndex);
+    for (size_t i = 0; i < library->leds.size(); i++) {
+        SCPI_ResultUInt32(context, (leds >> (4 * i)) & 0xF);
+    }
+    return SCPI_RES_OK;
+}
+
 } // namespace scpi
 } // namespace eez
 
@@ -401,6 +469,21 @@ scpi_result_t scpi_cmd_simulatorPin3(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_simulatorPin3Q(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotModule(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotModuleQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLedsQ(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
 }

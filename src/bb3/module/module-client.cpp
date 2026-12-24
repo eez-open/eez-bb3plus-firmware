@@ -75,6 +75,26 @@ void ModuleClient::start(Module *module_) {
     std::thread(&ModuleClient::threadMain, this).detach();
 }
 
+void ModuleClient::stop() {
+    if (!module) {
+        return;
+    }
+    {
+        std::lock_guard<std::mutex> lock(jobsMutex);
+        stopRequested = true;
+    }
+    wakeUp.notify_all();
+    for (;;) {
+        {
+            std::lock_guard<std::mutex> lock(jobsMutex);
+            if (stopped) {
+                return;
+            }
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+}
+
 void ModuleClient::post(std::function<void()> job) {
     if (!module) {
         // not started: a module without assets, nothing would ever run the job
@@ -83,6 +103,9 @@ void ModuleClient::post(std::function<void()> job) {
 
     {
         std::lock_guard<std::mutex> lock(jobsMutex);
+        if (stopped) {
+            return;
+        }
         jobs.push_back(std::move(job));
         postedJobs++;
     }
@@ -168,8 +191,20 @@ void ModuleClient::threadMain() {
                 }
             }
             wakeUp.wait_for(lock, std::chrono::milliseconds(waitMs), [this] {
-                return !jobs.empty() || (refreshRequested && !timeCritical) || statusRequestSeq != statusPolledSeq;
+                return stopRequested || !jobs.empty() || (refreshRequested && !timeCritical) || statusRequestSeq != statusPolledSeq;
             });
+        }
+
+        if (stopRequested) {
+            connected = false;
+            for (;;) {
+                runJobs();
+                std::lock_guard<std::mutex> lock(jobsMutex);
+                if (jobs.empty()) {
+                    stopped = true;
+                    return;
+                }
+            }
         }
 
         if (!getScpiTransport(module->slotIndex)) {

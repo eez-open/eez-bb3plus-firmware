@@ -31,9 +31,10 @@ if (typeof ENVIRONMENT_IS_PTHREAD == "undefined" || !ENVIRONMENT_IS_PTHREAD) {
     Module["preRun"] = Module["preRun"] || [];
 
     // The modules of the slots when the simulator is started for the first
-    // time (there is no slot_types.txt yet): DCP405+ in the slots 1 and 2 and
-    // MIO168+ in the slot 3. Later they are selected on the front panel.
-    var DEFAULT_SLOT_TYPES = "slot1=0x999A\nslot2=0x999A\nslot3=0x9999\n";
+    // time (there is no slot_types.txt yet): DCP405+ in the slots 1 and 2 (the
+    // second one covers the slot 3) and MIO168+ in the slot 4. Later they are
+    // selected on the page.
+    var DEFAULT_SLOT_TYPES = "slot1=0x999A\nslot2=0x999A\nslot4=0x9999\n";
 
     function writeDefaultSlotTypes() {
         var path = "/data/storage/slot_types.txt";
@@ -108,7 +109,8 @@ if (typeof ENVIRONMENT_IS_PTHREAD == "undefined" || !ENVIRONMENT_IS_PTHREAD) {
         if (ENVIRONMENT_IS_NODE) {
             var fs = require("fs");
             var path = require("path");
-            JSON.parse(fs.readFileSync(path.join(__dirname, "modules.json"), "utf8")).forEach(function (fileName) {
+            JSON.parse(fs.readFileSync(path.join(__dirname, "modules.json"), "utf8")).forEach(function (item) {
+                var fileName = item.file;
                 FS.writeFile("/modules/" + fileName, fs.readFileSync(path.join(__dirname, fileName)));
             });
             return;
@@ -128,9 +130,10 @@ if (typeof ENVIRONMENT_IS_PTHREAD == "undefined" || !ENVIRONMENT_IS_PTHREAD) {
             .then(function (response) {
                 return response.json();
             })
-            .then(function (fileNames) {
+            .then(function (modules) {
                 return Promise.all(
-                    fileNames.map(function (fileName) {
+                    modules.map(function (item) {
+                        var fileName = item.file;
                         return fetchFile(fileName)
                             .then(function (response) {
                                 return response.arrayBuffer();

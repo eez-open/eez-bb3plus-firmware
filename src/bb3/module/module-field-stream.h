@@ -252,6 +252,10 @@ struct FieldStreams {
     // caller frees them once no thread can use them any more.
     FieldStream *init(FieldStreamsOwner *owner_, int slotIndex_, const Metadata *metadata);
 
+    // Without streams from now on (Module::retire), as with init the followers
+    // get onFieldStreamLost and the streams are returned.
+    FieldStream *release();
+
     // The streams of BB3+ itself (bb3_fields.h), without the YT history, once
     // at boot: the fieldIndex, channelIndex, unit, maxSampleRate, label,
     // color and numBits of each are set, the rest is set here.
@@ -321,6 +325,8 @@ struct FieldStreams {
     float getMaxSampleRate();
 
 private:
+    FieldStream *replaceStreams(FieldStream *newStreams, unsigned count, std::vector<std::unique_ptr<FieldProduct>> newProducts,
+                                int newYtRateFieldIndex);
     float limitPeriod(const FieldStream &stream, float period);
     float getFollowersPeriod(const FieldStream &stream, float period);
     bool isPeriodLocked(const FieldStream &stream);

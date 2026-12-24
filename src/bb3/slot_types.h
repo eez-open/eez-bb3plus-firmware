@@ -23,7 +23,9 @@
 namespace eez {
 
 // Simulator only: module types selected for the slots are stored in the text
-// file slot_types.txt in the root of the storage, one line per slot:
+// file slot_types.txt in the root of the storage. They are read at the start,
+// changeSlotModule (module/module-slot-change.h) changes them while BB3+ runs.
+// One line per slot:
 //
 //   slot1=<module type>
 //   slot2=<module type>

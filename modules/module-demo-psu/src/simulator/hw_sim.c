@@ -249,12 +249,30 @@ static void sync_pulse(void) {
     bb3_sync_on_pulse();
 }
 
+// The front: a plain mask with the name of the module and a LED that lights while
+// the output is on
+static const bb3_sim_led_t leds[] = {
+    { "Output", 8.9f, 26.5f, 2.9f, 1, { 0x20E040 } }
+};
+
+static void get_leds(uint8_t *states) {
+    states[0] = sim.output_on;
+}
+
+static const bb3_sim_front_t front = {
+    .width = 1,
+    .leds = leds,
+    .num_leds = 1,
+    .get_leds = get_leds
+};
+
 static bb3_module_library_t module_library = {
     .module_type = MODULE_INFO_TYPE,
     .name = "Demo PSU",
     .init = init,
     .transmit = transmit,
-    .sync_pulse = sync_pulse
+    .sync_pulse = sync_pulse,
+    .front = &front
 };
 
 BB3_DLLEXPORT bb3_module_library_t *bb3_get_module_library() {

@@ -33,6 +33,7 @@
 #include <bb3/firmware.h>
 #include <bb3/debug_log.h>
 #include <bb3/module/module.h>
+#include <bb3/module/module-slot-change.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/scripting/scripting.h>
@@ -128,6 +129,10 @@ void boot() {
     gui::startThread();
 
     display::turnOn();
+
+#ifdef EEZ_PLATFORM_SIMULATOR
+    modules::checkStoredSlotModules();
+#endif
 
     int numInstalledModules = 0;
     for (uint8_t slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {

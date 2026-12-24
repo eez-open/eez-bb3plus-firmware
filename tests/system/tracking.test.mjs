@@ -25,7 +25,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
 
-const slots = { 1: "dcp405plus", 2: "dcp405plus", 3: "demo-psu" };
+const slots = { 1: "dcp405plus", 2: "dcp405plus", 4: "demo-psu" };
 const options = { slots };
 
 async function channelValue(bb3, channel, query) {
@@ -40,7 +40,7 @@ async function setFieldAsPage(bb3, slot, field, value) {
 }
 
 test("tracking: off at the start", options, async bb3 => {
-    assert.equal(await bb3.query("OUTP:TRAC? (@101,201,301)"), "0,0,0");
+    assert.equal(await bb3.query("OUTP:TRAC? (@101,201,401)"), "0,0,0");
 });
 
 test("tracking: entering merges the settings", options, async bb3 => {
@@ -55,7 +55,7 @@ test("tracking: entering merges the settings", options, async bb3 => {
     await bb3.write("VOLT:PROT:STAT ON");
 
     await bb3.write("OUTP:TRAC (@101,201)");
-    assert.equal(await bb3.query("OUTP:TRAC? (@101,201,301)"), "1,1,0");
+    assert.equal(await bb3.query("OUTP:TRAC? (@101,201,401)"), "1,1,0");
 
     for (const channel of [1, 2]) {
         assertNear(await channelValue(bb3, channel, "VOLT?"), 5, { abs: 1e-3 });
@@ -118,7 +118,7 @@ test("tracking: invalid groups", options, async bb3 => {
 
 test("tracking: ALL", options, async bb3 => {
     await bb3.write("OUTP:TRAC ALL");
-    assert.equal(await bb3.query("OUTP:TRAC? (@101,201,301)"), "1,1,1");
+    assert.equal(await bb3.query("OUTP:TRAC? (@101,201,401)"), "1,1,1");
 });
 
 test("tracking: a field set by a module page goes to the group", options, async bb3 => {
@@ -147,11 +147,11 @@ test("tracking: saved in the profile", options, async bb3 => {
     await bb3.write("*SAV 1");
     await bb3.write("OUTP:TRAC OFF");
     await bb3.write("*RCL 1");
-    assert.equal(await bb3.query("OUTP:TRAC? (@101,201,301)"), "1,1,0");
+    assert.equal(await bb3.query("OUTP:TRAC? (@101,201,401)"), "1,1,0");
 });
 
 test("tracking: modules of different types", options, async bb3 => {
-    await bb3.write("OUTP:TRAC (@101,301)");
+    await bb3.write("OUTP:TRAC (@101,401)");
 
     // the demo PSU has [SOURce#]:VOLTage[:LEVel], the DCP405+ a longer pattern
     await bb3.write("INST:SEL CH1");
@@ -227,7 +227,7 @@ test("tracking: entering takes the function generator of the first channel", opt
     await bb3.write("VOLT:FUNC:PHAS 0");
     assert.notEqual(await bb3.query("VOLT:FUNC:SHAP?"), shape);
 
-    await bb3.write("OUTP:TRAC (@101,301)");
+    await bb3.write("OUTP:TRAC (@101,401)");
 
     await bb3.write("INST:SEL CH3");
     assert.equal(await bb3.query("VOLT:FUNC:SHAP?"), shape);

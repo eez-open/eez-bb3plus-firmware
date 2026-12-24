@@ -45,6 +45,9 @@ extern ConnectionState g_connectionState;
     
 void tick();
 void reconnect();
+// The power channels get other indexes, everything is published again. Any
+// thread.
+void onPowerChannelsChanged();
 void pushEvent(int16_t eventId, const char *text);
 
 } // mqtt

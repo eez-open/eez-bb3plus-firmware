@@ -27,17 +27,17 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { REPO_ROOT } from "./bb3test.mjs";
 
-export const DISPLAY_X = 178;
-export const DISPLAY_Y = 97;
+export const DISPLAY_X = 203;
+export const DISPLAY_Y = 124;
 
 // front panel buttons left of the display, window coordinates: the user
 // switches with their default actions, 1 the main menu, 2 the slot view
 // configuration, 3 the module settings (of the first slot of the main page),
 // 4 the encoder step
-export const USER_SWITCH_1 = [89, 141];
-export const USER_SWITCH_2 = [89, 272];
-export const USER_SWITCH_3 = [89, 404];
-export const USER_SWITCH_4 = [89, 535];
+export const USER_SWITCH_1 = [106, 165];
+export const USER_SWITCH_2 = [106, 299];
+export const USER_SWITCH_3 = [106, 432];
+export const USER_SWITCH_4 = [106, 565];
 
 // the tiles of the main menu (display coordinates)
 export const MENU_HISTORY = [244, 76];

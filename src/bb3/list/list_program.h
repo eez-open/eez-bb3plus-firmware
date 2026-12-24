@@ -37,6 +37,8 @@ void init();
 uint32_t getVersion();
 
 void resetChannelList(int powerChannelIndex);
+// the power channel gets another index (power_channels.cpp)
+void moveChannelList(int fromPowerChannelIndex, int toPowerChannelIndex);
 void reset();
 
 void setDwellList(int powerChannelIndex, float *list, uint16_t listLength);

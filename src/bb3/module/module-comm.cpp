@@ -101,14 +101,18 @@ void ModuleComm::init(Module *module_, ModuleBridge *bridge_) {
 
     if (!allocated) {
         modules::reportModuleError(module->slotIndex, "memory allocation failed for the frame buffers");
-        ::free(txFrame);
-        ::free(rxFrame);
-        txFrame = nullptr;
-        rxFrame = nullptr;
-        for (int i = 0; i < TX_QUEUE_SIZE; i++) {
-            ::free(txQueue[i]);
-            txQueue[i] = nullptr;
-        }
+        free();
+    }
+}
+
+void ModuleComm::free() {
+    ::free(txFrame);
+    ::free(rxFrame);
+    txFrame = nullptr;
+    rxFrame = nullptr;
+    for (int i = 0; i < TX_QUEUE_SIZE; i++) {
+        ::free(txQueue[i]);
+        txQueue[i] = nullptr;
     }
 }
 

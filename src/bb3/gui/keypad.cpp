@@ -224,7 +224,7 @@ NumericKeypad *getActiveNumericKeypad() {
         return (NumericKeypad *)getActivePage();
     }
     
-#if defined(EEZ_PLATFORM_SIMULATOR)
+#if OPTION_FRONT_PANEL_2D
     if (g_frontPanelAppContext.getActivePageId() == PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD) {
         return (NumericKeypad *)g_frontPanelAppContext.getActivePage();
     }

@@ -104,7 +104,11 @@ cmake --build build/linux -j$(nproc)
 
 On Windows use `cmake -S . -B build/win64 -A x64` and `cmake --build build/win64 --config Debug`.
 
-Then click one of the buttons **#1** to **#5** below the display of the simulator, choose the module and restart the simulator.
+Then click one of the buttons **#1** to **#5** below the modules on the front panel, and choose the module. The modules can be changed while the simulator runs. A DCP405+ is two slots wide: it fits in the slots 1, 2 and 4, and covers the slot 3 or 5 next to it.
+
+The knob of the front panel is the encoder: drag it around or use the mouse wheel over it to turn it, click it to press it.
+
+The pictures and the 3D models of the front panels are made from the 3D view of the enclosure by `src/emscripten/tools/make-front-panel.py`. Run it again when the enclosure or the mask of a module changes.
 
 #### Emscripten
 
@@ -117,6 +121,8 @@ python3 serve.py
 ```
 
 `build.sh` takes the SDK from `$EMSDK` or from `~/emsdk`. Open http://localhost:8080/.
+
+The web simulator shows the front of BB3+ in 3D. Turn on **Rotate** to turn the enclosure by dragging it (with Shift or the right button to move it) and to zoom with the mouse wheel. Choose the modules below it.
 
 ### CM5 firmware
 

@@ -18,6 +18,11 @@
 
 #pragma once
 
+#include <stdint.h>
+
+#include <string>
+#include <vector>
+
 #include <bb3-module-library.h>
 
 #include "module-bridge.h"
@@ -32,7 +37,36 @@ extern ModuleBridge g_moduleBridgeLocal;
 // Loads the module libraries next to the simulator, once.
 void loadDynamicModuleLibraries();
 
-// the module libraries loaded so far, also the copies loaded for a second
-// slot with the same module type
+// What a module library says about its module (bb3_module_library_t), a copy: it
+// stays valid while the library is loaded again for a slot.
+struct ModuleLibraryInfo {
+    uint16_t moduleType = 0;
+    // module-<libraryName>.dll
+    std::string libraryName;
+    std::string name;
+
+    // the front of the module (bb3_sim_front_t), a plain one if hasFront is false
+    bool hasFront = false;
+    // in half places of the front panel, 1 or 2
+    int width = 1;
+    // QOI, empty if none
+    std::vector<uint8_t> mask;
+    struct Led {
+        std::string name;
+        float x;
+        float y;
+        float size;
+        std::vector<uint32_t> colors;
+    };
+    std::vector<Led> leds;
+};
+
 int getNumModuleLibraries();
-const bb3_module_library_t *getModuleLibrary(int index);
+const ModuleLibraryInfo *getModuleLibrary(int index);
+// by the module type, nullptr if there is none
+const ModuleLibraryInfo *findModuleLibrary(uint16_t moduleType);
+
+// The states of the LEDs of the module in the slot (bb3_sim_front_t::get_leds), 4
+// bits for each LED, the first one in the lowest bits. 0 for an empty slot. Any
+// thread.
+uint32_t getModuleLeds(int slotIndex);

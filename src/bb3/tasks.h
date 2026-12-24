@@ -114,6 +114,17 @@ void wakeUpControlThread();
 // (see tasks.cpp).
 void sendMessageToControlThread(ControlThreadMessage messageType, uint32_t messageParam = 0);
 
+// While it exists the control thread does nothing: for the changes of what the
+// control thread uses (e.g. the power channels) in another thread. Not held
+// while waiting for the control thread.
+class ControlThreadLock {
+public:
+    ControlThreadLock();
+    ~ControlThreadLock();
+    ControlThreadLock(const ControlThreadLock &) = delete;
+    ControlThreadLock &operator=(const ControlThreadLock &) = delete;
+};
+
 void startBackgroundThread();
 bool isBackgroundThread();
 // false after BACKGROUND_MESSAGE_SHUTDOWN

@@ -34,8 +34,8 @@ const SLIDER_MIN_X = 249;
 const SLIDER_MAX_X = 678;
 
 async function drag(bb3, x1, x2) {
-    await bb3.write(`SIMU:TOUCH ${x1 + DISPLAY_X},${SLIDER_Y + DISPLAY_Y},${x2 + DISPLAY_X},${SLIDER_Y + DISPLAY_Y},300`);
-    await sleep(1000);
+    await bb3.write(`SIMU:TOUCH ${x1 + DISPLAY_X},${SLIDER_Y + DISPLAY_Y},${x2 + DISPLAY_X},${SLIDER_Y + DISPLAY_Y},600`);
+    await sleep(1300);
 }
 
 test("DISPlay:BRIGhtness takes 0 to 100 percent", async bb3 => {

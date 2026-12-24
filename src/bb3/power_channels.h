@@ -67,11 +67,18 @@ namespace power_channels {
 ////////////////////////////////////////////////////////////////////////////////
 // Hooks called by the module interface (module)
 
-/// A module channel was created at boot (Module::start): a power
-/// channel is registered (CHn, in the order of the slots) and true returned,
-/// false for the other channels (and for a power channel when there is no
-/// room, CH_MAX).
+/// A module channel was created (Module::start): a power channel is registered
+/// (CHn, in the order of the slots) and true returned, false for the other
+/// channels (and for a power channel when there is no room, CH_MAX). After the
+/// boot (Resync, a module inserted in the simulator) the power channels of the
+/// slots after it get other numbers, what BB3+ keeps by the number (the list,
+/// the label, the tracking group ...) goes with them.
 bool onChannelCreated(modules::ModuleChannel *channel);
+
+/// The module is taken out of the slot (the simulator, module-slot-change.h):
+/// its power channels are gone and the ones after them get other numbers. The
+/// trigger is idle. The channel objects must stay, other threads can have them.
+void onModuleRemoved(int slotIndex);
 
 /// The status of a module channel from STATus:INSTrument:ISUMmary? (the high
 /// priority thread, module-client.h): the BB3+ status registers of the

@@ -117,6 +117,8 @@ The front panel of the simulator, for the tests of the GUI (`gui.mjs`):
 |---|---|
 | `SIMUlator:TOUCH <x>,<y>[,<x2>,<y2>[,<ms>]]` | A touch at the window coordinates (the display is at 178, 97 in the window), or a drag to x2, y2. |
 | `SIMUlator:ENCoder <detents>[,<bool>]` | Turns the encoder by the detents (negative: the other way) and with `ON` presses it, as the mouse wheel and the middle button. Turns less than 300 ms apart are fast turning (the steps grow). |
+| `SIMUlator:SLOT:MODule <slot>,<type>` | Puts another module in the slot (the module type, 0: none) while BB3+ runs, returns when it is done. Error -221 if the module does not fit in the slot (a DCP405+ fits in the slots 1, 2 and 4 and covers the slot next to it, 3 or 5). `SIMUlator:SLOT:MODule? <slot>` returns the type. |
+| `SIMUlator:SLOT:LEDs? <slot>` | The LEDs on the front mask of the module: 0 is off, n is on in its color n. `NONE` if it has none. |
 
 ## Unit tests
 

@@ -133,6 +133,8 @@ struct ModuleComm {
     std::map<uint16_t, std::vector<uint8_t>> debugLogRxRecords;
 
     void init(Module *module_, ModuleBridge *bridge_);
+    // the frame buffers, the module is not used any more
+    void free();
     void queueRecord(uint16_t tag, const void *value, uint32_t valueLength);
     void closeFrame();
     bool reportTransmitResult(bool ok);

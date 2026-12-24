@@ -30,8 +30,11 @@
 
 addToLibrary({
     $bb3ModuleHost: {
-        // instanceId -> { memory, table, label, inData, outData }
+        // instanceId -> { memory, table, label, inData, outData, leds }
         instances: {},
+
+        // BB3_SIM_MAX_LEDS
+        MAX_LEDS: 8,
 
         // the text of the lines not finished yet, by file descriptor
         output: {},
@@ -218,7 +221,9 @@ addToLibrary({
             // the frames of transmit in the memory of the module
             host.inData = exports.malloc(frameSize);
             host.outData = exports.malloc(frameSize);
-            if (!host.inData || !host.outData) {
+            // for get_leds
+            host.leds = exports.malloc(bb3ModuleHost.MAX_LEDS);
+            if (!host.inData || !host.outData || !host.leds) {
                 throw new Error("out of memory");
             }
         } catch (e) {
@@ -273,5 +278,27 @@ addToLibrary({
         } catch (e) {
             err("[module " + host.label + "] sync_pulse: " + e);
         }
+    },
+
+    bb3_module_host_call_get_leds__deps: ["$bb3ModuleHost"],
+    bb3_module_host_call_get_leds: function (instanceId, func, states, count) {
+        var host = bb3ModuleHost.instances[instanceId];
+        try {
+            bb3ModuleHost.u8(host).fill(0, host.leds, host.leds + bb3ModuleHost.MAX_LEDS);
+            host.table.get(func)(host.leds);
+            HEAPU8.set(bb3ModuleHost.u8(host).subarray(host.leds, host.leds + count), states);
+        } catch (e) {
+            HEAPU8.fill(0, states, states + count);
+        }
+    },
+
+    bb3_module_host_read__deps: ["$bb3ModuleHost"],
+    bb3_module_host_read: function (instanceId, ptr, data, size) {
+        HEAPU8.set(bb3ModuleHost.u8(bb3ModuleHost.instances[instanceId]).subarray(ptr, ptr + size), data);
+    },
+
+    bb3_module_host_read_string__deps: ["$bb3ModuleHost", "$stringToUTF8"],
+    bb3_module_host_read_string: function (instanceId, ptr, text, size) {
+        stringToUTF8(ptr ? bb3ModuleHost.getString(bb3ModuleHost.instances[instanceId], ptr) : "", text, size);
     }
 });

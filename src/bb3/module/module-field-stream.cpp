@@ -264,6 +264,15 @@ FieldStream *FieldStreams::init(FieldStreamsOwner *owner_, int slotIndex_, const
         modules::reportModuleError(slotIndex, "YT rate field %s not found", ytRateField);
     }
 
+    return replaceStreams(newStreams, count, std::move(newProducts), newYtRateFieldIndex);
+}
+
+FieldStream *FieldStreams::release() {
+    return replaceStreams(nullptr, 0, {}, -1);
+}
+
+FieldStream *FieldStreams::replaceStreams(FieldStream *newStreams, unsigned count,
+                                          std::vector<std::unique_ptr<FieldProduct>> newProducts, int newYtRateFieldIndex) {
     // the count is 0 while the array is replaced, for a thread that reads
     // them without the mutex
     std::lock_guard<std::mutex> lock(mutex);

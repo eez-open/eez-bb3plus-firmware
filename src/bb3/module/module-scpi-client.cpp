@@ -839,5 +839,10 @@ uint32_t getForwardedCommandCount(int slotIndex) {
     return slotIndex >= 0 && slotIndex < NUM_SLOTS ? g_forwardedCommandCount[slotIndex].load() : 0;
 }
 
+void forgetCommands(int slotIndex) {
+    std::lock_guard<std::mutex> lock(g_commandIdsMutex);
+    g_commandIds[slotIndex] = {};
+}
+
 } // namespace modules
 } // namespace eez

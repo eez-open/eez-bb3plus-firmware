@@ -124,6 +124,10 @@ void onConnectionClosed(scpi_t *context) {
     }
 }
 
+bool isUserSwitchPressed(int index) {
+    return g_userSwitchPressed[index];
+}
+
 bool readUserSwitch(int index) {
     bool pressNotRead = g_userSwitchPressNotRead[index].exchange(false);
     return g_userSwitchPressed[index] || pressNotRead;

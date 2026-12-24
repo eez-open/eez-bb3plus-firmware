@@ -86,6 +86,15 @@ void onModuleNameChanged(int slotIndex);
 /// its channels and of its pins.
 void onModuleChannelsCreated(int slotIndex);
 
+// The power channels get other indexes (power_channels.cpp): the label and the
+// color go with the channel, then the default labels ("Ch2") are made again
+void movePowerChannel(int fromPowerChannelIndex, int toPowerChannelIndex);
+void clearPowerChannel(int powerChannelIndex);
+void onPowerChannelsRenumbered();
+/// The module is taken out of the slot (module-slot-change.h): the labels and
+/// colors of the slot and of its channels are cleared.
+void onModuleRemoved(int slotIndex);
+
 // 0 if there is no such channel
 size_t getChannelLabelMaxLength(ChannelAddress channelAddress);
 const char *getChannelLabel(ChannelAddress channelAddress);

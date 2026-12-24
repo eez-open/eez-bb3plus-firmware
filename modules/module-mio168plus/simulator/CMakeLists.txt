@@ -23,6 +23,10 @@ add_library(${PROJECT_NAME} SHARED
     ${BB3_INTERFACE_DIR}/bb3-waveform.c
 )
 
+# The picture of the front mask for the front panel of the simulator
+include(${BB3_INTERFACE_DIR}/cmake/embed-file.cmake)
+bb3_embed_file(${PROJECT_NAME} "${SRC_DIR}/simulator/front_mask.qoi" front_mask_qoi)
+
 # The code of src/ that is different in the simulator tests BB3_MODULE_SIMULATOR
 target_compile_definitions(${PROJECT_NAME} PRIVATE BB3_MODULE_SIMULATOR)
 

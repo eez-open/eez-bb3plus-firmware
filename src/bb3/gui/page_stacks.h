@@ -54,6 +54,9 @@ bool isMainMenuShown();
 void showSlotSettings(int slotIndex);
 // the slot whose settings, or a page opened from them, are shown, -1: none
 int getShownSlotSettings();
+// The module is taken out of the slot: its settings and the pages opened from
+// them are closed. GUI thread.
+void closeSlotSettings(int slotIndex);
 
 // The place of the module settings while there is no module to show
 // (isAnyModuleToShow): a page with a message.

@@ -96,7 +96,7 @@ static thread_local bool g_isForcedControlThreadMessageHandling = false;
 // sendMessageToControlThread can be called while already handling a message.
 static std::recursive_mutex g_controlThreadMutex;
 
-// Number of threads waiting in sendMessageToControlThread. The control thread
+// Number of threads waiting in ControlThreadLock. The control thread
 // doesn't start the next iteration while there are any, otherwise, because it
 // loops without sleeping, it could keep getting the mutex before them.
 static std::atomic<int> g_controlThreadMutexWaiters(0);
@@ -170,11 +170,19 @@ bool isControlThread() {
     return !g_isBooted || g_controlThread.isCurrent();
 }
 
+ControlThreadLock::ControlThreadLock() {
+    ++g_controlThreadMutexWaiters;
+    g_controlThreadMutex.lock();
+    --g_controlThreadMutexWaiters;
+}
+
+ControlThreadLock::~ControlThreadLock() {
+    g_controlThreadMutex.unlock();
+}
+
 void sendMessageToControlThread(ControlThreadMessage messageType, uint32_t messageParam) {
     // handle the message now, in this thread
-    ++g_controlThreadMutexWaiters;
-    std::lock_guard<std::recursive_mutex> lock(g_controlThreadMutex);
-    --g_controlThreadMutexWaiters;
+    ControlThreadLock lock;
 
     // queued only now: queued before the lock, the control thread could take
     // it while this thread waits for the lock, e.g. SHUTDOWN from the
