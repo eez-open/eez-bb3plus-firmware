@@ -668,6 +668,50 @@ test("history page: the line goes on to a sample that comes after the chart is s
     assert.deepEqual(await bb3.errors(), []);
 });
 
+// The samples of the rule are 0.4 s long and have the average of whole periods of the sine. The min and max
+// of the readings are only in the seconds of the summary. A new part of the chart starts in a sample, often
+// in the last one that starts in its second.
+test("history page: while it is followed no part of a sample is shown as the summary", {
+    slots: { 1: "dcp405plus" }, simOnly: true,
+    beforeStart: viewConfig("[history_view]\n\ttimePerDivision=2\n\tdrawerIsOpen=0\n")
+}, async bb3 => {
+    await waitForGui(bb3);
+    await sleep(1500);
+    const source = (await bb3.query("SENS:HIST:CAT?")).match(/"(DCP405[^"]*)"/)[1];
+    await bb3.write(`SENS:HIST:RULE "${source}","output","u.mon,i.mon","",0.4,0,0,0,0`);
+    await outputOn(bb3);
+    for (const command of [
+        "OUTP OFF,(@101)", "VOLT:MODE FUNC", "VOLT:FUNC:SHAP SIN", "VOLT:FUNC:FREQ 100", "VOLT:FUNC:AMPL 10", "VOLT:FUNC:OFFS 6",
+        "CURR:MODE FUNC", "CURR:FUNC:SHAP DC", "CURR:FUNC:AMPL 1", "TRIG:SOUR IMM", "OUTP ON,(@101)", "INIT"
+    ]) {
+        await bb3.write(command);
+    }
+    await sleep(2000);
+    await openHistory(bb3);
+    await sleep(12000);
+    // the chart stops
+    await touch(bb3, LIVE);
+    await sleep(1000);
+
+    const [, ...summary] = (await bb3.query(`SENS:HIST:DATA? "${source}","u.mon",${Math.floor(Date.now() / 1000) - 6},${Math.floor(Date.now() / 1000) - 5},1`)).split(",").map(Number);
+    assert.ok(summary[3] - summary[2] > 8, `${summary}`);
+
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    try {
+        assert.deepEqual(await push.command("SUBS:DISP 20"), []);
+        const image = await stableDisplayImage(push);
+        // the yellow pixels of a column in the lane of U
+        const count = x => Array.from({ length: 117 }, (_, y) => image.pixel(x, 26 + y))
+            .filter(color => (color >> 16) - (color & 0xFF) > 40 && (color >> 8 & 0xFF) - (color & 0xFF) > 25).length;
+        // the last 11 s without the newest 2 s
+        const counts = Array.from({ length: 360 }, (_, i) => count(360 + i));
+        assert.ok(counts.every(n => n >= 1 && n < 10), `${counts}`);
+    } finally {
+        push.close();
+    }
+    assert.deepEqual(await bb3.errors(), []);
+});
+
 // The samples of a rule are in the same file before and after a pause.
 test("history page: the line of the samples ends while the output is off", {
     slots: { 1: "dcp405plus" }, simOnly: true,

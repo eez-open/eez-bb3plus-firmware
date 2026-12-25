@@ -1046,6 +1046,28 @@ static void updatePoints(Trace &trace) {
     requestPoints(trace, from, to, period, false, limit);
 }
 
+// The new part can start in a sample that is kept. Its first points are then of the summary, with the min and
+// max of all of their second: the rest of the sample in its second, or the whole second if no other sample
+// starts in it, and the part of the sample in the next second. Only what is after the sample is used.
+static void removeSummaryOfSample(const std::vector<DataPoint> &kept, PointsResult &result) {
+    if (kept.empty() || !kept.back().isSample) {
+        return;
+    }
+    auto &points = result.points;
+    double end = kept.back().time + kept.back().length;
+    auto point = points.begin();
+    for (; point != points.end() && !point->isSample && point->time < end; ++point) {
+        double rest = point->time + point->length - end;
+        if (rest >= result.range.period) {
+            // there are no samples after it
+            point->time = end;
+            point->length = rest;
+            break;
+        }
+    }
+    points.erase(points.begin(), point);
+}
+
 static void takePoints(PointsResult &result) {
     auto trace = std::find_if(g_view->traces.begin(), g_view->traces.end(), [&](const Trace &trace) { return trace.id == result.traceId; });
     if (trace == g_view->traces.end()) {
@@ -1065,11 +1087,12 @@ static void takePoints(PointsResult &result) {
         auto first = std::lower_bound(trace->points.begin(), trace->points.end(), result.range.from, [](const DataPoint &point, double time) {
             return point.time < time;
         });
-        // a point that starts before the new part can be there again
-        while (first != trace->points.begin() && !result.points.empty() && (first - 1)->time >= result.points[0].time) {
-            --first;
-        }
         trace->points.erase(first, trace->points.end());
+        removeSummaryOfSample(trace->points, result);
+        // a point that starts before the new part can be there again
+        while (!trace->points.empty() && !result.points.empty() && trace->points.back().time >= result.points[0].time) {
+            trace->points.pop_back();
+        }
         trace->points.insert(trace->points.end(), result.points.begin(), result.points.end());
         trace->loaded.to = result.range.to;
         // what is far to the left is not kept
