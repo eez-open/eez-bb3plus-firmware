@@ -101,13 +101,21 @@ struct HistoryTrace {
     char field[HISTORY_NAME_SIZE];
     // 0: the color of the field, 1 ...: a color of the channels (labels_and_colors)
     uint8_t color;
+    // instead of it, "#RRGGBB", empty: none
+    char customColor[8];
+    // the values that are measured, the bits are dlog_file::Measurement, 0: not chosen
+    uint32_t measurements;
 };
 
-// the scale of the lane of a unit set by the user, div 0: a free entry
+// the scale of the lane of a unit set by the user
 struct HistoryScale {
+    bool isUsed; // false: a free entry
     uint16_t unit;
-    float div;
-    float offset;
+    uint8_t mode; // dlog_file::AxisMode
+    bool includeZero;
+    // of AXIS_MODE_FIXED
+    float min;
+    float max;
 };
 
 struct HistoryView {
@@ -136,6 +144,8 @@ struct AnalysisView {
     bool thdOfTotal;
     bool linearScale;
     bool logarithmicAxis;
+    // the spectrum up to the last harmonic that is measured, otherwise all of it
+    bool harmonicsRange;
     // Live: what is asked for, per second and seconds (0: as many samples as possible)
     float liveSampleRate;
     float liveTime;
@@ -145,6 +155,9 @@ struct AnalysisView {
     // of the power of a current in the history: as in HistoryTrace, empty: none
     char voltageSource[HISTORY_NAME_SIZE];
     char voltageField[HISTORY_NAME_SIZE];
+    // typed in, without a voltage, 0: not known
+    float power; // W
+    float powerFactor;
 };
 
 /// The device configuration. It is saved in /config.txt, in the text format

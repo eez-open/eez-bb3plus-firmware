@@ -33,9 +33,12 @@
 #include <bb3/debug_log.h>
 #include <bb3/dlog/recording_file.h>
 #include <bb3/event_queue.h>
+#include <bb3/dlog/dlog_edits.h>
 #include <bb3/history/detail_file.h>
+#include <bb3/history/dlog_view.h>
 #include <bb3/history/history_internal.h>
 #include <bb3/history/recording_sampler.h>
+#include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/storage/storage.h>
 
 namespace eez {
@@ -165,6 +168,21 @@ bool removeRecording(int64_t id) {
     return g_database.deleteRecording(id) && ok;
 }
 
+static Result findRecordingById(int64_t id, Recording &recording) {
+    std::vector<Recording> recordings;
+    if (id <= 0) {
+        return RESULT_NOT_FOUND;
+    }
+    if (!g_database.getRecordings(recordings, id)) {
+        return RESULT_FILE_ERROR;
+    }
+    if (recordings.empty()) {
+        return RESULT_NOT_FOUND;
+    }
+    recording = std::move(recordings[0]);
+    return RESULT_OK;
+}
+
 static bool isDiskFull() {
     uint64_t size;
     uint64_t free;
@@ -255,6 +273,22 @@ static std::unique_ptr<dlog_file::Parameters> getFileParameters(const ActiveReco
     return parameters;
 }
 
+// How the recording is shown, as the database has it. False: it is not known.
+static bool readRecordingView(int64_t id, history_view::SavedView &view) {
+    std::string text;
+    return g_database.getRecordingView(id, text) && history_view::readSavedView(text, view);
+}
+
+// The file is finished: how the recording is shown is then also in it. The columns are the ones of the file.
+static void writeViewToFile(const Recording &recording, const dlog_file::Parameters &parameters) {
+    history_view::SavedView view;
+    if (!recording.filePath.empty() && readRecordingView(recording.id, view)) {
+        dlog_file::updateEdits(recording.filePath, 0, [&](dlog_file::Edits &edits) {
+            history_view::writeDlogView(view, parameters, history_view::getFileColumns(parameters.numYAxes), labels_and_colors::getPaletteColorText, edits);
+        });
+    }
+}
+
 // It couldn't be written: the recording goes on without it. What is in it can be read.
 static void onFileError() {
     if (recording_file::isOpen()) {
@@ -334,7 +368,9 @@ static void closeFile() {
         writeEvents();
         writeBookmarks(true);
         double period = g_active->sampler->getRowMaker().getPeriod();
-        if (!recording_file::close(recording_file::getNumRows() * period, period)) {
+        if (recording_file::close(recording_file::getNumRows() * period, period)) {
+            writeViewToFile(g_active->recording, *getFileParameters(*g_active));
+        } else {
             onFileError();
         }
     }
@@ -850,6 +886,74 @@ void updateSaving() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+// How a recording is shown
+
+// The columns and the axis of the recording, as its DLOG file would have them.
+static std::shared_ptr<dlog_file::Parameters> makeRecordingParameters(const Recording &recording) {
+    std::shared_ptr<dlog_file::Parameters> parameters = makeParameters(recording.comment, recording.from, recording.period);
+    setTimeRange(*parameters, recording.from - recording.triggerTime, recording.to - recording.triggerTime);
+    for (const auto &column : recording.columns) {
+        Source source;
+        if (parameters->numYAxes == MAX_NUM_OF_Y_AXES) {
+            break;
+        }
+        if (findSource(column.sourceKey, source) != RESULT_OK) {
+            source = Source();
+            source.info = column.source;
+        }
+        addColumn(*parameters, source, column.info, column.bit);
+    }
+    return parameters;
+}
+
+// of its DLOG file, without one from the database
+static void getRecordingEdits(const Recording &recording, dlog_file::Edits &edits) {
+    storage::File file;
+    if ((recording.state == RECORDING_DONE || recording.state == RECORDING_INTERRUPTED) && !recording.filePath.empty() &&
+        file.open(recording.filePath.c_str())) {
+        dlog_file::readEdits(file, edits);
+    }
+    history_view::SavedView view;
+    if (!edits.hasView && readRecordingView(recording.id, view)) {
+        auto parameters = makeRecordingParameters(recording);
+        history_view::writeDlogView(view, *parameters, history_view::getFileColumns(parameters->numYAxes), labels_and_colors::getPaletteColorText, edits);
+    }
+}
+
+void copyRecordingEdits(int64_t id, const DlogExport &exported) {
+    Recording recording;
+    dlog_file::Edits edits;
+    if (findRecordingById(id, recording) != RESULT_OK) {
+        return;
+    }
+    getRecordingEdits(recording, edits);
+    history_view::SavedView view;
+    bool hasView = history_view::readDlogView(edits, *makeRecordingParameters(recording), labels_and_colors::getPaletteColorText, view);
+    if (!hasView && !edits.hasComment && !edits.hasBookmarks) {
+        return;
+    }
+    // all the bits of a field are one column of the recording
+    std::vector<history_view::FileColumns> columns;
+    int first = 0;
+    for (const auto &column : recording.columns) {
+        int count = column.bit == -1 && column.info.bits > 0 ? column.info.bits : 1;
+        columns.push_back({ first, count });
+        first += count;
+    }
+    dlog_file::updateEdits(exported.getFilePath(), 0, [&](dlog_file::Edits &newEdits) {
+        newEdits.hasComment = edits.hasComment;
+        newEdits.comment = edits.comment;
+        newEdits.hasBookmarks = edits.hasBookmarks;
+        for (const auto &bookmark : edits.bookmarks) {
+            newEdits.bookmarks.push_back({ (uint32_t)(bookmark.row * recording.period / exported.getPeriod()), bookmark.text });
+        }
+        if (hasView) {
+            history_view::writeDlogView(view, exported.getParameters(), columns, labels_and_colors::getPaletteColorText, newEdits);
+        }
+    });
+}
+
+////////////////////////////////////////////////////////////////////////////////
 // After the start of BB3+
 
 // The DLOG file of a recording that was not finished: its fields that are known only at the end.
@@ -901,8 +1005,12 @@ bool checkRecordings(std::map<int64_t, Recording> &found) {
             for (const auto &file : files) {
                 recording.to = std::max(recording.to, file.to);
             }
-            if (!recording.filePath.empty() && !repairFile(recording)) {
-                recording.filePath.clear();
+            if (!recording.filePath.empty()) {
+                if (repairFile(recording)) {
+                    writeViewToFile(recording, *makeRecordingParameters(recording));
+                } else {
+                    recording.filePath.clear();
+                }
             }
             ok = ok && g_database.setRecording(recording);
         }
@@ -950,21 +1058,6 @@ void onFileDeleted() {
 
 ////////////////////////////////////////////////////////////////////////////////
 // Reading
-
-static Result findRecordingById(int64_t id, Recording &recording) {
-    std::vector<Recording> recordings;
-    if (id <= 0) {
-        return RESULT_NOT_FOUND;
-    }
-    if (!g_database.getRecordings(recordings, id)) {
-        return RESULT_FILE_ERROR;
-    }
-    if (recordings.empty()) {
-        return RESULT_NOT_FOUND;
-    }
-    recording = std::move(recordings[0]);
-    return RESULT_OK;
-}
 
 Result getRecordingExport(int64_t id, Recording &recording, std::vector<Source> &sources) {
     Result result = findRecordingById(id, recording);
@@ -1118,31 +1211,53 @@ Result getRecordings(std::vector<Recording> &recordings) {
     }, recordings);
 }
 
-Result setRecordingName(int64_t id, const std::string &name) {
+// Its name or its comment.
+static Result setRecordingText(int64_t id, std::string Recording::*member, const std::string &text) {
     return change([=] {
         Recording recording;
         Result result = findRecordingById(id, recording);
         if (result != RESULT_OK) {
             return result;
         }
-        recording.name = name;
+        recording.*member = text;
         for (Recording *current : { g_active ? &g_active->recording : nullptr, g_save ? &g_save->recording : nullptr }) {
             if (current && current->id == id) {
-                current->name = name;
+                current->*member = text;
             }
         }
         return g_database.setRecording(recording) ? RESULT_OK : RESULT_FILE_ERROR;
     });
 }
 
-Result getRecordingView(int64_t id, const std::string &filePath, std::string &view) {
+Result setRecordingName(int64_t id, const std::string &name) {
+    return setRecordingText(id, &Recording::name, name);
+}
+
+Result setRecordingComment(int64_t id, const std::string &comment) {
+    return setRecordingText(id, &Recording::comment, comment);
+}
+
+Result getRecordingView(int64_t id, std::string &view) {
     return read<std::string>([=](std::string &output) {
-        return g_database.getRecordingView(id, filePath, output) ? RESULT_OK : RESULT_FILE_ERROR;
+        return g_database.getRecordingView(id, output) ? RESULT_OK : RESULT_FILE_ERROR;
     }, view);
 }
 
-void setRecordingView(int64_t id, const std::string &filePath, const std::string &view) {
-    post("recording view " + std::to_string(id) + filePath, [=] { g_database.setRecordingView(id, filePath, view); });
+void setRecordingView(int64_t id, const std::string &view) {
+    post("recording view " + std::to_string(id), [=] { g_database.setRecordingView(id, view); });
+}
+
+Result getRecordingEditFields(int64_t id, std::string &fields) {
+    return read<std::string>([=](std::string &output) {
+        Recording recording;
+        Result result = findRecordingById(id, recording);
+        if (result == RESULT_OK) {
+            dlog_file::Edits edits;
+            getRecordingEdits(recording, edits);
+            output = dlog_file::writeEditFields(edits);
+        }
+        return result;
+    }, fields);
 }
 
 Result deleteRecording(int64_t id) {
@@ -1179,20 +1294,7 @@ Result getRecordingParameters(int64_t id, std::shared_ptr<const dlog_file::Param
         if (result != RESULT_OK) {
             return result;
         }
-        std::shared_ptr<dlog_file::Parameters> made = makeParameters(recording.comment, recording.from, recording.period);
-        setTimeRange(*made, recording.from - recording.triggerTime, recording.to - recording.triggerTime);
-        for (const auto &column : recording.columns) {
-            Source source;
-            if (made->numYAxes == MAX_NUM_OF_Y_AXES) {
-                break;
-            }
-            if (findSource(column.sourceKey, source) != RESULT_OK) {
-                source = Source();
-                source.info = column.source;
-            }
-            addColumn(*made, source, column.info, column.bit);
-        }
-        output = made;
+        output = makeRecordingParameters(recording);
         return RESULT_OK;
     }, parameters);
 }

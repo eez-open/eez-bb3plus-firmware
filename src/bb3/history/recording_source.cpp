@@ -31,7 +31,9 @@
 #include <bb3/dlog/dlog_bookmarks.h>
 #include <bb3/dlog/recording_data.h>
 #include <bb3/dlog/recording_file.h>
+#include <bb3/gui/app_context.h>
 #include <bb3/history/field_recorder.h>
+#include <bb3/history/history_gui.h>
 #include <bb3/history/recording_source.h>
 #include <bb3/scpi/scpi.h>
 #include <bb3/storage/file.h>
@@ -179,6 +181,16 @@ static void setParameters(RecordingInfo &info, std::shared_ptr<const dlog_file::
     info.parameters = parameters;
 }
 
+static void readEditsOfFile(RecordingInfo &info) {
+    storage::File file;
+    auto edits = std::make_shared<dlog_file::Edits>();
+    info.edits.reset();
+    info.fileCrc = file.open(info.filePath.c_str()) ? dlog_file::getFileCrc(file) : 0;
+    if (info.fileCrc != 0 && dlog_file::readEdits(file, *edits)) {
+        info.edits = edits;
+    }
+}
+
 // The rows are read from the file.
 static bool openFile() {
     RecordingInfo &info = g_recording.info;
@@ -191,6 +203,7 @@ static bool openFile() {
     info.isLive = false;
     info.isFile = true;
     info.size = header.fileSize;
+    readEditsOfFile(info);
     g_recording.dataOffset = header.dataOffset;
     auto reader = std::make_unique<FileRowReader>(info.filePath, header.dataOffset, header.rowSize);
     if (g_recording.data) {
@@ -258,6 +271,10 @@ static RecordingState readStored(RecordingInfo &info) {
         info.parameters = parameters;
     }
     info.isLive = !isFinished(stored);
+    info.edits.reset();
+    if (!info.isLive && !stored.filePath.empty()) {
+        readEditsOfFile(info);
+    }
     info.size = stored.size;
     info.first = stored.from - stored.triggerTime;
     info.step = stored.period;
@@ -290,9 +307,9 @@ static void openInThread(uint32_t id, const std::string &filePath, int64_t store
     g_recording.info.id = id;
     g_recording.info.filePath = filePath;
     g_recording.info.stored.id = storedId;
-    // without the history it is not known
-    getRecordingView(storedId, filePath, g_recording.info.savedView);
     if (storedId) {
+        // without the history it is not known
+        getRecordingView(storedId, g_recording.info.savedView);
         g_recording.info.state = RECORDING_OPENING;
     } else {
         g_recording.info.state = openLive() || openFile() ? RECORDING_READY : RECORDING_ERROR;
@@ -352,6 +369,59 @@ const RecordingInfo &getRecordingInfo() {
     return g_info;
 }
 
+bool canEditRecording() {
+    return g_info.state == RECORDING_READY && !g_info.isLive && g_info.edits;
+}
+
+void editRecording(const std::string &key, std::function<void(dlog_file::Edits &edits)> change) {
+    // the last one of an error with a key
+    static uint32_t g_reportedId;
+    uint32_t id = g_info.id;
+    std::string filePath = g_info.filePath;
+    uint32_t fileCrc = g_info.fileCrc;
+    bool hasKey = !key.empty();
+    addJob(hasKey ? key + " " + filePath : "", [id, filePath, fileCrc, hasKey, change] {
+        auto edits = std::make_shared<dlog_file::Edits>();
+        dlog_file::UpdateResult result = dlog_file::updateEdits(filePath, fileCrc, [&](dlog_file::Edits &fileEdits) {
+            change(fileEdits);
+            *edits = fileEdits;
+        });
+        if (result != dlog_file::UPDATE_OK) {
+            bool isReported = hasKey && (result == dlog_file::UPDATE_NO_FILE || g_reportedId == id);
+            if (!isReported) {
+                g_reportedId = hasKey ? id : g_reportedId;
+                gui::history_gui::callInGui([] { gui::g_deviceAppContext.errorMessage("The file can't be changed"); });
+            }
+        } else if (g_recording.info.id == id) {
+            g_recording.info.edits = edits;
+            sendInfo();
+        }
+    });
+}
+
+// the ones after the rows
+static void readFileBookmarks(const std::string &filePath, std::vector<dlog_bookmarks::Bookmark> &bookmarks) {
+    RecordingHeader header;
+    int err;
+    storage::File file;
+    if (readRecordingHeader(filePath, header, err) && header.parameters->bookmarksSize > 0 && file.open(filePath.c_str())) {
+        uint64_t indexOffset = header.dataOffset + (uint64_t)header.numRows * header.rowSize;
+        uint32_t count = header.parameters->bookmarksSize;
+        dlog_bookmarks::readBookmarks(file, indexOffset, count, 0, INFINITY, count, bookmarks);
+    }
+}
+
+void editBookmarks(std::function<void(std::vector<dlog_bookmarks::Bookmark> &bookmarks)> change) {
+    std::string filePath = g_info.filePath;
+    editRecording("", [filePath, change](dlog_file::Edits &edits) {
+        if (!edits.hasBookmarks) {
+            edits.hasBookmarks = true;
+            readFileBookmarks(filePath, edits.bookmarks);
+        }
+        change(edits.bookmarks);
+    });
+}
+
 double getPointPeriod(const RecordingInfo &info, double period) {
     if (!info.isFile) {
         double rows = std::max(period / info.step, 1.0);
@@ -372,10 +442,7 @@ static uint32_t getRow(const RecordingInfo &info, double position) {
 // of the first numRows rows
 static Result readSamples(const RecordingInfo &info, const dlog_file::RowLayout &layout, dlog_file::RecordingData &data,
                           uint32_t numRows, int column, double from, double to, uint32_t maxCount, Samples &samples) {
-    const dlog_file::XAxis &xAxis = info.parameters->xAxis;
-    // there is no frequency without the time
-    if (column < 0 || column >= layout.getNumColumns() || layout.isBit(column) || xAxis.unit != UNIT_SECOND ||
-        xAxis.scaleType != dlog_file::SCALE_LINEAR) {
+    if (column < 0 || column >= layout.getNumColumns() || layout.isBit(column)) {
         return RESULT_NOT_FOUND;
     }
     uint32_t end = std::min(getRow(info, to), numRows);
@@ -390,6 +457,11 @@ static Result readSamples(const RecordingInfo &info, const dlog_file::RowLayout 
 
 Result readFileSamples(const std::string &filePath, const RecordingHeader &header, int column, double from, double to,
                        uint32_t maxCount, Samples &samples) {
+    const dlog_file::XAxis &xAxis = header.parameters->xAxis;
+    if (xAxis.unit != UNIT_SECOND || xAxis.scaleType != dlog_file::SCALE_LINEAR) {
+        // there is no frequency without the time
+        return RESULT_NOT_FOUND;
+    }
     RecordingInfo info;
     setParameters(info, header.parameters);
     dlog_file::RowLayout layout;
@@ -465,7 +537,7 @@ public:
 
     // The ones of its modules and of BB3+ itself.
     Result getEvents(const std::vector<std::string> &sourceKeys, const std::vector<std::string> &types, double from, double to,
-                     uint32_t maxCount, std::vector<Event> &events) const {
+                     uint32_t maxCount, std::vector<history::Event> &events) const {
         std::vector<std::string> shownTypes;
         for (const auto &type : types) {
             if (type != EVENT_RECORDING_STARTED && type != EVENT_RECORDING_STOPPED) {
@@ -580,15 +652,33 @@ public:
     }
 
     Result getEvents(const std::vector<std::string> &sourceKeys, const std::vector<std::string> &types, double from, double to,
-                     uint32_t maxCount, std::vector<Event> &events, std::vector<TimeRange> &) override {
+                     uint32_t maxCount, std::vector<history::Event> &events, std::vector<TimeRange> &) override {
         const RecordingInfo &info = g_recording.info;
-        if (!info.isFile) {
-            return StoredRecording(info.stored).getEvents(sourceKeys, types, from, to, maxCount, events);
-        }
         double first = (from - info.first) / info.step;
         double end = (to - info.first) / info.step;
         std::vector<dlog_bookmarks::Bookmark> bookmarks;
-        if (info.isLive) {
+        bool areEdited = info.edits && info.edits->hasBookmarks;
+        if (areEdited) {
+            for (const auto &bookmark : info.edits->bookmarks) {
+                if (bookmark.row >= first && bookmark.row < end) {
+                    bookmarks.push_back(bookmark);
+                }
+            }
+        }
+        if (!info.isFile) {
+            // the ones of the file instead of the ones of the history
+            std::vector<std::string> otherTypes = types;
+            if (areEdited) {
+                otherTypes.erase(std::remove(otherTypes.begin(), otherTypes.end(), EVENT_BOOKMARK), otherTypes.end());
+            }
+            Result result = StoredRecording(info.stored).getEvents(sourceKeys, otherTypes, from, to, maxCount, events);
+            addBookmarks(bookmarks, maxCount, events);
+            std::stable_sort(events.begin(), events.end(), [](const history::Event &a, const history::Event &b) { return a.time > b.time; });
+            return result;
+        }
+        if (areEdited) {
+            // they are there
+        } else if (info.isLive) {
             bookmarks = dlog_bookmarks::getLiveBookmarks(first, end);
         } else if (info.parameters->bookmarksSize > 0) {
             storage::File file;
@@ -598,17 +688,21 @@ public:
                 return RESULT_FILE_ERROR;
             }
         }
-        for (auto bookmark = bookmarks.rbegin(); bookmark != bookmarks.rend() && events.size() < maxCount; ++bookmark) {
-            Event event;
-            event.time = info.getPosition(bookmark->row);
-            event.type = EVENT_BOOKMARK;
-            event.text = bookmark->text;
-            events.push_back(event);
-        }
+        addBookmarks(bookmarks, maxCount, events);
         return RESULT_OK;
     }
 
 private:
+    static void addBookmarks(const std::vector<dlog_bookmarks::Bookmark> &bookmarks, uint32_t maxCount, std::vector<history::Event> &events) {
+        for (auto bookmark = bookmarks.rbegin(); bookmark != bookmarks.rend() && events.size() < maxCount; ++bookmark) {
+            history::Event event;
+            event.time = g_recording.info.getPosition(bookmark->row);
+            event.type = EVENT_BOOKMARK;
+            event.text = bookmark->text;
+            events.push_back(event);
+        }
+    }
+
     static bool getColumn(const std::string &fieldName, int &column) {
         column = atoi(fieldName.c_str());
         return column >= 0 && column < g_recording.layout.getNumColumns();

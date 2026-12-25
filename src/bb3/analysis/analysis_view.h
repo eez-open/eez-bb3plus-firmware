@@ -197,6 +197,8 @@ bool canZoomIn();
 bool canZoomOut();
 // around the cursor if it is shown
 void zoom(double factor);
+// The harmonics are in dB of the first one, else in % of it, or of their limits.
+bool areHarmonicsInDecibels();
 // after a change of getAxisRange
 void onAxisRangeChanged();
 

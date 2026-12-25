@@ -30,15 +30,18 @@ using namespace eez::history_view;
 
 static SavedView makeView() {
     SavedView view;
-    view.startTime = 4000000000u;
     view.position = SavedView::POSITION_FIXED;
     view.start = -0.1;
-    view.perDivision = 0.05;
+    view.span = 0.5;
     view.cursors[1] = 1.0 / 3;
-    view.activeCursor = 1;
+    view.valueCursors[0] = -0.1;
+    view.valueCursorField = "2";
+    view.activeCursor = 2;
+    view.isShownMeasured = true;
     view.numColumns = 3;
-    view.traces = { { "", "2", 5 }, { "DCP405+-1", "u.mon", 0 } };
-    view.scales = { { 1, 0.1f, -3e-5f }, { 7, 20, 100 } };
+    view.traces = { { "", "2", 5 }, { "DCP405+-1", "u.mon", 0, "#102030", SavedView::NO_MEASUREMENTS } };
+    view.hiddenTraces = { { "", "0", 1, "", 7 } };
+    view.scales = { { 1, eez::dlog_file::AXIS_MODE_FIXED, false, -3e-5f, 0.1f }, { 7, eez::dlog_file::AXIS_MODE_GROW, true } };
     view.channelColors = true;
     view.isOverlay = true;
     view.isDrawerOpen = true;
@@ -49,6 +52,7 @@ static SavedView makeView() {
     view.analysis.fundamental = 49.95f;
     view.analysis.logarithmicAxis = true;
     view.analysis.limitClass = 4;
+    view.analysis.powerFactor = 0.95f;
     view.analysis.liveSampleRate = 2000;
     view.analysis.liveTime = 0.5f;
     view.analysis.liveAverage = 3;
@@ -69,15 +73,19 @@ TEST(saved_view_is_the_same_after_it_is_read) {
     SavedView view;
     CHECK(readSavedView(text, view));
     CHECK(writeSavedView(view) == text);
-    CHECK(view.startTime == 4000000000u && view.position == SavedView::POSITION_FIXED);
-    CHECK(view.start == -0.1 && view.perDivision == 0.05);
-    CHECK(isnan(view.cursors[0]) && view.cursors[1] == 1.0 / 3 && view.activeCursor == 1);
+    CHECK(view.position == SavedView::POSITION_FIXED && view.start == -0.1 && view.span == 0.5);
+    CHECK(isnan(view.cursors[0]) && view.cursors[1] == 1.0 / 3 && view.activeCursor == 2);
+    CHECK(view.valueCursors[0] == -0.1 && isnan(view.valueCursors[1]) && view.valueCursorField == "2" && view.isShownMeasured);
     CHECK(view.numColumns == 3 && view.traces.size() == 2);
     CHECK(view.traces[0].sourceKey.empty() && view.traces[0].fieldName == "2" && view.traces[0].color == 5);
     CHECK(view.traces[1].sourceKey == "DCP405+-1" && view.traces[1].fieldName == "u.mon" && view.traces[1].color == 0);
-    CHECK(view.scales.size() == 2 && view.scales[0].unit == 1 && view.scales[0].div == 0.1f && view.scales[0].offset == -3e-5f);
+    CHECK(view.traces[1].customColor == "#102030" && view.traces[1].measurements == SavedView::NO_MEASUREMENTS);
+    CHECK(view.hiddenTraces.size() == 1 && view.hiddenTraces[0].fieldName == "0" && view.hiddenTraces[0].measurements == 7);
+    CHECK(view.scales.size() == 2 && view.scales[0].unit == 1 && view.scales[0].min == -3e-5f && view.scales[0].max == 0.1f);
+    CHECK(!view.scales[0].includeZero && view.scales[1].mode == eez::dlog_file::AXIS_MODE_GROW && view.scales[1].includeZero);
     CHECK(view.channelColors && view.isOverlay && view.isDrawerOpen && view.drawerTab == 2);
     CHECK(view.analysis.window == 3 && view.analysis.fundamental == 49.95f && !view.analysis.linearScale);
+    CHECK(view.analysis.powerFactor == 0.95f && view.analysis.power == 0);
     CHECK(view.analysis.liveSampleRate == 2000 && view.analysis.liveTime == 0.5f && view.analysis.liveAverage == 3);
     CHECK(!strcmp(view.analysis.voltageSource, "DCP405+-1") && !strcmp(view.analysis.voltageField, "u.mon"));
     CHECK(view.zoom.sourceKey == "DCP405+-1" && view.zoom.fieldName == "i.mon" && view.zoom.from == -0.1 && view.zoom.to == 0.9);
@@ -91,15 +99,22 @@ TEST(saved_view_ignores_what_is_not_valid) {
     CHECK(view.traces.size() == 2);
 
     CHECK(readSavedView("drawerTab=3\nactiveCursor=x\ncursorB=nan\nstart=\nposition=0\nnew=1\nno value\n"
-                            "analysis.harmonics=1000\nanalysis.window=1\nscale1.unit=1\nscale1.div=0\ntrace1=1\ntrace3=2\n"
+                            "analysis.harmonics=1000\nanalysis.window=1\nscale1.unit=1\nscale1.mode=3\nscale1.min=1\nscale1.max=1\ntrace1=1\ntrace3=2\n"
                             "analysis.voltage=" + std::string(100, 'x'), view));
     // it stays as it was
-    CHECK(view.drawerTab == 2 && view.activeCursor == 1 && view.cursors[1] == 1.0 / 3 && view.start == -0.1);
+    CHECK(view.drawerTab == 2 && view.activeCursor == 2 && view.cursors[1] == 1.0 / 3 && view.start == -0.1);
     CHECK(view.analysis.harmonics == 50);
     CHECK(view.position == SavedView::POSITION_ALL && view.analysis.window == 1);
     CHECK(view.scales.empty() && view.traces.size() == 1 && view.traces[0].fieldName == "1" && view.traces[0].color == 0);
     // it is too long
     CHECK(view.analysis.voltageField[0] == 0);
+}
+
+TEST(saved_view_span_is_the_same_after_it_is_rounded) {
+    // 0.2 s per division on a chart of 1187 pixels
+    double span = 0.2 * 1187 / 80;
+    double rounded = roundSpan(span);
+    CHECK(fabs(rounded / span - 1) < 1e-8 && roundSpan(rounded) == rounded);
 }
 
 TEST(saved_view_zoom_is_of_a_time) {

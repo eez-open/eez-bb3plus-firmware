@@ -49,8 +49,7 @@ public:
                                             bool after, history::TimeRange &range) = 0;
     virtual history::Result getStatistics(const std::string &sourceKey, const std::string &fieldName, double from, double to,
                                           history::Statistics &statistics) = 0;
-    // For the measurements and the spectrum: see history::getSamples. RESULT_NOT_FOUND also if the
-    // position is not the time.
+    // For the measurements and the spectrum: see history::getSamples.
     virtual history::Result getSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to,
                                        uint32_t maxCount, history::Samples &samples) = 0;
     // The events of the sources and of BB3+ itself, the newest first, and where there is

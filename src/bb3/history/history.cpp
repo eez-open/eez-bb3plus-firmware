@@ -144,6 +144,7 @@ static bool g_retentionNeeded;
 static std::unique_ptr<DlogExport> g_export;
 static double g_exportStart;
 static double g_exportEnd;
+static int64_t g_exportedRecordingId;
 static ExportStatus g_exportStatus;
 // for the event queue, once BB3+ is booted
 static std::string g_errorMessage;
@@ -1661,6 +1662,9 @@ static void updateExport() {
 
     std::vector<Event> bookmarks;
     bool ok = getBookmarks(g_exportStart, g_exportEnd, bookmarks) && g_export->finish(bookmarks);
+    if (ok && g_exportedRecordingId) {
+        copyRecordingEdits(g_exportedRecordingId, *g_export);
+    }
     endExport(ok ? EXPORT_DONE : EXPORT_FAILED);
 }
 
@@ -2578,6 +2582,7 @@ static Result startExportInThread(const ExportParameters &parameters) {
     g_export = std::move(newExport);
     g_exportStart = from;
     g_exportEnd = to;
+    g_exportedRecordingId = recordingId;
     g_exportStatus.state = EXPORT_RUNNING;
     g_exportStatus.period = period;
     g_exportStatus.filePath = parameters.filePath;

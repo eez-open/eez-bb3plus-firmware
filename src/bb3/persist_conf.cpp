@@ -33,6 +33,7 @@
 #include <bb3/analysis/spectrum.h>
 #include <bb3/analysis/spectrum_limits.h>
 #include <bb3/firmware.h>
+#include <bb3/dlog/dlog_edits.h>
 #include <bb3/platform/encoder.h>
 #include <bb3/event_queue.h>
 #include <bb3/fan.h>
@@ -233,6 +234,7 @@ static void initDefaultDevConf() {
     conf.analysisView.harmonicsMethod = analysis::HARMONICS_SYNCHRONOUS;
     conf.analysisView.iecValue = analysis::IEC_GROUP;
     conf.analysisView.harmonics = 40;
+    conf.analysisView.harmonicsRange = true;
     conf.analysisView.liveSampleRate = 16000;
     conf.analysisView.liveTime = 1;
 
@@ -455,12 +457,15 @@ static const Property PROPERTIES[] = {
     PROPERTY("analysis", "thdOfTotal", analysisView.thdOfTotal),
     PROPERTY("analysis", "linearScale", analysisView.linearScale),
     PROPERTY("analysis", "logarithmicAxis", analysisView.logarithmicAxis),
+    PROPERTY("analysis", "harmonicsRange", analysisView.harmonicsRange),
     RANGE_PROPERTY("analysis", "liveSampleRate", analysisView.liveSampleRate, 1, 1e6),
     RANGE_PROPERTY("analysis", "liveTime", analysisView.liveTime, 0, 1000),
     RANGE_PROPERTY("analysis", "liveAverage", analysisView.liveAverage, 0, 7),
     RANGE_PROPERTY("analysis", "limitClass", analysisView.limitClass, analysis::LIMIT_CLASS_NONE, analysis::LIMIT_CLASS_D),
     PROPERTY("analysis", "voltageSource", analysisView.voltageSource),
     PROPERTY("analysis", "voltageField", analysisView.voltageField),
+    RANGE_PROPERTY("analysis", "power", analysisView.power, 0, 1e6),
+    RANGE_PROPERTY("analysis", "powerFactor", analysisView.powerFactor, 0, 1),
 
     RANGE_PROPERTY("debug_log", "level", debugLogLevel, debug_log::LEVEL_OFF, debug_log::LEVEL_MAX),
     PROPERTY("developer", "mode", developerMode),
@@ -520,16 +525,20 @@ static bool writeProperties(profile::WriteContext &ctx, const DeviceConfiguratio
         WRITE_PROPERTY("source", trace.source);
         WRITE_PROPERTY("field", trace.field);
         WRITE_PROPERTY("color", (unsigned int)trace.color);
+        WRITE_PROPERTY("customColor", trace.customColor);
+        WRITE_PROPERTY("measurements", (unsigned int)trace.measurements);
     }
 
-    for (int i = 0; i < MAX_HISTORY_SCALES && conf.historyView.scales[i].div > 0; i++) {
+    for (int i = 0; i < MAX_HISTORY_SCALES && conf.historyView.scales[i].isUsed; i++) {
         auto &scale = conf.historyView.scales[i];
         if (!ctx.group("history_scale", i + 1)) {
             return false;
         }
         WRITE_PROPERTY("unit", (unsigned int)scale.unit);
-        WRITE_PROPERTY("div", scale.div);
-        WRITE_PROPERTY("offset", scale.offset);
+        WRITE_PROPERTY("mode", (unsigned int)scale.mode);
+        WRITE_PROPERTY("includeZero", scale.includeZero ? 1 : 0);
+        WRITE_PROPERTY("min", scale.min);
+        WRITE_PROPERTY("max", scale.max);
     }
 
     return true;
@@ -546,6 +555,10 @@ static bool readHistoryViewProperty(profile::ReadContext &ctx, DeviceConfigurati
             valid = FieldType<decltype(trace.field)>::read(ctx, "field", trace.field, 0, 0);
         } else if (ctx.matchProperty("color")) {
             valid = FieldType<uint8_t>::read(ctx, "color", &trace.color, 0, labels_and_colors::NUM_COLORS);
+        } else if (ctx.matchProperty("customColor")) {
+            valid = FieldType<decltype(trace.customColor)>::read(ctx, "customColor", trace.customColor, 0, 0);
+        } else if (ctx.matchProperty("measurements")) {
+            valid = FieldType<uint32_t>::read(ctx, "measurements", &trace.measurements, 0, UINT32_MAX);
         } else {
             return false;
         }
@@ -555,10 +568,15 @@ static bool readHistoryViewProperty(profile::ReadContext &ctx, DeviceConfigurati
         auto &scale = conf.historyView.scales[number - 1];
         if (ctx.matchProperty("unit")) {
             valid = FieldType<uint16_t>::read(ctx, "unit", &scale.unit, 0, UINT16_MAX);
-        } else if (ctx.matchProperty("div")) {
-            valid = FieldType<float>::read(ctx, "div", &scale.div, FLT_MIN, FLT_MAX);
-        } else if (ctx.matchProperty("offset")) {
-            valid = FieldType<float>::read(ctx, "offset", &scale.offset, -FLT_MAX, FLT_MAX);
+            scale.isUsed = valid;
+        } else if (ctx.matchProperty("mode")) {
+            valid = FieldType<uint8_t>::read(ctx, "mode", &scale.mode, dlog_file::AXIS_MODE_FULL, dlog_file::AXIS_MODE_FIXED);
+        } else if (ctx.matchProperty("includeZero")) {
+            valid = FieldType<bool>::read(ctx, "includeZero", &scale.includeZero, 0, 1);
+        } else if (ctx.matchProperty("min")) {
+            valid = FieldType<float>::read(ctx, "min", &scale.min, -FLT_MAX, FLT_MAX);
+        } else if (ctx.matchProperty("max")) {
+            valid = FieldType<float>::read(ctx, "max", &scale.max, -FLT_MAX, FLT_MAX);
         } else {
             return false;
         }
@@ -582,7 +600,7 @@ static bool compactHistoryView(HistoryView &view) {
     memset(&view.traces[count], 0, (MAX_HISTORY_TRACES - count) * sizeof(HistoryTrace));
     count = 0;
     for (int i = 0; i < MAX_HISTORY_SCALES; i++) {
-        if (view.scales[i].div > 0) {
+        if (view.scales[i].isUsed && (view.scales[i].mode != dlog_file::AXIS_MODE_FIXED || view.scales[i].min < view.scales[i].max)) {
             memmove(&view.scales[count++], &view.scales[i], sizeof(HistoryScale));
         }
     }

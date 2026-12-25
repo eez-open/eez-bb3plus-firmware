@@ -44,23 +44,9 @@ static const double MAX_DETAIL_DELAY = 0.5;
 // how far from the edge of its label a cursor can be dragged
 static const int CURSOR_LABEL_HALF_WIDTH = 50;
 static const int FLAG_TOUCH_WIDTH = 16;
+static const int VALUE_CURSOR_TOUCH_HEIGHT = 16;
 
 static int g_chartHeight;
-
-// The point at the time, or the sample nearest to it. nullptr if there is none.
-static const DataPoint *getPointAt(const Trace &trace, double time) {
-    auto point = findFirstPoint(trace, time);
-    const DataPoint *nearest = nullptr;
-    double nearestDistance = std::max(getSecondsPerPixel(), 1e-9);
-    for (int i = 0; i < 3 && point != trace.points.end(); i++, ++point) {
-        double distance = time < point->time ? point->time - time : std::max(time - (point->time + point->length), 0.0);
-        if (distance < nearestDistance) {
-            nearestDistance = distance;
-            nearest = &*point;
-        }
-    }
-    return nearest;
-}
 
 class ChartSource : public gui::chart::Source {
 public:
@@ -78,6 +64,7 @@ public:
             m_isFocused = focus;
             g_isSceneChanged = true;
         }
+        checkFixedSpan();
         if (g_isSceneChanged) {
             g_isSceneChanged = false;
             makeScene();
@@ -100,10 +87,14 @@ private:
     bool m_isFocused = false;
 
     // the touch
-    enum { TOUCH_NONE, TOUCH_DOWN, TOUCH_CHART, TOUCH_CURSOR } m_touch = TOUCH_NONE;
+    enum { TOUCH_NONE, TOUCH_DOWN, TOUCH_CHART, TOUCH_CURSOR, TOUCH_VALUE_CURSOR } m_touch = TOUCH_NONE;
     int m_touchX = 0;
+    int m_touchY = 0;
     double m_touchStart = 0;
     double m_touchCursor = NAN;
+    // the one at the touch, -1: none
+    int m_touchValueCursor = -1;
+    float m_touchValue = 0;
 
     gui::font::Font getFont() const {
         return gui::styleGetFont(getStyle(m_widgetCursor.widget->style));
@@ -112,6 +103,13 @@ private:
     void addLanes();
     void addTitle(gui::chart::Scene::Lane &lane, const Trace &trace, const std::string &name, uint16_t color, int bit);
     void addTimes();
+    void addValueCursors();
+    // The lane of the scene with the value cursors, -1: they are not shown.
+    int getValueCursorLane() const;
+    int findValueCursor(const gui::chart::Layout &layout, int y) const;
+
+    // of the lanes of the values, in the order they are in the scene
+    std::vector<Unit> m_units;
 };
 
 static ChartSource g_chartSource;
@@ -184,15 +182,16 @@ void ChartSource::addTitle(gui::chart::Scene::Lane &lane, const Trace &trace, co
 }
 
 static void setLaneScale(gui::chart::Scene::Lane &lane, Unit unit) {
-    if (isAutoScale(unit)) {
-        updateAutoScale(unit);
-    }
-    ValueScale scale = getScale(unit);
-    lane.min = scale.offset - SCALE_MARGIN * scale.div;
-    lane.max = scale.offset + (g_numDivisions + SCALE_MARGIN) * scale.div;
-    for (int line = 0; line <= g_numDivisions; line++) {
-        float value = scale.offset + (float)line * scale.div;
-        lane.levels.push_back({ value, formatLevel(value, scale.div, unit) });
+    updateLaneScale(unit);
+    LaneScale scale = getLaneScale(unit);
+    float margin = SCALE_MARGIN * (scale.max - scale.min) / (float)g_numDivisions;
+    lane.min = scale.min - margin;
+    lane.max = scale.max + margin;
+    for (int line = 0; line <= g_numDivisions + 1; line++) {
+        float value = scale.lines.offset + (float)line * scale.lines.div;
+        if (value <= scale.max + margin / 2) {
+            lane.levels.push_back({ value, formatLevel(value, scale.lines.div, unit) });
+        }
     }
 }
 
@@ -215,8 +214,52 @@ static void setLogarithmicLaneScale(gui::chart::Scene::Lane &lane, Unit unit) {
     lane.max += margin;
 }
 
+int ChartSource::getValueCursorLane() const {
+    const Trace *trace = getTrace(getValueCursorTrace());
+    auto unit = trace ? std::find(m_units.begin(), m_units.end(), trace->getUnit()) : m_units.end();
+    return unit != m_units.end() ? (int)(unit - m_units.begin()) : -1;
+}
+
+void ChartSource::addValueCursors() {
+    int laneIndex = getValueCursorLane();
+    if (laneIndex == -1) {
+        return;
+    }
+    const Trace &trace = *getTrace(getValueCursorTrace());
+    for (int i = 0; i < NUM_CURSORS; i++) {
+        double value = getValueCursor(i);
+        if (isNaN(value)) {
+            continue;
+        }
+        bool isSelected = i == getSelectedValueCursor();
+        uint16_t color = isSelected && m_isFocused ? gui::COLOR_ID_FOCUS : isSelected ? gui::COLOR_ID_FG : gui::COLOR_ID_FG_MUTED;
+        m_scene.lanes[laneIndex].lines.push_back({ toLaneValue(trace, value), "Y" + std::to_string(i + 1) + " " + formatTraceValue(trace, value), color });
+    }
+}
+
+int ChartSource::findValueCursor(const gui::chart::Layout &layout, int y) const {
+    int laneIndex = getValueCursorLane();
+    if (laneIndex == -1) {
+        return -1;
+    }
+    const auto &lane = m_scene.lanes[laneIndex];
+    const auto &place = layout.lanes[laneIndex];
+    int nearest = -1;
+    float nearestDistance = VALUE_CURSOR_TOUCH_HEIGHT;
+    for (int i = 0; i < NUM_CURSORS; i++) {
+        float value = toLaneValue(*getTrace(getValueCursorTrace()), getValueCursor(i));
+        float distance = fabsf((float)place.top + (lane.max - value) / (lane.max - lane.min) * (float)place.height - (float)y);
+        // (false for NAN)
+        if (distance < nearestDistance) {
+            nearest = i;
+            nearestDistance = distance;
+        }
+    }
+    return nearest;
+}
+
 void ChartSource::addLanes() {
-    std::vector<Unit> units;
+    std::vector<Unit> &units = m_units;
     for (const auto &trace : g_view->traces) {
         if (trace.isKnown && !trace.isBits() && std::find(units.begin(), units.end(), trace.getUnit()) == units.end()) {
             units.push_back(trace.getUnit());
@@ -288,7 +331,7 @@ void ChartSource::addTimes() {
     for (size_t i = 0; i < ticks.size(); i++) {
         // The lines of the clock are PIXELS_PER_DIVISION from each other, the times of today are not
         // exact enough for that at a few us per division.
-        float x = isRecording() ? getX(ticks[i].time) : getX(ticks[0].time) + (float)(i * PIXELS_PER_DIVISION);
+        float x = isRecording() ? getX(ticks[i].time) : getX(ticks[0].time) + (float)((double)i * step / getSecondsPerPixel());
         m_scene.gridLines.push_back({ x, ticks[i].label });
     }
 
@@ -318,7 +361,7 @@ void ChartSource::addTimes() {
         bool isActive = index == g_view->activeCursor;
         std::string label = areBothSet ? (index == 0 ? "A " : "B ") : "";
         label += formatShownTime(time);
-        bool isFocused = isActive && m_isFocused;
+        bool isFocused = isActive && m_isFocused && getSelectedValueCursor() == -1;
         m_scene.cursors.push_back({
             getX(time), label,
             (uint16_t)(isFocused ? gui::COLOR_ID_FOCUS : isActive ? gui::COLOR_ID_FG : gui::COLOR_ID_FG_MUTED),
@@ -329,12 +372,14 @@ void ChartSource::addTimes() {
 
 void ChartSource::makeScene() {
     m_scene = gui::chart::Scene();
+    m_units.clear();
     m_scene.message = g_message;
     m_scene.valueColor = gui::COLOR_ID_FG;
     if (!g_message.empty() || !g_view->hasCatalog) {
         return;
     }
     addLanes();
+    addValueCursors();
     addTimes();
 }
 
@@ -346,10 +391,12 @@ void ChartSource::onTouch(const gui::WidgetCursor &widgetCursor, gui::EventType 
     if (type == gui::EVENT_TYPE_TOUCH_DOWN) {
         m_touch = TOUCH_DOWN;
         m_touchX = x;
+        m_touchY = y;
         m_touchStart = g_view->start;
         m_touchCursor = NAN;
         // the label of a cursor, the active one first
         gui::chart::Layout layout(m_scene, g_chartHeight, getFont().getHeight());
+        m_touchValueCursor = findValueCursor(layout, y);
         if (y >= layout.footerTop - layout.footerHeight) {
             for (int i = 0; i < NUM_CURSORS; i++) {
                 int index = (g_view->activeCursor + i) % NUM_CURSORS;
@@ -364,7 +411,12 @@ void ChartSource::onTouch(const gui::WidgetCursor &widgetCursor, gui::EventType 
             }
         }
     } else if (type == gui::EVENT_TYPE_TOUCH_MOVE) {
-        if (m_touch == TOUCH_DOWN && abs(x - m_touchX) >= DRAG_THRESHOLD) {
+        if (m_touch == TOUCH_DOWN && m_touchValueCursor != -1 && abs(y - m_touchY) >= DRAG_THRESHOLD) {
+            // up or down, to the side is the chart
+            m_touch = TOUCH_VALUE_CURSOR;
+            m_touchValue = toLaneValue(*getTrace(getValueCursorTrace()), getValueCursor(m_touchValueCursor));
+            gui::g_hooks.setFocusCursor(widgetCursor, widgetCursor.widget->data);
+        } else if (m_touch == TOUCH_DOWN && abs(x - m_touchX) >= DRAG_THRESHOLD) {
             m_touch = TOUCH_CHART;
         }
         double seconds = (x - m_touchX) * getSecondsPerPixel();
@@ -373,9 +425,18 @@ void ChartSource::onTouch(const gui::WidgetCursor &widgetCursor, gui::EventType 
         } else if (m_touch == TOUCH_CURSOR) {
             double time = std::clamp(m_touchCursor + seconds, g_view->start, getEnd() - getSecondsPerPixel());
             setCursor(g_view->activeCursor, time);
+        } else if (m_touch == TOUCH_VALUE_CURSOR && getValueCursorLane() != -1) {
+            const Trace &trace = *getTrace(getValueCursorTrace());
+            const auto &lane = m_scene.lanes[getValueCursorLane()];
+            gui::chart::Layout layout(m_scene, g_chartHeight, getFont().getHeight());
+            float value = m_touchValue - (float)(y - m_touchY) * (lane.max - lane.min) / (float)layout.lanes[getValueCursorLane()].height;
+            setValueCursor(m_touchValueCursor, fromLaneValue(trace, std::clamp(value, lane.min, lane.max)));
         }
     } else if (type == gui::EVENT_TYPE_TOUCH_UP) {
-        if (m_touch == TOUCH_DOWN) {
+        if (m_touch == TOUCH_DOWN && m_touchValueCursor != -1) {
+            selectValueCursor(m_touchValueCursor);
+            gui::g_hooks.setFocusCursor(widgetCursor, widgetCursor.widget->data);
+        } else if (m_touch == TOUCH_DOWN) {
             double time = g_view->start + x * getSecondsPerPixel();
             // the time of the event if it is a tap on its mark
             gui::chart::Layout layout(m_scene, g_chartHeight, 0);

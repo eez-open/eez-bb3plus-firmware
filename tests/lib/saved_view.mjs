@@ -26,6 +26,7 @@ import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 
+import { readEdits } from "./dlog.mjs";
 import { PAGE, activePage, touch } from "./gui.mjs";
 import { PushClient, stableDisplayImage } from "./push.mjs";
 
@@ -75,10 +76,18 @@ async function waitForView(bb3, query, parameter, condition, timeoutMs = 5000) {
     }
 }
 
-// The view once condition(view) is true, or the one after some time. recording: its id, or the path of a DLOG
-// file that is not of a recording.
-export const recordingView = (bb3, recording, condition) =>
-    waitForView(bb3, typeof recording === "number" ? "SELECT view FROM recordings WHERE id = ?" : "SELECT view FROM file_views WHERE path = ?", recording, condition);
+// The view of a recording of the history (its id) once condition(view) is true, or the one after some time.
+export const recordingView = (bb3, id, condition) => waitForView(bb3, "SELECT view FROM recordings WHERE id = ?", id, condition);
+
+// The same of a DLOG file, its path in the storage: the edits at its end (readEdits in dlog.mjs).
+export async function fileEdits(bb3, filePath, condition, timeoutMs = 5000) {
+    for (const end = Date.now() + timeoutMs; ; await sleep(200)) {
+        const edits = readEdits(path.join(bb3.sim.stateDir, "storage", filePath));
+        if ((edits && condition(edits)) || Date.now() > end) {
+            return edits;
+        }
+    }
+}
 
 // The same of the history of a module, by its source in SENS:HIST:CAT?.
 export const moduleView = (bb3, key, condition) => waitForView(bb3, "SELECT view FROM sources WHERE key = ?", key, condition);

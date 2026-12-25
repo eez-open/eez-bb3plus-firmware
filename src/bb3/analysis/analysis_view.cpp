@@ -732,13 +732,13 @@ static void resetSignalRange() {
     g_axisRanges[VIEW_SIGNAL].set(0, length, MIN_SHOWN_SAMPLES * g_result->signal->samples.period, length - shown, length);
 }
 
-// Opened with all the harmonics measured.
+// All of the axis, or up to the last harmonic that is measured.
 static void resetSpectrumRange() {
     const SpectrumResult &spectrum = g_result->spectrum;
     double end = spectrum.sampleRate / 2;
     double from = 0;
     double to = end;
-    if (!spectrum.harmonics.empty()) {
+    if (getSettings().harmonicsRange && !spectrum.harmonics.empty()) {
         from = spectrum.fundamental / 2;
         to = std::min((g_result->getNumHarmonics() + 0.5) * spectrum.fundamental, end);
     }
@@ -749,6 +749,7 @@ static void resetSpectrumRange() {
     } else {
         range.set(0, end, MIN_SHOWN_BINS * spectrum.binWidth, 0, to);
     }
+    g_isRangeOfUser[VIEW_SPECTRUM] = false;
 }
 
 // The same frequencies are shown on the axis for other bins.
@@ -776,10 +777,26 @@ static void updateSignalRange() {
     }
 }
 
-static void resetHarmonicsRange() {
-    // from the second one, the first one is always 100 %
-    double end = std::max(g_result->getNumHarmonics(), 2) + 0.5;
-    g_axisRanges[VIEW_HARMONICS].set(1.5, end, MIN_SHOWN_HARMONICS, 1.5, end);
+bool areHarmonicsInDecibels() {
+    const LimitCheck *check = getLimitCheck();
+    return !getSettings().linearScale && (!check || check->verdict == LIMIT_VERDICT_NONE);
+}
+
+static void updateHarmonicsRange() {
+    // live a signal can be without harmonics for a moment
+    int numHarmonics = g_result->getNumHarmonics();
+    if (numHarmonics == 0 && !g_isOpening) {
+        return;
+    }
+    // in % from the second one: the first one is always 100 %
+    double first = areHarmonicsInDecibels() ? 0.5 : 1.5;
+    double end = std::max(numHarmonics, 2) + 0.5;
+    AxisRange &range = g_axisRanges[VIEW_HARMONICS];
+    if (end != range.max || !range.canZoomOut()) {
+        range.set(first, end, MIN_SHOWN_HARMONICS, first, end);
+    } else {
+        range.set(first, end, MIN_SHOWN_HARMONICS, std::max(range.from, first), range.to);
+    }
 }
 
 AxisRange &getAxisRange() {
@@ -845,11 +862,7 @@ static void updateRanges(double oldSampleRate) {
         } else {
             updateSpectrumRange();
         }
-        // live a signal can be without harmonics for a moment
-        int numHarmonics = g_result->getNumHarmonics();
-        if ((numHarmonics > 0 || g_isOpening) && std::max(numHarmonics, 2) + 0.5 != g_axisRanges[VIEW_HARMONICS].max) {
-            resetHarmonicsRange();
-        }
+        updateHarmonicsRange();
     }
     g_isOpening = g_isOpening && g_result->isGrowing;
 }
@@ -860,7 +873,7 @@ static void restoreZoom() {
         const auto &axis = zoom.axes[view];
         if (axis.isSet) {
             AxisRange &range = g_axisRanges[view];
-            range.set(range.min, range.max, range.minSpan, axis.from, axis.to);
+            range.set(range.min, range.max, range.minSpan, std::max(axis.from, range.min), axis.to);
             g_isRangeOfUser[view] = true;
         }
     }
@@ -877,7 +890,8 @@ static void storeZoom() {
     }
     history_view::AnalysisZoom zoom = makeZoom();
     for (int view = 0; view < NUM_VIEWS; view++) {
-        if (g_isRangeOfUser[view]) {
+        // (all the harmonics: with the first one or without it)
+        if (g_isRangeOfUser[view] && (view != VIEW_HARMONICS || g_axisRanges[view].canZoomOut())) {
             zoom.axes[view] = { true, g_axisRanges[view].from, g_axisRanges[view].to };
         }
     }
@@ -903,6 +917,7 @@ static void takeAnalysis(const AnalysisResult &result) {
     g_restartAverage = false;
     g_isMessageSet = false;
     g_message.clear();
+    g_revision++;
     updateRanges(g_shownSampleRate);
     if (g_isZoomRestored) {
         g_isZoomRestored = false;
@@ -995,8 +1010,13 @@ const LimitCheck *getLimitCheck() {
     }
     if (g_checkRevision != g_revision) {
         g_checkRevision = g_revision;
-        options.power = g_result->spectrum.power.active;
-        options.powerFactor = g_result->spectrum.power.powerFactor;
+        if (!getVoltageName().empty()) {
+            options.power = g_result->spectrum.power.active;
+            options.powerFactor = g_result->spectrum.power.powerFactor;
+        } else {
+            options.power = getSettings().power > 0 ? getSettings().power : NAN;
+            options.powerFactor = getSettings().powerFactor > 0 ? getSettings().powerFactor : NAN;
+        }
         g_check = checkLimits(g_result->spectrum, options);
     }
     return &g_check;
@@ -1021,7 +1041,7 @@ const persist_conf::AnalysisView &getSettings() {
 
 void setSettings(const persist_conf::AnalysisView &settings) {
     SpectrumOptions old = getOptions();
-    bool isOtherAxis = settings.logarithmicAxis != getSettings().logarithmicAxis;
+    bool isOtherAxis = settings.logarithmicAxis != getSettings().logarithmicAxis || settings.harmonicsRange != getSettings().harmonicsRange;
     bool isOtherLive = settings.liveTime != getSettings().liveTime || settings.liveAverage != getSettings().liveAverage;
     float oldSampleRate = getLiveSampleRate();
     history_view::setAnalysisSettings(settings);
@@ -1043,6 +1063,9 @@ void setSettings(const persist_conf::AnalysisView &settings) {
         }
     } else if (isOtherAxis && g_result && g_result->hasSpectrum) {
         resetSpectrumRange();
+    }
+    if (g_result && g_result->hasSpectrum) {
+        updateHarmonicsRange();
     }
     if (g_live && getLiveSampleRate() != oldSampleRate) {
         g_live->setSampleRate(getLiveSampleRate());

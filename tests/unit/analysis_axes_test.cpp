@@ -192,6 +192,10 @@ TEST(analysis_texts) {
     CHECK_TEXT(formatInterval(NAN), "---");
     CHECK_TEXT(formatPercent(4.744, 2), "4.74 %");
     CHECK_TEXT(formatPercent(NAN, 2), "---");
+    CHECK_TEXT(formatDecibels(-41.52f), "-41.5");
+    CHECK_TEXT(formatDecibels(-0.01f), "0.0");
+    CHECK_TEXT(formatDecibels(-297.7f), "< -200");
+    CHECK_TEXT(formatDecibels(getDecibels(0, 1)), "---");
     CHECK_TEXT(formatSampleRate(16000), "16 kSPS");
     CHECK_TEXT(formatSampleRate(100), "100 SPS");
     CHECK_TEXT(formatSampleRate(1953.125), "1.953 kSPS");

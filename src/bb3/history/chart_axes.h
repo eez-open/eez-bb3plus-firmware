@@ -134,6 +134,12 @@ static const float SCALE_MARGIN = 0.15f;
 ValueScale fitValueScale(float min, float max, int numDivs, bool withZero);
 // the next 1-2-5 step up (steps > 0) or down
 float stepDiv(float div, int steps);
+// The nearest value with one digit, or with one and a half of its unit: 0.33 is 0.35.
+float roundDiv(float div);
+// The lines of a range that stays as it is, the first one is the offset: from its minimum if a part of it
+// (there are numDivs of them) is as roundDiv and the minimum is not less round, otherwise at the multiples of
+// a 1-2-5 step.
+ValueScale getRangeScale(float min, float max, int numDivs);
 
 // The decimals of the values on the scale: about five digits but at
 // most four decimals, or enough for its divisions.

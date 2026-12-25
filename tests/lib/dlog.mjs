@@ -22,6 +22,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import zlib from "node:zlib";
 
 const FIELD_ID_COMMENT = 1;
 const FIELD_ID_START_TIME = 2;
@@ -175,6 +176,147 @@ export function readRecording(file) {
     }
     return { columns: columns.slice(1), rows, startTime, duration, period, xUnit, xMin, comment, bookmarks };
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// What the user changed after the file was made, at its end (src/bb3/dlog/dlog_edits.h)
+
+const EDITS_SIGNATURE = "EEZ-EDIT";
+const EDITS_FOOTER_SIZE = 16;
+const EDITS_SLOT_HEADER_SIZE = 12;
+const EDITS_SLOT_SIZE = 4096;
+
+export const EDIT_FIELD = {
+    COMMENT: 1, BOOKMARKS_SIZE: 6, Y_HIDDEN: 47, Y_CUSTOM_COLOR: 48, Y_MEASUREMENTS: 49, VIEW_X_SPAN: 60, VIEW_X_END: 61,
+    VIEW_OPTIONS: 62, VIEW_Y_AXIS: 63, MARKERS: 64, SPECTRUM: 65, VIEW_TRACES: 66, ANALYSIS: 67, VIEW_DRAWER: 68, EDIT_BOOKMARK: 69
+};
+// the bits of Y_MEASUREMENTS
+export const MEASUREMENT = {
+    MEAN: 1 << 0, RMS: 1 << 1, AC_RMS: 1 << 2, MAX: 1 << 3, MIN: 1 << 4, PEAK_TO_PEAK: 1 << 5, FREQUENCY: 1 << 11, INTEGRAL: 1 << 19
+};
+export const AXIS_MODE = { FULL: 0, AUTO: 1, GROW: 2, FIXED: 3 };
+
+// The fields as [id, value], undefined: the file has no edits.
+export function readEditFields(b) {
+    const footer = b.length - EDITS_FOOTER_SIZE;
+    if (footer < 0 || b.toString("latin1", footer + 8) !== EDITS_SIGNATURE) {
+        return undefined;
+    }
+    const slotSize = b.readUInt32LE(footer);
+    let newest = 0;
+    let fields;
+    for (const slot of [footer - 2 * slotSize, footer - slotSize]) {
+        const number = b.readUInt32LE(slot + 4);
+        const end = slot + EDITS_SLOT_HEADER_SIZE + b.readUInt32LE(slot + 8);
+        if (number > newest && end <= slot + slotSize && zlib.crc32(b.subarray(slot + 4, end)) === b.readUInt32LE(slot)) {
+            newest = number;
+            fields = parseEditFields(b.subarray(slot + EDITS_SLOT_HEADER_SIZE, end));
+        }
+    }
+    return fields;
+}
+
+export function parseEditFields(b) {
+    const fields = [];
+    for (let offset = 0; offset < b.length; offset += b.readUInt16LE(offset)) {
+        fields.push([b.readUInt8(offset + 2), b.subarray(offset + 3, offset + b.readUInt16LE(offset))]);
+    }
+    return fields;
+}
+
+// The main ones by their names, undefined: there are no edits. columns: by the index from 1.
+export function decodeEdits(fields) {
+    if (!fields) {
+        return undefined;
+    }
+    const edits = { columns: {}, axes: {}, bookmarks: undefined };
+    const column = value => edits.columns[value.readUInt8(0)] ??= {};
+    for (const [id, value] of fields) {
+        if (id === EDIT_FIELD.COMMENT) {
+            edits.comment = value.toString("utf8");
+        } else if (id === EDIT_FIELD.BOOKMARKS_SIZE) {
+            edits.bookmarks = [];
+        } else if (id === EDIT_FIELD.EDIT_BOOKMARK) {
+            edits.bookmarks.push({ row: value.readUInt32LE(0), text: value.toString("utf8", 4) });
+        } else if (id === EDIT_FIELD.Y_HIDDEN) {
+            column(value).isHidden = value.readUInt8(1) !== 0;
+        } else if (id === EDIT_FIELD.Y_CUSTOM_COLOR) {
+            column(value).color = value.toString("utf8", 1);
+        } else if (id === EDIT_FIELD.Y_MEASUREMENTS) {
+            column(value).measurements = value.readUInt32LE(1);
+        } else if (id === EDIT_FIELD.VIEW_X_SPAN) {
+            edits.xSpan = value.readDoubleLE(0);
+        } else if (id === EDIT_FIELD.VIEW_X_END) {
+            edits.xEnd = value.readDoubleLE(0);
+        } else if (id === EDIT_FIELD.VIEW_OPTIONS) {
+            const flags = value.readUInt8(0);
+            edits.channelColors = (flags & 4) !== 0;
+            edits.lanes = (flags & 8) !== 0;
+            edits.measureMarkers = (flags & 16) !== 0;
+        } else if (id === EDIT_FIELD.VIEW_Y_AXIS) {
+            const flags = value.readUInt8(1);
+            edits.axes[value.readUInt8(0)] = { mode: flags & 3, includeZero: (flags & 4) !== 0, min: value.readDoubleLE(2), max: value.readDoubleLE(10) };
+        } else if (id === EDIT_FIELD.MARKERS) {
+            const flags = value.readUInt8(0);
+            const number = (flag, offset) => (flags & flag ? value.readDoubleLE(offset) : undefined);
+            edits.markers = {
+                isXShown: (flags & 1) !== 0, isYShown: (flags & 2) !== 0, column: value.readUInt16LE(1),
+                x: [number(4, 3), number(8, 11)], y: [number(16, 19), number(32, 27)], selected: value.readUInt8(35)
+            };
+        } else if (id === EDIT_FIELD.SPECTRUM) {
+            const flags = value.readUInt8(0);
+            edits.spectrum = {
+                isShown: (flags & 1) !== 0, isHarmonics: (flags & 2) !== 0, isLinearScale: (flags & 4) !== 0,
+                isHarmonicsRange: (flags & 16) !== 0, thdOfTotal: (flags & 64) !== 0,
+                window: value.readUInt8(1), method: value.readUInt8(2), iecValue: value.readUInt8(3), limitClass: value.readUInt8(5),
+                column: value.readUInt16LE(6), voltageColumn: value.readUInt16LE(8), harmonics: value.readUInt16LE(10),
+                fundamental: value.readDoubleLE(16), power: value.readDoubleLE(24), powerFactor: value.readDoubleLE(32)
+            };
+        } else if (id === EDIT_FIELD.ANALYSIS) {
+            const flags = value.readUInt8(0);
+            const range = (flag, offset) => (flags & flag ? [value.readDoubleLE(offset), value.readDoubleLE(offset + 8)] : undefined);
+            edits.analysis = {
+                time: range(1, 1), signalZoom: range(2, 17), spectrumZoom: range(4, 33), harmonicsZoom: range(8, 49),
+                signalCursor: flags & 16 ? value.readDoubleLE(65) : undefined, spectrumCursor: flags & 32 ? value.readDoubleLE(73) : undefined,
+                selectedHarmonic: value.readUInt16LE(81)
+            };
+        } else if (id === EDIT_FIELD.VIEW_TRACES) {
+            edits.traces = Array.from({ length: value.length / 2 }, (_, i) => value.readUInt16LE(2 * i));
+        } else if (id === EDIT_FIELD.VIEW_DRAWER) {
+            const flags = value.readUInt8(0);
+            edits.drawer = { isOpen: (flags & 1) !== 0, tab: flags >> 1 & 3, isAnalysisOpen: (flags & 8) !== 0, analysisTab: flags >> 4 & 1 };
+        }
+    }
+    return edits;
+}
+
+export const readEdits = file => decodeEdits(readEditFields(fs.readFileSync(file)));
+
+// The edits of the file are only these fields ([id, value]), as EEZ Studio writes a whole file.
+export function writeEditFields(file, fields) {
+    let b = fs.readFileSync(file);
+    const footer = b.length - EDITS_FOOTER_SIZE;
+    if (b.toString("latin1", footer + 8) === EDITS_SIGNATURE) {
+        b = b.subarray(0, footer - 2 * b.readUInt32LE(footer));
+    }
+    const slots = Buffer.alloc(2 * EDITS_SLOT_SIZE);
+    let end = EDITS_SLOT_HEADER_SIZE;
+    for (const [id, value] of fields) {
+        slots.writeUInt16LE(3 + value.length, end);
+        slots.writeUInt8(id, end + 2);
+        value.copy(slots, end + 3);
+        end += 3 + value.length;
+    }
+    assert.ok(end <= EDITS_SLOT_SIZE);
+    slots.writeUInt32LE(1, 4);
+    slots.writeUInt32LE(end - EDITS_SLOT_HEADER_SIZE, 8);
+    slots.writeUInt32LE(zlib.crc32(slots.subarray(4, end)), 0);
+    const newFooter = Buffer.alloc(EDITS_FOOTER_SIZE);
+    newFooter.writeUInt32LE(EDITS_SLOT_SIZE, 0);
+    newFooter.write(EDITS_SIGNATURE, 8, "latin1");
+    fs.writeFileSync(file, Buffer.concat([b, slots, newFooter]));
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 // U is 10 V and a sine of 5 V. I has only odd harmonics: 1 A, 0.5 A of the third one and
 // 0.25 A of the fifth one.

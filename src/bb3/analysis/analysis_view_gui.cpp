@@ -32,6 +32,7 @@
 
 #include <bb3/firmware.h>
 #include <bb3/analysis/analysis_view.h>
+#include <bb3/analysis/analysis_view_gui.h>
 #include <bb3/analysis/live_samples.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/gui/app_context.h>
@@ -54,6 +55,11 @@ static const int VISIBLE_HARMONICS = 8;
 static const float MIN_FUNDAMENTAL = 0.1f;
 static const float MAX_FUNDAMENTAL = 1e6f;
 
+// what is entered, of the current without a voltage
+static const float MIN_POWER = 0.001f;
+static const float MAX_POWER = 1e6f;
+static const float MIN_POWER_FACTOR = 0.001f;
+
 static Value makeText(const std::string &text, uint32_t id) {
     return Value::makeStringRef(text.c_str(), -1, id);
 }
@@ -61,11 +67,9 @@ static Value makeText(const std::string &text, uint32_t id) {
 ////////////////////////////////////////////////////////////////////////////////
 // Opening the page, from the history page
 
-void data_history_trace_can_analyze(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        const history_view::Trace *trace = history_view::getTrace(widgetCursor.cursor);
-        value = trace && canAnalyze(*trace) ? 1 : 0;
-    }
+bool canAnalyzeTrace(int traceIndex) {
+    const history_view::Trace *trace = history_view::getTrace(traceIndex);
+    return trace && canAnalyze(*trace);
 }
 
 // the indexes of the traces of the history page
@@ -124,11 +128,9 @@ void action_show_analysis() {
     }
 }
 
-void action_show_trace_analysis() {
-    int index = getFoundWidgetAtDown().cursor;
-    const history_view::Trace *trace = history_view::getTrace(index);
-    if (trace && canAnalyze(*trace)) {
-        showAnalysis(index);
+void showTraceAnalysis(int traceIndex) {
+    if (canAnalyzeTrace(traceIndex)) {
+        showAnalysis(traceIndex);
     }
 }
 
@@ -457,12 +459,6 @@ static void addSampleRows(std::vector<Row> &rows, const history::Samples &sample
     rows.push_back({ ROW_VALUE, "Length", formatInterval(length) });
 }
 
-// A rise or a fall between two samples: it is shorter than what is measured.
-static std::string formatEdgeTime(double seconds, double period) {
-    static const double MIN_SAMPLES = 2;
-    return seconds < MIN_SAMPLES * period ? "< " + formatInterval(MIN_SAMPLES * period) : formatInterval(seconds);
-}
-
 static void addPowerRows(std::vector<Row> &rows, const Result &result) {
     if (getVoltageName().empty() || !result.hasSpectrum) {
         return;
@@ -547,9 +543,7 @@ static void addSpectrumRows(std::vector<Row> &rows, const Result &result) {
         if (fundamental) {
             rows.push_back({ ROW_VALUE, "Of H1", formatPercent(rms / fundamental->rms * 100, 2) });
             if (rms > 0) {
-                char decibels[32];
-                snprintf(decibels, sizeof(decibels), "%.1f dB", getDecibels(rms, fundamental->rms));
-                rows.push_back({ ROW_VALUE, "", decibels });
+                rows.push_back({ ROW_VALUE, "", formatDecibels(getDecibels(rms, fundamental->rms)) + " dB" });
             }
         }
         rows.push_back({ ROW_HEADING, "SPECTRUM" });
@@ -748,10 +742,18 @@ void data_analysis_harmonic_number(DataOperationEnum operation, const WidgetCurs
     }
 }
 
-void data_analysis_harmonic_percent(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_analysis_harmonic_level_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = areHarmonicsInDecibels() ? "dBc" : "% of H1";
+    }
+}
+
+void data_analysis_harmonic_level(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         const Harmonic *harmonic = getRowHarmonic(widgetCursor);
-        if (harmonic && !isNaN(harmonic->percent)) {
+        if (harmonic && areHarmonicsInDecibels()) {
+            value = makeText(formatDecibels(getHarmonicDecibels(*harmonic)), 0x6a11c007);
+        } else if (harmonic && !isNaN(harmonic->percent)) {
             char text[32];
             snprintf(text, sizeof(text), "%.2f", harmonic->percent);
             value = makeText(text, 0x6a11c007);
@@ -1065,6 +1067,56 @@ static std::vector<Choice> getFundamentalChoices() {
     return choices;
 }
 
+static void setPower(float power) {
+    popPage();
+    auto settings = getSettings();
+    settings.power = power;
+    setSettings(settings);
+}
+
+static void setPowerFactor(float powerFactor) {
+    popPage();
+    auto settings = getSettings();
+    settings.powerFactor = powerFactor;
+    setSettings(settings);
+}
+
+static void enterPower() {
+    NumericKeypadOptions options;
+    options.editValueUnit = UNIT_WATT;
+    options.min = MIN_POWER;
+    options.max = MAX_POWER;
+    options.flags.dotButtonEnabled = true;
+    startNumericKeypad("Power", Value(getSettings().power > 0 ? getSettings().power : 0.0f, UNIT_WATT), options, setPower, nullptr, nullptr);
+}
+
+static void enterPowerFactor() {
+    NumericKeypadOptions options;
+    options.editValueUnit = UNIT_NONE;
+    options.min = MIN_POWER_FACTOR;
+    options.max = 1;
+    options.flags.dotButtonEnabled = true;
+    startNumericKeypad("Power factor", Value(getSettings().powerFactor > 0 ? getSettings().powerFactor : 1.0f, UNIT_NONE), options, setPowerFactor, nullptr, nullptr);
+}
+
+static std::vector<Choice> getPowerChoices() {
+    float power = getSettings().power;
+    return {
+        makeChoice("Not known", "Without the voltage", &persist_conf::AnalysisView::power, 0),
+        { power > 0 ? formatMeasured(power, UNIT_WATT, 0) : "Other", "Enter the active power", power > 0, enterPower }
+    };
+}
+
+static std::vector<Choice> getPowerFactorChoices() {
+    float powerFactor = getSettings().powerFactor;
+    char text[32];
+    snprintf(text, sizeof(text), "%.3g", powerFactor);
+    return {
+        makeChoice("Not known", "Without the voltage", &persist_conf::AnalysisView::powerFactor, 0),
+        { powerFactor > 0 ? text : "Other", "Enter the power factor", powerFactor > 0, enterPowerFactor }
+    };
+}
+
 static std::vector<Choice> getThdChoices() {
     auto member = &persist_conf::AnalysisView::thdOfTotal;
     return {
@@ -1077,7 +1129,7 @@ static std::vector<Choice> getScaleChoices() {
     auto member = &persist_conf::AnalysisView::linearScale;
     return {
         makeChoice("dB", "Relative to H1", member, 0),
-        makeChoice("Linear", "RMS", member, 1)
+        makeChoice("Linear", "RMS, harmonics in % of H1", member, 1)
     };
 }
 
@@ -1089,12 +1141,25 @@ static std::vector<Choice> getAxisChoices() {
     };
 }
 
+static std::vector<Choice> getRangeChoices() {
+    auto member = &persist_conf::AnalysisView::harmonicsRange;
+    return {
+        makeChoice("Harmonics", "Up to the last one", member, 1),
+        makeChoice("Full", "Up to half the sample rate", member, 0)
+    };
+}
+
 static bool isAlwaysShown() {
     return true;
 }
 
 static bool isIec() {
     return getSettings().harmonicsMethod == HARMONICS_IEC;
+}
+
+// the limits need the power, and nothing measures it
+static bool isPowerEntered() {
+    return isCurrent() && getSettings().limitClass != LIMIT_CLASS_NONE && getVoltageName().empty();
 }
 
 static std::vector<Setting> getShownSettings() {
@@ -1111,9 +1176,12 @@ static std::vector<Setting> getShownSettings() {
         { "THD", getThdChoices, isAlwaysShown },
         { "Voltage", getVoltageChoices, isCurrent },
         { "Limits", getLimitClassChoices, isCurrent },
+        { "Power", getPowerChoices, isPowerEntered },
+        { "Power factor", getPowerFactorChoices, isPowerEntered },
         { "Window", getWindowChoices, isAlwaysShown },
         { "Scale", getScaleChoices, isAlwaysShown },
-        { "Axis", getAxisChoices, isAlwaysShown }
+        { "Axis", getAxisChoices, isAlwaysShown },
+        { "Range", getRangeChoices, isAlwaysShown }
     };
     std::vector<Setting> settings;
     std::copy_if(std::begin(SETTINGS), std::end(SETTINGS), std::back_inserter(settings), [](const Setting &setting) { return setting.isShown(); });

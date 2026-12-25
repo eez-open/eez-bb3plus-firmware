@@ -569,45 +569,21 @@ TEST(history_database_of_the_recording_views) {
     Recording withoutFile;
     CHECK(database.addRecording(withoutFile));
     std::string view = "x";
-    CHECK(database.getRecordingView(withFile.id, "", view) && view.empty());
-    CHECK(database.setRecordingView(withFile.id, "", "first"));
-    CHECK(database.setRecordingView(withoutFile.id, "", "second"));
-    CHECK(database.getRecordingView(withFile.id, "", view) && view == "first");
-    CHECK(database.getRecordingView(withoutFile.id, "", view) && view == "second");
+    CHECK(database.getRecordingView(withFile.id, view) && view.empty());
+    CHECK(database.setRecordingView(withFile.id, "first"));
+    CHECK(database.setRecordingView(withoutFile.id, "second"));
+    CHECK(database.getRecordingView(withFile.id, view) && view == "first");
+    CHECK(database.getRecordingView(withoutFile.id, view) && view == "second");
     // a change of the recording doesn't change it
     withFile.name = "new";
     CHECK(database.setRecording(withFile));
-    CHECK(database.getRecordingView(withFile.id, "", view) && view == "first");
+    CHECK(database.getRecordingView(withFile.id, view) && view == "first");
 
-    // the file of a recording is shown as the recording
-    CHECK(database.getRecordingView(0, "/Recordings/a.dlog", view) && view == "first");
-    CHECK(database.setRecordingView(0, "/Recordings/a.dlog", "third"));
-    CHECK(database.getRecordingView(withFile.id, "", view) && view == "third");
-    // another file
-    CHECK(database.getRecordingView(0, "/b.dlog", view) && view.empty());
-    CHECK(database.setRecordingView(0, "/b.dlog", "fourth") && database.setRecordingView(0, "/b.dlog", "fifth"));
-    CHECK(database.getRecordingView(0, "/b.dlog", view) && view == "fifth");
-
-    // the files are moved, the file of a deleted recording stays
+    // the file is moved
     CHECK(database.moveRecordingFiles("/Recordings", "/Old"));
-    CHECK(database.moveRecordingFiles("/b.dlog", "/Old/b.dlog"));
-    CHECK(database.getRecordingView(0, "/Old/a.dlog", view) && view == "third");
-    CHECK(database.getRecordingView(0, "/Old/b.dlog", view) && view == "fifth");
-    CHECK(database.getRecordingView(0, "/b.dlog", view) && view.empty());
+    std::vector<Recording> recordings;
+    CHECK(database.getRecordings(recordings, withFile.id) && recordings[0].filePath == "/Old/a.dlog");
     CHECK(database.deleteRecording(withFile.id));
-    CHECK(database.getRecordingView(withFile.id, "", view) && view.empty());
-    CHECK(database.getRecordingView(0, "/Old/a.dlog", view) && view == "third");
-    // over another one
-    CHECK(database.moveRecordingFiles("/Old/a.dlog", "/Old/b.dlog"));
-    CHECK(database.getRecordingView(0, "/Old/b.dlog", view) && view == "third");
-
-    // only the last ones are kept
-    CHECK(database.begin());
-    for (int i = 0; i < 1000; i++) {
-        CHECK(database.setRecordingView(0, "/" + std::to_string(i), "many"));
-    }
-    CHECK(database.commit());
-    CHECK(database.getRecordingView(0, "/Old/b.dlog", view) && view.empty());
-    CHECK(database.getRecordingView(0, "/0", view) && view == "many");
+    CHECK(database.getRecordingView(withFile.id, view) && view.empty());
     database.close();
 }

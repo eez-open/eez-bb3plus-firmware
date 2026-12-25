@@ -351,10 +351,7 @@ bool Reader::readMetaFields(Parameters &parameters) {
 		uint16_t fieldDataLength = fieldLength - sizeof(uint16_t) - sizeof(uint8_t);
 
 		if (fieldId == FIELD_ID_COMMENT) {
-			if (fieldDataLength > MAX_COMMENT_LENGTH) {
-				return false;
-			}
-			readString(parameters.comment, fieldDataLength);
+			readString(parameters.comment, sizeof(parameters.comment), fieldDataLength);
 		} else if (fieldId == FIELD_ID_START_TIME) {
 			parameters.startTime = readUint32();
 		} else if (fieldId == FIELD_ID_DURATION) {
@@ -376,10 +373,7 @@ bool Reader::readMetaFields(Parameters &parameters) {
 		} else if (fieldId == FIELD_ID_X_RANGE_MAX) {
 			parameters.xAxis.range.max = readFloat();
 		} else if (fieldId == FIELD_ID_X_LABEL) {
-			if (fieldDataLength > MAX_LABEL_LENGTH) {
-				return false;
-			}
-			readString(parameters.xAxis.label, fieldDataLength);
+			readString(parameters.xAxis.label, sizeof(parameters.xAxis.label), fieldDataLength);
 		} else if (fieldId == FIELD_ID_Y_SCALE_TYPE) {
 			// a Y field without the index
 			parameters.yAxisScaleType = (ScaleType)readUint8();
@@ -411,10 +405,7 @@ bool Reader::readMetaFields(Parameters &parameters) {
 			} else if (fieldId == FIELD_ID_Y_RANGE_MAX) {
 				destYAxis.range.max = readFloat();
 			} else if (fieldId == FIELD_ID_Y_LABEL) {
-				if (fieldDataLength > MAX_LABEL_LENGTH) {
-					return false;
-				}
-				readString(destYAxis.label, fieldDataLength);
+				readString(destYAxis.label, sizeof(destYAxis.label), fieldDataLength);
 			} else if (fieldId == FIELD_ID_Y_TRANSFORM_OFFSET) {
 				destYAxis.transformOffset = readDouble();
 			} else if (fieldId == FIELD_ID_Y_TRANSFORM_SCALE) {
@@ -480,16 +471,9 @@ double Reader::readDouble() {
 	return result;
 }
 
-void Reader::readString(char *str, uint16_t length) {
-	memcpy(str, m_buffer + m_offset, length);
-	str[length] = 0;
-	m_offset += length;
-}
-
 void Reader::readString(char *str, size_t size, uint16_t length) {
-	size_t n = length < size - 1 ? length : size - 1;
-	memcpy(str, m_buffer + m_offset, n);
-	str[n] = 0;
+	std::string text = cutText(std::string((const char *)m_buffer + m_offset, length), size - 1);
+	memcpy(str, text.c_str(), text.size() + 1);
 	m_offset += length;
 }
 

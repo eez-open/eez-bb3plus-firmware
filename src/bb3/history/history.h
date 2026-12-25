@@ -337,10 +337,15 @@ Result getRecordingParameters(int64_t id, std::shared_ptr<const dlog_file::Param
 // it doesn't wait.
 int64_t getLatestRecording();
 Result setRecordingName(int64_t id, const std::string &name);
-// How the recording is shown (saved_view.h), empty: it is not known. id 0: of a DLOG file.
-Result getRecordingView(int64_t id, const std::string &filePath, std::string &view);
-// Any thread, it doesn't wait.
-void setRecordingView(int64_t id, const std::string &filePath, const std::string &view);
+Result setRecordingComment(int64_t id, const std::string &comment);
+// How the recording is shown (saved_view.h), empty: it is not known. If it has a DLOG file, what is in the
+// file counts (dlog_view.h).
+Result getRecordingView(int64_t id, std::string &view);
+// Any thread, it doesn't wait. It is not written into the DLOG file.
+void setRecordingView(int64_t id, const std::string &view);
+// The view as the edits of a DLOG file with the columns of getRecordingParameters: of its DLOG file if it has
+// one. No fields: it is not known.
+Result getRecordingEditFields(int64_t id, std::string &fields);
 // RESULT_BUSY: it is not finished
 Result deleteRecording(int64_t id);
 // As getData, of the samples of the recording.

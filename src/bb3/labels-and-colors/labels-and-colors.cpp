@@ -455,8 +455,11 @@ static bool parseColor(const char *text, uint8_t &r, uint8_t &g, uint8_t &b) {
 }
 
 // The color of the theme in a color per theme:
-// the entry with the theme name, else the first entry.
+// the entry with the theme name, else the first entry. Or one color for all of them.
 static bool getThemeColor(const char *text, const char *themeName, uint8_t &r, uint8_t &g, uint8_t &b) {
+    if (*text == '#') {
+        return parseColor(text, r, g, b);
+    }
     const char *first = nullptr;
     size_t nameLength = themeName ? strlen(themeName) : 0;
     for (const char *entry = text; *entry;) {
@@ -480,6 +483,10 @@ static bool getThemeColor(const char *text, const char *themeName, uint8_t &r, u
 
 bool getThemeColor(const char *text, uint8_t &r, uint8_t &g, uint8_t &b) {
     return getThemeColor(text, getThemeName(gui::g_hooks.getSelectedThemeIndex()), r, g, b);
+}
+
+std::string getPaletteColorText(int color) {
+    return getColorPerTheme(nullptr, (uint16_t)(gui::COLOR_ID_CHANNEL1 + color - 1));
 }
 
 std::string getSlotColorPerTheme(int slotIndex) {

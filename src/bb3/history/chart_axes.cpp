@@ -432,6 +432,36 @@ float stepDiv(float div, int steps) {
     return std::clamp(getDivStep(i + steps), MIN_DIV, MAX_DIV);
 }
 
+float roundDiv(float div) {
+    if (!(div > 0)) {
+        return 1;
+    }
+    double unit = pow(10, floor(log10(div) + 1e-6)) / 2;
+    return (float)(round(div / unit) * unit);
+}
+
+ValueScale getRangeScale(float min, float max, int numDivs) {
+    ValueScale scale;
+    double range = (double)max - min;
+    if (!isfinite(range) || !(range > 0) || numDivs < 1) {
+        return scale;
+    }
+    static const double TOLERANCE = 1e-4;
+    double div = range / numDivs;
+    double rounded = roundDiv((float)div);
+    // at most a decimal more than the division
+    double first = min / pow(10, floor(log10(rounded) + 1e-6)) * 10;
+    if (fabs(div - rounded) <= TOLERANCE * rounded && fabs(first - round(first)) <= TOLERANCE * std::max(fabs(first), 1.0)) {
+        scale.div = (float)rounded;
+        scale.offset = min;
+        return scale;
+    }
+    div = getDivStep(findDivStep(range / (numDivs + 1)));
+    scale.div = (float)div;
+    scale.offset = (float)(ceil(min / div - TOLERANCE) * div);
+    return scale;
+}
+
 int getValueDecimals(const ValueScale &scale, int numDivs) {
     double largest = std::max({ fabs((double)scale.offset), fabs(scale.offset + (double)scale.div * numDivs), 1e-6 });
     int digits = std::min(4 - (int)floor(log10(largest) + 1e-6), MAX_DIGITS_DECIMALS);

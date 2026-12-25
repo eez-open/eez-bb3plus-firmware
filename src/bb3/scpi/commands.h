@@ -199,6 +199,7 @@
     SCPI_COMMAND("SENSe:HISTory:INTegral?", scpi_cmd_senseHistoryIntegralQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:CATalog?", scpi_cmd_senseHistoryRecordingCatalogQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:FIELds?", scpi_cmd_senseHistoryRecordingFieldsQ) \
+    SCPI_COMMAND("SENSe:HISTory:RECording:VIEW?", scpi_cmd_senseHistoryRecordingViewQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:DATA?", scpi_cmd_senseHistoryRecordingDataQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:REQuest", scpi_cmd_senseHistoryRecordingRequest) \
     SCPI_COMMAND("SENSe:HISTory:RECording:EXPort", scpi_cmd_senseHistoryRecordingExport) \
@@ -636,6 +637,7 @@
     SCPI_COMMAND("SENSe:HISTory:INTegral?", scpi_cmd_senseHistoryIntegralQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:CATalog?", scpi_cmd_senseHistoryRecordingCatalogQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:FIELds?", scpi_cmd_senseHistoryRecordingFieldsQ) \
+    SCPI_COMMAND("SENSe:HISTory:RECording:VIEW?", scpi_cmd_senseHistoryRecordingViewQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:DATA?", scpi_cmd_senseHistoryRecordingDataQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:REQuest", scpi_cmd_senseHistoryRecordingRequest) \
     SCPI_COMMAND("SENSe:HISTory:RECording:EXPort", scpi_cmd_senseHistoryRecordingExport) \

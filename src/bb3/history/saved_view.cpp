@@ -42,6 +42,12 @@ bool AnalysisZoom::isOf(double analysedFrom, double analysedTo) const {
     return fabs(from - analysedFrom) <= tolerance && fabs(to - analysedTo) <= tolerance;
 }
 
+double roundSpan(double span) {
+    char text[40];
+    snprintf(text, sizeof(text), "%.9g", span);
+    return strtod(text, nullptr);
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // The Writer and the Reader have the same functions, so what is written and what is read is
@@ -137,19 +143,22 @@ private:
 };
 
 template <typename Visitor>
-static void visitTrace(Visitor &visitor, int i, SavedView::Trace &trace) {
-    std::string name = "trace" + std::to_string(i + 1);
+static void visitTrace(Visitor &visitor, const std::string &name, SavedView::Trace &trace) {
     visitor.name(name, trace.fieldName);
     visitor.name(name + ".source", trace.sourceKey);
     visitor.number(name + ".color", trace.color, 0, labels_and_colors::NUM_COLORS);
+    visitor.name(name + ".customColor", trace.customColor);
+    visitor.number(name + ".measurements", trace.measurements, 0, UINT32_MAX);
 }
 
 template <typename Visitor>
 static void visitScale(Visitor &visitor, int i, SavedView::Scale &scale) {
     std::string name = "scale" + std::to_string(i + 1);
     visitor.number(name + ".unit", scale.unit, 0, UINT16_MAX);
-    visitor.number(name + ".div", scale.div, FLT_MIN, FLT_MAX);
-    visitor.number(name + ".offset", scale.offset, -FLT_MAX, FLT_MAX);
+    visitor.number(name + ".mode", scale.mode, dlog_file::AXIS_MODE_FULL, dlog_file::AXIS_MODE_FIXED);
+    visitor.flag(name + ".includeZero", scale.includeZero);
+    visitor.number(name + ".min", scale.min, -FLT_MAX, FLT_MAX);
+    visitor.number(name + ".max", scale.max, -FLT_MAX, FLT_MAX);
 }
 
 // a text of persist_conf, empty if it is too long
@@ -178,12 +187,15 @@ static void visitAnalysis(Visitor &visitor, persist_conf::AnalysisView &analysis
     visitor.flag("analysis.thdOfTotal", analysis.thdOfTotal);
     visitor.flag("analysis.linearScale", analysis.linearScale);
     visitor.flag("analysis.logarithmicAxis", analysis.logarithmicAxis);
+    visitor.flag("analysis.harmonicsRange", analysis.harmonicsRange);
     visitor.number("analysis.limitClass", analysis.limitClass, analysis::LIMIT_CLASS_NONE, analysis::LIMIT_CLASS_D);
     visitor.number("analysis.liveSampleRate", analysis.liveSampleRate, 1, 1e6);
     visitor.number("analysis.liveTime", analysis.liveTime, 0, 1000);
     visitor.number("analysis.liveAverage", analysis.liveAverage, 0, 7);
     visitName(visitor, "analysis.voltage", analysis.voltageField);
     visitName(visitor, "analysis.voltage.source", analysis.voltageSource);
+    visitor.number("analysis.power", analysis.power, 0, 1e6);
+    visitor.number("analysis.powerFactor", analysis.powerFactor, 0, 1);
 }
 
 template <typename Visitor>
@@ -203,16 +215,41 @@ static void visitZoom(Visitor &visitor, AnalysisZoom &zoom) {
     visitor.number("zoom.selectedHarmonic", zoom.selectedHarmonic, 0, 100);
 }
 
+static const char *const TRACE_NAME = "trace";
+static const char *const HIDDEN_TRACE_NAME = "hidden";
+
+static void writeTraces(Writer &writer, const char *name, std::vector<SavedView::Trace> &traces) {
+    for (size_t i = 0; i < traces.size(); i++) {
+        visitTrace(writer, name + std::to_string(i + 1), traces[i]);
+    }
+}
+
+static void readTraces(Reader &reader, const char *name, int maxTraces, std::vector<SavedView::Trace> &traces) {
+    traces.clear();
+    for (int i = 0; reader.has(name + std::to_string(i + 1)) && i < maxTraces; i++) {
+        SavedView::Trace trace;
+        visitTrace(reader, name + std::to_string(i + 1), trace);
+        if (!trace.fieldName.empty()) {
+            traces.push_back(trace);
+        }
+    }
+}
+
 // all but the traces and the scales
 template <typename Visitor>
 static void visitValues(Visitor &visitor, SavedView &view) {
-    visitor.number("startTime", view.startTime, 0, UINT32_MAX);
     visitor.number("position", view.position, SavedView::POSITION_ALL, SavedView::POSITION_FIXED);
     visitor.number("start", view.start, -MAX_NUMBER, MAX_NUMBER);
+    visitor.number("span", view.span, 0, MAX_NUMBER);
     visitor.number("perDivision", view.perDivision, 0, MAX_NUMBER);
     visitor.number("cursorA", view.cursors[0], -MAX_NUMBER, MAX_NUMBER);
     visitor.number("cursorB", view.cursors[1], -MAX_NUMBER, MAX_NUMBER);
-    visitor.number("activeCursor", view.activeCursor, 0, 1);
+    visitor.number("valueCursor1", view.valueCursors[0], -FLT_MAX, FLT_MAX);
+    visitor.number("valueCursor2", view.valueCursors[1], -FLT_MAX, FLT_MAX);
+    visitor.name("valueCursor.field", view.valueCursorField);
+    visitor.name("valueCursor.source", view.valueCursorSource);
+    visitor.number("activeCursor", view.activeCursor, 0, SavedView::NUM_CURSORS - 1);
+    visitor.flag("shownMeasured", view.isShownMeasured);
     visitor.flag("channelColors", view.channelColors);
     visitor.flag("overlay", view.isOverlay);
     visitor.flag("drawerIsOpen", view.isDrawerOpen);
@@ -226,9 +263,8 @@ std::string writeSavedView(const SavedView &view) {
     Writer writer;
     SavedView written = view;
     visitValues(writer, written);
-    for (size_t i = 0; i < written.traces.size(); i++) {
-        visitTrace(writer, (int)i, written.traces[i]);
-    }
+    writeTraces(writer, TRACE_NAME, written.traces);
+    writeTraces(writer, HIDDEN_TRACE_NAME, written.hiddenTraces);
     for (size_t i = 0; i < written.scales.size(); i++) {
         visitScale(writer, (int)i, written.scales[i]);
     }
@@ -241,19 +277,13 @@ bool readSavedView(const std::string &text, SavedView &view) {
         return false;
     }
     visitValues(reader, view);
-    view.traces.clear();
-    for (int i = 0; reader.has("trace" + std::to_string(i + 1)) && i < persist_conf::MAX_HISTORY_TRACES; i++) {
-        SavedView::Trace trace;
-        visitTrace(reader, i, trace);
-        if (!trace.fieldName.empty()) {
-            view.traces.push_back(trace);
-        }
-    }
+    readTraces(reader, TRACE_NAME, persist_conf::MAX_HISTORY_TRACES, view.traces);
+    readTraces(reader, HIDDEN_TRACE_NAME, MAX_COLUMN, view.hiddenTraces);
     view.scales.clear();
     for (int i = 0; reader.has("scale" + std::to_string(i + 1) + ".unit"); i++) {
         SavedView::Scale scale;
         visitScale(reader, i, scale);
-        if (scale.div > 0) {
+        if (scale.mode != dlog_file::AXIS_MODE_FIXED || scale.min < scale.max) {
             view.scales.push_back(scale);
         }
     }

@@ -35,6 +35,7 @@
 #include <eez/gui/gui.h>
 #include <eez/gui/chart_scene.h>
 
+#include <bb3/analysis/measurements.h>
 #include <bb3/history/chart_axes.h>
 #include <bb3/history/data_source.h>
 #include <bb3/history/history.h>
@@ -84,6 +85,9 @@ struct Trace {
     std::string sourceKey;
     std::string fieldName;
     uint8_t color; // as in persist_conf::HistoryTrace
+    // as in SavedView::Trace
+    std::string customColor;
+    uint32_t measurements = 0;
 
     // false until the catalog is here, and if the history has no such field
     bool isKnown = false;
@@ -103,9 +107,14 @@ struct Trace {
     double tailTime = 0; // of the last request of only the newest part
     double limit = 0; // there was nothing after it at the last request
 
-    // between the cursors
+    // of the time of getRange
     bool hasStatistics = false;
     history::Statistics statistics;
+    // of its samples, without values if there are none or they are not measured
+    analysis::Measurements sampleMeasurements;
+    double samplePeriod = 0;
+    // at the cursors, NAN: not known
+    double cursorValues[NUM_CURSORS] = { NAN, NAN };
 
     bool isBits() const {
         return field.info.bits > 0;
@@ -177,6 +186,8 @@ double getLast();
 // moves the chart: it doesn't follow the newest data any more
 void setStart(double time);
 int getTimeStep(); // of history::getAxisSteps
+// so many steps longer or shorter
+int getTimeStepAfter(int steps);
 int getMinTimeStep();
 int getMaxTimeStep();
 std::string getTimeStepText(int step);
@@ -218,6 +229,19 @@ int getActiveCursor();
 void setActiveCursor(int cursor);
 // moves the chart if the time is not visible
 void showTime(double time);
+
+// The two cursors of the values of a trace, NAN: not set.
+double getValueCursor(int cursor);
+void setValueCursor(int cursor, double value);
+// the one that was changed last, -1: it was a cursor of the time
+int getSelectedValueCursor();
+void selectValueCursor(int cursor);
+// the trace they are of, -1: they are not shown
+int getValueCursorTrace();
+// Shows them in the lane of the trace, -1: removes them.
+void setValueCursorTrace(int index);
+// one of so many steps in the lane: a pixel
+void moveValueCursor(int cursor, int steps);
 // All of the time range of the history, with the cursors at its ends.
 void showRange(double from, double to);
 // The time of the recording that is shown, in the history. Its fields that are not a trace there are
@@ -226,9 +250,12 @@ void showRecordingInHistory();
 // The recording that is shown has not started yet.
 bool isWaitingForTrigger();
 
-// The time between the cursors if both are set, otherwise the time shown. True: between
-// the cursors.
+// The time between the cursors if both are set and it is not set to the time shown, otherwise the
+// time shown. True: between the cursors.
 bool getRange(double &from, double &to);
+bool areBothCursorsSet();
+bool isShownMeasured();
+void setShownMeasured(bool isShownMeasured);
 
 ////////////////////////////////////////////////////////////////////////////////
 // The traces
@@ -250,27 +277,55 @@ bool addTrace(const CatalogField &field);
 void removeTrace(int index);
 // 0: the color of the field, 1 .. labels_and_colors::NUM_COLORS
 void setTraceColor(int index, uint8_t color);
+// "#RRGGBB", or one for each theme (labels_and_colors::getThemeColor)
+void setTraceCustomColor(int index, const std::string &color);
 // the color index for the widgets
 uint16_t getTraceColor(int index);
 uint16_t getTraceColor(int index, uint8_t color);
 
-// The color of the field, "": it has none or the trace has another color.
+// The color of the field or the one the user made, "": the trace has another one.
 std::string getTraceColorText(int index);
+// of the theme that is shown
+bool getTraceRgb(int index, uint8_t &r, uint8_t &g, uint8_t &b);
 
 // The traces of the recording have the colors of their channels. The last choice is also for the
 // recordings that are shown the first time.
 bool isChannelColors();
 void setChannelColors(bool channelColors);
 
+// The values that can be measured of the trace: the bits are dlog_file::Measurement.
+uint32_t getPossibleMeasurements(const Trace &trace);
+// the ones that are, chosen by the user or the usual ones
+uint32_t getMeasurements(const Trace &trace);
+void setMeasurements(int index, uint32_t measurements);
+// NAN: it is not known
+double getMeasuredValue(const Trace &trace, dlog_file::Measurement measurement);
+// at a cursor, the bits as a number, NAN: it is not known
+double getCursorValue(const Trace &trace, int cursor);
+
 // The lane has no scale, it shows all the values.
 bool isLogarithmic(const Trace &trace);
 // The scale of the lane of the unit, the traces of a unit have the same one.
-history::ValueScale getScale(Unit unit);
-void setScale(Unit unit, const history::ValueScale &scale);
+struct LaneScale {
+    // the lowest and the highest value
+    float min = 0;
+    float max = 1;
+    history::ValueScale lines;
+};
+const LaneScale &getLaneScale(Unit unit);
+// How it is made.
+SavedView::Scale getScaleSettings(Unit unit);
+void setScaleSettings(const SavedView::Scale &scale);
+// Fixed, from its lowest value.
+void setScaleDiv(Unit unit, float div);
+// Fixed, as long as it is.
+void setScaleMin(Unit unit, float min);
+// AXIS_MODE_FULL: only of a recording that has the ranges of its columns
+bool canBeFullScale(Unit unit);
 // "12.003 V", with the decimals for the scale, of a logarithmic lane with so many digits
 std::string formatTraceValue(const Trace &trace, double value, int logarithmicDigits = 4);
-bool isAutoScale(Unit unit);
-bool isAutoScale(); // of all the lanes
+// no lane has a fixed scale
+bool isAutoScale();
 void setAutoScale();
 // all the lanes to what is shown
 void fit();
@@ -293,11 +348,24 @@ struct EventItem {
     uint16_t color;
     // the recording that started or stopped, 0: another event
     int64_t recordingId;
+    // of a bookmark that can be changed (changeBookmark)
+    bool isEditable;
+    std::string text;
 };
 // the events of the time shown, the newest first
 const std::vector<EventItem> &getEventItems();
 // The events and the points are read again: after a bookmark or a deleted range.
 void reload();
+// Of a recording: it is kept in its DLOG file, or in the history if it has none. False: it can't be now.
+bool canAddBookmark();
+void addBookmark(double time, const std::string &text);
+// An editable one, with another text or, without a text, deleted.
+void changeBookmark(const EventItem &item, const std::string &text);
+
+// the comment of the recording
+std::string getComment();
+bool canChangeComment();
+void setComment(const std::string &comment);
 
 ////////////////////////////////////////////////////////////////////////////////
 // What the analysis page (analysis/analysis_view.h) keeps of what is shown: the history, every module and

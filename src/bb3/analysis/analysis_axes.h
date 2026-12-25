@@ -85,6 +85,10 @@ static const float NO_DECIBELS = -400;
 inline float getDecibels(double value, double reference) {
     return value > 0 && reference > 0 ? (float)(20 * log10(value / reference)) : NO_DECIBELS;
 }
+// of the first one
+inline float getHarmonicDecibels(const Harmonic &harmonic) {
+    return getDecibels(harmonic.percent, 100);
+}
 // From above the highest value to below the noise floor, with room for the number of a
 // harmonic over the highest value.
 LevelScale makeDecibelScale(float highest, float noiseFloor, int height);
@@ -109,10 +113,14 @@ int getMeasuredDecimals(double largest);
 std::string formatFrequency(double frequency);
 // "6.910 ms", "125.0 us"
 std::string formatInterval(double seconds);
+// Of a rise or a fall. The one between two samples is shorter than what is measured: "< 2.000 ms".
+std::string formatEdgeTime(double seconds, double period);
 // The time from the first sample, for steps of the resolution, in the unit for the longest one:
 // "20.5 ms", "1.250 s", "1:05".
 std::string formatTimeFromStart(double seconds, double resolution, double longest);
 std::string formatPercent(double percent, int decimals);
+// "-41.5", "< -200": less is only the rounding of the computation
+std::string formatDecibels(float decibels);
 // "16 kSPS", "100 SPS"
 std::string formatSampleRate(double samplesPerSecond);
 // "262 144"

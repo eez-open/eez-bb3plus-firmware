@@ -19,8 +19,8 @@
 #pragma once
 
 // How a recording, a DLOG file or the history of a module is shown on the history page and on the
-// analysis page. It is kept as a text (getRecordingView and getSourceView of history.h), so it is
-// shown the same way the next time.
+// analysis page. It is kept as a text (getRecordingView and getSourceView of history.h) or in the DLOG
+// file (dlog_view.h), so it is shown the same way the next time.
 
 #include <math.h>
 #include <stdint.h>
@@ -28,6 +28,7 @@
 #include <string>
 #include <vector>
 
+#include <bb3/dlog/dlog_edits.h>
 #include <bb3/persist_conf.h>
 
 namespace eez {
@@ -61,9 +62,6 @@ struct AnalysisZoom {
 };
 
 struct SavedView {
-    // of a DLOG file: another recording can have the same path later
-    uint32_t startTime = 0;
-
     enum Position {
         // of a recording
         POSITION_ALL,
@@ -72,10 +70,21 @@ struct SavedView {
         POSITION_FIXED
     };
     int position = POSITION_ALL;
-    double start = 0; // only of POSITION_FIXED
-    double perDivision = 0; // not of POSITION_ALL
+    // only of POSITION_FIXED
+    double start = 0;
+    double span = 0;
+    double perDivision = 0; // only of POSITION_NEWEST
+
     double cursors[2] = { NAN, NAN };
+    // of the values of a field, NAN: not set
+    double valueCursors[2] = { NAN, NAN };
+    std::string valueCursorSource;
+    std::string valueCursorField;
+    // of the cursors, then of the value cursors
+    static const int NUM_CURSORS = 4;
     int activeCursor = 0;
+    // The values are measured in the time shown, also if both cursors are set.
+    bool isShownMeasured = false;
 
     // The traces are only for a recording with so many columns.
     int numColumns = 0;
@@ -84,13 +93,24 @@ struct SavedView {
         std::string sourceKey;
         std::string fieldName;
         int color = 0; // as in persist_conf::HistoryTrace
+        // instead of it, "#RRGGBB" or one for each theme, empty: none
+        std::string customColor;
+        // the values that are measured, the bits are dlog_file::Measurement, 0: not chosen
+        uint32_t measurements = 0;
     };
+    // in Trace::measurements: the user chose none
+    static const uint32_t NO_MEASUREMENTS = 1u << 31;
     std::vector<Trace> traces;
+    // The ones the user removed from a recording. Another column that is not in the traces had no room.
+    std::vector<Trace> hiddenTraces;
     // set by the user
     struct Scale {
         int unit = 0;
-        float div = 0;
-        float offset = 0;
+        int mode = dlog_file::AXIS_MODE_AUTO; // dlog_file::AxisMode
+        bool includeZero = true;
+        // of AXIS_MODE_FIXED
+        float min = 0;
+        float max = 0;
     };
     std::vector<Scale> scales;
     bool channelColors = false;
@@ -107,6 +127,9 @@ struct SavedView {
 std::string writeSavedView(const SavedView &view);
 // What is missing or not valid stays as it is in the view. False: there is nothing in the text.
 bool readSavedView(const std::string &text, SavedView &view);
+
+// How it is saved: what is computed again from the width of the chart is the same then.
+double roundSpan(double span);
 
 } // namespace history_view
 } // namespace eez

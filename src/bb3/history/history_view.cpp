@@ -22,6 +22,7 @@
 #include <string.h>
 
 #include <algorithm>
+#include <array>
 #include <functional>
 #include <map>
 #include <mutex>
@@ -29,11 +30,13 @@
 #include <bb3/datetime.h>
 #include <bb3/firmware.h>
 #include <bb3/persist_conf.h>
+#include <bb3/analysis/recorded_samples.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/dlog/recording_file.h>
 #include <bb3/gui/app_context.h>
 #include <bb3/gui/document.h>
 #include <bb3/gui/page_stacks.h>
+#include <bb3/history/dlog_view.h>
 #include <bb3/history/field_recorder.h>
 #include <bb3/history/history_view_gui.h>
 #include <bb3/history/history_view_internal.h>
@@ -71,6 +74,10 @@ static const double TAIL_OVERLAP = 5;
 // the samples of a module can be here later than the ones of another one
 static const double RECORDING_TAIL_OVERLAP = 0.5;
 static const double EVENTS_INTERVAL = 1;
+// the values of the time shown while it moves
+static const double STATISTICS_INTERVAL = 0.25;
+// one that got no answer is asked for again
+static const double MAX_STATISTICS_TIME = 10;
 static const double CATALOG_INTERVAL = 3;
 static const uint32_t MAX_EVENTS = 1000;
 // The few readings missing at each normal restart of a stream are not shown.
@@ -84,6 +91,18 @@ static const double SAVE_VIEW_INTERVAL = 0.5;
 
 // a logarithmic lane has at most so many decades
 static const float MAX_DECADES = 5;
+
+// the lane is so many steps of a value cursor high
+static const float VALUE_CURSOR_STEPS = 200;
+
+// the ones that are made of the time
+static const uint32_t TIME_MEASUREMENTS =
+    1u << dlog_file::MEASUREMENT_FREQUENCY | 1u << dlog_file::MEASUREMENT_PERIOD | 1u << dlog_file::MEASUREMENT_RISE_TIME |
+    1u << dlog_file::MEASUREMENT_FALL_TIME | 1u << dlog_file::MEASUREMENT_POSITIVE_WIDTH | 1u << dlog_file::MEASUREMENT_NEGATIVE_WIDTH |
+    1u << dlog_file::MEASUREMENT_POSITIVE_DUTY | 1u << dlog_file::MEASUREMENT_NEGATIVE_DUTY | 1u << dlog_file::MEASUREMENT_INTEGRAL;
+// the ones that are also known without the samples (history::Statistics)
+static const uint32_t STATISTICS_MEASUREMENTS =
+    1u << dlog_file::MEASUREMENT_MEAN | 1u << dlog_file::MEASUREMENT_MIN | 1u << dlog_file::MEASUREMENT_MAX | 1u << dlog_file::MEASUREMENT_INTEGRAL;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -151,7 +170,8 @@ public:
     explicit ViewSaver(MakeText makeText) : m_makeText(makeText) {
     }
 
-    // Something else is shown, and the text that is saved of it. It is not saved if saveText is empty.
+    // Something else is shown, and the text that is saved of it, or what is not saved as long as it is the
+    // same. It is not saved if saveText is empty.
     void start(const std::string &savedText, SaveText saveText);
     // in every frame
     void update();
@@ -166,7 +186,9 @@ private:
     std::string m_text;
     double m_time = 0;
 };
+static SavedView makeRecordingView();
 static std::string makeRecordingText();
+static void saveRecordingView(const std::string &text);
 static std::string makeModuleText();
 static ViewSaver g_recordingSaver(makeRecordingText);
 static ViewSaver g_moduleSaver(makeModuleText);
@@ -183,12 +205,21 @@ struct PointsResult {
     std::vector<DataPoint> points;
 };
 
+// of all the traces at once
 struct StatisticsResult {
-    int traceId;
-    double from;
-    double to;
-    Result result;
-    Statistics statistics;
+    struct Trace {
+        int id;
+        std::string sourceKey;
+        std::string fieldName;
+        bool areSamplesNeeded;
+        Result result;
+        Statistics statistics;
+        analysis::Measurements sampleMeasurements;
+        double samplePeriod = 0;
+        double cursorValues[NUM_CURSORS] = { NAN, NAN };
+    };
+    uint32_t viewId;
+    std::vector<Trace> traces;
 };
 
 struct EventsResult {
@@ -284,26 +315,33 @@ static void save() {
             memcpy(saved.source, trace.sourceKey.c_str(), trace.sourceKey.size());
             memcpy(saved.field, trace.fieldName.c_str(), trace.fieldName.size());
             saved.color = trace.color;
+            if (trace.customColor.size() < sizeof(saved.customColor)) {
+                memcpy(saved.customColor, trace.customColor.c_str(), trace.customColor.size());
+            }
+            saved.measurements = trace.measurements;
         }
     }
     count = 0;
-    for (const auto &scale : g_historyView.scales) {
+    for (const auto &[unit, scale] : g_historyView.scales) {
         if (count < persist_conf::MAX_HISTORY_SCALES) {
-            view.scales[count].unit = (uint16_t)scale.first;
-            view.scales[count].div = scale.second.div;
-            view.scales[count].offset = scale.second.offset;
-            count++;
+            view.scales[count++] = { true, (uint16_t)unit, (uint8_t)scale.mode, scale.includeZero, scale.min, scale.max };
         }
     }
     persist_conf::setHistoryView(view);
 }
 
-static Trace &newTrace(View &view, const std::string &sourceKey, const std::string &fieldName, uint8_t color) {
+static SavedView::Trace getTraceSettings(const Trace &trace) {
+    return { trace.sourceKey, trace.fieldName, trace.color, trace.customColor, trace.measurements };
+}
+
+static Trace &newTrace(View &view, const SavedView::Trace &settings) {
     Trace trace;
     trace.id = g_nextTraceId++;
-    trace.sourceKey = sourceKey;
-    trace.fieldName = fieldName;
-    trace.color = color;
+    trace.sourceKey = settings.sourceKey;
+    trace.fieldName = settings.fieldName;
+    trace.color = (uint8_t)settings.color;
+    trace.customColor = settings.customColor;
+    trace.measurements = settings.measurements;
     view.traces.push_back(trace);
     view.reloadEvents = true;
     g_isSceneChanged = true;
@@ -330,12 +368,12 @@ static void load() {
     g_historyView.drawerTab = (DrawerTab)view.drawerTab;
     for (const auto &saved : view.traces) {
         if (saved.source[0]) {
-            newTrace(g_historyView, saved.source, saved.field, saved.color);
+            newTrace(g_historyView, { saved.source, saved.field, saved.color, saved.customColor, saved.measurements });
         }
     }
     for (const auto &saved : view.scales) {
-        if (saved.div > 0) {
-            g_historyView.scales[(Unit)saved.unit] = { saved.div, saved.offset };
+        if (saved.isUsed) {
+            g_historyView.scales[(Unit)saved.unit] = { saved.unit, saved.mode, saved.includeZero, saved.min, saved.max };
         }
     }
     g_useDefaultTraces = g_historyView.traces.empty();
@@ -358,6 +396,9 @@ const HorizontalAxis &getAxis() {
 double getSecondsPerPixel() {
     if (g_view->isWhole) {
         return (getRecordingEnd() - getRecordingInfo().first) / g_chartWidth;
+    }
+    if (g_view->fixedSpan > 0) {
+        return g_view->fixedSpan / g_chartWidth;
     }
     return getTimePerDivision() / PIXELS_PER_DIVISION;
 }
@@ -427,6 +468,25 @@ int getTimeStep() {
     return g_view->timeStep;
 }
 
+int getTimeStepAfter(int steps) {
+    // the time step is longer than the fixed span
+    return g_view->timeStep + steps - (steps > 0 && g_view->fixedSpan > 0 ? 1 : 0);
+}
+
+// the first one that shows all of the span
+static int getStepOfSpan(double span) {
+    return findLongerStep(getAxisSteps(g_view->axis.type), span / (g_chartWidth / PIXELS_PER_DIVISION));
+}
+
+void checkFixedSpan() {
+    if (g_view->fixedSpan > 0) {
+        double span = getTimePerDivision() * g_chartWidth / PIXELS_PER_DIVISION;
+        if (fabs(span - g_view->fixedSpan) <= 1e-8 * span) {
+            g_view->fixedSpan = 0;
+        }
+    }
+}
+
 int getMinTimeStep() {
     if (!isRecording()) {
         return 0;
@@ -451,7 +511,7 @@ std::string getTimeStepText(int step) {
 
 void setTimeStep(int step) {
     step = std::clamp(step, getMinTimeStep(), getMaxTimeStep());
-    if (step == g_view->timeStep) {
+    if (step == g_view->timeStep && g_view->fixedSpan == 0) {
         return;
     }
     double end = getEnd();
@@ -462,6 +522,7 @@ void setTimeStep(int step) {
     }
     double x = (anchor - g_view->start) / getSecondsPerPixel();
     g_view->isWhole = false;
+    g_view->fixedSpan = 0;
     g_view->timeStep = step;
     g_view->isWhole = isRecording() && !g_view->isFollowing && step == getMaxTimeStep();
     if (g_view->isFollowing && getTimePerDivision() >= MIN_FOLLOW_DIVISION) {
@@ -490,9 +551,17 @@ static void setFollowedStart(double start) {
     }
 }
 
+// the width of the chart can be another one
+static void setShownStep(int step) {
+    if (step != g_view->timeStep) {
+        g_view->timeStep = step;
+        g_isSceneChanged = true;
+    }
+}
+
 static void updateFollowedTime() {
     if (g_view->isWhole) {
-        g_view->timeStep = getMaxTimeStep();
+        setShownStep(getMaxTimeStep());
         double length = getRecordingEnd() - getFirstTime();
         if (length != g_wholeLength) {
             g_wholeLength = length;
@@ -500,6 +569,9 @@ static void updateFollowedTime() {
         }
         setFollowedStart(getFirstTime());
         return;
+    }
+    if (g_view->fixedSpan > 0) {
+        setShownStep(std::max(getStepOfSpan(g_view->fixedSpan), getMinTimeStep()));
     }
     if (!g_view->isFollowing) {
         return;
@@ -526,6 +598,7 @@ static void updateFollowedTime() {
 }
 
 static void follow() {
+    g_view->fixedSpan = 0;
     if (!canFollow()) {
         g_view->isWhole = true;
     } else {
@@ -640,6 +713,7 @@ double getCursor(int cursor) {
 
 void setCursor(int cursor, double time) {
     g_view->cursors[cursor] = time;
+    g_view->selectedValueCursor = -1;
     g_isSceneChanged = true;
 }
 
@@ -648,8 +722,9 @@ int getActiveCursor() {
 }
 
 void setActiveCursor(int cursor) {
-    if (g_view->activeCursor != cursor) {
+    if (g_view->activeCursor != cursor || g_view->selectedValueCursor != -1) {
         g_view->activeCursor = cursor;
+        g_view->selectedValueCursor = -1;
         g_isSceneChanged = true;
     }
 }
@@ -661,7 +736,7 @@ void showTime(double time) {
 }
 
 bool getRange(double &from, double &to) {
-    if (!isNaN(g_view->cursors[0]) && !isNaN(g_view->cursors[1]) && g_view->cursors[0] != g_view->cursors[1]) {
+    if (areBothCursorsSet() && !g_view->isShownMeasured) {
         from = std::min(g_view->cursors[0], g_view->cursors[1]);
         to = std::max(g_view->cursors[0], g_view->cursors[1]);
         return true;
@@ -669,6 +744,100 @@ bool getRange(double &from, double &to) {
     from = getStart();
     to = isRecording() ? std::min(getEnd(), getRecordingEnd()) : getEnd();
     return false;
+}
+
+bool isShownMeasured() {
+    return g_view->isShownMeasured;
+}
+
+bool areBothCursorsSet() {
+    return !isNaN(g_view->cursors[0]) && !isNaN(g_view->cursors[1]) && g_view->cursors[0] != g_view->cursors[1];
+}
+
+void setShownMeasured(bool isShownMeasured) {
+    g_view->isShownMeasured = isShownMeasured;
+    g_isSceneChanged = true;
+}
+
+double getValueCursor(int cursor) {
+    return g_view->valueCursors[cursor];
+}
+
+void setValueCursor(int cursor, double value) {
+    g_view->valueCursors[cursor] = value;
+    g_view->selectedValueCursor = cursor;
+    g_isSceneChanged = true;
+}
+
+int getSelectedValueCursor() {
+    return getValueCursorTrace() != -1 ? g_view->selectedValueCursor : -1;
+}
+
+void selectValueCursor(int cursor) {
+    if (g_view->selectedValueCursor != cursor) {
+        g_view->selectedValueCursor = cursor;
+        g_isSceneChanged = true;
+    }
+}
+
+int getValueCursorTrace() {
+    if (!isNaN(g_view->valueCursors[0]) || !isNaN(g_view->valueCursors[1])) {
+        for (size_t i = 0; i < g_view->traces.size(); i++) {
+            if (isField(g_view->traces[i], g_view->valueCursorSource, g_view->valueCursorField)) {
+                return (int)i;
+            }
+        }
+    }
+    return -1;
+}
+
+float toLaneValue(const Trace &trace, double value) {
+    return isLogarithmic(trace) ? (value > 0 ? (float)log10(value) : -INFINITY) : (float)value;
+}
+
+double fromLaneValue(const Trace &trace, float value) {
+    return isLogarithmic(trace) ? pow(10, value) : value;
+}
+
+static void getLaneRange(const Trace &trace, float &min, float &max) {
+    if (!isLogarithmic(trace)) {
+        const LaneScale &scale = getLaneScale(trace.getUnit());
+        min = scale.min;
+        max = scale.max;
+    } else if (!getShownLogarithmicRange(trace.getUnit(), min, max)) {
+        min = 0;
+        max = 1;
+    }
+}
+
+void setValueCursorTrace(int index) {
+    const Trace *trace = getTrace(index);
+    if (trace && trace->isKnown && !trace->isBits()) {
+        float min;
+        float max;
+        getLaneRange(*trace, min, max);
+        g_view->valueCursorSource = trace->sourceKey;
+        g_view->valueCursorField = trace->fieldName;
+        g_view->valueCursors[0] = fromLaneValue(*trace, min + (max - min) / 4);
+        g_view->valueCursors[1] = fromLaneValue(*trace, max - (max - min) / 4);
+    } else {
+        g_view->valueCursors[0] = g_view->valueCursors[1] = NAN;
+    }
+    g_view->selectedValueCursor = -1;
+    g_isSceneChanged = true;
+}
+
+void moveValueCursor(int cursor, int steps) {
+    const Trace *trace = getTrace(getValueCursorTrace());
+    if (!trace) {
+        return;
+    }
+    float min;
+    float max;
+    getLaneRange(*trace, min, max);
+    float value = isNaN(g_view->valueCursors[cursor]) ? (min + max) / 2 : toLaneValue(*trace, g_view->valueCursors[cursor]);
+    value += (float)steps * (max - min) / VALUE_CURSOR_STEPS;
+    setValueCursor(cursor, fromLaneValue(*trace, std::clamp(value, min, max)));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -882,13 +1051,21 @@ static void showWholeRecording() {
     bool isFollowing = canFollow();
     g_recordingView.isFollowing = isFollowing;
     g_recordingView.isWhole = !isFollowing;
+    g_recordingView.fixedSpan = 0;
 }
 
 static void addColumnTraces(View &view) {
     view.traces.clear();
+    view.hiddenTraces.clear();
     for (const auto &column : view.catalog) {
         addTrace(column);
     }
+}
+
+static void clearScales(View &view) {
+    view.scales.clear();
+    view.laneScales.clear();
+    view.grownRanges.clear();
 }
 
 // All but the time and the traces, as they were the last time.
@@ -897,14 +1074,28 @@ static void setSavedSettings(View &view, const SavedView &saved) {
     view.isDrawerOpen = saved.isDrawerOpen;
     view.drawerTab = (DrawerTab)saved.drawerTab;
     std::copy(std::begin(saved.cursors), std::end(saved.cursors), view.cursors);
-    view.activeCursor = saved.activeCursor;
-    view.scales.clear();
-    view.autoScales.clear();
+    std::copy(std::begin(saved.valueCursors), std::end(saved.valueCursors), view.valueCursors);
+    view.valueCursorSource = saved.valueCursorSource;
+    view.valueCursorField = saved.valueCursorField;
+    view.activeCursor = saved.activeCursor < NUM_CURSORS ? saved.activeCursor : 0;
+    view.selectedValueCursor = saved.activeCursor < NUM_CURSORS ? -1 : saved.activeCursor - NUM_CURSORS;
+    view.isShownMeasured = saved.isShownMeasured;
+    clearScales(view);
     for (const auto &scale : saved.scales) {
-        view.scales[(Unit)scale.unit] = { scale.div, scale.offset };
+        view.scales[(Unit)scale.unit] = scale;
     }
     view.analysis = saved.analysis;
     view.zoom = saved.zoom;
+}
+
+// The view is shown.
+static void setSavedStart(const SavedView &saved) {
+    g_view->isFollowing = false;
+    g_view->isWhole = false;
+    g_view->fixedSpan = saved.span;
+    g_view->timeStep = getStepOfSpan(saved.span);
+    g_view->start = saved.start;
+    limitStart();
 }
 
 static void setSavedRecordingView(const SavedView &saved) {
@@ -918,25 +1109,23 @@ static void setSavedRecordingView(const SavedView &saved) {
                 return field.info.name == savedTrace.fieldName;
             });
             if (column != view.catalog.end() && findTrace(column->sourceKey, column->info.name) == -1) {
-                Trace &trace = newTrace(view, column->sourceKey, column->info.name, (uint8_t)savedTrace.color);
+                Trace &trace = newTrace(view, savedTrace);
+                trace.sourceKey = column->sourceKey;
                 trace.isKnown = true;
                 trace.field = *column;
             }
         }
+        view.hiddenTraces = saved.hiddenTraces;
     } else {
         addColumnTraces(view);
     }
 
-    int step = findLongerStep(getAxisSteps(view.axis.type), saved.perDivision);
-    if (saved.position == SavedView::POSITION_FIXED) {
-        view.isFollowing = false;
-        view.isWhole = false;
-        view.timeStep = step;
-        // (it was in the recording for the width of the chart it had)
-        view.start = saved.start;
+    if (saved.position == SavedView::POSITION_FIXED && saved.span > 0 && saved.span < getRecordingEnd() - getFirstTime()) {
+        setSavedStart(saved);
     } else {
         showWholeRecording();
-        view.timeStep = saved.position == SavedView::POSITION_NEWEST ? step : findTimeStep(DEFAULT_RECORDING_DIVISION);
+        view.timeStep = saved.position == SavedView::POSITION_NEWEST ? findLongerStep(getAxisSteps(view.axis.type), saved.perDivision)
+                                                                     : findTimeStep(DEFAULT_RECORDING_DIVISION);
     }
 }
 
@@ -949,8 +1138,10 @@ static void setDefaultRecordingView() {
     g_areChannelColors = persist_conf::devConf.historyView.channelColors;
     view.cursors[0] = view.cursors[1] = NAN;
     view.activeCursor = 0;
-    view.scales.clear();
-    view.autoScales.clear();
+    view.valueCursors[0] = view.valueCursors[1] = NAN;
+    view.selectedValueCursor = -1;
+    view.isShownMeasured = false;
+    clearScales(view);
     addColumnTraces(view);
     showWholeRecording();
     view.timeStep = findTimeStep(DEFAULT_RECORDING_DIVISION);
@@ -982,21 +1173,22 @@ static void setRecording(const RecordingInfo &info) {
     view.areEventsRequested = false;
     view.reloadEvents = true;
     view.statisticsFrom = NAN;
+    view.areStatisticsRequested = false;
 
     SavedView saved;
     saved.analysis = g_historyView.analysis;
-    bool isSaved = readSavedView(info.savedView, saved);
-    // the file can be replaced with another one
-    bool isOfOtherFile = info.stored.id == 0 && saved.startTime != info.parameters->startTime;
-    if (isSaved && !isOfOtherFile) {
+    bool isInFile = info.edits && readDlogView(*info.edits, *info.parameters, labels_and_colors::getPaletteColorText, saved);
+    if (isInFile || readSavedView(info.savedView, saved)) {
         setSavedRecordingView(saved);
     } else if (isSame) {
         // the results of the other recording can still come
         std::vector<Trace> traces;
         traces.swap(view.traces);
         for (const auto &trace : traces) {
-            newTrace(view, trace.sourceKey, trace.fieldName, trace.color);
+            newTrace(view, getTraceSettings(trace));
         }
+        view.laneScales.clear();
+        view.grownRanges.clear();
         for (auto &trace : view.traces) {
             setTraceField(trace);
         }
@@ -1012,9 +1204,9 @@ static void setRecording(const RecordingInfo &info) {
     }
     view.timeStep = std::max(view.timeStep, getMinTimeStep());
     g_isSceneChanged = true;
-    int64_t id = info.stored.id;
-    std::string filePath = info.filePath;
-    g_recordingSaver.start(info.savedView, [id, filePath](const std::string &text) { setRecordingView(id, filePath, text); });
+    // Nothing is written into a file until the user changes something.
+    bool isOnlyInHistory = info.stored.id && !canEditRecording();
+    g_recordingSaver.start(isOnlyInHistory ? info.savedView : writeSavedView(makeRecordingView()), saveRecordingView);
 }
 
 static void updateRecordingView() {
@@ -1033,6 +1225,7 @@ static void updateRecordingView() {
         g_liveTimeStep = view.timeStep;
         view.isWhole = view.isWhole || view.isFollowing;
         view.isFollowing = false;
+        view.grownRanges.clear();
         // also the points: the last ones can be made of only a part of the samples
         reload();
         g_isSceneChanged = true;
@@ -1075,14 +1268,12 @@ static void setModule(const std::string &sourceKey, const std::string &savedText
     if (isShownBefore || readSavedView(savedText, saved)) {
         setSavedSettings(view, saved);
         for (const auto &trace : saved.traces) {
-            newTrace(view, trace.sourceKey, trace.fieldName, (uint8_t)trace.color);
+            newTrace(view, trace);
         }
-        view.timeStep = findLongerStep(getAxisSteps(view.axis.type), saved.perDivision);
-        if (saved.position == SavedView::POSITION_FIXED) {
-            view.isFollowing = false;
-            view.start = saved.start;
-            limitStart();
+        if (saved.position == SavedView::POSITION_FIXED && saved.span > 0) {
+            setSavedStart(saved);
         } else {
+            view.timeStep = findLongerStep(getAxisSteps(view.axis.type), saved.perDivision);
             follow();
         }
     }
@@ -1101,20 +1292,24 @@ static SavedView makeSavedView(const View &view) {
     // what changes by itself is not saved
     if (view.isFollowing) {
         result.position = SavedView::POSITION_NEWEST;
+        result.perDivision = getAxisSteps(view.axis.type)[view.timeStep];
     } else if (!view.isWhole) {
         result.position = SavedView::POSITION_FIXED;
+        result.span = roundSpan(view.fixedSpan > 0 ? view.fixedSpan : getAxisSteps(view.axis.type)[view.timeStep] * g_chartWidth / PIXELS_PER_DIVISION);
         result.start = view.start;
     }
-    if (!view.isWhole) {
-        result.perDivision = getAxisSteps(view.axis.type)[view.timeStep];
-    }
     std::copy(std::begin(view.cursors), std::end(view.cursors), result.cursors);
-    result.activeCursor = view.activeCursor;
+    std::copy(std::begin(view.valueCursors), std::end(view.valueCursors), result.valueCursors);
+    result.valueCursorSource = view.valueCursorSource;
+    result.valueCursorField = view.valueCursorField;
+    result.activeCursor = view.selectedValueCursor != -1 ? NUM_CURSORS + view.selectedValueCursor : view.activeCursor;
+    result.isShownMeasured = view.isShownMeasured;
     for (const auto &trace : view.traces) {
-        result.traces.push_back({ trace.sourceKey, trace.fieldName, trace.color });
+        result.traces.push_back(getTraceSettings(trace));
     }
+    result.hiddenTraces = view.hiddenTraces;
     for (const auto &scale : view.scales) {
-        result.scales.push_back({ (int)scale.first, scale.second.div, scale.second.offset });
+        result.scales.push_back(scale.second);
     }
     result.isOverlay = view.isOverlay;
     result.isDrawerOpen = view.isDrawerOpen;
@@ -1124,21 +1319,41 @@ static SavedView makeSavedView(const View &view) {
     return result;
 }
 
-static std::string makeRecordingText() {
-    if (!isRecordingReady()) {
-        return "";
-    }
+static SavedView makeRecordingView() {
     SavedView view = makeSavedView(g_recordingView);
-    view.startTime = getRecordingInfo().parameters->startTime;
     view.numColumns = (int)g_recordingView.catalog.size();
     view.channelColors = g_areChannelColors;
     // the names of the columns are enough
-    for (auto &trace : view.traces) {
-        trace.sourceKey.clear();
+    for (auto *traces : { &view.traces, &view.hiddenTraces }) {
+        for (auto &trace : *traces) {
+            trace.sourceKey.clear();
+        }
     }
+    view.valueCursorSource.clear();
     view.analysis.voltageSource[0] = 0;
     view.zoom.sourceKey.clear();
-    return writeSavedView(view);
+    return view;
+}
+
+static std::string makeRecordingText() {
+    // a file that is still written can't have it
+    bool canSave = isRecordingReady() && (getRecordingInfo().stored.id || canEditRecording());
+    return canSave ? writeSavedView(makeRecordingView()) : "";
+}
+
+// In the history, and in the DLOG file if it has one.
+static void saveRecordingView(const std::string &text) {
+    const RecordingInfo &info = getRecordingInfo();
+    if (info.stored.id) {
+        setRecordingView(info.stored.id, text);
+    }
+    if (canEditRecording()) {
+        SavedView view = makeRecordingView();
+        auto parameters = info.parameters;
+        editRecording("view", [view, parameters](dlog_file::Edits &edits) {
+            writeDlogView(view, *parameters, getFileColumns(parameters->numYAxes), labels_and_colors::getPaletteColorText, edits);
+        });
+    }
 }
 
 static std::string makeModuleText() {
@@ -1148,8 +1363,10 @@ static std::string makeModuleText() {
     SavedView view = makeSavedView(g_moduleView);
     // when BB3+ is started again the page follows the newest data, as the one opened from the settings
     view.position = SavedView::POSITION_NEWEST;
-    view.start = 0;
+    view.perDivision = getAxisSteps(g_moduleView.axis.type)[g_moduleView.timeStep];
+    view.start = view.span = 0;
     view.cursors[0] = view.cursors[1] = NAN;
+    view.valueCursors[0] = view.valueCursors[1] = NAN;
     view.activeCursor = 0;
     AnalysisZoom zoom;
     zoom.sourceKey = view.zoom.sourceKey;
@@ -1478,6 +1695,8 @@ void makeEventItems() {
         item.title = type->title;
         item.source = getEventSource(event);
         item.recordingId = 0;
+        item.isEditable = event.type == EVENT_BOOKMARK && isRecording() && canEditRecording();
+        item.text = event.text;
         if (event.type == EVENT_RECORDING_STARTED || event.type == EVENT_RECORDING_STOPPED) {
             item.recordingId = (int64_t)event.value;
             item.source = getRecordingName(item.recordingId, event.text);
@@ -1520,40 +1739,201 @@ void reload() {
     g_view->statisticsFrom = NAN;
 }
 
+bool canAddBookmark() {
+    return isRecording() && isRecordingReady() && (getRecordingInfo().stored.id || canEditRecording());
+}
+
+void addBookmark(double time, const std::string &text) {
+    const RecordingInfo &info = getRecordingInfo();
+    if (info.stored.id) {
+        history::addEvent(EVENT_BOOKMARK, -1, -1, text.c_str(), time + info.stored.triggerTime);
+    }
+    if (canEditRecording()) {
+        double last = info.numRows > 0 ? info.numRows - 1.0 : 0;
+        dlog_bookmarks::Bookmark bookmark = { (uint32_t)std::clamp(round((time - info.first) / info.step), 0.0, last), text };
+        editBookmarks([bookmark](std::vector<dlog_bookmarks::Bookmark> &bookmarks) {
+            auto next = std::find_if(bookmarks.begin(), bookmarks.end(), [&](const auto &other) { return other.row > bookmark.row; });
+            bookmarks.insert(next, bookmark);
+        });
+    }
+    reload();
+}
+
+void changeBookmark(const EventItem &item, const std::string &text) {
+    const RecordingInfo &info = getRecordingInfo();
+    uint32_t row = (uint32_t)std::max(round((item.time - info.first) / info.step), 0.0);
+    std::string oldText = item.text;
+    editBookmarks([row, oldText, text](std::vector<dlog_bookmarks::Bookmark> &bookmarks) {
+        auto bookmark = std::find_if(bookmarks.begin(), bookmarks.end(), [&](const auto &other) { return other.row == row && other.text == oldText; });
+        if (bookmark == bookmarks.end()) {
+            return;
+        }
+        if (text.empty()) {
+            bookmarks.erase(bookmark);
+        } else {
+            bookmark->text = text;
+        }
+    });
+    reload();
+}
+
+std::string getComment() {
+    const RecordingInfo &info = getRecordingInfo();
+    if (info.edits && info.edits->hasComment) {
+        return info.edits->comment;
+    }
+    return info.stored.id ? info.stored.comment : info.parameters ? info.parameters->comment : "";
+}
+
+bool canChangeComment() {
+    return isRecordingReady() && !getRecordingInfo().isLive && (getRecordingInfo().stored.id || canEditRecording());
+}
+
+void setComment(const std::string &comment) {
+    int64_t id = getRecordingInfo().stored.id;
+    if (canEditRecording()) {
+        editRecording("", [comment](dlog_file::Edits &edits) {
+            edits.hasComment = true;
+            edits.comment = comment;
+        });
+    }
+    if (id) {
+        post("", [id, comment] { setRecordingComment(id, comment); });
+        reloadRecording();
+    }
+}
+
 ////////////////////////////////////////////////////////////////////////////////
-// The values between the cursors
+// The values between the cursors, or of the time shown
+
+uint32_t getPossibleMeasurements(const Trace &trace) {
+    if (!trace.isKnown || trace.isBits()) {
+        return 0;
+    }
+    uint32_t measurements = (1u << dlog_file::NUM_MEASUREMENTS) - 1;
+    if (!g_view->axis.isTime()) {
+        measurements &= ~TIME_MEASUREMENTS;
+    }
+    return measurements;
+}
+
+uint32_t getMeasurements(const Trace &trace) {
+    return (trace.measurements ? trace.measurements : getDefaultMeasurements(trace.getUnit())) & getPossibleMeasurements(trace);
+}
+
+void setMeasurements(int index, uint32_t measurements) {
+    if (index >= 0 && index < (int)g_view->traces.size()) {
+        Trace &trace = g_view->traces[index];
+        // the ones only EEZ Studio shows stay
+        measurements |= trace.measurements & ~getPossibleMeasurements(trace) & ~SavedView::NO_MEASUREMENTS;
+        trace.measurements = measurements ? measurements : SavedView::NO_MEASUREMENTS;
+        g_view->statisticsFrom = NAN;
+        save();
+    }
+}
+
+double getMeasuredValue(const Trace &trace, dlog_file::Measurement measurement) {
+    if (!trace.hasStatistics) {
+        return NAN;
+    }
+    const analysis::Measurements &samples = trace.sampleMeasurements;
+    switch (measurement) {
+    case dlog_file::MEASUREMENT_MEAN: return trace.statistics.getMean();
+    case dlog_file::MEASUREMENT_RMS: return samples.rms;
+    case dlog_file::MEASUREMENT_AC_RMS: return samples.acRms;
+    case dlog_file::MEASUREMENT_MAX: return trace.statistics.max;
+    case dlog_file::MEASUREMENT_MIN: return trace.statistics.min;
+    case dlog_file::MEASUREMENT_PEAK_TO_PEAK: return (double)trace.statistics.max - trace.statistics.min;
+    case dlog_file::MEASUREMENT_TOP: return samples.top;
+    case dlog_file::MEASUREMENT_BASE: return samples.base;
+    case dlog_file::MEASUREMENT_AMPLITUDE: return samples.amplitude;
+    case dlog_file::MEASUREMENT_OVERSHOOT: return samples.overshoot;
+    case dlog_file::MEASUREMENT_UNDERSHOOT: return samples.undershoot;
+    case dlog_file::MEASUREMENT_FREQUENCY: return samples.frequency;
+    case dlog_file::MEASUREMENT_PERIOD: return samples.period;
+    case dlog_file::MEASUREMENT_RISE_TIME: return samples.riseTime;
+    case dlog_file::MEASUREMENT_FALL_TIME: return samples.fallTime;
+    case dlog_file::MEASUREMENT_POSITIVE_WIDTH: return samples.positiveWidth;
+    case dlog_file::MEASUREMENT_NEGATIVE_WIDTH: return samples.negativeWidth;
+    case dlog_file::MEASUREMENT_POSITIVE_DUTY: return samples.positiveDuty;
+    case dlog_file::MEASUREMENT_NEGATIVE_DUTY: return samples.negativeDuty;
+    case dlog_file::MEASUREMENT_INTEGRAL: return trace.statistics.integral;
+    default: return NAN;
+    }
+}
+
+double getCursorValue(const Trace &trace, int cursor) {
+    double time = g_view->cursors[cursor];
+    const DataPoint *point = isNaN(time) ? nullptr : getPointAt(trace, time);
+    if (!point) {
+        return isNaN(time) ? NAN : trace.cursorValues[cursor];
+    }
+    return trace.isBits() ? point->record.max : point->record.avg;
+}
+
+// in the thread of the source
+static void measureTrace(DataSource &source, double from, double to, const std::array<double, NUM_CURSORS> &cursors, double pixel,
+                         StatisticsResult::Trace &trace) {
+    trace.result = source.getStatistics(trace.sourceKey, trace.fieldName, from, to, trace.statistics);
+    if (trace.result == RESULT_OK && trace.areSamplesNeeded) {
+        Samples samples;
+        if (source.getSamples(trace.sourceKey, trace.fieldName, from, to, analysis::MAX_RECORDED_SAMPLES, samples) == RESULT_OK) {
+            analysis::measure(samples.values.data(), samples.values.size(), samples.period, trace.sampleMeasurements);
+            trace.samplePeriod = samples.period;
+        }
+    }
+    for (int i = 0; i < NUM_CURSORS; i++) {
+        Statistics statistics;
+        if (!isNaN(cursors[i]) &&
+            source.getStatistics(trace.sourceKey, trace.fieldName, cursors[i] - pixel / 2, cursors[i] + pixel / 2, statistics) == RESULT_OK &&
+            statistics.time > 0) {
+            trace.cursorValues[i] = statistics.getMean();
+        }
+    }
+}
 
 static void updateStatistics() {
+    if (!isDrawerOpen() || getDrawerTab() != DRAWER_TAB_MEASURE) {
+        return;
+    }
     double from;
     double to;
-    if (!isDrawerOpen() || getDrawerTab() != DRAWER_TAB_MEASURE || !getRange(from, to)) {
+    bool isBetweenCursors = getRange(from, to);
+    double now = getMonotonicTime();
+    double age = now - g_view->statisticsTime;
+    bool areSameCursors = std::equal(g_view->cursors, g_view->cursors + NUM_CURSORS, g_view->statisticsCursors, [](double cursor, double other) {
+        return cursor == other || (isNaN(cursor) && isNaN(other));
+    });
+    if ((from == g_view->statisticsFrom && to == g_view->statisticsTo && areSameCursors) || (g_view->areStatisticsRequested && age < MAX_STATISTICS_TIME) ||
+        (!isBetweenCursors && age < STATISTICS_INTERVAL)) {
         return;
     }
-    if (from == g_view->statisticsFrom && to == g_view->statisticsTo) {
-        return;
-    }
-    bool ok = true;
-    DataSource *source = g_view->source;
+    StatisticsResult request;
+    request.viewId = g_view->id;
+    bool areAllKnown = true;
     for (const auto &trace : g_view->traces) {
-        if (!trace.isKnown || trace.isBits()) {
-            ok = ok && trace.isKnown;
-            continue;
+        areAllKnown = areAllKnown && trace.isKnown;
+        if (trace.isKnown && !trace.isBits()) {
+            bool areSamplesNeeded = (getMeasurements(trace) & ~STATISTICS_MEASUREMENTS) != 0;
+            request.traces.push_back({ trace.id, trace.sourceKey, trace.fieldName, areSamplesNeeded, RESULT_OFF });
         }
-        StatisticsResult request;
-        request.traceId = trace.id;
-        request.from = from;
-        request.to = to;
-        std::string sourceKey = trace.sourceKey;
-        std::string fieldName = trace.fieldName;
-        ok = source->post("statistics" + std::to_string(trace.id), [source, request, sourceKey, fieldName]() mutable {
-            request.result = source->getStatistics(sourceKey, fieldName, request.from, request.to, request.statistics);
-            std::lock_guard<std::mutex> lock(g_resultsMutex);
-            g_statisticsResults.push_back(request);
-        }) && ok;
     }
-    if (ok) {
+    DataSource *source = g_view->source;
+    std::array<double, NUM_CURSORS> cursors = { g_view->cursors[0], g_view->cursors[1] };
+    // (a cursor is on a sample of a recording)
+    double pixel = std::max(getSecondsPerPixel(), isRecording() ? getRecordingInfo().step : 0.0);
+    g_view->statisticsTime = now;
+    g_view->areStatisticsRequested = source->post("statistics", [source, request, from, to, cursors, pixel]() mutable {
+        for (auto &trace : request.traces) {
+            measureTrace(*source, from, to, cursors, pixel, trace);
+        }
+        std::lock_guard<std::mutex> lock(g_resultsMutex);
+        g_statisticsResults.push_back(request);
+    });
+    if (g_view->areStatisticsRequested && areAllKnown) {
         g_view->statisticsFrom = from;
         g_view->statisticsTo = to;
+        std::copy(cursors.begin(), cursors.end(), g_view->statisticsCursors);
     }
 }
 
@@ -1618,10 +1998,18 @@ static void takeResults() {
         takePoints(result);
     }
     for (const auto &result : statisticsResults) {
-        for (auto &trace : g_view->traces) {
-            if (trace.id == result.traceId) {
-                trace.hasStatistics = result.result == RESULT_OK && result.statistics.time > 0;
-                trace.statistics = result.statistics;
+        if (result.viewId == g_view->id) {
+            g_view->areStatisticsRequested = false;
+        }
+        for (const auto &measured : result.traces) {
+            for (auto &trace : g_view->traces) {
+                if (trace.id == measured.id) {
+                    trace.hasStatistics = measured.result == RESULT_OK && measured.statistics.time > 0;
+                    trace.statistics = measured.statistics;
+                    trace.sampleMeasurements = measured.sampleMeasurements;
+                    trace.samplePeriod = measured.samplePeriod;
+                    std::copy(measured.cursorValues, measured.cursorValues + NUM_CURSORS, trace.cursorValues);
+                }
             }
         }
     }
@@ -1680,6 +2068,7 @@ static void showView(View &view) {
     view.areEventsRequested = false;
     view.reloadEvents = true;
     view.statisticsFrom = NAN;
+    view.areStatisticsRequested = false;
     g_eventsRequest = 0;
     g_isSceneChanged = true;
 }
@@ -1922,8 +2311,8 @@ void update() {
 // in the middle, or from its start if it is too long
 static void showTimeRange(double from, double to) {
     showHistory();
-    const auto &steps = getAxisSteps(g_view->axis.type);
-    g_view->timeStep = findLongerStep(steps, (to - from) / (g_chartWidth / PIXELS_PER_DIVISION));
+    g_view->fixedSpan = 0;
+    g_view->timeStep = getStepOfSpan(to - from);
     g_view->isFollowing = false;
     g_view->start = std::min((from + to - getSpan()) / 2, from);
     limitStart();
@@ -1959,7 +2348,7 @@ void showRecordingInHistory() {
             addTrace(CatalogField(*field));
         } else if (g_view->traces.size() < (size_t)MAX_TRACES) {
             // it is known when the catalog is read
-            newTrace(*g_view, column.sourceKey, column.info.name, 0);
+            newTrace(*g_view, { column.sourceKey, column.info.name });
             onTracesChanged();
         }
     }
@@ -2010,7 +2399,8 @@ static uint8_t chooseColor(const CatalogField &field) {
     }
     auto isFree = [&](uint8_t color) {
         return std::all_of(g_view->traces.begin(), g_view->traces.end(), [&](const Trace &trace) {
-            return color == 0 ? trace.color != 0 || trace.field.info.color != field.info.color : trace.color != color;
+            bool hasFieldColor = trace.color == 0 && trace.customColor.empty();
+            return color == 0 ? !hasFieldColor || trace.field.info.color != field.info.color : trace.color != color;
         });
     };
     if (!field.info.color.empty() && isFree(0)) {
@@ -2041,8 +2431,19 @@ bool addTrace(const CatalogField &field) {
     if (g_view->traces.size() >= (size_t)MAX_TRACES) {
         return false;
     }
-    uint8_t color = chooseColor(field);
-    Trace &trace = newTrace(*g_view, field.sourceKey, field.info.name, color);
+    SavedView::Trace settings = { field.sourceKey, field.info.name };
+    auto hidden = std::find_if(g_view->hiddenTraces.begin(), g_view->hiddenTraces.end(), [&](const SavedView::Trace &trace) {
+        return trace.fieldName == field.info.name;
+    });
+    if (hidden != g_view->hiddenTraces.end()) {
+        // as it was
+        settings = *hidden;
+        settings.sourceKey = field.sourceKey;
+        g_view->hiddenTraces.erase(hidden);
+    } else {
+        settings.color = chooseColor(field);
+    }
+    Trace &trace = newTrace(*g_view, settings);
     trace.isKnown = true;
     trace.field = field;
     g_view->statisticsFrom = NAN;
@@ -2052,6 +2453,9 @@ bool addTrace(const CatalogField &field) {
 
 void removeTrace(int index) {
     if (index >= 0 && index < (int)g_view->traces.size()) {
+        if (isRecording()) {
+            g_view->hiddenTraces.push_back(getTraceSettings(g_view->traces[index]));
+        }
         g_view->traces.erase(g_view->traces.begin() + index);
         g_isSceneChanged = true;
         g_view->reloadEvents = true;
@@ -2062,6 +2466,16 @@ void removeTrace(int index) {
 void setTraceColor(int index, uint8_t color) {
     if (index >= 0 && index < (int)g_view->traces.size()) {
         g_view->traces[index].color = color;
+        g_view->traces[index].customColor.clear();
+        g_isSceneChanged = true;
+        onTracesChanged();
+    }
+}
+
+void setTraceCustomColor(int index, const std::string &color) {
+    if (index >= 0 && index < (int)g_view->traces.size()) {
+        g_view->traces[index].color = 0;
+        g_view->traces[index].customColor = color;
         g_isSceneChanged = true;
         onTracesChanged();
     }
@@ -2079,7 +2493,9 @@ void setChannelColors(bool channelColors) {
     std::vector<Trace> traces;
     traces.swap(g_recordingView.traces);
     for (auto &trace : traces) {
-        trace.color = chooseColor(trace.field);
+        if (trace.customColor.empty()) {
+            trace.color = chooseColor(trace.field);
+        }
         g_recordingView.traces.push_back(std::move(trace));
     }
     g_isSceneChanged = true;
@@ -2093,7 +2509,13 @@ static const std::string &getFieldColor(int index) {
 
 std::string getTraceColorText(int index) {
     const Trace *trace = getTrace(index);
-    return trace && trace->color == 0 ? getFieldColor(index) : "";
+    return !trace || trace->color != 0 ? "" : trace->customColor.empty() ? getFieldColor(index) : trace->customColor;
+}
+
+bool getTraceRgb(int index, uint8_t &r, uint8_t &g, uint8_t &b) {
+    const Trace *trace = getTrace(index);
+    std::string color = trace && trace->color != 0 ? labels_and_colors::getPaletteColorText(trace->color) : getTraceColorText(index);
+    return labels_and_colors::getThemeColor(color.c_str(), r, g, b);
 }
 
 uint16_t getTraceColor(int index, uint8_t color) {
@@ -2111,49 +2533,88 @@ uint16_t getTraceColor(int index, uint8_t color) {
 }
 
 uint16_t getTraceColor(int index) {
-    return getTraceColor(index, index >= 0 && index < (int)g_view->traces.size() ? g_view->traces[index].color : 0);
+    const Trace *trace = getTrace(index);
+    uint8_t r, g, b;
+    if (trace && !trace->customColor.empty() && labels_and_colors::getThemeColor(trace->customColor.c_str(), r, g, b)) {
+        // (the ones before are the colors of the fields and of the analysis page)
+        return gui::display::setRuntimeColor(MAX_TRACES + 1 + index, r, g, b);
+    }
+    return getTraceColor(index, trace ? trace->color : 0);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // The scales
 
-ValueScale getScale(Unit unit) {
-    auto scale = g_view->scales.find(unit);
-    return scale != g_view->scales.end() ? scale->second : g_view->autoScales[unit];
+static LaneScale makeLaneScale(const ValueScale &lines) {
+    return { lines.offset, lines.offset + (float)g_numDivisions * lines.div, lines };
 }
 
-static void onScalesChanged() {
+const LaneScale &getLaneScale(Unit unit) {
+    return g_view->laneScales.emplace(unit, makeLaneScale(ValueScale())).first->second;
+}
+
+SavedView::Scale getScaleSettings(Unit unit) {
+    auto scale = g_view->scales.find(unit);
+    if (scale != g_view->scales.end()) {
+        return scale->second;
+    }
+    SavedView::Scale settings;
+    settings.unit = unit;
+    return settings;
+}
+
+void setScaleSettings(const SavedView::Scale &scale) {
+    Unit unit = (Unit)scale.unit;
+    if (scale.mode == dlog_file::AXIS_MODE_AUTO && scale.includeZero) {
+        g_view->scales.erase(unit);
+    } else {
+        g_view->scales[unit] = scale;
+    }
+    g_view->grownRanges.erase(unit);
+    updateLaneScale(unit);
     g_isSceneChanged = true;
     save();
 }
 
-void setScale(Unit unit, const ValueScale &scale) {
-    g_view->scales[unit] = scale;
-    onScalesChanged();
+static void setFixedScale(Unit unit, float min, float max) {
+    SavedView::Scale scale = getScaleSettings(unit);
+    scale.mode = dlog_file::AXIS_MODE_FIXED;
+    scale.min = min;
+    scale.max = max;
+    setScaleSettings(scale);
+}
+
+void setScaleDiv(Unit unit, float div) {
+    float min = getLaneScale(unit).min;
+    setFixedScale(unit, min, min + (float)g_numDivisions * roundDiv(div));
+}
+
+void setScaleMin(Unit unit, float min) {
+    const LaneScale &scale = getLaneScale(unit);
+    setFixedScale(unit, min, min + (scale.max - scale.min));
 }
 
 std::string formatTraceValue(const Trace &trace, double value, int logarithmicDigits) {
     if (isLogarithmic(trace)) {
         return formatDigits(value, logarithmicDigits, trace.getUnit());
     }
-    return formatValue(value, trace.getUnit(), getValueDecimals(getScale(trace.getUnit()), g_numDivisions));
-}
-
-bool isAutoScale(Unit unit) {
-    return g_view->scales.find(unit) == g_view->scales.end();
+    return formatValue(value, trace.getUnit(), getValueDecimals(getLaneScale(trace.getUnit()).lines, g_numDivisions));
 }
 
 bool isAutoScale() {
     return std::all_of(g_view->traces.begin(), g_view->traces.end(), [](const Trace &trace) {
-        return trace.isBits() || isAutoScale(trace.getUnit());
+        return trace.isBits() || getScaleSettings(trace.getUnit()).mode == dlog_file::AXIS_MODE_AUTO;
     });
 }
 
 void setAutoScale() {
     for (const auto &trace : g_view->traces) {
-        g_view->scales.erase(trace.getUnit());
+        SavedView::Scale scale = getScaleSettings(trace.getUnit());
+        if (!trace.isBits() && scale.mode != dlog_file::AXIS_MODE_AUTO) {
+            scale.mode = dlog_file::AXIS_MODE_AUTO;
+            setScaleSettings(scale);
+        }
     }
-    onScalesChanged();
 }
 
 std::vector<DataPoint>::const_iterator findFirstPoint(const Trace &trace, double time) {
@@ -2161,6 +2622,20 @@ std::vector<DataPoint>::const_iterator findFirstPoint(const Trace &trace, double
         return point.time < time;
     });
     return point == trace.points.begin() ? point : point - 1;
+}
+
+const DataPoint *getPointAt(const Trace &trace, double time) {
+    auto point = findFirstPoint(trace, time);
+    const DataPoint *nearest = nullptr;
+    double nearestDistance = std::max(getSecondsPerPixel(), 1e-9);
+    for (int i = 0; i < 3 && point != trace.points.end(); i++, ++point) {
+        double distance = time < point->time ? point->time - time : std::max(time - (point->time + point->length), 0.0);
+        if (distance < nearestDistance) {
+            nearestDistance = distance;
+            nearest = &*point;
+        }
+    }
+    return nearest;
 }
 
 bool getShownRange(Unit unit, float &min, float &max) {
@@ -2214,24 +2689,64 @@ bool getShownLogarithmicRange(Unit unit, float &min, float &max) {
     return true;
 }
 
-void updateAutoScale(Unit unit) {
+// of the columns of the traces, false: the file has none
+static bool getFullRange(Unit unit, float &min, float &max) {
+    min = INFINITY;
+    max = -INFINITY;
+    if (isRecording() && getRecordingInfo().parameters) {
+        const dlog_file::Parameters &parameters = *getRecordingInfo().parameters;
+        for (const auto &trace : g_view->traces) {
+            int column = atoi(trace.fieldName.c_str());
+            if (trace.isKnown && !trace.isBits() && trace.getUnit() == unit && column < parameters.numYAxes) {
+                min = fminf(min, parameters.yAxes[column].range.min);
+                max = fmaxf(max, parameters.yAxes[column].range.max);
+            }
+        }
+    }
+    return isfinite(min) && isfinite(max) && min < max;
+}
+
+bool canBeFullScale(Unit unit) {
     float min;
     float max;
+    return getFullRange(unit, min, max);
+}
+
+void updateLaneScale(Unit unit) {
+    SavedView::Scale settings = getScaleSettings(unit);
+    float min = settings.min;
+    float max = settings.max;
+    bool isFixed = settings.mode == dlog_file::AXIS_MODE_FIXED;
+    if (isFixed || (settings.mode == dlog_file::AXIS_MODE_FULL && getFullRange(unit, min, max))) {
+        if (!isFixed && settings.includeZero) {
+            min = fminf(min, 0);
+            max = fmaxf(max, 0);
+        }
+        g_view->laneScales[unit] = { min, max, getRangeScale(min, max, g_numDivisions) };
+        return;
+    }
     if (!getShownRange(unit, min, max)) {
         return;
     }
-    ValueScale scale = fitValueScale(min, max, g_numDivisions, true);
-    auto previous = g_view->autoScales.find(unit);
-    if (previous != g_view->autoScales.end() && !(scale == previous->second)) {
+    if (settings.mode == dlog_file::AXIS_MODE_GROW) {
+        auto &grown = g_view->grownRanges.emplace(unit, View::ShownRange{ min, max }).first->second;
+        min = grown.min = fminf(grown.min, min);
+        max = grown.max = fmaxf(grown.max, max);
+    }
+    ValueScale scale = fitValueScale(min, max, g_numDivisions, settings.includeZero);
+    auto previous = g_view->laneScales.find(unit);
+    if (previous != g_view->laneScales.end() && !(scale == previous->second.lines)) {
         // A value at the limit of two scales doesn't change it all the time.
         float margin = (max - min) * 0.1f;
-        const ValueScale &old = previous->second;
+        const ValueScale &old = previous->second.lines;
         bool isInOld = min >= old.offset - SCALE_MARGIN * old.div && max <= old.offset + (g_numDivisions + SCALE_MARGIN) * old.div;
-        if (isInOld && fitValueScale(min < 0 ? min - margin : min, max > 0 ? max + margin : max, g_numDivisions, true) == old) {
-            return;
+        float marginMin = settings.includeZero && min >= 0 ? min : min - margin;
+        float marginMax = settings.includeZero && max <= 0 ? max : max + margin;
+        if (isInOld && fitValueScale(marginMin, marginMax, g_numDivisions, settings.includeZero) == old) {
+            scale = old;
         }
     }
-    g_view->autoScales[unit] = scale;
+    g_view->laneScales[unit] = makeLaneScale(scale);
 }
 
 void fit() {
@@ -2239,10 +2754,10 @@ void fit() {
         float min;
         float max;
         if (trace.isKnown && !trace.isBits() && getShownRange(trace.getUnit(), min, max)) {
-            g_view->scales[trace.getUnit()] = fitValueScale(min, max, g_numDivisions, false);
+            LaneScale scale = makeLaneScale(fitValueScale(min, max, g_numDivisions, false));
+            setFixedScale(trace.getUnit(), scale.min, scale.max);
         }
     }
-    onScalesChanged();
 }
 
 bool isLogarithmic(const Trace &trace) {

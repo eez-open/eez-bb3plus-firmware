@@ -74,6 +74,11 @@ add_library(bb3 OBJECT
     ${SRC}/bb3/analysis/matched_samples.cpp
     recording_test.cpp
     ${SRC}/bb3/dlog/dlog_file.cpp
+    dlog_edits_test.cpp
+    ${SRC}/bb3/dlog/dlog_edits.cpp
+    dlog_view_test.cpp
+    ${SRC}/bb3/history/dlog_view.cpp
+    ${SRC}/bb3/storage/file.cpp
     ${SRC}/bb3/dlog/dlog_rows.cpp
     ${SRC}/bb3/dlog/recording_data.cpp
     ${SRC}/eez-framework/src/eez/core/unit.cpp

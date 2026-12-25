@@ -88,6 +88,8 @@ private:
     int m_themeIndex = -1;
     bool m_isFocused = false;
     uint32_t m_shownRevision = 0;
+    // dB, live
+    float m_lowestHarmonic = NAN;
 
     // the touch
     enum { TOUCH_NONE, TOUCH_DOWN, TOUCH_CHART, TOUCH_CURSOR_DOWN, TOUCH_CURSOR } m_touch = TOUCH_NONE;
@@ -112,7 +114,9 @@ private:
     void addSpectrum(gui::chart::Scene::Lane &lane, const Result &result);
     void addHarmonics(gui::chart::Scene::Lane &lane, const Result &result);
     void addLimitedHarmonics(gui::chart::Scene::Lane &lane, const Result &result, const LimitCheck &check);
+    void setScale(gui::chart::Scene::Lane &lane, const LevelScale &scale);
     void addPercentLevels(gui::chart::Scene::Lane &lane, double highest);
+    void addDecibelLevels(gui::chart::Scene::Lane &lane, const Result &result);
     float getBarWidth() const;
     void addCursor(const std::string &label);
 };
@@ -252,11 +256,7 @@ void ChartSource::addSpectrum(gui::chart::Scene::Lane &lane, const Result &resul
         double highestOfAll = std::max(fundamental ? fundamental->rms : 0.0, (double)*std::max_element(spectrum.rms.begin() + 1, spectrum.rms.end()));
         scale = makeDecibelScale(getDecibels(highestOfAll, reference), getDecibels(result.noiseFloor, reference), getLaneHeight());
     }
-    lane.min = scale.min;
-    lane.max = scale.max;
-    for (const auto &level : scale.levels) {
-        lane.levels.push_back({ level.first, level.second });
-    }
+    setScale(lane, scale);
     for (auto &point : points) {
         point.min = point.max = point.avg = std::max(point.avg, scale.min);
     }
@@ -285,6 +285,14 @@ void ChartSource::addSpectrum(gui::chart::Scene::Lane &lane, const Result &resul
     }
 }
 
+void ChartSource::setScale(gui::chart::Scene::Lane &lane, const LevelScale &scale) {
+    lane.min = scale.min;
+    lane.max = scale.max;
+    for (const auto &level : scale.levels) {
+        lane.levels.push_back({ level.first, level.second });
+    }
+}
+
 void ChartSource::addPercentLevels(gui::chart::Scene::Lane &lane, double highest) {
     LevelScale scale = makeLinearScale((float)highest, getLaneHeight(), UNIT_PERCENT);
     lane.min = scale.min;
@@ -296,35 +304,66 @@ void ChartSource::addPercentLevels(gui::chart::Scene::Lane &lane, double highest
     }
 }
 
+// the same ones with every zoom
+void ChartSource::addDecibelLevels(gui::chart::Scene::Lane &lane, const Result &result) {
+    // the scale stays while the lowest one changes less than this
+    static const float MAX_CHANGE = 10;
+    float highest = 0;
+    float lowest = 0;
+    for (const auto &harmonic : result.spectrum.harmonics) {
+        if (harmonic.percent > 0) {
+            highest = std::max(highest, getHarmonicDecibels(harmonic));
+            lowest = std::min(lowest, getHarmonicDecibels(harmonic));
+        }
+    }
+    if (!isLive()) {
+        m_lowestHarmonic = NAN;
+    } else if (fabsf(lowest - m_lowestHarmonic) <= MAX_CHANGE) {
+        lowest = m_lowestHarmonic;
+    } else {
+        m_lowestHarmonic = lowest;
+    }
+    setScale(lane, makeDecibelScale(highest, lowest, getLaneHeight()));
+}
+
 float ChartSource::getBarWidth() const {
     const AxisRange &range = getAxisRange();
     return (float)std::min(BAR_PART * m_width / (range.to - range.from), MAX_BAR_WIDTH);
 }
 
-// The bars start with the second one, in % of the fundamental, which is always 100 %.
+// The bars are in dB of the fundamental, or in % of it. Then they start with the second one: the
+// fundamental is always 100 %.
 void ChartSource::addHarmonics(gui::chart::Scene::Lane &lane, const Result &result) {
     const AxisRange &range = getAxisRange();
-    double highest = 0;
-    for (const auto &harmonic : result.spectrum.harmonics) {
-        if (harmonic.number > 1 && harmonic.number >= range.from && harmonic.number <= range.to && !isNaN(harmonic.percent)) {
-            highest = std::max(highest, harmonic.percent);
+    bool isInDecibels = areHarmonicsInDecibels();
+    int first = isInDecibels ? 1 : 2;
+    if (isInDecibels) {
+        addDecibelLevels(lane, result);
+    } else {
+        double highest = 0;
+        for (const auto &harmonic : result.spectrum.harmonics) {
+            if (harmonic.number >= first && harmonic.number >= range.from && harmonic.number <= range.to && !isNaN(harmonic.percent)) {
+                highest = std::max(highest, harmonic.percent);
+            }
         }
+        addPercentLevels(lane, std::max(highest, 0.1));
     }
-    addPercentLevels(lane, std::max(highest, 0.1));
 
     double width = getBarWidth();
     uint16_t color = getTraceColor();
     for (const auto &harmonic : result.spectrum.harmonics) {
         double x = range.getX(harmonic.number, m_width);
-        if (harmonic.number > 1 && !isNaN(harmonic.percent)) {
+        if (harmonic.number >= first && !isNaN(harmonic.percent)) {
             bool isSelected = harmonic.number == getSelectedHarmonic();
-            lane.columns.push_back({ (float)(x - width / 2), (float)(x + width / 2), (float)harmonic.percent, isSelected ? (uint16_t)gui::COLOR_ID_FOCUS : color });
+            float level = isInDecibels ? std::max(getHarmonicDecibels(harmonic), lane.min) : (float)harmonic.percent;
+            lane.columns.push_back({ (float)(x - width / 2), (float)(x + width / 2), level, isSelected ? (uint16_t)gui::COLOR_ID_FOCUS : color });
         }
     }
     const Harmonic *selected = result.getHarmonic(getSelectedHarmonic());
     if (selected) {
         lane.titles.push_back({
-            "H" + std::to_string(selected->number) + "  " + formatFrequency(selected->frequency), formatPercent(selected->percent, 2),
+            "H" + std::to_string(selected->number) + "  " + formatFrequency(selected->frequency),
+            isInDecibels ? formatDecibels(getHarmonicDecibels(*selected)) + " dB" : formatPercent(selected->percent, 2),
             (uint16_t)(m_isFocused ? gui::COLOR_ID_FOCUS : gui::COLOR_ID_FG_MUTED)
         });
     }

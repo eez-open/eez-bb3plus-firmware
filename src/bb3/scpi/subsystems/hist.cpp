@@ -516,6 +516,16 @@ scpi_result_t scpi_cmd_senseHistoryRecordingFieldsQ(scpi_t *context) {
     return SCPI_RES_ERR;
 }
 
+scpi_result_t scpi_cmd_senseHistoryRecordingViewQ(scpi_t *context) {
+    int64_t id;
+    std::string fields;
+    if (!getRecordingParam(context, id) || !checkResult(context, history::getRecordingEditFields(id, fields))) {
+        return SCPI_RES_ERR;
+    }
+    SCPI_ResultArbitraryBlock(context, fields.data(), fields.size());
+    return SCPI_RES_OK;
+}
+
 scpi_result_t scpi_cmd_senseHistoryRecordingDataQ(scpi_t *context) {
     int64_t id;
     std::string source;

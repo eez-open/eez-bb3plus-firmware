@@ -27,6 +27,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -35,13 +36,16 @@
 #include <bb3/datetime.h>
 #include <bb3/firmware.h>
 #include <bb3/conf_advanced.h>
+#include <bb3/analysis/analysis_view_gui.h>
 #include <bb3/gui/app_context.h>
+#include <bb3/gui/data.h>
 #include <bb3/gui/document.h>
 #include <bb3/gui/keypad.h>
 #include <bb3/gui/page_stacks.h>
 #include <bb3/history/history_gui.h>
 #include <bb3/history/history_view.h>
 #include <bb3/history/history_view_gui.h>
+#include <bb3/history/measure_rows.h>
 #include <bb3/history/recordings_gui.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/persist_conf.h>
@@ -52,7 +56,6 @@ namespace gui {
 
 using namespace history_view;
 using namespace history_gui;
-using history::ValueScale;
 
 // a detent of the encoder moves the chart by so many pixels
 static const double START_STEP = 8;
@@ -302,12 +305,16 @@ void data_history_chart(DataOperationEnum operation, const WidgetCursor &widgetC
     } else if (operation == DATA_OPERATION_ENCODER_INCREMENT) {
         int cursor = getActiveCursor();
         double time = getCursor(cursor);
-        if (isNaN(time) || time < getStart() || time >= getEnd()) {
-            time = (getStart() + getEnd()) / 2;
+        if (getSelectedValueCursor() != -1) {
+            moveValueCursor(getSelectedValueCursor(), value.getInt());
         } else {
-            time = addPixels(time, value.getInt());
+            if (isNaN(time) || time < getStart() || time >= getEnd()) {
+                time = (getStart() + getEnd()) / 2;
+            } else {
+                time = addPixels(time, value.getInt());
+            }
+            setCursor(cursor, std::clamp(time, getStart(), getEnd() - getSecondsPerPixel()));
         }
-        setCursor(cursor, std::clamp(time, getStart(), getEnd() - getSecondsPerPixel()));
         value = Value(true, VALUE_TYPE_BOOLEAN);
     } else if (operation == DATA_OPERATION_EDIT) {
         value = Value(true, VALUE_TYPE_BOOLEAN);
@@ -361,7 +368,7 @@ void data_history_time_per_division(DataOperationEnum operation, const WidgetCur
     if (operation == DATA_OPERATION_GET) {
         value = makeText(getTimeStepText(getTimeStep()), 0x5e1ab802);
     } else if (operation == DATA_OPERATION_ENCODER_INCREMENT) {
-        setTimeStep(getTimeStep() + value.getInt());
+        setTimeStep(getTimeStepAfter(value.getInt()));
         value = Value(true, VALUE_TYPE_BOOLEAN);
     } else if (operation == DATA_OPERATION_EDIT) {
         pushPage(PAGE_ID_HISTORY_TIME_STEPS);
@@ -401,22 +408,22 @@ void action_history_select_time_step() {
 }
 
 void action_history_zoom_in() {
-    setTimeStep(getTimeStep() - 1);
+    setTimeStep(getTimeStepAfter(-1));
 }
 
 void action_history_zoom_out() {
-    setTimeStep(getTimeStep() + 1);
+    setTimeStep(getTimeStepAfter(1));
 }
 
 void data_history_can_zoom_in(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = getTimeStep() > getMinTimeStep();
+        value = getTimeStepAfter(-1) >= getMinTimeStep();
     }
 }
 
 void data_history_can_zoom_out(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = getTimeStep() < getMaxTimeStep();
+        value = getTimeStepAfter(1) <= getMaxTimeStep();
     }
 }
 
@@ -595,8 +602,7 @@ void data_history_recording_info(DataOperationEnum operation, const WidgetCursor
 
 void data_history_recording_comment(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        const RecordingInfo &info = getRecordingInfo();
-        value = info.parameters ? makeText(info.parameters->comment, 0x5e1ab81b) : Value("");
+        value = makeText(getComment(), 0x5e1ab81b);
     }
 }
 
@@ -627,20 +633,48 @@ static double g_bookmarkTime;
 static void addBookmark(char *text) {
     std::string bookmarkText = text;
     popPage();
-    if (history::addEvent(history::EVENT_BOOKMARK, -1, -1, bookmarkText.c_str(), g_bookmarkTime)) {
+    if (isRecording()) {
+        history_view::addBookmark(g_bookmarkTime, bookmarkText);
+    } else if (history::addEvent(history::EVENT_BOOKMARK, -1, -1, bookmarkText.c_str(), g_bookmarkTime)) {
         reload();
     } else {
         showError(history::RESULT_OFF);
     }
 }
 
-// at the cursor if it is shown, otherwise now
+void data_history_can_add_bookmark(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = !isRecording() || canAddBookmark() ? 1 : 0;
+    }
+}
+
+// At the cursor if it is shown, otherwise now, or in the middle of what is shown of a recording that is
+// finished.
 void action_history_add_bookmark() {
     popPage();
     double cursor = getCursor(getActiveCursor());
-    g_bookmarkTime = cursor >= getStart() && cursor < getEnd() ? cursor : history::getTime();
-    std::string label = "Bookmark at " + formatTime(g_bookmarkTime) + ": ";
-    startTextKeypad(label.c_str(), "", 0, MAX_BOOKMARK_TEXT_LENGTH, false, addBookmark, popPage);
+    double end = std::min(getEnd(), getLast());
+    g_bookmarkTime = cursor >= getStart() && cursor < getEnd() ? cursor :
+        !isRecording() ? history::getTime() : getRecordingInfo().isLive ? getLast() : (getStart() + end) / 2;
+    std::string time = isRecording() ? formatShownTime(g_bookmarkTime) : formatTime(g_bookmarkTime);
+    startTextKeypad(("Bookmark at " + time + ": ").c_str(), "", 0, MAX_BOOKMARK_TEXT_LENGTH, false, addBookmark, popPage);
+}
+
+static void setEnteredComment(char *text) {
+    std::string comment = text;
+    popPage();
+    setComment(comment);
+}
+
+void data_history_can_change_comment(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = canChangeComment() ? 1 : 0;
+    }
+}
+
+void action_history_change_comment() {
+    popPage();
+    startTextKeypad("Comment: ", getComment().c_str(), 0, dlog_file::MAX_COMMENT_LENGTH, false, setEnteredComment, popPage);
 }
 
 void action_history_protect() {
@@ -764,7 +798,7 @@ void data_history_trace_scale(DataOperationEnum operation, const WidgetCursor &w
         if (trace && isLogarithmic(*trace)) {
             value = "log";
         } else if (trace && trace->isKnown && !trace->isBits()) {
-            float div = getScale(trace->getUnit()).div;
+            float div = getLaneScale(trace->getUnit()).lines.div;
             value = makeFittedText(history::formatLevel(div, div, trace->getUnit()) + "/div", 0x5e1ab807);
         } else {
             value = "";
@@ -861,6 +895,51 @@ void data_history_event_is_recording(DataOperationEnum operation, const WidgetCu
     }
 }
 
+void data_history_event_is_editable(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        const EventItem *item = getEventItem(widgetCursor);
+        value = item && item->isEditable ? 1 : 0;
+    }
+}
+
+static EventItem g_editedEvent;
+
+void action_history_edit_event() {
+    const EventItem *item = getEventItem(getFoundWidgetAtDown());
+    if (item && item->isEditable) {
+        g_editedEvent = *item;
+        pushPage(PAGE_ID_HISTORY_BOOKMARK_MENU);
+    }
+}
+
+void data_history_bookmark_text(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = g_editedEvent.text.empty() ? Value("Bookmark") : makeText(g_editedEvent.text, 0x5e1ab810);
+    }
+}
+
+void data_history_bookmark_time(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = makeText(formatShownTime(g_editedEvent.time), 0x5e1ab81c);
+    }
+}
+
+static void setBookmarkText(char *text) {
+    std::string bookmarkText = text;
+    popPage();
+    changeBookmark(g_editedEvent, bookmarkText);
+}
+
+void action_history_change_bookmark() {
+    popPage();
+    startTextKeypad("Bookmark: ", g_editedEvent.text.c_str(), 1, MAX_BOOKMARK_TEXT_LENGTH, false, setBookmarkText, popPage);
+}
+
+void action_history_delete_bookmark() {
+    popPage();
+    changeBookmark(g_editedEvent, "");
+}
+
 void action_history_select_event() {
     const EventItem *item = getEventItem(getFoundWidgetAtDown());
     if (item) {
@@ -912,70 +991,171 @@ void action_history_clear_cursors() {
     setCursor(0, NAN);
     setCursor(1, NAN);
     setActiveCursor(0);
+    setShownMeasured(false);
 }
 
-void data_history_is_measured(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+// 1: only between the cursors
+void data_history_are_cursors_measured(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        double from;
-        double to;
-        value = getRange(from, to) ? 1 : 0;
+        value = areBothCursorsSet() && !isShownMeasured() ? 1 : 0;
     }
 }
 
-void data_history_cursor_difference(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_history_are_cursors_set(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        value = makeText(formatDifference(getCursor(0), getCursor(1)), 0x5e1ab80d);
+        value = areBothCursorsSet() ? 1 : 0;
     }
 }
 
-static const Trace *getMeasuredTrace(const WidgetCursor &widgetCursor) {
-    const Trace *trace = getTrace(widgetCursor.cursor);
-    return trace && trace->isKnown && trace->hasStatistics ? trace : nullptr;
-}
-
-void data_history_mean(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        const Trace *trace = getMeasuredTrace(widgetCursor);
-        value = trace ? makeText(formatTraceValue(*trace, trace->statistics.getMean()), 0x5e1ab80e) : Value("---");
+void action_history_measure_shown() {
+    if (areBothCursorsSet()) {
+        setShownMeasured(true);
     }
 }
 
-void data_history_min_max(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        const Trace *trace = getMeasuredTrace(widgetCursor);
-        if (trace) {
-            // the unit only once
-            static const int LOGARITHMIC_DIGITS = 3;
-            std::string min = formatTraceValue(*trace, trace->statistics.min, LOGARITHMIC_DIGITS);
-            std::string max = formatTraceValue(*trace, trace->statistics.max, LOGARITHMIC_DIGITS);
-            value = makeFittedText(min.substr(0, min.find(' ')) + " \u2013 " + max, 0x5e1ab80f);
-        } else {
-            value = "";
-        }
+void action_history_measure_cursors() {
+    setShownMeasured(false);
+}
+
+static std::vector<MeasureRow> g_measureRows;
+
+static const MeasureRow *getMeasureRow(const WidgetCursor &widgetCursor) {
+    int index = widgetCursor.cursor;
+    return index >= 0 && index < (int)g_measureRows.size() ? &g_measureRows[index] : nullptr;
+}
+
+void data_history_measure_rows(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_COUNT) {
+        g_measureRows = makeMeasureRows();
+        value = (int)g_measureRows.size();
     }
 }
 
-// of a current the charge, of a power the energy
-static bool hasTotal(const Trace &trace) {
-    return getAxis().isTime() && (trace.getUnit() == UNIT_AMPER || trace.getUnit() == UNIT_WATT);
-}
-
-void data_history_has_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_history_measure_row_kind(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
-        const Trace *trace = getMeasuredTrace(widgetCursor);
-        value = trace && hasTotal(*trace);
+        const MeasureRow *row = getMeasureRow(widgetCursor);
+        value = row ? (int)row->kind : 0;
     }
 }
 
-void data_history_total(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_history_measure_row_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        const MeasureRow *row = getMeasureRow(widgetCursor);
+        value = row ? makeText(row->name, 0x5e1ab80d) : Value("");
+    }
+}
+
+void data_history_measure_row_value(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        const MeasureRow *row = getMeasureRow(widgetCursor);
+        value = row ? makeText(row->value, 0x5e1ab80e) : Value("");
+    }
+}
+
+void data_history_measure_row_color(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = "";
-        const Trace *trace = getMeasuredTrace(widgetCursor);
-        if (trace && hasTotal(*trace)) {
-            Unit unit = trace->getUnit() == UNIT_AMPER ? UNIT_AMPER_HOUR : UNIT_WATT_HOUR;
-            value = makeText(history::formatTotal(trace->statistics.integral / 3600, unit), 0x5e1ab810);
+    } else if (operation == DATA_OPERATION_GET_BACKGROUND_COLOR) {
+        const MeasureRow *row = getMeasureRow(widgetCursor);
+        if (row && row->trace != -1) {
+            value = Value(getTraceColor(row->trace), VALUE_TYPE_UINT16);
         }
     }
+}
+
+// a tap on the heading opens the analysis of the trace
+void data_history_measure_row_can_analyze(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        const MeasureRow *row = getMeasureRow(widgetCursor);
+        value = row && row->kind == MeasureRow::HEADING && canAnalyzeTrace(row->trace) ? 1 : 0;
+    }
+}
+
+static int g_enteredValueCursor;
+
+static void setEnteredValueCursor(float value) {
+    popPage();
+    setValueCursor(g_enteredValueCursor, value);
+}
+
+static void enterValueCursor(int cursor) {
+    static const float MAX_VALUE = 1e6f;
+    const Trace *trace = getTrace(getValueCursorTrace());
+    if (!trace) {
+        return;
+    }
+    g_enteredValueCursor = cursor;
+    selectValueCursor(cursor);
+    NumericKeypadOptions options;
+    options.editValueUnit = trace->getUnit();
+    options.min = -MAX_VALUE;
+    options.max = MAX_VALUE;
+    options.flags.signButtonEnabled = true;
+    options.flags.dotButtonEnabled = true;
+    double value = getValueCursor(cursor);
+    startNumericKeypad(cursor == 0 ? "Y1" : "Y2", Value(isNaN(value) ? 0 : (float)value, trace->getUnit()), options, setEnteredValueCursor, nullptr, nullptr);
+}
+
+void action_history_select_measure_row() {
+    const MeasureRow *row = getMeasureRow(getFoundWidgetAtDown());
+    if (!row || row->trace == -1) {
+        return;
+    }
+    if (row->kind == MeasureRow::HEADING) {
+        showTraceAnalysis(row->trace);
+    } else if (row->valueCursor != -1) {
+        enterValueCursor(row->valueCursor);
+    } else if (getPossibleMeasurements(*getTrace(row->trace))) {
+        g_selectedTrace = row->trace;
+        pushPage(PAGE_ID_HISTORY_MEASUREMENTS);
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The page with the measurements of a trace
+
+static std::vector<dlog_file::Measurement> getShownMeasurements() {
+    std::vector<dlog_file::Measurement> measurements;
+    const Trace *trace = getTrace(g_selectedTrace);
+    uint32_t possible = trace ? getPossibleMeasurements(*trace) : 0;
+    std::copy_if(std::begin(MEASUREMENTS), std::end(MEASUREMENTS), std::back_inserter(measurements), [possible](dlog_file::Measurement measurement) {
+        return possible >> measurement & 1;
+    });
+    return measurements;
+}
+
+void data_history_measurements(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_COUNT) {
+        value = (int)getShownMeasurements().size();
+    }
+}
+
+void data_history_measurement_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        std::vector<dlog_file::Measurement> measurements = getShownMeasurements();
+        bool isValid = widgetCursor.cursor >= 0 && widgetCursor.cursor < (int)measurements.size();
+        value = isValid ? getMeasurementName(measurements[widgetCursor.cursor]) : "";
+    }
+}
+
+void data_history_measurement_is_checked(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        std::vector<dlog_file::Measurement> measurements = getShownMeasurements();
+        bool isValid = widgetCursor.cursor >= 0 && widgetCursor.cursor < (int)measurements.size();
+        value = isValid ? (int)(getMeasurements(*getTrace(g_selectedTrace)) >> measurements[widgetCursor.cursor] & 1) : 0;
+    }
+}
+
+void action_history_toggle_measurement() {
+    std::vector<dlog_file::Measurement> measurements = getShownMeasurements();
+    int index = getFoundWidgetAtDown().cursor;
+    if (index >= 0 && index < (int)measurements.size()) {
+        setMeasurements(g_selectedTrace, getMeasurements(*getTrace(g_selectedTrace)) ^ 1u << measurements[index]);
+    }
+}
+
+void action_history_show_measurements() {
+    pushPage(PAGE_ID_HISTORY_MEASUREMENTS);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1003,34 +1183,110 @@ void data_history_trace_has_scale(DataOperationEnum operation, const WidgetCurso
     }
 }
 
-static void dataScale(bool isDiv, DataOperationEnum operation, Value &value) {
+static const Trace *getScaledTrace() {
     const Trace *trace = getTrace(g_selectedTrace);
-    if (!trace || !trace->isKnown || trace->isBits()) {
+    return trace && trace->isKnown && !trace->isBits() && !isLogarithmic(*trace) ? trace : nullptr;
+}
+
+struct ScaleMode {
+    dlog_file::AxisMode mode;
+    const char *name;
+};
+
+// the full range only if the recording has it
+static std::vector<ScaleMode> getScaleModes(Unit unit) {
+    std::vector<ScaleMode> modes = {
+        { dlog_file::AXIS_MODE_AUTO, "Auto" },
+        { dlog_file::AXIS_MODE_GROW, "Only grows" }
+    };
+    if (canBeFullScale(unit) || getScaleSettings(unit).mode == dlog_file::AXIS_MODE_FULL) {
+        modes.push_back({ dlog_file::AXIS_MODE_FULL, "Full range" });
+    }
+    modes.push_back({ dlog_file::AXIS_MODE_FIXED, "Fixed" });
+    return modes;
+}
+
+void data_history_trace_scale_mode(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    const Trace *trace = getScaledTrace();
+    if (!trace) {
+        return;
+    }
+    std::vector<ScaleMode> modes = getScaleModes(trace->getUnit());
+    SavedView::Scale scale = getScaleSettings(trace->getUnit());
+    if (operation == DATA_OPERATION_GET) {
+        auto mode = std::find_if(modes.begin(), modes.end(), [&](const ScaleMode &mode) { return mode.mode == scale.mode; });
+        value = (int)(mode - modes.begin());
+    } else if (operation == DATA_OPERATION_SET) {
+        int index = value.getInt();
+        if (index >= 0 && index < (int)modes.size()) {
+            scale.mode = modes[index].mode;
+            // it stays as it is now
+            scale.min = getLaneScale(trace->getUnit()).min;
+            scale.max = getLaneScale(trace->getUnit()).max;
+            setScaleSettings(scale);
+        }
+    }
+}
+
+void data_history_trace_scale_modes(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    const Trace *trace = getScaledTrace();
+    if (operation == DATA_OPERATION_GET && trace) {
+        std::vector<ScaleMode> modes = getScaleModes(trace->getUnit());
+        value = makeOptions((int)modes.size(), [&](int i) { return Value(modes[i].name); });
+    }
+}
+
+void data_history_trace_include_zero(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    const Trace *trace = getScaledTrace();
+    if (!trace) {
+        return;
+    }
+    SavedView::Scale scale = getScaleSettings(trace->getUnit());
+    if (operation == DATA_OPERATION_GET) {
+        value = scale.includeZero ? 1 : 0;
+    } else if (operation == DATA_OPERATION_SET) {
+        scale.includeZero = value.toBool();
+        setScaleSettings(scale);
+    }
+}
+
+void data_history_trace_is_fixed_scale(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        const Trace *trace = getScaledTrace();
+        value = trace && getScaleSettings(trace->getUnit()).mode == dlog_file::AXIS_MODE_FIXED ? 1 : 0;
+    }
+}
+
+static void dataScale(bool isDiv, DataOperationEnum operation, Value &value) {
+    static const float MIN_DIV = 1e-6f;
+    static const float MAX_VALUE = 1e6f;
+    const Trace *trace = getScaledTrace();
+    if (!trace) {
         return;
     }
     Unit unit = trace->getUnit();
-    ValueScale scale = getScale(unit);
+    const LaneScale scale = getLaneScale(unit);
+    float div = scale.lines.div;
     if (operation == DATA_OPERATION_GET) {
-        value = makeText(history::formatLevel(isDiv ? scale.div : scale.offset, scale.div, unit), isDiv ? 0x5e1ab812 : 0x5e1ab813);
+        value = isDiv ? makeText(history::formatLevel(div, div, unit), 0x5e1ab812) :
+            makeText(history::formatLevel(scale.min, std::min(div, (float)fabs(scale.min - scale.lines.offset) + div), unit), 0x5e1ab813);
     } else if (operation == DATA_OPERATION_GET_EDIT_VALUE) {
-        value = Value(isDiv ? scale.div : scale.offset, unit);
+        value = Value(isDiv ? div : scale.min, unit);
     } else if (operation == DATA_OPERATION_GET_NAME) {
-        value = isDiv ? "Per division" : "Lowest line";
+        value = isDiv ? "Per division" : "Lowest value";
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = Value(isDiv ? 1e-6f : -1e6f, unit);
+        value = Value(isDiv ? MIN_DIV : -MAX_VALUE, unit);
     } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value(1e6f, unit);
+        value = Value(MAX_VALUE, unit);
     } else if (operation == DATA_OPERATION_SET) {
-        (isDiv ? scale.div : scale.offset) = value.toFloat();
-        setScale(unit, scale);
+        isDiv ? setScaleDiv(unit, value.toFloat()) : setScaleMin(unit, value.toFloat());
     } else if (operation == DATA_OPERATION_ENCODER_INCREMENT) {
         if (isDiv) {
-            scale.div = std::clamp(history::stepDiv(scale.div, value.getInt()), 1e-6f, 1e6f);
+            setScaleDiv(unit, std::clamp(history::stepDiv(div, value.getInt()), MIN_DIV, MAX_VALUE));
         } else {
-            // the lines stay at the multiples of the division
-            scale.offset = std::clamp((roundf(scale.offset / scale.div) + (float)value.getInt()) * scale.div, -1e6f, 1e6f);
+            // at the multiples of the division
+            setScaleMin(unit, std::clamp((roundf(scale.min / div) + (float)value.getInt()) * div, -MAX_VALUE, MAX_VALUE));
         }
-        setScale(unit, scale);
         value = Value(true, VALUE_TYPE_BOOLEAN);
     }
 }
@@ -1039,8 +1295,43 @@ void data_history_trace_div(DataOperationEnum operation, const WidgetCursor &wid
     dataScale(true, operation, value);
 }
 
-void data_history_trace_offset(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+void data_history_trace_min(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     dataScale(false, operation, value);
+}
+
+// of values, also logarithmic ones
+void data_history_trace_has_values(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        const Trace *trace = getTrace(g_selectedTrace);
+        value = trace && trace->isKnown && !trace->isBits() ? 1 : 0;
+    }
+}
+
+void data_history_trace_has_value_cursors(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = getValueCursorTrace() == g_selectedTrace ? 1 : 0;
+    } else if (operation == DATA_OPERATION_SET) {
+        setValueCursorTrace(value.toBool() ? g_selectedTrace : -1);
+    }
+}
+
+// "Mean, Min, Max", or how many
+void data_history_trace_measurements(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    static const int MAX_NAMES = 2;
+    const Trace *trace = getTrace(g_selectedTrace);
+    if (operation != DATA_OPERATION_GET || !trace) {
+        return;
+    }
+    uint32_t chosen = getMeasurements(*trace);
+    std::string names;
+    int count = 0;
+    for (dlog_file::Measurement measurement : MEASUREMENTS) {
+        if (chosen >> measurement & 1) {
+            names += (count > 0 ? ", " : "") + std::string(getMeasurementName(measurement));
+            count++;
+        }
+    }
+    value = count == 0 ? Value("None") : makeText(count > MAX_NAMES ? std::to_string(count) : names, 0x5e1ab80f);
 }
 
 // the color of the field, then the colors of the channels
@@ -1061,12 +1352,49 @@ void data_history_color(DataOperationEnum operation, const WidgetCursor &widgetC
 void data_history_color_is_selected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         const Trace *trace = getTrace(g_selectedTrace);
-        value = trace && trace->color == widgetCursor.cursor ? 1 : 0;
+        value = trace && trace->customColor.empty() && trace->color == widgetCursor.cursor ? 1 : 0;
     }
 }
 
 void action_history_select_color() {
     setTraceColor(g_selectedTrace, (uint8_t)getFoundWidgetAtDown().cursor);
+}
+
+void data_history_has_custom_color(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        const Trace *trace = getTrace(g_selectedTrace);
+        value = trace && !trace->customColor.empty() ? 1 : 0;
+    }
+}
+
+void data_history_custom_color(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = "";
+    } else if (operation == DATA_OPERATION_GET_BACKGROUND_COLOR) {
+        value = Value(getTraceColor(g_selectedTrace), VALUE_TYPE_UINT16);
+    }
+}
+
+// Without the "#": the first page of the keypad doesn't have it.
+static void setEnteredColor(char *text) {
+    static const size_t NUM_DIGITS = 6;
+    std::string digits = *text == '#' ? text + 1 : text;
+    if (digits.size() != NUM_DIGITS || digits.find_first_not_of("0123456789abcdefABCDEF") != std::string::npos) {
+        g_deviceAppContext.errorMessage("6 digits: RRGGBB, each 0 - 9 or A - F");
+        return;
+    }
+    popPage();
+    std::transform(digits.begin(), digits.end(), digits.begin(), [](char digit) { return (char)toupper(digit); });
+    setTraceCustomColor(g_selectedTrace, "#" + digits);
+}
+
+void action_history_enter_color() {
+    static const int MAX_LENGTH = 7;
+    uint8_t r = 0, g = 0, b = 0;
+    getTraceRgb(g_selectedTrace, r, g, b);
+    char text[MAX_LENGTH + 1];
+    snprintf(text, sizeof(text), "%02X%02X%02X", r, g, b);
+    startTextKeypad("Color RRGGBB: ", text, MAX_LENGTH - 1, MAX_LENGTH, false, setEnteredColor, popPage);
 }
 
 void action_history_remove_trace() {

@@ -149,8 +149,11 @@ uint32_t getChangeCount(int slotIndex);
 /// A color index as the widgets of the assets have it (a module color is one
 /// of the module assets).
 std::string getColorPerTheme(Assets *assets, uint16_t colorIndex);
-/// The color of the theme used now in such a text, false if it has none.
+/// The color of the theme used now in such a text or of a text with only one
+/// color ("#RRGGBB"), false if it has none.
 bool getThemeColor(const char *text, uint8_t &r, uint8_t &g, uint8_t &b);
+/// The color 1 ... NUM_COLORS of the palette of the channels.
+std::string getPaletteColorText(int color);
 /// The color the GUI draws the slot with.
 std::string getSlotColorPerTheme(int slotIndex);
 /// The color the GUI draws the channel with (getChannelColorOffset).

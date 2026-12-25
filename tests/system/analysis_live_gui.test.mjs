@@ -110,7 +110,7 @@ async function waitForSampleRate(bb3, sampleRate, what, field = "u.mon") {
 }
 
 // the setting of a current, with the list scrolled to its end
-const VOLTAGE_AT_END = [650, 213];
+const VOLTAGE_AT_END = [650, 166];
 
 // of the history
 const SLOW_RATE = 1000;

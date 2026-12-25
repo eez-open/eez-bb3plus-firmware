@@ -122,6 +122,10 @@ public:
     double getPeriod() const {
         return m_period;
     }
+    // of the header of the file
+    const dlog_file::Parameters &getParameters() const {
+        return *m_parameters;
+    }
     double getProgress() const {
         return m_numRows > 0 ? std::min((double)m_row / m_numRows, 1.0) : 1;
     }

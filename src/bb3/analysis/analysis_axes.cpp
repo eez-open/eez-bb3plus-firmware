@@ -280,8 +280,19 @@ std::string formatInterval(double seconds) {
         value >= 1e-3 ? formatDigits(seconds * 1e3, DIGITS, "ms") : formatDigits(seconds * 1e6, DIGITS, "us");
 }
 
+std::string formatEdgeTime(double seconds, double period) {
+    static const double MIN_SAMPLES = 2;
+    return seconds < MIN_SAMPLES * period ? "< " + formatInterval(MIN_SAMPLES * period) : formatInterval(seconds);
+}
+
 std::string formatPercent(double percent, int decimals) {
     return isfinite(percent) ? formatNumber(percent, decimals) + " %" : NO_VALUE;
+}
+
+std::string formatDecibels(float decibels) {
+    static const float LOWEST_DECIBELS = -200;
+    return decibels <= NO_DECIBELS ? NO_VALUE :
+        decibels < LOWEST_DECIBELS ? "< " + formatNumber(LOWEST_DECIBELS, 0) : formatNumber(decibels, 1);
 }
 
 std::string formatSampleRate(double samplesPerSecond) {

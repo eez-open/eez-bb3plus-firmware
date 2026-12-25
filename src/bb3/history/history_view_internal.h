@@ -46,6 +46,9 @@ struct View {
 
     double start = 0;
     int timeStep = 0;
+    // The time shown is as long as it was in the file, whatever the width of the chart. The time step is then
+    // the distance of the grid lines. 0: the time step sets how long it is.
+    double fixedSpan = 0;
     bool isFollowing = false;
     FollowedEnd followedEnd;
     // All of a recording is shown, over the whole width of the chart. The time step is then the
@@ -53,10 +56,26 @@ struct View {
     bool isWhole = false;
     double cursors[NUM_CURSORS] = { NAN, NAN };
     int activeCursor = 0;
+    // of a trace, as in SavedView
+    double valueCursors[NUM_CURSORS] = { NAN, NAN };
+    std::string valueCursorSource;
+    std::string valueCursorField;
+    // -1: the active cursor is the selected one
+    int selectedValueCursor = -1;
+    // the values are measured in the time shown, also with both cursors
+    bool isShownMeasured = false;
 
     std::vector<Trace> traces;
-    std::map<Unit, history::ValueScale> scales; // set by the user
-    std::map<Unit, history::ValueScale> autoScales;
+    // of a recording: the ones the user removed
+    std::vector<SavedView::Trace> hiddenTraces;
+    std::map<Unit, SavedView::Scale> scales; // set by the user
+    std::map<Unit, LaneScale> laneScales;
+    // of AXIS_MODE_GROW
+    struct ShownRange {
+        float min;
+        float max;
+    };
+    std::map<Unit, ShownRange> grownRanges;
     bool isOverlay = false;
     bool isDrawerOpen = false;
     DrawerTab drawerTab = DRAWER_TAB_TRACES;
@@ -79,6 +98,10 @@ struct View {
     // what the statistics are of
     double statisticsFrom = NAN;
     double statisticsTo = NAN;
+    double statisticsCursors[NUM_CURSORS] = { NAN, NAN };
+    // of the last request
+    double statisticsTime = 0;
+    bool areStatisticsRequested = false;
 };
 extern View *g_view;
 
@@ -102,11 +125,18 @@ inline float getX(double time) {
 
 // The point before the time, or the first one if there is none.
 std::vector<history::DataPoint>::const_iterator findFirstPoint(const Trace &trace, double time);
+// The point at the time, or the sample nearest to it. nullptr if there is none.
+const history::DataPoint *getPointAt(const Trace &trace, double time);
 // of the values of the unit in the time shown, false if there are none
 bool getShownRange(Unit unit, float &min, float &max);
 // The same for a logarithmic lane, the decimal logarithms.
 bool getShownLogarithmicRange(Unit unit, float &min, float &max);
-void updateAutoScale(Unit unit);
+void updateLaneScale(Unit unit);
+// The width of the chart is known: a fixed span that is the one of a time step is shown with it.
+void checkFixedSpan();
+// the position in its lane, the decimal logarithm in a logarithmic one, and back
+float toLaneValue(const Trace &trace, double value);
+double fromLaneValue(const Trace &trace, float value);
 
 struct ShownEventType {
     const char *type;

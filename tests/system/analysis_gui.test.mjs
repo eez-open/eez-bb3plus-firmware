@@ -30,14 +30,15 @@ import { assertNear, test } from "../lib/bb3test.mjs";
 import { MAINS_WAVEFORM, WAVEFORM, makeWaveform, readRecording } from "../lib/dlog.mjs";
 import { KEYPAD_OK, KEYPAD, PAGE, activePage, drag, openHistory, touch, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
-import { recordingView } from "../lib/saved_view.mjs";
+import { fileEdits } from "../lib/saved_view.mjs";
 
 // display coordinates: the bar of the history page and its menus
 const HISTORY_MENU = [712, 452];
-const FILE_ANALYSIS = [604, 266];
+const FILE_ANALYSIS = [318, 266];
 const HISTORY_ANALYSIS = [318, 212];
-// the second trace in Measure
-const MEASURE_SECOND_TRACE = [650, 358];
+// the list of Measure: a row of it, the second trace after the time and the seven rows of the first one
+const measureRow = i => [650, 224 + 31 * i];
+const SECOND_TRACE_ROW = 9;
 // the bar
 const BACK = [32, 452];
 const SIGNAL = [100, 452];
@@ -66,6 +67,8 @@ const THD = 4;
 // only of a current
 const VOLTAGE = 5;
 const LIMITS = 6;
+// with the list of the settings of a current at its end
+const LAST_SCALE = 5;
 
 const UNIT_HERTZ = 16;
 
@@ -77,12 +80,18 @@ const CHART_BOTTOM = 408;
 const isAnalysis = page => page === PAGE.ANALYSIS;
 const isHistory = page => page === PAGE.HISTORY;
 
-// The settings are kept with the file.
+// The settings are kept in the file.
 const FILE = "/Recordings/wave.dlog";
-const checkSetting = async (bb3, name, expected) => {
-    const key = `analysis.${name}`;
-    assert.equal((await recordingView(bb3, FILE, view => view[key] === String(expected)))?.[key], String(expected), name);
-};
+const VIEW_SIGNAL = 0;
+const VIEW_SPECTRUM = 1;
+const VIEW_HARMONICS = 2;
+const getSetting = ({ spectrum, drawer }, name) => ({
+    view: () => (!spectrum?.isShown ? VIEW_SIGNAL : spectrum.isHarmonics ? VIEW_HARMONICS : VIEW_SPECTRUM),
+    drawerIsOpen: () => drawer?.isAnalysisOpen,
+    drawerTab: () => drawer?.analysisTab
+})[name]?.() ?? spectrum?.[name];
+const checkSetting = async (bb3, name, expected) =>
+    assert.equal(getSetting(await fileEdits(bb3, FILE, edits => getSetting(edits, name) === expected) ?? {}, name), expected, name);
 
 const FREQUENCY = WAVEFORM.frequency;
 async function openWaveform(bb3, waveform = WAVEFORM) {
@@ -134,8 +143,15 @@ function countInColumn(image, x, color) {
     return count;
 }
 
-// The numbers of the harmonics from 1.5 to the last one and a half over the chart.
-const harmonicX = (number, last) => Math.round((number - 1.5) / (last - 1) * CHART_WIDTH);
+// The numbers of the harmonics from 1.5, or with the scale in dB from 0.5, to the last one and a half over the chart.
+const harmonicX = (number, last, from = 1.5) => Math.round((number - from) / (last + 0.5 - from) * CHART_WIDTH);
+
+async function chooseScale(bb3, choiceIndex) {
+    await drag(bb3, [650, 400], [650, 100]);
+    await choose(bb3, LAST_SCALE, choiceIndex);
+    await drag(bb3, [650, 100], [650, 400]);
+    await checkSetting(bb3, "isLinearScale", choiceIndex === 1);
+}
 
 test("analysis page: the signal, the spectrum and the harmonics of a file, the setup", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
     await waitForGui(bb3);
@@ -150,9 +166,22 @@ test("analysis page: the signal, the spectrum and the harmonics of a file, the s
 
     // the harmonics below half the sample rate, up to H9
     await touch(bb3, HARMONICS);
-    await checkSetting(bb3, "view", 2);
+    await checkSetting(bb3, "view", VIEW_HARMONICS);
     const LAST = 9;
     let image = await stableDisplayImage(push);
+
+    // in dB of the first one: the third one is 6 dB below it, the fifth one 12 dB
+    const barColor = image.pixel(harmonicX(1, LAST, 0.5), CHART_BOTTOM - 20);
+    const heightInDecibels = number => countInColumn(image, harmonicX(number, LAST, 0.5), barColor);
+    const SIX_DECIBELS = heightInDecibels(3) - heightInDecibels(5);
+    assert.ok(SIX_DECIBELS >= 10, `${SIX_DECIBELS}`);
+    assertNear(heightInDecibels(1) - heightInDecibels(3), SIX_DECIBELS, { abs: 1 });
+    assert.ok(heightInDecibels(5) > 200, `${heightInDecibels(5)}`);
+    assert.ok(heightInDecibels(4) < 100, `${heightInDecibels(4)}`);
+
+    // in % of the first one, without it
+    await chooseScale(bb3, 1);
+    image = await stableDisplayImage(push);
     const color = image.pixel(harmonicX(3, LAST), CHART_BOTTOM - 20);
     const background = image.pixel(harmonicX(4, LAST), CHART_BOTTOM - 20);
     assert.notEqual(color, background);
@@ -196,17 +225,18 @@ test("analysis page: the signal, the spectrum and the harmonics of a file, the s
 
     // the other settings: the IEC method has two more
     await choose(bb3, THD, 1);
-    await checkSetting(bb3, "thdOfTotal", 1);
+    await checkSetting(bb3, "thdOfTotal", true);
     await choose(bb3, METHOD, 2);
-    await checkSetting(bb3, "harmonicsMethod", 2);
+    await checkSetting(bb3, "method", 2);
     image = await stableDisplayImage(push);
     assertNear(height(5) / height(3), 0.5, { abs: 0.02 });
     await choose(bb3, 2, 0);
-    await checkSetting(bb3, "iecValue", 0);
+    await checkSetting(bb3, "iecValue", 2);
     await choose(bb3, METHOD, 0);
-    await checkSetting(bb3, "harmonicsMethod", 1);
+    await checkSetting(bb3, "method", 1);
     await choose(bb3, UP_TO, 0);
     await checkSetting(bb3, "harmonics", 10);
+    await chooseScale(bb3, 0);
 
     // the peaks of the spectrum, opened up to half the sample rate; a tap on the label of the
     // cursor, which is on H3, removes it
@@ -241,8 +271,8 @@ test("analysis page: the signal, the spectrum and the harmonics of a file, the s
 
     // the drawer and the view are saved
     await touch(bb3, DRAWER);
-    await checkSetting(bb3, "drawerIsOpen", 0);
-    await checkSetting(bb3, "view", 0);
+    await checkSetting(bb3, "drawerIsOpen", false);
+    await checkSetting(bb3, "view", VIEW_SIGNAL);
     push.close();
     await touch(bb3, BACK);
     await waitForPage(bb3, isHistory, "the history page");
@@ -297,7 +327,8 @@ test("analysis page: the menu, the samples and the spectrum are saved as DLOG fi
     await sleep(1000);
     const second = await save(SAVE_SAMPLES);
     assert.equal(second.name, first.name.replace(".dlog", " (2).dlog"));
-    assert.deepEqual(fs.readFileSync(first.file), content);
+    // (how it is shown is after its rows)
+    assert.ok(fs.readFileSync(first.file).subarray(0, content.length).equals(content));
     assert.deepEqual(readRecording(second.file).rows, saved.rows);
     // a touch beside the toast closes it
     await touch(bb3, [260, 350]);
@@ -431,7 +462,11 @@ test("analysis page: the samples of the history, or only its summary", {
     // the time after the change, between two cursors
     await touch(bb3, [400, 200]);
     await touch(bb3, [480, 200]);
-    await touch(bb3, MEASURE_SECOND_TRACE);
+    // (the list is still for the first pixels of the drag, and it stops at a row)
+    const scrolledRows = 4;
+    await drag(bb3, measureRow(scrolledRows + 1), measureRow(0), 1500);
+    await sleep(500);
+    await touch(bb3, measureRow(SECOND_TRACE_ROW - scrolledRows));
     await waitForPage(bb3, isAnalysis, "the analysis page");
     image = await stableDisplayImage(push);
     // the message and the button Live are in the middle, there are no grid lines

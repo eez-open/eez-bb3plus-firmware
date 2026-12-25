@@ -24,9 +24,12 @@
 
 #include <stdint.h>
 
+#include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
+#include <bb3/dlog/dlog_edits.h>
 #include <bb3/dlog/dlog_file.h>
 #include <bb3/history/data_source.h>
 
@@ -55,8 +58,12 @@ struct RecordingInfo {
     bool isLive = false;
     // it is not in the history any more
     bool isDeleted = false;
-    // how it was shown the last time (saved_view.h), as it was saved when it was opened
+    // how a recording of the history was shown the last time (saved_view.h), as it was saved when it was opened
     std::string savedView;
+    // What the user changed in the DLOG file: how it is shown (dlog_view.h), it counts and not the savedView,
+    // the comment and the bookmarks. nullptr: there is no finished file.
+    std::shared_ptr<const dlog_file::Edits> edits;
+    uint32_t fileCrc = 0; // dlog_file::getFileCrc
     // The rest only when it is ready. The parameters are the ones of the header of the file,
     // of a live recording the ones at its start. Of the samples of the history: a Y axis for each
     // column of the recording.
@@ -93,6 +100,14 @@ double getPointPeriod(const RecordingInfo &info, double period);
 // The names of its fields are the numbers of the columns, from 0. The events are the bookmarks, of a
 // recording of the history all the ones of its modules.
 DataSource &getRecordingSource();
+
+// The DLOG file of the recording is finished, so it can be changed.
+bool canEditRecording();
+// Changes the file, in the thread. One with the same key that has not started yet is replaced, if the key
+// is not empty. A message tells if the file can't be written, with a key only once.
+void editRecording(const std::string &key, std::function<void(dlog_file::Edits &edits)> change);
+// all the ones of the file, in the order of the rows
+void editBookmarks(std::function<void(std::vector<dlog_bookmarks::Bookmark> &bookmarks)> change);
 
 // The header of a DLOG file, any thread. False if there is no such file or it can't be read:
 // err is then an SCPI error.

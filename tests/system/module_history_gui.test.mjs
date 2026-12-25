@@ -26,6 +26,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
+import { AXIS_MODE } from "../lib/dlog.mjs";
 import {
     PAGE, USER_SWITCH_1, USER_SWITCH_2, activePage, enterOnKeypad, openHistory, touch, touchWindow, waitForGui, waitForPage
 } from "../lib/gui.mjs";
@@ -46,9 +47,9 @@ const trace = i => [600, 76 + 56 * i];
 const MEASURE_TAB = [749, 24];
 const OVERLAY = [726, 390];
 // the page of a trace: per division, a color, Remove, Close
-const TRACE_PER_DIVISION = [240, 148];
-const traceColor = i => [421 + 51 * (i % 6), 145 + 51 * Math.floor(i / 6)];
-const TRACE_CLOSE = [692, 88];
+const TRACE_PER_DIVISION = [240, 198];
+const traceColor = i => [421 + 51 * (i % 6), 95 + 51 * Math.floor(i / 6)];
+const TRACE_CLOSE = [692, 42];
 // the analysis page: the bar, the drawer
 const SPECTRUM = [192, 452];
 const HARMONICS = [307, 452];
@@ -138,7 +139,7 @@ test("history of a module: the time, the traces, the drawer", { slots, simOnly: 
     await outputsOn(bb3);
     const keys = await moduleKeys(bb3);
     const main = await openMain(bb3);
-    const names = ["perDivision", "overlay", "drawerIsOpen", "drawerTab", "trace1", "trace1.color", "scale1.div", "trace3"];
+    const names = ["perDivision", "overlay", "drawerIsOpen", "drawerTab", "trace1", "trace1.color", "scale1.mode", "scale1.min", "scale1.max", "trace3"];
     let first;
     let second;
     await withPictures(bb3, async picture => {
@@ -165,7 +166,9 @@ test("history of a module: the time, the traces, the drawer", { slots, simOnly: 
         await touch(bb3, [200, 200]);
         const firstPicture = await picture();
         first = chosen(await moduleView(bb3, keys[0], view => view.drawerTab === "2" && view.overlay === "1"), names);
-        assertNear(Number(first["scale1.div"]), 7, { abs: 1e-3 });
+        assert.equal(first["scale1.mode"], String(AXIS_MODE.FIXED));
+        const numDivisions = (Number(first["scale1.max"]) - Number(first["scale1.min"])) / 7;
+        assertNear(numDivisions, Math.max(2, Math.round(numDivisions)), { abs: 1e-3 });
         assert.deepEqual(
             chosen(first, ["perDivision", "overlay", "drawerIsOpen", "drawerTab", "trace1", "trace1.color", "trace3"]),
             { perDivision: "5", overlay: "1", drawerIsOpen: "1", drawerTab: "2", trace1: "u.mon", "trace1.color": first["trace1.color"], trace3: "p.mon" }
@@ -182,7 +185,7 @@ test("history of a module: the time, the traces, the drawer", { slots, simOnly: 
         second = chosen(await moduleView(bb3, keys[1], view => view.perDivision === "10"), names);
         assert.deepEqual(second, {
             perDivision: "10", overlay: "0", drawerIsOpen: "0", drawerTab: "0", trace1: "u.mon", "trace1.color": second["trace1.color"],
-            "scale1.div": undefined, trace3: "p.mon"
+            "scale1.mode": undefined, "scale1.min": undefined, "scale1.max": undefined, trace3: "p.mon"
         });
         await close(bb3);
 

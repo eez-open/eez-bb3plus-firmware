@@ -104,11 +104,11 @@ ClassLimits getClassLimits(LimitClass limitClass, double power, double powerFact
 
     case LIMIT_CLASS_C:
         if (!(power > 0)) {
-            fail("Class C", "Class C needs the active power: choose the voltage");
+            fail("Class C", "Class C needs the active power: choose the voltage or enter it");
         } else if (power <= 25) {
             fill("Class C up to 25 W: the limits per watt of class D", [=](int number) { return getClassDLimit(number) * power; });
         } else if (!(powerFactor > 0)) {
-            fail("Class C", "Class C above 25 W needs the power factor: choose the voltage");
+            fail("Class C", "Class C above 25 W needs the power factor: choose the voltage or enter it");
         } else if (!(fundamental > 0)) {
             fail("Class C", "Class C needs the fundamental current");
         } else {
@@ -120,7 +120,7 @@ ClassLimits getClassLimits(LimitClass limitClass, double power, double powerFact
 
     case LIMIT_CLASS_D:
         if (!(power > 0)) {
-            fail("Class D", "Class D needs the active power: choose the voltage");
+            fail("Class D", "Class D needs the active power: choose the voltage or enter it");
         } else if (power <= NO_LIMITS_POWER) {
             fail("Class D", "Class D has no limits up to 75 W");
         } else if (power > 600) {

@@ -50,10 +50,10 @@ const SAVE_FILE = [750, 325];
 const SAVE_FILE_BELOW_BEFORE = [750, 382];
 const START = [510, 452];
 // the menu of a recording
-const SHOW_IN_HISTORY = [318, 268];
-const ANALYSIS = [318, 212];
-const SAVE_AS_DLOG = [626, 212];
-const RENAME = [626, 324];
+const ANALYSIS = [318, 156];
+const SHOW_IN_HISTORY = [318, 212];
+const SAVE_AS_DLOG = [626, 156];
+const RENAME = [626, 268];
 const DELETE = [626, 380];
 // the menu of the history
 const SAVE_AS_RECORDING = [626, 212];

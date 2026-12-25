@@ -221,6 +221,8 @@ void updateSaving();
 
 // For an export: the recording, once it is finished, and the source of each of its columns.
 Result getRecordingExport(int64_t id, Recording &recording, std::vector<Source> &sources);
+// The file with all of the recording is finished: it is shown as the recording, with its comment and bookmarks.
+void copyRecordingEdits(int64_t id, const DlogExport &exported);
 // The files of the recording with the samples of the source, in the order of their time.
 bool getRecordingParts(int64_t id, const Source &source, double from, double to, std::vector<DetailPart> &parts);
 // The samples with from <= time < to, of a bit field the OR of the readings. Without the numbers of the

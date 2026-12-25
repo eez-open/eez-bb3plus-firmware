@@ -26,7 +26,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MAINS_WAVEFORM, WAVEFORM, makeWaveform } from "../lib/dlog.mjs";
+import { AXIS_MODE, MAINS_WAVEFORM, WAVEFORM, makeWaveform } from "../lib/dlog.mjs";
 import { MENU_RECORDINGS, PAGE, activePage, drag, enterOnKeypad, openHistory, openMainMenu, touch, waitForPage } from "../lib/gui.mjs";
 import { afterRestart, recordingView, withPictures } from "../lib/saved_view.mjs";
 
@@ -42,16 +42,16 @@ const trace = i => [600, 76 + 56 * i];
 const FIT = [726, 330];
 const AUTO_SCALE = [594, 390];
 const OVERLAY = [726, 390];
-// the page of a trace: per division, the lowest line, a color, Close
-const TRACE_PER_DIVISION = [240, 148];
-const TRACE_LOWEST_LINE = [240, 205];
-const traceColor = i => [421 + 51 * (i % 6), 145 + 51 * Math.floor(i / 6)];
-const TRACE_CLOSE = [692, 88];
+// the page of a trace: per division, the lowest value, a color, Close
+const TRACE_PER_DIVISION = [240, 198];
+const TRACE_LOWEST_VALUE = [240, 249];
+const traceColor = i => [421 + 51 * (i % 6), 95 + 51 * Math.floor(i / 6)];
+const TRACE_CLOSE = [692, 42];
 // the page Recordings
 const recordingRow = i => [300, 47 + 81 * i];
 // the menu of a recording, of a file
-const RECORDING_ANALYSIS = [318, 212];
-const FILE_ANALYSIS = [604, 266];
+const RECORDING_ANALYSIS = [318, 156];
+const FILE_ANALYSIS = [318, 266];
 // the analysis page: the bar, the drawer
 const HARMONICS = [307, 452];
 const SPECTRUM = [192, 452];
@@ -132,7 +132,7 @@ test("view of a recording: the time, the traces, the drawer", { slots, simOnly: 
         await touch(bb3, trace(0));
         await waitForPage(bb3, page => page === PAGE.HISTORY_TRACE, "the page of U");
         await setNumber(bb3, TRACE_PER_DIVISION, "7");
-        await setNumber(bb3, TRACE_LOWEST_LINE, "3");
+        await setNumber(bb3, TRACE_LOWEST_VALUE, "3");
         await touch(bb3, traceColor(9));
         await touch(bb3, TRACE_CLOSE);
         await waitForPage(bb3, isHistory, "the recording again");
@@ -143,8 +143,11 @@ test("view of a recording: the time, the traces, the drawer", { slots, simOnly: 
         assert.equal(view.overlay, "1");
         assert.equal(view.drawerIsOpen, "1");
         assert.equal(view.position, "2");
-        assertNear(Number(view["scale1.div"]), 7, { abs: 1e-3 });
-        assertNear(Number(view["scale1.offset"]), 3, { abs: 1e-3 });
+        assert.equal(view["scale1.mode"], String(AXIS_MODE.FIXED));
+        const [min, max] = [Number(view["scale1.min"]), Number(view["scale1.max"])];
+        assertNear(min, 3, { abs: 1e-3 });
+        // some divisions
+        assertNear((max - min) / 7, Math.max(2, Math.round((max - min) / 7)), { abs: 1e-3 });
 
         // the first one: a color of P, each trace has its lane
         await touch(bb3, BACK);

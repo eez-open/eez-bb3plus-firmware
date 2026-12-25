@@ -206,6 +206,26 @@ TEST(chart_axes_value_scale) {
     CHECK(isNear(stepDiv(3, -1), 2));
 }
 
+TEST(chart_axes_fixed_range) {
+    auto isScale = [](const ValueScale &scale, double div, double offset) {
+        return fabs(scale.div - div) < 1e-6 * div && fabs(scale.offset - offset) < 1e-5 * div;
+    };
+    // its divisions as they were set
+    CHECK(isScale(getRangeScale(0, 5, 5), 1, 0));
+    CHECK(isScale(getRangeScale(-0.4f, 0.4f, 8), 0.1, -0.4));
+    CHECK(isScale(getRangeScale(0.3f, 2.3f, 5), 0.4, 0.3));
+    CHECK(isScale(getRangeScale(0, 3, 2), 1.5, 0));
+    // or lines at round values
+    CHECK(isScale(getRangeScale(0, 3.3f, 5), 1, 0));
+    CHECK(isScale(getRangeScale(0.123f, 1.323f, 2), 0.5, 0.5));
+    CHECK(isScale(getRangeScale(-1234, 5678, 4), 2000, 0));
+    // not a range
+    CHECK(isScale(getRangeScale(1, 1, 4), 1, 0));
+    CHECK(isScale(getRangeScale(-INFINITY, 1, 4), 1, 0));
+
+    CHECK(isNear(roundDiv(0.33f), 0.35) && isNear(roundDiv(2), 2) && isNear(roundDiv(9.9f), 10) && isNear(roundDiv(0), 1));
+}
+
 TEST(chart_axes_value_texts) {
     CHECK_EQ(getValueDecimals({ 10, 0 }, 2), 3);
     CHECK_EQ(getValueDecimals({ 1, 0 }, 2), 4);
