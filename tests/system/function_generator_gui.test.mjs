@@ -20,9 +20,11 @@
 // (SIMUlator:TOUCH): a channel with only a voltage resource runs, and with a
 // tracking group of different module types a change goes to the whole group,
 // a value outside the range of one of them is refused before anything is
-// changed.
+// changed. The magnifiers over the preview change its period.
 
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
 
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -36,6 +38,10 @@ const options = { slots: { 1: "dcp405plus", 3: "demo-psu" }, simOnly: true };
 // display coordinates
 const RESOURCE_ROWS = [[100, 235], [100, 287]]; // 101 Ch1 U, 301 Ch2 U
 const FREQUENCY = [497, 293]; // the first touch focuses it, the second one opens the keypad
+// the magnifiers over the preview, the minus on the left and the plus on the
+// right as on the history page
+const ZOOM_OUT = [409, 31];
+const ZOOM_IN = [479, 31];
 const START = [603, 453];
 const SELECT_CHANNELS = [435, 453];
 // the select channels page
@@ -119,5 +125,35 @@ test("function generator, tracking: a frequency outside one range is refused", o
     const [ch1, ch2] = await frequencies(bb3);
     assertNear(ch1, 10, { abs: 1e-3 });
     assertNear(ch2, 10, { abs: 1e-3 });
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+// The period of the preview in seconds, from a saved profile: it has no SCPI query.
+async function previewPeriod(bb3) {
+    const file = path.join(bb3.sim.stateDir, "storage", "Profiles", "1.profile");
+    fs.rmSync(file, { force: true });
+    await bb3.write("*SAV 1");
+    let match;
+    for (let i = 0; i < 50 && !match; i++) {
+        await sleep(100);
+        match = fs.existsSync(file) && /\tpreviewPeriod=(\S+)\n/.exec(fs.readFileSync(file, "utf8"));
+    }
+    assert.ok(match, "previewPeriod in the profile");
+    return parseFloat(match[1]);
+}
+
+test("function generator: the plus magnifies the preview, the minus shows a longer period", options, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT:MODE FUNC");
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_FUNCTION_GENERATOR);
+    assertNear(await previewPeriod(bb3), 0.2, { abs: 1e-6 });
+
+    await touch(bb3, ZOOM_IN);
+    assertNear(await previewPeriod(bb3), 0.1, { abs: 1e-6 });
+
+    await touch(bb3, ZOOM_OUT);
+    await touch(bb3, ZOOM_OUT);
+    assertNear(await previewPeriod(bb3), 0.5, { abs: 1e-6 });
     assert.deepEqual(await bb3.errors(), []);
 });

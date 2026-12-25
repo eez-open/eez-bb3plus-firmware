@@ -32242,11 +32242,11 @@
                                   "objID": "0775ba2f-8f87-e483-6dba-dd08c9c94360",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "function_generator_preview_period_zoom_in",
+                                  "action": "function_generator_preview_period_zoom_out",
                                   "userData": 0
                                 }
                               ],
-                              "enabled": "function_generator_preview_period_zoom_in_enabled"
+                              "enabled": "function_generator_preview_period_zoom_out_enabled"
                             },
                             {
                               "objID": "6ba78286-334b-42ad-9cb9-dae723801749",
@@ -32272,11 +32272,11 @@
                                   "objID": "719de650-3351-fd58-1f9f-5fb6ed211c80",
                                   "eventName": "CLICKED",
                                   "handlerType": "action",
-                                  "action": "function_generator_preview_period_zoom_out",
+                                  "action": "function_generator_preview_period_zoom_in",
                                   "userData": 0
                                 }
                               ],
-                              "enabled": "function_generator_preview_period_zoom_out_enabled"
+                              "enabled": "function_generator_preview_period_zoom_in_enabled"
                             }
                           ],
                           "layout": "static"
