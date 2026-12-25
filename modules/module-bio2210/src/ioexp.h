@@ -21,12 +21,12 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // ioexp.c - the I/O expander FXL6408 (IC5) on I2C1. Its pins GPIO0 .. GPIO6
-// drive the low-side switches S1 .. S7 (ULN2003), GPIO7 sets the voltage of the
+// drive the low-side switches SW1 .. SW7 (ULN2003), GPIO7 sets the voltage of the
 // +VIO supply of the digital inputs and outputs.
 //
-// The expander is checked at the start, before any switch is used, and then once
-// per second. The module works without it, only the switches and the +VIO voltage
-// don't. diag.c reports the result to BB3+.
+// The expander is checked at the start, before any switch is used, and then its
+// registers one by one, all of them once per second. The module works without it, only
+// the switches and the +VIO voltage don't. diag.c reports the result to BB3+.
 
 #include "module.h"
 #include "hw.h"
@@ -55,7 +55,7 @@ typedef struct {
     uint8_t reg;
     uint8_t written;
     uint8_t read;
-    // the pins without a connection, bit 0 - S1
+    // the pins without a connection, bit 0 - SW1
     uint8_t open_pins;
     // since the start: the failed transfers, and how many times the expander
     // lost its settings (its supply or its reset line) and got them again
@@ -65,8 +65,8 @@ typedef struct {
 
 // The check and the settings: all the switches off, +VIO 1.8 V.
 void ioexp_init(void);
-// From the main loop: the check once per second. An expander that didn't work
-// and answers again gets the state of the switches and of +VIO.
+// From the main loop: the changes of the function generator and the check. An expander
+// that didn't work and answers again gets the state of the switches and of +VIO.
 void ioexp_tick(void);
 
 // The whole check again, with the pins (it needs the switches off). false if one
@@ -75,10 +75,18 @@ bool ioexp_check(void);
 
 void ioexp_get_diag(ioexp_diag_t *diag);
 
-// The switches, bit 0 - S1, 1 - on. Return false if the expander doesn't take it,
+// The switches, bit 0 - SW1, 1 - on. Return false if the expander doesn't take it,
 // the state stays.
 bool ioexp_set_switches(uint8_t state);
 uint8_t ioexp_get_switches(void);
+
+// The function generator drives the switches of the mask with this state, the others and
+// the ones it leaves have the state of ioexp_set_switches. ioexp_tick writes the change to
+// the expander, without waiting for the I2C bus.
+void ioexp_set_funcgen(uint8_t mask, uint8_t state);
+// the switches as they are, with the ones of the function generator
+uint8_t ioexp_get_output(void);
+uint8_t ioexp_get_funcgen_mask(void);
 
 // +VIO 3.3 V (true) or 1.8 V
 bool ioexp_set_vio_3v3(bool on);

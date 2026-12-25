@@ -28,6 +28,7 @@
 #include "cal.h"
 #include "diag.h"
 #include "din.h"
+#include "funcgen.h"
 #include "ioexp.h"
 #include "pins.h"
 #include "pwm.h"
@@ -66,6 +67,7 @@ void module_tick(void) {
     readings_tick();
     ain_tick();
 
+    funcgen_tick();
     ioexp_tick();
     diag_tick();
 

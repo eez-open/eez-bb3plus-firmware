@@ -100,7 +100,7 @@ static FunctionGeneratorOptions g_options = {
 };
 
 static const float PREVIEW_PERIOD_MAX = 100.0f;
-static const float PREVIEW_PERIOD_MIN = 0.001f;
+static const float PREVIEW_PERIOD_MIN = 0.000001f;
 static const float PREVIEW_PERIOD_DEF = 0.2f;
 static float g_previewPeriod = PREVIEW_PERIOD_DEF;
 
@@ -158,8 +158,13 @@ static const char *getResourceLabel(const Resource &resource) {
 	} else if (resource.type == RESOURCE_TYPE_DIGITAL) {
 		int pin = resource.resourceIndex + 1;
 		const char *label = "";
-		labels_and_colors::getChannelPinLabel(channelAddress, pin, label);
-		snprintf(g_label, sizeof(g_label), "%s", *label ? label : labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin));
+		if (labels_and_colors::getChannelPinLabel(channelAddress, pin, label)) {
+			// a channel with one output and without pins, e.g. a switch
+			label = labels_and_colors::getChannelLabelOrDefault(channelAddress);
+		} else if (!*label) {
+			label = labels_and_colors::getChannelPinDefaultLabel(channelAddress, pin);
+		}
+		snprintf(g_label, sizeof(g_label), "%s", label);
 	} else {
 		snprintf(g_label, sizeof(g_label), "%s", labels_and_colors::getChannelLabelOrDefault(channelAddress));
 	}
@@ -968,10 +973,21 @@ static void sendParameters(const Resource &resource) {
 	g_functionGeneratorPage.refresh();
 }
 
-static void getFrequencyStepValues(StepValues *stepValues) {
-	static float values[] = { 0.01f, 0.1f, 1.0f, 10.0f, 100.0f };
-	stepValues->values = values;
-	stepValues->count = sizeof(values) / sizeof(float);
+// A resource with this or a higher maximum frequency has larger steps of the
+// frequency and smaller ones of the period
+static const float FAST_FREQUENCY = 50000.0f;
+
+// The encoder step of a value with a range of many decades: the given digit of
+// the value (1 is the first one), at least min
+static float getDigitStep(float value, int digit, float min) {
+	return value > 0 ? MAX(powf(10.0f, floorf(log10f(value) + 1E-4f) - (digit - 1)), min) : min;
+}
+
+static void getFrequencyStepValues(const Resource &resource, StepValues *stepValues) {
+	static float g_values[] = { 0.01f, 0.1f, 1.0f, 10.0f, 100.0f };
+	static float g_fastValues[] = { 1.0f, 10.0f, 100.0f, 1000.0f, 10000.0f };
+	stepValues->values = resource.frequencyMax < FAST_FREQUENCY ? g_values : g_fastValues;
+	stepValues->count = sizeof(g_values) / sizeof(float);
 	stepValues->unit = UNIT_HERTZ;
 }
 
@@ -987,8 +1003,9 @@ static void getAmplitudeStepValues(const Resource &resource, StepValues *stepVal
 static void getDurationStepValues(const Resource &resource, StepValues *stepValues) {
 	static float g_values1[] = { 0.001f, 0.01f, 0.1f, 1.0f };
 	static float g_values2[] = { 0.0001f, 0.001f, 0.01f, 0.1f };
+	static float g_fastValues[] = { 0.000001f, 0.00001f, 0.0001f, 0.001f };
 
-	float *values = resource.frequencyMax < 1000.0f ? g_values1 : g_values2;
+	float *values = resource.frequencyMax < 1000.0f ? g_values1 : resource.frequencyMax < FAST_FREQUENCY ? g_values2 : g_fastValues;
 
 	stepValues->values = values;
 	stepValues->count = sizeof(g_values1) / sizeof(float);
@@ -997,7 +1014,7 @@ static void getDurationStepValues(const Resource &resource, StepValues *stepValu
 	stepValues->encoderSettings.accelerationEnabled = true;
 
 	stepValues->encoderSettings.range = g_values1[stepValues->count - 1];
-	stepValues->encoderSettings.step = stepValues->values[0];
+	stepValues->encoderSettings.step = getDigitStep(1.0f / resource.frequency, 4, 1E-8f);
 }
 
 static void getPhaseShiftStepValues(StepValues *stepValues) {
@@ -1060,12 +1077,12 @@ void data_function_generator_frequency(DataOperationEnum operation, const Widget
     } else if (operation == DATA_OPERATION_GET_ENCODER_STEP_VALUES) {
 		StepValues *stepValues = getStepValues(value);
 		if (g_options.isFreq) {
-			getFrequencyStepValues(stepValues);
+			getFrequencyStepValues(resource, stepValues);
 
 			stepValues->encoderSettings.accelerationEnabled = true;
 
-			stepValues->encoderSettings.range = stepValues->values[0] * 100.0f;
-			stepValues->encoderSettings.step = stepValues->values[0];
+			stepValues->encoderSettings.range = resource.frequencyMax - resource.frequencyMin;
+			stepValues->encoderSettings.step = getDigitStep(resource.frequency, 4, 0.01f);
 		} else {
 			getDurationStepValues(resource, stepValues);
 		}
@@ -1504,7 +1521,7 @@ void data_function_generator_preview_period(DataOperationEnum operation, const W
 		StepValues *stepValues = getStepValues(value);
 
 		if (g_options.isFreq) {
-			static float g_values[] = { PREVIEW_PERIOD_MIN, PREVIEW_PERIOD_MIN * 10.0f, PREVIEW_PERIOD_MIN * 100.0f, PREVIEW_PERIOD_MIN * 1000.0f };
+			static float g_values[] = { 0.000001f, 0.0001f, 0.001f, 0.01f, 0.1f };
 
 			stepValues->values = g_values;
 			stepValues->count = sizeof(g_values) / sizeof(float);
@@ -1512,8 +1529,8 @@ void data_function_generator_preview_period(DataOperationEnum operation, const W
 
 			stepValues->encoderSettings.accelerationEnabled = true;
 
-			stepValues->encoderSettings.range = 1000.0f * PREVIEW_PERIOD_MIN;
-			stepValues->encoderSettings.step = PREVIEW_PERIOD_MIN;
+			stepValues->encoderSettings.range = PREVIEW_PERIOD_MAX - PREVIEW_PERIOD_MIN;
+			stepValues->encoderSettings.step = getDigitStep(g_previewPeriod, 3, 1E-8f);
 		} else {
 			getPhaseShiftStepValues(stepValues);
 		}
@@ -1530,6 +1547,9 @@ void data_function_generator_preview_period(DataOperationEnum operation, const W
 }
 
 static const float g_previewPeriodZoomLevels[] = {
+	0.000001f, 0.000002f, 0.000005f,
+	0.00001f, 0.00002f, 0.00005f,
+	0.0001f, 0.0002f, 0.0005f,
 	0.001f, 0.002f, 0.005f,
 	0.01f, 0.02f, 0.05f,
 	0.1f, 0.2f, 0.5f,

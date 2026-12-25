@@ -40,11 +40,12 @@ float aout_get_voltage(uint8_t aout);
 // writes the output again, with the changed calibration
 void aout_update(uint8_t aout);
 
-// The function generator (funcgen.c) starts and stops driving the output.
-// aout_funcgen_write is called from its interrupt.
-void aout_funcgen_begin(uint8_t aout);
-void aout_funcgen_end(uint8_t aout);
-void aout_funcgen_write(uint8_t aout, float voltage);
+// The function generator (funcgen.c) drives these outputs (bit 0 - AOUT1), from the time
+// origin (hw_dac_run). The others have their voltage.
+void aout_run_funcgen(uint8_t aouts, uint64_t origin);
+// The code of the DAC for the voltage, with the calibration, 0 .. HW_DAC_CODE_MAX, not
+// rounded
+float aout_get_code(uint8_t aout, float voltage);
 
 // BB3+ inhibit: 0 V while inhibited, also with the function generator running
 void aout_set_inhibited(bool inhibited);

@@ -70,7 +70,11 @@ static void restart(void) {
     I2C1->CR1 |= I2C_CR1_PE;
 }
 
+// the write of hw_i2c_start_write that runs, to its end
+static void finish_write(void);
+
 void hw_i2c_set_fast(bool fast) {
+    finish_write();
     timing = fast ? TIMING_400_KHZ : TIMING_100_KHZ;
     restart();
 }
@@ -203,20 +207,23 @@ static hw_i2c_result_t do_transfer(uint8_t address, const uint8_t *tx, uint16_t 
     return isr & I2C_ISR_STOPF && !(isr & ERROR_FLAGS) ? HW_I2C_OK : get_error(isr, answered);
 }
 
-hw_i2c_result_t hw_i2c_transfer(uint8_t address, const uint8_t *tx, uint16_t tx_size, uint8_t *rx, uint16_t rx_size) {
+// Returns false if the bus can't be used: a line is low.
+static bool prepare_bus(void) {
     if (!wait_lines()) {
         free_bus();
         if (!wait_lines()) {
-            return HW_I2C_LINE_LOW;
+            return false;
         }
     }
     if (I2C1->ISR & I2C_ISR_BUSY) {
         // the lines are high, so it missed a stop
         restart();
     }
+    return true;
+}
 
-    hw_i2c_result_t result = do_transfer(address, tx, tx_size, rx, rx_size);
-
+// the bus after a transfer, ready for the next one
+static void end_transfer(hw_i2c_result_t result) {
     if (result == HW_I2C_NO_ANSWER || result == HW_I2C_REFUSED) {
         // the stop after the byte that is not acknowledged
         uint32_t start = DWT->CYCCNT;
@@ -228,5 +235,74 @@ hw_i2c_result_t hw_i2c_transfer(uint8_t address, const uint8_t *tx, uint16_t tx_
         free_bus();
     }
     I2C1->ICR = I2C_ICR_STOPCF | I2C_ICR_NACKCF | I2C_ICR_BERRCF;
+}
+
+hw_i2c_result_t hw_i2c_transfer(uint8_t address, const uint8_t *tx, uint16_t tx_size, uint8_t *rx, uint16_t rx_size) {
+    finish_write();
+    if (!prepare_bus()) {
+        return HW_I2C_LINE_LOW;
+    }
+    hw_i2c_result_t result = do_transfer(address, tx, tx_size, rx, rx_size);
+    end_transfer(result);
     return result;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The write without waiting: hw_i2c_poll_write gives the peripheral the next byte when
+// it needs one, SCL stays low until then.
+
+static struct {
+    bool is_running;
+    uint8_t tx[HW_I2C_MAX_WRITE_SIZE];
+    uint8_t size;
+    uint8_t next;
+    // DWT cycle counter at the last byte
+    uint32_t cycles;
+    hw_i2c_result_t result;
+} write;
+
+static void end_write(hw_i2c_result_t result) {
+    end_transfer(result);
+    write.result = result;
+    write.is_running = false;
+}
+
+void hw_i2c_start_write(uint8_t address, const uint8_t *tx, uint8_t tx_size) {
+    finish_write();
+    if (!prepare_bus()) {
+        write.result = HW_I2C_LINE_LOW;
+        return;
+    }
+    for (uint8_t i = 0; i < tx_size; i++) {
+        write.tx[i] = tx[i];
+    }
+    write.size = tx_size;
+    write.next = 0;
+    write.cycles = DWT->CYCCNT;
+    write.is_running = true;
+    start_part(address, tx_size, I2C_CR2_AUTOEND);
+}
+
+bool hw_i2c_poll_write(hw_i2c_result_t *result) {
+    if (write.is_running) {
+        uint32_t isr = I2C1->ISR;
+        if (isr & ERROR_FLAGS) {
+            end_write(get_error(isr, write.next > 0));
+        } else if (isr & I2C_ISR_STOPF) {
+            end_write(HW_I2C_OK);
+        } else if (isr & I2C_ISR_TXIS && write.next < write.size) {
+            I2C1->TXDR = write.tx[write.next++];
+            write.cycles = DWT->CYCCNT;
+        } else if (DWT->CYCCNT - write.cycles >= BYTE_TIMEOUT_US * (SystemCoreClock / 1000000U)) {
+            end_write(HW_I2C_TIMEOUT);
+        }
+    }
+    *result = write.result;
+    return !write.is_running;
+}
+
+static void finish_write(void) {
+    hw_i2c_result_t result;
+    while (!hw_i2c_poll_write(&result)) {
+    }
 }

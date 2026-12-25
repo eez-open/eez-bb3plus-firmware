@@ -21,13 +21,13 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // pwm.c - the PWM outputs PWM1 .. PWM4 (DOUT4 .. DOUT7) and the clock output
-// (DOUT6). PWM1, PWM2 and PWM3 share a timer, so they have the same frequency:
-// setting it for one sets it for all three. PWM4 has its own.
+// (DOUT6). Each PWM output has its own frequency and duty cycle.
 
 #include "module.h"
+#include "pulse.h"
 
-#define PWM_MIN_FREQUENCY 0.1f
-#define PWM_MAX_FREQUENCY 1000000.0f
+#define PWM_MIN_FREQUENCY PULSE_MIN_FREQUENCY
+#define PWM_MAX_FREQUENCY PULSE_MAX_FREQUENCY
 #define PWM_DEFAULT_FREQUENCY 1000.0f
 #define PWM_DEFAULT_DUTY 50.0f
 

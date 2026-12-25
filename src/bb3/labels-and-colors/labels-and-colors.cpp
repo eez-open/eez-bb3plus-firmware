@@ -179,7 +179,7 @@ static const char *getTypeLabel(bb3_channel_type_t channelType) {
     case BB3_CHANNEL_TYPE_ANALOG_INPUT: return "AIN";
     case BB3_CHANNEL_TYPE_ANALOG_OUTPUT: return "AOUT";
     case BB3_CHANNEL_TYPE_PWM_SOURCE: return "PWM";
-    case BB3_CHANNEL_TYPE_RELAY: return "REL";
+    case BB3_CHANNEL_TYPE_RELAY: return "SW";
     case BB3_CHANNEL_TYPE_ROUTE: return "RT";
     case BB3_CHANNEL_TYPE_TEMPERATURE: return "TEMP";
     default: return "CH";

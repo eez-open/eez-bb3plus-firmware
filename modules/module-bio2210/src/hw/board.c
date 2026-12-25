@@ -16,6 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
+#include <stm32h5xx_ll_dma.h>
+
 #include "board.h"
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -23,6 +25,19 @@
 
 uint32_t hw_tick_ms(void) {
     return HAL_GetTick();
+}
+
+// the lower 32 bits are the cycle counter, which wraps around every 17 s: the main loop
+// calls it sooner
+uint64_t hw_get_cycles(void) {
+    static uint64_t cycles;
+    cycles += (uint32_t)(DWT->CYCCNT - (uint32_t)cycles);
+    return cycles;
+}
+
+void board_wait_until(uint64_t cycles) {
+    while ((int32_t)(DWT->CYCCNT - (uint32_t)cycles) < 0) {
+    }
 }
 
 void hw_delay_us(uint32_t us) {
@@ -45,6 +60,19 @@ void hw_get_unique_id(uint32_t id[3]) {
     id[2] = HAL_GetUIDw2();
     HAL_ICACHE_Enable();
     __set_PRIMASK(primask);
+}
+
+void board_stop_gpdma2(uint32_t channel) {
+    if (LL_DMA_IsEnabledChannel(GPDMA2, channel)) {
+        LL_DMA_SuspendChannel(GPDMA2, channel);
+        uint32_t start = DWT->CYCCNT;
+        // the transfer that runs, a few cycles
+        while (!LL_DMA_IsActiveFlag_SUSP(GPDMA2, channel) && DWT->CYCCNT - start < SystemCoreClock / 100000U) {
+        }
+    }
+    LL_DMA_ResetChannel(GPDMA2, channel);
+    LL_DMA_ClearFlag_SUSP(GPDMA2, channel);
+    LL_DMA_ClearFlag_TC(GPDMA2, channel);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -92,7 +120,7 @@ static struct {
 } loop;
 
 static void count_loop(void) {
-    uint32_t cycles = DWT->CYCCNT;
+    uint32_t cycles = (uint32_t)hw_get_cycles();
     if (cycles - loop.last_cycles > loop.longest_cycles) {
         loop.longest_cycles = cycles - loop.last_cycles;
     }
@@ -118,6 +146,7 @@ void hw_get_diag(hw_diag_t *diag) {
     diag->num_failed_inits = start.num_failed;
     fault_get_diag(diag);
     adc_get_diag(diag);
+    pins_get_diag(diag);
     diag->loops_per_second = loop.per_second;
     diag->longest_loop_us = loop.longest_us;
 }
@@ -161,6 +190,7 @@ void board_init(void) {
 
 void board_tick(void) {
     count_loop();
+    dac_tick();
     module_tick();
     spi_tick();
     usb_tick();

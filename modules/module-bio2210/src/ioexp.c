@@ -44,14 +44,23 @@
 
 #define NUM_TRIES 3
 #define CHECK_INTERVAL_MS 1000
+// the ID and the registers of the settings
+#define NUM_CHECKS 5
 
 static ioexp_diag_t diag;
 static uint32_t last_check_ms;
+static uint8_t next_check;
 
 // the state the module wants
 static uint8_t switches;
+static uint8_t funcgen_mask;
+static uint8_t funcgen_state;
 static bool vio_3v3;
 static bool inhibited;
+
+// REG_OUTPUT as it was written the last time, and if that write still runs
+static uint8_t written_output;
+static bool is_writing;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Registers. The functions that return false set the status.
@@ -101,7 +110,7 @@ static bool write_and_check(uint8_t reg, uint8_t value) {
 // The settings from the state of the module
 
 static uint8_t get_output(void) {
-    return inhibited ? 0 : switches;
+    return inhibited ? 0 : ioexp_get_output();
 }
 
 static uint8_t get_direction(void) {
@@ -112,19 +121,17 @@ static uint8_t get_high_z(void) {
     return vio_3v3 ? 0 : VIO_PIN;
 }
 
+static bool write_output(void) {
+    written_output = get_output();
+    return write_and_check(REG_OUTPUT, written_output);
+}
+
 // The outputs first, so that no pin gets a wrong level when it becomes an output
 static bool write_settings(void) {
-    return write_and_check(REG_OUTPUT, get_output()) &&
+    return write_output() &&
         write_and_check(REG_PULL_ENABLE, 0) &&
         write_and_check(REG_HIGH_Z, get_high_z()) &&
         write_and_check(REG_DIRECTION, get_direction());
-}
-
-static bool check_settings(void) {
-    return check_register(REG_OUTPUT, get_output()) &&
-        check_register(REG_PULL_ENABLE, 0) &&
-        check_register(REG_HIGH_Z, get_high_z()) &&
-        check_register(REG_DIRECTION, get_direction());
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -202,42 +209,82 @@ static bool is_working(void) {
 
 void ioexp_init(void) {
     memset(&diag, 0, sizeof(diag));
+    next_check = 0;
+    is_writing = false;
     switches = 0;
+    funcgen_mask = 0;
     vio_3v3 = false;
     inhibited = false;
     check_all();
 }
 
+// One of the checks: the transfers of all of them together would be late for a change of
+// the function generator.
+static void check_next(void) {
+    bool reset;
+    switch (next_check) {
+    case 0:
+        if (check_id(&reset) && reset) {
+            // the pins are off since then
+            diag.num_resets++;
+            write_settings();
+        }
+        break;
+    case 1: check_register(REG_OUTPUT, written_output); break;
+    case 2: check_register(REG_PULL_ENABLE, 0); break;
+    case 3: check_register(REG_HIGH_Z, get_high_z()); break;
+    default: check_register(REG_DIRECTION, get_direction()); break;
+    }
+    next_check = (next_check + 1) % NUM_CHECKS;
+}
+
+// A changed output is written without waiting for the bus. Returns false while the write
+// runs.
+static bool update_output(void) {
+    if (is_writing) {
+        hw_i2c_result_t result;
+        if (!hw_i2c_poll_write(&result)) {
+            return false;
+        }
+        is_writing = false;
+        if (result != HW_I2C_OK) {
+            diag.i2c = result;
+            diag.num_errors++;
+            // again, now with more tries and with the check
+            write_output();
+        }
+    }
+    if (is_working() && get_output() != written_output) {
+        written_output = get_output();
+        uint8_t tx[2] = { REG_OUTPUT, written_output };
+        hw_i2c_start_write(IOEXP_ADDRESS, tx, sizeof(tx));
+        is_writing = true;
+    }
+    return !is_writing;
+}
+
 void ioexp_tick(void) {
-    if (hw_tick_ms() - last_check_ms < CHECK_INTERVAL_MS) {
+    if (!update_output()) {
         return;
     }
-    last_check_ms = hw_tick_ms();
 
-    if (!is_working()) {
-        if (switches) {
+    if (is_working()) {
+        if (hw_tick_ms() - last_check_ms >= CHECK_INTERVAL_MS / NUM_CHECKS) {
+            last_check_ms = hw_tick_ms();
+            check_next();
+        }
+    } else if (hw_tick_ms() - last_check_ms >= CHECK_INTERVAL_MS) {
+        last_check_ms = hw_tick_ms();
+        if (switches || funcgen_mask) {
             restore();
         } else {
             check_all();
         }
-        return;
-    }
-
-    bool reset;
-    if (!check_id(&reset)) {
-        return;
-    }
-    if (reset) {
-        // the pins are off since then
-        diag.num_resets++;
-        write_settings();
-    } else {
-        check_settings();
     }
 }
 
 bool ioexp_check(void) {
-    if (switches) {
+    if (switches || funcgen_mask) {
         return false;
     }
     check_all();
@@ -256,7 +303,7 @@ bool ioexp_set_switches(uint8_t state) {
     if (switches == old_state) {
         return is_working();
     }
-    if (!is_working() || !write_and_check(REG_OUTPUT, get_output())) {
+    if (!is_working() || !write_output()) {
         switches = old_state;
         return false;
     }
@@ -265,6 +312,19 @@ bool ioexp_set_switches(uint8_t state) {
 
 uint8_t ioexp_get_switches(void) {
     return switches;
+}
+
+void ioexp_set_funcgen(uint8_t mask, uint8_t state) {
+    funcgen_mask = mask;
+    funcgen_state = state;
+}
+
+uint8_t ioexp_get_output(void) {
+    return (uint8_t)((switches & ~funcgen_mask) | (funcgen_state & funcgen_mask));
+}
+
+uint8_t ioexp_get_funcgen_mask(void) {
+    return funcgen_mask;
 }
 
 bool ioexp_set_vio_3v3(bool on) {
@@ -287,6 +347,6 @@ void ioexp_set_inhibited(bool on) {
     if (on != inhibited) {
         inhibited = on;
         // if it fails the next check does it again
-        write_and_check(REG_OUTPUT, get_output());
+        write_output();
     }
 }

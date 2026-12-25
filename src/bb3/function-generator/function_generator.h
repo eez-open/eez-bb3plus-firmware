@@ -46,7 +46,7 @@ namespace function_generator {
 /// At most this many resources of all the modules.
 static const int MAX_NUM_RESOURCES = 64;
 /// At most this many funcgen resources.
-static const int MAX_NUM_FUNCGEN_RESOURCES = 16;
+static const int MAX_NUM_FUNCGEN_RESOURCES = 32;
 
 enum ResourceType {
 	RESOURCE_TYPE_U,

@@ -89,12 +89,16 @@ void bb3_waveform_update(bb3_waveform_t *waveform, const bb3_waveform_params_t *
     waveform->phase_step = bb3_phase_from_periods(params->frequency / waveform->sample_rate);
 }
 
+uint32_t bb3_waveform_get_phase(const bb3_waveform_t *waveform, uint32_t n) {
+    return waveform->start_phase + n * waveform->phase_step;
+}
+
 float bb3_waveform_get_value(const bb3_waveform_t *waveform, uint32_t n) {
     const bb3_waveform_params_t *params = &waveform->params;
     if (params->waveform == BB3_WAVEFORM_DC) {
         return params->amplitude;
     }
-    uint32_t phase = waveform->start_phase + n * waveform->phase_step;
+    uint32_t phase = bb3_waveform_get_phase(waveform, n);
     return params->offset + params->amplitude * bb3_waveform_shape(params->waveform, phase, params->duty) / 2.0f;
 }
 

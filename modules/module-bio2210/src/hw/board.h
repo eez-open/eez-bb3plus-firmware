@@ -37,8 +37,6 @@ extern ADC_HandleTypeDef hadc2;
 extern DAC_HandleTypeDef hdac1;
 extern SPI_HandleTypeDef hspi1;
 extern SPI_HandleTypeDef hspi3;
-extern TIM_HandleTypeDef htim1;
-extern TIM_HandleTypeDef htim5;
 extern TIM_HandleTypeDef htim6;
 extern UART_HandleTypeDef huart1;
 
@@ -56,6 +54,11 @@ void board_on_error(void);
 
 void board_init(void);
 void board_tick(void);
+
+// waits for the time of hw_get_cycles, less than 8 s from now
+void board_wait_until(uint64_t cycles);
+// stops a channel of GPDMA2 (pulse.c, dac.c), then it can be set up again
+void board_stop_gpdma2(uint32_t channel);
 
 ////////////////////////////////////////////////////////////////////////////////
 // clock.c
@@ -89,6 +92,26 @@ void fault_get_diag(hw_diag_t *diag);
 // steps, it needs none of them.
 void dout_drive_low(void);
 
+// For pulse.c: the alternate function of the pin (GPIO_AF...), or a digital output
+#define DOUT_NO_ALTERNATE 0xFF
+void dout_set_alternate(uint8_t pin, uint8_t alternate);
+// The DMA writes the pin, a digital output, then hw_dout_write leaves it. It gets its
+// state when that ends.
+void dout_set_dma(uint8_t pin, bool on);
+void dout_write_pin(uint8_t pin, bool high);
+// in the registers of its port
+uint32_t dout_get_pin_mask(uint8_t pin);
+
+// clamp_is_input and clamp_is_high
+void pins_get_diag(hw_diag_t *diag);
+
+////////////////////////////////////////////////////////////////////////////////
+// pulse.c, besides the functions of hw.h
+
+// The pin has the function HW_PIN_PULSE, or not any more. With the pulses it gets its
+// alternate function here, for another one the caller sets it.
+void pulse_connect(uint8_t pin, bool on);
+
 ////////////////////////////////////////////////////////////////////////////////
 // adc.c, dac.c, besides the functions of hw.h
 
@@ -99,6 +122,7 @@ void adc_on_conversion(void);
 
 // both outputs at 0
 void dac_init(void);
+void dac_tick(void);
 
 ////////////////////////////////////////////////////////////////////////////////
 // Links with BB3+: SPI1 (spi.c) and USB CDC (usb.c). The wire format is in

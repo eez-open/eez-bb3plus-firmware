@@ -26,7 +26,8 @@ void hw_funcgen_timer_enable(bool enable) {
         TIM7->CR1 &= ~TIM_CR1_CEN;
         TIM7->SR = 0;
     } else if (!(TIM7->CR1 & TIM_CR1_CEN)) {
-        TIM7->CNT = 0;
+        // the first interrupt at once
+        TIM7->CNT = TIM7->ARR;
         TIM7->SR = 0;
         TIM7->DIER = TIM_DIER_UIE;
         TIM7->CR1 |= TIM_CR1_CEN;

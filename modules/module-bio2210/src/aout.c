@@ -16,12 +16,11 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-#include <math.h>
-
 #include "module.h"
 #include "hw.h"
 #include "aout.h"
 #include "cal.h"
+#include "funcgen.h"
 
 // The output voltage of the code HW_DAC_CODE_MAX + 1: the reference voltage of
 // the MCU (2.495 V) with the gain of the op-amp (4.165)
@@ -29,25 +28,39 @@
 
 typedef struct {
     float voltage;
-    // the function generator writes the output
-    bool funcgen;
     // code = voltage * scale + offset, with the calibration
     float scale;
     float offset;
 } output_t;
 
 static output_t outputs[NUM_AOUT];
-static volatile bool inhibited;
+static bool inhibited;
 
-static void write_output(uint8_t aout, float voltage) {
-    const output_t *output = &outputs[aout];
-    float code = inhibited ? 0 : voltage * output->scale + output->offset + 0.5f;
-    if (code < 0) {
-        code = 0;
-    } else if (code > HW_DAC_CODE_MAX) {
-        code = HW_DAC_CODE_MAX;
+// the outputs the function generator drives, bit 0 - AOUT1
+static uint8_t funcgen_aouts;
+static uint64_t funcgen_origin;
+
+static bool is_funcgen(uint8_t aout) {
+    return funcgen_aouts & (1 << aout);
+}
+
+float aout_get_code(uint8_t aout, float voltage) {
+    float code = voltage * outputs[aout].scale + outputs[aout].offset;
+    return code < 0 ? 0 : code > HW_DAC_CODE_MAX ? HW_DAC_CODE_MAX : code;
+}
+
+static void write_output(uint8_t aout) {
+    hw_dac_write(aout, inhibited ? 0 : (uint16_t)(aout_get_code(aout, outputs[aout].voltage) + 0.5f));
+}
+
+// after a change of inhibited or of the outputs of the function generator
+static void update_outputs(void) {
+    hw_dac_run(inhibited ? 0 : funcgen_aouts, funcgen_origin);
+    for (uint8_t aout = 0; aout < NUM_AOUT; aout++) {
+        if (inhibited || !is_funcgen(aout)) {
+            write_output(aout);
+        }
     }
-    hw_dac_write(aout, (uint16_t)code);
 }
 
 void aout_update(uint8_t aout) {
@@ -56,30 +69,28 @@ void aout_update(uint8_t aout) {
     float cal_scale, cal_offset;
     cal_aout_linear(aout, &cal_scale, &cal_offset);
     float codes_per_volt = (HW_DAC_CODE_MAX + 1) / OUTPUT_FULL_SCALE;
-
-    hw_funcgen_timer_lock();
     output->scale = cal_scale * codes_per_volt;
     output->offset = cal_offset * codes_per_volt;
-    hw_funcgen_timer_unlock();
 
-    if (!output->funcgen) {
-        write_output(aout, output->voltage);
+    funcgen_update_aout(aout);
+    if (!is_funcgen(aout)) {
+        write_output(aout);
     }
 }
 
 void aout_init(void) {
     inhibited = false;
+    funcgen_aouts = 0;
     for (uint8_t aout = 0; aout < NUM_AOUT; aout++) {
         outputs[aout].voltage = 0;
-        outputs[aout].funcgen = false;
         aout_update(aout);
     }
 }
 
 void aout_set_voltage(uint8_t aout, float voltage) {
     outputs[aout].voltage = voltage;
-    if (!outputs[aout].funcgen) {
-        write_output(aout, voltage);
+    if (!is_funcgen(aout)) {
+        write_output(aout);
     }
 }
 
@@ -87,25 +98,17 @@ float aout_get_voltage(uint8_t aout) {
     return outputs[aout].voltage;
 }
 
-void aout_funcgen_begin(uint8_t aout) {
-    outputs[aout].funcgen = true;
-}
-
-void aout_funcgen_end(uint8_t aout) {
-    outputs[aout].funcgen = false;
-    write_output(aout, outputs[aout].voltage);
-}
-
-void aout_funcgen_write(uint8_t aout, float voltage) {
-    write_output(aout, voltage);
+void aout_run_funcgen(uint8_t aouts, uint64_t origin) {
+    if (aouts || funcgen_aouts) {
+        funcgen_aouts = aouts;
+        funcgen_origin = origin;
+        update_outputs();
+    }
 }
 
 void aout_set_inhibited(bool on) {
-    inhibited = on;
-    for (uint8_t aout = 0; aout < NUM_AOUT; aout++) {
-        // the function generator writes the next sample itself
-        if (on || !outputs[aout].funcgen) {
-            write_output(aout, outputs[aout].voltage);
-        }
+    if (on != inhibited) {
+        inhibited = on;
+        update_outputs();
     }
 }

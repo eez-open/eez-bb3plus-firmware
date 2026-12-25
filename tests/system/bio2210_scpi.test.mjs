@@ -18,8 +18,8 @@
 
 // SCPI commands of the BIO2210 (module-bio2210 scpi.c). In the slot 2: DIN (@201),
 // DOUT (@202), AIN1 .. AIN8 (@203:210), AOUT1, AOUT2 (@211:212), PWM1 .. PWM4 (@213:216),
-// S1 .. S7 (@217:223). The simulator connects DOUT1 .. DOUT7 to DIN1 .. DIN7, AOUT1 and
-// AOUT2 to AIN3 and AIN4, +VIO to AIN5, and AIN2 to S1 (src/simulator/hw_sim.c of the
+// SW1 .. SW7 (@217:223). The simulator connects DOUT1 .. DOUT7 to DIN1 .. DIN7, AOUT1 and
+// AOUT2 to AIN3 and AIN4, +VIO to AIN5, and AIN2 to SW1 (src/simulator/hw_sim.c of the
 // module).
 
 import assert from "node:assert/strict";
@@ -48,6 +48,8 @@ test("bio2210 channels", { slots }, async bb3 => {
     assert.equal(await bb3.queryStr("SYST:SLOT:MOD? 2"), "BIO2210");
     assert.deepEqual(unquote(await bb3.query("SYST:CHAN:FUNC:CAT? (@202)")), [1, 2, 3, 4, 5, 6, 7].flatMap(pin => ["DIG", `DOUT${pin}`]));
     assert.deepEqual(unquote(await bb3.query("SYST:CHAN:FUNC:CAT? (@212)")), ["U", "AOUT2"]);
+    assert.deepEqual(unquote(await bb3.query("SYST:CHAN:FUNC:CAT? (@217)")), ["DIG", "SW1"]);
+    assert.deepEqual(unquote(await bb3.query("SYST:CHAN:FUNC:CAT? (@223)")), ["DIG", "SW7"]);
 });
 
 test("bio2210 digital inputs and outputs", { slots }, async bb3 => {
@@ -107,8 +109,9 @@ test("bio2210 analog inputs and outputs", { slots }, async bb3 => {
 test("bio2210 function generator", { slots }, async bb3 => {
     await bb3.write("INST:SEL (@211)");
     await bb3.write("VOLT:FUNC:SHAP SQU");
-    await bb3.write("VOLT:FUNC:FREQ 1000");
-    await bb3.expectError("VOLT:FUNC:FREQ 1001", -222);
+    assert.equal(await bb3.queryFloat("VOLT:FUNC:FREQ? MAX"), 100000);
+    await bb3.write("VOLT:FUNC:FREQ 100000");
+    await bb3.expectError("VOLT:FUNC:FREQ 100001", -222);
     await bb3.write("VOLT:FUNC:FREQ 0.5");
     await bb3.write("VOLT:FUNC:AMPL 4");
     await bb3.write("VOLT:FUNC:OFFS 5");
@@ -132,11 +135,79 @@ test("bio2210 function generator", { slots }, async bb3 => {
     assert.equal(await bb3.queryInt("MEAS:DIG? (@201)"), 1);
 });
 
+test("bio2210 function generator, high frequencies", { slots }, async bb3 => {
+    await bb3.write("INST:SEL (@202)");
+    assert.equal(await bb3.queryFloat("SOUR:DIG:FUNC:FREQ? 1,MAX"), 1000000);
+    await bb3.expectError("SOUR:DIG:FUNC:FREQ 1,1000001", -222);
+    for (let pin = 1; pin <= 7; pin++) {
+        await bb3.write(`SOUR:DIG:MODE ${pin},FUNC`);
+        await bb3.write(`SOUR:DIG:FUNC:FREQ ${pin},${pin === 1 ? 1000000 : 1000 * pin}`);
+    }
+
+    // the average of 200 readings, with frequencies that spread them over the period
+    await bb3.write("SENS:NPLC 25,(@205:206)");
+    const voltages = [];
+    for (const [channel, frequency, shape, duty, average] of [[211, 99307, "SIN", 50, 5], [212, 20307, "PULS", 25, 4]]) {
+        await bb3.write(`INST:SEL (@${channel})`);
+        await bb3.write(`VOLT:FUNC:SHAP ${shape}`);
+        await bb3.write(`VOLT:FUNC:FREQ ${frequency}`);
+        await bb3.write("VOLT:FUNC:AMPL 4");
+        await bb3.write("VOLT:FUNC:OFFS 5");
+        await bb3.write(`VOLT:FUNC:DUTY ${duty}`);
+        await bb3.write("VOLT:MODE FUNC");
+        voltages.push([channel - 6, average]);
+    }
+
+    await bb3.write("INIT");
+    for (const [channel, average] of voltages) {
+        await waitNear(bb3, `MEAS:VOLT? (@${channel})`, average, 0.05);
+    }
+    // DOUT4 at 4 kHz is high in some readings and low in others
+    const levels = new Set();
+    for (let i = 0; i < 100 && levels.size < 2; i++) {
+        levels.add(await bb3.queryInt("MEAS:DIG? (@201)") & 8);
+    }
+    assert.equal(levels.size, 2);
+
+    // a pin of the function generator can't be a PWM output
+    await bb3.expectError("SOUR:PWM:STAT 1,(@213)", -221);
+
+    await bb3.write("ABOR");
+    for (const [channel] of voltages) {
+        await waitNear(bb3, `MEAS:VOLT? (@${channel})`, 0, 0.01);
+    }
+    assert.equal(await bb3.queryInt("MEAS:DIG? (@201)"), 0);
+});
+
+test("bio2210 function generator on the switches", { slots }, async bb3 => {
+    await bb3.write("INST:SEL (@217)");
+    assert.equal(await bb3.queryFloat("SOUR:DIG:FUNC:FREQ? 1,MAX"), 100);
+    await bb3.expectError("SOUR:DIG:FUNC:FREQ 1,101", -222);
+    await bb3.expectError("SOUR:DIG:MODE 2,FUNC", -224);
+    await bb3.write("SOUR:DIG:FUNC:FREQ 1,0.5");
+    await bb3.write("SOUR:DIG:MODE 1,FUNC");
+    assert.equal(await bb3.queryStr("SOUR:DIG:MODE? 1"), "FUNC");
+    // SW2 stays as it is
+    await bb3.write("ROUT:CLOS (@218)");
+
+    await bb3.write("INIT");
+    // the first half of the period: on
+    await waitNear(bb3, "MEAS:VOLT? (@204)", 0.9, 0.05);
+    // the second one: off
+    await sleep(1000);
+    await waitNear(bb3, "MEAS:VOLT? (@204)", 12, 0.05);
+    await sleep(1000);
+    await waitNear(bb3, "MEAS:VOLT? (@204)", 0.9, 0.05);
+    await bb3.write("ABOR");
+    await waitNear(bb3, "MEAS:VOLT? (@204)", 12, 0.05);
+    assert.equal(await bb3.query("ROUT:CLOS? (@217:218)"), "0,1");
+});
+
 test("bio2210 PWM, the clock output and the pins in use", { slots }, async bb3 => {
-    // PWM1 .. PWM3 have one frequency
     await bb3.write("SOUR:PWM:FREQ 100,(@213)");
+    await bb3.write("SOUR:PWM:FREQ 2500,(@214)");
     await bb3.write("SOUR:PWM:FREQ 1000000,(@216)");
-    assert.equal(await bb3.query("SOUR:PWM:FREQ? (@213:216)"), "100,100,100,1000000");
+    assert.equal(await bb3.query("SOUR:PWM:FREQ? (@213:216)"), "100,2500,1000,1000000");
     await bb3.expectError("SOUR:PWM:FREQ 1000001,(@213)", -224);
     await bb3.write("SOUR:PWM:DUTY 100,(@213,214)");
     await bb3.write("SOUR:PWM:STAT 1,(@213,214)");

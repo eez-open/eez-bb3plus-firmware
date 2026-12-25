@@ -153,7 +153,7 @@ bb3_scpi_result_t scpi_cmd_sourceDigitalClockFrequencyQ(bb3_scpi_req_t *req) {
 ////////////////////////////////////////////////////////////////////////////////
 // Low-side switches
 
-// The switches of the channels, bit 0 - S1. false if a channel is not a switch.
+// The switches of the channels, bit 0 - SW1. false if a channel is not a switch.
 static bool get_switches(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist, uint8_t *switches) {
     if (!bb3_scpi_check_channels(req, chanlist, CHANNEL_SWITCH1, NUM_SWITCHES)) {
         return false;
@@ -518,17 +518,18 @@ static bool get_aout_resource(bb3_scpi_req_t *req, uint8_t channel, uint8_t *res
 }
 
 // Function generator resource of the pin of the selected digital output
-// channel.
+// channel. The channel of a switch has only the pin 1, the switch.
 static bool get_dout_resource(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, uint8_t *resource) {
-    if (channel != CHANNEL_DOUT) {
+    bool is_switch = channel >= CHANNEL_SWITCH1 && channel < CHANNEL_SWITCH1 + NUM_SWITCHES;
+    if (channel != CHANNEL_DOUT && !is_switch) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
         return false;
     }
-    if (pin < 1 || pin > NUM_DOUT) {
+    if (pin < 1 || pin > (is_switch ? 1 : NUM_DOUT)) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
         return false;
     }
-    *resource = FUNCGEN_RESOURCE_DOUT1 + (uint8_t)(pin - 1);
+    *resource = is_switch ? FUNCGEN_RESOURCE_SWITCH1 + channel - CHANNEL_SWITCH1 : FUNCGEN_RESOURCE_DOUT1 + (uint8_t)(pin - 1);
     return true;
 }
 
@@ -1176,7 +1177,8 @@ bb3_scpi_result_t scpi_cmd_diagnosticInformationCalibrationQ(bb3_scpi_req_t *req
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// Function generator resources of the channel: the DOUT pins, the analog output
+// Function generator resources of the channel: the DOUT pins, the analog output, the
+// switch
 
 bb3_scpi_result_t scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (chanlist.count != 1) {
@@ -1194,6 +1196,10 @@ bb3_scpi_result_t scpi_cmd_systemChannelFunctionCatalogQ(bb3_scpi_req_t *req, bb
     } else if (channel >= CHANNEL_AOUT1 && channel < CHANNEL_AOUT1 + NUM_AOUT) {
         snprintf(label, sizeof(label), "AOUT%u", channel - CHANNEL_AOUT1 + 1U);
         bb3_scpi_result_string(req, "U");
+        bb3_scpi_result_string(req, label);
+    } else if (channel >= CHANNEL_SWITCH1 && channel < CHANNEL_SWITCH1 + NUM_SWITCHES) {
+        snprintf(label, sizeof(label), "SW%u", channel - CHANNEL_SWITCH1 + 1U);
+        bb3_scpi_result_string(req, "DIG");
         bb3_scpi_result_string(req, label);
     }
     return BB3_SCPI_RESULT_OK;

@@ -72,6 +72,11 @@ void bb3_waveform_update(bb3_waveform_t *waveform, const bb3_waveform_params_t *
 // their phase shift apart, also on different modules.
 float bb3_waveform_get_value(const bb3_waveform_t *waveform, uint32_t n);
 
+// The phase at the sample n, the whole range of its 32 bits is one period. For a module
+// that makes the waveform in another way, e.g. with a timer or from a table, in step
+// with the values of bb3_waveform_get_value.
+uint32_t bb3_waveform_get_phase(const bb3_waveform_t *waveform, uint32_t n);
+
 // The lowest and the highest value.
 void bb3_waveform_get_range(const bb3_waveform_params_t *params, float *min, float *max);
 

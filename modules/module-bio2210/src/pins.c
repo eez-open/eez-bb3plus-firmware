@@ -20,6 +20,7 @@
 #include "hw.h"
 
 static pin_user_t users[NUM_DOUT];
+static uint8_t funcgen_pulses;
 static bool inhibited;
 
 static hw_pin_function_t get_function(uint8_t pin) {
@@ -27,7 +28,8 @@ static hw_pin_function_t get_function(uint8_t pin) {
         return HW_PIN_GPIO;
     }
     switch (users[pin]) {
-    case PIN_USER_PWM: return HW_PIN_PWM;
+    case PIN_USER_FUNCGEN: return funcgen_pulses & (1 << pin) ? HW_PIN_PULSE : HW_PIN_GPIO;
+    case PIN_USER_PWM: return HW_PIN_PULSE;
     case PIN_USER_CLOCK: return HW_PIN_CLOCK;
     case PIN_USER_UART: return HW_PIN_UART;
     // the chip select is written as a digital output (dout_set_driven_pins)
@@ -38,6 +40,7 @@ static hw_pin_function_t get_function(uint8_t pin) {
 
 void pins_init(void) {
     inhibited = false;
+    funcgen_pulses = 0;
     hw_dout_write(0);
     for (uint8_t pin = 0; pin < NUM_DOUT; pin++) {
         users[pin] = PIN_USER_DOUT;
@@ -66,6 +69,16 @@ void pins_release(uint8_t pin, pin_user_t user) {
 
 pin_user_t pins_get_user(uint8_t pin) {
     return users[pin];
+}
+
+void pins_set_funcgen_pulses(uint8_t mask) {
+    uint8_t changed = funcgen_pulses ^ mask;
+    funcgen_pulses = mask;
+    for (uint8_t pin = 0; pin < NUM_DOUT; pin++) {
+        if (changed & (1 << pin)) {
+            hw_pin_set_function(pin, get_function(pin));
+        }
+    }
 }
 
 uint8_t pins_get_used(void) {

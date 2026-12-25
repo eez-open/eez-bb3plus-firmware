@@ -21,7 +21,7 @@
 
 ////////////////////////////////////////////////////////////////////////////////
 // funcgen.c - function generator: waveforms on the digital outputs (DOUT1 ..
-// DOUT7) and the analog outputs (AOUT1, AOUT2).
+// DOUT7), the analog outputs (AOUT1, AOUT2) and the switches (SW1 .. SW7).
 //
 // Each output has a trigger mode, FIXed or FUNCgen. Outputs in FUNCgen mode
 // run their waveform from the trigger start (INITiate, *TRG) and return to
@@ -31,22 +31,25 @@
 
 #include "module.h"
 
-// samples per second, each sample updates all the running outputs
+// samples per second, for the slow waveforms of the digital outputs and the switches
 #define FUNCGEN_SAMPLE_RATE 50000
 
-// funcgen resources: DOUT1 .. DOUT7 pins, then AOUT1, AOUT2
+// funcgen resources: DOUT1 .. DOUT7 pins, then AOUT1, AOUT2, then the switches SW1 .. SW7
 #define FUNCGEN_RESOURCE_DOUT1 0
 #define FUNCGEN_RESOURCE_AOUT1 NUM_DOUT
-#define FUNCGEN_NUM_RESOURCES (NUM_DOUT + NUM_AOUT)
+#define FUNCGEN_RESOURCE_SWITCH1 (NUM_DOUT + NUM_AOUT)
+#define FUNCGEN_NUM_RESOURCES (NUM_DOUT + NUM_AOUT + NUM_SWITCHES)
 
 // The waveform parameters of a resource are a bb3_waveform_params_t. Digital
-// outputs: DC, SQUARE and PULSE only, high if the value is above 0.5.
+// outputs and switches: DC, SQUARE and PULSE only, high (on) if the value is above 0.5.
 //
 // The functions that return int return 0 or the SCPI error
 // (BB3_SCPI_ERROR_...).
 
 // also the trigger callbacks (bb3_trigger_init)
 void funcgen_init(void);
+// From the main loop: the switches (ioexp_set_funcgen), before ioexp_tick.
+void funcgen_tick(void);
 // *RST: the waveforms stop (bb3_trigger_abort), the trigger modes FIXed, the
 // default parameters
 void funcgen_reset(void);
@@ -86,6 +89,9 @@ bool funcgen_get_value(uint8_t resource, float *value);
 // Digital outputs driven by the function generator (bit 0 - DOUT1).
 uint8_t funcgen_get_dout_mask(void);
 
+// The calibration of the analog output changed.
+void funcgen_update_aout(uint8_t aout);
+
 // The digital outputs (bit 0 - DOUT1). funcgen.c owns their state: the sample
 // interrupt writes the outputs (hw_dout_write) with the pins it drives and the
 // fixed state of the others.
@@ -103,7 +109,10 @@ void dout_set_driven_pins(uint8_t mask, uint8_t state);
 void dout_set_inhibited(bool inhibited);
 
 // Called by the sample timer interrupt (or by the simulator), computes and
-// writes the next sample.
+// writes the next sample of the digital outputs.
 void funcgen_on_sample(void);
+// The codes of the DAC, from the code number first, HW_DAC_RATE per second. Called by the
+// interrupt of the DAC (or by the simulator).
+void funcgen_get_codes(uint8_t aout, uint64_t first, uint16_t *codes, uint32_t count);
 
 #endif // FUNCGEN_H

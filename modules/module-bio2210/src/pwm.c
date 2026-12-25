@@ -21,49 +21,25 @@
 #include "module.h"
 #include "hw.h"
 #include "pins.h"
+#include "pulse.h"
 #include "pwm.h"
 
-////////////////////////////////////////////////////////////////////////////////
-// PWM. TIM1 (PWM1, PWM2, PWM3) is a 16-bit timer: the prescaler is the smallest
-// one with which the period fits in 16 bits, so the duty resolution is as high
-// as possible (at 1 MHz it is 250 steps). TIM5 (PWM4) has 32 bits, it needs no
-// prescaler.
-
-// the channels on TIM1, then the one on TIM5
-#define TIMER5_CHANNEL HW_PWM_TIMER1_NUM_CHANNELS
-
-static float timer1_frequency;
-static float timer5_frequency;
+static float frequencies[NUM_PWM];
 static float duties[NUM_PWM];
 static bool states[NUM_PWM];
 
-static uint32_t get_pulse(uint8_t channel, uint32_t period) {
-    // pulse = period is always high
-    return states[channel] ? (uint32_t)llround((double)period * duties[channel] / 100.0) : 0;
-}
-
-static void update_timer1(void) {
-    double ticks = (double)HW_PWM_CLOCK / timer1_frequency;
-    uint32_t prescaler = (uint32_t)ceil(ticks / HW_PWM_TIMER1_MAX_PERIOD);
-    uint32_t period = (uint32_t)lround(ticks / prescaler);
-
-    uint32_t pulse[HW_PWM_TIMER1_NUM_CHANNELS];
-    for (uint8_t channel = 0; channel < HW_PWM_TIMER1_NUM_CHANNELS; channel++) {
-        pulse[channel] = get_pulse(channel, period);
-    }
-    hw_pwm_timer1_write(prescaler, period, pulse);
-}
-
-static void update_timer5(void) {
-    uint32_t period = (uint32_t)llround((double)HW_PWM_CLOCK / timer5_frequency);
-    hw_pwm_timer5_write(period, get_pulse(TIMER5_CHANNEL, period));
+static uint8_t get_pin(uint8_t channel) {
+    return PWM_FIRST_PIN + channel;
 }
 
 static void update(uint8_t channel) {
-    if (channel < HW_PWM_TIMER1_NUM_CHANNELS) {
-        update_timer1();
-    } else {
-        update_timer5();
+    if (states[channel]) {
+        hw_pulse_t pulse = { .start = 0 };
+        pulse_set_frequency(&pulse, frequencies[channel]);
+        pulse_set_duty(&pulse, duties[channel]);
+        // the same time origin for all, so the ones with the same frequency start their
+        // periods together
+        hw_pulse_write(get_pin(channel), &pulse, 0);
     }
 }
 
@@ -72,14 +48,11 @@ static bool clock_enabled;
 static uint8_t clock_divider;
 
 void pwm_init(void) {
-    timer1_frequency = PWM_DEFAULT_FREQUENCY;
-    timer5_frequency = PWM_DEFAULT_FREQUENCY;
     for (uint8_t channel = 0; channel < NUM_PWM; channel++) {
+        frequencies[channel] = PWM_DEFAULT_FREQUENCY;
         duties[channel] = PWM_DEFAULT_DUTY;
         states[channel] = false;
     }
-    update_timer1();
-    update_timer5();
 
     clock_enabled = false;
     clock_divider = CLOCK_OUTPUT_DEFAULT_DIVIDER;
@@ -95,14 +68,17 @@ void pwm_reset(void) {
 }
 
 bb3_scpi_error_t pwm_set_state(uint8_t channel, bool enabled) {
-    uint8_t pin = PWM_FIRST_PIN + channel;
+    if (enabled == states[channel]) {
+        return 0;
+    }
     if (enabled) {
-        bb3_scpi_error_t error = pins_take(pin, PIN_USER_PWM);
+        bb3_scpi_error_t error = pins_take(get_pin(channel), PIN_USER_PWM);
         if (error) {
             return error;
         }
     } else {
-        pins_release(pin, PIN_USER_PWM);
+        pins_release(get_pin(channel), PIN_USER_PWM);
+        hw_pulse_stop(get_pin(channel));
     }
     states[channel] = enabled;
     update(channel);
@@ -114,16 +90,12 @@ bool pwm_get_state(uint8_t channel) {
 }
 
 void pwm_set_frequency(uint8_t channel, float frequency) {
-    if (channel < HW_PWM_TIMER1_NUM_CHANNELS) {
-        timer1_frequency = frequency;
-    } else {
-        timer5_frequency = frequency;
-    }
+    frequencies[channel] = frequency;
     update(channel);
 }
 
 float pwm_get_frequency(uint8_t channel) {
-    return channel < HW_PWM_TIMER1_NUM_CHANNELS ? timer1_frequency : timer5_frequency;
+    return frequencies[channel];
 }
 
 void pwm_set_duty(uint8_t channel, float duty) {

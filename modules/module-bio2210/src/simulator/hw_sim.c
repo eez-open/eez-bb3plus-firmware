@@ -42,7 +42,6 @@ response to the assets request frame.
 #include "../eeprom.h"
 #include "../funcgen.h"
 #include "../ioexp.h"
-#include "../pwm.h"
 #include "../readings.h"
 #include "../streams.h"
 
@@ -69,7 +68,7 @@ response to the assets request frame.
 // Hardware that doesn't work:
 //   <NAME>_IOEXP_FAULT      1 no answer, 2 another device, 3 a bit of the register
 //                           with the switches always reads 0
-//   <NAME>_IOEXP_OPEN_PINS  the switch pins without a connection, bit 0 - S1
+//   <NAME>_IOEXP_OPEN_PINS  the switch pins without a connection, bit 0 - SW1
 //   <NAME>_IOEXP_LATE_MS    the I/O expander doesn't answer for so long after the
 //                           start
 //   <NAME>_EEPROM_FAULT     1 no answer, 2 it doesn't write
@@ -105,6 +104,14 @@ static double get_time(void) {
 
 uint32_t hw_tick_ms(void) {
     return (uint32_t)(bb3_sim_time_us() / 1000U);
+}
+
+static uint64_t get_cycles(double t) {
+    return (uint64_t)(t * HW_CLOCK);
+}
+
+uint64_t hw_get_cycles(void) {
+    return (bb3_sim_time_us() - start_us) * (HW_CLOCK / 1000000U);
 }
 
 void hw_get_unique_id(uint32_t id[3]) {
@@ -147,6 +154,8 @@ void hw_get_diag(hw_diag_t *diag) {
         diag->lr = 0x08005678;
         diag->fault = 0x00008200;
     }
+    diag->clamp_is_input = true;
+    diag->clamp_is_high = !settings.clamp;
     diag->vdda = 2.495f;
     diag->temperature = 34.0f;
     diag->loops_per_second = loop.per_second;
@@ -213,7 +222,7 @@ static void write_fxl6408(uint8_t reg, uint8_t value) {
     }
 }
 
-// The switches that are on, bit 0 - S1, and +VIO: 3.3 V with the pin 7 low
+// The switches that are on, bit 0 - SW1, and +VIO: 3.3 V with the pin 7 low
 static uint8_t get_switches(void) {
     return fxl6408[FXL6408_OUTPUT] & get_fxl6408_driven() & 0x7F & ~settings.ioexp_open_pins;
 }
@@ -295,6 +304,18 @@ hw_i2c_result_t hw_i2c_transfer(uint8_t address, const uint8_t *tx, uint16_t tx_
     }
 }
 
+// the write is done at once
+static hw_i2c_result_t write_result;
+
+void hw_i2c_start_write(uint8_t address, const uint8_t *tx, uint8_t tx_size) {
+    write_result = hw_i2c_transfer(address, tx, tx_size, NULL, 0);
+}
+
+bool hw_i2c_poll_write(hw_i2c_result_t *result) {
+    *result = write_result;
+    return true;
+}
+
 void hw_i2c_set_fast(bool fast) {
     (void)fast;
 }
@@ -306,15 +327,15 @@ void hw_i2c_get_lines(bool *scl, bool *sda, bool *smba) {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
-// The digital outputs, with their functions, PWM and the clock output
+// The digital outputs, with their functions, the pulses and the clock output
 
 static uint8_t dout_state;
 static hw_pin_function_t pin_functions[NUM_DOUT];
 
 static struct {
-    double frequency;
-    double duty; // 0 .. 1
-} pwms[NUM_PWM];
+    hw_pulse_t pulse;
+    uint64_t origin;
+} pulses[NUM_DOUT];
 
 static double clock_output_frequency;
 
@@ -326,16 +347,24 @@ void hw_pin_set_function(uint8_t pin, hw_pin_function_t function) {
     pin_functions[pin] = function;
 }
 
-void hw_pwm_timer1_write(uint32_t prescaler, uint32_t period, const uint32_t pulse[HW_PWM_TIMER1_NUM_CHANNELS]) {
-    for (uint8_t i = 0; i < HW_PWM_TIMER1_NUM_CHANNELS; i++) {
-        pwms[i].frequency = (double)HW_PWM_CLOCK / prescaler / period;
-        pwms[i].duty = (double)pulse[i] / period;
-    }
+void hw_pulse_write(uint8_t pin, const hw_pulse_t *pulse, uint64_t origin) {
+    pulses[pin].pulse = *pulse;
+    pulses[pin].origin = origin;
 }
 
-void hw_pwm_timer5_write(uint32_t period, uint32_t pulse) {
-    pwms[HW_PWM_TIMER1_NUM_CHANNELS].frequency = (double)HW_PWM_CLOCK / period;
-    pwms[HW_PWM_TIMER1_NUM_CHANNELS].duty = (double)pulse / period;
+void hw_pulse_stop(uint8_t pin) {
+    memset(&pulses[pin], 0, sizeof(pulses[pin]));
+}
+
+static bool is_pulse_high(uint8_t pin, double t) {
+    const hw_pulse_t *pulse = &pulses[pin].pulse;
+    if (pulse->period == 0) {
+        // stopped
+        return false;
+    }
+    uint64_t cycles = get_cycles(t);
+    uint64_t ticks = cycles > pulses[pin].origin ? (cycles - pulses[pin].origin) / pulse->prescaler : 0;
+    return (ticks + pulse->start) % pulse->period < pulse->high;
 }
 
 void hw_clock_output_write(uint8_t divider) {
@@ -353,7 +382,7 @@ static uint8_t get_dout(double t) {
     for (uint8_t pin = 0; pin < NUM_DOUT; pin++) {
         bool high;
         switch (pin_functions[pin]) {
-        case HW_PIN_PWM: high = get_square(pwms[pin - PWM_FIRST_PIN].frequency, pwms[pin - PWM_FIRST_PIN].duty, t); break;
+        case HW_PIN_PULSE: high = is_pulse_high(pin, t); break;
         case HW_PIN_CLOCK: high = get_square(clock_output_frequency, 0.5, t); break;
         case HW_PIN_UART: high = true; break;
         case HW_PIN_SPI: high = false; break;
@@ -367,7 +396,7 @@ static uint8_t get_dout(double t) {
 ////////////////////////////////////////////////////////////////////////////////
 // The inputs
 //   AIN1: 24 V with a bit of ripple, or the test sine (<NAME>_TEST_SINE_HZ)
-//   AIN2: 12 V, 0.9 V while S1 is on (a load on S1)
+//   AIN2: 12 V, 0.9 V while SW1 is on (a load on SW1)
 //   AIN3, AIN4: AOUT1 and AOUT2 (loopback)
 //   AIN5: +VIO
 //   AIN6: 5 V
@@ -383,9 +412,22 @@ void hw_dac_write(uint8_t aout, uint16_t code) {
     dac_codes[aout] = code;
 }
 
+static uint8_t dac_running;
+static uint64_t dac_origin;
+
+void hw_dac_run(uint8_t aouts, uint64_t origin) {
+    dac_running = aouts;
+    dac_origin = origin;
+}
+
 // the op-amp of an output doesn't go lower than a few mV
-static double get_aout(uint8_t aout) {
-    double voltage = dac_codes[aout] * 10.391 / (HW_DAC_CODE_MAX + 1);
+static double get_aout(uint8_t aout, double t) {
+    uint16_t code = dac_codes[aout];
+    uint64_t cycles = get_cycles(t);
+    if (dac_running & (1 << aout) && cycles >= dac_origin) {
+        funcgen_get_codes(aout, (cycles - dac_origin) / (HW_CLOCK / HW_DAC_RATE), &code, 1);
+    }
+    double voltage = code * 10.391 / (HW_DAC_CODE_MAX + 1);
     return voltage < 0.005 ? 0.005 : voltage;
 }
 
@@ -398,8 +440,8 @@ static double get_ain(uint8_t ain, double t) {
         }
         return 24.0 + 0.1 * sin(2 * PI * 100.0 * fmod(t, 1.0));
     case 1: return get_switches() & 1 ? 0.9 : 12.0;
-    case 2: return get_aout(0);
-    case 3: return get_aout(1);
+    case 2: return get_aout(0, t);
+    case 3: return get_aout(1, t);
     case 4: return get_vio();
     case 5: return 5.0;
     default: return 0;
@@ -417,6 +459,10 @@ static uint8_t get_din(double t) {
 
 uint8_t hw_din_read(void) {
     return get_din(get_time());
+}
+
+uint8_t hw_dout_read(void) {
+    return get_dout(get_time());
 }
 
 bool hw_is_clamped(void) {

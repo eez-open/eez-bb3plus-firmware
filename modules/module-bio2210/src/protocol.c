@@ -48,8 +48,8 @@
 // callbacks below and the trigger callbacks of funcgen.c.
 
 // The field groups of the module (generated module_fields.h): the function
-// generator of each resource (DOUT1..7, then AOUT1, AOUT2, as the funcgen.c
-// resources), the analog inputs and outputs and the PWM channels.
+// generator of each resource (DOUT1..7, then AOUT1, AOUT2, then SW1..SW7, as the
+// funcgen.c resources), the analog inputs and outputs and the PWM channels.
 _Static_assert(MODULE_FIELD_FUNCGEN_COUNT == FUNCGEN_NUM_RESOURCES, "funcgen fields");
 _Static_assert(MODULE_FIELD_AIN_COUNT == NUM_AIN, "ain fields");
 _Static_assert(MODULE_FIELD_AOUT_COUNT == NUM_AOUT, "aout fields");
@@ -281,10 +281,13 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         value->i32 = dout_get_output_state();
         return true;
     }
-    case MODULE_FIELD_SWITCHES:
-        ioexp_set_switches((uint8_t)value->i32);
-        value->i32 = ioexp_get_switches();
+    case MODULE_FIELD_SWITCHES: {
+        // as the digital outputs
+        uint8_t mask = ioexp_get_funcgen_mask();
+        ioexp_set_switches((uint8_t)(((uint8_t)value->i32 & ~mask) | (ioexp_get_switches() & mask)));
+        value->i32 = ioexp_get_output();
         return true;
+    }
     case MODULE_FIELD_DIN_ENABLED:
         din_set_enabled((uint8_t)value->i32);
         return true;
@@ -342,7 +345,8 @@ static void update_fields(void) {
         users |= pins_get_user(pin) << (3 * pin);
     }
     f->dout_users = users;
-    f->switches = ioexp_get_switches();
+    // with the ones of the function generator
+    f->switches = ioexp_get_output();
 
     int32_t running = 0;
     for (uint8_t resource = 0; resource < FUNCGEN_NUM_RESOURCES; resource++) {

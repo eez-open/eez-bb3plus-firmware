@@ -162,7 +162,7 @@ static void add_ioexp_text(char *text, size_t size) {
         add(text, size, "no connection to the driver of");
         for (uint8_t i = 0; i < NUM_SWITCHES; i++) {
             if (d.open_pins & (1 << i)) {
-                add(text, size, " S%u", i + 1U);
+                add(text, size, " SW%u", i + 1U);
             }
         }
         break;
@@ -207,7 +207,9 @@ void diag_get_text(diag_item_t item, char *text, size_t size) {
         }
         break;
     case DIAG_CLAMP:
-        add(text, size, "Pin voltage: %s", is_clamped ? "above +VIO on a digital pin" : "not above +VIO");
+        // the signal has no other pin to check it: an input that the clamp pulls low
+        add(text, size, "Pin voltage: %s, CLAMP_FAULT is %s, now %s", is_clamped ? "above +VIO on a digital pin" : "not above +VIO",
+            hw.clamp_is_input ? "an input" : "NOT AN INPUT", hw.clamp_is_high ? "high" : "low");
         break;
     case DIAG_ADC:
         add(text, size, "Analog inputs: %lu readings per second", (unsigned long)readings_per_second);

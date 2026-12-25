@@ -23,7 +23,7 @@
 // through these functions. src/hw/ implements them on the board and
 // src/simulator/hw_sim.c in the simulator. The hardware calls back into src/:
 // the ADC interrupt or the DMA puts the readings to readings.c, the TIM7 interrupt
-// calls funcgen_on_sample() (funcgen.h).
+// calls funcgen_on_sample() and the one of the DAC funcgen_get_codes() (funcgen.h).
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -35,6 +35,10 @@
 
 // milliseconds, wraps around
 uint32_t hw_tick_ms(void);
+// The clock of the MCU and of its timers, and the time in its cycles, it doesn't wrap
+// around. Only from the main loop.
+#define HW_CLOCK 250000000U
+uint64_t hw_get_cycles(void);
 // waits, only for the short waits of the drivers
 void hw_delay_us(uint32_t us);
 // the unique device ID of the MCU
@@ -74,6 +78,10 @@ typedef struct {
     // its internal reference by ADC1; NAN until measured
     float vdda;
     float temperature;
+
+    // the pin of the clamp of the digital lines (hw_is_clamped) as it is set up now
+    bool clamp_is_input;
+    bool clamp_is_high;
 
     // the main loop: the passes per second and the longest pass (us) in the
     // last second
@@ -129,8 +137,17 @@ uint32_t hw_adc_get_sync_position(float *fraction);
 
 #define HW_DAC_CODE_MAX 4095
 
-// also from the function generator interrupt
 void hw_dac_write(uint8_t aout, uint16_t code);
+
+// The function generator of the analog outputs: a timer gives the DAC HW_DAC_RATE codes
+// per second, funcgen_get_codes (funcgen.h) makes them, from an interrupt.
+#define HW_DAC_RATE 1000000U
+// aouts: the outputs that run, bit 0 - AOUT1, the others have the code of hw_dac_write.
+// The code 0 is at the time origin (hw_get_cycles). It takes a while to make the first
+// codes: the output starts at the origin if that is HW_DAC_START_CYCLES from now, later
+// with the code of that time if it is sooner.
+#define HW_DAC_START_CYCLES (HW_CLOCK / 5000U) // 200 us
+void hw_dac_run(uint8_t aouts, uint64_t origin);
 
 ////////////////////////////////////////////////////////////////////////////////
 // hw/pins.c - the digital inputs and outputs
@@ -142,10 +159,12 @@ uint8_t hw_din_read(void);
 // HW_PIN_GPIO keeps it and gets the state when it is HW_PIN_GPIO again. Also from
 // the function generator interrupt.
 void hw_dout_write(uint8_t state);
+// the levels of the pins now, also of the ones with another function
+uint8_t hw_dout_read(void);
 
 typedef enum {
     HW_PIN_GPIO,
-    HW_PIN_PWM,   // DOUT4 .. DOUT7: PWM1 .. PWM4
+    HW_PIN_PULSE, // the timer of hw_pulse_write
     HW_PIN_CLOCK, // DOUT6
     HW_PIN_UART,  // DOUT1
     HW_PIN_SPI    // DOUT2, DOUT3
@@ -159,18 +178,26 @@ void hw_pin_set_function(uint8_t pin, hw_pin_function_t function);
 bool hw_is_clamped(void);
 
 ////////////////////////////////////////////////////////////////////////////////
-// hw/pwm.c - the PWM timers and the clock output
+// hw/pulse.c - the timers that make the pulses of the digital outputs, for PWM and for
+// the function generator, and the clock output
 
-// PWM1, PWM2 and PWM3 are on TIM1, PWM4 is on TIM5
-#define HW_PWM_TIMER1_NUM_CHANNELS 3
-#define HW_PWM_CLOCK 250000000U
-// TIM1 is a 16-bit timer
-#define HW_PWM_TIMER1_MAX_PERIOD 65535U
+// A period has period ticks of HW_CLOCK / prescaler, the output is high in the first
+// high of them (0 - always low, period - always high). At the time origin
+// (hw_get_cycles) the output is at the tick start of a period.
+typedef struct {
+    uint32_t prescaler; // 1 .. HW_PULSE_MAX_PRESCALER
+    uint32_t period;    // 2 .. HW_PULSE_MAX_PERIOD
+    uint32_t high;
+    uint32_t start;
+} hw_pulse_t;
+#define HW_PULSE_MAX_PRESCALER 65536U
+#define HW_PULSE_MAX_PERIOD 65535U
 
-// The period in the timer ticks (HW_PWM_CLOCK / prescaler), and the ticks the
-// output is high, 0 .. period.
-void hw_pwm_timer1_write(uint32_t prescaler, uint32_t period, const uint32_t pulse[HW_PWM_TIMER1_NUM_CHANNELS]);
-void hw_pwm_timer5_write(uint32_t period, uint32_t pulse);
+// Any output can have any pulse, independent of the others. The pin gets it with
+// HW_PIN_PULSE. If only high changed, the period that runs ends as it was.
+void hw_pulse_write(uint8_t pin, const hw_pulse_t *pulse, uint64_t origin);
+// The timer is free, after the pin got another function.
+void hw_pulse_stop(uint8_t pin);
 
 // The clock output: HW_CLOCK_OUTPUT_SOURCE / divider, 0 - off. Only with the
 // 10 MHz clock of BB3+ (hw_diag_t.external_clock).
@@ -208,6 +235,13 @@ typedef enum {
 // (nine SCL pulses), HW_I2C_LINE_LOW only if that doesn't help.
 #define HW_I2C_MAX_SIZE 255
 hw_i2c_result_t hw_i2c_transfer(uint8_t address, const uint8_t *tx, uint16_t tx_size, uint8_t *rx, uint16_t rx_size);
+
+// A write of a few bytes without waiting for its end: hw_i2c_poll_write goes on with it
+// from the main loop, returns true with the result when it ended. A transfer started
+// in the meantime waits for it.
+#define HW_I2C_MAX_WRITE_SIZE 4
+void hw_i2c_start_write(uint8_t address, const uint8_t *tx, uint8_t tx_size);
+bool hw_i2c_poll_write(hw_i2c_result_t *result);
 
 // 400 kHz (fast) or 100 kHz
 void hw_i2c_set_fast(bool fast);

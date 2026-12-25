@@ -24,7 +24,7 @@
 // its options through this header. It has no HAL: what only the board has (the
 // HAL handles, the links with BB3+) is in hw/board.h, and the logic reaches the
 // hardware through the functions of hw.h. Each part of the logic has its own
-// header: ain.h, din.h, aout.h, pins.h, pwm.h, funcgen.h, ioexp.h, eeprom.h, serial.h,
+// header: ain.h, din.h, aout.h, pins.h, pulse.h, pwm.h, funcgen.h, ioexp.h, eeprom.h, serial.h,
 // cal.h, diag.h, readings.h and streams.h.
 //
 // The inputs and outputs are numbered from 1 in the names (as on the front
@@ -55,7 +55,7 @@
 #define CHANNEL_AIN1 2 // AIN1 .. AIN8
 #define CHANNEL_AOUT1 (CHANNEL_AIN1 + NUM_AIN)
 #define CHANNEL_PWM1 (CHANNEL_AOUT1 + NUM_AOUT)
-#define CHANNEL_SWITCH1 (CHANNEL_PWM1 + NUM_PWM) // S1 .. S7
+#define CHANNEL_SWITCH1 (CHANNEL_PWM1 + NUM_PWM) // SW1 .. SW7
 // total module channels
 #define NUM_CHANNELS (CHANNEL_SWITCH1 + NUM_SWITCHES)
 

@@ -46,6 +46,10 @@ bb3_scpi_error_t pins_take(uint8_t pin, pin_user_t user);
 void pins_release(uint8_t pin, pin_user_t user);
 pin_user_t pins_get_user(uint8_t pin);
 
+// The pins of the function generator that have the pulses of a timer (hw_pulse_write),
+// bit 0 - DOUT1. The others have the state of the digital outputs.
+void pins_set_funcgen_pulses(uint8_t mask);
+
 // The pins that don't have the state of the digital outputs (bit 0 - DOUT1):
 // PWM, clock, UART and SPI. The ones of the function generator are not in it.
 uint8_t pins_get_used(void);
