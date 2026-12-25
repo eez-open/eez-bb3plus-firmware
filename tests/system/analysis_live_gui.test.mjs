@@ -25,7 +25,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, configValue, test } from "../lib/bb3test.mjs";
-import { PAGE, drag, openMainMenu, touch, waitForGui, waitForPage, MENU_HISTORY } from "../lib/gui.mjs";
+import { PAGE, drag, openHistory, touch, waitForGui, waitForPage } from "../lib/gui.mjs";
 import { DisplayImage, PushClient } from "../lib/push.mjs";
 
 // display coordinates: the menu of the history page
@@ -62,9 +62,7 @@ const env = { DCP405PLUS_TEST_SINE_HZ: "50" };
 const addConfig = text => stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), text);
 
 async function openAnalysis(bb3) {
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_HISTORY);
-    await waitForPage(bb3, isHistory, "the history page");
+    await openHistory(bb3);
     await sleep(500);
     await touch(bb3, HISTORY_MENU);
     await waitForPage(bb3, page => page === PAGE.HISTORY_MENU, "the menu");

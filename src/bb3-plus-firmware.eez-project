@@ -3461,46 +3461,6 @@
         "native": true
       },
       {
-        "objID": "783eb5b8-7c15-a226-196c-6ad33ce405a3",
-        "name": "history_is_history",
-        "tags": "history",
-        "type": "integer",
-        "defaultValue": "1",
-        "native": true
-      },
-      {
-        "objID": "1f55522d-607a-0033-2b32-cadc60d5de5a",
-        "name": "history_is_recording",
-        "tags": "history",
-        "type": "integer",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "053031b3-936e-61ca-4997-c7d51bd31f13",
-        "name": "history_is_file",
-        "tags": "history",
-        "type": "integer",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "c2088a35-46c2-3dda-f3b9-4045c50448b6",
-        "name": "history_has_file",
-        "tags": "history",
-        "type": "boolean",
-        "defaultValue": "0",
-        "native": true
-      },
-      {
-        "objID": "9a54561d-8493-c3f4-7c69-9150c0e07caa",
-        "name": "history_file_name",
-        "tags": "history",
-        "type": "string",
-        "defaultValue": "\"No file is open\"",
-        "native": true
-      },
-      {
         "objID": "91f11a44-1391-dcc8-01ac-c93bde5541ae",
         "name": "history_recording_file",
         "tags": "history",
@@ -9038,17 +8998,6 @@
       "implementationType": "native"
     },
     {
-      "objID": "8a529800-26b9-bc1d-4852-a4abe03391f9",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "history_show_sources",
-      "tags": "history",
-      "implementationType": "native"
-    },
-    {
       "objID": "3cf734b1-d44c-402a-248d-db6a3e7a8b83",
       "components": [],
       "connectionLines": [],
@@ -9331,28 +9280,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "history_back",
-      "tags": "history",
-      "implementationType": "native"
-    },
-    {
-      "objID": "ccdee195-11ee-c7f2-8605-974c0c8aef8c",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "history_select_history",
-      "tags": "history",
-      "implementationType": "native"
-    },
-    {
-      "objID": "efd560c6-a537-0dbb-1836-97fdd46a9ade",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "history_select_file",
       "tags": "history",
       "implementationType": "native"
     },
@@ -9848,17 +9775,6 @@
       "componentGroups": [],
       "userProperties": [],
       "name": "show_recordings",
-      "tags": "history",
-      "implementationType": "native"
-    },
-    {
-      "objID": "60dd7c0d-99e2-1dfe-3c35-8696dd3228d4",
-      "components": [],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "history_select_recordings",
       "tags": "history",
       "implementationType": "native"
     },
@@ -12580,7 +12496,7 @@
                           ]
                         },
                         {
-                          "objID": "b58e3fd8-08d3-4572-ae42-34e2051c7db4",
+                          "objID": "8220c1c8-004d-4e6d-a6c0-015e37724a0a",
                           "type": "ContainerWidget",
                           "left": 0,
                           "top": 0,
@@ -12590,7 +12506,7 @@
                           "customOutputs": [],
                           "style": {
                             "isStateStyle": false,
-                            "objID": "631483a5-d937-cd21-82c3-4c0902df2450",
+                            "objID": "945e0d5f-96ff-45a3-9e42-80c976332730",
                             "useStyle": "ui_tile",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -12598,16 +12514,16 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "23e616d1-966a-4041-8b13-25bfc13fe8f9",
+                              "objID": "dd661a1c-01ff-440a-b747-8b244eb91241",
                               "eventName": "CLICKED",
                               "handlerType": "action",
-                              "action": "show_history",
+                              "action": "show_recordings",
                               "userData": 0
                             }
                           ],
                           "widgets": [
                             {
-                              "objID": "33ea3e60-59d4-409b-9964-f0074e496b70",
+                              "objID": "0964b7bb-54ee-4486-abce-9edcb6315c39",
                               "type": "Text",
                               "left": 0,
                               "top": 0,
@@ -12618,7 +12534,7 @@
                               "data": "\"\\u0022\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "7a799f41-3dbb-6b35-4185-e9ca2d7a1afa",
+                                "objID": "97acd5f6-7fcb-4555-a08f-6a29a42e357e",
                                 "useStyle": "ui_tile_icon",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -12628,7 +12544,7 @@
                               "fitToContent": "none"
                             },
                             {
-                              "objID": "acbf871a-996d-46e4-a77a-f7937444dae4",
+                              "objID": "40f7f0b1-9b85-4984-8ae7-1db791c00476",
                               "type": "Text",
                               "left": 0,
                               "top": 0,
@@ -12636,10 +12552,10 @@
                               "height": 10,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "\"History\"",
+                              "data": "\"Recordings\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "70a3979a-05e5-2d88-9624-8438c0410a82",
+                                "objID": "b67bbaa6-de2e-46b6-8a1e-9bc5de81bdee",
                                 "useStyle": "ui_tile_label",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -51719,36 +51635,28 @@
                 {
                   "objID": "f993e103-e15c-101b-8973-aea0c3d9b06d",
                   "type": "Text",
-                  "left": 64,
-                  "top": 9,
-                  "width": 116,
-                  "height": 40,
+                  "left": 60,
+                  "top": 1,
+                  "width": 128,
+                  "height": 55,
                   "customInputs": [],
                   "customOutputs": [],
                   "data": "history_source_name",
                   "style": {
                     "isStateStyle": false,
-                    "objID": "ffc219c6-de4a-f8fb-6a1f-6549eaa745cb",
-                    "useStyle": "ui_title_bar_button",
+                    "objID": "cc4a4bc5-8dd6-4a2b-9fae-5d99d9515e82",
+                    "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
                   },
                   "timeline": [],
-                  "eventHandlers": [
-                    {
-                      "objID": "f697ca3e-27c7-17ba-8c3b-a1fd877c2560",
-                      "eventName": "CLICKED",
-                      "handlerType": "action",
-                      "action": "history_show_sources",
-                      "userData": 0
-                    }
-                  ],
+                  "eventHandlers": [],
                   "fitToContent": "none"
                 },
                 {
                   "objID": "2ac21960-a32a-faab-5622-c150080b9159",
                   "type": "Select",
-                  "left": 188,
+                  "left": 196,
                   "top": 0,
                   "width": 188,
                   "height": 56,
@@ -51931,7 +51839,7 @@
                 {
                   "objID": "2839feb6-9813-74a1-f81c-82e18a8bdfd1",
                   "type": "DisplayData",
-                  "left": 384,
+                  "left": 392,
                   "top": 5,
                   "width": 96,
                   "height": 48,
@@ -51975,9 +51883,9 @@
                 {
                   "objID": "b7eb6da3-fa9a-14dd-6526-5f74c9ba36d1",
                   "type": "Button",
-                  "left": 483,
+                  "left": 491,
                   "top": 1,
-                  "width": 56,
+                  "width": 52,
                   "height": 55,
                   "customInputs": [],
                   "customOutputs": [],
@@ -52004,9 +51912,9 @@
                 {
                   "objID": "0f369368-7c90-61f9-1ddc-2b1754cecdb0",
                   "type": "Button",
-                  "left": 539,
+                  "left": 543,
                   "top": 1,
-                  "width": 56,
+                  "width": 52,
                   "height": 55,
                   "customInputs": [],
                   "customOutputs": [],
@@ -52143,132 +52051,6 @@
       "top": 0,
       "width": 800,
       "height": 480,
-      "createAtStart": true,
-      "deleteOnScreenUnload": false
-    },
-    {
-      "objID": "744f789d-adcc-71e3-bc0d-9d0e5e7d14e5",
-      "components": [
-        {
-          "objID": "9ccdfed7-9e74-7509-f19c-289f5d00b109",
-          "type": "Button",
-          "left": 16,
-          "top": 12,
-          "width": 304,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"History\"",
-          "variantRules": [
-            {
-              "objID": "f641dc6b-c69d-47ee-a3f8-fa1ad7463829",
-              "variant": "selected",
-              "condition": "history_is_history == 1"
-            }
-          ],
-          "style": {
-            "isStateStyle": false,
-            "objID": "4b3939f9-ba93-59e2-671e-7139f0d9af3f",
-            "useStyle": "select_enum_item_popup_item",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "793906e8-1b85-ff75-8030-f56f8803cd8b",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "history_select_history",
-              "userData": 0
-            }
-          ]
-        },
-        {
-          "objID": "16464bc4-55cd-476d-6744-bb6ced9babd5",
-          "type": "Button",
-          "left": 16,
-          "top": 76,
-          "width": 304,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "\"Recordings\"",
-          "variantRules": [
-            {
-              "objID": "7e6b99b0-e70f-45ba-89cf-f101986f733f",
-              "variant": "selected",
-              "condition": "history_is_recording == 1"
-            }
-          ],
-          "style": {
-            "isStateStyle": false,
-            "objID": "606c899c-612e-b0cb-02b8-431d18eab509",
-            "useStyle": "select_enum_item_popup_item",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "c71de0cf-5767-1575-421e-c36e61ddabb0",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "history_select_recordings",
-              "userData": 0
-            }
-          ]
-        },
-        {
-          "objID": "13185bca-c525-9ec2-3a19-56a6de2e6891",
-          "type": "Button",
-          "left": 16,
-          "top": 140,
-          "width": 304,
-          "height": 56,
-          "customInputs": [],
-          "customOutputs": [],
-          "data": "history_file_name",
-          "variantRules": [
-            {
-              "objID": "21184efc-2daa-4a5f-adf3-284b91e44417",
-              "variant": "selected",
-              "condition": "history_is_file == 1"
-            }
-          ],
-          "style": {
-            "isStateStyle": false,
-            "objID": "7a669460-c681-e46e-f24c-7055a7bedc8e",
-            "useStyle": "select_enum_item_popup_item",
-            "conditionalStyles": [],
-            "childStyles": []
-          },
-          "timeline": [],
-          "eventHandlers": [
-            {
-              "objID": "da27aee1-c373-4e6c-55dd-7a71a3a33064",
-              "eventName": "CLICKED",
-              "handlerType": "action",
-              "action": "history_select_file",
-              "userData": 0
-            }
-          ],
-          "enabled": "history_has_file"
-        }
-      ],
-      "connectionLines": [],
-      "localVariables": [],
-      "componentGroups": [],
-      "userProperties": [],
-      "name": "history_sources",
-      "tags": "history",
-      "description": "What the chart shows (the first button of the bar)",
-      "style": "select_enum_item_popup_container",
-      "closePageIfTouchedOutside": true,
-      "left": 56,
-      "top": 208,
-      "width": 336,
-      "height": 208,
       "createAtStart": true,
       "deleteOnScreenUnload": false
     },
@@ -54713,7 +54495,7 @@
                   "type": "Text",
                   "left": 68,
                   "top": 1,
-                  "width": 732,
+                  "width": 520,
                   "height": 55,
                   "customInputs": [],
                   "customOutputs": [],
@@ -54727,6 +54509,35 @@
                   },
                   "timeline": [],
                   "eventHandlers": [],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "de87321f-f600-49d9-8949-4a8cc3b67e25",
+                  "type": "Text",
+                  "left": 628,
+                  "top": 9,
+                  "width": 160,
+                  "height": 40,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"View History\"",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "695963bf-8c35-419d-9cb6-4d365e984e21",
+                    "useStyle": "ui_title_bar_button",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "ad829222-45c1-4b2d-8452-512b9994b9a8",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "show_history",
+                      "userData": 0
+                    }
+                  ],
                   "fitToContent": "none"
                 }
               ],
@@ -61922,7 +61733,7 @@
                   "type": "Text",
                   "left": 68,
                   "top": 1,
-                  "width": 520,
+                  "width": 400,
                   "height": 55,
                   "customInputs": [],
                   "customOutputs": [],
@@ -61963,6 +61774,66 @@
                       "eventName": "CLICKED",
                       "handlerType": "action",
                       "action": "show_dlog_params",
+                      "userData": 0
+                    }
+                  ],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "0e80ef2f-3509-4d45-a541-2d72935e2010",
+                  "type": "Text",
+                  "left": 602,
+                  "top": 9,
+                  "width": 186,
+                  "height": 40,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Stop recording\"",
+                  "visible": "dlog_toggle_state >= 1 && dlog_toggle_state <= 3",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "29c98081-5bd3-41a1-b46b-a540e20fcd87",
+                    "useStyle": "ui_title_bar_button",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "f1af8da8-9aba-46cf-be4b-72bff4364369",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "dlog_toggle",
+                      "userData": 0
+                    }
+                  ],
+                  "fitToContent": "none"
+                },
+                {
+                  "objID": "ac867003-9504-439a-9613-f8356fbb6e13",
+                  "type": "Text",
+                  "left": 482,
+                  "top": 9,
+                  "width": 112,
+                  "height": 40,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "data": "\"Trigger\"",
+                  "visible": "dlog_toggle_state == 2",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "c0c6f8cd-5837-405a-ac93-393dd8afe61a",
+                    "useStyle": "ui_title_bar_button",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [
+                    {
+                      "objID": "8c54201c-fd58-472b-b4a0-54341ada15c6",
+                      "eventName": "CLICKED",
+                      "handlerType": "action",
+                      "action": "trigger_generate_manual",
                       "userData": 0
                     }
                   ],

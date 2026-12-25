@@ -78,10 +78,15 @@ struct VoltageTrace {
 };
 // without a name: none
 static VoltageTrace g_voltage;
-// The one chosen in a recording or a file: its fields have other names than the ones of the
-// history, and it is not saved.
-static std::string g_recordingVoltageSource;
-static std::string g_recordingVoltageField;
+
+static_assert(history_view::AnalysisZoom::NUM_AXES == NUM_VIEWS, "AnalysisZoom::axes");
+// history_view::getViewId of what the trace is of
+static uint32_t g_viewId;
+// the time range of the recorded samples
+static double g_readFrom;
+static double g_readTo;
+// The same trace and time were analysed before: they are shown as then, with the first result.
+static bool g_isZoomRestored;
 
 static std::shared_ptr<const Signal> g_signal;
 static std::shared_ptr<const Result> g_result;
@@ -251,9 +256,9 @@ static std::vector<float> readVoltage(history_view::DataSource &source, const Vo
 }
 
 static void readSamples(uint32_t request) {
-    double from;
-    double to;
-    history_view::getRange(from, to);
+    history_view::getRange(g_readFrom, g_readTo);
+    double from = g_readFrom;
+    double to = g_readTo;
     history_view::DataSource &source = history_view::getDataSource();
     std::string sourceKey = g_trace.sourceKey;
     std::string fieldName = g_trace.fieldName;
@@ -288,6 +293,7 @@ static void restart() {
     g_openTime = millis();
     g_isOpening = true;
     std::fill(std::begin(g_isRangeOfUser), std::end(g_isRangeOfUser), false);
+    g_isZoomRestored = false;
     g_analyzeAgain = false;
     g_isReading = false;
     g_isAnalysing = false;
@@ -337,28 +343,20 @@ static void findVoltage() {
     if (!isCurrent()) {
         return;
     }
-    std::string sourceKey = history_view::isRecording() ? g_recordingVoltageSource : getSettings().voltageSource;
-    std::string fieldName = history_view::isRecording() ? g_recordingVoltageField : getSettings().voltageField;
+    const auto &settings = getSettings();
     for (const auto &trace : history_view::getTraces()) {
-        if (trace.sourceKey == sourceKey && trace.fieldName == fieldName && canBeVoltage(trace)) {
-            g_voltage = { sourceKey, fieldName, trace.field.getName(), trace.field.isInUse ? trace.field.slotIndex : -1 };
+        if (history_view::isField(trace, settings.voltageSource, settings.voltageField) && canBeVoltage(trace)) {
+            g_voltage = { trace.sourceKey, trace.fieldName, trace.field.getName(), trace.field.isInUse ? trace.field.slotIndex : -1 };
         }
     }
 }
 
 void setVoltage(int traceIndex) {
     const history_view::Trace *trace = history_view::getTrace(traceIndex);
-    std::string sourceKey = trace ? trace->sourceKey : "";
-    std::string fieldName = trace ? trace->fieldName : "";
-    if (history_view::isRecording()) {
-        g_recordingVoltageSource = sourceKey;
-        g_recordingVoltageField = fieldName;
-    } else {
-        auto settings = getSettings();
-        stringCopy(settings.voltageSource, sizeof(settings.voltageSource), sourceKey.c_str());
-        stringCopy(settings.voltageField, sizeof(settings.voltageField), fieldName.c_str());
-        persist_conf::setAnalysisView(settings);
-    }
+    auto settings = getSettings();
+    stringCopy(settings.voltageSource, sizeof(settings.voltageSource), trace ? trace->sourceKey.c_str() : "");
+    stringCopy(settings.voltageField, sizeof(settings.voltageField), trace ? trace->fieldName.c_str() : "");
+    history_view::setAnalysisSettings(settings);
     findVoltage();
     g_revision++;
     if (!g_isLive) {
@@ -367,6 +365,18 @@ void setVoltage(int traceIndex) {
     } else if (!g_isHeld) {
         stopStream();
     }
+}
+
+// of the trace, nothing is zoomed
+static history_view::AnalysisZoom makeZoom() {
+    history_view::AnalysisZoom zoom;
+    zoom.sourceKey = g_trace.sourceKey;
+    zoom.fieldName = g_trace.fieldName;
+    if (!g_isLive) {
+        zoom.from = g_readFrom;
+        zoom.to = g_readTo;
+    }
+    return zoom;
 }
 
 static void openTrace(int traceIndex, bool isLive) {
@@ -388,6 +398,17 @@ static void openTrace(int traceIndex, bool isLive) {
     g_cursorFrequency = NAN;
     g_selectedHarmonic = 0;
     restart();
+    g_viewId = history_view::getViewId();
+    g_isZoomRestored = !g_isLive && isLastTrace(traceIndex) && history_view::getAnalysisZoom().isOf(g_readFrom, g_readTo);
+    if (!g_isZoomRestored) {
+        history_view::setAnalysisZoom(makeZoom());
+    }
+}
+
+bool isLastTrace(int traceIndex) {
+    const history_view::Trace *trace = history_view::getTrace(traceIndex);
+    const auto &zoom = history_view::getAnalysisZoom();
+    return trace && history_view::isField(*trace, zoom.sourceKey, zoom.fieldName);
 }
 
 void open(int traceIndex) {
@@ -833,6 +854,39 @@ static void updateRanges(double oldSampleRate) {
     g_isOpening = g_isOpening && g_result->isGrowing;
 }
 
+static void restoreZoom() {
+    const auto &zoom = history_view::getAnalysisZoom();
+    for (int view = 0; view < NUM_VIEWS; view++) {
+        const auto &axis = zoom.axes[view];
+        if (axis.isSet) {
+            AxisRange &range = g_axisRanges[view];
+            range.set(range.min, range.max, range.minSpan, axis.from, axis.to);
+            g_isRangeOfUser[view] = true;
+        }
+    }
+    g_signalCursor = zoom.signalCursor;
+    g_cursorFrequency = zoom.cursorFrequency;
+    g_selectedHarmonic = zoom.selectedHarmonic;
+}
+
+// The history page keeps what is shown of its trace.
+static void storeZoom() {
+    // (not while the page goes out and the history page shows something else)
+    if (!g_result || g_isReading || g_viewId != history_view::getViewId()) {
+        return;
+    }
+    history_view::AnalysisZoom zoom = makeZoom();
+    for (int view = 0; view < NUM_VIEWS; view++) {
+        if (g_isRangeOfUser[view]) {
+            zoom.axes[view] = { true, g_axisRanges[view].from, g_axisRanges[view].to };
+        }
+    }
+    zoom.signalCursor = g_signalCursor;
+    zoom.cursorFrequency = g_cursorFrequency;
+    zoom.selectedHarmonic = g_selectedHarmonic;
+    history_view::setAnalysisZoom(zoom);
+}
+
 static void takeAnalysis(const AnalysisResult &result) {
     if (result.request != g_request) {
         return;
@@ -850,6 +904,10 @@ static void takeAnalysis(const AnalysisResult &result) {
     g_isMessageSet = false;
     g_message.clear();
     updateRanges(g_shownSampleRate);
+    if (g_isZoomRestored) {
+        g_isZoomRestored = false;
+        restoreZoom();
+    }
     if (g_result->hasSpectrum) {
         g_shownSampleRate = g_result->spectrum.sampleRate;
     }
@@ -891,6 +949,7 @@ void update() {
     if (hasAnalysisResult) {
         takeAnalysis(analysisResult);
     }
+    storeZoom();
     if (g_isLive && !g_isHeld) {
         updateLive();
     }
@@ -957,7 +1016,7 @@ const HarmonicLimit *getHarmonicLimit(int number) {
 // The settings
 
 const persist_conf::AnalysisView &getSettings() {
-    return persist_conf::devConf.analysisView;
+    return history_view::getAnalysisSettings();
 }
 
 void setSettings(const persist_conf::AnalysisView &settings) {
@@ -965,7 +1024,7 @@ void setSettings(const persist_conf::AnalysisView &settings) {
     bool isOtherAxis = settings.logarithmicAxis != getSettings().logarithmicAxis;
     bool isOtherLive = settings.liveTime != getSettings().liveTime || settings.liveAverage != getSettings().liveAverage;
     float oldSampleRate = getLiveSampleRate();
-    persist_conf::setAnalysisView(settings);
+    history_view::setAnalysisSettings(settings);
     SpectrumOptions options = getOptions();
     // other harmonics are measured
     bool isOtherRange = options.harmonics != old.harmonics || options.fundamental != old.fundamental;
@@ -1077,8 +1136,10 @@ static void showCursor() {
     double cursor = getCursor();
     if (cursor < range.from) {
         range.moveTo(cursor);
+        onAxisRangeChanged();
     } else if (cursor > range.to) {
         range.moveTo(cursor - (range.to - range.from));
+        onAxisRangeChanged();
     }
 }
 

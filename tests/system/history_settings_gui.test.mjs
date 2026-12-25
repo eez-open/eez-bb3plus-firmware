@@ -24,13 +24,11 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { INTERNAL_PAGE, MENU_SETTINGS, PAGE, activePage, drag, enterOnKeypad, openMainMenu, touch, waitForPage, waitForToast } from "../lib/gui.mjs";
+import { INTERNAL_PAGE, MENU_SETTINGS, PAGE, SETTINGS_HISTORY, VIEW_HISTORY, activePage, drag, enterOnKeypad, openMainMenu, touch, waitForPage, waitForToast } from "../lib/gui.mjs";
 
 // display coordinates: the bar
 const BACK = [32, 452];
 const SET = [697, 452];
-// System Settings
-const HISTORY_TILE = [106, 365];
 // the history settings
 const LARGEST_SIZE = [300, 70];
 const ALWAYS_FREE = [300, 135];
@@ -56,7 +54,7 @@ const YES = [576, 306];
 async function openHistorySettings(bb3) {
     await openMainMenu(bb3);
     await touch(bb3, MENU_SETTINGS);
-    await touch(bb3, HISTORY_TILE);
+    await touch(bb3, SETTINGS_HISTORY);
     await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_HISTORY, "the history settings");
 }
 
@@ -111,6 +109,19 @@ async function waitFor(get, expected, what) {
 }
 
 const DEFAULT_RULE = ["u.mon,i.mon,p.mon", "output_enable = 1", 0.01, 5, 5, 604800, 0];
+
+test("history settings: View History, Back is the settings again", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+    await openHistorySettings(bb3);
+    for (let i = 0; i < 2; i++) {
+        await touch(bb3, VIEW_HISTORY);
+        await waitForPage(bb3, page => page === PAGE.HISTORY, "the history");
+        await touch(bb3, BACK);
+        await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_HISTORY, "the history settings again");
+    }
+    await touch(bb3, BACK);
+    await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS, "the settings");
+    assert.deepEqual(await bb3.errors(), []);
+});
 
 test("history settings: the limits of the disk", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
     const limits = async () => (await bb3.query("SENS:HIST:LIM?")).split(",").slice(0, 2).map(Number);

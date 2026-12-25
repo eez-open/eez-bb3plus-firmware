@@ -22,6 +22,8 @@
 #include <string.h>
 
 #include <algorithm>
+#include <functional>
+#include <map>
 #include <mutex>
 
 #include <bb3/datetime.h>
@@ -35,6 +37,7 @@
 #include <bb3/history/field_recorder.h>
 #include <bb3/history/history_view_gui.h>
 #include <bb3/history/history_view_internal.h>
+#include <bb3/history/saved_view.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/scripting/script_gui.h>
 
@@ -76,6 +79,9 @@ static const double MIN_LOST_TIME = 0.01;
 // A recording that is read sooner is shown without a message before it.
 static const double LOADING_MESSAGE_DELAY = 0.5;
 
+// How a recording or the history of a module is shown is saved when it is the same after that time.
+static const double SAVE_VIEW_INTERVAL = 0.5;
+
 // a logarithmic lane has at most so many decades
 static const float MAX_DECADES = 5;
 
@@ -93,25 +99,19 @@ static ShownSource g_source = SOURCE_HISTORY;
 static int g_nextTraceId = 1;
 static uint32_t g_nextRequest = 1;
 static uint32_t g_nextCatalogRevision = 1;
+static uint32_t g_nextViewId = 1;
 static uint32_t g_eventsRequest;
 static std::vector<EventItem> g_eventItems;
-
-// The page opened from a module has its own, and nothing of it is saved.
-struct Layout {
-    bool isOverlay = false;
-    bool isDrawerOpen = false;
-    DrawerTab drawerTab = DRAWER_TAB_TRACES;
-};
-static Layout g_savedLayout;
-static Layout g_moduleLayout;
 
 // The page is the one opened from a module.
 static bool g_isModulePage;
 static int g_moduleSlotIndex;
-// until the catalog has its fields
-static bool g_isModuleTracesNeeded;
-// what was shown before it
-static ShownSource g_sourceBeforeModule;
+// Its source. Empty until the catalog has it: then g_moduleView is not of the module yet.
+static std::string g_moduleKey;
+// how the modules were shown since BB3+ was started, by their sources
+static std::map<std::string, SavedView> g_shownModules;
+// what was shown before it, and RecordingInfo::id then
+static Shown g_shownBeforeModule;
 static uint32_t g_recordingBeforeModule;
 
 std::string g_message;
@@ -123,6 +123,7 @@ int g_numDivisions = DEFAULT_NUM_DIVISIONS;
 
 static bool g_isOff;
 static bool g_isCatalogRequested;
+static uint32_t g_catalogRequest;
 static double g_catalogTime;
 // the user has never chosen the traces
 static bool g_useDefaultTraces;
@@ -138,6 +139,37 @@ static double g_openTime;
 static double g_wholeLength;
 // the time per division of the last recording that was in progress
 static int g_liveTimeStep = -1;
+static bool g_areChannelColors;
+
+// Saves how a recording or the history of a module is shown.
+class ViewSaver {
+public:
+    using MakeText = std::string (*)();
+    using SaveText = std::function<void(const std::string &text)>;
+
+    // makeText: the text to save, empty if there is nothing to save now
+    explicit ViewSaver(MakeText makeText) : m_makeText(makeText) {
+    }
+
+    // Something else is shown, and the text that is saved of it. It is not saved if saveText is empty.
+    void start(const std::string &savedText, SaveText saveText);
+    // in every frame
+    void update();
+    // now, if it was changed
+    void save();
+
+private:
+    MakeText m_makeText;
+    SaveText m_saveText;
+    std::string m_savedText;
+    // at the last update
+    std::string m_text;
+    double m_time = 0;
+};
+static std::string makeRecordingText();
+static std::string makeModuleText();
+static ViewSaver g_recordingSaver(makeRecordingText);
+static ViewSaver g_moduleSaver(makeModuleText);
 
 ////////////////////////////////////////////////////////////////////////////////
 // The results of the jobs, from the thread of the source
@@ -165,14 +197,21 @@ struct EventsResult {
     Events events;
 };
 
+struct CatalogResult {
+    uint32_t request;
+    Result result;
+    std::vector<CatalogEntry> entries;
+    // how the module is shown, only if it was asked for
+    std::string moduleView;
+};
+
 static std::mutex g_resultsMutex;
 static std::vector<PointsResult> g_pointsResults;
 static std::vector<StatisticsResult> g_statisticsResults;
 static std::vector<EventsResult> g_eventsResults;
 // It waits here until the history is shown.
 static bool g_hasCatalogResult;
-static Result g_catalogResult;
-static std::vector<CatalogEntry> g_catalogEntries;
+static CatalogResult g_catalogResult;
 
 ////////////////////////////////////////////////////////////////////////////////
 // The history
@@ -218,10 +257,6 @@ public:
 };
 static HistorySource g_historySource;
 
-static Layout &getLayout() {
-    return g_isModulePage ? g_moduleLayout : g_savedLayout;
-}
-
 DataSource &getHistorySource() {
     return g_historySource;
 }
@@ -229,17 +264,18 @@ DataSource &getHistorySource() {
 ////////////////////////////////////////////////////////////////////////////////
 // The saved view
 
+// Only of the history: how a recording or a module is shown is saved with it (ViewSaver).
 static void save() {
-    if (g_isModulePage) {
+    if (g_view != &g_historyView) {
         return;
     }
     persist_conf::HistoryView view;
     memset(&view, 0, sizeof(view));
-    view.channelColors = isChannelColors();
+    view.channelColors = persist_conf::devConf.historyView.channelColors;
     view.timePerDivision = (float)TIME_STEPS[g_historyView.timeStep];
-    view.overlay = g_savedLayout.isOverlay;
-    view.drawerIsOpen = g_savedLayout.isDrawerOpen;
-    view.drawerTab = (uint8_t)g_savedLayout.drawerTab;
+    view.overlay = g_historyView.isOverlay;
+    view.drawerIsOpen = g_historyView.isDrawerOpen;
+    view.drawerTab = (uint8_t)g_historyView.drawerTab;
     int count = 0;
     for (const auto &trace : g_historyView.traces) {
         // longer names than any module has are not kept
@@ -279,19 +315,19 @@ static void load() {
         return;
     }
     g_isLoaded = true;
+    g_historyView.id = g_nextViewId++;
     g_historyView.source = &g_historySource;
     g_historyView.isFollowing = true;
-    g_moduleView.source = &g_historySource;
-    g_moduleView.timeStep = findTimeStep(DEFAULT_MODULE_DIVISION);
+    g_historyView.analysis = persist_conf::devConf.analysisView;
     g_recordingView.source = &getRecordingSource();
     const auto &view = persist_conf::devConf.historyView;
     g_historyView.timeStep = findTimeStep(view.timePerDivision);
     if (TIME_STEPS[g_historyView.timeStep] < MIN_FOLLOW_DIVISION) {
         g_historyView.timeStep = findTimeStep(MIN_FOLLOW_DIVISION);
     }
-    g_savedLayout.isOverlay = view.overlay;
-    g_savedLayout.isDrawerOpen = view.drawerIsOpen;
-    g_savedLayout.drawerTab = (DrawerTab)view.drawerTab;
+    g_historyView.isOverlay = view.overlay;
+    g_historyView.isDrawerOpen = view.drawerIsOpen;
+    g_historyView.drawerTab = (DrawerTab)view.drawerTab;
     for (const auto &saved : view.traces) {
         if (saved.source[0]) {
             newTrace(g_historyView, saved.source, saved.field, saved.color);
@@ -436,9 +472,7 @@ void setTimeStep(int step) {
     }
     limitStart();
     g_isSceneChanged = true;
-    if (!isRecording()) {
-        save();
-    }
+    save();
 }
 
 bool canFollow() {
@@ -501,9 +535,7 @@ static void follow() {
         }
         if (getTimePerDivision() < MIN_FOLLOW_DIVISION) {
             g_view->timeStep = findTimeStep(MIN_FOLLOW_DIVISION);
-            if (!isRecording()) {
-                save();
-            }
+            save();
         }
     }
     updateFollowedTime();
@@ -737,13 +769,6 @@ static void addDefaultTraces(int slotIndex) {
     }
 }
 
-static void addModuleTraces() {
-    if (g_isModuleTracesNeeded) {
-        addDefaultTraces(g_moduleSlotIndex);
-        g_isModuleTracesNeeded = g_view->traces.empty();
-    }
-}
-
 static void setTraceField(Trace &trace) {
     auto field = std::find_if(g_view->catalog.begin(), g_view->catalog.end(), [&](const CatalogField &field) {
         return field.sourceKey == trace.sourceKey && field.info.name == trace.fieldName;
@@ -759,21 +784,30 @@ static void setTraceField(Trace &trace) {
 }
 
 static void requestCatalog() {
-    auto setResult = [](Result result, std::vector<CatalogEntry> &&entries) {
+    CatalogResult request;
+    request.request = ++g_catalogRequest;
+    request.result = RESULT_OFF;
+    auto setResult = [](CatalogResult &&result) {
         std::lock_guard<std::mutex> lock(g_resultsMutex);
         g_hasCatalogResult = true;
-        g_catalogResult = result;
-        g_catalogEntries = std::move(entries);
+        g_catalogResult = std::move(result);
     };
     g_catalogTime = getMonotonicTime();
     g_isCatalogRequested = true;
-    bool ok = post("history_view/catalog", [setResult]() {
-        std::vector<CatalogEntry> entries;
-        Result result = history::getCatalog(entries);
-        setResult(result, std::move(entries));
+    bool isModuleNeeded = g_isModulePage && g_moduleKey.empty();
+    int slotIndex = g_moduleSlotIndex;
+    bool ok = post("history_view/catalog", [setResult, request, isModuleNeeded, slotIndex]() mutable {
+        request.result = history::getCatalog(request.entries);
+        auto module = std::find_if(request.entries.begin(), request.entries.end(), [&](const CatalogEntry &entry) {
+            return isModuleNeeded && entry.isInUse && entry.slotIndex == slotIndex;
+        });
+        if (module != request.entries.end()) {
+            request.result = getSourceView(module->source.key, request.moduleView);
+        }
+        setResult(std::move(request));
     });
     if (!ok) {
-        setResult(RESULT_OFF, {});
+        setResult(std::move(request));
     }
 }
 
@@ -843,8 +877,91 @@ static HorizontalAxis makeAxis(const RecordingInfo &info) {
     return axis;
 }
 
-// Another recording is read. With the same columns and axis as the one before what is shown of
-// it stays, so the runs of a test can be compared.
+// All of it, or the newest rows while it is in progress.
+static void showWholeRecording() {
+    bool isFollowing = canFollow();
+    g_recordingView.isFollowing = isFollowing;
+    g_recordingView.isWhole = !isFollowing;
+}
+
+static void addColumnTraces(View &view) {
+    view.traces.clear();
+    for (const auto &column : view.catalog) {
+        addTrace(column);
+    }
+}
+
+// All but the time and the traces, as they were the last time.
+static void setSavedSettings(View &view, const SavedView &saved) {
+    view.isOverlay = saved.isOverlay;
+    view.isDrawerOpen = saved.isDrawerOpen;
+    view.drawerTab = (DrawerTab)saved.drawerTab;
+    std::copy(std::begin(saved.cursors), std::end(saved.cursors), view.cursors);
+    view.activeCursor = saved.activeCursor;
+    view.scales.clear();
+    view.autoScales.clear();
+    for (const auto &scale : saved.scales) {
+        view.scales[(Unit)scale.unit] = { scale.div, scale.offset };
+    }
+    view.analysis = saved.analysis;
+    view.zoom = saved.zoom;
+}
+
+static void setSavedRecordingView(const SavedView &saved) {
+    View &view = g_recordingView;
+    setSavedSettings(view, saved);
+    g_areChannelColors = saved.channelColors;
+    if (saved.numColumns == (int)view.catalog.size()) {
+        view.traces.clear();
+        for (const auto &savedTrace : saved.traces) {
+            auto column = std::find_if(view.catalog.begin(), view.catalog.end(), [&](const CatalogField &field) {
+                return field.info.name == savedTrace.fieldName;
+            });
+            if (column != view.catalog.end() && findTrace(column->sourceKey, column->info.name) == -1) {
+                Trace &trace = newTrace(view, column->sourceKey, column->info.name, (uint8_t)savedTrace.color);
+                trace.isKnown = true;
+                trace.field = *column;
+            }
+        }
+    } else {
+        addColumnTraces(view);
+    }
+
+    int step = findLongerStep(getAxisSteps(view.axis.type), saved.perDivision);
+    if (saved.position == SavedView::POSITION_FIXED) {
+        view.isFollowing = false;
+        view.isWhole = false;
+        view.timeStep = step;
+        // (it was in the recording for the width of the chart it had)
+        view.start = saved.start;
+    } else {
+        showWholeRecording();
+        view.timeStep = saved.position == SavedView::POSITION_NEWEST ? step : findTimeStep(DEFAULT_RECORDING_DIVISION);
+    }
+}
+
+// The first time, after a recording with other columns: as the history, with all its columns.
+static void setDefaultRecordingView() {
+    View &view = g_recordingView;
+    view.isOverlay = g_historyView.isOverlay;
+    view.isDrawerOpen = g_historyView.isDrawerOpen;
+    view.drawerTab = g_historyView.drawerTab;
+    g_areChannelColors = persist_conf::devConf.historyView.channelColors;
+    view.cursors[0] = view.cursors[1] = NAN;
+    view.activeCursor = 0;
+    view.scales.clear();
+    view.autoScales.clear();
+    addColumnTraces(view);
+    showWholeRecording();
+    view.timeStep = findTimeStep(DEFAULT_RECORDING_DIVISION);
+    view.analysis = g_historyView.analysis;
+    // it is a field of the history
+    view.analysis.voltageSource[0] = view.analysis.voltageField[0] = 0;
+    view.zoom = AnalysisZoom();
+}
+
+// Another recording is read. It is shown as the last time. One that was not shown yet is shown as the one
+// before if it has the same columns and axis, so the runs of a test can be compared.
 static void setRecording(const RecordingInfo &info) {
     View &view = g_recordingView;
     HorizontalAxis axis = makeAxis(info);
@@ -856,6 +973,7 @@ static void setRecording(const RecordingInfo &info) {
     g_recordingId = info.id;
     g_isRecordingLive = info.isLive;
     g_rowStep = info.step;
+    view.id = g_nextViewId++;
     view.axis = axis;
     view.catalog = columns;
     view.catalogRevision = g_nextCatalogRevision++;
@@ -865,7 +983,14 @@ static void setRecording(const RecordingInfo &info) {
     view.reloadEvents = true;
     view.statisticsFrom = NAN;
 
-    if (isSame) {
+    SavedView saved;
+    saved.analysis = g_historyView.analysis;
+    bool isSaved = readSavedView(info.savedView, saved);
+    // the file can be replaced with another one
+    bool isOfOtherFile = info.stored.id == 0 && saved.startTime != info.parameters->startTime;
+    if (isSaved && !isOfOtherFile) {
+        setSavedRecordingView(saved);
+    } else if (isSame) {
         // the results of the other recording can still come
         std::vector<Trace> traces;
         traces.swap(view.traces);
@@ -875,28 +1000,21 @@ static void setRecording(const RecordingInfo &info) {
         for (auto &trace : view.traces) {
             setTraceField(trace);
         }
-    } else {
-        view.traces.clear();
-        view.scales.clear();
-        view.autoScales.clear();
-        view.cursors[0] = view.cursors[1] = NAN;
-        view.activeCursor = 0;
-        for (const auto &column : view.catalog) {
-            addTrace(column);
+        if (view.isWhole || view.isFollowing) {
+            if (view.isWhole && canFollow()) {
+                view.timeStep = g_liveTimeStep != -1 ? g_liveTimeStep : findTimeStep(DEFAULT_RECORDING_DIVISION);
+            }
+            showWholeRecording();
         }
-        view.isFollowing = false;
-        view.isWhole = true;
-        view.timeStep = 0;
-    }
-
-    if (info.isLive && axis.isTime() && view.isWhole) {
-        view.isWhole = false;
-        view.isFollowing = true;
-        view.timeStep = isSame && g_liveTimeStep != -1 ? g_liveTimeStep : findTimeStep(DEFAULT_RECORDING_DIVISION);
+        limitStart();
+    } else {
+        setDefaultRecordingView();
     }
     view.timeStep = std::max(view.timeStep, getMinTimeStep());
-    limitStart();
     g_isSceneChanged = true;
+    int64_t id = info.stored.id;
+    std::string filePath = info.filePath;
+    g_recordingSaver.start(info.savedView, [id, filePath](const std::string &text) { setRecordingView(id, filePath, text); });
 }
 
 static void updateRecordingView() {
@@ -928,6 +1046,152 @@ static void updateRecordingView() {
 
 static bool isRecordingReady() {
     return getRecordingInfo().state == RECORDING_READY && getRecordingInfo().id == g_recordingId;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The history of a module
+
+// Everything as it is when the page of a module is opened the first time, without the traces.
+static void resetModuleView() {
+    g_moduleView = View();
+    g_moduleView.id = g_nextViewId++;
+    g_moduleView.source = &g_historySource;
+    g_moduleView.catalogRevision = g_nextCatalogRevision++;
+    g_moduleView.timeStep = findTimeStep(DEFAULT_MODULE_DIVISION);
+    g_moduleView.analysis = g_historyView.analysis;
+}
+
+// The catalog has the module: it is shown as the last time.
+static void setModule(const std::string &sourceKey, const std::string &savedText, bool canSave) {
+    View &view = g_moduleView;
+    g_moduleKey = sourceKey;
+    SavedView saved;
+    saved.analysis = view.analysis;
+    auto shown = g_shownModules.find(sourceKey);
+    bool isShownBefore = shown != g_shownModules.end();
+    if (isShownBefore) {
+        saved = shown->second;
+    }
+    if (isShownBefore || readSavedView(savedText, saved)) {
+        setSavedSettings(view, saved);
+        for (const auto &trace : saved.traces) {
+            newTrace(view, trace.sourceKey, trace.fieldName, (uint8_t)trace.color);
+        }
+        view.timeStep = findLongerStep(getAxisSteps(view.axis.type), saved.perDivision);
+        if (saved.position == SavedView::POSITION_FIXED) {
+            view.isFollowing = false;
+            view.start = saved.start;
+            limitStart();
+        } else {
+            follow();
+        }
+    }
+    if (view.traces.empty()) {
+        addDefaultTraces(g_moduleSlotIndex);
+    }
+    g_isSceneChanged = true;
+    g_moduleSaver.start(savedText, canSave ? [sourceKey](const std::string &text) { setSourceView(sourceKey, text); } : ViewSaver::SaveText());
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// How a recording or the history of a module is shown
+
+static SavedView makeSavedView(const View &view) {
+    SavedView result;
+    // what changes by itself is not saved
+    if (view.isFollowing) {
+        result.position = SavedView::POSITION_NEWEST;
+    } else if (!view.isWhole) {
+        result.position = SavedView::POSITION_FIXED;
+        result.start = view.start;
+    }
+    if (!view.isWhole) {
+        result.perDivision = getAxisSteps(view.axis.type)[view.timeStep];
+    }
+    std::copy(std::begin(view.cursors), std::end(view.cursors), result.cursors);
+    result.activeCursor = view.activeCursor;
+    for (const auto &trace : view.traces) {
+        result.traces.push_back({ trace.sourceKey, trace.fieldName, trace.color });
+    }
+    for (const auto &scale : view.scales) {
+        result.scales.push_back({ (int)scale.first, scale.second.div, scale.second.offset });
+    }
+    result.isOverlay = view.isOverlay;
+    result.isDrawerOpen = view.isDrawerOpen;
+    result.drawerTab = view.drawerTab;
+    result.analysis = view.analysis;
+    result.zoom = view.zoom;
+    return result;
+}
+
+static std::string makeRecordingText() {
+    if (!isRecordingReady()) {
+        return "";
+    }
+    SavedView view = makeSavedView(g_recordingView);
+    view.startTime = getRecordingInfo().parameters->startTime;
+    view.numColumns = (int)g_recordingView.catalog.size();
+    view.channelColors = g_areChannelColors;
+    // the names of the columns are enough
+    for (auto &trace : view.traces) {
+        trace.sourceKey.clear();
+    }
+    view.analysis.voltageSource[0] = 0;
+    view.zoom.sourceKey.clear();
+    return writeSavedView(view);
+}
+
+static std::string makeModuleText() {
+    if (g_moduleKey.empty()) {
+        return "";
+    }
+    SavedView view = makeSavedView(g_moduleView);
+    // when BB3+ is started again the page follows the newest data, as the one opened from the settings
+    view.position = SavedView::POSITION_NEWEST;
+    view.start = 0;
+    view.cursors[0] = view.cursors[1] = NAN;
+    view.activeCursor = 0;
+    AnalysisZoom zoom;
+    zoom.sourceKey = view.zoom.sourceKey;
+    zoom.fieldName = view.zoom.fieldName;
+    view.zoom = zoom;
+    return writeSavedView(view);
+}
+
+static void keepModule() {
+    if (!g_moduleKey.empty()) {
+        g_moduleSaver.save();
+        g_shownModules[g_moduleKey] = makeSavedView(g_moduleView);
+        g_moduleKey.clear();
+    }
+}
+
+void ViewSaver::start(const std::string &savedText, SaveText saveText) {
+    m_saveText = saveText;
+    m_savedText = savedText;
+    m_text = "";
+    m_time = getMonotonicTime();
+}
+
+void ViewSaver::save() {
+    std::string text = m_saveText ? m_makeText() : "";
+    if (!text.empty() && text != m_savedText) {
+        m_savedText = text;
+        m_saveText(text);
+    }
+}
+
+void ViewSaver::update() {
+    if (!m_saveText || getMonotonicTime() - m_time < SAVE_VIEW_INTERVAL) {
+        return;
+    }
+    m_time = getMonotonicTime();
+    std::string text = m_makeText();
+    // not while it is changed, e.g. the chart is dragged
+    if (text == m_text) {
+        save();
+    }
+    m_text = text;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1295,13 +1559,23 @@ static void updateStatistics() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// The view of the module that was read with the catalog.
+static void takeModule(const std::string &savedText) {
+    auto module = std::find_if(g_view->catalog.begin(), g_view->catalog.end(), [](const CatalogField &field) {
+        return field.isInUse && field.slotIndex == g_moduleSlotIndex;
+    });
+    if (g_moduleKey.empty() && module != g_view->catalog.end()) {
+        // (a copy: the traces are added)
+        setModule(std::string(module->sourceKey), savedText, !g_isOff);
+    }
+}
+
 static void takeResults() {
     std::vector<PointsResult> pointsResults;
     std::vector<StatisticsResult> statisticsResults;
     std::vector<EventsResult> eventsResults;
     bool hasCatalog = false;
-    std::vector<CatalogEntry> catalogEntries;
-    Result catalogResult = RESULT_OFF;
+    CatalogResult catalogResult;
     {
         std::lock_guard<std::mutex> lock(g_resultsMutex);
         pointsResults.swap(g_pointsResults);
@@ -1310,19 +1584,18 @@ static void takeResults() {
         if (g_hasCatalogResult && !isRecording()) {
             hasCatalog = true;
             g_hasCatalogResult = false;
-            catalogResult = g_catalogResult;
-            catalogEntries.swap(g_catalogEntries);
+            catalogResult = std::move(g_catalogResult);
         }
     }
 
-    if (hasCatalog) {
+    if (hasCatalog && catalogResult.request == g_catalogRequest) {
         g_isCatalogRequested = false;
-        g_isOff = catalogResult != RESULT_OK;
+        g_isOff = catalogResult.result != RESULT_OK;
         // without the history the fields can still be analysed live
-        setCatalog(g_isOff ? history::getFieldsInUse() : catalogEntries);
+        setCatalog(g_isOff ? history::getFieldsInUse() : catalogResult.entries);
         g_view->hasCatalog = true;
         if (g_isModulePage) {
-            addModuleTraces();
+            takeModule(catalogResult.moduleView);
         } else if (g_useDefaultTraces) {
             addDefaultTraces(-1);
         }
@@ -1417,9 +1690,10 @@ ShownSource getSource() {
 
 void showHistory() {
     load();
-    if (g_source != SOURCE_HISTORY) {
-        g_source = SOURCE_HISTORY;
-        showView(g_isModulePage ? g_moduleView : g_historyView);
+    View &view = g_isModulePage ? g_moduleView : g_historyView;
+    g_source = SOURCE_HISTORY;
+    if (g_view != &view) {
+        showView(view);
     }
     if (!g_isCatalogRequested) {
         requestCatalog();
@@ -1430,27 +1704,25 @@ void showModule(int slotIndex) {
     load();
     if (!g_isModulePage) {
         g_isModulePage = true;
-        g_sourceBeforeModule = g_source;
+        g_shownBeforeModule = getShown();
         g_recordingBeforeModule = getRecordingInfo().id;
     }
+    keepModule();
     g_moduleSlotIndex = slotIndex;
-    g_moduleView.traces.clear();
-    // it can be old, the traces are added when it is read again
-    g_moduleView.catalog.clear();
-    g_moduleView.catalogRevision = g_nextCatalogRevision++;
-    g_moduleView.hasCatalog = false;
-    g_isModuleTracesNeeded = true;
-    g_moduleView.events = Events();
-    g_moduleView.cursors[0] = g_moduleView.cursors[1] = NAN;
-    g_moduleView.activeCursor = 0;
+    resetModuleView();
     g_source = SOURCE_HISTORY;
     showView(g_moduleView);
-    showHistory();
+    // the last one can be old, and it is not with the view of the module
+    requestCatalog();
 
     while (g_view->timeStep > 0 && getSpan() > MAX_MODULE_SPAN) {
         g_view->timeStep--;
     }
     follow();
+}
+
+bool isModulePage() {
+    return g_isModulePage;
 }
 
 // The page opened from a module is closed: what was shown before is shown again, a page with it
@@ -1459,9 +1731,14 @@ void leaveModule() {
     if (!g_isModulePage) {
         return;
     }
+    keepModule();
     g_isModulePage = false;
-    bool isSame = getRecordingInfo().id == g_recordingBeforeModule;
-    g_source = isSame ? g_sourceBeforeModule : SOURCE_HISTORY;
+    if (g_shownBeforeModule.source != SOURCE_HISTORY && getRecordingInfo().id != g_recordingBeforeModule) {
+        // a recording was opened from the page of the module
+        showAgain(g_shownBeforeModule);
+        return;
+    }
+    g_source = g_shownBeforeModule.source;
     showView(g_source == SOURCE_HISTORY ? g_historyView : g_recordingView);
 }
 
@@ -1474,12 +1751,6 @@ static void checkModulePage() {
     }
 }
 
-static bool g_isOpenedFromRecordings;
-
-bool isOpenedFromRecordings() {
-    return g_isOpenedFromRecordings;
-}
-
 // of the history, or a file
 static void openShownRecording(ShownSource source, int64_t id, const std::string &filePath) {
     load();
@@ -1487,12 +1758,7 @@ static void openShownRecording(ShownSource source, int64_t id, const std::string
     if (gui::isPageOnStack(PAGE_ID_ANALYSIS)) {
         gui::removePageFromStack(PAGE_ID_ANALYSIS);
     }
-    if (gui::isPageOnStack(PAGE_ID_RECORDINGS)) {
-        gui::removePageFromStack(PAGE_ID_RECORDINGS);
-        g_isOpenedFromRecordings = true;
-    } else {
-        g_isOpenedFromRecordings = false;
-    }
+    g_recordingSaver.save();
     g_source = source;
     showView(g_recordingView);
     if (id) {
@@ -1507,11 +1773,12 @@ void showStoredRecording(int64_t id) {
     openShownRecording(SOURCE_RECORDING, id, "");
 }
 
-bool hasRecording() {
+// the recording in progress, or the last one since BB3+ was started
+static bool hasRecording() {
     return dlog_record::isLatestTrace() ? !recording_file::getLatestFilePath().empty() : getLatestRecording() != 0;
 }
 
-void showRecording() {
+static void showRecording() {
     if (!hasRecording()) {
         return;
     }
@@ -1522,15 +1789,28 @@ void showRecording() {
     }
 }
 
-static std::string g_openedFilePath;
-
-const std::string &getOpenedFilePath() {
-    return g_openedFilePath;
+void showFile(const std::string &filePath) {
+    openShownRecording(SOURCE_FILE, 0, filePath);
 }
 
-void showFile(const std::string &filePath) {
-    g_openedFilePath = filePath;
-    openShownRecording(SOURCE_FILE, 0, filePath);
+Shown getShown() {
+    Shown shown;
+    shown.source = g_source;
+    if (g_source != SOURCE_HISTORY) {
+        const RecordingInfo &info = getRecordingInfo();
+        shown.recordingId = info.stored.id;
+        // (the one of a recording of the history can be changed)
+        shown.filePath = info.stored.id ? "" : info.filePath;
+    }
+    return shown;
+}
+
+void showAgain(const Shown &shown) {
+    if (shown.source == SOURCE_HISTORY) {
+        showHistory();
+    } else {
+        openShownRecording(shown.source, shown.recordingId, shown.filePath);
+    }
 }
 
 static std::mutex g_requestMutex;
@@ -1553,17 +1833,25 @@ static void takeRequest() {
         g_isRecordingAsked = false;
         filePath = g_askedFilePath;
     }
-    if (filePath.empty()) {
-        showRecording();
-    } else {
-        showFile(filePath);
-    }
+    gui::replaceOnHistoryPage([&] {
+        if (!filePath.empty()) {
+            showFile(filePath);
+        } else if (hasRecording()) {
+            showRecording();
+        } else {
+            showHistory();
+        }
+    });
+    // it can be under another page
+    gui::openPage(PAGE_ID_HISTORY);
 }
 
 void tick() {
     static bool g_wasExecuting;
 
     checkModulePage();
+    g_recordingSaver.update();
+    g_moduleSaver.update();
     takeRequest();
 
     bool isExecuting = dlog_record::isExecuting();
@@ -1582,37 +1870,20 @@ void tick() {
             return;
         }
         if (!isScriptPageOnStack || (isPageShown && g_source == SOURCE_RECORDING)) {
-            gui::HistoryBack back = gui::getHistoryBack();
-            showRecording();
-            if (isPageShown && !isOpenedFromRecordings()) {
-                // e.g. to the list, where the recording was opened when it waited for its trigger
-                gui::setHistoryBack(back);
-            }
-        }
-        if (!isScriptPageOnStack && !isPageShown) {
-            gui::openPage(PAGE_ID_HISTORY);
+            gui::replaceOnHistoryPage(showRecording);
         }
     } else if (isPageShown) {
         if (isScriptPageOnStack && g_source == SOURCE_RECORDING) {
             gui::removePageFromStack(PAGE_ID_HISTORY);
         }
     } else if (!isScriptPageOnStack && hasRecording()) {
-        showRecording();
-        gui::openPage(PAGE_ID_HISTORY);
+        gui::replaceOnHistoryPage(showRecording);
     }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 
-void onShow() {
-    load();
-    if (!isRecording()) {
-        showHistory();
-    }
-}
-
 void update() {
-    takeRequest();
     if (!g_isLoaded) {
         return;
     }
@@ -1627,7 +1898,7 @@ void update() {
         canRead = isRecordingReady();
     } else {
         // a module that starts, a new one, or the history that is on again
-        bool isIncomplete = g_isOff || g_view->catalog.empty() || (g_isModulePage && g_isModuleTracesNeeded) ||
+        bool isIncomplete = g_isOff || g_view->catalog.empty() || (g_isModulePage && g_moduleKey.empty()) ||
             std::any_of(g_view->traces.begin(), g_view->traces.end(), [](const Trace &trace) { return !trace.isKnown; });
         if (!g_isCatalogRequested && isIncomplete && getMonotonicTime() - g_catalogTime >= CATALOG_INTERVAL) {
             requestCatalog();
@@ -1762,8 +2033,8 @@ static uint8_t chooseColor(const CatalogField &field) {
 static void onTracesChanged() {
     if (g_view == &g_historyView) {
         g_useDefaultTraces = false;
-        save();
     }
+    save();
 }
 
 bool addTrace(const CatalogField &field) {
@@ -1797,10 +2068,11 @@ void setTraceColor(int index, uint8_t color) {
 }
 
 bool isChannelColors() {
-    return persist_conf::devConf.historyView.channelColors;
+    return g_areChannelColors;
 }
 
 void setChannelColors(bool channelColors) {
+    g_areChannelColors = channelColors;
     persist_conf::HistoryView view = persist_conf::devConf.historyView;
     view.channelColors = channelColors;
     persist_conf::setHistoryView(view);
@@ -1852,9 +2124,7 @@ ValueScale getScale(Unit unit) {
 
 static void onScalesChanged() {
     g_isSceneChanged = true;
-    if (!isRecording()) {
-        save();
-    }
+    save();
 }
 
 void setScale(Unit unit, const ValueScale &scale) {
@@ -1980,11 +2250,11 @@ bool isLogarithmic(const Trace &trace) {
 }
 
 bool isOverlay() {
-    return getLayout().isOverlay;
+    return g_view->isOverlay;
 }
 
 void setOverlay(bool overlay) {
-    getLayout().isOverlay = overlay;
+    g_view->isOverlay = overlay;
     g_isSceneChanged = true;
     save();
 }
@@ -1993,25 +2263,55 @@ void setOverlay(bool overlay) {
 // The drawer
 
 bool isDrawerOpen() {
-    return getLayout().isDrawerOpen;
+    return g_view->isDrawerOpen;
 }
 
 void setDrawerOpen(bool isOpen) {
-    if (getLayout().isDrawerOpen != isOpen) {
-        getLayout().isDrawerOpen = isOpen;
+    if (g_view->isDrawerOpen != isOpen) {
+        g_view->isDrawerOpen = isOpen;
         g_isSceneChanged = true;
         save();
     }
 }
 
 DrawerTab getDrawerTab() {
-    return getLayout().drawerTab;
+    return g_view->drawerTab;
 }
 
 void setDrawerTab(DrawerTab tab) {
-    getLayout().drawerTab = tab;
+    g_view->drawerTab = tab;
     g_isSceneChanged = true;
     save();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The analysis
+
+const persist_conf::AnalysisView &getAnalysisSettings() {
+    return g_view->analysis;
+}
+
+void setAnalysisSettings(const persist_conf::AnalysisView &settings) {
+    g_view->analysis = settings;
+    if (g_view == &g_historyView) {
+        persist_conf::setAnalysisView(settings);
+    }
+}
+
+const AnalysisZoom &getAnalysisZoom() {
+    return g_view->zoom;
+}
+
+void setAnalysisZoom(const AnalysisZoom &zoom) {
+    g_view->zoom = zoom;
+}
+
+uint32_t getViewId() {
+    return g_view->id;
+}
+
+bool isField(const Trace &trace, const std::string &sourceKey, const std::string &fieldName) {
+    return trace.fieldName == fieldName && (isRecording() || trace.sourceKey == sourceKey);
 }
 
 } // namespace history_view

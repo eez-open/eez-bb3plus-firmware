@@ -39,6 +39,7 @@
 #include <bb3/history/data_source.h>
 #include <bb3/history/history.h>
 #include <bb3/history/recording_source.h>
+#include <bb3/history/saved_view.h>
 
 namespace eez {
 namespace history_view {
@@ -124,30 +125,38 @@ enum ShownSource {
 ShownSource getSource();
 void showHistory();
 void showStoredRecording(int64_t id);
-// the recording in progress, or the last one since BB3+ was started
-bool hasRecording();
-void showRecording();
 void showFile(const std::string &filePath);
-// the last one of showFile, empty: none
-const std::string &getOpenedFilePath();
-// Any thread: the page then shows the file, empty: the recording in progress or the last one.
+// Any thread: the page is opened with the file, empty: with the recording in progress or the last one.
 void requestRecording(const std::string &filePath);
 
+// what the page shows, to show it again
+struct Shown {
+    ShownSource source = SOURCE_HISTORY;
+    // of the history, 0: only a DLOG file
+    int64_t recordingId = 0;
+    std::string filePath;
+
+    bool operator==(const Shown &other) const {
+        return source == other.source && recordingId == other.recordingId && filePath == other.filePath;
+    }
+};
+Shown getShown();
+void showAgain(const Shown &shown);
+
 // In every frame, also while the page is not shown: opens the page when a recording starts and
-// when it ends.
+// when it ends, and saves how a recording or the history of a module is shown.
 void tick();
 
-// Reads the saved view the first time, then what is needed for it. Called when the
-// page is shown.
-void onShow();
 // In every frame while the page is shown.
 void update();
 
-// The page opened from the slot view of a module: the first values of different units of the
-// module (for a power channel U, I and P), up to now and at most the last 30 s. The page has its
-// own traces, time and settings then, they are not saved. What was shown before is shown again
-// when it is closed.
+// The page opened from the slot view of a module. Every module has its own traces, time, scales and
+// settings of the analysis there, the page is shown as the last time; after a restart of BB3+ it
+// follows the newest data again. The first time: the first values of different units of the module (for a
+// power channel U, I and P), up to now and at most the last 30 s. What was shown before is shown
+// again when it is closed.
 void showModule(int slotIndex);
+bool isModulePage();
 // Done by itself when the page is closed.
 void leaveModule();
 
@@ -214,8 +223,6 @@ void showRange(double from, double to);
 // The time of the recording that is shown, in the history. Its fields that are not a trace there are
 // added if there is room.
 void showRecordingInHistory();
-// The list of the recordings was open when the recording that is shown was opened.
-bool isOpenedFromRecordings();
 // The recording that is shown has not started yet.
 bool isWaitingForTrigger();
 
@@ -250,7 +257,8 @@ uint16_t getTraceColor(int index, uint8_t color);
 // The color of the field, "": it has none or the trace has another color.
 std::string getTraceColorText(int index);
 
-// The traces of a recording have the colors of their channels.
+// The traces of the recording have the colors of their channels. The last choice is also for the
+// recordings that are shown the first time.
 bool isChannelColors();
 void setChannelColors(bool channelColors);
 
@@ -290,6 +298,20 @@ struct EventItem {
 const std::vector<EventItem> &getEventItems();
 // The events and the points are read again: after a bookmark or a deleted range.
 void reload();
+
+////////////////////////////////////////////////////////////////////////////////
+// What the analysis page (analysis/analysis_view.h) keeps of what is shown: the history, every module and
+// every recording has its own
+
+const persist_conf::AnalysisView &getAnalysisSettings();
+void setAnalysisSettings(const persist_conf::AnalysisView &settings);
+// of the trace that was analysed the last time
+const AnalysisZoom &getAnalysisZoom();
+void setAnalysisZoom(const AnalysisZoom &zoom);
+// It is another one when the page shows something else.
+uint32_t getViewId();
+// The trace is of the field. In a recording the name is enough, it is the number of the column.
+bool isField(const Trace &trace, const std::string &sourceKey, const std::string &fieldName);
 
 } // namespace history_view
 } // namespace eez

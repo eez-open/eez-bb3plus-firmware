@@ -83,40 +83,8 @@ static bool g_isExportStatusRequested;
 static uint32_t g_exportStatusTime;
 static std::string g_exportedFilePath;
 
-// where Back goes from the recording with the id (RecordingInfo::id)
-static HistoryBack g_back;
-static uint32_t g_backRecordingId;
-// HISTORY_BACK_RECORDING: the recording of the history, and where Back goes from it
-static int64_t g_backStoredId;
-static HistoryBack g_backOfStored;
-
-void setHistoryBack(HistoryBack back) {
-    g_back = back;
-    g_backRecordingId = getRecordingInfo().id;
-}
-
-HistoryBack getHistoryBack() {
-    if (!isRecording()) {
-        return HISTORY_BACK_PAGE;
-    }
-    // (a recording that was started is opened without setHistoryBack)
-    return g_backRecordingId == getRecordingInfo().id ? g_back : isOpenedFromRecordings() ? HISTORY_BACK_RECORDINGS : HISTORY_BACK_PAGE;
-}
-
 static void openExportedFile() {
-    // the analysis page is closed by showFile
-    bool isOnHistory = getActivePageId() == PAGE_ID_HISTORY || getActivePageId() == PAGE_ID_ANALYSIS;
-    HistoryBack back = isOnHistory && !isRecording() ? HISTORY_BACK_HISTORY : HISTORY_BACK_PAGE;
-    if (isOnHistory && isRecording() && getRecordingInfo().stored.id) {
-        back = HISTORY_BACK_RECORDING;
-        g_backStoredId = getRecordingInfo().stored.id;
-        g_backOfStored = getHistoryBack();
-    }
-    showFile(g_exportedFilePath);
-    setHistoryBack(back);
-    if (getActivePageId() != PAGE_ID_HISTORY) {
-        pushPage(PAGE_ID_HISTORY);
-    }
+    showOnHistoryPage([] { showFile(g_exportedFilePath); });
 }
 
 void showSavedMessage(const std::string &filePath) {
@@ -463,29 +431,69 @@ void action_history_toggle_live() {
     toggleLive();
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// What the page shows
+
+// What the page showed before, the last one is shown again with Back. The page opened from a module has its
+// own.
+static std::vector<Shown> &getShownBefore() {
+    static std::vector<Shown> g_shownBefore;
+    static std::vector<Shown> g_shownBeforeOnModulePage;
+    return isModulePage() ? g_shownBeforeOnModulePage : g_shownBefore;
+}
+
+static void showOnHistoryPage(const std::function<void()> &show, bool isByUser) {
+    bool isOpen = isPageOnShownStack(PAGE_ID_HISTORY);
+    std::vector<Shown> &shownBefore = getShownBefore();
+    if (!isOpen) {
+        shownBefore.clear();
+    }
+    Shown shown = getShown();
+    show();
+    if (isOpen && !(shown == getShown()) && (isByUser || shown.source == SOURCE_HISTORY)) {
+        shownBefore.push_back(shown);
+    }
+    if (isByUser || !isOpen) {
+        openPage(PAGE_ID_HISTORY);
+    }
+}
+
+void showOnHistoryPage(const std::function<void()> &show) {
+    showOnHistoryPage(show, true);
+}
+
+void replaceOnHistoryPage(const std::function<void()> &show) {
+    showOnHistoryPage(show, false);
+}
+
 void action_show_history() {
     leaveModule();
-    onShow();
+    getShownBefore().clear();
+    showHistory();
     openPage(PAGE_ID_HISTORY);
 }
 
 void action_history_back() {
-    HistoryBack back = getHistoryBack();
-    if (back == HISTORY_BACK_PAGE) {
+    std::vector<Shown> &shownBefore = getShownBefore();
+    if (shownBefore.empty()) {
         popPage();
-    } else if (back == HISTORY_BACK_RECORDING) {
-        showStoredRecording(g_backStoredId);
-        setHistoryBack(g_backOfStored);
     } else {
-        showHistory();
-        if (back == HISTORY_BACK_RECORDINGS) {
-            action_show_recordings();
-        }
+        Shown shown = shownBefore.back();
+        shownBefore.pop_back();
+        showAgain(shown);
     }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// The source
+void closeDeletedRecording(int64_t id) {
+    std::vector<Shown> &shownBefore = getShownBefore();
+    shownBefore.erase(
+        std::remove_if(shownBefore.begin(), shownBefore.end(), [id](const Shown &shown) { return shown.recordingId == id; }),
+        shownBefore.end()
+    );
+    if (getActivePageId() == PAGE_ID_HISTORY && isRecording() && getRecordingInfo().stored.id == id) {
+        action_history_back();
+    }
+}
 
 static const char *getFileName(const std::string &filePath) {
     const char *name = strrchr(filePath.c_str(), '/');
@@ -504,58 +512,6 @@ void data_history_is_live(DataOperationEnum operation, const WidgetCursor &widge
     }
 }
 
-static void dataSource(ShownSource source, DataOperationEnum operation, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = getSource() == source ? 1 : 0;
-    }
-}
-
-void data_history_is_history(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    dataSource(SOURCE_HISTORY, operation, value);
-}
-
-void data_history_is_recording(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    dataSource(SOURCE_RECORDING, operation, value);
-}
-
-void data_history_is_file(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    dataSource(SOURCE_FILE, operation, value);
-}
-
-void data_history_has_file(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        value = !getOpenedFilePath().empty() ? 1 : 0;
-    }
-}
-
-void data_history_file_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
-    if (operation == DATA_OPERATION_GET) {
-        const std::string &filePath = getOpenedFilePath();
-        value = filePath.empty() ? Value("No file is open") : makeText(getFileName(filePath), 0x5e1ab818);
-    }
-}
-
-void action_history_show_sources() {
-    pushPage(PAGE_ID_HISTORY_SOURCES);
-}
-
-void action_history_select_history() {
-    popPage();
-    showHistory();
-}
-
-void action_history_select_recordings() {
-    popPage();
-    action_show_recordings();
-}
-
-void action_history_select_file() {
-    popPage();
-    if (getSource() != SOURCE_FILE) {
-        showFile(getOpenedFilePath());
-    }
-}
-
 // a button of a module page
 void action_show_module_history() {
     const WidgetCursor &widgetCursor = getFoundWidgetAtDown();
@@ -566,6 +522,7 @@ void action_show_module_history() {
     Assets *assets = widgetCursor.flowState->assets;
     if (assets->external && assets->reserved < NUM_SLOTS) {
         showModule((int)assets->reserved);
+        getShownBefore().clear();
         // out of the main page, and back into it
         pushPage(PAGE_ID_HISTORY, PAGE_ANIMATION_ZOOM);
     }
@@ -1216,7 +1173,10 @@ void data_history_catalog_count(DataOperationEnum operation, const WidgetCursor 
 }
 
 void action_history_show_catalog() {
-    onShow();
+    if (!isRecording()) {
+        // reads it again
+        showHistory();
+    }
     pushPage(PAGE_ID_HISTORY_CATALOG);
 }
 

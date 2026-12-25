@@ -16,8 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The page with the parameters of a recording (Start recording in the main menu), the
-// recording itself is started in dlog_record.cpp.
+// The page with the parameters of a recording (Start recording in the main menu and on the page
+// Recordings), the recording itself is started in dlog_record.cpp.
 
 #include <eez/conf-internal.h>
 

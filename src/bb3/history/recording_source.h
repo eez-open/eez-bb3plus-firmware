@@ -55,6 +55,8 @@ struct RecordingInfo {
     bool isLive = false;
     // it is not in the history any more
     bool isDeleted = false;
+    // how it was shown the last time (saved_view.h), as it was saved when it was opened
+    std::string savedView;
     // The rest only when it is ready. The parameters are the ones of the header of the file,
     // of a live recording the ones at its start. Of the samples of the history: a Y axis for each
     // column of the recording.

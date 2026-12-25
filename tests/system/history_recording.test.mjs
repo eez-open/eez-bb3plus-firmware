@@ -41,8 +41,8 @@ const STOP = [347, 452];
 const ZOOM_IN = [567, 452];
 const MENU = [712, 452];
 // off the texts of the fields
-const START_FIELD = [194, 480 - 12];
-const TIME_PER_DIVISION_FIELD = [390, 480 - 12];
+const START_FIELD = [202, 480 - 12];
+const TIME_PER_DIVISION_FIELD = [398, 480 - 12];
 // the menu of a recording
 const UPLOAD_FILE = [604, 324];
 // a row of the chart without a text

@@ -30,7 +30,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { assertNear, configValue, test } from "../lib/bb3test.mjs";
 import { readRecording } from "../lib/dlog.mjs";
 import {
-    MENU_HISTORY, PAGE, USER_SWITCH_1, USER_SWITCH_2, activePage, drag, openMainMenu, touch, touchWindow, waitForGui,
+    PAGE, USER_SWITCH_1, USER_SWITCH_2, activePage, drag, openHistory, touch, touchWindow, waitForGui,
     waitForNoToast, waitForPage, waitForToast
 } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
@@ -73,12 +73,6 @@ const SLOT_HISTORY = [[230, 314], [494, 314]];
 const PIXELS_PER_DIVISION = 80;
 
 const viewConfig = text => stateDir => fs.appendFileSync(path.join(stateDir, "storage", "config.txt"), text);
-
-async function openHistory(bb3) {
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_HISTORY);
-    await waitForPage(bb3, page => page === PAGE.HISTORY, "the history page");
-}
 
 async function outputOn(bb3) {
     for (const command of ["INST:SEL CH1", "VOLT 5", "CURR 1", "OUTP ON,(@101)"]) {
@@ -345,7 +339,7 @@ test("history page: opened from a slot view it has its own view", {
     assert.equal(await bb3.query("OUTP? (@101)"), "1");
     await sleep(2000);
 
-    // the history of the main menu stays open there
+    // the history opened from the settings stays open there
     await openHistory(bb3);
     const mainTime = await shownTime();
     assert.ok(mainTime > 1000, String(mainTime));
@@ -367,7 +361,7 @@ test("history page: opened from a slot view it has its own view", {
     await waitForPage(bb3, page => page === PAGE.HISTORY, "the history page");
     await checkTraces(1, 2);
 
-    // the one of the main menu again
+    // the one of the settings again
     await touchWindow(bb3, USER_SWITCH_1);
     await waitForPage(bb3, page => page === PAGE.HISTORY, "the history page");
     await sleep(1000);
@@ -376,21 +370,23 @@ test("history page: opened from a slot view it has its own view", {
     await waitForPage(bb3, page => page === mainPage, "the main page");
     assert.equal(await bb3.query("OUTP? (@101)"), "1");
 
-    // the button stays when the output is off again; the traces and the time are the first ones
+    // the button stays when the output is off again; the traces and the time are the last ones of the module
     await bb3.write("OUTP OFF,(@101)");
     await sleep(500);
     await openFromSlot(1);
-    assert.ok(await shownTime() <= 30);
-    await checkTraces(1, 3);
+    // (the drawer is open)
+    assertNear(await shownTime(), 65, { abs: 0.5 });
+    await checkTraces(1, 2);
     await touch(bb3, BACK);
     await waitForPage(bb3, page => page === mainPage, "the main page");
     assert.equal(await bb3.query("OUTP? (@101)"), "0");
 
-    // the other module has its own
+    // the other module has its own, the first time U, I and P
     await touch(bb3, SLOT_HISTORY[1]);
     assert.equal(await bb3.query("OUTP? (@201)"), "1");
     await sleep(2000);
     await openFromSlot(2);
+    assertNear(await shownTime(), 20, { abs: 0.1 });
     await checkTraces(2, 3);
     await touch(bb3, BACK);
     await waitForPage(bb3, page => page === mainPage, "the main page");
@@ -488,7 +484,7 @@ test("history page: the times in the 12-hour format are not cut", {
                 assert.equal(colors.size, 1, `${name}: the time is in ${left} - ${right}, ${top} - ${bottom}`);
             }
         };
-        const startSides = [[190, 193, 452, 467], [371, 374, 452, 467]];
+        const startSides = [[198, 201, 452, 467], [379, 382, 452, 467]];
         await checkRoom("start", startSides);
         await checkRoom("cursors", [[557, 564, 66, 98], [557, 564, 118, 150]]);
 

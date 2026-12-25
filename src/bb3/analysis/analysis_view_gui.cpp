@@ -106,6 +106,10 @@ static void hideChoices() {
 
 static void showAnalysis(int traceIndex) {
     hideChoices();
+    // one that was left open in another place shows another trace
+    if (isPageOnStack(PAGE_ID_ANALYSIS)) {
+        removePageFromStack(PAGE_ID_ANALYSIS);
+    }
     open(traceIndex);
     pushPage(PAGE_ID_ANALYSIS);
 }
@@ -115,7 +119,7 @@ void action_show_analysis() {
     popPage();
     std::vector<int> indexes = getAnalyzableTraces();
     if (!indexes.empty()) {
-        auto it = std::find_if(indexes.begin(), indexes.end(), isAnalysedTrace);
+        auto it = std::find_if(indexes.begin(), indexes.end(), isLastTrace);
         showAnalysis(it != indexes.end() ? *it : indexes[0]);
     }
 }

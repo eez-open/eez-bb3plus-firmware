@@ -76,12 +76,15 @@ static void readRecordings() {
 }
 
 void tickRecordings() {
-    // at once when a recording starts or ends
+    // at once when a recording starts or ends, and when the page is shown again
     static bool g_wasIdle;
+    static bool g_wasShown;
     bool isIdle = dlog_record::isIdle();
-    bool isChanged = isIdle != g_wasIdle;
+    bool isShown = getActivePageId() == PAGE_ID_RECORDINGS;
+    bool isChanged = isIdle != g_wasIdle || !g_wasShown;
     g_wasIdle = isIdle;
-    if ((isChanged || millis() - g_readTime >= READ_INTERVAL_MS) && isPageOnShownStack(PAGE_ID_RECORDINGS)) {
+    g_wasShown = isShown;
+    if (isShown && (isChanged || millis() - g_readTime >= READ_INTERVAL_MS)) {
         readRecordings();
     }
 }
@@ -101,7 +104,7 @@ void data_recordings_are_shown(DataOperationEnum operation, const WidgetCursor &
 void data_recordings_message(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         value = !g_isRead ? "Reading the recordings..." : g_result != history::RESULT_OK ? getErrorText(g_result) :
-            "There are no recordings. Start one, or save a part of the history in the menu of its page.";
+            "There are no recordings. Start one, or save a part of the history in the menu of the page History.";
     }
 }
 
@@ -204,12 +207,8 @@ void action_recording_open() {
     if (!recording) {
         return;
     }
-    popPage();
-    showStoredRecording(recording->id);
-    setHistoryBack(HISTORY_BACK_RECORDINGS);
-    if (getActivePageId() != PAGE_ID_HISTORY) {
-        pushPage(PAGE_ID_HISTORY);
-    }
+    int64_t id = recording->id;
+    showOnHistoryPage([id] { showStoredRecording(id); });
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -266,7 +265,7 @@ void action_recording_export() {
 
 void action_recording_show_in_history() {
     popPage();
-    showRecordingInHistory();
+    showOnHistoryPage(showRecordingInHistory);
 }
 
 static int64_t g_deletedId;
@@ -276,8 +275,8 @@ static void deleteShownRecording() {
     run([id]() { return history::deleteRecording(id); }, [id](Result result) {
         if (result != history::RESULT_OK) {
             showError(result);
-        } else if (isRecording() && getRecordingInfo().stored.id == id) {
-            action_history_back();
+        } else {
+            closeDeletedRecording(id);
         }
     });
 }
@@ -298,8 +297,7 @@ void openRecordingOfEvent(int64_t id) {
         } else if (result != history::RESULT_OK) {
             showError(result);
         } else if (getActivePageId() == PAGE_ID_HISTORY) {
-            showStoredRecording(id);
-            setHistoryBack(HISTORY_BACK_HISTORY);
+            showOnHistoryPage([id] { showStoredRecording(id); });
         }
     });
 }
@@ -311,12 +309,7 @@ static history::SaveParameters g_saveParameters;
 static int64_t g_savedId;
 
 static void openSavedRecording() {
-    bool isOnHistory = getActivePageId() == PAGE_ID_HISTORY || getActivePageId() == PAGE_ID_ANALYSIS;
-    showStoredRecording(g_savedId);
-    setHistoryBack(isOnHistory ? HISTORY_BACK_HISTORY : HISTORY_BACK_PAGE);
-    if (getActivePageId() != PAGE_ID_HISTORY) {
-        pushPage(PAGE_ID_HISTORY);
-    }
+    showOnHistoryPage([] { showStoredRecording(g_savedId); });
 }
 
 static void saveRecording(char *name) {

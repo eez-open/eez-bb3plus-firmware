@@ -55,6 +55,8 @@ add_library(bb3 OBJECT
     history_row_maker_test.cpp
     chart_axes_test.cpp
     ${SRC}/bb3/history/chart_axes.cpp
+    saved_view_test.cpp
+    ${SRC}/bb3/history/saved_view.cpp
     followed_end_test.cpp
     ${SRC}/bb3/history/followed_end.cpp
     set_value_changes_test.cpp

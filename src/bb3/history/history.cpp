@@ -1930,6 +1930,16 @@ std::vector<CatalogEntry> getFieldsInUse() {
     return catalog;
 }
 
+Result getSourceView(const std::string &sourceKey, std::string &view) {
+    return read<std::string>([sourceKey](std::string &output) {
+        return g_database.getSourceView(sourceKey, output) ? RESULT_OK : RESULT_FILE_ERROR;
+    }, view);
+}
+
+void setSourceView(const std::string &sourceKey, const std::string &view) {
+    post("source view " + sourceKey, [=] { g_database.setSourceView(sourceKey, view); });
+}
+
 // Gives the records of the level with from <= time < to, also the ones that are
 // not in the files yet. There can be more of the same time.
 static void readRecords(const Source &source, const FieldInfo &info, int level, int64_t from, int64_t to,

@@ -36,6 +36,7 @@
 #include <bb3/event_queue.h>
 #include <bb3/storage/file_transfer.h>
 #include <bb3/history/history_view.h>
+#include <bb3/history/history_view_gui.h>
 
 #include <bb3/scpi/scpi.h>
 
@@ -552,8 +553,7 @@ void openFile() {
     }
 
     if (fileItem->type == FILE_TYPE_DLOG) {
-        history_view::showFile(filePath);
-        pushPage(gui::PAGE_ID_HISTORY);
+        showOnHistoryPage([&] { history_view::showFile(filePath); });
     } else if (fileItem->type == FILE_TYPE_IMAGE) {
         openImageFile(filePath, gui::PAGE_ID_IMAGE_VIEW);
     }

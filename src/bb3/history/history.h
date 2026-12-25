@@ -159,6 +159,11 @@ Result getCatalog(std::vector<CatalogEntry> &catalog);
 // Only the fields of the modules in the slots, without the database: for a live analysis when
 // the history is off. Any thread, it doesn't wait. The ids are not the ones of the database.
 std::vector<CatalogEntry> getFieldsInUse();
+// How the history of the module is shown when it is opened from its slot view (saved_view.h), empty: it is
+// not known.
+Result getSourceView(const std::string &sourceKey, std::string &view);
+// Any thread, it doesn't wait.
+void setSourceView(const std::string &sourceKey, const std::string &view);
 
 static const uint32_t MAX_DATA_POINTS = 10000;
 
@@ -332,6 +337,10 @@ Result getRecordingParameters(int64_t id, std::shared_ptr<const dlog_file::Param
 // it doesn't wait.
 int64_t getLatestRecording();
 Result setRecordingName(int64_t id, const std::string &name);
+// How the recording is shown (saved_view.h), empty: it is not known. id 0: of a DLOG file.
+Result getRecordingView(int64_t id, const std::string &filePath, std::string &view);
+// Any thread, it doesn't wait.
+void setRecordingView(int64_t id, const std::string &filePath, const std::string &view);
 // RESULT_BUSY: it is not finished
 Result deleteRecording(int64_t id);
 // As getData, of the samples of the recording.

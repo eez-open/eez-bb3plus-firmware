@@ -40,7 +40,8 @@ export const USER_SWITCH_3 = [106, 432];
 export const USER_SWITCH_4 = [106, 565];
 
 // the tiles of the main menu (display coordinates)
-export const MENU_HISTORY = [244, 76];
+export const MENU_START_RECORDING = [88, 76]; // also triggers the one that waits; Stop recording while one runs
+export const MENU_RECORDINGS = [244, 76];
 export const MENU_FILES = [400, 76];
 export const MENU_SCRIPTS = [556, 76];
 export const MENU_FUNCTION_GENERATOR = [88, 212];
@@ -52,6 +53,10 @@ export const MENU_SLOT_VIEW = [244, 348];
 export const MENU_SETTINGS = [400, 348];
 export const MENU_LOCK = [556, 348]; // Lock, or Unlock while the front panel is locked
 export const MENU_RESET_POWER = [712, 348];
+
+// the tile History of the page Settings and the button of its page
+export const SETTINGS_HISTORY = [106, 365];
+export const VIEW_HISTORY = [708, 452];
 
 // the Scripts page: script i of the list (sorted by name) and the Stop button
 // of the running script
@@ -99,6 +104,18 @@ export const PAGE = Object.fromEntries(
     [...fs.readFileSync(path.join(REPO_ROOT, "src", "bb3", "gui", "document.h"), "utf8").matchAll(/\bPAGE_ID_(\w+) = (\d+)/g)]
         .map(([, name, id]) => [name, parseInt(id)])
 );
+
+// The history of the main menu: View History of the page Settings > History. The page is left open there, so
+// Back goes to the settings.
+export async function openHistory(bb3) {
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_SETTINGS);
+    await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS, "the settings");
+    await touch(bb3, SETTINGS_HISTORY);
+    await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_HISTORY, "the history settings");
+    await touch(bb3, VIEW_HISTORY);
+    await waitForPage(bb3, page => page === PAGE.HISTORY, "the history");
+}
 
 // The ids of the pages of the framework (eez/gui/gui.h).
 export const INTERNAL_PAGE = { SELECT_FROM_ENUM: 32001 };

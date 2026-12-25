@@ -26,10 +26,11 @@ import fs from "node:fs";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
-import { assertNear, configValue, test } from "../lib/bb3test.mjs";
+import { assertNear, test } from "../lib/bb3test.mjs";
 import { MAINS_WAVEFORM, WAVEFORM, makeWaveform, readRecording } from "../lib/dlog.mjs";
-import { KEYPAD_OK, KEYPAD, PAGE, activePage, drag, openMainMenu, touch, waitForGui, waitForNoToast, waitForPage, waitForToast, MENU_HISTORY } from "../lib/gui.mjs";
+import { KEYPAD_OK, KEYPAD, PAGE, activePage, drag, openHistory, touch, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
+import { recordingView } from "../lib/saved_view.mjs";
 
 // display coordinates: the bar of the history page and its menus
 const HISTORY_MENU = [712, 452];
@@ -76,7 +77,12 @@ const CHART_BOTTOM = 408;
 const isAnalysis = page => page === PAGE.ANALYSIS;
 const isHistory = page => page === PAGE.HISTORY;
 
-const checkSetting = async (bb3, name, expected) => assert.equal(await configValue(bb3, "analysis", name, String(expected)), String(expected), name);
+// The settings are kept with the file.
+const FILE = "/Recordings/wave.dlog";
+const checkSetting = async (bb3, name, expected) => {
+    const key = `analysis.${name}`;
+    assert.equal((await recordingView(bb3, FILE, view => view[key] === String(expected)))?.[key], String(expected), name);
+};
 
 const FREQUENCY = WAVEFORM.frequency;
 async function openWaveform(bb3, waveform = WAVEFORM) {
@@ -393,9 +399,7 @@ test("analysis page: the samples of the history, or only its summary", {
         await bb3.write(command);
     }
     await sleep(6000);
-    await openMainMenu(bb3);
-    await touch(bb3, MENU_HISTORY);
-    await waitForPage(bb3, isHistory, "the history page");
+    await openHistory(bb3);
     const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
     await push.command("SUBS:DISP 30");
 

@@ -20,6 +20,7 @@
 
 // The page "history", for the other pages. Only in the GUI thread.
 
+#include <functional>
 #include <string>
 
 #include <bb3/history/history.h>
@@ -27,17 +28,14 @@
 namespace eez {
 namespace gui {
 
-// Where Back goes from the recording or the file that is shown now: to the history, also after
-// the list of the recordings is opened again, or to the recording it was made of. Otherwise to the
-// page before.
-enum HistoryBack {
-    HISTORY_BACK_PAGE,
-    HISTORY_BACK_HISTORY,
-    HISTORY_BACK_RECORDINGS,
-    HISTORY_BACK_RECORDING
-};
-void setHistoryBack(HistoryBack back);
-HistoryBack getHistoryBack();
+// Opens the page with what the function shows (showStoredRecording ... of history_view.h). If the page is
+// open Back shows again what it shows now.
+void showOnHistoryPage(const std::function<void()> &show);
+// The same when it is not the user who shows it, e.g. a recording starts: Back does the same as before,
+// only the history is shown again.
+void replaceOnHistoryPage(const std::function<void()> &show);
+// The recording was deleted: if it is shown the page goes back, and Back doesn't show it any more.
+void closeDeletedRecording(int64_t id);
 
 // Shows a page with the progress, then showSavedMessage or the error.
 void exportHistory(const history::ExportParameters &parameters);

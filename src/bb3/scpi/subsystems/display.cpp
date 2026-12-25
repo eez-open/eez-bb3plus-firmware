@@ -173,7 +173,6 @@ scpi_result_t scpi_cmd_displayWindowDlog(scpi_t *context) {
     }
 
     history_view::requestRecording(isFilePathSpecified ? filePath : "");
-    gui::openPage(PAGE_ID_HISTORY);
     return SCPI_RES_OK;
 }
 

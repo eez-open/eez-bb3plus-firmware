@@ -187,6 +187,9 @@ public:
     bool addEvent(const Event &event);
 
     bool getSources(std::vector<Source> &sources);
+    // How the history of the module is shown (saved_view.h), empty: it is not known.
+    bool getSourceView(const std::string &key, std::string &view);
+    bool setSourceView(const std::string &key, const std::string &view);
     // the last recorded first
     bool getFields(int64_t sourceId, std::vector<Field> &fields);
     // from <= time < to, the oldest first, count from the offset; from later than to:
@@ -237,6 +240,10 @@ public:
     bool clearRecordingFile(const std::string &filePath);
     // The DLOG file, or the folder with them, has another path.
     bool moveRecordingFiles(const std::string &from, const std::string &to);
+    // How the recording is shown (saved_view.h), empty: it is not known. id 0: of the DLOG file, it is
+    // the one of the recording if a recording has the file.
+    bool getRecordingView(int64_t id, const std::string &filePath, std::string &view);
+    bool setRecordingView(int64_t id, const std::string &filePath, const std::string &view);
     // the newest first, or the one with the id (0: all)
     bool getRecordings(std::vector<Recording> &recordings, int64_t id = 0);
     // A recording has a field of the source.

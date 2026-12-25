@@ -44,6 +44,7 @@
 #include <bb3/history/history_gui.h>
 #include <bb3/history/history_settings_gui.h>
 #include <bb3/history/history_view.h>
+#include <bb3/history/history_view_gui.h>
 #include <bb3/module/module.h>
 
 namespace eez {
@@ -380,8 +381,7 @@ void data_history_menu_range_info(DataOperationEnum operation, const WidgetCurso
 
 void action_history_show_protected_range() {
     popPage();
-    history_view::showRange(g_range.from, g_range.to);
-    openPage(PAGE_ID_HISTORY);
+    showOnHistoryPage([] { history_view::showRange(g_range.from, g_range.to); });
 }
 
 void action_history_remove_protection() {

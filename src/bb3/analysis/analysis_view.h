@@ -122,6 +122,8 @@ void open(int traceIndex);
 // Another trace, live if it was live and the trace can be.
 void setTrace(int traceIndex);
 const AnalysedTrace &getTrace();
+// The trace of what the history page shows that was analysed the last time.
+bool isLastTrace(int traceIndex);
 uint16_t getTraceColor();
 
 // The power and the limits of the harmonics (IEC 61000-3-2) are only of a current.
@@ -180,6 +182,7 @@ int getChartWidth();
 ////////////////////////////////////////////////////////////////////////////////
 // The view
 
+// the ones of what the history page shows (history_view::getAnalysisSettings)
 const persist_conf::AnalysisView &getSettings();
 // Saves them and analyses again if the results depend on what is changed.
 void setSettings(const persist_conf::AnalysisView &settings);

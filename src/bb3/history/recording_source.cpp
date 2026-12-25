@@ -290,6 +290,8 @@ static void openInThread(uint32_t id, const std::string &filePath, int64_t store
     g_recording.info.id = id;
     g_recording.info.filePath = filePath;
     g_recording.info.stored.id = storedId;
+    // without the history it is not known
+    getRecordingView(storedId, filePath, g_recording.info.savedView);
     if (storedId) {
         g_recording.info.state = RECORDING_OPENING;
     } else {

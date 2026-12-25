@@ -134,8 +134,19 @@ const Database::Migrations Database::MIGRATIONS = {
     // 5: the DLOG file of a recording
     "ALTER TABLE recordings ADD COLUMN dlog_file TEXT NOT NULL DEFAULT '';",
     // 6: when the rules recorded
-    "CREATE INDEX events_detail ON events (source_id, time) WHERE type IN ('DETAIL_STARTED', 'DETAIL_STOPPED');"
+    "CREATE INDEX events_detail ON events (source_id, time) WHERE type IN ('DETAIL_STARTED', 'DETAIL_STOPPED');",
+    // 7: how the recordings are shown, and the DLOG files that are not of a recording
+    "ALTER TABLE recordings ADD COLUMN view TEXT NOT NULL DEFAULT '';"
+    "CREATE TABLE file_views ("
+    " path TEXT PRIMARY KEY,"
+    " view TEXT NOT NULL"
+    ");",
+    // 8: how the history of a module is shown
+    "ALTER TABLE sources ADD COLUMN view TEXT NOT NULL DEFAULT '';"
 };
+
+// the views of more files are not kept
+static const int64_t MAX_FILE_VIEWS = 1000;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -450,6 +461,32 @@ bool Database::addSource(Source &source) {
         return false;
     }
     source.id = sqlite3_column_int64(statement, 0);
+    return step(statement);
+}
+
+bool Database::getSourceView(const std::string &key, std::string &view) {
+    view.clear();
+    sqlite3_stmt *statement = prepare("SELECT view FROM sources WHERE key = ?1");
+    if (!statement) {
+        return false;
+    }
+    bindText(statement, 1, key);
+    int err = sqlite3_step(statement);
+    if (err == SQLITE_ROW) {
+        view = getColumnText(statement, 0);
+    }
+    bool ok = err == SQLITE_ROW || err == SQLITE_DONE || setError();
+    sqlite3_reset(statement);
+    return ok;
+}
+
+bool Database::setSourceView(const std::string &key, const std::string &view) {
+    sqlite3_stmt *statement = prepare("UPDATE sources SET view = ?2 WHERE key = ?1");
+    if (!statement) {
+        return false;
+    }
+    bindText(statement, 1, key);
+    bindText(statement, 2, view);
     return step(statement);
 }
 
@@ -932,6 +969,8 @@ bool Database::setRecording(const Recording &recording) {
 bool Database::deleteRecording(int64_t id) {
     // (the columns: ON DELETE CASCADE)
     return run("DELETE FROM files WHERE recording_id = ?1 AND recording_id <> 0", id) &&
+        run("INSERT OR REPLACE INTO file_views (path, view)"
+            " SELECT dlog_file, view FROM recordings WHERE id = ?1 AND dlog_file <> '' AND view <> ''", id) &&
         run("DELETE FROM recordings WHERE id = ?1", id) && sqlite3_changes(m_db) > 0;
 }
 
@@ -945,15 +984,75 @@ bool Database::clearRecordingFile(const std::string &filePath) {
 }
 
 bool Database::moveRecordingFiles(const std::string &from, const std::string &to) {
-    sqlite3_stmt *statement = prepare(
+    static const char *const STATEMENTS[] = {
         "UPDATE recordings SET dlog_file = ?2 || substr(dlog_file, length(?1) + 1)"
-        " WHERE dlog_file = ?1 OR substr(dlog_file, 1, length(?1) + 1) = ?1 || '/'");
+        " WHERE dlog_file = ?1 OR substr(dlog_file, 1, length(?1) + 1) = ?1 || '/'",
+        "UPDATE OR REPLACE file_views SET path = ?2 || substr(path, length(?1) + 1)"
+        " WHERE path = ?1 OR substr(path, 1, length(?1) + 1) = ?1 || '/'"
+    };
+    for (const char *sql : STATEMENTS) {
+        sqlite3_stmt *statement = prepare(sql);
+        if (!statement) {
+            return false;
+        }
+        bindText(statement, 1, from);
+        bindText(statement, 2, to);
+        if (!step(statement)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool Database::getRecordingView(int64_t id, const std::string &filePath, std::string &view) {
+    view.clear();
+    sqlite3_stmt *statement = prepare(
+        id ? "SELECT view FROM recordings WHERE id = ?1"
+           : "SELECT view FROM recordings WHERE dlog_file = ?2"
+             " UNION ALL SELECT view FROM file_views WHERE path = ?2 LIMIT 1");
     if (!statement) {
         return false;
     }
-    bindText(statement, 1, from);
-    bindText(statement, 2, to);
-    return step(statement);
+    if (id) {
+        sqlite3_bind_int64(statement, 1, id);
+    } else {
+        bindText(statement, 2, filePath);
+    }
+    int err = sqlite3_step(statement);
+    if (err == SQLITE_ROW) {
+        view = getColumnText(statement, 0);
+    }
+    bool ok = err == SQLITE_ROW || err == SQLITE_DONE || setError();
+    sqlite3_reset(statement);
+    return ok;
+}
+
+bool Database::setRecordingView(int64_t id, const std::string &filePath, const std::string &view) {
+    sqlite3_stmt *statement = prepare(id ? "UPDATE recordings SET view = ?3 WHERE id = ?1" : "UPDATE recordings SET view = ?3 WHERE dlog_file = ?2");
+    if (!statement) {
+        return false;
+    }
+    if (id) {
+        sqlite3_bind_int64(statement, 1, id);
+    } else {
+        bindText(statement, 2, filePath);
+    }
+    bindText(statement, 3, view);
+    if (!step(statement)) {
+        return false;
+    }
+    if (id || sqlite3_changes(m_db) > 0) {
+        return true;
+    }
+
+    statement = prepare("INSERT OR REPLACE INTO file_views (path, view) VALUES (?1, ?2)");
+    if (!statement) {
+        return false;
+    }
+    bindText(statement, 1, filePath);
+    bindText(statement, 2, view);
+    return step(statement) &&
+        run("DELETE FROM file_views WHERE rowid NOT IN (SELECT rowid FROM file_views ORDER BY rowid DESC LIMIT ?1)", MAX_FILE_VIEWS);
 }
 
 bool Database::getRecordings(std::vector<Recording> &recordings, int64_t id) {

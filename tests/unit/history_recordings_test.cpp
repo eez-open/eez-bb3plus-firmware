@@ -519,3 +519,95 @@ TEST(history_database_of_the_recordings) {
     CHECK(database.getRecordings(recordings) && recordings.size() == 2 && recordings[0].id == 40);
     database.close();
 }
+
+TEST(history_database_of_the_module_views) {
+    TestFolder folder;
+    std::string path = folder.path + "/history.db";
+    // made by a BB3+ without them
+    auto oldMigrations = Database::MIGRATIONS;
+    oldMigrations.resize(7);
+    Database database;
+    CHECK_EQ(database.open(path, oldMigrations), Database::OPEN_NEW);
+    Source first;
+    first.key = "PSU-1";
+    Source second;
+    second.key = "PSU-2";
+    CHECK(database.addSource(first) && database.addSource(second));
+    database.close();
+    CHECK_EQ(database.open(path), Database::OPEN_OK);
+
+    std::string view = "x";
+    CHECK(database.getSourceView("PSU-1", view) && view.empty());
+    CHECK(database.setSourceView("PSU-1", "first") && database.setSourceView("PSU-2", "second"));
+    // the module starts again
+    CHECK(database.addSource(first));
+    CHECK(database.getSourceView("PSU-1", view) && view == "first");
+    CHECK(database.getSourceView("PSU-2", view) && view == "second");
+    CHECK(database.deleteSource(first.id));
+    CHECK(database.getSourceView("PSU-1", view) && view.empty());
+    database.close();
+}
+
+TEST(history_database_of_the_recording_views) {
+    TestFolder folder;
+    std::string path = folder.path + "/history.db";
+    // made by a BB3+ without the views
+    auto oldMigrations = Database::MIGRATIONS;
+    oldMigrations.resize(6);
+    Database database;
+    CHECK_EQ(database.open(path, oldMigrations), Database::OPEN_NEW);
+    Source source;
+    source.key = "PSU-1";
+    CHECK(database.addSource(source));
+    Recording withFile;
+    withFile.name = "old";
+    withFile.filePath = "/Recordings/a.dlog";
+    CHECK(database.addRecording(withFile));
+    database.close();
+    CHECK_EQ(database.open(path), Database::OPEN_OK);
+
+    Recording withoutFile;
+    CHECK(database.addRecording(withoutFile));
+    std::string view = "x";
+    CHECK(database.getRecordingView(withFile.id, "", view) && view.empty());
+    CHECK(database.setRecordingView(withFile.id, "", "first"));
+    CHECK(database.setRecordingView(withoutFile.id, "", "second"));
+    CHECK(database.getRecordingView(withFile.id, "", view) && view == "first");
+    CHECK(database.getRecordingView(withoutFile.id, "", view) && view == "second");
+    // a change of the recording doesn't change it
+    withFile.name = "new";
+    CHECK(database.setRecording(withFile));
+    CHECK(database.getRecordingView(withFile.id, "", view) && view == "first");
+
+    // the file of a recording is shown as the recording
+    CHECK(database.getRecordingView(0, "/Recordings/a.dlog", view) && view == "first");
+    CHECK(database.setRecordingView(0, "/Recordings/a.dlog", "third"));
+    CHECK(database.getRecordingView(withFile.id, "", view) && view == "third");
+    // another file
+    CHECK(database.getRecordingView(0, "/b.dlog", view) && view.empty());
+    CHECK(database.setRecordingView(0, "/b.dlog", "fourth") && database.setRecordingView(0, "/b.dlog", "fifth"));
+    CHECK(database.getRecordingView(0, "/b.dlog", view) && view == "fifth");
+
+    // the files are moved, the file of a deleted recording stays
+    CHECK(database.moveRecordingFiles("/Recordings", "/Old"));
+    CHECK(database.moveRecordingFiles("/b.dlog", "/Old/b.dlog"));
+    CHECK(database.getRecordingView(0, "/Old/a.dlog", view) && view == "third");
+    CHECK(database.getRecordingView(0, "/Old/b.dlog", view) && view == "fifth");
+    CHECK(database.getRecordingView(0, "/b.dlog", view) && view.empty());
+    CHECK(database.deleteRecording(withFile.id));
+    CHECK(database.getRecordingView(withFile.id, "", view) && view.empty());
+    CHECK(database.getRecordingView(0, "/Old/a.dlog", view) && view == "third");
+    // over another one
+    CHECK(database.moveRecordingFiles("/Old/a.dlog", "/Old/b.dlog"));
+    CHECK(database.getRecordingView(0, "/Old/b.dlog", view) && view == "third");
+
+    // only the last ones are kept
+    CHECK(database.begin());
+    for (int i = 0; i < 1000; i++) {
+        CHECK(database.setRecordingView(0, "/" + std::to_string(i), "many"));
+    }
+    CHECK(database.commit());
+    CHECK(database.getRecordingView(0, "/Old/b.dlog", view) && view.empty());
+    CHECK(database.getRecordingView(0, "/0", view) && view == "many");
+    database.close();
+}

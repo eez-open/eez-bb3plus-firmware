@@ -1135,6 +1135,16 @@ Result setRecordingName(int64_t id, const std::string &name) {
     });
 }
 
+Result getRecordingView(int64_t id, const std::string &filePath, std::string &view) {
+    return read<std::string>([=](std::string &output) {
+        return g_database.getRecordingView(id, filePath, output) ? RESULT_OK : RESULT_FILE_ERROR;
+    }, view);
+}
+
+void setRecordingView(int64_t id, const std::string &filePath, const std::string &view) {
+    post("recording view " + std::to_string(id) + filePath, [=] { g_database.setRecordingView(id, filePath, view); });
+}
+
 Result deleteRecording(int64_t id) {
     return change([=] {
         Recording recording;

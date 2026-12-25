@@ -40,6 +40,7 @@ struct Events {
 
 // What the page shows of a source, it stays while another one is shown.
 struct View {
+    uint32_t id = 0;
     DataSource *source = nullptr;
     history::HorizontalAxis axis;
 
@@ -56,6 +57,13 @@ struct View {
     std::vector<Trace> traces;
     std::map<Unit, history::ValueScale> scales; // set by the user
     std::map<Unit, history::ValueScale> autoScales;
+    bool isOverlay = false;
+    bool isDrawerOpen = false;
+    DrawerTab drawerTab = DRAWER_TAB_TRACES;
+
+    // of the analysis page
+    persist_conf::AnalysisView analysis = {};
+    AnalysisZoom zoom;
 
     bool hasCatalog = false;
     std::vector<CatalogField> catalog;

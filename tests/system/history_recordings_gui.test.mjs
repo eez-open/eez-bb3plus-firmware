@@ -16,8 +16,8 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The recordings on the display: the page Start recording, the list of the recordings, one that is
-// open on the history page and its menu, and a part of the history saved as a recording
+// The recordings on the display: the list of the recordings with its buttons, the page Start recording,
+// a recording that is open on the history page and its menu, and a part of the history saved as a recording
 // (src/bb3/history/recordings_gui.cpp, src/bb3/dlog/dlog_record_gui.cpp).
 
 import assert from "node:assert/strict";
@@ -27,19 +27,18 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, configValue, test } from "../lib/bb3test.mjs";
 import { readRecording } from "../lib/dlog.mjs";
-import { MENU_HISTORY, PAGE, activePage, openMainMenu, touch, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
+import { MENU_RECORDINGS, MENU_START_RECORDING, PAGE, activePage, openMainMenu, touch, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
 
 // display coordinates: the bar of the history page
 const BACK = [32, 452];
-const SOURCE = [122, 452];
 const STOP = [348, 452];
 const MENU = [712, 452];
 const DRAWER = [770, 452];
 const EVENTS_TAB = [656, 24];
-// the choice of the source
-const SOURCE_RECORDINGS = [200, 310];
 // the page Recordings
 const START_RECORDING = [694, 452];
+const STOP_RECORDING = [694, 452];
+const TRIGGER_RECORDING = [538, 452];
 const recordingRow = i => [300, 47 + 81 * i];
 // the page Start recording: Ch1 U and Ch1 P in the list, the rows
 const ITEM_U = [200, 35];
@@ -100,14 +99,12 @@ const waitForHistory = (bb3, what) => waitForPage(bb3, page => page === PAGE.HIS
 const waitForRecordings = (bb3, what) => waitForPage(bb3, page => page === PAGE.RECORDINGS, what);
 
 async function openRecordings(bb3) {
-    await waitForGui(bb3);
     await openMainMenu(bb3);
-    await touch(bb3, MENU_HISTORY);
-    await waitForHistory(bb3, "the history page");
-    await touch(bb3, SOURCE);
-    await touch(bb3, SOURCE_RECORDINGS);
+    await touch(bb3, MENU_RECORDINGS);
     await waitForRecordings(bb3, "the recordings");
 }
+
+const waitForMainMenu = (bb3, what) => waitForPage(bb3, page => page === PAGE.MAIN_MENU, what);
 
 async function chooseInMenu(bb3, page, item) {
     await touch(bb3, MENU);
@@ -153,6 +150,7 @@ test("recordings on the display: start, with a name, a file and a trigger", { sl
     // the one that waits is stopped
     await waitForRecordings(bb3, "the list");
     await touch(bb3, recordingRow(0));
+    await waitForHistory(bb3, "the one that waits");
     await touch(bb3, STOP);
     await sleep(500);
     assert.deepEqual((await getRecordings(bb3)).map(r => r.name), ["a"]);
@@ -188,6 +186,72 @@ test("recordings on the display: start, with a name, a file and a trigger", { sl
     await waitForState(bb3, "DONE");
     await touch(bb3, BACK);
     await waitForRecordings(bb3, "the list after the start");
+    await touch(bb3, BACK);
+    await waitForMainMenu(bb3, "Back from the list");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("recordings on the display: Stop recording and Trigger of the list", { slots, simOnly: true }, async bb3 => {
+    for (const command of ['SENS:DLOG:ITEM1 "U",(@101)', "SENS:DLOG:PER 0.02", "SENS:DLOG:TIME 100", "TRIG:DLOG:SOUR MAN"]) {
+        await bb3.write(command);
+    }
+    await openRecordings(bb3);
+    // Trigger does nothing while no recording waits
+    await touch(bb3, TRIGGER_RECORDING);
+    assert.deepEqual(await getRecordings(bb3), []);
+
+    await bb3.write("INIT:DLOG");
+    await waitForState(bb3, "ARMED");
+    await sleep(500);
+    await waitForRecordings(bb3, "the list with the one that waits");
+    await touch(bb3, STOP_RECORDING);
+    assert.deepEqual(await getRecordings(bb3), []);
+
+    await bb3.write("INIT:DLOG");
+    await waitForState(bb3, "ARMED");
+    await sleep(500);
+    await touch(bb3, TRIGGER_RECORDING);
+    await waitForState(bb3, "RUNNING");
+    await waitForHistory(bb3, "the running recording");
+    // it goes on when the list is shown
+    await touch(bb3, BACK);
+    await waitForRecordings(bb3, "the list with the one that runs");
+    await waitForState(bb3, "RUNNING");
+    await touch(bb3, STOP_RECORDING);
+    await waitForState(bb3, "DONE");
+    await waitForHistory(bb3, "the finished recording");
+    await touch(bb3, BACK);
+    await waitForRecordings(bb3, "the list");
+    await touch(bb3, START_RECORDING);
+    await waitForPage(bb3, page => page === PAGE.DLOG_PARAMS, "Start recording");
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("recordings on the display: Start recording of the main menu", { slots, simOnly: true }, async bb3 => {
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_START_RECORDING);
+    await waitForPage(bb3, page => page === PAGE.DLOG_PARAMS, "Start recording");
+    await touch(bb3, BACK);
+    await waitForMainMenu(bb3, "Back from Start recording");
+
+    // the one that waits is started
+    for (const command of ['SENS:DLOG:ITEM1 "U",(@101)', "SENS:DLOG:PER 0.02", "SENS:DLOG:TIME 100", "TRIG:DLOG:SOUR MAN", "INIT:DLOG"]) {
+        await bb3.write(command);
+    }
+    await waitForState(bb3, "ARMED");
+    await sleep(500);
+    await touch(bb3, MENU_START_RECORDING);
+    await waitForState(bb3, "RUNNING");
+    await waitForHistory(bb3, "the running recording");
+    // the one that runs is stopped
+    await openMainMenu(bb3);
+    await touch(bb3, MENU_START_RECORDING);
+    await waitForState(bb3, "DONE");
+    await waitForHistory(bb3, "the finished recording");
+    await touch(bb3, BACK);
+    await waitForMainMenu(bb3, "Back from the recording");
+    await touch(bb3, MENU_START_RECORDING);
+    await waitForPage(bb3, page => page === PAGE.DLOG_PARAMS, "Start recording again");
     assert.deepEqual(await bb3.errors(), []);
 });
 
@@ -215,11 +279,13 @@ test("recordings on the display: the list, the menu, Back", { slots, simOnly: tr
     await touch(bb3, [100, 100]);
     await touch(bb3, BACK);
     await waitForNoToast(bb3);
-
-    // the analysis of it and Back
-    await touch(bb3, SOURCE);
-    await touch(bb3, SOURCE_RECORDINGS);
+    await touch(bb3, MENU);
+    await waitForPage(bb3, page => page === PAGE.HISTORY_RECORDING_MENU, "the menu of the recording");
+    await touch(bb3, [100, 100]);
+    await touch(bb3, BACK);
     await waitForRecordings(bb3, "the list");
+
+    // the analysis of the other one and Back
     await touch(bb3, recordingRow(1));
     await waitForHistory(bb3, "the first recording");
     await chooseInMenu(bb3, PAGE.HISTORY_RECORDING_MENU, ANALYSIS);
@@ -236,9 +302,7 @@ test("recordings on the display: the list, the menu, Back", { slots, simOnly: tr
     await waitForRecordings(bb3, "the list without it");
     assert.deepEqual((await getRecordings(bb3)).map(r => r.id), [second.id]);
     await touch(bb3, BACK);
-    await waitForHistory(bb3, "the history");
-    await touch(bb3, MENU);
-    await waitForPage(bb3, page => page === PAGE.HISTORY_MENU, "the menu of the history");
+    await waitForMainMenu(bb3, "Back from the list");
     assert.deepEqual(await bb3.errors(), []);
 });
 
@@ -275,8 +339,33 @@ test("recordings on the display: in the history, an event, a part of the history
     await enterA(bb3);
     await sleep(500);
     assert.equal((await getRecordings(bb3)).find(r => r.id === first.id).name, "firsta");
+    // Back: the history, the recording it was shown from, the list
     await touch(bb3, BACK);
-    assert.equal(await activePage(bb3), PAGE.HISTORY);
+    await touch(bb3, MENU);
+    await waitForPage(bb3, page => page === PAGE.HISTORY_MENU, "the menu of the history again");
+    await touch(bb3, [100, 100]);
+    await touch(bb3, BACK);
+    await touch(bb3, MENU);
+    await waitForPage(bb3, page => page === PAGE.HISTORY_RECORDING_MENU, "the menu of the recording");
+    await touch(bb3, [100, 100]);
+    await touch(bb3, BACK);
+    await waitForRecordings(bb3, "the list");
+
+    // Back doesn't show a recording that was deleted
+    await touch(bb3, recordingRow(1));
+    await waitForHistory(bb3, "the recording from the list");
+    await chooseInMenu(bb3, PAGE.HISTORY_RECORDING_MENU, SHOW_IN_HISTORY);
+    await sleep(1000);
+    await touch(bb3, [600, 80]);
+    await chooseInMenu(bb3, PAGE.HISTORY_RECORDING_MENU, DELETE);
+    await touch(bb3, YES);
+    await sleep(500);
+    await touch(bb3, MENU);
+    await waitForPage(bb3, page => page === PAGE.HISTORY_MENU, "the history after the recording was deleted");
+    await touch(bb3, [100, 100]);
+    await touch(bb3, BACK);
+    await waitForRecordings(bb3, "the list, not the deleted recording");
+    assert.deepEqual((await getRecordings(bb3)).map(r => r.id), [saved.id]);
     assert.deepEqual(await bb3.errors(), []);
 });
 
