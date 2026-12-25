@@ -1509,8 +1509,38 @@ static bool bb3_streams_skip_lost(bb3_link_t *link, uint8_t i) {
     return true;
 }
 
+// Moves the link past the next samples that have no conversion, e.g. of an
+// input that is off, as far as the module knows their end. Returns how many of
+// the available samples are left.
+static uint32_t bb3_streams_skip_without_transform(bb3_link_t *link, uint8_t i, uint32_t available) {
+    bb3_stream_state_t *stream = &bb3_streams[i];
+    bb3_stream_link_state_t *ls = &link->streams[i];
+
+    while (available > 0) {
+        uint32_t reading = ls->next_sample + stream->first_reading;
+        float offset;
+        float scale;
+        uint32_t end_reading;
+        bool has_end = false;
+        if (bb3_streams_callbacks->get_transform(stream->def.source, reading, &offset, &scale, &end_reading, &has_end) || !has_end) {
+            break;
+        }
+        uint32_t count = end_reading - reading;
+        if (count == 0) {
+            break;
+        }
+        if (count > available) {
+            count = available;
+        }
+        ls->next_sample += count;
+        available -= count;
+    }
+
+    return available;
+}
+
 // Returns the number of samples of the stream not sent over the link yet.
-// Moves the link past the samples that are lost.
+// Moves the link past the samples that are lost or have no conversion.
 static uint32_t bb3_streams_get_available(bb3_link_t *link, uint8_t i) {
     bb3_stream_state_t *stream = &bb3_streams[i];
     bb3_stream_link_state_t *ls = &link->streams[i];
@@ -1530,7 +1560,10 @@ static uint32_t bb3_streams_get_available(bb3_link_t *link, uint8_t i) {
     bb3_streams_skip_lost(link, i);
 
     uint32_t available = bb3_streams_callbacks->get_readings_taken() - stream->first_reading - ls->next_sample;
-    return (int32_t)available > 0 ? available : 0;
+    if ((int32_t)available <= 0) {
+        return 0;
+    }
+    return stream->def.kind == BB3_STREAM_KIND_RAW ? bb3_streams_skip_without_transform(link, i, available) : available;
 }
 
 // Puts one FIELD_SAMPLES record with samples of the stream, as many as fit

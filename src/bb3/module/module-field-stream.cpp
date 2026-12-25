@@ -494,6 +494,20 @@ float FieldStreams::getFollowerPeriod(int fieldIndex, float period) {
     return stream ? limitPeriod(*stream, period) : 0;
 }
 
+float FieldStreams::getPresentFollowerPeriod(int fieldIndex, float period) {
+    std::lock_guard<std::mutex> lock(mutex);
+    FieldStream *stream = findStream(fieldIndex);
+    if (!stream) {
+        return 0;
+    }
+    float shortest = limitPeriod(*stream, period);
+    if (stream->receiving && stream->requestedPeriod > 0 && stream->requestedPeriod <= shortest) {
+        // the module was asked for it, and this is what it does
+        return std::max(shortest, stream->period);
+    }
+    return shortest;
+}
+
 uint32_t FieldStreams::onSamplesReceived(const uint8_t *value, uint32_t valueLength, uint32_t &lostSamples) {
     bb3_field_samples_header_t header;
     if (valueLength < sizeof(header)) {

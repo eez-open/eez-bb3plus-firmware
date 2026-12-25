@@ -58,6 +58,18 @@ bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *
 // bb3-module.h. They return BB3_SCPI_RESULT_OK, or BB3_SCPI_RESULT_ERROR after
 // they pushed the error. A query handler puts the items of its response with
 // bb3_scpi_result_..., in order.
+// INPut[:STATe]
+//   state: BOOL
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+bb3_scpi_result_t scpi_cmd_inputState(bb3_scpi_req_t *req, bool state, bb3_scpi_channel_list_t chanlist);
+
+// INPut[:STATe]?
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+bb3_scpi_result_t scpi_cmd_inputStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
+
+// SENSe:SRATe?
+bb3_scpi_result_t scpi_cmd_senseSrateQ(bb3_scpi_req_t *req);
+
 // MEASure[:SCALar][:VOLTage][:DC]?
 //   chanlist: CHANNEL_LIST, the selected channel if not given
 bb3_scpi_result_t scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
@@ -104,6 +116,17 @@ bb3_scpi_result_t scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(bb3_scpi_req_t 
 // MEASure:DIGital[:BYTE]?
 //   chanlist: CHANNEL_LIST, the selected channel if not given
 bb3_scpi_result_t scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
+
+// INPut:DIGital[:STATe]
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   pin: INT32
+//   state: BOOL
+bb3_scpi_result_t scpi_cmd_inputDigitalState(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, bool state);
+
+// INPut:DIGital[:STATe]?
+//   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
+//   pin: INT32
+bb3_scpi_result_t scpi_cmd_inputDigitalStateQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin);
 
 // SOURce:DIGital:DATA[:BYTE]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none

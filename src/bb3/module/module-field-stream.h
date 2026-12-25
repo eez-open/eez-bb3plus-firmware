@@ -314,6 +314,10 @@ struct FieldStreams {
     // period: it is longer if the field can't be sampled that fast. 0 if the field is
     // not sampled.
     float getFollowerPeriod(int fieldIndex, float period);
+    // The same for the present settings of the module: longer also if it samples the
+    // field slower than its max sample rate, e.g. when its inputs share an ADC. Any
+    // thread.
+    float getPresentFollowerPeriod(int fieldIndex, float period);
 
     // stream of the module field, nullptr if the field is not sampled
     FieldStream *findStream(int fieldIndex);

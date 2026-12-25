@@ -20,13 +20,15 @@
 
 #include "module.h"
 #include "hw.h"
+#include "ain.h"
+#include "din.h"
 #include "streams.h"
 
 // The sources of a reading: the analog inputs, then the digital input pins
 #define SOURCE_DIN NUM_AIN
 #define NUM_SOURCES (NUM_AIN + 1)
 
-// The readings kept, a power of 2: 2.5 s, more than the longest average (ain.c)
+// The readings kept, a power of 2: 33 ms at HW_ADC_MAX_READINGS_PER_SECOND
 #define READINGS_KEPT 1024U
 
 static int32_t reading_values[READINGS_KEPT * NUM_SOURCES];
@@ -41,12 +43,16 @@ void streams_on_reading(const uint16_t ain[NUM_AIN], uint8_t din) {
     for (uint8_t i = 0; i < NUM_AIN; i++) {
         values[i] = ain[i];
     }
-    values[SOURCE_DIN] = din;
+    values[SOURCE_DIN] = din_mask(din);
     bb3_readings_push(values);
 }
 
 void streams_set_ain_transform(uint8_t ain, float offset, float scale) {
     bb3_readings_set_transform(ain, offset, scale);
+}
+
+void streams_clear_ain_transform(uint8_t ain) {
+    bb3_readings_clear_transform(ain);
 }
 
 bool streams_get_ain_raw(uint8_t ain, uint32_t reading, int32_t *raw) {
@@ -71,6 +77,8 @@ static const bb3_stream_def_t stream_defs[NUM_STREAMS] = {
 
 static bb3_stream_state_t stream_states[NUM_STREAMS];
 
+#define RAW_FORMAT BB3_SAMPLE_FORMAT_INT16
+
 static const bb3_streams_callbacks_t callbacks = {
     .get_readings_taken = bb3_readings_taken,
     .get_oldest_reading = bb3_readings_oldest,
@@ -80,5 +88,9 @@ static const bb3_streams_callbacks_t callbacks = {
 };
 
 void streams_init(void) {
-    bb3_streams_init(stream_states, stream_defs, NUM_STREAMS, &callbacks, HW_ADC_READINGS_PER_SECOND, HW_ADC_RAW_BITS, BB3_SAMPLE_FORMAT_INT16);
+    bb3_streams_init(stream_states, stream_defs, NUM_STREAMS, &callbacks, ain_get_readings_per_second(), HW_ADC_RAW_BITS, RAW_FORMAT);
+}
+
+void streams_change_rate(double readings_per_second, uint32_t first) {
+    bb3_streams_change_rate(readings_per_second, first, RAW_FORMAT);
 }

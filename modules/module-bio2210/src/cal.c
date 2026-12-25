@@ -240,6 +240,7 @@ static struct {
 
     // restored when stopped
     float ain_nplc;
+    bool is_ain_enabled;
 } editor;
 
 static bool is_calibrating(uint8_t conf_index) {
@@ -336,6 +337,8 @@ static void editor_start(uint8_t channel, channel_info_t info) {
         // the longest average, as in BB3
         editor.ain_nplc = ain_get_nplc(info.index);
         ain_set_nplc(info.index, AIN_NPLC_MAX);
+        editor.is_ain_enabled = (ain_get_enabled() >> info.index) & 1;
+        ain_set_enabled(ain_get_enabled() | 1 << info.index);
     }
     // not calibrated from now on
     update_channel(&info);
@@ -354,6 +357,9 @@ void cal_stop(void) {
     const channel_info_t *info = &editor.info;
     if (info->is_ain) {
         ain_set_nplc(info->index, editor.ain_nplc);
+        if (!editor.is_ain_enabled) {
+            ain_set_enabled(ain_get_enabled() & ~(1 << info->index));
+        }
     } else {
         // as in BB3
         aout_set_voltage(info->index, 0);

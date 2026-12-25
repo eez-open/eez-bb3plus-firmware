@@ -24,7 +24,7 @@
 // its options through this header. It has no HAL: what only the board has (the
 // HAL handles, the links with BB3+) is in hw/board.h, and the logic reaches the
 // hardware through the functions of hw.h. Each part of the logic has its own
-// header: ain.h, aout.h, pins.h, pwm.h, funcgen.h, ioexp.h, eeprom.h, serial.h,
+// header: ain.h, din.h, aout.h, pins.h, pwm.h, funcgen.h, ioexp.h, eeprom.h, serial.h,
 // cal.h, diag.h and streams.h.
 //
 // The inputs and outputs are numbered from 1 in the names (as on the front

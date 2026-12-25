@@ -183,3 +183,29 @@ TEST(readings_transform_cleared) {
     CHECK(!getTransform(0, 3).valid);
     CHECK(getTransform(0, 4).valid);
 }
+
+// The end of the readings without a conversion, 0 if it is not known
+static uint32_t getInvalidEnd(uint8_t source, uint32_t reading) {
+    Transform t = getTransform(source, reading);
+    CHECK(!t.valid);
+    return t.hasEnd ? t.end : 0;
+}
+
+TEST(readings_end_of_the_readings_without_a_transform) {
+    init();
+    push(3);
+    // never set: until the next reading
+    CHECK_EQ(getInvalidEnd(0, 1), 3);
+    bb3_readings_set_transform(0, 0, 1.0f);
+    push(2);
+    CHECK_EQ(getInvalidEnd(0, 1), 3);
+    bb3_readings_clear_transform(0);
+    push(2);
+    CHECK_EQ(getInvalidEnd(0, 5), 7);
+    // older than the conversions that are kept
+    CHECK_EQ(getInvalidEnd(0, 1), 3);
+    bb3_readings_set_transform(0, 0, 2.0f);
+    push(1);
+    CHECK_EQ(getInvalidEnd(0, 6), 7);
+    CHECK_EQ(getInvalidEnd(0, 4), 5);
+}

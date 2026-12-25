@@ -732,7 +732,9 @@ typedef struct {
     // Gets the conversion of a reading: value = offset + scale * raw. Sets
     // *has_end to true if a later reading has another conversion, and then
     // *end_reading to the first such reading. Returns false if the reading
-    // has no conversion (e.g. no range set yet): the runtime skips it.
+    // has no conversion (e.g. no range set yet, or the input is off): the
+    // runtime skips it, or with *has_end all the readings before *end_reading
+    // (later than the reading, and not more than the readings taken so far).
     bool (*get_transform)(uint8_t source, uint32_t reading, float *offset, float *scale, uint32_t *end_reading, bool *has_end);
 
     // Optional. BB3+ started or stopped streams. Called once for a frame,

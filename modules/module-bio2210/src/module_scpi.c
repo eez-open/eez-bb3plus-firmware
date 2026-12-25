@@ -10,116 +10,121 @@
 #include "module_scpi.h"
 
 enum ModuleScpiCommandId {
-    MODULE_SCPI_CMD_MEASURE_SCALAR_VOLTAGE_DC_Q = 0, // MEASure[:SCALar][:VOLTage][:DC]?
-    MODULE_SCPI_CMD_SENSE_VOLTAGE_DC_RANGE_UPPER_Q = 1, // SENSe:VOLTage[:DC]:RANGe:UPPer?
-    MODULE_SCPI_CMD_SENSE_NPLCYCLES = 2, // SENSe:NPLCycles
-    MODULE_SCPI_CMD_SENSE_NPLCYCLES_Q = 3, // SENSe:NPLCycles?
-    MODULE_SCPI_CMD_SENSE_APERTURE = 4, // SENSe:APERture
-    MODULE_SCPI_CMD_SENSE_APERTURE_Q = 5, // SENSe:APERture?
-    MODULE_SCPI_CMD_SENSE_LFREQUENCY = 6, // SENSe:LFRequency
-    MODULE_SCPI_CMD_SENSE_LFREQUENCY_Q = 7, // SENSe:LFRequency?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE = 8, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE_Q = 9, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
-    MODULE_SCPI_CMD_MEASURE_DIGITAL_BYTE_Q = 10, // MEASure:DIGital[:BYTE]?
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_DATA_BYTE = 11, // SOURce:DIGital:DATA[:BYTE]
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_DATA_BYTE_Q = 12, // SOURce:DIGital:DATA[:BYTE]?
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_VIO = 13, // SOURce:DIGital:VIO
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_VIO_Q = 14, // SOURce:DIGital:VIO?
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_CLOCK_STATE = 15, // SOURce:DIGital:CLOCk[:STATe]
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_CLOCK_STATE_Q = 16, // SOURce:DIGital:CLOCk[:STATe]?
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_CLOCK_FREQUENCY = 17, // SOURce:DIGital:CLOCk:FREQuency
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_CLOCK_FREQUENCY_Q = 18, // SOURce:DIGital:CLOCk:FREQuency?
-    MODULE_SCPI_CMD_ROUTE_CLOSE = 19, // ROUTe:CLOSe
-    MODULE_SCPI_CMD_ROUTE_CLOSE_Q = 20, // ROUTe:CLOSe?
-    MODULE_SCPI_CMD_ROUTE_OPEN = 21, // ROUTe:OPEN
-    MODULE_SCPI_CMD_ROUTE_OPEN_ALL = 22, // ROUTe:OPEN:ALL
-    MODULE_SCPI_CMD_SOURCE_PWM_STATE = 23, // SOURce:PWM:STATe
-    MODULE_SCPI_CMD_SOURCE_PWM_STATE_Q = 24, // SOURce:PWM:STATe?
-    MODULE_SCPI_CMD_SOURCE_PWM_FREQUENCY = 25, // SOURce:PWM:FREQuency
-    MODULE_SCPI_CMD_SOURCE_PWM_FREQUENCY_Q = 26, // SOURce:PWM:FREQuency?
-    MODULE_SCPI_CMD_SOURCE_PWM_DUTY = 27, // SOURce:PWM:DUTY
-    MODULE_SCPI_CMD_SOURCE_PWM_DUTY_Q = 28, // SOURce:PWM:DUTY?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE = 29, // [SOURce#]:VOLTage:MODE
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE_Q = 30, // [SOURce#]:VOLTage:MODE?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE = 31, // [SOURce#]:VOLTage:FUNCtion:SHAPe
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE_Q = 32, // [SOURce#]:VOLTage:FUNCtion:SHAPe?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY = 33, // [SOURce#]:VOLTage:FUNCtion:FREQuency
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY_Q = 34, // [SOURce#]:VOLTage:FUNCtion:FREQuency?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT = 35, // [SOURce#]:VOLTage:FUNCtion:PHASeshift
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT_Q = 36, // [SOURce#]:VOLTage:FUNCtion:PHASeshift?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE = 37, // [SOURce#]:VOLTage:FUNCtion:AMPLitude
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE_Q = 38, // [SOURce#]:VOLTage:FUNCtion:AMPLitude?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET = 39, // [SOURce#]:VOLTage:FUNCtion:OFFSet
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET_Q = 40, // [SOURce#]:VOLTage:FUNCtion:OFFSet?
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY = 41, // [SOURce#]:VOLTage:FUNCtion:DUTY
-    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY_Q = 42, // [SOURce#]:VOLTage:FUNCtion:DUTY?
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_MODE = 43, // SOURce:DIGital:MODE
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_MODE_Q = 44, // SOURce:DIGital:MODE?
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_SHAPE = 45, // SOURce:DIGital:FUNCtion:SHAPe
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_SHAPE_Q = 46, // SOURce:DIGital:FUNCtion:SHAPe?
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_FREQUENCY = 47, // SOURce:DIGital:FUNCtion:FREQuency
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_FREQUENCY_Q = 48, // SOURce:DIGital:FUNCtion:FREQuency?
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_PHASESHIFT = 49, // SOURce:DIGital:FUNCtion:PHASeshift
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_PHASESHIFT_Q = 50, // SOURce:DIGital:FUNCtion:PHASeshift?
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_DUTY = 51, // SOURce:DIGital:FUNCtion:DUTY
-    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_DUTY_Q = 52, // SOURce:DIGital:FUNCtion:DUTY?
-    MODULE_SCPI_CMD_SYSTEM_CHANNEL_FUNCTION_CATALOG_Q = 53, // SYSTem:CHANnel:FUNCtion[:CATalog]?
-    MODULE_SCPI_CMD_COMMUNICATE_UART_STATE = 54, // COMMunicate:UART[:STATe]
-    MODULE_SCPI_CMD_COMMUNICATE_UART_STATE_Q = 55, // COMMunicate:UART[:STATe]?
-    MODULE_SCPI_CMD_COMMUNICATE_UART_BAUD = 56, // COMMunicate:UART:BAUD
-    MODULE_SCPI_CMD_COMMUNICATE_UART_BAUD_Q = 57, // COMMunicate:UART:BAUD?
-    MODULE_SCPI_CMD_COMMUNICATE_UART_PARITY = 58, // COMMunicate:UART:PARity
-    MODULE_SCPI_CMD_COMMUNICATE_UART_PARITY_Q = 59, // COMMunicate:UART:PARity?
-    MODULE_SCPI_CMD_COMMUNICATE_UART_SBITS = 60, // COMMunicate:UART:SBITs
-    MODULE_SCPI_CMD_COMMUNICATE_UART_SBITS_Q = 61, // COMMunicate:UART:SBITs?
-    MODULE_SCPI_CMD_COMMUNICATE_UART_TRANSMIT_TEXT = 62, // COMMunicate:UART:TRANsmit[:TEXT]
-    MODULE_SCPI_CMD_COMMUNICATE_UART_TRANSMIT_DATA = 63, // COMMunicate:UART:TRANsmit:DATA
-    MODULE_SCPI_CMD_COMMUNICATE_UART_RECEIVE_TEXT_Q = 64, // COMMunicate:UART:RECeive[:TEXT]?
-    MODULE_SCPI_CMD_COMMUNICATE_UART_RECEIVE_DATA_Q = 65, // COMMunicate:UART:RECeive:DATA?
-    MODULE_SCPI_CMD_COMMUNICATE_UART_RECEIVE_COUNT_Q = 66, // COMMunicate:UART:RECeive:COUNt?
-    MODULE_SCPI_CMD_COMMUNICATE_UART_RECEIVE_ERRORS_Q = 67, // COMMunicate:UART:RECeive:ERRors?
-    MODULE_SCPI_CMD_COMMUNICATE_SPI_STATE = 68, // COMMunicate:SPI[:STATe]
-    MODULE_SCPI_CMD_COMMUNICATE_SPI_STATE_Q = 69, // COMMunicate:SPI[:STATe]?
-    MODULE_SCPI_CMD_COMMUNICATE_SPI_FREQUENCY = 70, // COMMunicate:SPI:FREQuency
-    MODULE_SCPI_CMD_COMMUNICATE_SPI_FREQUENCY_Q = 71, // COMMunicate:SPI:FREQuency?
-    MODULE_SCPI_CMD_COMMUNICATE_SPI_MODE = 72, // COMMunicate:SPI:MODE
-    MODULE_SCPI_CMD_COMMUNICATE_SPI_MODE_Q = 73, // COMMunicate:SPI:MODE?
-    MODULE_SCPI_CMD_COMMUNICATE_SPI_CSELECT = 74, // COMMunicate:SPI:CSELect
-    MODULE_SCPI_CMD_COMMUNICATE_SPI_CSELECT_Q = 75, // COMMunicate:SPI:CSELect?
-    MODULE_SCPI_CMD_COMMUNICATE_SPI_TRANSFER_Q = 76, // COMMunicate:SPI:TRANsfer?
-    MODULE_SCPI_CMD_COMMUNICATE_I2C_FREQUENCY = 77, // COMMunicate:I2C:FREQuency
-    MODULE_SCPI_CMD_COMMUNICATE_I2C_FREQUENCY_Q = 78, // COMMunicate:I2C:FREQuency?
-    MODULE_SCPI_CMD_COMMUNICATE_I2C_WRITE = 79, // COMMunicate:I2C:WRITe
-    MODULE_SCPI_CMD_COMMUNICATE_I2C_READ_Q = 80, // COMMunicate:I2C:READ?
-    MODULE_SCPI_CMD_COMMUNICATE_I2C_TRANSFER_Q = 81, // COMMunicate:I2C:TRANsfer?
-    MODULE_SCPI_CMD_COMMUNICATE_I2C_SCAN_Q = 82, // COMMunicate:I2C:SCAN?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_MODULE_Q = 83, // DIAGnostic[:INFOrmation]:MODule?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_MODULE_CHECK = 84, // DIAGnostic[:INFOrmation]:MODule:CHECk
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_MODULE_STATE_Q = 85, // DIAGnostic[:INFOrmation]:MODule:STATe?
-    MODULE_SCPI_CMD_CALIBRATION_MODE = 86, // CALibration[:MODE]
-    MODULE_SCPI_CMD_CALIBRATION_MODE_Q = 87, // CALibration[:MODE]?
-    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_LEVEL = 88, // CALibration:VOLTage:LEVel
-    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_DATA = 89, // CALibration:VOLTage[:DATA]
-    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_MEASURE_Q = 90, // CALibration:VOLTage:MEASure?
-    MODULE_SCPI_CMD_CALIBRATION_REMARK = 91, // CALibration:REMark
-    MODULE_SCPI_CMD_CALIBRATION_REMARK_Q = 92, // CALibration:REMark?
-    MODULE_SCPI_CMD_CALIBRATION_SAVE = 93, // CALibration:SAVE
-    MODULE_SCPI_CMD_CALIBRATION_STATE = 94, // CALibration:STATe
-    MODULE_SCPI_CMD_CALIBRATION_STATE_Q = 95, // CALibration:STATe?
-    MODULE_SCPI_CMD_CALIBRATION_CLEAR = 96, // CALibration:CLEar
-    MODULE_SCPI_CMD_CALIBRATION_VALUE_CATALOG_Q = 97, // CALibration:VALue:CATalog?
-    MODULE_SCPI_CMD_CALIBRATION_VALUE = 98, // CALibration:VALue
-    MODULE_SCPI_CMD_CALIBRATION_VALUE_Q = 99, // CALibration:VALue?
-    MODULE_SCPI_CMD_CALIBRATION_VALUE_INFO_Q = 100, // CALibration:VALue:INFO?
-    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL = 101, // CALibration:POINt:LEVel
-    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL_Q = 102, // CALibration:POINt:LEVel?
-    MODULE_SCPI_CMD_CALIBRATION_POINT_DATA = 103, // CALibration:POINt:DATA
-    MODULE_SCPI_CMD_CALIBRATION_POINT_DELETE = 104, // CALibration:POINt:DELete
-    MODULE_SCPI_CMD_CALIBRATION_POINT_CATALOG_Q = 105, // CALibration:POINt:CATalog?
-    MODULE_SCPI_CMD_CALIBRATION_POINT_MEASURE_Q = 106, // CALibration:POINt:MEASure?
-    MODULE_SCPI_CMD_CALIBRATION_DATE_Q = 107, // CALibration:DATE?
-    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 108, // DIAGnostic[:INFOrmation]:CALibration?
-    MODULE_SCPI_NUM_COMMANDS = 109
+    MODULE_SCPI_CMD_INPUT_STATE = 0, // INPut[:STATe]
+    MODULE_SCPI_CMD_INPUT_STATE_Q = 1, // INPut[:STATe]?
+    MODULE_SCPI_CMD_SENSE_SRATE_Q = 2, // SENSe:SRATe?
+    MODULE_SCPI_CMD_MEASURE_SCALAR_VOLTAGE_DC_Q = 3, // MEASure[:SCALar][:VOLTage][:DC]?
+    MODULE_SCPI_CMD_SENSE_VOLTAGE_DC_RANGE_UPPER_Q = 4, // SENSe:VOLTage[:DC]:RANGe:UPPer?
+    MODULE_SCPI_CMD_SENSE_NPLCYCLES = 5, // SENSe:NPLCycles
+    MODULE_SCPI_CMD_SENSE_NPLCYCLES_Q = 6, // SENSe:NPLCycles?
+    MODULE_SCPI_CMD_SENSE_APERTURE = 7, // SENSe:APERture
+    MODULE_SCPI_CMD_SENSE_APERTURE_Q = 8, // SENSe:APERture?
+    MODULE_SCPI_CMD_SENSE_LFREQUENCY = 9, // SENSe:LFRequency
+    MODULE_SCPI_CMD_SENSE_LFREQUENCY_Q = 10, // SENSe:LFRequency?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE = 11, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_LEVEL_IMMEDIATE_AMPLITUDE_Q = 12, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
+    MODULE_SCPI_CMD_MEASURE_DIGITAL_BYTE_Q = 13, // MEASure:DIGital[:BYTE]?
+    MODULE_SCPI_CMD_INPUT_DIGITAL_STATE = 14, // INPut:DIGital[:STATe]
+    MODULE_SCPI_CMD_INPUT_DIGITAL_STATE_Q = 15, // INPut:DIGital[:STATe]?
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_DATA_BYTE = 16, // SOURce:DIGital:DATA[:BYTE]
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_DATA_BYTE_Q = 17, // SOURce:DIGital:DATA[:BYTE]?
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_VIO = 18, // SOURce:DIGital:VIO
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_VIO_Q = 19, // SOURce:DIGital:VIO?
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_CLOCK_STATE = 20, // SOURce:DIGital:CLOCk[:STATe]
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_CLOCK_STATE_Q = 21, // SOURce:DIGital:CLOCk[:STATe]?
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_CLOCK_FREQUENCY = 22, // SOURce:DIGital:CLOCk:FREQuency
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_CLOCK_FREQUENCY_Q = 23, // SOURce:DIGital:CLOCk:FREQuency?
+    MODULE_SCPI_CMD_ROUTE_CLOSE = 24, // ROUTe:CLOSe
+    MODULE_SCPI_CMD_ROUTE_CLOSE_Q = 25, // ROUTe:CLOSe?
+    MODULE_SCPI_CMD_ROUTE_OPEN = 26, // ROUTe:OPEN
+    MODULE_SCPI_CMD_ROUTE_OPEN_ALL = 27, // ROUTe:OPEN:ALL
+    MODULE_SCPI_CMD_SOURCE_PWM_STATE = 28, // SOURce:PWM:STATe
+    MODULE_SCPI_CMD_SOURCE_PWM_STATE_Q = 29, // SOURce:PWM:STATe?
+    MODULE_SCPI_CMD_SOURCE_PWM_FREQUENCY = 30, // SOURce:PWM:FREQuency
+    MODULE_SCPI_CMD_SOURCE_PWM_FREQUENCY_Q = 31, // SOURce:PWM:FREQuency?
+    MODULE_SCPI_CMD_SOURCE_PWM_DUTY = 32, // SOURce:PWM:DUTY
+    MODULE_SCPI_CMD_SOURCE_PWM_DUTY_Q = 33, // SOURce:PWM:DUTY?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE = 34, // [SOURce#]:VOLTage:MODE
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_MODE_Q = 35, // [SOURce#]:VOLTage:MODE?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE = 36, // [SOURce#]:VOLTage:FUNCtion:SHAPe
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_SHAPE_Q = 37, // [SOURce#]:VOLTage:FUNCtion:SHAPe?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY = 38, // [SOURce#]:VOLTage:FUNCtion:FREQuency
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_FREQUENCY_Q = 39, // [SOURce#]:VOLTage:FUNCtion:FREQuency?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT = 40, // [SOURce#]:VOLTage:FUNCtion:PHASeshift
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_PHASESHIFT_Q = 41, // [SOURce#]:VOLTage:FUNCtion:PHASeshift?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE = 42, // [SOURce#]:VOLTage:FUNCtion:AMPLitude
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_AMPLITUDE_Q = 43, // [SOURce#]:VOLTage:FUNCtion:AMPLitude?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET = 44, // [SOURce#]:VOLTage:FUNCtion:OFFSet
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_OFFSET_Q = 45, // [SOURce#]:VOLTage:FUNCtion:OFFSet?
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY = 46, // [SOURce#]:VOLTage:FUNCtion:DUTY
+    MODULE_SCPI_CMD_SOURCE_VOLTAGE_FUNCTION_DUTY_Q = 47, // [SOURce#]:VOLTage:FUNCtion:DUTY?
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_MODE = 48, // SOURce:DIGital:MODE
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_MODE_Q = 49, // SOURce:DIGital:MODE?
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_SHAPE = 50, // SOURce:DIGital:FUNCtion:SHAPe
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_SHAPE_Q = 51, // SOURce:DIGital:FUNCtion:SHAPe?
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_FREQUENCY = 52, // SOURce:DIGital:FUNCtion:FREQuency
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_FREQUENCY_Q = 53, // SOURce:DIGital:FUNCtion:FREQuency?
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_PHASESHIFT = 54, // SOURce:DIGital:FUNCtion:PHASeshift
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_PHASESHIFT_Q = 55, // SOURce:DIGital:FUNCtion:PHASeshift?
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_DUTY = 56, // SOURce:DIGital:FUNCtion:DUTY
+    MODULE_SCPI_CMD_SOURCE_DIGITAL_FUNCTION_DUTY_Q = 57, // SOURce:DIGital:FUNCtion:DUTY?
+    MODULE_SCPI_CMD_SYSTEM_CHANNEL_FUNCTION_CATALOG_Q = 58, // SYSTem:CHANnel:FUNCtion[:CATalog]?
+    MODULE_SCPI_CMD_COMMUNICATE_UART_STATE = 59, // COMMunicate:UART[:STATe]
+    MODULE_SCPI_CMD_COMMUNICATE_UART_STATE_Q = 60, // COMMunicate:UART[:STATe]?
+    MODULE_SCPI_CMD_COMMUNICATE_UART_BAUD = 61, // COMMunicate:UART:BAUD
+    MODULE_SCPI_CMD_COMMUNICATE_UART_BAUD_Q = 62, // COMMunicate:UART:BAUD?
+    MODULE_SCPI_CMD_COMMUNICATE_UART_PARITY = 63, // COMMunicate:UART:PARity
+    MODULE_SCPI_CMD_COMMUNICATE_UART_PARITY_Q = 64, // COMMunicate:UART:PARity?
+    MODULE_SCPI_CMD_COMMUNICATE_UART_SBITS = 65, // COMMunicate:UART:SBITs
+    MODULE_SCPI_CMD_COMMUNICATE_UART_SBITS_Q = 66, // COMMunicate:UART:SBITs?
+    MODULE_SCPI_CMD_COMMUNICATE_UART_TRANSMIT_TEXT = 67, // COMMunicate:UART:TRANsmit[:TEXT]
+    MODULE_SCPI_CMD_COMMUNICATE_UART_TRANSMIT_DATA = 68, // COMMunicate:UART:TRANsmit:DATA
+    MODULE_SCPI_CMD_COMMUNICATE_UART_RECEIVE_TEXT_Q = 69, // COMMunicate:UART:RECeive[:TEXT]?
+    MODULE_SCPI_CMD_COMMUNICATE_UART_RECEIVE_DATA_Q = 70, // COMMunicate:UART:RECeive:DATA?
+    MODULE_SCPI_CMD_COMMUNICATE_UART_RECEIVE_COUNT_Q = 71, // COMMunicate:UART:RECeive:COUNt?
+    MODULE_SCPI_CMD_COMMUNICATE_UART_RECEIVE_ERRORS_Q = 72, // COMMunicate:UART:RECeive:ERRors?
+    MODULE_SCPI_CMD_COMMUNICATE_SPI_STATE = 73, // COMMunicate:SPI[:STATe]
+    MODULE_SCPI_CMD_COMMUNICATE_SPI_STATE_Q = 74, // COMMunicate:SPI[:STATe]?
+    MODULE_SCPI_CMD_COMMUNICATE_SPI_FREQUENCY = 75, // COMMunicate:SPI:FREQuency
+    MODULE_SCPI_CMD_COMMUNICATE_SPI_FREQUENCY_Q = 76, // COMMunicate:SPI:FREQuency?
+    MODULE_SCPI_CMD_COMMUNICATE_SPI_MODE = 77, // COMMunicate:SPI:MODE
+    MODULE_SCPI_CMD_COMMUNICATE_SPI_MODE_Q = 78, // COMMunicate:SPI:MODE?
+    MODULE_SCPI_CMD_COMMUNICATE_SPI_CSELECT = 79, // COMMunicate:SPI:CSELect
+    MODULE_SCPI_CMD_COMMUNICATE_SPI_CSELECT_Q = 80, // COMMunicate:SPI:CSELect?
+    MODULE_SCPI_CMD_COMMUNICATE_SPI_TRANSFER_Q = 81, // COMMunicate:SPI:TRANsfer?
+    MODULE_SCPI_CMD_COMMUNICATE_I2C_FREQUENCY = 82, // COMMunicate:I2C:FREQuency
+    MODULE_SCPI_CMD_COMMUNICATE_I2C_FREQUENCY_Q = 83, // COMMunicate:I2C:FREQuency?
+    MODULE_SCPI_CMD_COMMUNICATE_I2C_WRITE = 84, // COMMunicate:I2C:WRITe
+    MODULE_SCPI_CMD_COMMUNICATE_I2C_READ_Q = 85, // COMMunicate:I2C:READ?
+    MODULE_SCPI_CMD_COMMUNICATE_I2C_TRANSFER_Q = 86, // COMMunicate:I2C:TRANsfer?
+    MODULE_SCPI_CMD_COMMUNICATE_I2C_SCAN_Q = 87, // COMMunicate:I2C:SCAN?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_MODULE_Q = 88, // DIAGnostic[:INFOrmation]:MODule?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_MODULE_CHECK = 89, // DIAGnostic[:INFOrmation]:MODule:CHECk
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_MODULE_STATE_Q = 90, // DIAGnostic[:INFOrmation]:MODule:STATe?
+    MODULE_SCPI_CMD_CALIBRATION_MODE = 91, // CALibration[:MODE]
+    MODULE_SCPI_CMD_CALIBRATION_MODE_Q = 92, // CALibration[:MODE]?
+    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_LEVEL = 93, // CALibration:VOLTage:LEVel
+    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_DATA = 94, // CALibration:VOLTage[:DATA]
+    MODULE_SCPI_CMD_CALIBRATION_VOLTAGE_MEASURE_Q = 95, // CALibration:VOLTage:MEASure?
+    MODULE_SCPI_CMD_CALIBRATION_REMARK = 96, // CALibration:REMark
+    MODULE_SCPI_CMD_CALIBRATION_REMARK_Q = 97, // CALibration:REMark?
+    MODULE_SCPI_CMD_CALIBRATION_SAVE = 98, // CALibration:SAVE
+    MODULE_SCPI_CMD_CALIBRATION_STATE = 99, // CALibration:STATe
+    MODULE_SCPI_CMD_CALIBRATION_STATE_Q = 100, // CALibration:STATe?
+    MODULE_SCPI_CMD_CALIBRATION_CLEAR = 101, // CALibration:CLEar
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_CATALOG_Q = 102, // CALibration:VALue:CATalog?
+    MODULE_SCPI_CMD_CALIBRATION_VALUE = 103, // CALibration:VALue
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_Q = 104, // CALibration:VALue?
+    MODULE_SCPI_CMD_CALIBRATION_VALUE_INFO_Q = 105, // CALibration:VALue:INFO?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL = 106, // CALibration:POINt:LEVel
+    MODULE_SCPI_CMD_CALIBRATION_POINT_LEVEL_Q = 107, // CALibration:POINt:LEVel?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_DATA = 108, // CALibration:POINt:DATA
+    MODULE_SCPI_CMD_CALIBRATION_POINT_DELETE = 109, // CALibration:POINt:DELete
+    MODULE_SCPI_CMD_CALIBRATION_POINT_CATALOG_Q = 110, // CALibration:POINt:CATalog?
+    MODULE_SCPI_CMD_CALIBRATION_POINT_MEASURE_Q = 111, // CALibration:POINt:MEASure?
+    MODULE_SCPI_CMD_CALIBRATION_DATE_Q = 112, // CALibration:DATE?
+    MODULE_SCPI_CMD_DIAGNOSTIC_INFORMATION_CALIBRATION_Q = 113, // DIAGnostic[:INFOrmation]:CALibration?
+    MODULE_SCPI_NUM_COMMANDS = 114
 };
 
 // The parameter types of the commands, see bb3_scpi_command_def_t.
@@ -127,79 +132,86 @@ static const uint16_t module_scpi_param_types[] = {
     BB3_SCPI_PARAM(INT32), // 0
     BB3_SCPI_PARAM(STRING), // 1
     BB3_SCPI_PARAM(INT32), // 2
-    BB3_SCPI_PARAM(NUMBER), // 3
+    BB3_SCPI_PARAM(BOOL), // 3
     BB3_SCPI_PARAM(CHANNEL_LIST), // 4
-    BB3_SCPI_PARAM(BOOL), // 5
+    BB3_SCPI_PARAM(NUMBER), // 5
     BB3_SCPI_PARAM(CHANNEL_LIST), // 6
     BB3_SCPI_PARAM(INT32), // 7
     BB3_SCPI_PARAM(CHOICE), // 8
     BB3_SCPI_PARAM(INT32), // 9
-    BB3_SCPI_PARAM(NUMBER) | BB3_SCPI_PARAM_OPTIONAL, // 10
+    BB3_SCPI_PARAM(NUMBER), // 10
     BB3_SCPI_PARAM(INT32), // 11
-    BB3_SCPI_PARAM(INT32), // 12
-    BB3_SCPI_PARAM(BOOL), // 13
-    BB3_SCPI_PARAM_ANY, // 14
-    BB3_SCPI_PARAM(INT32) | BB3_SCPI_PARAM_OPTIONAL, // 15
+    BB3_SCPI_PARAM(NUMBER) | BB3_SCPI_PARAM_OPTIONAL, // 12
+    BB3_SCPI_PARAM(INT32), // 13
+    BB3_SCPI_PARAM(INT32), // 14
+    BB3_SCPI_PARAM(BOOL), // 15
+    BB3_SCPI_PARAM_ANY, // 16
+    BB3_SCPI_PARAM(INT32) | BB3_SCPI_PARAM_OPTIONAL, // 17
 };
 
 // By command id: the number of suffixes, the number of parameters, the index
 // of the first in module_scpi_param_types.
 static const bb3_scpi_command_def_t module_scpi_command_defs[MODULE_SCPI_NUM_COMMANDS] = {
+    { 0, 2, 3 }, // INPut[:STATe]
+    { 0, 1, 4 }, // INPut[:STATe]?
+    { 0, 0, 0 }, // SENSe:SRATe?
     { 0, 1, 4 }, // MEASure[:SCALar][:VOLTage][:DC]?
     { 0, 1, 4 }, // SENSe:VOLTage[:DC]:RANGe:UPPer?
-    { 0, 2, 3 }, // SENSe:NPLCycles
+    { 0, 2, 5 }, // SENSe:NPLCycles
     { 0, 1, 4 }, // SENSe:NPLCycles?
-    { 0, 2, 3 }, // SENSe:APERture
+    { 0, 2, 5 }, // SENSe:APERture
     { 0, 1, 4 }, // SENSe:APERture?
     { 0, 1, 0 }, // SENSe:LFRequency
     { 0, 0, 0 }, // SENSe:LFRequency?
-    { 0, 1, 3 }, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
-    { 0, 1, 10 }, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
+    { 0, 1, 5 }, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]
+    { 0, 1, 12 }, // [SOURce#]:VOLTage[:LEVel][:IMMediate][:AMPLitude]?
     { 0, 1, 4 }, // MEASure:DIGital[:BYTE]?
+    { 0, 2, 2 }, // INPut:DIGital[:STATe]
+    { 0, 1, 0 }, // INPut:DIGital[:STATe]?
     { 0, 1, 0 }, // SOURce:DIGital:DATA[:BYTE]
     { 0, 0, 0 }, // SOURce:DIGital:DATA[:BYTE]?
-    { 0, 1, 3 }, // SOURce:DIGital:VIO
+    { 0, 1, 5 }, // SOURce:DIGital:VIO
     { 0, 0, 0 }, // SOURce:DIGital:VIO?
-    { 0, 1, 5 }, // SOURce:DIGital:CLOCk[:STATe]
+    { 0, 1, 3 }, // SOURce:DIGital:CLOCk[:STATe]
     { 0, 0, 0 }, // SOURce:DIGital:CLOCk[:STATe]?
-    { 0, 1, 3 }, // SOURce:DIGital:CLOCk:FREQuency
+    { 0, 1, 5 }, // SOURce:DIGital:CLOCk:FREQuency
     { 0, 0, 0 }, // SOURce:DIGital:CLOCk:FREQuency?
     { 0, 1, 4 }, // ROUTe:CLOSe
     { 0, 1, 4 }, // ROUTe:CLOSe?
     { 0, 1, 4 }, // ROUTe:OPEN
     { 0, 0, 0 }, // ROUTe:OPEN:ALL
-    { 0, 2, 5 }, // SOURce:PWM:STATe
+    { 0, 2, 3 }, // SOURce:PWM:STATe
     { 0, 1, 4 }, // SOURce:PWM:STATe?
-    { 0, 2, 3 }, // SOURce:PWM:FREQuency
+    { 0, 2, 5 }, // SOURce:PWM:FREQuency
     { 0, 1, 4 }, // SOURce:PWM:FREQuency?
-    { 0, 2, 3 }, // SOURce:PWM:DUTY
+    { 0, 2, 5 }, // SOURce:PWM:DUTY
     { 0, 1, 4 }, // SOURce:PWM:DUTY?
     { 0, 1, 8 }, // [SOURce#]:VOLTage:MODE
     { 0, 0, 0 }, // [SOURce#]:VOLTage:MODE?
     { 0, 1, 8 }, // [SOURce#]:VOLTage:FUNCtion:SHAPe
     { 0, 0, 0 }, // [SOURce#]:VOLTage:FUNCtion:SHAPe?
-    { 0, 1, 3 }, // [SOURce#]:VOLTage:FUNCtion:FREQuency
-    { 0, 1, 10 }, // [SOURce#]:VOLTage:FUNCtion:FREQuency?
-    { 0, 1, 3 }, // [SOURce#]:VOLTage:FUNCtion:PHASeshift
-    { 0, 1, 10 }, // [SOURce#]:VOLTage:FUNCtion:PHASeshift?
-    { 0, 1, 3 }, // [SOURce#]:VOLTage:FUNCtion:AMPLitude
-    { 0, 1, 10 }, // [SOURce#]:VOLTage:FUNCtion:AMPLitude?
-    { 0, 1, 3 }, // [SOURce#]:VOLTage:FUNCtion:OFFSet
-    { 0, 1, 10 }, // [SOURce#]:VOLTage:FUNCtion:OFFSet?
-    { 0, 1, 3 }, // [SOURce#]:VOLTage:FUNCtion:DUTY
-    { 0, 1, 10 }, // [SOURce#]:VOLTage:FUNCtion:DUTY?
+    { 0, 1, 5 }, // [SOURce#]:VOLTage:FUNCtion:FREQuency
+    { 0, 1, 12 }, // [SOURce#]:VOLTage:FUNCtion:FREQuency?
+    { 0, 1, 5 }, // [SOURce#]:VOLTage:FUNCtion:PHASeshift
+    { 0, 1, 12 }, // [SOURce#]:VOLTage:FUNCtion:PHASeshift?
+    { 0, 1, 5 }, // [SOURce#]:VOLTage:FUNCtion:AMPLitude
+    { 0, 1, 12 }, // [SOURce#]:VOLTage:FUNCtion:AMPLitude?
+    { 0, 1, 5 }, // [SOURce#]:VOLTage:FUNCtion:OFFSet
+    { 0, 1, 12 }, // [SOURce#]:VOLTage:FUNCtion:OFFSet?
+    { 0, 1, 5 }, // [SOURce#]:VOLTage:FUNCtion:DUTY
+    { 0, 1, 12 }, // [SOURce#]:VOLTage:FUNCtion:DUTY?
     { 0, 2, 7 }, // SOURce:DIGital:MODE
     { 0, 1, 0 }, // SOURce:DIGital:MODE?
     { 0, 2, 7 }, // SOURce:DIGital:FUNCtion:SHAPe
     { 0, 1, 0 }, // SOURce:DIGital:FUNCtion:SHAPe?
-    { 0, 2, 2 }, // SOURce:DIGital:FUNCtion:FREQuency
-    { 0, 2, 9 }, // SOURce:DIGital:FUNCtion:FREQuency?
-    { 0, 2, 2 }, // SOURce:DIGital:FUNCtion:PHASeshift
-    { 0, 2, 9 }, // SOURce:DIGital:FUNCtion:PHASeshift?
-    { 0, 2, 2 }, // SOURce:DIGital:FUNCtion:DUTY
-    { 0, 2, 9 }, // SOURce:DIGital:FUNCtion:DUTY?
+    { 0, 2, 9 }, // SOURce:DIGital:FUNCtion:FREQuency
+    { 0, 2, 11 }, // SOURce:DIGital:FUNCtion:FREQuency?
+    { 0, 2, 9 }, // SOURce:DIGital:FUNCtion:PHASeshift
+    { 0, 2, 11 }, // SOURce:DIGital:FUNCtion:PHASeshift?
+    { 0, 2, 9 }, // SOURce:DIGital:FUNCtion:DUTY
+    { 0, 2, 11 }, // SOURce:DIGital:FUNCtion:DUTY?
     { 0, 1, 4 }, // SYSTem:CHANnel:FUNCtion[:CATalog]?
-    { 0, 1, 5 }, // COMMunicate:UART[:STATe]
+    { 0, 1, 3 }, // COMMunicate:UART[:STATe]
     { 0, 0, 0 }, // COMMunicate:UART[:STATe]?
     { 0, 1, 0 }, // COMMunicate:UART:BAUD
     { 0, 0, 0 }, // COMMunicate:UART:BAUD?
@@ -209,13 +221,13 @@ static const bb3_scpi_command_def_t module_scpi_command_defs[MODULE_SCPI_NUM_COM
     { 0, 0, 0 }, // COMMunicate:UART:SBITs?
     { 0, 1, 1 }, // COMMunicate:UART:TRANsmit[:TEXT]
     { 0, 1, 1 }, // COMMunicate:UART:TRANsmit:DATA
-    { 0, 1, 15 }, // COMMunicate:UART:RECeive[:TEXT]?
-    { 0, 1, 15 }, // COMMunicate:UART:RECeive:DATA?
+    { 0, 1, 17 }, // COMMunicate:UART:RECeive[:TEXT]?
+    { 0, 1, 17 }, // COMMunicate:UART:RECeive:DATA?
     { 0, 0, 0 }, // COMMunicate:UART:RECeive:COUNt?
     { 0, 0, 0 }, // COMMunicate:UART:RECeive:ERRors?
-    { 0, 1, 5 }, // COMMunicate:SPI[:STATe]
+    { 0, 1, 3 }, // COMMunicate:SPI[:STATe]
     { 0, 0, 0 }, // COMMunicate:SPI[:STATe]?
-    { 0, 1, 3 }, // COMMunicate:SPI:FREQuency
+    { 0, 1, 5 }, // COMMunicate:SPI:FREQuency
     { 0, 0, 0 }, // COMMunicate:SPI:FREQuency?
     { 0, 1, 0 }, // COMMunicate:SPI:MODE
     { 0, 0, 0 }, // COMMunicate:SPI:MODE?
@@ -225,32 +237,32 @@ static const bb3_scpi_command_def_t module_scpi_command_defs[MODULE_SCPI_NUM_COM
     { 0, 1, 0 }, // COMMunicate:I2C:FREQuency
     { 0, 0, 0 }, // COMMunicate:I2C:FREQuency?
     { 0, 2, 0 }, // COMMunicate:I2C:WRITe
-    { 0, 2, 11 }, // COMMunicate:I2C:READ?
+    { 0, 2, 13 }, // COMMunicate:I2C:READ?
     { 0, 3, 0 }, // COMMunicate:I2C:TRANsfer?
     { 0, 0, 0 }, // COMMunicate:I2C:SCAN?
     { 0, 0, 0 }, // DIAGnostic[:INFOrmation]:MODule?
     { 0, 0, 0 }, // DIAGnostic[:INFOrmation]:MODule:CHECk
     { 0, 0, 0 }, // DIAGnostic[:INFOrmation]:MODule:STATe?
-    { 0, 2, 13 }, // CALibration[:MODE]
+    { 0, 2, 15 }, // CALibration[:MODE]
     { 0, 0, 0 }, // CALibration[:MODE]?
-    { 0, 2, 2 }, // CALibration:VOLTage:LEVel
-    { 0, 1, 3 }, // CALibration:VOLTage[:DATA]
+    { 0, 2, 9 }, // CALibration:VOLTage:LEVel
+    { 0, 1, 5 }, // CALibration:VOLTage[:DATA]
     { 0, 0, 0 }, // CALibration:VOLTage:MEASure?
     { 0, 1, 1 }, // CALibration:REMark
     { 0, 0, 0 }, // CALibration:REMark?
     { 0, 0, 0 }, // CALibration:SAVE
-    { 0, 1, 5 }, // CALibration:STATe
+    { 0, 1, 3 }, // CALibration:STATe
     { 0, 0, 0 }, // CALibration:STATe?
-    { 0, 1, 14 }, // CALibration:CLEar
+    { 0, 1, 16 }, // CALibration:CLEar
     { 0, 0, 0 }, // CALibration:VALue:CATalog?
     { 0, 1, 0 }, // CALibration:VALue
     { 0, 0, 0 }, // CALibration:VALue?
-    { 0, 1, 15 }, // CALibration:VALue:INFO?
-    { 0, 1, 3 }, // CALibration:POINt:LEVel
+    { 0, 1, 17 }, // CALibration:VALue:INFO?
+    { 0, 1, 5 }, // CALibration:POINt:LEVel
     { 0, 0, 0 }, // CALibration:POINt:LEVel?
-    { 0, 1, 10 }, // CALibration:POINt:DATA
+    { 0, 1, 12 }, // CALibration:POINt:DATA
     { 0, 0, 0 }, // CALibration:POINt:DELete
-    { 0, 1, 15 }, // CALibration:POINt:CATalog?
+    { 0, 1, 17 }, // CALibration:POINt:CATalog?
     { 0, 0, 0 }, // CALibration:POINt:MEASure?
     { 0, 0, 0 }, // CALibration:DATE?
     { 0, 1, 4 }, // DIAGnostic[:INFOrmation]:CALibration?
@@ -270,6 +282,12 @@ bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *
     }
 
     switch (command->id) {
+    case MODULE_SCPI_CMD_INPUT_STATE:
+        return scpi_cmd_inputState(req, v[0].value.boolean, v[1].value.channel_list);
+    case MODULE_SCPI_CMD_INPUT_STATE_Q:
+        return scpi_cmd_inputStateQ(req, v[0].value.channel_list);
+    case MODULE_SCPI_CMD_SENSE_SRATE_Q:
+        return scpi_cmd_senseSrateQ(req);
     case MODULE_SCPI_CMD_MEASURE_SCALAR_VOLTAGE_DC_Q:
         return scpi_cmd_measureScalarVoltageDcQ(req, v[0].value.channel_list);
     case MODULE_SCPI_CMD_SENSE_VOLTAGE_DC_RANGE_UPPER_Q:
@@ -292,6 +310,10 @@ bb3_scpi_result_t module_scpi_dispatch(bb3_scpi_req_t *req, bb3_scpi_command_t *
         return scpi_cmd_sourceVoltageLevelImmediateAmplitudeQ(req, command->channel, BB3_SCPI_OPTIONAL(v[0], number));
     case MODULE_SCPI_CMD_MEASURE_DIGITAL_BYTE_Q:
         return scpi_cmd_measureDigitalByteQ(req, v[0].value.channel_list);
+    case MODULE_SCPI_CMD_INPUT_DIGITAL_STATE:
+        return scpi_cmd_inputDigitalState(req, command->channel, v[0].value.int32, v[1].value.boolean);
+    case MODULE_SCPI_CMD_INPUT_DIGITAL_STATE_Q:
+        return scpi_cmd_inputDigitalStateQ(req, command->channel, v[0].value.int32);
     case MODULE_SCPI_CMD_SOURCE_DIGITAL_DATA_BYTE:
         return scpi_cmd_sourceDigitalDataByte(req, command->channel, v[0].value.int32);
     case MODULE_SCPI_CMD_SOURCE_DIGITAL_DATA_BYTE_Q:

@@ -27,6 +27,7 @@
 #include "aout.h"
 #include "cal.h"
 #include "diag.h"
+#include "din.h"
 #include "ioexp.h"
 #include "pins.h"
 #include "pwm.h"
@@ -45,6 +46,7 @@ bool module_init(void) {
     diag_init();
     cal_init();
     streams_init_readings();
+    din_init();
     ain_init();
     aout_init();
 
@@ -53,7 +55,7 @@ bool module_init(void) {
         return false;
     }
 
-    hw_adc_start();
+    hw_adc_start(ain_get_enabled());
     return true;
 }
 

@@ -82,7 +82,21 @@ bool getRaw(uint8_t, uint32_t reading, int32_t *raw) {
     return true;
 }
 
-bool getTransform(uint8_t, uint32_t, float *offset, float *scale, uint32_t *, bool *hasEnd) {
+// the readings without a conversion, and if the module tells their end
+uint32_t invalidFirst;
+uint32_t invalidCount;
+bool isInvalidEndKnown;
+int transformCount;
+
+bool getTransform(uint8_t, uint32_t reading, float *offset, float *scale, uint32_t *endReading, bool *hasEnd) {
+    transformCount++;
+    if (reading - invalidFirst < invalidCount) {
+        if (isInvalidEndKnown) {
+            *endReading = invalidFirst + invalidCount;
+            *hasEnd = true;
+        }
+        return false;
+    }
     *offset = 0;
     *scale = 1;
     *hasEnd = false;
@@ -136,6 +150,7 @@ struct Module {
         syncPositionAhead = 0;
         streamsChangedCount = 0;
         minRawPeriod = -1;
+        invalidCount = 0;
         bb3_streams_init(streamStates, streamDefs, 1, &streamsCallbacks, RATE, 24, BB3_SAMPLE_FORMAT_INT24);
         bb3_link_init(&link, nullptr, 0, linkStreams, 1);
     }
@@ -391,6 +406,39 @@ TEST(module_streams_link_far_behind) {
         CHECK_EQ(reader.firstSample, resumeReading() - reader.firstReading);
         reader.catchUp();
         streamReadings(reader, 1000);
+    }
+}
+
+// The readings without a conversion are skipped, all at once if the module tells
+// their end.
+TEST(module_streams_without_a_transform) {
+    for (bool known : { false, true }) {
+        Module module(1000);
+        Reader reader;
+        isInvalidEndKnown = known;
+
+        Frame().fieldStream(1, 1 / RATE).send();
+        reader.start(1, readingsTaken);
+        streamReadings(reader, 100);
+
+        // the input is off, the readings are taken
+        invalidFirst = readingsTaken;
+        invalidCount = 300;
+        readingsTaken += 100;
+        transformCount = 0;
+        reader.frame();
+        CHECK_EQ(reader.samples, 0);
+        CHECK(known ? transformCount <= 2 : transformCount >= 100);
+        readingsTaken += 200;
+        reader.frame();
+        CHECK_EQ(reader.samples, 0);
+
+        // on again
+        readingsTaken += 50;
+        reader.frame();
+        CHECK_EQ(reader.samples, 50);
+        CHECK_EQ(reader.firstSample, 400);
+        CHECK_EQ(reader.readingsNotSent(), 0);
     }
 }
 

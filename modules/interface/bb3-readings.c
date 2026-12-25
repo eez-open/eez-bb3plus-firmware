@@ -146,10 +146,17 @@ bool bb3_readings_get_transform(uint8_t source, uint32_t reading, float *offset,
         *has_end = true;
     } else {
         // from before the previous conversion, which is not kept
+        *end_reading = (uint32_t)s->previous.first;
+        *has_end = true;
         return false;
     }
 
     if (!transform->valid) {
+        if (!*has_end) {
+            // the next reading can have a conversion
+            *end_reading = (uint32_t)count;
+            *has_end = true;
+        }
         return false;
     }
     *offset = transform->offset;

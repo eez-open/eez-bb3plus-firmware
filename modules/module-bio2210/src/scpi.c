@@ -26,6 +26,7 @@
 #include "aout.h"
 #include "cal.h"
 #include "diag.h"
+#include "din.h"
 #include "funcgen.h"
 #include "ioexp.h"
 #include "pins.h"
@@ -58,7 +59,38 @@ bb3_scpi_result_t scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, bb3_scpi_cha
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_DIN)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_int32(req, hw_din_read());
+    return bb3_scpi_result_int32(req, din_read());
+}
+
+// The selected channel must be the digital inputs. The bit of the pin 1 to 8.
+static bool get_din_pin(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, uint8_t *mask) {
+    if (channel != CHANNEL_DIN) {
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_HARDWARE_MISSING);
+        return false;
+    }
+    if (pin < 1 || pin > NUM_DIN) {
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+        return false;
+    }
+    *mask = (uint8_t)(1 << (pin - 1));
+    return true;
+}
+
+bb3_scpi_result_t scpi_cmd_inputDigitalState(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, bool state) {
+    uint8_t mask;
+    if (!get_din_pin(req, channel, pin, &mask)) {
+        return BB3_SCPI_RESULT_ERROR;
+    }
+    din_set_enabled(state ? din_get_enabled() | mask : din_get_enabled() & ~mask);
+    return BB3_SCPI_RESULT_OK;
+}
+
+bb3_scpi_result_t scpi_cmd_inputDigitalStateQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin) {
+    uint8_t mask;
+    if (!get_din_pin(req, channel, pin, &mask)) {
+        return BB3_SCPI_RESULT_ERROR;
+    }
+    return bb3_scpi_result_bool(req, (din_get_enabled() & mask) != 0);
 }
 
 bb3_scpi_result_t scpi_cmd_sourceDigitalDataByte(bb3_scpi_req_t *req, uint8_t channel, int32_t value) {
@@ -176,6 +208,32 @@ bb3_scpi_result_t scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi
         bb3_scpi_result_number(req, ain_get_value(chanlist.channels[i] - CHANNEL_AIN1));
     }
     return BB3_SCPI_RESULT_OK;
+}
+
+bb3_scpi_result_t scpi_cmd_inputState(bb3_scpi_req_t *req, bool state, bb3_scpi_channel_list_t chanlist) {
+    if (!check_ain_channels(req, chanlist)) {
+        return BB3_SCPI_RESULT_ERROR;
+    }
+    uint8_t mask = 0;
+    for (uint8_t i = 0; i < chanlist.count; i++) {
+        mask |= 1 << (chanlist.channels[i] - CHANNEL_AIN1);
+    }
+    ain_set_enabled(state ? ain_get_enabled() | mask : ain_get_enabled() & ~mask);
+    return BB3_SCPI_RESULT_OK;
+}
+
+bb3_scpi_result_t scpi_cmd_inputStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
+    if (!check_ain_channels(req, chanlist)) {
+        return BB3_SCPI_RESULT_ERROR;
+    }
+    for (uint8_t i = 0; i < chanlist.count; i++) {
+        bb3_scpi_result_bool(req, (ain_get_enabled() >> (chanlist.channels[i] - CHANNEL_AIN1)) & 1);
+    }
+    return BB3_SCPI_RESULT_OK;
+}
+
+bb3_scpi_result_t scpi_cmd_senseSrateQ(bb3_scpi_req_t *req) {
+    return bb3_scpi_result_number(req, ain_get_readings_per_second());
 }
 
 bb3_scpi_result_t scpi_cmd_senseVoltageDcRangeUpperQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {

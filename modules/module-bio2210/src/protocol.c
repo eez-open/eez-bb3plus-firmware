@@ -25,6 +25,7 @@
 #include "aout.h"
 #include "cal.h"
 #include "diag.h"
+#include "din.h"
 #include "funcgen.h"
 #include "ioexp.h"
 #include "pins.h"
@@ -223,11 +224,16 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
     if (index >= MODULE_FIELD_AIN_FIRST && index <= MODULE_FIELD_AIN_LAST) {
         uint16_t offset = index - MODULE_FIELD_AIN_FIRST;
         uint8_t ain = (uint8_t)(offset / MODULE_AIN_NUM_FIELDS);
-        if (offset % MODULE_AIN_NUM_FIELDS == MODULE_AIN_NPLC) {
+        switch (offset % MODULE_AIN_NUM_FIELDS) {
+        case MODULE_AIN_NPLC:
             if (fabsf(value->f - ain_get_nplc(ain)) > 1E-6f) {
                 ain_set_nplc(ain, value->f);
             }
             value->f = ain_get_nplc(ain);
+            break;
+        case MODULE_AIN_ENABLED:
+            ain_set_enabled((uint8_t)((ain_get_enabled() & ~(1 << ain)) | value->b << ain));
+            break;
         }
         return true;
     }
@@ -275,6 +281,9 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
         ioexp_set_switches((uint8_t)value->i32);
         value->i32 = ioexp_get_switches();
         return true;
+    case MODULE_FIELD_DIN_ENABLED:
+        din_set_enabled((uint8_t)value->i32);
+        return true;
     case MODULE_FIELD_AIN_LINE_FREQUENCY:
         if (value->i32 != ain_get_line_frequency()) {
             ain_set_line_frequency(value->i32);
@@ -319,7 +328,8 @@ static int32_t get_cal_bits(bool enabled) {
 static void update_fields(void) {
     module_fields_t *f = &module_fields;
 
-    f->din = hw_din_read();
+    f->din = din_read();
+    f->din_enabled = din_get_enabled();
     f->vio = ioexp_is_vio_3v3();
     // with the pins driven by the function generator
     f->dout = dout_get_output_state();
@@ -356,12 +366,14 @@ static void update_fields(void) {
     for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
         f->ain[ain].value = ain_get_value(ain);
         f->ain[ain].nplc = ain_get_nplc(ain);
+        f->ain[ain].enabled = (ain_get_enabled() >> ain) & 1;
         if (ain_is_overflow(ain)) {
             overflow |= 1 << ain;
         }
     }
     f->ain_line_frequency = ain_get_line_frequency();
     f->ain_overflow = overflow;
+    f->ain_rate = (float)ain_get_readings_per_second();
 
     for (uint8_t aout = 0; aout < NUM_AOUT; aout++) {
         // the value written by the function generator while it runs
@@ -457,6 +469,7 @@ static void on_reset(void) {
     serial_reset();
     ioexp_set_vio_3v3(false);
     ain_reset();
+    din_reset();
 }
 
 // in the order of the module channel indexes (module.h)

@@ -86,21 +86,30 @@ void hw_get_diag(hw_diag_t *diag);
 ////////////////////////////////////////////////////////////////////////////////
 // hw/adc.c - the analog inputs: the multiplexer (TMUX4051) and ADC1
 
-// The conversions of ADC1 are started by TIM6, HW_ADC_CONVERSION_RATE per second.
-// After each one the multiplexer goes to the next input, so an input has the
-// whole period less the conversion (~280 us) to settle. A reading is one
-// conversion of each input.
-#define HW_ADC_CONVERSION_RATE 3200U
-#define HW_ADC_READINGS_PER_SECOND (HW_ADC_CONVERSION_RATE / NUM_AIN)
+// A reading is one conversion of each input that is on. The timer TIM6 starts the
+// conversions of ADC1:
+//
+//   two inputs or more  HW_ADC_SCAN_RATE per second, shared by the inputs. After
+//                       each one the multiplexer goes to the next input, which has
+//                       the rest of the period (~280 us) to settle.
+//   one input, or none  HW_ADC_MAX_READINGS_PER_SECOND, the multiplexer stays
+#define HW_ADC_SCAN_RATE 3200U
+#define HW_ADC_MAX_READINGS_PER_SECOND 31250U
 
-// The raw values: 32 conversions of 12 bits, 0 .. HW_ADC_RAW_MAX. Value
-// HW_ADC_FULL_SCALE would be the reference voltage of the ADC.
+// The raw values: the average of 32 conversions of 12 bits (16 if there is one
+// input) in 1/8 of a bit, 0 .. HW_ADC_RAW_MAX. Value HW_ADC_FULL_SCALE would be the
+// reference voltage of the ADC.
 #define HW_ADC_RAW_BITS 16
 #define HW_ADC_FULL_SCALE 32768
 #define HW_ADC_RAW_MAX (4095 * 8)
 
-// Starts the readings: the interrupt calls streams_on_reading for each one.
-void hw_adc_start(void);
+// Starts the readings of the inputs, bit 0 - AIN1: the interrupt calls
+// streams_on_reading for each one.
+void hw_adc_start(uint8_t inputs);
+// Another set of inputs. The begin stops the readings and returns the number of the
+// next one, the end starts them with the new inputs.
+uint32_t hw_adc_change_inputs_begin(void);
+void hw_adc_change_inputs_end(uint8_t inputs);
 // The position of the sync pulse in the readings, called from its interrupt
 // (get_sync_position of bb3_streams_callbacks_t).
 uint32_t hw_adc_get_sync_position(float *fraction);

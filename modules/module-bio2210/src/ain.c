@@ -33,19 +33,27 @@
 
 typedef struct {
     float nplc;
-    // the average: the sum of the last count readings before next_reading, the
-    // window is the count it goes to
+    // the average: the sum of the last count readings, the window is the count it
+    // goes to
     uint32_t window;
     uint32_t count;
     int32_t sum;
     int32_t last_raw;
+    // the value until the first reading after the inputs changed
+    float held_value;
     // V = raw * scale + offset, with the calibration
     float scale;
     float offset;
+    // its part of history
+    uint16_t *history;
 } input_t;
 
 static input_t inputs[NUM_AIN];
 static int32_t line_frequency = AIN_LINE_FREQUENCY_DEFAULT;
+
+// the inputs that are on, bit 0 - AIN1, and how often each is read
+static uint8_t enabled;
+static double readings_per_second;
 
 // the first reading that is not in the averages yet
 static uint32_t next_reading;
@@ -53,55 +61,145 @@ static uint32_t next_reading;
 ////////////////////////////////////////////////////////////////////////////////
 // The averages
 
+// The readings of the longest average, 25 periods of 50 Hz. The inputs that are on
+// have an equal part each: with more of them each has fewer readings.
+#define HISTORY_SIZE 16000U
+_Static_assert(HISTORY_SIZE >= (uint32_t)AIN_NPLC_MAX * HW_ADC_MAX_READINGS_PER_SECOND / 50, "HISTORY_SIZE");
+_Static_assert(HISTORY_SIZE / NUM_AIN >= (uint32_t)AIN_NPLC_MAX * HW_ADC_SCAN_RATE / 2 / 50, "HISTORY_SIZE");
+
+static uint16_t history[HISTORY_SIZE];
+// of one input: the size, the place of the next reading and the number of readings
+static uint32_t history_size;
+static uint32_t history_next;
+static uint32_t history_count;
+
+static bool is_enabled(uint8_t ain) {
+    return (enabled >> ain) & 1;
+}
+
+// the reading n before the next one, 1 is the last one
+static uint16_t get_history(const input_t *input, uint32_t n) {
+    return input->history[history_next >= n ? history_next - n : history_next + history_size - n];
+}
+
 // The average again from the readings that are kept
-static void restart_average(uint8_t ain) {
-    input_t *input = &inputs[ain];
-    uint32_t kept = next_reading - bb3_readings_oldest();
-    input->count = 0;
+static void restart_average(input_t *input) {
+    input->count = input->window < history_count ? input->window : history_count;
     input->sum = 0;
-    for (uint32_t i = 1; i <= input->window && i <= kept; i++) {
-        int32_t raw;
-        if (!streams_get_ain_raw(ain, next_reading - i, &raw)) {
-            break;
-        }
-        input->sum += raw;
-        input->count++;
+    for (uint32_t n = 1; n <= input->count; n++) {
+        input->sum += get_history(input, n);
+    }
+}
+
+static void clear_history(void) {
+    history_next = 0;
+    history_count = 0;
+    for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
+        inputs[ain].count = 0;
+        inputs[ain].sum = 0;
     }
 }
 
 static void add_reading(uint8_t ain) {
     input_t *input = &inputs[ain];
     int32_t raw;
-    if (!streams_get_ain_raw(ain, next_reading, &raw)) {
-        return;
+    if (streams_get_ain_raw(ain, next_reading, &raw)) {
+        input->last_raw = raw;
     }
-    input->last_raw = raw;
-    input->sum += raw;
-    if (input->count < input->window) {
+    if (input->count == input->window) {
+        input->sum -= get_history(input, input->window);
+    } else {
         input->count++;
-        return;
     }
-    int32_t oldest;
-    if (streams_get_ain_raw(ain, next_reading - input->window, &oldest)) {
-        input->sum -= oldest;
-    }
+    input->sum += input->last_raw;
+    input->history[history_next] = (uint16_t)input->last_raw;
 }
 
 void ain_tick(void) {
     uint32_t taken = bb3_readings_taken();
-    if (taken - next_reading > HW_ADC_READINGS_PER_SECOND) {
-        // the main loop stood still, the averages start from the kept readings
-        next_reading = taken;
-        for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
-            restart_average(ain);
-        }
-        return;
+    uint32_t kept = taken - bb3_readings_oldest();
+    if (taken - next_reading > kept * 3 / 4) {
+        // the main loop stood still, the averages start again
+        next_reading = taken - kept / 4;
+        clear_history();
     }
     for (; next_reading != taken; next_reading++) {
         for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
-            add_reading(ain);
+            if (is_enabled(ain)) {
+                add_reading(ain);
+            }
+        }
+        if (++history_next == history_size) {
+            history_next = 0;
+        }
+        if (history_count < history_size) {
+            history_count++;
         }
     }
+}
+
+static void update_window(input_t *input) {
+    uint32_t window = (uint32_t)lround(input->nplc * readings_per_second / line_frequency);
+    if (window < 1) {
+        window = 1;
+    }
+    input->window = window < history_size ? window : history_size;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// The inputs from the reading first on
+static void set_inputs(uint8_t new_enabled, uint32_t first) {
+    uint8_t changed = enabled ^ new_enabled;
+    uint8_t num_enabled = 0;
+    for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
+        // NAN if it was off
+        inputs[ain].held_value = ain_get_value(ain);
+        num_enabled += (new_enabled >> ain) & 1;
+    }
+
+    enabled = new_enabled;
+    readings_per_second = num_enabled > 1 ? (double)HW_ADC_SCAN_RATE / num_enabled : HW_ADC_MAX_READINGS_PER_SECOND;
+    next_reading = first;
+    history_size = HISTORY_SIZE / (num_enabled > 1 ? num_enabled : 1);
+    clear_history();
+
+    uint16_t *next_history = history;
+    for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
+        input_t *input = &inputs[ain];
+        update_window(input);
+        if (is_enabled(ain)) {
+            input->history = next_history;
+            next_history += history_size;
+        } else {
+            input->last_raw = 0;
+        }
+        if ((changed >> ain) & 1) {
+            if (is_enabled(ain)) {
+                streams_set_ain_transform(ain, input->offset, input->scale);
+            } else {
+                streams_clear_ain_transform(ain);
+            }
+        }
+    }
+}
+
+void ain_set_enabled(uint8_t new_enabled) {
+    if (new_enabled == enabled) {
+        return;
+    }
+    uint32_t first = hw_adc_change_inputs_begin();
+    set_inputs(new_enabled, first);
+    streams_change_rate(readings_per_second, first);
+    hw_adc_change_inputs_end(enabled);
+}
+
+uint8_t ain_get_enabled(void) {
+    return enabled;
+}
+
+double ain_get_readings_per_second(void) {
+    return readings_per_second;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -112,8 +210,11 @@ float ain_get_full_scale(uint8_t ain) {
 
 float ain_get_value(uint8_t ain) {
     const input_t *input = &inputs[ain];
-    if (input->count == 0) {
+    if (!is_enabled(ain)) {
         return NAN;
+    }
+    if (input->count == 0) {
+        return input->held_value;
     }
     return (float)input->sum / input->count * input->scale + input->offset;
 }
@@ -122,16 +223,10 @@ bool ain_is_overflow(uint8_t ain) {
     return inputs[ain].last_raw >= HW_ADC_RAW_MAX;
 }
 
-static void update_window(uint8_t ain) {
-    input_t *input = &inputs[ain];
-    uint32_t window = (uint32_t)lroundf(input->nplc * HW_ADC_READINGS_PER_SECOND / line_frequency);
-    input->window = window > 1 ? window : 1;
-    restart_average(ain);
-}
-
 void ain_set_nplc(uint8_t ain, float nplc) {
     inputs[ain].nplc = nplc;
-    update_window(ain);
+    update_window(&inputs[ain]);
+    restart_average(&inputs[ain]);
 }
 
 float ain_get_nplc(uint8_t ain) {
@@ -144,7 +239,7 @@ bool ain_set_line_frequency(int32_t frequency) {
     }
     line_frequency = frequency;
     for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
-        update_window(ain);
+        ain_set_nplc(ain, inputs[ain].nplc);
     }
     return true;
 }
@@ -159,20 +254,24 @@ void ain_update(uint8_t ain) {
     cal_ain_linear(ain, &cal_scale, &cal_offset);
     input->scale = ain_get_full_scale(ain) / HW_ADC_FULL_SCALE * cal_scale;
     input->offset = cal_offset;
-    streams_set_ain_transform(ain, input->offset, input->scale);
+    if (is_enabled(ain)) {
+        streams_set_ain_transform(ain, input->offset, input->scale);
+    }
 }
 
 void ain_init(void) {
-    next_reading = 0;
     line_frequency = AIN_LINE_FREQUENCY_DEFAULT;
+    enabled = 0;
     for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
+        inputs[ain].nplc = AIN_NPLC_DEFAULT;
         inputs[ain].last_raw = 0;
         ain_update(ain);
     }
-    ain_reset();
+    set_inputs(AIN_ALL, 0);
 }
 
 void ain_reset(void) {
+    ain_set_enabled(AIN_ALL);
     for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
         ain_set_nplc(ain, AIN_NPLC_DEFAULT);
     }

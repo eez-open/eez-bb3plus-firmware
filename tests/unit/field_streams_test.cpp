@@ -132,9 +132,9 @@ struct Streams {
         return owner.requests.back().generation;
     }
 
-    void samples(uint8_t generation, uint32_t seq, std::vector<float> values) {
+    void samples(uint8_t generation, uint32_t seq, std::vector<float> values, float period = 0.001f) {
         uint32_t lost = 0;
-        streams.addSamples(FIELD, generation, seq, 0.001f, values.data(), (uint32_t)values.size(), false, -1, 1, lost);
+        streams.addSamples(FIELD, generation, seq, period, values.data(), (uint32_t)values.size(), false, -1, 1, lost);
     }
 };
 
@@ -181,6 +181,29 @@ TEST(field_streams_follower_period) {
     s.streams.removeFollower(FIELD, &b);
     s.streams.queueFields();
     CHECK(s.period() == 0.5f);
+}
+
+TEST(field_streams_module_samples_slower_than_asked) {
+    Streams s;
+    Sink a;
+    const float SHORTEST = 1 / 128000.0f;
+    s.streams.queueFields();
+    s.samples(s.generation(), 0, { 1, 2 }, 0.0025f);
+    // not asked for the period yet
+    CHECK(s.streams.getPresentFollowerPeriod(FIELD, 1e-6f) == SHORTEST);
+    CHECK(s.streams.addFollower(FIELD, &a, SHORTEST));
+    s.streams.queueFields();
+    CHECK(s.period() == SHORTEST);
+    // no samples with it yet
+    CHECK(s.streams.getPresentFollowerPeriod(FIELD, 1e-6f) == SHORTEST);
+    s.samples(s.generation(), 0, { 1, 2 }, 0.0025f);
+    CHECK(s.streams.getPresentFollowerPeriod(FIELD, 1e-6f) == 0.0025f && s.streams.getFollowerPeriod(FIELD, 1e-6f) == SHORTEST);
+    // a slower follower
+    CHECK(s.streams.getPresentFollowerPeriod(FIELD, 0.01f) == 0.01f);
+    // the module changed its rate
+    s.samples(s.generation(), 2, { 1, 2 }, 0.0005f);
+    CHECK(s.streams.getPresentFollowerPeriod(FIELD, 1e-6f) == 0.0005f);
+    CHECK(s.streams.getPresentFollowerPeriod(FIELD + 1, 0.001f) == 0);
 }
 
 TEST(field_streams_follower_with_a_locked_period) {

@@ -25,6 +25,7 @@
 
 #include "module.h"
 #include "hw.h"
+#include "ain.h"
 #include "cal.h"
 #include "diag.h"
 #include "eeprom.h"
@@ -65,6 +66,8 @@ static uint32_t clamped_ms;
 
 static uint32_t period_start_reading;
 static uint32_t readings_per_second;
+// by the analog inputs that are on, 0 before they start
+static double expected_readings;
 
 typedef struct {
     diag_status_t status;
@@ -84,7 +87,7 @@ static bool is_reset_problem(void) {
 }
 
 static bool is_adc_working(void) {
-    return readings_per_second * 10 >= HW_ADC_READINGS_PER_SECOND * 9 && readings_per_second * 10 <= HW_ADC_READINGS_PER_SECOND * 11;
+    return readings_per_second >= expected_readings * 0.9 && readings_per_second <= expected_readings * 1.1;
 }
 
 static ioexp_status_t get_ioexp_status(void) {
@@ -351,13 +354,27 @@ void diag_init(void) {
     memset(reports, 0, sizeof(reports));
     period_start_ms = now;
     period_start_reading = 0;
-    // until the first second is measured
-    readings_per_second = HW_ADC_READINGS_PER_SECOND;
+    // the inputs start later (check_expected_readings)
+    expected_readings = 0;
+    readings_per_second = 0;
+}
+
+// The analog inputs that are on changed, or the module has just started: the expected
+// rate until a whole second at that rate is measured.
+static void check_expected_readings(void) {
+    double expected = ain_get_readings_per_second();
+    if (expected != expected_readings) {
+        expected_readings = expected;
+        readings_per_second = (uint32_t)lround(expected);
+        period_start_ms = hw_tick_ms();
+        period_start_reading = bb3_readings_taken();
+    }
 }
 
 void diag_tick(void) {
     check_lines();
     check_clamp();
+    check_expected_readings();
 
     uint32_t elapsed = hw_tick_ms() - period_start_ms;
     if (elapsed >= PERIOD_MS) {

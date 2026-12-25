@@ -22,22 +22,27 @@
 ////////////////////////////////////////////////////////////////////////////////
 // streams.c - the readings of the inputs, and their sample streams (the sampled
 // module fields ain[] and din) for the YT graphs and data logging, see "Sample
-// streams" in docs/module_firmware.md. bb3-readings.h keeps the readings,
-// HW_ADC_READINGS_PER_SECOND of them, ain.c averages them for the pages.
+// streams" in docs/module_firmware.md. bb3-readings.h keeps the readings, ain.c
+// averages them for the pages. How many there are per second depends on the analog
+// inputs that are on (ain_get_readings_per_second).
 
 #include "module.h"
 
 // Before the readings start and before ain_init.
 void streams_init_readings(void);
-// Called by protocol_init.
+// Called by protocol_init, after ain_init.
 void streams_init(void);
+// The readings from the reading first on, not taken yet, have another rate.
+void streams_change_rate(double readings_per_second, uint32_t first);
 
-// One reading: a conversion of each analog input and the digital inputs. Called
-// from the ADC interrupt (or by the simulator).
+// One reading: a conversion of each analog input that is on (0 of the others) and the
+// digital inputs. Called from the ADC interrupt (or by the simulator).
 void streams_on_reading(const uint16_t ain[NUM_AIN], uint8_t din);
 
 // value = offset + scale * raw for the readings of the analog input from now on
 void streams_set_ain_transform(uint8_t ain, float offset, float scale);
+// The input is off, from now on its stream has no samples.
+void streams_clear_ain_transform(uint8_t ain);
 // The raw value of the analog input, false if the reading is not kept (anymore).
 bool streams_get_ain_raw(uint8_t ain, uint32_t reading, int32_t *raw);
 

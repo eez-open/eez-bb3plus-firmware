@@ -478,7 +478,7 @@ static void updateReady(double now) {
         double readyTime = -INFINITY;
         for (int streamField : getStreamFields(*source, index)) {
             const FieldRecording &stream = source->fields[streamField];
-            double period = source->streams->getFollowerPeriod(stream.fieldIndex, (float)g_active->recording.period);
+            double period = source->streams->getPresentFollowerPeriod(stream.fieldIndex, (float)g_active->recording.period);
             double time;
             if (stream.recorder->getReadyTime(period, isAnyRunning, time)) {
                 readyTime = std::max(readyTime, time);

@@ -23,8 +23,14 @@
 // ain.c - the analog inputs AIN1 .. AIN8, positive voltages: AIN1 and AIN2 up to
 // 100 V, AIN3 .. AIN8 up to 10 V. There is one range for each. The value is the
 // average of the readings (streams.c) over the last NPLC line periods.
+//
+// Each input can be turned off. The inputs share one ADC (hw.h), so the fewer are
+// on, the more readings per second each has. A signal faster than half of them looks
+// like a slower one.
 
 #include "module.h"
+
+#define AIN_ALL ((1 << NUM_AIN) - 1)
 
 // AIN1 and AIN2
 #define AIN_NUM_100V 2
@@ -36,12 +42,20 @@
 #define AIN_LINE_FREQUENCY_DEFAULT 50
 
 void ain_init(void);
-// *RST: the default NPLC
+// *RST: all the inputs on, the default NPLC
 void ain_reset(void);
 // From the main loop: the averages with the new readings.
 void ain_tick(void);
 
-// V, NAN before the first reading
+// The inputs that are on, bit 0 - AIN1. One that is off has no value, and its stream
+// no samples.
+void ain_set_enabled(uint8_t inputs);
+uint8_t ain_get_enabled(void);
+// Of each input that is on, by their number. The digital inputs are read as often,
+// also with all the analog inputs off.
+double ain_get_readings_per_second(void);
+
+// V, NAN before the first reading and while the input is off
 float ain_get_value(uint8_t ain);
 // the input voltage of the ADC full scale, V: a bit over 100 or 10 V
 float ain_get_full_scale(uint8_t ain);

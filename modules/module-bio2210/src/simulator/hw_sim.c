@@ -426,12 +426,31 @@ bool hw_is_clamped(void) {
 // time
 
 static bool adc_started;
+static uint8_t adc_inputs;
 static uint32_t readings_taken;
+// since these inputs are on: the readings per second, the time and the number of
+// the first one
+static double adc_rate;
+static double adc_start_time;
+static uint32_t adc_first_reading;
 static bool funcgen_timer_enabled;
 static uint64_t funcgen_samples;
 
-void hw_adc_start(void) {
+void hw_adc_change_inputs_end(uint8_t inputs) {
+    adc_inputs = inputs;
+    adc_rate = ain_get_readings_per_second();
+    adc_first_reading = readings_taken;
+    adc_start_time = get_time();
+}
+
+void hw_adc_start(uint8_t inputs) {
+    hw_adc_change_inputs_end(inputs);
     adc_started = true;
+}
+
+// the readings since the inputs changed
+static double get_adc_position(void) {
+    return (get_time() - adc_start_time) * adc_rate;
 }
 
 void hw_funcgen_timer_enable(bool enable) {
@@ -460,13 +479,13 @@ static void take_readings(void) {
         return;
     }
     double now = get_time();
-    uint32_t end = (uint32_t)(now * HW_ADC_READINGS_PER_SECOND);
+    uint32_t end = adc_first_reading + (uint32_t)(uint64_t)get_adc_position();
     while (readings_taken != end) {
-        double t = (double)(readings_taken + 1U) / HW_ADC_READINGS_PER_SECOND;
+        double t = adc_start_time + (double)(readings_taken + 1U - adc_first_reading) / adc_rate;
         take_funcgen_samples(t);
         uint16_t raw[NUM_AIN];
         for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
-            raw[ain] = get_raw(ain, t);
+            raw[ain] = (adc_inputs >> ain) & 1 ? get_raw(ain, t) : 0;
         }
         streams_on_reading(raw, get_din(t));
         readings_taken++;
@@ -474,11 +493,16 @@ static void take_readings(void) {
     take_funcgen_samples(now);
 }
 
+uint32_t hw_adc_change_inputs_begin(void) {
+    take_readings();
+    return readings_taken;
+}
+
 uint32_t hw_adc_get_sync_position(float *fraction) {
-    double position = get_time() * HW_ADC_READINGS_PER_SECOND;
-    uint32_t reading = (uint32_t)position;
-    *fraction = (float)(position - reading);
-    return reading;
+    double position = get_adc_position();
+    uint64_t reading = (uint64_t)position;
+    *fraction = (float)(position - (double)reading);
+    return adc_first_reading + (uint32_t)reading;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
