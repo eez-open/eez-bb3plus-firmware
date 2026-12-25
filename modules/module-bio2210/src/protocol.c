@@ -231,6 +231,10 @@ static bool on_field_set(uint16_t index, bb3_field_value_t *value) {
             }
             value->f = ain_get_nplc(ain);
             break;
+        case MODULE_AIN_FAST:
+            ain_set_fast(ain, (ain_fast_t)value->i32);
+            value->i32 = ain_get_fast(ain);
+            break;
         case MODULE_AIN_ENABLED:
             ain_set_enabled((uint8_t)((ain_get_enabled() & ~(1 << ain)) | value->b << ain));
             break;
@@ -367,12 +371,14 @@ static void update_fields(void) {
         f->ain[ain].value = ain_get_value(ain);
         f->ain[ain].nplc = ain_get_nplc(ain);
         f->ain[ain].enabled = (ain_get_enabled() >> ain) & 1;
+        f->ain[ain].fast = ain_get_fast(ain);
         if (ain_is_overflow(ain)) {
             overflow |= 1 << ain;
         }
     }
     f->ain_line_frequency = ain_get_line_frequency();
     f->ain_overflow = overflow;
+    f->ain_active = ain_get_active();
     f->ain_rate = (float)ain_get_readings_per_second();
 
     for (uint8_t aout = 0; aout < NUM_AOUT; aout++) {

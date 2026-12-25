@@ -25,7 +25,7 @@
 // HAL handles, the links with BB3+) is in hw/board.h, and the logic reaches the
 // hardware through the functions of hw.h. Each part of the logic has its own
 // header: ain.h, din.h, aout.h, pins.h, pwm.h, funcgen.h, ioexp.h, eeprom.h, serial.h,
-// cal.h, diag.h and streams.h.
+// cal.h, diag.h, readings.h and streams.h.
 //
 // The inputs and outputs are numbered from 1 in the names (as on the front
 // panel) and from 0 in the code: bit 0 of the digital inputs is DIN1. The

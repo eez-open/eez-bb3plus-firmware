@@ -21,8 +21,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#include <bb3-readings.h>
-
 #include "module.h"
 #include "hw.h"
 #include "ain.h"
@@ -30,6 +28,7 @@
 #include "diag.h"
 #include "eeprom.h"
 #include "ioexp.h"
+#include "readings.h"
 
 // the reference IC3 is 2.495 V, the ADC and the DAC are off by as much as it is
 #define VDDA_MIN 2.40f
@@ -367,7 +366,7 @@ static void check_expected_readings(void) {
         expected_readings = expected;
         readings_per_second = (uint32_t)lround(expected);
         period_start_ms = hw_tick_ms();
-        period_start_reading = bb3_readings_taken();
+        period_start_reading = readings_get_taken();
     }
 }
 
@@ -379,7 +378,7 @@ void diag_tick(void) {
     uint32_t elapsed = hw_tick_ms() - period_start_ms;
     if (elapsed >= PERIOD_MS) {
         period_start_ms += elapsed;
-        uint32_t taken = bb3_readings_taken();
+        uint32_t taken = readings_get_taken();
         readings_per_second = ((taken - period_start_reading) * 1000U + elapsed / 2) / elapsed;
         period_start_reading = taken;
 

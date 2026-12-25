@@ -930,7 +930,7 @@ static std::vector<Choice> getLimitClassChoices() {
 static std::vector<Choice> getSampleRateChoices() {
     std::vector<float> sampleRates;
     float max = getMaxLiveSampleRate();
-    for (float sampleRate = 1000; sampleRate <= 128000 && sampleRate < max; sampleRate *= 2) {
+    for (float sampleRate = 1000; sampleRate < max; sampleRate *= 2) {
         sampleRates.push_back(sampleRate);
     }
     sampleRates.push_back(max);

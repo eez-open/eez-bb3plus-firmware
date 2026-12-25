@@ -20,7 +20,6 @@ add_library(${PROJECT_NAME} SHARED
     ${SOURCES}
     ${BB3_INTERFACE_DIR}/bb3-module.c
     ${BB3_INTERFACE_DIR}/bb3-module-sim.c
-    ${BB3_INTERFACE_DIR}/bb3-readings.c
     ${BB3_INTERFACE_DIR}/bb3-waveform.c
 )
 

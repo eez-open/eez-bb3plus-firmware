@@ -22,8 +22,8 @@
 // The boundary to the hardware: the code of src/ reaches the hardware only
 // through these functions. src/hw/ implements them on the board and
 // src/simulator/hw_sim.c in the simulator. The hardware calls back into src/:
-// the ADC interrupt puts the readings to streams.c (streams_on_reading), the
-// TIM7 interrupt calls funcgen_on_sample() (funcgen.h).
+// the ADC interrupt or the DMA puts the readings to readings.c, the TIM7 interrupt
+// calls funcgen_on_sample() (funcgen.h).
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -71,7 +71,7 @@ typedef struct {
     uint32_t fault;
 
     // the analog supply of the MCU (V) and its temperature (oC), measured with
-    // its internal reference; NAN until measured
+    // its internal reference by ADC1; NAN until measured
     float vdda;
     float temperature;
 
@@ -84,32 +84,42 @@ typedef struct {
 void hw_get_diag(hw_diag_t *diag);
 
 ////////////////////////////////////////////////////////////////////////////////
-// hw/adc.c - the analog inputs: the multiplexer (TMUX4051) and ADC1
+// hw/adc.c - the analog inputs: the multiplexer (TMUX4051) and ADC2
 
 // A reading is one conversion of each input that is on. The timer TIM6 starts the
-// conversions of ADC1:
+// conversions, so many per second:
 //
-//   two inputs or more  HW_ADC_SCAN_RATE per second, shared by the inputs. After
-//                       each one the multiplexer goes to the next input, which has
-//                       the rest of the period (~280 us) to settle.
-//   one input, or none  HW_ADC_MAX_READINGS_PER_SECOND, the multiplexer stays
+//   HW_ADC_SCAN_RATE    two inputs or more, shared by them. After each conversion the
+//                       multiplexer goes to the next input, which has the rest of the
+//                       period (~280 us) to settle.
+//   HW_ADC_SINGLE_RATE  one input, or none: the multiplexer stays
+//   HW_ADC_FAST_RATE_1  Fast ADC: one input. The DMA puts the readings in the memory
+//   HW_ADC_FAST_RATE_2  (readings.h), the digital inputs are not read with them.
 #define HW_ADC_SCAN_RATE 3200U
-#define HW_ADC_MAX_READINGS_PER_SECOND 31250U
+#define HW_ADC_SINGLE_RATE 125000U
+#define HW_ADC_FAST_RATE_1 250000U
+#define HW_ADC_FAST_RATE_2 500000U
 
-// The raw values: the average of 32 conversions of 12 bits (16 if there is one
-// input) in 1/8 of a bit, 0 .. HW_ADC_RAW_MAX. Value HW_ADC_FULL_SCALE would be the
-// reference voltage of the ADC.
+// The raw values: the average of 32 conversions of 12 bits (8 of them at
+// HW_ADC_SINGLE_RATE and HW_ADC_FAST_RATE_1, 4 at HW_ADC_FAST_RATE_2) in 1/8 of a bit,
+// 0 .. HW_ADC_RAW_MAX. Value HW_ADC_FULL_SCALE would be the reference voltage of the ADC.
 #define HW_ADC_RAW_BITS 16
 #define HW_ADC_FULL_SCALE 32768
 #define HW_ADC_RAW_MAX (4095 * 8)
+// The conversions give the raw values shifted right by so many bits: the sum of 4
+// conversions is in 1/4 of a bit.
+#define HW_ADC_GET_RAW_SHIFT(rate) ((rate) == HW_ADC_FAST_RATE_2 ? 1 : 0)
 
-// Starts the readings of the inputs, bit 0 - AIN1: the interrupt calls
-// streams_on_reading for each one.
-void hw_adc_start(uint8_t inputs);
-// Another set of inputs. The begin stops the readings and returns the number of the
-// next one, the end starts them with the new inputs.
+// Starts the readings of the inputs, bit 0 - AIN1, after readings_start for them. rate:
+// one of the rates above.
+void hw_adc_start(uint8_t inputs, uint32_t rate);
+// From the main loop: counts the readings that the DMA has put in the memory
+// (readings_set_taken).
+void hw_adc_tick(void);
+// Another set of inputs or another rate. The begin stops the readings and returns the
+// number of the next one, the end starts them again (after readings_start).
 uint32_t hw_adc_change_inputs_begin(void);
-void hw_adc_change_inputs_end(uint8_t inputs);
+void hw_adc_change_inputs_end(uint8_t inputs, uint32_t rate);
 // The position of the sync pulse in the readings, called from its interrupt
 // (get_sync_position of bb3_streams_callbacks_t).
 uint32_t hw_adc_get_sync_position(float *fraction);

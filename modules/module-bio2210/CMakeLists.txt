@@ -30,7 +30,6 @@ stm32_add_firmware(module-bio2210
         cube-ide/USB/Core/Src
     SOURCES
         "${BB3_INTERFACE_DIR}/bb3-module.c"
-        "${BB3_INTERFACE_DIR}/bb3-readings.c"
         "${BB3_INTERFACE_DIR}/bb3-waveform.c"
     INCLUDES
         src
@@ -49,10 +48,10 @@ stm32_add_firmware(module-bio2210
 # generator) and for the link with BB3+. The same files have -O2 in
 # cube-ide/.cproject.
 set_source_files_properties(
-    "${BB3_INTERFACE_DIR}/bb3-readings.c"
     "${BB3_INTERFACE_DIR}/bb3-waveform.c"
     src/aout.c
     src/funcgen.c
+    src/readings.c
     src/hw/adc.c
     src/hw/dac.c
     src/hw/spi.c

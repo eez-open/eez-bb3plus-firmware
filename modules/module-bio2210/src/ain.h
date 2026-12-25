@@ -22,11 +22,14 @@
 ////////////////////////////////////////////////////////////////////////////////
 // ain.c - the analog inputs AIN1 .. AIN8, positive voltages: AIN1 and AIN2 up to
 // 100 V, AIN3 .. AIN8 up to 10 V. There is one range for each. The value is the
-// average of the readings (streams.c) over the last NPLC line periods.
+// average of the readings (readings.c) over the last NPLC line periods.
 //
 // Each input can be turned off. The inputs share one ADC (hw.h), so the fewer are
 // on, the more readings per second each has. A signal faster than half of them looks
 // like a slower one.
+//
+// With the Fast ADC of an input only that input is read, much more often: the other
+// ones that are on have no values, and the digital inputs no samples.
 
 #include "module.h"
 
@@ -41,28 +44,45 @@
 
 #define AIN_LINE_FREQUENCY_DEFAULT 50
 
+// Fast ADC of an input
+typedef enum {
+    AIN_FAST_OFF,
+    AIN_FAST_250K, // 250000 readings per second
+    AIN_FAST_500K, // 500000
+
+    AIN_NUM_FAST
+} ain_fast_t;
+
 void ain_init(void);
-// *RST: all the inputs on, the default NPLC
+// The ADC starts.
+void ain_start(void);
+// *RST: all the inputs on, no Fast ADC, the default NPLC
 void ain_reset(void);
 // From the main loop: the averages with the new readings.
 void ain_tick(void);
 
 // The inputs that are on, bit 0 - AIN1. One that is off has no value, and its stream
-// no samples.
+// no samples. Without its input the Fast ADC goes off.
 void ain_set_enabled(uint8_t inputs);
 uint8_t ain_get_enabled(void);
-// Of each input that is on, by their number. The digital inputs are read as often,
-// also with all the analog inputs off.
+// Only one input has the Fast ADC: the one before it goes to AIN_FAST_OFF. The input
+// also goes on. The other inputs that are on are read again after AIN_FAST_OFF.
+void ain_set_fast(uint8_t ain, ain_fast_t fast);
+ain_fast_t ain_get_fast(uint8_t ain);
+// The inputs that are read: the ones that are on, or the one with the Fast ADC.
+uint8_t ain_get_active(void);
+// Of each input that is read. The digital inputs are read as often, also with all the
+// analog inputs off, but not with the Fast ADC.
 double ain_get_readings_per_second(void);
 
-// V, NAN before the first reading and while the input is off
+// V, NAN before the first reading and while the input is not read
 float ain_get_value(uint8_t ain);
 // the input voltage of the ADC full scale, V: a bit over 100 or 10 V
 float ain_get_full_scale(uint8_t ain);
-// the last reading is at the end of the range of the ADC
+// the last readings are at the end of the range of the ADC
 bool ain_is_overflow(uint8_t ain);
 
-// 0 (one reading) .. AIN_NPLC_MAX
+// 0 (one reading, or 80 us of them) .. AIN_NPLC_MAX
 void ain_set_nplc(uint8_t ain, float nplc);
 float ain_get_nplc(uint8_t ain);
 

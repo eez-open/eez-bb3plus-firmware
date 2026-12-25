@@ -43,11 +43,6 @@
 			<locationURI>PARENT-2-PROJECT_LOC/interface/bb3-module.c</locationURI>
 		</link>
 		<link>
-			<name>interface/bb3-readings.c</name>
-			<type>1</type>
-			<locationURI>PARENT-2-PROJECT_LOC/interface/bb3-readings.c</locationURI>
-		</link>
-		<link>
 			<name>interface/bb3-waveform.c</name>
 			<type>1</type>
 			<locationURI>PARENT-2-PROJECT_LOC/interface/bb3-waveform.c</locationURI>

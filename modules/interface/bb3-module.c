@@ -1563,7 +1563,20 @@ static uint32_t bb3_streams_get_available(bb3_link_t *link, uint8_t i) {
     if ((int32_t)available <= 0) {
         return 0;
     }
-    return stream->def.kind == BB3_STREAM_KIND_RAW ? bb3_streams_skip_without_transform(link, i, available) : available;
+    if (stream->def.kind == BB3_STREAM_KIND_RAW) {
+        return bb3_streams_skip_without_transform(link, i, available);
+    }
+
+    // bits that are not sampled at this rate: all the readings at once, not one by one
+    uint32_t reading = ls->next_sample + stream->first_reading;
+    int32_t raw;
+    if (!bb3_streams_callbacks->get_raw(stream->def.source, reading, &raw) &&
+        !bb3_streams_callbacks->get_raw(stream->def.source, reading + available - 1, &raw)
+    ) {
+        ls->next_sample += available;
+        return 0;
+    }
+    return available;
 }
 
 // Puts one FIELD_SAMPLES record with samples of the stream, as many as fit

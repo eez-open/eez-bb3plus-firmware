@@ -241,6 +241,8 @@ static struct {
     // restored when stopped
     float ain_nplc;
     bool is_ain_enabled;
+    uint8_t fast_ain;
+    ain_fast_t fast;
 } editor;
 
 static bool is_calibrating(uint8_t conf_index) {
@@ -337,6 +339,14 @@ static void editor_start(uint8_t channel, channel_info_t info) {
         // the longest average, as in BB3
         editor.ain_nplc = ain_get_nplc(info.index);
         ain_set_nplc(info.index, AIN_NPLC_MAX);
+        // measured as without the Fast ADC, of this input or of another one
+        for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
+            if (ain_get_fast(ain) != AIN_FAST_OFF) {
+                editor.fast_ain = ain;
+                editor.fast = ain_get_fast(ain);
+                ain_set_fast(ain, AIN_FAST_OFF);
+            }
+        }
         editor.is_ain_enabled = (ain_get_enabled() >> info.index) & 1;
         ain_set_enabled(ain_get_enabled() | 1 << info.index);
     }
@@ -359,6 +369,9 @@ void cal_stop(void) {
         ain_set_nplc(info->index, editor.ain_nplc);
         if (!editor.is_ain_enabled) {
             ain_set_enabled(ain_get_enabled() & ~(1 << info->index));
+        }
+        if (editor.fast != AIN_FAST_OFF && ((ain_get_enabled() >> editor.fast_ain) & 1)) {
+            ain_set_fast(editor.fast_ain, editor.fast);
         }
     } else {
         // as in BB3

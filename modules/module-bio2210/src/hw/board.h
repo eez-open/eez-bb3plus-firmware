@@ -33,6 +33,7 @@
 // HAL handles and init functions (main.c)
 
 extern ADC_HandleTypeDef hadc1;
+extern ADC_HandleTypeDef hadc2;
 extern DAC_HandleTypeDef hdac1;
 extern SPI_HandleTypeDef hspi1;
 extern SPI_HandleTypeDef hspi3;
@@ -91,8 +92,10 @@ void dout_drive_low(void);
 ////////////////////////////////////////////////////////////////////////////////
 // adc.c, dac.c, besides the functions of hw.h
 
-// vdda and temperature
+// vdda and temperature, takes ~21 us
 void adc_get_diag(hw_diag_t *diag);
+// the ADC2 interrupt (stm32h5xx_it.c)
+void adc_on_conversion(void);
 
 // both outputs at 0
 void dac_init(void);

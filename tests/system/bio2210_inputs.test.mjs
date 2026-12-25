@@ -17,8 +17,9 @@
  */
 
 // The analog and digital inputs of the BIO2210 turned on and off (module-bio2210 ain.c, din.c).
-// The analog inputs that are on share one ADC: one alone is read 31250 times per second, more of
-// them 3200 times per second together. The simulator connects DOUT1 .. DOUT7 to DIN1 .. DIN7.
+// The analog inputs that are on share one ADC: one alone is read 125000 times per second, more of
+// them 3200 times per second together. The Fast ADC reads one of them 250000 or 500000 times per
+// second, the others and the samples of the digital inputs are off then. The simulator connects DOUT1 .. DOUT7 to DIN1 .. DIN7.
 
 import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -51,9 +52,9 @@ test("bio2210 analog inputs on and off", { slots }, async bb3 => {
     await bb3.write("INST:SEL (@205)");
     await bb3.write("INP OFF");
     assert.equal(await bb3.query("INP?"), "0");
-    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 31250);
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 125000);
     await bb3.write("INP OFF,(@203)");
-    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 31250);
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 125000);
     // the module is still read and has no fault, a whole second is measured
     await sleep(1500);
     assert.equal(await bb3.query("DIAG:MOD:STAT?"), "0,0");
@@ -117,61 +118,171 @@ function getSamples(push, fields, from) {
     return result;
 }
 
+// AIN1 of the simulator with BIO2210_TEST_SINE_HZ
+function checkSine(values, sampleRate) {
+    // three periods of the sine
+    const whole = sampleRate / 1000;
+    const count = whole * Math.floor(values.length / whole);
+    let re = 0;
+    let im = 0;
+    let sum = 0;
+    for (let i = 0; i < count; i++) {
+        const angle = (2 * Math.PI * SINE_HZ * i) / sampleRate;
+        re += values[i] * Math.cos(angle);
+        im += values[i] * Math.sin(angle);
+        sum += values[i];
+    }
+    assertNear((2 * Math.hypot(re, im)) / count, 5, { abs: 0.02 });
+    assertNear(sum / count, 10, { abs: 0.02 });
+}
+
+// AIN1, AIN2 and DIN: their catalog entries, subscribed to the samples as fast as they come
+async function subscribe(push) {
+    await push.command("SUBS:FIEL 100");
+    let catalog;
+    for (let i = 0; i < 100 && !catalog; i++) {
+        await sleep(50);
+        catalog = push.catalogs(2).findLast(c => c.state === "ok");
+    }
+    const fields = catalog.fields.filter(field => names.includes(field.name));
+    assert.equal(fields.length, 3);
+    for (const name of names) {
+        await push.command(`SUBS:SAMP 2,"${name}",${1 / 500000}`);
+    }
+    return fields;
+}
+
+const names = ["ain[0].value", "ain[1].value", "din"];
+
+// The samples of one second, some time after the inputs changed
+async function receive(push, fields) {
+    await sleep(500);
+    const from = push.frames.length;
+    await sleep(1000);
+    return getSamples(push, fields, from);
+}
+
 test("bio2210 sample rate by the analog inputs that are on", { slots, env, simOnly: true }, async bb3 => {
     const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
     try {
-        await push.command("SUBS:FIEL 100");
-        let catalog;
-        for (let i = 0; i < 100 && !catalog; i++) {
-            await sleep(50);
-            catalog = push.catalogs(2).findLast(c => c.state === "ok");
-        }
-        const names = ["ain[0].value", "ain[1].value", "din"];
-        const fields = catalog.fields.filter(field => names.includes(field.name));
-        assert.equal(fields.length, 3);
-        for (const name of names) {
-            await push.command(`SUBS:SAMP 2,"${name}",${1 / 31250}`);
-        }
-
-        const receive = async () => {
-            await sleep(500);
-            const from = push.frames.length;
-            await sleep(1000);
-            return getSamples(push, fields, from);
-        };
+        const fields = await subscribe(push);
 
         // eight inputs, then two
-        let samples = await receive();
+        let samples = await receive(push, fields);
         names.forEach(name => assertNear(samples[name].period, 1 / 400, { abs: 1e-8 }));
         await bb3.write("INP OFF,(@205:210)");
-        samples = await receive();
+        samples = await receive(push, fields);
         names.forEach(name => assertNear(samples[name].period, 1 / 1600, { abs: 1e-8 }));
 
         // only AIN1: the sine is as it is
         await bb3.write("INP OFF,(@204)");
-        samples = await receive();
+        samples = await receive(push, fields);
         assert.deepEqual(Object.keys(samples).sort(), ["ain[0].value", "din"]);
         const { period, values } = samples["ain[0].value"];
-        assertNear(period, 1 / 31250, { abs: 1e-9 });
-        assertNear(samples.din.period, 1 / 31250, { abs: 1e-9 });
-        assertNear(values.length, 31250, { abs: 6000 });
-        // whole periods of the sine: 125 readings are 12 of them
-        const count = 125 * Math.floor(values.length / 125);
-        let re = 0;
-        let im = 0;
-        let sum = 0;
-        for (let i = 0; i < count; i++) {
-            const angle = 2 * Math.PI * SINE_HZ * i * period;
-            re += values[i] * Math.cos(angle);
-            im += values[i] * Math.sin(angle);
-            sum += values[i];
-        }
-        assertNear((2 * Math.hypot(re, im)) / count, 5, { abs: 0.02 });
-        assertNear(sum / count, 10, { abs: 0.02 });
+        assertNear(period, 1 / 125000, { abs: 1e-9 });
+        assertNear(samples.din.period, 1 / 125000, { abs: 1e-9 });
+        assertNear(values.length, 125000, { abs: 25000 });
+        checkSine(values, 125000);
 
         // on again
         await bb3.write("INP ON,(@203:210)");
-        samples = await receive();
+        samples = await receive(push, fields);
+        names.forEach(name => assertNear(samples[name].period, 1 / 400, { abs: 1e-8 }));
+    } finally {
+        push.close();
+    }
+});
+
+test("bio2210 Fast ADC", { slots }, async bb3 => {
+    assert.equal(await bb3.query("SENS:SRAT:FAST? (@203:205)"), "0,0,0");
+    await bb3.write("INP OFF,(@203,206:210)");
+
+    // the input goes on, the ones that are on have no value
+    await bb3.write("SENS:SRAT:FAST 250000,(@203)");
+    assert.equal(await bb3.query("SENS:SRAT:FAST? (@203:205)"), "250000,0,0");
+    assert.equal(await bb3.query("INP? (@203:206)"), "1,1,1,0");
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 250000);
+    await sleep(200);
+    let values = (await bb3.query("MEAS:VOLT? (@203:205)")).split(",").map(parseFloat);
+    assertNear(values[0], 24, { abs: 0.05 });
+    assert.ok(Number.isNaN(values[1]) && Number.isNaN(values[2]), values.join());
+    // the digital inputs are measured
+    await bb3.write("INST:SEL (@202)");
+    await bb3.write("SOUR:DIG:DATA 85");
+    await bb3.write("INST:SEL (@201)");
+    assert.equal(await bb3.queryInt("MEAS:DIG?"), 85);
+    await sleep(1500);
+    assert.equal(await bb3.query("DIAG:MOD:STAT?"), "0,0");
+
+    // another input
+    await bb3.write("INST:SEL (@204)");
+    await bb3.write("SENS:SRAT:FAST 500000");
+    assert.equal(await bb3.query("SENS:SRAT:FAST? (@203:205)"), "0,500000,0");
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 500000);
+    await sleep(200);
+    assertNear(await bb3.queryFloat("MEAS:VOLT?"), 12, { abs: 0.05 });
+    for (const nplc of [0, 25]) {
+        await bb3.write(`SENS:NPLC ${nplc}`);
+        await sleep(700);
+        assertNear(await bb3.queryFloat("MEAS:VOLT?"), 12, { abs: 0.05 });
+    }
+    // off of an input that doesn't have it
+    await bb3.write("SENS:SRAT:FAST 0,(@203)");
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 500000);
+    // another input on or off
+    await bb3.write("INP OFF,(@205)");
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 500000);
+
+    // its end: the inputs that are on are read again
+    await bb3.write("SENS:SRAT:FAST 0");
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 1600);
+    assert.equal(await bb3.query("INP? (@203:206)"), "1,1,0,0");
+    await sleep(200);
+    assertNear(await bb3.queryFloat("MEAS:VOLT? (@203)"), 24, { abs: 0.05 });
+    // the input off
+    await bb3.write("SENS:SRAT:FAST 250000");
+    await bb3.write("INP OFF");
+    assert.equal(await bb3.query("SENS:SRAT:FAST?"), "0");
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 125000);
+    // *RST
+    await bb3.write("SENS:SRAT:FAST 250000");
+    await bb3.write("*RST");
+    assert.equal(await bb3.query("SENS:SRAT:FAST? (@204)"), "0");
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 400);
+
+    await bb3.expectError("SENS:SRAT:FAST 100000,(@203)", -224);
+    await bb3.expectError("SENS:SRAT:FAST 250000,(@203,204)", -224);
+    await bb3.expectError("SENS:SRAT:FAST 250000,(@201)", -241);
+    await bb3.expectError("SENS:SRAT:FAST? (@202)", -241);
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 400);
+});
+
+test("bio2210 calibration of an analog input during the Fast ADC", { slots, simOnly: true }, async bb3 => {
+    await bb3.write("SENS:SRAT:FAST 500000,(@203)");
+    await bb3.write("INST:SEL (@205)");
+    await bb3.write('CAL ON,"eezbb3"');
+    assert.equal(await bb3.query("SENS:SRAT:FAST? (@203)"), "0");
+    await bb3.write('CAL OFF,"eezbb3"');
+    assert.equal(await bb3.query("SENS:SRAT:FAST? (@203)"), "500000");
+    assert.equal(await bb3.queryFloat("SENS:SRAT?"), 500000);
+});
+
+test("bio2210 samples of the Fast ADC", { slots, env, simOnly: true }, async bb3 => {
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    try {
+        const fields = await subscribe(push);
+        for (const rate of [250000, 500000]) {
+            await bb3.write(`SENS:SRAT:FAST ${rate},(@203)`);
+            // only AIN1, without a gap
+            const samples = await receive(push, fields);
+            assert.deepEqual(Object.keys(samples), ["ain[0].value"]);
+            const { period, values } = samples["ain[0].value"];
+            assertNear(period, 1 / rate, { abs: 1e-10 });
+            assertNear(values.length, rate, { abs: 0.2 * rate });
+            checkSine(values, rate);
+        }
+        await bb3.write("SENS:SRAT:FAST 0,(@203)");
+        const samples = await receive(push, fields);
         names.forEach(name => assertNear(samples[name].period, 1 / 400, { abs: 1e-8 }));
     } finally {
         push.close();
@@ -183,7 +294,7 @@ test("bio2210 a recording starts at the rate the inputs have", { slots, env, sim
     await sleep(2000);
     await bb3.write("SENS:DLOG:CLE");
     await bb3.write('SENS:DLOG:ITEM1 "AIN1",(@203)');
-    await bb3.write(`SENS:DLOG:PER ${1 / 31250}`);
+    await bb3.write(`SENS:DLOG:PER ${1 / 125000}`);
     await bb3.write("SENS:DLOG:TIME 1");
     const started = Date.now();
     await bb3.write("INIT:DLOG");
@@ -195,4 +306,22 @@ test("bio2210 a recording starts at the rate the inputs have", { slots, env, sim
     } while (!(parseFloat(recording[3]) > 0));
     // BB3+ knows that the samples don't get faster, it doesn't wait for that (3 s)
     assert.ok(Date.now() - started < 2000, `${Date.now() - started} ms`);
+});
+
+// The digital inputs have no samples then, the recording has them without values.
+test("bio2210 a recording with the Fast ADC", { slots, env, simOnly: true }, async bb3 => {
+    await bb3.write("SENS:SRAT:FAST 500000,(@203)");
+    await bb3.write("SENS:DLOG:CLE");
+    await bb3.write('SENS:DLOG:ITEM1 "AIN1",(@203)');
+    await bb3.write('SENS:DLOG:ITEM2 "DIN1",(@201)');
+    await bb3.write(`SENS:DLOG:PER ${1 / 500000}`);
+    await bb3.write("SENS:DLOG:TIME 1");
+    const started = Date.now();
+    await bb3.write("INIT:DLOG");
+    let recording;
+    do {
+        await sleep(50);
+        recording = (await bb3.query("SENS:HIST:REC:CAT?")).split(",");
+        assert.ok(Date.now() - started < 10000, recording.join());
+    } while (!(parseFloat(recording[3]) >= 1));
 });

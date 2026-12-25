@@ -70,6 +70,15 @@ bb3_scpi_result_t scpi_cmd_inputStateQ(bb3_scpi_req_t *req, bb3_scpi_channel_lis
 // SENSe:SRATe?
 bb3_scpi_result_t scpi_cmd_senseSrateQ(bb3_scpi_req_t *req);
 
+// SENSe:SRATe:FAST
+//   rate: INT32
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+bb3_scpi_result_t scpi_cmd_senseSrateFast(bb3_scpi_req_t *req, int32_t rate, bb3_scpi_channel_list_t chanlist);
+
+// SENSe:SRATe:FAST?
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+bb3_scpi_result_t scpi_cmd_senseSrateFastQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
+
 // MEASure[:SCALar][:VOLTage][:DC]?
 //   chanlist: CHANNEL_LIST, the selected channel if not given
 bb3_scpi_result_t scpi_cmd_measureScalarVoltageDcQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);

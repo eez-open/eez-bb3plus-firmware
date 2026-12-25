@@ -31,6 +31,7 @@
 #include "ioexp.h"
 #include "pins.h"
 #include "pwm.h"
+#include "readings.h"
 #include "serial.h"
 #include "streams.h"
 
@@ -45,7 +46,7 @@ bool module_init(void) {
     // the EEPROM, then the inputs and outputs with their calibration
     diag_init();
     cal_init();
-    streams_init_readings();
+    readings_init();
     din_init();
     ain_init();
     aout_init();
@@ -55,12 +56,14 @@ bool module_init(void) {
         return false;
     }
 
-    hw_adc_start(ain_get_enabled());
+    ain_start();
     return true;
 }
 
 void module_tick(void) {
-    // the averages of the analog inputs from the new readings
+    // the new readings, then the averages of the analog inputs from them
+    hw_adc_tick();
+    readings_tick();
     ain_tick();
 
     ioexp_tick();

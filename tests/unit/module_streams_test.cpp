@@ -74,8 +74,13 @@ int32_t rawOf(uint32_t reading) {
     return (int32_t)(reading & 0x7FFFFF);
 }
 
+// the source is not read
+bool isNotRead;
+int rawCount;
+
 bool getRaw(uint8_t, uint32_t reading, int32_t *raw) {
-    if (readingsTaken - reading - 1 >= KEPT) {
+    rawCount++;
+    if (isNotRead || readingsTaken - reading - 1 >= KEPT) {
         return false;
     }
     *raw = rawOf(reading);
@@ -125,6 +130,9 @@ const bb3_streams_callbacks_t streamsCallbacks = {
 const bb3_stream_def_t streamDefs[1] = {
     { FIELD_INDEX, BB3_STREAM_KIND_RAW, 0 },
 };
+const bb3_stream_def_t bitsStreamDefs[1] = {
+    { FIELD_INDEX, BB3_STREAM_KIND_BITS, 0 },
+};
 bb3_stream_state_t streamStates[1];
 
 bb3_link_t link;
@@ -133,7 +141,7 @@ bb3_stream_link_state_t linkStreams[1];
 // The runtime with the stream, readingsTaken at first. The streams are
 // removed at the end, the other tests have links without them.
 struct Module {
-    explicit Module(uint32_t first) {
+    explicit Module(uint32_t first, const bb3_stream_def_t *defs = streamDefs) {
         callbacks = {};
         callbacks.tick_ms = tickMs;
         bb3_config_t config = {};
@@ -151,7 +159,8 @@ struct Module {
         streamsChangedCount = 0;
         minRawPeriod = -1;
         invalidCount = 0;
-        bb3_streams_init(streamStates, streamDefs, 1, &streamsCallbacks, RATE, 24, BB3_SAMPLE_FORMAT_INT24);
+        isNotRead = false;
+        bb3_streams_init(streamStates, defs, 1, &streamsCallbacks, RATE, 24, BB3_SAMPLE_FORMAT_INT24);
         bb3_link_init(&link, nullptr, 0, linkStreams, 1);
     }
 
@@ -440,6 +449,32 @@ TEST(module_streams_without_a_transform) {
         CHECK_EQ(reader.firstSample, 400);
         CHECK_EQ(reader.readingsNotSent(), 0);
     }
+}
+
+// Bits that are not read are skipped all at once.
+TEST(module_streams_bits_not_read) {
+    Module module(1000, bitsStreamDefs);
+    uint8_t frame[FRAME_SIZE] = {};
+    const uint32_t &nextSample = linkStreams[0].next_sample;
+
+    Frame().fieldStream(1, 1 / RATE).send();
+    readingsTaken += 100;
+    uint32_t length = bb3_link_build_frame(&link, frame, FRAME_SIZE);
+    CHECK_EQ(nextSample, 100);
+
+    isNotRead = true;
+    readingsTaken += 500;
+    rawCount = 0;
+    uint32_t emptyLength = bb3_link_build_frame(&link, frame, FRAME_SIZE);
+    CHECK(length >= emptyLength + 100);
+    CHECK_EQ(nextSample, 600);
+    CHECK(rawCount <= 2);
+
+    // read again
+    isNotRead = false;
+    readingsTaken += 100;
+    CHECK_EQ(bb3_link_build_frame(&link, frame, FRAME_SIZE), length);
+    CHECK_EQ(nextSample, 700);
 }
 
 // After a rate change the samples continue from the first reading at the new

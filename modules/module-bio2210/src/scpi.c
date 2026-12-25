@@ -236,6 +236,37 @@ bb3_scpi_result_t scpi_cmd_senseSrateQ(bb3_scpi_req_t *req) {
     return bb3_scpi_result_number(req, ain_get_readings_per_second());
 }
 
+// the readings per second of each ain_fast_t, 0 - off
+static const int32_t fast_rates[AIN_NUM_FAST] = { 0, HW_ADC_FAST_RATE_1, HW_ADC_FAST_RATE_2 };
+
+bb3_scpi_result_t scpi_cmd_senseSrateFast(bb3_scpi_req_t *req, int32_t rate, bb3_scpi_channel_list_t chanlist) {
+    if (!check_ain_channels(req, chanlist)) {
+        return BB3_SCPI_RESULT_ERROR;
+    }
+    uint8_t fast = 0;
+    while (fast < AIN_NUM_FAST && fast_rates[fast] != rate) {
+        fast++;
+    }
+    // only one input can have it
+    if (fast == AIN_NUM_FAST || (fast != AIN_FAST_OFF && chanlist.count > 1)) {
+        return bb3_scpi_error(req, BB3_SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    }
+    for (uint8_t i = 0; i < chanlist.count; i++) {
+        ain_set_fast(chanlist.channels[i] - CHANNEL_AIN1, (ain_fast_t)fast);
+    }
+    return BB3_SCPI_RESULT_OK;
+}
+
+bb3_scpi_result_t scpi_cmd_senseSrateFastQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
+    if (!check_ain_channels(req, chanlist)) {
+        return BB3_SCPI_RESULT_ERROR;
+    }
+    for (uint8_t i = 0; i < chanlist.count; i++) {
+        bb3_scpi_result_int32(req, fast_rates[ain_get_fast(chanlist.channels[i] - CHANNEL_AIN1)]);
+    }
+    return BB3_SCPI_RESULT_OK;
+}
+
 bb3_scpi_result_t scpi_cmd_senseVoltageDcRangeUpperQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!check_ain_channels(req, chanlist)) {
         return BB3_SCPI_RESULT_ERROR;

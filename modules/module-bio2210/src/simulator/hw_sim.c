@@ -38,10 +38,12 @@ response to the assets request frame.
 #include "../module.h"
 #include "../hw.h"
 #include "../ain.h"
+#include "../din.h"
 #include "../eeprom.h"
 #include "../funcgen.h"
 #include "../ioexp.h"
 #include "../pwm.h"
+#include "../readings.h"
 #include "../streams.h"
 
 // the helpers for the simulator libraries: the time, the module instance, the
@@ -427,24 +429,25 @@ bool hw_is_clamped(void) {
 
 static bool adc_started;
 static uint8_t adc_inputs;
-static uint32_t readings_taken;
-// since these inputs are on: the readings per second, the time and the number of
-// the first one
+// since these inputs are read: the conversions and the readings per second, the time and
+// the number of the first reading
+static uint32_t adc_conversion_rate;
 static double adc_rate;
 static double adc_start_time;
 static uint32_t adc_first_reading;
 static bool funcgen_timer_enabled;
 static uint64_t funcgen_samples;
 
-void hw_adc_change_inputs_end(uint8_t inputs) {
+void hw_adc_change_inputs_end(uint8_t inputs, uint32_t rate) {
     adc_inputs = inputs;
+    adc_conversion_rate = rate;
     adc_rate = ain_get_readings_per_second();
-    adc_first_reading = readings_taken;
+    adc_first_reading = readings_get_taken();
     adc_start_time = get_time();
 }
 
-void hw_adc_start(uint8_t inputs) {
-    hw_adc_change_inputs_end(inputs);
+void hw_adc_start(uint8_t inputs, uint32_t rate) {
+    hw_adc_change_inputs_end(inputs, rate);
     adc_started = true;
 }
 
@@ -474,28 +477,28 @@ static void take_funcgen_samples(double t) {
     }
 }
 
-static void take_readings(void) {
+void hw_adc_tick(void) {
     if (!adc_started) {
         return;
     }
     double now = get_time();
     uint32_t end = adc_first_reading + (uint32_t)(uint64_t)get_adc_position();
-    while (readings_taken != end) {
-        double t = adc_start_time + (double)(readings_taken + 1U - adc_first_reading) / adc_rate;
+    uint32_t reading;
+    while ((reading = readings_get_taken()) != end) {
+        double t = adc_start_time + (double)(reading + 1U - adc_first_reading) / adc_rate;
         take_funcgen_samples(t);
         uint16_t raw[NUM_AIN];
         for (uint8_t ain = 0; ain < NUM_AIN; ain++) {
-            raw[ain] = (adc_inputs >> ain) & 1 ? get_raw(ain, t) : 0;
+            raw[ain] = (adc_inputs >> ain) & 1 ? get_raw(ain, t) >> HW_ADC_GET_RAW_SHIFT(adc_conversion_rate) : 0;
         }
-        streams_on_reading(raw, get_din(t));
-        readings_taken++;
+        readings_put(raw, din_mask(get_din(t)));
     }
     take_funcgen_samples(now);
 }
 
 uint32_t hw_adc_change_inputs_begin(void) {
-    take_readings();
-    return readings_taken;
+    hw_adc_tick();
+    return readings_get_taken();
 }
 
 uint32_t hw_adc_get_sync_position(float *fraction) {
@@ -633,7 +636,6 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
 
     // main loop of the firmware (board_tick), the response goes in the next
     // frame
-    take_readings();
     count_loop();
     module_tick();
 

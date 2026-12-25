@@ -23,7 +23,7 @@
 // (bb3_firmware_info_t).
 #define MODULE_INFO_TYPE 0x999E
 #define MODULE_INFO_REVISION 0x0001
-#define MODULE_INFO_FIRMWARE_VERSION 0x0002
+#define MODULE_INFO_FIRMWARE_VERSION 0x0003
 #define MODULE_INFO_METADATA_VERSION 10
 #define MODULE_INFO_NAME "BIO2210"
 #define MODULE_INFO_BRAND "Envox"
@@ -34,7 +34,7 @@ extern const bb3_firmware_info_t module_firmware_info;
 // index of each field, its tag on the wire is BB3_RECORD_TAG_MODULE_FIELD(index); the fields of a group are
 // in the comments, see the index macro of the group
 enum ModuleFieldIndex {
-    MODULE_FIELD_DIN = 0, // integer, sampled up to 31250 S/s
+    MODULE_FIELD_DIN = 0, // integer, sampled up to 125000 S/s
     MODULE_FIELD_DIN_ENABLED = 1, // persistent, integer, 0 .. 255
     MODULE_FIELD_VIO = 2, // persistent, integer, 0 .. 1
     MODULE_FIELD_DOUT = 3, // persistent, integer, 0 .. 127
@@ -131,92 +131,101 @@ enum ModuleFieldIndex {
     // 94 funcgen[8].amplitude_min: float
     // 95 funcgen[8].amplitude_max: float
     MODULE_FIELD_FUNCGEN_RUNNING = 96, // integer
-    // 97 ain[0].value: float [volt], every 100 ms, sampled up to 31250 S/s
+    // 97 ain[0].value: float [volt], every 100 ms, sampled up to 500000 S/s
     // 98 ain[0].enabled: persistent, boolean
     // 99 ain[0].nplc: persistent, float, 0 .. 25
-    // 100 ain[1].value: float [volt], every 100 ms, sampled up to 31250 S/s
-    // 101 ain[1].enabled: persistent, boolean
-    // 102 ain[1].nplc: persistent, float, 0 .. 25
-    // 103 ain[2].value: float [volt], every 100 ms, sampled up to 31250 S/s
-    // 104 ain[2].enabled: persistent, boolean
-    // 105 ain[2].nplc: persistent, float, 0 .. 25
-    // 106 ain[3].value: float [volt], every 100 ms, sampled up to 31250 S/s
-    // 107 ain[3].enabled: persistent, boolean
-    // 108 ain[3].nplc: persistent, float, 0 .. 25
-    // 109 ain[4].value: float [volt], every 100 ms, sampled up to 31250 S/s
-    // 110 ain[4].enabled: persistent, boolean
-    // 111 ain[4].nplc: persistent, float, 0 .. 25
-    // 112 ain[5].value: float [volt], every 100 ms, sampled up to 31250 S/s
-    // 113 ain[5].enabled: persistent, boolean
-    // 114 ain[5].nplc: persistent, float, 0 .. 25
-    // 115 ain[6].value: float [volt], every 100 ms, sampled up to 31250 S/s
-    // 116 ain[6].enabled: persistent, boolean
-    // 117 ain[6].nplc: persistent, float, 0 .. 25
-    // 118 ain[7].value: float [volt], every 100 ms, sampled up to 31250 S/s
-    // 119 ain[7].enabled: persistent, boolean
-    // 120 ain[7].nplc: persistent, float, 0 .. 25
-    MODULE_FIELD_AIN_LINE_FREQUENCY = 121, // persistent, integer, 50 .. 60
-    MODULE_FIELD_AIN_OVERFLOW = 122, // integer
-    MODULE_FIELD_AIN_RATE = 123, // float
-    // 124 aout[0].voltage: persistent, float [volt], 0 .. 10
-    // 125 aout[1].voltage: persistent, float [volt], 0 .. 10
-    // 126 pwm[0].state: persistent, boolean
-    // 127 pwm[0].frequency: persistent, float [hertz], 0.1 .. 1000000
-    // 128 pwm[0].duty: persistent, float [percent], 0 .. 100
-    // 129 pwm[1].state: persistent, boolean
-    // 130 pwm[1].frequency: persistent, float [hertz], 0.1 .. 1000000
-    // 131 pwm[1].duty: persistent, float [percent], 0 .. 100
-    // 132 pwm[2].state: persistent, boolean
-    // 133 pwm[2].frequency: persistent, float [hertz], 0.1 .. 1000000
-    // 134 pwm[2].duty: persistent, float [percent], 0 .. 100
-    // 135 pwm[3].state: persistent, boolean
-    // 136 pwm[3].frequency: persistent, float [hertz], 0.1 .. 1000000
-    // 137 pwm[3].duty: persistent, float [percent], 0 .. 100
-    // 138 clock_output.enabled: persistent, boolean
-    // 139 clock_output.frequency: persistent, float [hertz], 600000 .. 3400000
-    // 140 uart.enabled: boolean
-    // 141 uart.baud: persistent, integer, 300 .. 3000000
-    // 142 uart.parity: persistent, integer, 0 .. 2
-    // 143 uart.two_stop_bits: persistent, boolean
-    // 144 spi.enabled: boolean
-    // 145 spi.speed: persistent, integer, 0 .. 2
-    // 146 spi.mode: persistent, integer, 0 .. 3
-    // 147 spi.chip_select: persistent, integer, 0 .. 7
-    MODULE_FIELD_I2C_FAST = 148, // persistent, boolean
-    MODULE_FIELD_CAL_VALID = 149, // integer
-    MODULE_FIELD_CAL_ENABLED = 150, // integer
-    MODULE_FIELD_CAL_CHANNEL = 151, // integer
-    // 152 diag.errors: integer
-    // 153 diag.warnings: integer
-    // 154 diag.clock: integer
-    // 155 diag.vdda: float [volt], every 1000 ms
-    // 156 diag.temperature: float, every 1000 ms
-    // 157 diag.lines_low: integer
-    // 158 diag.ioexp: integer
-    // 159 diag.ioexp_i2c: integer
-    // 160 diag.ioexp_id: integer
-    // 161 diag.ioexp_register: integer
-    // 162 diag.ioexp_written: integer
-    // 163 diag.ioexp_read: integer
-    // 164 diag.ioexp_open_pins: integer
-    // 165 diag.ioexp_errors: integer, every 1000 ms
-    // 166 diag.ioexp_resets: integer
-    // 167 diag.eeprom: integer
-    // 168 diag.eeprom_i2c: integer
-    // 169 diag.clamp: boolean
-    // 170 diag.adc_rate: integer, every 1000 ms
-    // 171 diag.failed_init: integer
-    // 172 diag.num_failed_inits: integer
-    // 173 diag.reset: integer
-    // 174 diag.fault_pc: integer
-    // 175 diag.fault_lr: integer
-    // 176 diag.fault_status: integer
-    // 177 diag.loops_per_second: integer, every 1000 ms
-    // 178 diag.longest_loop: integer, every 1000 ms
-    MODULE_FIELD_YT_VIEW_RATE = 179, // persistent, float, 0.001 .. 300
+    // 100 ain[0].fast: persistent, integer, 0 .. 2
+    // 101 ain[1].value: float [volt], every 100 ms, sampled up to 500000 S/s
+    // 102 ain[1].enabled: persistent, boolean
+    // 103 ain[1].nplc: persistent, float, 0 .. 25
+    // 104 ain[1].fast: persistent, integer, 0 .. 2
+    // 105 ain[2].value: float [volt], every 100 ms, sampled up to 500000 S/s
+    // 106 ain[2].enabled: persistent, boolean
+    // 107 ain[2].nplc: persistent, float, 0 .. 25
+    // 108 ain[2].fast: persistent, integer, 0 .. 2
+    // 109 ain[3].value: float [volt], every 100 ms, sampled up to 500000 S/s
+    // 110 ain[3].enabled: persistent, boolean
+    // 111 ain[3].nplc: persistent, float, 0 .. 25
+    // 112 ain[3].fast: persistent, integer, 0 .. 2
+    // 113 ain[4].value: float [volt], every 100 ms, sampled up to 500000 S/s
+    // 114 ain[4].enabled: persistent, boolean
+    // 115 ain[4].nplc: persistent, float, 0 .. 25
+    // 116 ain[4].fast: persistent, integer, 0 .. 2
+    // 117 ain[5].value: float [volt], every 100 ms, sampled up to 500000 S/s
+    // 118 ain[5].enabled: persistent, boolean
+    // 119 ain[5].nplc: persistent, float, 0 .. 25
+    // 120 ain[5].fast: persistent, integer, 0 .. 2
+    // 121 ain[6].value: float [volt], every 100 ms, sampled up to 500000 S/s
+    // 122 ain[6].enabled: persistent, boolean
+    // 123 ain[6].nplc: persistent, float, 0 .. 25
+    // 124 ain[6].fast: persistent, integer, 0 .. 2
+    // 125 ain[7].value: float [volt], every 100 ms, sampled up to 500000 S/s
+    // 126 ain[7].enabled: persistent, boolean
+    // 127 ain[7].nplc: persistent, float, 0 .. 25
+    // 128 ain[7].fast: persistent, integer, 0 .. 2
+    MODULE_FIELD_AIN_LINE_FREQUENCY = 129, // persistent, integer, 50 .. 60
+    MODULE_FIELD_AIN_OVERFLOW = 130, // integer
+    MODULE_FIELD_AIN_ACTIVE = 131, // integer
+    MODULE_FIELD_AIN_RATE = 132, // float
+    // 133 aout[0].voltage: persistent, float [volt], 0 .. 10
+    // 134 aout[1].voltage: persistent, float [volt], 0 .. 10
+    // 135 pwm[0].state: persistent, boolean
+    // 136 pwm[0].frequency: persistent, float [hertz], 0.1 .. 1000000
+    // 137 pwm[0].duty: persistent, float [percent], 0 .. 100
+    // 138 pwm[1].state: persistent, boolean
+    // 139 pwm[1].frequency: persistent, float [hertz], 0.1 .. 1000000
+    // 140 pwm[1].duty: persistent, float [percent], 0 .. 100
+    // 141 pwm[2].state: persistent, boolean
+    // 142 pwm[2].frequency: persistent, float [hertz], 0.1 .. 1000000
+    // 143 pwm[2].duty: persistent, float [percent], 0 .. 100
+    // 144 pwm[3].state: persistent, boolean
+    // 145 pwm[3].frequency: persistent, float [hertz], 0.1 .. 1000000
+    // 146 pwm[3].duty: persistent, float [percent], 0 .. 100
+    // 147 clock_output.enabled: persistent, boolean
+    // 148 clock_output.frequency: persistent, float [hertz], 600000 .. 3400000
+    // 149 uart.enabled: boolean
+    // 150 uart.baud: persistent, integer, 300 .. 3000000
+    // 151 uart.parity: persistent, integer, 0 .. 2
+    // 152 uart.two_stop_bits: persistent, boolean
+    // 153 spi.enabled: boolean
+    // 154 spi.speed: persistent, integer, 0 .. 2
+    // 155 spi.mode: persistent, integer, 0 .. 3
+    // 156 spi.chip_select: persistent, integer, 0 .. 7
+    MODULE_FIELD_I2C_FAST = 157, // persistent, boolean
+    MODULE_FIELD_CAL_VALID = 158, // integer
+    MODULE_FIELD_CAL_ENABLED = 159, // integer
+    MODULE_FIELD_CAL_CHANNEL = 160, // integer
+    // 161 diag.errors: integer
+    // 162 diag.warnings: integer
+    // 163 diag.clock: integer
+    // 164 diag.vdda: float [volt], every 1000 ms
+    // 165 diag.temperature: float, every 1000 ms
+    // 166 diag.lines_low: integer
+    // 167 diag.ioexp: integer
+    // 168 diag.ioexp_i2c: integer
+    // 169 diag.ioexp_id: integer
+    // 170 diag.ioexp_register: integer
+    // 171 diag.ioexp_written: integer
+    // 172 diag.ioexp_read: integer
+    // 173 diag.ioexp_open_pins: integer
+    // 174 diag.ioexp_errors: integer, every 1000 ms
+    // 175 diag.ioexp_resets: integer
+    // 176 diag.eeprom: integer
+    // 177 diag.eeprom_i2c: integer
+    // 178 diag.clamp: boolean
+    // 179 diag.adc_rate: integer, every 1000 ms
+    // 180 diag.failed_init: integer
+    // 181 diag.num_failed_inits: integer
+    // 182 diag.reset: integer
+    // 183 diag.fault_pc: integer
+    // 184 diag.fault_lr: integer
+    // 185 diag.fault_status: integer
+    // 186 diag.loops_per_second: integer, every 1000 ms
+    // 187 diag.longest_loop: integer, every 1000 ms
+    MODULE_FIELD_YT_VIEW_RATE = 188, // persistent, float, 0.001 .. 300
 };
 
-#define MODULE_NUM_FIELDS 180
+#define MODULE_NUM_FIELDS 189
 
 // The BB3 field structures of the groups. MODULE_<STRUCTURE>_<MEMBER> is the
 // position of the member in one element (the field index of a field in a
@@ -253,11 +262,13 @@ typedef struct {
     float value;
     bool enabled;
     float nplc;
+    int32_t fast;
 } module_ain_t;
 #define MODULE_AIN_VALUE 0
 #define MODULE_AIN_ENABLED 1
 #define MODULE_AIN_NPLC 2
-#define MODULE_AIN_NUM_FIELDS 3
+#define MODULE_AIN_FAST 3
+#define MODULE_AIN_NUM_FIELDS 4
 
 // structure aout
 typedef struct {
@@ -385,39 +396,39 @@ typedef struct {
 #define MODULE_FIELD_AIN_FIRST 97
 #define MODULE_FIELD_AIN_COUNT 8
 #define MODULE_FIELD_AIN(i, field) (MODULE_FIELD_AIN_FIRST + (i) * MODULE_AIN_NUM_FIELDS + (field))
-#define MODULE_FIELD_AIN_LAST 120
+#define MODULE_FIELD_AIN_LAST 128
 
 // aout: array:struct:aout
-#define MODULE_FIELD_AOUT_FIRST 124
+#define MODULE_FIELD_AOUT_FIRST 133
 #define MODULE_FIELD_AOUT_COUNT 2
 #define MODULE_FIELD_AOUT(i, field) (MODULE_FIELD_AOUT_FIRST + (i) * MODULE_AOUT_NUM_FIELDS + (field))
-#define MODULE_FIELD_AOUT_LAST 125
+#define MODULE_FIELD_AOUT_LAST 134
 
 // pwm: array:struct:pwm
-#define MODULE_FIELD_PWM_FIRST 126
+#define MODULE_FIELD_PWM_FIRST 135
 #define MODULE_FIELD_PWM_COUNT 4
 #define MODULE_FIELD_PWM(i, field) (MODULE_FIELD_PWM_FIRST + (i) * MODULE_PWM_NUM_FIELDS + (field))
-#define MODULE_FIELD_PWM_LAST 137
+#define MODULE_FIELD_PWM_LAST 146
 
 // clock_output: struct:clock_output
-#define MODULE_FIELD_CLOCK_OUTPUT_FIRST 138
+#define MODULE_FIELD_CLOCK_OUTPUT_FIRST 147
 #define MODULE_FIELD_CLOCK_OUTPUT(field) (MODULE_FIELD_CLOCK_OUTPUT_FIRST + (field))
-#define MODULE_FIELD_CLOCK_OUTPUT_LAST 139
+#define MODULE_FIELD_CLOCK_OUTPUT_LAST 148
 
 // uart: struct:uart
-#define MODULE_FIELD_UART_FIRST 140
+#define MODULE_FIELD_UART_FIRST 149
 #define MODULE_FIELD_UART(field) (MODULE_FIELD_UART_FIRST + (field))
-#define MODULE_FIELD_UART_LAST 143
+#define MODULE_FIELD_UART_LAST 152
 
 // spi: struct:spi
-#define MODULE_FIELD_SPI_FIRST 144
+#define MODULE_FIELD_SPI_FIRST 153
 #define MODULE_FIELD_SPI(field) (MODULE_FIELD_SPI_FIRST + (field))
-#define MODULE_FIELD_SPI_LAST 147
+#define MODULE_FIELD_SPI_LAST 156
 
 // diag: struct:diag
-#define MODULE_FIELD_DIAG_FIRST 152
+#define MODULE_FIELD_DIAG_FIRST 161
 #define MODULE_FIELD_DIAG(field) (MODULE_FIELD_DIAG_FIRST + (field))
-#define MODULE_FIELD_DIAG_LAST 178
+#define MODULE_FIELD_DIAG_LAST 187
 
 // The enums of the project (Variables): the values of the fields that hold
 // one, the same values the flows of the project use.
@@ -441,6 +452,7 @@ typedef struct {
     module_ain_t ain[MODULE_FIELD_AIN_COUNT];
     int32_t ain_line_frequency;
     int32_t ain_overflow;
+    int32_t ain_active;
     float ain_rate;
     module_aout_t aout[MODULE_FIELD_AOUT_COUNT];
     module_pwm_t pwm[MODULE_FIELD_PWM_COUNT];
