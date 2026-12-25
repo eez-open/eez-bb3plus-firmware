@@ -56,7 +56,7 @@ static const size_t CHANNEL_LABEL_MAX_LENGTH = 5;
 
 // per slot: the labels of this many module channels (by the module channel
 // index) and this many pin labels (the pins of the digital channels in order)
-static const int MAX_CHANNEL_LABELS = 16;
+static const int MAX_CHANNEL_LABELS = 32;
 static const int MAX_PIN_LABELS = 16;
 
 ////////////////////////////////////////////////////////////////////////////////

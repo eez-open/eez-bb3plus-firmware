@@ -16,6 +16,7 @@ Currently supported modules:
 
 * DCP405+ 0 - 40 V / 5 A programmable power supply, 155 W (`modules/module-dcp405plus`, STM32H503)
 * MIO168+ mixed I/O module: 8 digital inputs, 8 digital outputs, 4 analog inputs, 4 analog outputs and 2 PWM outputs (`modules/module-mio168plus`, STM32F446)
+* BIO2210 non-isolated basic I/O module: 8 digital inputs, 7 digital outputs (also 4 PWM outputs, UART and SPI), 8 analog inputs, 2 analog outputs, 7 low-side switches and I2C (`modules/module-bio2210`, STM32H523)
 
 Modules for the simulator only:
 
@@ -149,7 +150,7 @@ The packages are in `packaging/out`. `node packaging/firmware.mjs` builds the fi
 
 ### SYSMCU and module firmware
 
-Build with CMake, Ninja and the [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) (`arm-none-eabi-gcc` 13.3.rel1) in `eez-bb3plus-sysmcu-firmware`, `modules/module-dcp405plus` or `modules/module-mio168plus`:
+Build with CMake, Ninja and the [Arm GNU Toolchain](https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads) (`arm-none-eabi-gcc` 13.3.rel1) in `eez-bb3plus-sysmcu-firmware`, `modules/module-dcp405plus`, `modules/module-mio168plus` or `modules/module-bio2210`:
 
 ```
 cmake --preset firmware
@@ -158,7 +159,7 @@ cmake --build --preset firmware
 
 The `.elf`, `.bin` and `.hex` files are in `build/firmware`. The SYSMCU bootloader is built with `make` in `eez-bb3plus-sysmcu-firmware/Bootloader`.
 
-For debugging, import the project from `eez-bb3plus-sysmcu-firmware`, `modules/module-dcp405plus/cube-ide` or `modules/module-mio168plus/cube-ide` into [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html) and build it.
+For debugging, import the project from `eez-bb3plus-sysmcu-firmware`, `modules/module-dcp405plus/cube-ide`, `modules/module-mio168plus/cube-ide` or `modules/module-bio2210/cube-ide` into [STM32CubeIDE](https://www.st.com/en/development-tools/stm32cubeide.html) and build it.
 
 ---
 

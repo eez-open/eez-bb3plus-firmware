@@ -70,6 +70,11 @@ const FIRMWARES = {
         folder: "modules/module-mio168plus",
         sources: ["modules/module-mio168plus", "modules/interface"],
     },
+    bio2210: {
+        target: "module",
+        folder: "modules/module-bio2210",
+        sources: ["modules/module-bio2210", "modules/interface"],
+    },
 };
 
 for (const name of names) {

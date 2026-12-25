@@ -16,7 +16,9 @@
 
 """Makes the files of the front panel of the simulators from the 3D view of the enclosure.
 
-    python make-front-panel.py "<eez-bb3plus-enclosure>/Enclosure/silicone frame/BB3plus enclosure 3D view.html"
+    python make-front-panel.py "<eez-bb3plus-enclosure>/Enclosure/silicone frame/BB3plus enclosure 3D view.html" "<eez-bb3plus>"
+
+<eez-bb3plus> is the repository of the hardware, with the prints of the front masks.
 
 - src/emscripten/web/enclosure.mesh: the enclosure of the web simulator, what is seen from
   the front; enclosure-rear.mesh: the rest of it, for the rotation
@@ -26,7 +28,10 @@
 - modules/module-<name>/src/simulator/front_mask.qoi: the front mask of the module on
   the 2D front panel (bb3_sim_front_t in modules/interface/bb3-module-library.h)
 
-It needs numpy. Run it again when the enclosure or a module changes.
+BIO2210 is not in the 3D view: it has only the picture of the mask, made of its print.
+The web simulator puts the picture on a plain mask.
+
+It needs numpy and Pillow. Run it again when the enclosure or a module changes.
 
 A mesh file is deflated: the length of the header (uint32), the header (JSON, padded with
 spaces to 4 bytes) and the data. The header has the pieces:
@@ -50,6 +55,7 @@ import sys
 import zlib
 
 import numpy as np
+from PIL import Image
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 
@@ -359,6 +365,41 @@ def make_mask(name, pieces, width):
             lo, hi = p.positions.min(0), p.positions.max(0)
             print("   LED %s: x %.2f, y %.2f, size %.2f" % (
                 p.colour, (lo[0] + hi[0]) / 2 - MASK_LEFT, MASK_TOP - (lo[2] + hi[2]) / 2, hi[0] - lo[0]))
+    return image
+
+
+# The parts of the picture of the MIO168+ mask that every mask of one place has, pixels
+# (left, top, right, bottom): the holes and the screws
+MASK_PARTS = [(44, 4, 88, 44), (32, 92, 80, 140), (32, 712, 80, 760), (44, 782, 88, 824)]
+# its 24-pin connector, and the distance of its first row of pins from the top
+CONNECTOR = (37, 474, 97, 712)
+CONNECTOR_FIRST_ROW = 16
+
+
+def make_mask_from_print(name, print_path, mio_image, connector_rows):
+    """The mask of a module that is not in the 3D view: its print, with the parts and the
+    connectors of the MIO168+ mask. connector_rows: the first row of each connector (mm
+    from the top)."""
+    height, width = mio_image.shape[:2]
+    ink = Image.open(print_path).convert("L")
+    # the marks for the cut are in the corners
+    ink = np.asarray(ink).copy()
+    mark = round(ink.shape[1] * 0.22)
+    for rows in (slice(0, mark), slice(-mark, None)):
+        for columns in (slice(0, mark), slice(-mark, None)):
+            ink[rows, columns] = 255
+    ink = np.asarray(Image.fromarray(ink).resize((width, height), Image.LANCZOS), float)[:, :, None] / 255
+    dark, light = (np.array([int(c[i:i + 2], 16) for i in (1, 3, 5)], float) for c in (MASK_PRINT_COLOUR, MASK_COLOUR))
+    image = np.round(dark + (light - dark) * ink).astype(np.uint8)
+    for left, top, right, bottom in MASK_PARTS:
+        image[top:bottom, left:right] = mio_image[top:bottom, left:right]
+    left, top, right, bottom = CONNECTOR
+    for row in connector_rows:
+        y = round(row * PIXELS_PER_MM) - CONNECTOR_FIRST_ROW
+        image[y:y + bottom - top, left:right] = mio_image[top:bottom, left:right]
+    path = os.path.join(REPO, "modules/module-%s/src/simulator/front_mask.qoi" % name)
+    write_qoi(path, image)
+    print("%s: %d KB" % (os.path.relpath(path, REPO), os.path.getsize(path) // 1024))
 
 
 def make_front_panel(pieces):
@@ -378,7 +419,10 @@ def main():
     parts = read_view(sys.argv[1])
     make_front_panel(make_enclosure(parts))
     make_mask("dcp405plus", make_module("dcp405plus", parts["dcp"]), 2)
-    make_mask("mio168plus", make_module("mio168plus", parts["mio"]), 1)
+    mio_image = make_mask("mio168plus", make_module("mio168plus", parts["mio"]), 1)
+    make_mask_from_print(
+        "bio2210", os.path.join(sys.argv[2], "fabrication/silkscreens/BIO2210 module/BIO2210 front mask.png"),
+        mio_image, (26.8, 66.1))
 
 
 main()

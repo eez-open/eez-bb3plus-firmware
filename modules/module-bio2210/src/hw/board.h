@@ -1,0 +1,117 @@
+/*
+ * EEZ DIB BIO2210 firmware
+ * Copyright (C) 2026-present, Envox d.o.o.
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ */
+
+#ifndef BOARD_H
+#define BOARD_H
+
+// The board part of the BIO2210 firmware, only in src/hw/ and main.c: the HAL
+// handles, the drivers and the links with BB3+. The files in src/hw/ implement
+// hw.h on the board, the simulator doesn't compile them: it has its own versions
+// of the functions of hw.h.
+
+#include "main.h"
+
+#include "../module.h"
+#include "../hw.h"
+
+////////////////////////////////////////////////////////////////////////////////
+// HAL handles and init functions (main.c)
+
+extern ADC_HandleTypeDef hadc1;
+extern DAC_HandleTypeDef hdac1;
+extern SPI_HandleTypeDef hspi1;
+extern SPI_HandleTypeDef hspi3;
+extern TIM_HandleTypeDef htim1;
+extern TIM_HandleTypeDef htim5;
+extern TIM_HandleTypeDef htim6;
+extern UART_HandleTypeDef huart1;
+
+void SystemClock_Config(void);
+void PeriphCommonClock_Config(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// board.c, called from main.c: the drivers and the links, around module_init and
+// module_tick (module.c)
+
+// The step of the start that follows. board_on_error (Error_Handler) counts it as
+// failed, the module goes on.
+void board_set_init_step(const char *name);
+void board_on_error(void);
+
+void board_init(void);
+void board_tick(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// clock.c
+
+// 250 MHz from the 10 MHz clock of BB3+, or from the internal oscillator if
+// there is no such clock
+void clock_init(void);
+bool clock_is_external(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// fault.c: why the MCU was reset
+
+// The first step of the start.
+void fault_init(void);
+// From HardFault_Handler (stm32h5xx_it.c), with the registers that the exception
+// put on the stack: keeps them for the report and resets the MCU.
+void fault_on_hard_fault(const uint32_t *frame) __attribute__((noreturn));
+// The 10 MHz clock stopped, the MCU is reset.
+void fault_on_clock_lost(void) __attribute__((noreturn));
+// Another NMI: two wrong bits in a word of the flash. A record of a crash with zeros.
+void fault_on_nmi(void) __attribute__((noreturn));
+// how many times that happened since the module got power or was reset by BB3+
+uint32_t fault_get_num_clock_losses(void);
+// reset, pc, lr and fault
+void fault_get_diag(hw_diag_t *diag);
+
+////////////////////////////////////////////////////////////////////////////////
+// pins.c, besides the functions of hw.h
+
+// The digital outputs low, with their function HW_PIN_GPIO. Before the other init
+// steps, it needs none of them.
+void dout_drive_low(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// adc.c, dac.c, besides the functions of hw.h
+
+// vdda and temperature
+void adc_get_diag(hw_diag_t *diag);
+
+// both outputs at 0
+void dac_init(void);
+
+////////////////////////////////////////////////////////////////////////////////
+// Links with BB3+: SPI1 (spi.c) and USB CDC (usb.c). The wire format is in
+// "Links" ("SPI", "USB CDC") and "Frames" in docs/module_protocol.md. The
+// runtime builds and handles the frames (protocol.c), spi.c and usb.c only move
+// them.
+
+// SPI frame size. The CRC-8 byte after the frame is appended and checked by the
+// SPI1 hardware CRC unit (polynomial 0x107, all zero init, see MX_SPI1_Init), so
+// the DMA transfer length is FRAME_SIZE.
+#define FRAME_SIZE 1024
+
+void spi_init(void);
+void spi_tick(void);
+
+void usb_init(void);
+void usb_tick(void);
+
+#endif // BOARD_H

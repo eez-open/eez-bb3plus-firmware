@@ -35,6 +35,7 @@ const FIRMWARES = {
     sysmcu: { target: "sysmcu", name: "SYSMCU" },
     dcp405plus: { target: "module", name: "DCP405+" },
     mio168plus: { target: "module", name: "MIO168+" },
+    bio2210: { target: "module", name: "BIO2210" },
 };
 
 const skip = spawnSync("docker", ["info"], { stdio: "ignore" }).status === 0 ? false : "needs Docker";

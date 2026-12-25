@@ -38,6 +38,7 @@ import { Scpi, ScpiError } from "./scpi.mjs";
 export const MODULE_TYPES = {
     dcp405plus: 0x999a,
     mio168plus: 0x9999,
+    bio2210: 0x999e,
     "demo-psu": 0x999c,
     basic: 0x999b,
     "demo-scope": 0x999d,
@@ -47,6 +48,7 @@ export const MODULE_TYPES = {
 export const MODULE_MODELS = {
     dcp405plus: "DCP405+",
     mio168plus: "MIO168+",
+    bio2210: "BIO2210",
 };
 
 export const NUM_SLOTS = 5;
