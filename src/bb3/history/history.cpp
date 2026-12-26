@@ -752,7 +752,7 @@ static void setFieldInfo(FieldInfo &info, Module *module, const modules::ModuleF
 
 // The sampled fields of the module or of BB3+ itself, then the product fields of the
 // module.
-static void getSampledFields(int slotIndex, modules::FieldStreams *streams, std::vector<FieldRecording> &fields) {
+static void getSampledFields(Module *module, modules::FieldStreams *streams, std::vector<FieldRecording> &fields) {
     std::vector<int> fieldIndexes;
     {
         std::lock_guard<std::mutex> lock(streams->mutex);
@@ -761,12 +761,11 @@ static void getSampledFields(int slotIndex, modules::FieldStreams *streams, std:
         }
     }
 
-    Module *module = modules::getModule(slotIndex);
     for (int fieldIndex : fieldIndexes) {
         FieldRecording recording;
         recording.fieldIndex = fieldIndex;
         FieldInfo &info = recording.field.info;
-        if (slotIndex == -1) {
+        if (!module) {
             const bb3_fields::Field &field = bb3_fields::getField(fieldIndex);
             info.name = field.name;
             info.label = field.label ? field.label : "";
@@ -850,24 +849,26 @@ static std::vector<Rule> getDefaultRules(Module *module) {
     return rules;
 }
 
-static bool attach(int slotIndex, modules::FieldStreams *streams) {
+// The module is nullptr for BB3+ itself (slotIndex -1). It can be taken out of its slot
+// meanwhile, its data are freed later (Module::retire).
+static bool attach(int slotIndex, Module *module, modules::FieldStreams *streams) {
     auto recording = std::make_unique<SourceRecording>();
     recording->slotIndex = slotIndex;
     recording->streams = streams;
 
     SourceInfo &info = recording->source.info;
-    if (slotIndex == -1) {
+    if (!module) {
         info.moduleName = "BB3+";
         info.serialNumber = getSerialNumber();
     } else {
-        info = getModuleInfo(modules::getModule(slotIndex));
+        info = getModuleInfo(module);
     }
     bool isUsed = std::any_of(std::begin(g_sources), std::end(g_sources), [&](const auto &other) {
         return other && isSameModule(other->source.info, info);
     });
     recording->source.key = getSourceKey(slotIndex, info, isUsed);
     if (streams) {
-        getSampledFields(slotIndex, streams, recording->fields);
+        getSampledFields(module, streams, recording->fields);
     }
 
     bool ok = g_database.begin() && g_database.addSource(recording->source);
@@ -875,8 +876,8 @@ static bool attach(int slotIndex, modules::FieldStreams *streams) {
         field.field.sourceId = recording->source.id;
         ok = ok && g_database.addField(field.field);
     }
-    if (slotIndex >= 0) {
-        ok = ok && g_database.setDefaultRules(recording->source.id, getDefaultRules(modules::getModule(slotIndex)));
+    if (module) {
+        ok = ok && g_database.setDefaultRules(recording->source.id, getDefaultRules(module));
     }
     if (!ok || !g_database.commit()) {
         g_database.rollback();
@@ -901,8 +902,8 @@ static bool attach(int slotIndex, modules::FieldStreams *streams) {
         }
     }
 
-    if (slotIndex >= 0) {
-        getSetValues(*recording, modules::getModule(slotIndex));
+    if (module) {
+        getSetValues(*recording, module);
     }
 
     g_sources[1 + slotIndex] = std::move(recording);
@@ -933,7 +934,7 @@ static void detach(int slotIndex) {
 
 static void updateSources() {
     if (!g_sources[0]) {
-        attach(-1, bb3_fields::getNumFields() > 0 ? &bb3_fields::getFieldStreams() : nullptr);
+        attach(-1, nullptr, bb3_fields::getNumFields() > 0 ? &bb3_fields::getFieldStreams() : nullptr);
     }
 
     for (int slotIndex = 0; slotIndex < NUM_SLOTS; slotIndex++) {
@@ -959,7 +960,7 @@ static void updateSources() {
                 detach(slotIndex);
             }
         }
-        if (!recording && started && attach(slotIndex, &module->fieldStreams)) {
+        if (!recording && started && attach(slotIndex, module, &module->fieldStreams)) {
             recording->running = running;
         }
 
@@ -1924,7 +1925,7 @@ std::vector<CatalogEntry> getFieldsInUse() {
         });
         entry.source.key = getSourceKey(slotIndex, entry.source.info, isUsed);
         std::vector<FieldRecording> fields;
-        getSampledFields(slotIndex, &module->fieldStreams, fields);
+        getSampledFields(module, &module->fieldStreams, fields);
         for (const auto &field : fields) {
             entry.field = field.field;
             entry.field.sourceId = entry.source.id;
