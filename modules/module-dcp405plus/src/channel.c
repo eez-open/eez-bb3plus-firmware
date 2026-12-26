@@ -18,6 +18,7 @@
 
 #include "channel.h"
 #include "hw.h"
+#include "dac_output.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -116,6 +117,27 @@ channel_t channel_state;
 // stayed on. A fault seen within this time after the activation is ignored.
 #define HW_OVP_WAKE_UP_IGNORE_US 500
 #define FALLING_EDGE_SW_OVP_DELAY_MS 5
+
+// A waveform that falls more than FALLING_EDGE_OVP_PERCENTAGE in a DAC tick, e.g. the edge of
+// a pulse or of a sawtooth: the output can't follow it (the down programmer discharges the
+// output capacitor), it is above the HW OVP level. HW OVP is deactivated before such a fall
+// and activated FALLING_EDGE_HW_OVP_DELAY_MS after it. It is also deactivated while the
+// waveform is below the threshold, and activated WAVEFORM_RISE_SETTLE_MS after it, because the
+// output overshoots when it rises from there.
+//
+// Two modules in parallel have one output, but their DAC ticks are not at the same time: when
+// one of them has a rising edge first, the output is above the HW OVP level of the other one.
+// There HW OVP is also deactivated before a fast rise, until WAVEFORM_RISE_SETTLE_MS after it.
+//
+// The DAC tick is an interrupt and HW OVP is switched in the main loop, so the main loop checks
+// the waveform this long ahead. It is more than one pass of the main loop takes.
+#define WAVEFORM_LOOK_AHEAD_MS 10
+#define WAVEFORM_RISE_SETTLE_MS 2
+#define MS_TO_DAC_TICKS(ms) ((uint32_t)((ms) / 1000.0f / DAC_TICK_PERIOD_SEC + 0.5f))
+
+// Two modules in parallel: HW OVP is deactivated before a rise of the common output
+// (coupling_is_u_rise_ahead) and activated this long after the module has set its DAC.
+#define PAIR_RISE_SETTLE_US 2000
 
 // The protections are checked once per measurement window, this is subtracted
 // from the OVP and OCP delays to correct the error (BB3 PROT_DELAY_CORRECTION).
@@ -507,6 +529,10 @@ static uint16_t u_set_dac(void) {
     return to_dac(get_calibrated_voltage(coupling_set_share_u(channel_state.u_set)), CH_U_DAC_FULL_SCALE);
 }
 
+bool channel_is_u_dac_below_set(void) {
+    return hw_get_u_dac() < u_set_dac();
+}
+
 static uint16_t i_set_dac(void) {
     return to_dac(get_calibrated_current(coupling_set_share_i(channel_state.i_set), channel_state.current_range), channel_i_dac_full_scale(channel_state.current_range));
 }
@@ -596,8 +622,8 @@ static bool is_over_hw_ovp_threshold(void) {
 // above U_SET: HW OVP is activated only after the DAC outputs a value above
 // the threshold (as BB3 did with the DAC ramp value, without the
 // calibration).
-static bool is_u_dac_over_hw_ovp_threshold(void) {
-    return hw_get_u_dac() * (CH_U_DAC_FULL_SCALE / CH_DAC_MAX) > HW_OVP_VOLTAGE_THRESHOLD + voltage_gnd_offset();
+static bool is_dac_code_over_hw_ovp_threshold(uint16_t code) {
+    return code * (CH_U_DAC_FULL_SCALE / CH_DAC_MAX) > HW_OVP_VOLTAGE_THRESHOLD + voltage_gnd_offset();
 }
 
 static void set_hw_ovp_active(bool active) {
@@ -608,6 +634,16 @@ static void set_hw_ovp_active(bool active) {
             channel_state.hw_ovp_active_us = hw_tick_us();
         }
     }
+}
+
+// The set voltage is lowered: HW OVP is deactivated (and SW OVP doesn't trip) while the
+// output discharges, until hw_ovp_tick sees that it did.
+static void start_falling_edge(void) {
+    channel_state.falling_edge = true;
+    channel_state.falling_edge_prev_u_mon = channel_state.u_mon.last;
+    bool hw_ovp = is_hw_ovp_enabled() && is_over_hw_ovp_threshold();
+    channel_state.falling_edge_timeout_ms = hw_tick_ms() + (hw_ovp ? FALLING_EDGE_HW_OVP_DELAY_MS : FALLING_EDGE_SW_OVP_DELAY_MS);
+    set_hw_ovp_active(false);
 }
 
 void channel_start_step_ramp(void) {
@@ -625,6 +661,75 @@ void channel_end_step_ramp(void) {
         channel_state.step_ramp_settling = true;
         channel_state.step_ramp_end_us = hw_tick_us();
     }
+}
+
+void channel_start_waveform(void) {
+    // the waveform can start below the voltage the output has now
+    set_hw_ovp_active(false);
+    channel_state.falling_edge = false;
+    channel_state.waveform_running = true;
+    channel_state.waveform_next_tick = hw_get_dac_waveform_tick();
+    channel_state.waveform_last_code = 0;
+    channel_state.waveform_hold = true;
+    channel_state.waveform_hold_end = channel_state.waveform_next_tick + MS_TO_DAC_TICKS(FALLING_EDGE_HW_OVP_DELAY_MS);
+}
+
+void channel_end_waveform(void) {
+    if (channel_state.waveform_running) {
+        channel_state.waveform_running = false;
+        if (channel_state.output_enabled) {
+            // the set voltage can be below the waveform
+            start_falling_edge();
+        }
+    }
+}
+
+static void hold_waveform(uint32_t end) {
+    if (!channel_state.waveform_hold || (int32_t)(end - channel_state.waveform_hold_end) > 0) {
+        channel_state.waveform_hold_end = end;
+    }
+    channel_state.waveform_hold = true;
+}
+
+// HW OVP has to be off for the waveform the U DAC outputs, see WAVEFORM_LOOK_AHEAD_MS.
+static bool is_waveform_hold(void) {
+    if (!channel_state.waveform_running) {
+        return false;
+    }
+
+    const uint32_t fall_ticks = MS_TO_DAC_TICKS(FALLING_EDGE_HW_OVP_DELAY_MS);
+    uint32_t tick = hw_get_dac_waveform_tick();
+    if ((int32_t)(tick - channel_state.waveform_next_tick) > (int32_t)fall_ticks) {
+        // not called for a while, e.g. the output was off: a fall before these ticks is over
+        channel_state.waveform_next_tick = tick - fall_ticks;
+        channel_state.waveform_last_code = 0;
+    }
+
+    uint32_t end = tick + MS_TO_DAC_TICKS(WAVEFORM_LOOK_AHEAD_MS);
+    for (; (int32_t)(end - channel_state.waveform_next_tick) > 0; channel_state.waveform_next_tick++) {
+        uint16_t code;
+        if (!hw_get_dac_waveform_code(CH_RESOURCE_U, channel_state.waveform_next_tick, &code)) {
+            return true;
+        }
+        const float factor = 1.0f + FALLING_EDGE_OVP_PERCENTAGE / 100.0f;
+        bool falls = code * factor < channel_state.waveform_last_code;
+        bool rises = channel_state.waveform_last_code * factor < code;
+        if (falls) {
+            hold_waveform(channel_state.waveform_next_tick + fall_ticks);
+        } else if (!is_dac_code_over_hw_ovp_threshold(code) || (rises && coupling_is_parallel())) {
+            hold_waveform(channel_state.waveform_next_tick + MS_TO_DAC_TICKS(WAVEFORM_RISE_SETTLE_MS));
+        }
+        channel_state.waveform_last_code = code;
+    }
+
+    if (channel_state.waveform_hold && (int32_t)(tick - channel_state.waveform_hold_end) >= 0) {
+        // a large capacitor in the load needs more time
+        float u;
+        channel_state.waveform_hold =
+            !hw_get_dac_waveform_value(CH_RESOURCE_U, &channel_state.funcgen[CH_RESOURCE_U], &u) ||
+            channel_state.u_mon.last > coupling_share_u(u) * (1.0f + FALLING_EDGE_OVP_PERCENTAGE / 100.0f);
+    }
+    return channel_state.waveform_hold;
 }
 
 static void reset_mon(channel_mon_t *mon) {
@@ -830,11 +935,7 @@ static void do_set_voltage(float value) {
 
     if (channel_state.output_enabled) {
         if (value < previous) {
-            channel_state.falling_edge = true;
-            channel_state.falling_edge_prev_u_mon = channel_state.u_mon.last;
-            bool hw_ovp = is_hw_ovp_enabled() && is_over_hw_ovp_threshold();
-            channel_state.falling_edge_timeout_ms = hw_tick_ms() + (hw_ovp ? FALLING_EDGE_HW_OVP_DELAY_MS : FALLING_EDGE_SW_OVP_DELAY_MS);
-            set_hw_ovp_active(false);
+            start_falling_edge();
         } else if (!is_over_hw_ovp_threshold()) {
             set_hw_ovp_active(false);
         }
@@ -1333,7 +1434,8 @@ static void measure(void) {
 ////////////////////////////////////////////////////////////////////////////////
 
 // BB3 DCP405 HW OVP handling: activated above the threshold, deactivated
-// while the output discharges after the set voltage is lowered.
+// while the output discharges after the set voltage is lowered or a waveform falls, and
+// while the output of two modules in parallel rises.
 static void hw_ovp_tick(void) {
     // taken in every tick, one seen while the output is off doesn't count
     bool fault = hw_take_ovp_fault();
@@ -1365,10 +1467,19 @@ static void hw_ovp_tick(void) {
         channel_state.step_ramp_settling = false;
     }
 
-    if (!channel_state.falling_edge && is_hw_ovp_enabled() && is_over_hw_ovp_threshold()) {
+    bool waveform_hold = is_waveform_hold();
+
+    if (coupling_is_u_rise_ahead()) {
+        channel_state.pair_rise_hold = true;
+        channel_state.pair_rise_us = hw_tick_us();
+    } else if (channel_state.pair_rise_hold && hw_tick_us() - channel_state.pair_rise_us >= PAIR_RISE_SETTLE_US) {
+        channel_state.pair_rise_hold = false;
+    }
+
+    if (!channel_state.falling_edge && !waveform_hold && !channel_state.pair_rise_hold && is_hw_ovp_enabled() && is_over_hw_ovp_threshold()) {
         // after the ramp of the output enable or of a STEP
         bool ramp = channel_state.oe_ramp_pending || channel_state.oe_ramp_settling || channel_state.step_ramp_running || channel_state.step_ramp_settling;
-        if (!channel_state.hw_ovp_active && !ramp && is_u_dac_over_hw_ovp_threshold()) {
+        if (!channel_state.hw_ovp_active && !ramp && is_dac_code_over_hw_ovp_threshold(hw_get_u_dac())) {
             set_hw_ovp_active(true);
         }
     } else {

@@ -45,7 +45,8 @@ namespace board {
 // Nodes: the nets of the coupling relays (coupling_net_t) for the slots with
 // the power connectors, two more nodes for each other slot. The closed relay
 // contacts join nets into one node. Elements:
-// - a power stage between In+ and In- of a slot with a power module
+// - a power stage between In+ and In- of a slot with a power module, with its output
+//   capacitor
 // - the load of a slot between its Out+ and Out- (load.h), with the lead
 //   resistance in series
 // - a tiny conductance from every node to the ground, so that nodes that
@@ -57,7 +58,7 @@ namespace board {
 // a power stage and of a load depends on its voltage: CV, CC, sinking, the reverse
 // diode, ... (getStageCurrent, Load::getCurrent).
 //
-// The loads change in time. Each circuit has its time: the module asks for the
+// The loads and the output capacitors change in time. Each circuit has its time: the module asks for the
 // operating point at a time (get_power_point), the circuit is stepped up to it. The
 // coupled modules ask one after the other for the same times, so the one that comes
 // later gets the points kept from then (Slot::history).
@@ -74,13 +75,15 @@ static const double G_LEAK = 1e-9;
 // No voltage in the circuit is above it.
 static const double U_LIMIT = 200;
 
-// The loads are stepped at least this often.
+// The loads and the output capacitors are stepped at least this often.
 static const uint64_t MAX_STEP_US = 200;
 // After a longer pause (e.g. another module in the slot) the loads don't catch up.
 static const uint64_t MAX_ADVANCE_US = 50000;
 // The step for the operating point after a change at the same time: short enough that
-// the loads stay as they are.
+// the loads and the output capacitors stay as they are.
 static const double NO_TIME = 1e-6;
+// An output capacitor whose voltage changes less than this in a step is settled.
+static const double SETTLED_VOLTAGE = 1e-8;
 
 static const int NUM_POWER_SLOTS = NUM_SLOTS;
 static const int NUM_TERMINAL_NODES = COUPLING_NET_COUNT + 2 * NUM_SLOTS;
@@ -114,6 +117,13 @@ struct History {
 struct Slot {
     bool hasStage;
     bb3_sim_power_stage_t stage;
+    double stageVoltage;
+    // The output capacitor: its voltage at the start of the step, its capacitance divided
+    // by the length of the step, and whether its voltage stays as it is (then the circuit
+    // needs no steps for it).
+    double capacitorVoltage;
+    double capacitorConductance;
+    bool isCapacitorSettled;
     Load load;
     // on the load, after the lead resistance
     double loadVoltage;
@@ -342,10 +352,19 @@ static double getStageCurrent(const bb3_sim_power_stage_t &stage, double u, doub
     return i;
 }
 
+// The current out of In+ of the slot: of the power stage, without what its output
+// capacitor takes in this step (backward Euler). Never grows with the voltage.
+static double getOutputCurrent(const Slot &slot, double u, double &g) {
+    double i = getStageCurrent(slot.stage, u, g);
+    g -= slot.capacitorConductance;
+    return i - slot.capacitorConductance * (u - slot.capacitorVoltage);
+}
+
 // The operating point for the voltage of the power stage.
 static void setPowerPoint(Slot &slot, double u) {
     const bb3_sim_power_stage_t &stage = slot.stage;
     double g;
+    slot.stageVoltage = u;
     slot.point.u = (float)u;
     slot.point.u_set = stage.u_set;
     slot.point.i = (float)getStageCurrent(stage, u, g);
@@ -355,11 +374,10 @@ static void setPowerPoint(Slot &slot, double u) {
 }
 
 // A slot that is not coupled: the voltage on the load for which the load takes the
-// current that the power stage gives. The current of the load never falls with the
-// voltage, the one of the power stage never grows, so there is one, found with
+// current that the output gives. The current of the load never falls with the
+// voltage, the one of the output never grows, so there is one, found with
 // Newton's method inside an interval that gets smaller.
 static void solveSlot(Slot &slot) {
-    const bb3_sim_power_stage_t &stage = slot.stage;
     double leadResistance = getLeadResistance(slot);
     double low = -U_LIMIT;
     double high = U_LIMIT;
@@ -372,7 +390,7 @@ static void solveSlot(Slot &slot) {
         double iLoad = slot.load.getCurrent(u, gLoad) + u * G_LEAK / 2;
         gLoad += G_LEAK / 2;
         uStage = u + leadResistance * iLoad;
-        double difference = iLoad - getStageCurrent(stage, uStage, gStage);
+        double difference = iLoad - getOutputCurrent(slot, uStage, gStage);
         if (difference == 0) {
             break;
         }
@@ -416,9 +434,9 @@ static void solveCoupled() {
         index[i] = index[g_nodes[i]];
     }
 
-    // Between two nodes: a power stage, a load or a lead resistance.
+    // Between two nodes: a power stage with its output capacitor, a load or a lead resistance.
     struct Element {
-        const bb3_sim_power_stage_t *stage;
+        const Slot *output;
         const Load *load;
         double conductance;
         int pos;
@@ -426,8 +444,8 @@ static void solveCoupled() {
 
         // from pos to neg through the element, g is its change with u
         double getCurrent(double u, double &g) const {
-            if (stage) {
-                double i = -getStageCurrent(*stage, u, g);
+            if (output) {
+                double i = -getOutputCurrent(*output, u, g);
                 g = -g;
                 return i;
             }
@@ -457,7 +475,7 @@ static void solveCoupled() {
         loadElements[i] = numElements;
         elements[numElements++] = { nullptr, &slot.load, 0, loadPos, index[t.outNeg] };
         stageElements[i] = numElements;
-        elements[numElements++] = { &slot.stage, nullptr, 0, index[t.inPos], index[t.inNeg] };
+        elements[numElements++] = { &slot, nullptr, 0, index[t.inPos], index[t.inNeg] };
     }
 
     double *v = g_nodeVoltages;
@@ -554,12 +572,22 @@ template <typename T> static void forEachSlotOfCircuit(Slot &slot, T f) {
 
 // Solves the circuit of the slot for a step of h seconds.
 static void solve(Slot &slot, double h) {
-    forEachSlotOfCircuit(slot, [&](Slot &s) { s.load.prepare(h); });
+    forEachSlotOfCircuit(slot, [&](Slot &s) {
+        s.load.prepare(h);
+        s.capacitorConductance = s.stage.output_capacitance / h;
+    });
     if (slot.isCoupled) {
         solveCoupled();
     } else {
         solveSlot(slot);
     }
+}
+
+// The step is done.
+static void commit(Slot &slot) {
+    slot.load.commit(slot.loadVoltage);
+    slot.isCapacitorSettled = fabs(slot.stageVoltage - slot.capacitorVoltage) < SETTLED_VOLTAGE;
+    slot.capacitorVoltage = slot.stageVoltage;
 }
 
 // Steps the circuit of the slot to the time.
@@ -578,6 +606,10 @@ static void advance(Slot &slot, uint64_t time) {
         isStatic &= s.load.getType() == LOAD_TYPE_RESISTOR;
         s.dirty = false;
     });
+    forEachSlotOfCircuit(slot, [&](Slot &s) {
+        s.isCapacitorSettled &= !isDirty;
+        isStatic &= s.isCapacitorSettled || s.stage.output_capacitance == 0;
+    });
 
     bool isSolved = false;
     if (time > circuitTime) {
@@ -587,7 +619,7 @@ static void advance(Slot &slot, uint64_t time) {
             double h = duration * 1e-6 / numSteps;
             for (uint64_t i = 0; i < numSteps; i++) {
                 solve(slot, h);
-                forEachSlotOfCircuit(slot, [](Slot &s) { s.load.commit(s.loadVoltage); });
+                forEachSlotOfCircuit(slot, commit);
             }
             isSolved = true;
         }
@@ -611,7 +643,8 @@ static bool validSlot(int slotIndex) {
 }
 
 static bool isSameStage(const bb3_sim_power_stage_t &a, const bb3_sim_power_stage_t &b) {
-    return a.output_enabled == b.output_enabled && a.u_set == b.u_set && a.i_set == b.i_set && a.i_sink_max == b.i_sink_max && a.remote_sense == b.remote_sense;
+    return a.output_enabled == b.output_enabled && a.u_set == b.u_set && a.i_set == b.i_set && a.i_sink_max == b.i_sink_max && a.remote_sense == b.remote_sense &&
+        a.output_capacitance == b.output_capacitance;
 }
 
 static void setPowerStage(int slotIndex, const bb3_sim_power_stage_t *stage) {
@@ -624,6 +657,7 @@ static void setPowerStage(int slotIndex, const bb3_sim_power_stage_t *stage) {
     if (!slot.hasStage) {
         slot.hasStage = true;
         slot.stage = *stage;
+        slot.capacitorVoltage = 0;
         g_topologyDirty = true;
     } else if (!isSameStage(slot.stage, *stage)) {
         slot.stage = *stage;

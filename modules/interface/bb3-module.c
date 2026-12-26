@@ -533,6 +533,10 @@ bool bb3_trigger_is_locked(void) {
     return bb3_trigger_state == BB3_TRIGGER_STATE_INITIATED || bb3_trigger_state == BB3_TRIGGER_STATE_EXECUTING;
 }
 
+bool bb3_trigger_is_start_pending(void) {
+    return bb3_sync_action_is_requested(&bb3_trigger_start_action);
+}
+
 void bb3_trigger_finish(void) {
     if (bb3_trigger_state == BB3_TRIGGER_STATE_EXECUTING) {
         bb3_trigger_set_state(BB3_TRIGGER_STATE_FINISHED);

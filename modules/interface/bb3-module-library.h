@@ -67,12 +67,16 @@ typedef struct {
     float i_sink_max; // A, 0 without the down programmer
     // The voltage is regulated and measured on the load, after the lead resistance.
     bool remote_sense;
+    // F, the capacitor on the output, 0 for none. It gives the load a current above i_set
+    // for a short time. i_set limits its charging current too: the power stage measures
+    // its current before the capacitor.
+    float output_capacitance;
 } bb3_sim_power_stage_t;
 
 // The operating point of a power stage.
 typedef struct {
     float u; // V, power stage output (In+ - In-), on the load with remote_sense
-    float i; // A, out of In+, negative while sinking
+    float i; // A, of the power stage: into the load and the output capacitor, negative while sinking
     bool cc; // limited by i_set
     bool cv; // regulates the voltage at u_set
     // V, bb3_sim_power_stage_t::u_set the point is computed for. With coupled modules it

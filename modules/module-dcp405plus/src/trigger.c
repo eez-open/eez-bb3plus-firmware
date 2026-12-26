@@ -181,6 +181,9 @@ static void funcgen_apply(uint8_t resource) {
         dac_params.amplitude -= value_to_dac(resource, 0);
     }
 
+    if (resource == CH_RESOURCE_U) {
+        channel_start_waveform();
+    }
     hw_set_dac_waveform(resource, &dac_params);
 }
 
@@ -196,8 +199,18 @@ static void funcgen_start(void) {
     }
 }
 
+static bool is_waveform_running(void) {
+    return trigger_state.running && trigger_state.mode == BB3_TRIGGER_MODE_FUNCGEN && channel_state.output_enabled;
+}
+
 void trigger_funcgen_changed(uint8_t resource) {
-    if (trigger_state.running && trigger_state.mode == BB3_TRIGGER_MODE_FUNCGEN && channel_state.output_enabled) {
+    if (is_waveform_running() && !coupling_defer_waveform(resource)) {
+        funcgen_apply(resource);
+    }
+}
+
+void trigger_apply_waveform(uint8_t resource) {
+    if (is_waveform_running()) {
         funcgen_apply(resource);
     }
 }
@@ -339,12 +352,18 @@ static bool list_set_value(float u, float i) {
     return true;
 }
 
+bool trigger_is_list_step_end(uint32_t within_us) {
+    return trigger_state.running && trigger_state.mode == BB3_TRIGGER_MODE_LIST && trigger_state.list_applied &&
+        (int64_t)(trigger_state.list_dwell_end_us - now_us()) < (int64_t)within_us;
+}
+
 static void stop(bool output_off);
 
 static void finish(void) {
     trigger_state.running = false;
     bb3_trigger_finish();
     channel_end_step_ramp();
+    channel_end_waveform();
     channel_state.transient_dac[CH_RESOURCE_I] = false;
     restore_execution_range();
     channel_apply_dacs();

@@ -83,6 +83,10 @@ static float sim_rprog_voltage = RPROG_VOLTAGE_DEF;
 // The current the down programmer sinks at most (a value chosen for the simulator).
 #define DOWN_PROGRAMMER_I_MAX 1.0f
 
+// C104 of the post-regulator. It is after the current shunt (R88), so I_MON has its
+// charging current.
+#define OUTPUT_CAPACITANCE 33e-6f
+
 // The HW OVP comparator compares U_MON through a 0.33k / 10k divider with the U DAC:
 // it fires when the output is 3.3 % above the voltage the DAC sets, and 27 mV more for
 // the GND offset (0.8267 V) of both.
@@ -163,6 +167,13 @@ static struct {
 
 // time up to which the DAC ticks are done
 static uint64_t last_update_us;
+
+// last_update_us at the last module_tick. On the board the main loop runs all the time, here
+// it can be held up, e.g. the PC is busy. Then the module can't switch HW OVP in time for a
+// falling edge of a waveform (WAVEFORM_LOOK_AHEAD_MS in channel.c), so the comparator is
+// simulated only this long after module_tick.
+#define OVP_MAX_HELD_UP_US 5000
+static uint64_t module_tick_us;
 
 // ADC readings are "captured" at the ADC rate (with the clock error) since the
 // start, the raw readings taken up to the last DAC tick are in raw_ring,
@@ -448,7 +459,14 @@ static void update_power_stage(void) {
         i_set = fminf(i_set, rprog * channel_i_dac_full_scale(hw.current_range));
     }
 
-    bb3_sim_power_stage_t stage = { hw.output_enabled, u_set + u_offset, i_set, hw.dp_disabled ? 0.0f : DOWN_PROGRAMMER_I_MAX, hw.remote_sense };
+    bb3_sim_power_stage_t stage = {
+        .output_enabled = hw.output_enabled,
+        .u_set = u_set + u_offset,
+        .i_set = i_set,
+        .i_sink_max = hw.dp_disabled ? 0.0f : DOWN_PROGRAMMER_I_MAX,
+        .remote_sense = hw.remote_sense,
+        .output_capacitance = OUTPUT_CAPACITANCE,
+    };
     bb3_sim_board->set_power_stage(bb3_sim_slot_index, &stage);
     bb3_sim_power_point_t point;
     bb3_sim_board->get_power_point(bb3_sim_slot_index, last_update_us, &point);
@@ -456,7 +474,9 @@ static void update_power_stage(void) {
     hw.i_out = point.i;
     hw.cc = point.cc;
     hw.cv = point.cv;
-    hw.ovp_level = (point.u_set - u_offset) * HW_OVP_LEVEL_FACTOR + HW_OVP_LEVEL_OFFSET;
+    // With coupled modules the point can be older than the DAC value. The comparator gets the
+    // DAC value at once when it rises; when it falls the output of the point is still the old one.
+    hw.ovp_level = (fmaxf(point.u_set, stage.u_set) - u_offset) * HW_OVP_LEVEL_FACTOR + HW_OVP_LEVEL_OFFSET;
 }
 
 // The power stage output and, while the output is off, the voltage of the
@@ -479,7 +499,7 @@ static void update_terminals(void) {
 // output off. The crowbar is not simulated: the load is not shorted.
 static void update_output(void) {
     update_terminals();
-    if (hw.ovp_enabled && hw.u_out > hw.ovp_level) {
+    if (hw.ovp_enabled && hw.u_out > hw.ovp_level && last_update_us - module_tick_us <= OVP_MAX_HELD_UP_US) {
         hw.ovp_fault = true;
         if (hw.output_enabled) {
             hw.output_enabled = false;
@@ -677,6 +697,7 @@ static int transmit(const uint8_t *in_data, uint8_t *out_data, int data_length) 
     // main loop of the firmware (board_tick)
     update_model();
     module_tick();
+    module_tick_us = last_update_us;
     update_model();
 
     // the frame for the next exchange, the rest of the frame after the

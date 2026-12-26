@@ -665,6 +665,10 @@ bb3_trigger_state_t bb3_trigger_get_state(void);
 // (BB3_SCPI_ERROR_CANNOT_CHANGE_TRANSIENT_TRIGGER).
 bool bb3_trigger_is_locked(void);
 
+// Returns true after *TRG until the sync pulse that starts the run. E.g. a module
+// prepares its hardware for the start.
+bool bb3_trigger_is_start_pending(void);
+
 // The rules every module follows while the trigger is locked. The two
 // functions return 0, or a SCPI error: then nothing changes.
 

@@ -153,3 +153,15 @@ bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *pa
     *value = bb3_waveform_get_value(&waveform, waveform_ticks);
     return true;
 }
+
+uint32_t hw_get_dac_waveform_tick(void) {
+    return waveform_ticks;
+}
+
+bool hw_get_dac_waveform_code(uint8_t resource, uint32_t tick, uint16_t *code) {
+    if (dac_states[resource].mode != DAC_MODE_WAVEFORM) {
+        return false;
+    }
+    *code = channel_dac_clamp(bb3_waveform_get_value(&dac_states[resource].waveform, tick));
+    return true;
+}

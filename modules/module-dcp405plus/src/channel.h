@@ -346,6 +346,18 @@ typedef struct {
     bool step_ramp_running;
     bool step_ramp_settling;
     uint32_t step_ramp_end_us;
+    // FUNCgen: the U DAC outputs a waveform. HW OVP waits (waveform_hold) until the DAC tick
+    // waveform_hold_end, the ticks before waveform_next_tick are checked (the last code is
+    // waveform_last_code), see is_waveform_hold.
+    bool waveform_running;
+    bool waveform_hold;
+    uint32_t waveform_hold_end;
+    uint32_t waveform_next_tick;
+    uint16_t waveform_last_code;
+    // two modules in parallel: HW OVP waits (pair_rise_hold) for a rise of the output, the last
+    // time it was ahead is pair_rise_us (hw_tick_us), see coupling_is_u_rise_ahead
+    bool pair_rise_hold;
+    uint32_t pair_rise_us;
     bool hw_ovp_active;
     // hw_tick_us() when HW OVP was activated
     uint32_t hw_ovp_active_us;
@@ -494,7 +506,13 @@ void channel_apply_dacs(void);
 // hw_set_dac_ramp. end is called when the ramp is done or stopped.
 void channel_start_step_ramp(void);
 void channel_end_step_ramp(void);
+// The U DAC gets a waveform (trigger.c): start is called before it is set, also when its
+// parameters change while it runs, end before the DAC gets the set value again.
+void channel_start_waveform(void);
+void channel_end_waveform(void);
 void channel_write_dacs(void);
+// the U DAC is below the set voltage, e.g. it waits for the sync pulse
+bool channel_is_u_dac_below_set(void);
 
 bool channel_is_voltage_calibration_exists(void);
 bool channel_is_current_calibration_exists(uint8_t range);
@@ -529,6 +547,8 @@ double channel_mon_exact_rate(uint32_t rate);
 void coupling_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type);
 bool coupling_is_leader(void);
 bool coupling_is_follower(void);
+// the outputs of the pair are in parallel
+bool coupling_is_parallel(void);
 // the coupled value per the module's own share: 2 on the leader (U in series,
 // I in parallel), else 1
 float coupling_u_factor(void);
@@ -552,6 +572,12 @@ float coupling_u_mon(float own);
 float coupling_i_mon(float own);
 // channel_apply_dacs: true if the DACs wait for the sync pulse (the leader)
 bool coupling_defer_dacs(void);
+// trigger_funcgen_changed: true if the change of the waveform waits for the sync pulse (both
+// modules of a pair)
+bool coupling_defer_waveform(uint8_t resource);
+// In parallel one module of the pair lifts the output before the other one has set its DAC.
+// True in both from before the output can rise until the module sets its own DAC.
+bool coupling_is_u_rise_ahead(void);
 // a protection tripped, the protections are cleared
 void coupling_on_trip(void);
 void coupling_on_clear_protection(void);
@@ -679,6 +705,10 @@ void trigger_get_funcgen_limits(uint8_t resource, uint8_t parameter, float *min,
 // the function generator parameters of the resource were changed directly
 // (BB3+ module fields), applied if running
 void trigger_funcgen_changed(uint8_t resource);
+// the change that waited for the sync pulse (coupling_defer_waveform)
+void trigger_apply_waveform(uint8_t resource);
+// a list runs and its step ends in less than this time
+bool trigger_is_list_step_end(uint32_t within_us);
 // The current range selection can't be changed: a transient mode of the
 // channel (step, list, function generator) is initiated or runs (SCPI error
 // 308, the module page shows the range read-only)

@@ -28,6 +28,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { assertNear, test } from "../lib/bb3test.mjs";
 import { touchWindow, waitForGui } from "../lib/gui.mjs";
 
+const pairOptions = { slots: { 1: "dcp405plus", 2: "dcp405plus" }, simOnly: true };
 const options = { slots: { 1: "dcp405plus", 5: "mio168plus" }, simOnly: true };
 
 const TYPES = ["RES", "ELO", "WAV", "IOT", "CAP", "CONV", "LED", "LAMP", "MOT", "BATT", "FAUL", "SOL", "HEAT"];
@@ -159,6 +160,25 @@ test("loads: an electronic load in constant power", options, async bb3 => {
     assertNear(await bb3.queryFloat("MEAS:CURR?"), 0.5, { abs: 0.01 });
 });
 
+test("loads: the output capacitor holds the voltage in short current peaks", options, async bb3 => {
+    // At the top of the sine the noise is often above the current limit: without the
+    // capacitor each of these peaks takes the voltage down to 0.
+    await setLoad(bb3, 1, "WAVeform", { CURRent: 2, AMPLitude: 1, FREQuency: 2, NOISe: "50MA" });
+    await setOutput(bb3, 31, 3.05);
+    await sleep(200);
+    for (const end = Date.now() + 2000; Date.now() < end; ) {
+        assertNear((await measureLoad(bb3, 1))[0], 31, { abs: 3 });
+    }
+    assertNear(await bb3.queryFloat("MEAS:VOLT?"), 31, { abs: 1 });
+
+    // a longer overload takes it down
+    await setLoad(bb3, 1, "WAVeform", { CURRent: 4, AMPLitude: 0, NOISe: 0 });
+    await sleep(200);
+    assert.ok(await bb3.queryFloat("MEAS:VOLT?") < 1);
+    assertNear(await bb3.queryFloat("MEAS:CURR?"), 3.05, { abs: 0.01 });
+    assert.equal(await bb3.queryStr("OUTP:MODE?"), "CC");
+});
+
 test("loads: a motor turns, the lead resistance takes its voltage", options, async bb3 => {
     await setLoad(bb3, 1, "MOTor", { LEAD: 0.5 });
     await setOutput(bb3, 12, 5);
@@ -278,7 +298,7 @@ test("loads: values of the stored loads that are not valid are the default ones"
     assert.equal(await bb3.query("SIMU:SLOT:LOAD? 5"), "RES");
 });
 
-test("loads: two modules in parallel charge a capacitor", { slots: { 1: "dcp405plus", 2: "dcp405plus" }, simOnly: true }, async bb3 => {
+test("loads: two modules in parallel charge a capacitor", pairOptions, async bb3 => {
     await bb3.write("INST:COUP:TRAC PAR");
     await setLoad(bb3, 1, "CAPacitor", { CAPacitance: "1F" });
     // 8 A in 1 F: 8 V/s
@@ -290,7 +310,7 @@ test("loads: two modules in parallel charge a capacitor", { slots: { 1: "dcp405p
     assertNear(u, 12, { abs: 0.05 });
 });
 
-test("loads: two modules in series run a motor", { slots: { 1: "dcp405plus", 2: "dcp405plus" }, simOnly: true }, async bb3 => {
+test("loads: two modules in series run a motor", pairOptions, async bb3 => {
     await bb3.write("INST:COUP:TRAC SER");
     await setLoad(bb3, 1, "MOTor", { EMF: 0.2 });
     await setOutput(bb3, 60, 4);
@@ -445,4 +465,162 @@ test("loads: a step with a capacitor doesn't trip the HW OVP", options, async bb
     await sleep(300);
     assert.equal(await bb3.query("VOLT:PROT:TRIP?"), "1");
     assert.equal(await bb3.query("OUTP?"), "0");
+});
+
+async function startWaveform(bb3, shape, frequency, amplitude, offset) {
+    await bb3.write("VOLT:MODE FUNC");
+    await bb3.write("CURR:MODE FUNC");
+    await bb3.write("CURR:FUNC:SHAP DC");
+    await bb3.write("CURR:FUNC:AMPL 3");
+    await bb3.write(`VOLT:FUNC:SHAP ${shape}`);
+    await bb3.write(`VOLT:FUNC:FREQ ${frequency}`);
+    await bb3.write(`VOLT:FUNC:AMPL ${amplitude}`);
+    await bb3.write(`VOLT:FUNC:OFFS ${offset}`);
+    await bb3.write("TRIG:SOUR IMM");
+    await bb3.write("INIT");
+}
+
+for (const [shape, frequency, amplitude, offset] of [["PULS", 10, 10, 10], ["PULS", 5, 20, 10], ["PULS", 200, 10, 10], ["SAWT", 10, 10, 10], ["TRI", 100, 10, 10], ["SIN", 50, 10, 10]]) {
+    test(`loads: a waveform doesn't trip the HW OVP, ${shape} ${frequency} Hz ${amplitude} V`, options, async bb3 => {
+        await bb3.write("INST:SEL CH1");
+        assert.equal(await bb3.query("VOLT:PROT:TYPE?"), "HW");
+        await bb3.write("VOLT:PROT:STAT ON");
+        const isOn = async what => {
+            assert.equal(await bb3.query("VOLT:PROT:TRIP?"), "0", what);
+            assert.equal(await bb3.query("OUTP?"), "1", what);
+        };
+        // from a set voltage above the waveform
+        await setOutput(bb3, 30, 3);
+        await startWaveform(bb3, shape, frequency, amplitude, offset);
+        await sleep(1000);
+        await isOn("10 ohm");
+        await setLoad(bb3, 1, "RES", { RES: "INF" });
+        await sleep(1000);
+        await isOn("no load");
+        await setLoad(bb3, 1, "CAPacitor", { CAPacitance: "1000UF" });
+        await sleep(1000);
+        await isOn("1000 uF");
+        // changed while it runs
+        await bb3.write("VOLT:FUNC:AMPL 4");
+        await bb3.write("VOLT:FUNC:OFFS 3");
+        await sleep(500);
+        await isOn("a lower waveform");
+        await bb3.write("ABOR");
+        await sleep(200);
+        assert.equal(await bb3.query("VOLT:PROT:TRIP?"), "0", "after ABORt");
+    });
+}
+
+test("loads: a battery trips the HW OVP in a waveform", options, async bb3 => {
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT:PROT:STAT ON");
+    await setLoad(bb3, 1, "BATTery", { CELLs: 12, SOC: 100 });
+    await bb3.write("SIMU:SLOT:LOAD:STAT 1,OFF");
+    for (const [shape, frequency] of [["PULS", 2], ["SAWT", 2], ["SIN", 1]]) {
+        await setOutput(bb3, 5, 3);
+        await startWaveform(bb3, shape, frequency, 10, 10);
+        await sleep(1200);
+        assert.equal(await bb3.query("VOLT:PROT:TRIP?"), "0", shape);
+        await bb3.write("SIMU:SLOT:LOAD:STAT 1,ON");
+        await sleep(1200);
+        assert.equal(await bb3.query("VOLT:PROT:TRIP?"), "1", shape);
+        assert.equal(await bb3.query("OUTP?"), "0", shape);
+        await bb3.write("SIMU:SLOT:LOAD:STAT 1,OFF");
+        await bb3.write("OUTP:PROT:CLE");
+        await bb3.write("VOLT:MODE FIX");
+        await bb3.write("CURR:MODE FIX");
+    }
+});
+
+for (const type of ["SER", "PAR"]) {
+    test(`loads: a pulse waveform of two coupled modules doesn't trip the HW OVP, ${type}`, pairOptions, async bb3 => {
+        await bb3.write(`INST:COUP:TRAC ${type}`);
+        await bb3.write("INST:SEL CH1");
+        await bb3.write("VOLT:PROT:STAT ON");
+        await setOutput(bb3, 30, 3);
+        await startWaveform(bb3, "PULS", 10, 15, 15);
+        await sleep(2000);
+        assert.equal(await bb3.query("VOLT:PROT:TRIP?"), "0");
+        assert.equal(await bb3.query("OUTP?"), "1");
+    });
+}
+
+async function setParallelOutput(bb3) {
+    await bb3.write("INST:COUP:TRAC PAR");
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT:PROT:STAT ON");
+    await setLoad(bb3, 1, "RES", { RES: "INF" });
+    await setOutput(bb3, 5, 3);
+}
+
+// what lifts the common output of two modules in parallel, from 5 V or 10 V
+const parallelRises = {
+    async "the set voltage"(bb3) {
+        for (let i = 0; i < 15; i++) {
+            await bb3.write("VOLT 30");
+            await sleep(60);
+            await bb3.write("VOLT 5");
+            await sleep(60);
+        }
+    },
+    async "a STEP"(bb3) {
+        for (const command of ["VOLT:MODE STEP", "CURR:MODE STEP", "VOLT:TRIG 30", "CURR:TRIG 3", "TRIG:SOUR IMM"]) {
+            await bb3.write(command);
+        }
+        for (let i = 0; i < 10; i++) {
+            await bb3.write("INIT");
+            await sleep(80);
+            await bb3.write("VOLT 5");
+            await sleep(80);
+        }
+    },
+    async "a LIST"(bb3) {
+        for (const command of ["VOLT:MODE LIST", "CURR:MODE LIST", "LIST:VOLT 5,30", "LIST:CURR 3", "LIST:DWEL 0.05", "LIST:COUN 20", "TRIG:SOUR IMM", "INIT"]) {
+            await bb3.write(command);
+        }
+        await sleep(2300);
+    },
+    async "the offset of a waveform"(bb3) {
+        await startWaveform(bb3, "SIN", 1, 4, 10);
+        await sleep(300);
+        for (let i = 0; i < 6; i++) {
+            await bb3.write("VOLT:FUNC:OFFS 25");
+            await sleep(200);
+            await bb3.write("VOLT:FUNC:OFFS 10");
+            await sleep(200);
+        }
+    },
+};
+
+for (const name in parallelRises) {
+    test(`loads: ${name} of two modules in parallel doesn't trip the HW OVP`, pairOptions, async bb3 => {
+        await setParallelOutput(bb3);
+        await parallelRises[name](bb3);
+        assert.equal(await bb3.query("VOLT:PROT:TRIP?"), "0");
+        assert.equal(await bb3.query("SYST:ERR?"), '0,"No error"');
+    });
+}
+
+test("loads: a battery trips the HW OVP of two modules in parallel", pairOptions, async bb3 => {
+    await setParallelOutput(bb3);
+    await bb3.write("VOLT 10");
+    await sleep(300);
+    assert.equal(await bb3.query("VOLT:PROT:TRIP?"), "0");
+    await setLoad(bb3, 1, "BATTery", { CELLs: 12, SOC: 100 });
+    await sleep(300);
+    assert.equal(await bb3.query("VOLT:PROT:TRIP?"), "1");
+    assert.equal(await bb3.query("OUTP?"), "0");
+});
+
+test("loads: both modules in series take a change of the running waveform", pairOptions, async bb3 => {
+    await bb3.write("INST:COUP:TRAC SER");
+    await setLoad(bb3, 1, "RES", { RES: 100 });
+    await setOutput(bb3, 5, 3);
+    await startWaveform(bb3, "SIN", 1, 1, 10);
+    for (const offset of [40, 20, 60]) {
+        await bb3.write(`VOLT:FUNC:OFFS ${offset}`);
+        await sleep(400);
+        const u = Number(await bb3.query("MEAS:VOLT?"));
+        assert.ok(Math.abs(u - offset) < 0.7, `${u} V, offset ${offset} V`);
+    }
 });

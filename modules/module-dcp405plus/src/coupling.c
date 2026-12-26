@@ -55,7 +55,7 @@
 // waveform shapes are the same in both (BB3+ copies the leader's fields), the
 // follower gets its share of the trigger levels and the waveform amplitudes
 // and offsets through the coupling fields, and BB3+ feeds it the leader's list
-// steps, halved. While a transient runs, the leader writes its DACs at once
+// steps, halved. A change of a running waveform waits for the sync pulse in both. While a transient runs, the leader writes its DACs at once
 // and the follower doesn't take the set values of the coupling fields, and
 // there is no balancing. A follower that stops early (e.g. a list underrun)
 // switches the pair off.
@@ -77,6 +77,14 @@ static bool clear_pending;
 // the pulse
 static bb3_sync_action_t dac_sync;
 static bb3_sync_action_t coupling_sync;
+
+// both: a change of the running waveform is due at the pulse, of U and of I
+static bb3_sync_action_t waveform_sync;
+static bool waveform_changed[2];
+
+// In a list both modules time the steps themselves, so they are not at the same time: HW OVP
+// is off this long before the end of a step, see coupling_is_u_rise_ahead.
+#define LIST_LOOK_AHEAD_US 10000
 
 // the line is pulled by this module
 static bool dib_fault_pulled;
@@ -134,6 +142,10 @@ bool coupling_is_leader(void) {
 
 bool coupling_is_follower(void) {
     return coupling_role == BB3_COUPLING_ROLE_FOLLOWER;
+}
+
+bool coupling_is_parallel(void) {
+    return (coupling_is_leader() || coupling_is_follower()) && coupling_type == BB3_COUPLING_TYPE_PARALLEL;
 }
 
 float coupling_u_factor(void) {
@@ -201,6 +213,8 @@ void coupling_set_role(bb3_coupling_role_t role, bb3_coupling_type_t type) {
 
     bb3_sync_action_cancel(&dac_sync);
     bb3_sync_action_cancel(&coupling_sync);
+    bb3_sync_action_cancel(&waveform_sync);
+    waveform_changed[CH_RESOURCE_U] = waveform_changed[CH_RESOURCE_I] = false;
     set_dib_fault(false);
     coupling_sent = false;
     clear_pending = false;
@@ -239,6 +253,43 @@ bool coupling_defer_dacs(void) {
     bb3_sync_action_request(&dac_sync);
     bb3_sync_request();
     return true;
+}
+
+bool coupling_defer_waveform(uint8_t resource) {
+    if (!coupling_is_leader() && !coupling_is_follower()) {
+        return false;
+    }
+    waveform_changed[resource] = true;
+    bb3_sync_action_request(&waveform_sync);
+    bb3_sync_request();
+    return true;
+}
+
+static void waveform_sync_tick(void) {
+    if (bb3_sync_action_take(&waveform_sync)) {
+        for (uint8_t resource = 0; resource < 2; resource++) {
+            if (waveform_changed[resource]) {
+                waveform_changed[resource] = false;
+                trigger_apply_waveform(resource);
+            }
+        }
+    }
+}
+
+bool coupling_is_u_rise_ahead(void) {
+    if (!coupling_is_parallel()) {
+        return false;
+    }
+    if (bb3_trigger_is_start_pending()) {
+        return true;
+    }
+    if (trigger_is_running()) {
+        return bb3_sync_action_is_requested(&waveform_sync) || trigger_is_list_step_end(LIST_LOOK_AHEAD_US);
+    }
+    if (coupling_is_leader()) {
+        return bb3_sync_action_is_requested(&dac_sync) && channel_is_u_dac_below_set();
+    }
+    return bb3_sync_action_is_requested(&coupling_sync) && module_fields.coupling.u_set > channel_state.u_set;
 }
 
 void coupling_on_trip(void) {
@@ -522,4 +573,6 @@ void coupling_tick(void) {
     } else {
         follower_tick();
     }
+
+    waveform_sync_tick();
 }

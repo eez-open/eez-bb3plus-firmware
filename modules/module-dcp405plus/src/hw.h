@@ -55,6 +55,11 @@ void hw_set_dac_waveform(uint8_t resource, const bb3_waveform_params_t *params);
 // the value of a waveform with these parameters (e.g. in V) at the current DAC
 // tick, false if the DAC doesn't output a waveform now (e.g. inhibited)
 bool hw_get_dac_waveform_value(uint8_t resource, const bb3_waveform_params_t *params, float *value);
+// the next DAC tick, counted from hw_start_dac_waveforms()
+uint32_t hw_get_dac_waveform_tick(void);
+// the code the waveform has in a DAC tick, also in a later one, false if the DAC
+// doesn't output a waveform now
+bool hw_get_dac_waveform_code(uint8_t resource, uint32_t tick, uint16_t *code);
 
 ////////////////////////////////////////////////////////////////////////////////
 // The DAC tick (src/hw/dac.c, src/simulator/hw_sim.c)
