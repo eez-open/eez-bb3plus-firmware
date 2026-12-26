@@ -43,6 +43,16 @@ namespace gui {
 Keypad g_keypad;
 DeviceNumericKeypad g_numericKeypad;
 
+#if OPTION_FRONT_PANEL_2D
+// The keypad of the simulator window (the load panel). While it is open it is the
+// active one, the keypad on the display stays as it is below it.
+static DeviceNumericKeypad g_frontPanelNumericKeypad;
+
+static bool isFrontPanelNumericKeypadActive() {
+	return g_frontPanelAppContext.getActivePageId() == PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD;
+}
+#endif
+
 void startTextKeypad(const char *label, const char *text, int minChars_, int maxChars_, bool isPassword_, void(*ok)(char *), void(*cancel)(), void(*setDefault)()) {
 	g_keypad.start(&g_deviceAppContext, label, text, minChars_, maxChars_, isPassword_, ok, cancel, setDefault);
 	g_deviceAppContext.pushPage(PAGE_ID_KEYPAD, PAGE_ANIMATION_FADE, &g_keypad);
@@ -169,10 +179,16 @@ DeviceNumericKeypad *startNumericKeypad(
 	void(*okUint32)(uint32_t),
 	void(*cancel)()
 ) {
-	g_numericKeypad.init(appContext, label, value, options, okFloat, okUint32, cancel);
-	g_numericKeypad.m_editMode = false;
-	appContext->pushPage(options.pageId, PAGE_ANIMATION_FADE, &g_numericKeypad);
-	return &g_numericKeypad;
+	DeviceNumericKeypad *numericKeypad = &g_numericKeypad;
+#if OPTION_FRONT_PANEL_2D
+	if (appContext == &g_frontPanelAppContext) {
+		numericKeypad = &g_frontPanelNumericKeypad;
+	}
+#endif
+	numericKeypad->init(appContext, label, value, options, okFloat, okUint32, cancel);
+	numericKeypad->m_editMode = false;
+	appContext->pushPage(options.pageId, PAGE_ANIMATION_FADE, numericKeypad);
+	return numericKeypad;
 }
 
 DeviceNumericKeypad *startNumericKeypad(
@@ -208,6 +224,12 @@ void executeNumericKeypadOptionHook(int optionActionIndex) {
 }
 
 Keypad *getActiveKeypad() {
+#if OPTION_FRONT_PANEL_2D
+    if (isFrontPanelNumericKeypadActive()) {
+        return &g_frontPanelNumericKeypad;
+    }
+#endif
+
     if (getActivePageId() == PAGE_ID_KEYPAD) {
         return &g_keypad;
     }
@@ -220,17 +242,16 @@ Keypad *getActiveKeypad() {
 }
 
 NumericKeypad *getActiveNumericKeypad() {
-    if (getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
-        return (NumericKeypad *)getActivePage();
-    }
-    
 #if OPTION_FRONT_PANEL_2D
-    if (g_frontPanelAppContext.getActivePageId() == PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD) {
-        return (NumericKeypad *)g_frontPanelAppContext.getActivePage();
+    if (isFrontPanelNumericKeypadActive()) {
+        return &g_frontPanelNumericKeypad;
     }
 #endif
 
-  
+    if (getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
+        return (NumericKeypad *)getActivePage();
+    }
+
     return 0;
 }
 

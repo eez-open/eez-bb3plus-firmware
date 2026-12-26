@@ -98,7 +98,12 @@ commands, for the tests:
 |---|---|
 | `SIMUlator:RELay <relay>[,<relay>[,<relay>]]` | Energizes these coupling relays: `NONE`, `SER`, `PAR`, `PAR3`, `CGND`, `SRA`. A combination that SYSMCU refuses (`coupling_relays.c`) fails with -221. Returns when the relays are switched. `SIMUlator:RELay?` returns the energized relays. |
 | `SIMUlator:DIBFault <bool>` | Pulls `~DIB_FAULT` low, as a module would. `SIMUlator:DIBFault?` is 1 while the line is low. |
-| `SIMUlator:LOAD <ohm>` | A command of the DCP405+: the load on the terminals of its slot. In series and parallel the output is on the CH1 terminals. |
+| `SIMUlator:LOAD <ohm>` | A command of the DCP405+: a resistor on the terminals of its slot, in place of the load that is there. `SIMUlator:LOAD?` returns `nan` if the load is not a resistor. In series and parallel the output is on the CH1 terminals. |
+| `SIMUlator:SLOT:LOAD <slot>,<type>` | The load on the terminals of the slot, from its initial state: `RESistor` (10 ohm at the start), `ELOad`, `WAVeform`, `IOT`, `CAPacitor`, `CONVerter`, `LED`, `LAMP`, `MOTor`, `BATTery`, `FAULty`, `SOLenoid`, `HEATer`. `SIMUlator:SLOT:LOAD? <slot>` returns it, `SIMUlator:SLOT:LOAD:CATalog?` all of them. |
+| `SIMUlator:SLOT:LOAD:PARameter <slot>,<name>,<value>` | A parameter of the load, e.g. `SIMU:SLOT:LOAD:PAR 1,CAP,470UF`. `SIMUlator:SLOT:LOAD:PARameter? <slot>,<name>` returns it, `SIMUlator:SLOT:LOAD:PARameter:CATalog? <slot>` the names of the parameters. Each type keeps its parameters while another one is selected. |
+| `SIMUlator:SLOT:LOAD:STATe <slot>,<bool>` | Connects or disconnects the load. `SIMUlator:SLOT:LOAD:STATe? <slot>` is 1 if it is connected. |
+| `SIMUlator:SLOT:LOAD:RESet <slot>` | The load goes back to its initial state, e.g. an empty capacitor, a stopped motor. |
+| `SIMUlator:SLOT:LOAD:MEASure? <slot>` | The voltage and the current of the load, then the values of its type, e.g. the speed of the motor. |
 | `SIMUlator:TEMPerature <celsius>,<channel>` | A command of the DCP405+: the temperature of its power stage, for the over-temperature protection, e.g. `SIMU:TEMP 70,(@101)`. |
 | `SIMUlator:PWRGood <bool>` | A command of the DCP405+: `OFF` is a power fault of the selected channel (-260 "Fault detected", the output can't be turned on). |
 | `SIMUlator:EXTernal:VOLTage <volt>` | A command of the DCP405+: an external source on the terminals of the selected channel, measured while the output is off; above 40 V the output can't be turned on (510). |

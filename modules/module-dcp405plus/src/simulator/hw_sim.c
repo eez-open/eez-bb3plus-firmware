@@ -22,8 +22,8 @@ DCP405+ firmware as a dynamic library for the BB3+ simulator.
 The part of the STM32 firmware that doesn't depend on the STM32 HAL is reused
 as is (see simulator/CMakeLists.txt), while the hardware (IOEXP, DAC, ADC,
 EEPROM, SPI, USB, ...) is replaced by this file: the hw_... functions of
-channel.h with a simple model of the power stage (resistive load), glued to
-the module library interface (bb3-module-library.h).
+channel.h with a simple model of the power stage, glued to the module library
+interface (bb3-module-library.h). The simulated mainboard has the load.
 
 Each transmit() is one SPI frame exchange. As on the real SPI link, the frame
 sent to BB3+ was built before the frame from BB3+ was received (the response
@@ -49,8 +49,8 @@ response to the assets request frame.
 // the picture of the front mask, made of front_mask.qoi by the build (CMakeLists.txt)
 #include "front_mask_qoi.h"
 
-// Resistive load connected to the output (SIMUlator:LOAD), 0 is a short
-// circuit, INFINITY an open circuit.
+// The resistor on the output (SIMUlator:LOAD), 0 is a short circuit, INFINITY an
+// open circuit. The simulator has other loads too.
 #define LOAD_OHM_MIN 0.0f
 #define LOAD_OHM_MAX 10000000.0f
 #define LOAD_OHM_DEF 10.0f
@@ -80,9 +80,14 @@ static float sim_external_voltage = EXTERNAL_VOLTAGE_DEF;
 #define RPROG_FULL_SCALE 2.5f
 static float sim_rprog_voltage = RPROG_VOLTAGE_DEF;
 
-// The current the down programmer sinks at most (for the simulated mainboard,
-// a value chosen for the simulator).
+// The current the down programmer sinks at most (a value chosen for the simulator).
 #define DOWN_PROGRAMMER_I_MAX 1.0f
+
+// The HW OVP comparator compares U_MON through a 0.33k / 10k divider with the U DAC:
+// it fires when the output is 3.3 % above the voltage the DAC sets, and 27 mV more for
+// the GND offset (0.8267 V) of both.
+#define HW_OVP_LEVEL_FACTOR 1.033f
+#define HW_OVP_LEVEL_OFFSET 0.027f
 
 // Raw ADC readings kept for the field sample streams, 1 s at 128 kSPS
 #define RAW_RING_SIZE (1U << 17)
@@ -121,8 +126,7 @@ uint32_t hw_tick_us(void) {
 //                        RAW_RING_SIZE
 //   <NAME>_U_OFFSET      the power stage outputs this many volts more than
 //                        set (a module that pushes more than its share in a
-//                        coupled pair, the balancing), with the simulated
-//                        mainboard only, default 0
+//                        coupled pair, the balancing), default 0
 
 static double adc_ppm;
 static double test_sine_hz;
@@ -145,10 +149,10 @@ static struct {
     bool coupled_led; // hw_set_coupled_led: the output LED would be red
     uint8_t current_range;
     bool ovp_enabled;
+    float ovp_level; // of the comparator
+    bool ovp_fault;  // latched until hw_take_ovp_fault
     bool remote_sense;
     uint8_t rprog; // CH_RPROG_..., the switch that is on
-
-    float load_ohm;
 
     // power stage output
     float u_out;
@@ -194,13 +198,11 @@ void hw_set_coupled_led(bool coupled) {
 
 // the ~DIB_FAULT line of the simulated board (shared by the slots)
 void hw_set_dib_fault(bool pull_low) {
-    if (bb3_sim_board) {
-        bb3_sim_board->set_dib_fault(bb3_sim_slot_index, pull_low);
-    }
+    bb3_sim_board->set_dib_fault(bb3_sim_slot_index, pull_low);
 }
 
 bool hw_take_dib_fault_edge(void) {
-    return bb3_sim_board ? bb3_sim_board->take_dib_fault_edge(bb3_sim_slot_index) : false;
+    return bb3_sim_board->take_dib_fault_edge(bb3_sim_slot_index);
 }
 
 // The largest current the I DAC code asked for at a current range switch with
@@ -269,7 +271,9 @@ bool hw_is_rsense_error(void) {
 }
 
 bool hw_take_ovp_fault(void) {
-    return false;
+    bool fault = hw.ovp_fault;
+    hw.ovp_fault = false;
+    return fault;
 }
 
 bool hw_is_test_ok(void) {
@@ -428,10 +432,9 @@ bool hw_eeprom_write(uint16_t address, const void *data, uint16_t size) {
 ////////////////////////////////////////////////////////////////////////////////
 // Power stage model
 
-// Output of the power stage for the DAC values. With the simulated mainboard
-// (bb3_sim_board, BB3+ simulator) the board computes it, from the power stages
-// of all the slots, the loads and the coupling relays; else from the load of
-// this module.
+// Output of the power stage for the DAC values at the time last_update_us. The
+// simulated mainboard (bb3_sim_board) computes it, from the power stages of all the
+// slots, the loads and the coupling relays.
 static void update_power_stage(void) {
     float u_set = hw.u_dac * CH_U_DAC_FULL_SCALE / CH_DAC_MAX;
     float i_set = hw.i_dac * channel_i_dac_full_scale(hw.current_range) / CH_DAC_MAX;
@@ -445,37 +448,15 @@ static void update_power_stage(void) {
         i_set = fminf(i_set, rprog * channel_i_dac_full_scale(hw.current_range));
     }
 
-    if (bb3_sim_board) {
-        bb3_sim_power_stage_t stage = { hw.output_enabled, u_set + u_offset, i_set, hw.dp_disabled ? 0.0f : DOWN_PROGRAMMER_I_MAX };
-        bb3_sim_board->set_power_stage(bb3_sim_slot_index, &stage);
-        bb3_sim_power_point_t point;
-        bb3_sim_board->get_power_point(bb3_sim_slot_index, &point);
-        hw.u_out = point.u;
-        hw.i_out = point.i;
-        hw.cc = point.cc;
-        hw.cv = point.cv;
-        return;
-    }
-
-    hw.u_out = 0;
-    hw.i_out = 0;
-    hw.cc = false;
-    hw.cv = false;
-
-    if (hw.output_enabled) {
-        // i_set * INFINITY is INFINITY (NAN if i_set is 0), so an open circuit
-        // is always CV
-        if (u_set > i_set * hw.load_ohm) {
-            // load wants more current than the limit
-            hw.i_out = i_set;
-            hw.u_out = i_set * hw.load_ohm;
-            hw.cc = true;
-        } else {
-            hw.u_out = u_set;
-            hw.i_out = hw.load_ohm > 0 ? u_set / hw.load_ohm : 0;
-            hw.cv = true;
-        }
-    }
+    bb3_sim_power_stage_t stage = { hw.output_enabled, u_set + u_offset, i_set, hw.dp_disabled ? 0.0f : DOWN_PROGRAMMER_I_MAX, hw.remote_sense };
+    bb3_sim_board->set_power_stage(bb3_sim_slot_index, &stage);
+    bb3_sim_power_point_t point;
+    bb3_sim_board->get_power_point(bb3_sim_slot_index, last_update_us, &point);
+    hw.u_out = point.u;
+    hw.i_out = point.i;
+    hw.cc = point.cc;
+    hw.cv = point.cv;
+    hw.ovp_level = (point.u_set - u_offset) * HW_OVP_LEVEL_FACTOR + HW_OVP_LEVEL_OFFSET;
 }
 
 // The power stage output and, while the output is off, the voltage of the
@@ -484,7 +465,7 @@ static void update_power_stage(void) {
 // programmer, while it is on, sinks its maximum from it (channel.c turns it
 // off after a few seconds). While the output is on the source is not
 // simulated.
-static void update_output(void) {
+static void update_terminals(void) {
     update_power_stage();
     if (!hw.output_enabled && sim_external_voltage > 0) {
         hw.u_out = sim_external_voltage;
@@ -494,20 +475,26 @@ static void update_output(void) {
     }
 }
 
-////////////////////////////////////////////////////////////////////////////////
-// SIMUlator commands, on the board they are an undefined header (hw/scpi_simulator.c)
-
-// The load, on the simulated mainboard if there is one (the load of the slot
-// stays when the module restarts).
-static void set_load(float ohm) {
-    hw.load_ohm = ohm;
-    if (bb3_sim_board) {
-        bb3_sim_board->set_load(bb3_sim_slot_index, ohm);
+// The output, with the HW OVP comparator: when it fires, the hardware turns the
+// output off. The crowbar is not simulated: the load is not shorted.
+static void update_output(void) {
+    update_terminals();
+    if (hw.ovp_enabled && hw.u_out > hw.ovp_level) {
+        hw.ovp_fault = true;
+        if (hw.output_enabled) {
+            hw.output_enabled = false;
+            update_terminals();
+        }
     }
 }
 
-static float get_load(void) {
-    return bb3_sim_board ? bb3_sim_board->get_load(bb3_sim_slot_index) : hw.load_ohm;
+////////////////////////////////////////////////////////////////////////////////
+// SIMUlator commands, on the board they are an undefined header (hw/scpi_simulator.c)
+
+// The load of the slot is on the simulated mainboard: it stays when the module
+// restarts.
+static void set_load(float ohm) {
+    bb3_sim_board->set_load(bb3_sim_slot_index, ohm);
 }
 
 bb3_scpi_result_t scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, bb3_scpi_number_t resistance) {
@@ -541,7 +528,8 @@ bb3_scpi_result_t scpi_cmd_simulatorLoad(bb3_scpi_req_t *req, uint8_t channel, b
 
 bb3_scpi_result_t scpi_cmd_simulatorLoadQ(bb3_scpi_req_t *req, uint8_t channel, const bb3_scpi_number_t *value) {
     (void)channel;
-    float load = get_load();
+    // NAN if the load is not a resistor
+    float load = bb3_sim_board->get_load(bb3_sim_slot_index);
     if (value) {
         if (value->special == BB3_SCPI_NUMBER_MIN) {
             load = LOAD_OHM_MIN;
@@ -628,8 +616,8 @@ static void update_model(void) {
 
     for (uint32_t i = 0; i < ticks; i++) {
         dac_compute_values(&hw.u_dac, &hw.i_dac);
-        update_output();
         last_update_us += DAC_TICK_PERIOD_US;
+        update_output();
         take_adc_readings(last_update_us);
     }
 
@@ -674,7 +662,6 @@ static bool init(const bb3_sim_board_t *board, int slot_index) {
     raw_write_seq = 0;
     mon_read_seq = 0;
     memset(&hw, 0, sizeof(hw));
-    hw.load_ohm = LOAD_OHM_DEF;
 
     // the runtime and the channel, as on the board (board_init)
     return module_init();

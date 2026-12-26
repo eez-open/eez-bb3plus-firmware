@@ -55,6 +55,54 @@ int bb3_sim_host_file_read(const char *file_name, uint8_t *data, uint32_t size);
 // Returns 1 if the file is written.
 __attribute__((import_module("bb3"), import_name("file_write")))
 int bb3_sim_host_file_write(const char *file_name, const uint8_t *data, uint32_t size);
+
+// The functions of bb3_sim_board_t. size is the size of the structure, the time is a
+// double because a 64 bit integer can't be given to JavaScript.
+__attribute__((import_module("bb3"), import_name("board_set_power_stage")))
+void bb3_sim_host_board_set_power_stage(int slot_index, const bb3_sim_power_stage_t *stage, uint32_t size);
+__attribute__((import_module("bb3"), import_name("board_get_power_point")))
+void bb3_sim_host_board_get_power_point(int slot_index, double time_us, bb3_sim_power_point_t *point, uint32_t size);
+__attribute__((import_module("bb3"), import_name("board_set_load")))
+void bb3_sim_host_board_set_load(int slot_index, float ohm);
+__attribute__((import_module("bb3"), import_name("board_get_load")))
+float bb3_sim_host_board_get_load(int slot_index);
+__attribute__((import_module("bb3"), import_name("board_set_dib_fault")))
+void bb3_sim_host_board_set_dib_fault(int slot_index, int pull_low);
+__attribute__((import_module("bb3"), import_name("board_is_dib_fault_low")))
+int bb3_sim_host_board_is_dib_fault_low(void);
+__attribute__((import_module("bb3"), import_name("board_take_dib_fault_edge")))
+int bb3_sim_host_board_take_dib_fault_edge(int slot_index);
+
+static void bb3_sim_board_set_power_stage(int slot_index, const bb3_sim_power_stage_t *stage) {
+    bb3_sim_host_board_set_power_stage(slot_index, stage, sizeof(*stage));
+}
+
+static void bb3_sim_board_get_power_point(int slot_index, uint64_t time_us, bb3_sim_power_point_t *point) {
+    bb3_sim_host_board_get_power_point(slot_index, (double)time_us, point, sizeof(*point));
+}
+
+static void bb3_sim_board_set_dib_fault(int slot_index, bool pull_low) {
+    bb3_sim_host_board_set_dib_fault(slot_index, pull_low);
+}
+
+static bool bb3_sim_board_is_dib_fault_low(void) {
+    return bb3_sim_host_board_is_dib_fault_low() != 0;
+}
+
+static bool bb3_sim_board_take_dib_fault_edge(int slot_index) {
+    return bb3_sim_host_board_take_dib_fault_edge(slot_index) != 0;
+}
+
+// the simulated mainboard in the memory of the module
+static const bb3_sim_board_t bb3_sim_host_board = {
+    bb3_sim_board_set_power_stage,
+    bb3_sim_board_get_power_point,
+    bb3_sim_host_board_set_load,
+    bb3_sim_host_board_get_load,
+    bb3_sim_board_set_dib_fault,
+    bb3_sim_board_is_dib_fault_low,
+    bb3_sim_board_take_dib_fault_edge,
+};
 #endif
 
 // Time
@@ -83,7 +131,13 @@ static const char *bb3_sim_module_name = "";
 
 void bb3_sim_instance_init(const char *module_name, const bb3_sim_board_t *board, int slot_index) {
     bb3_sim_module_name = module_name;
+#ifdef __EMSCRIPTEN__
+    // BB3+ can't give a pointer to the module, which has its own memory
+    (void)board;
+    bb3_sim_board = &bb3_sim_host_board;
+#else
     bb3_sim_board = board;
+#endif
     bb3_sim_slot_index = slot_index;
     snprintf(bb3_sim_instance_name, sizeof(bb3_sim_instance_name), "%s-slot%d", module_name, slot_index + 1);
 }

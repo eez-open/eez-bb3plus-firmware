@@ -23,6 +23,7 @@
 #include <math.h>
 #include <string.h>
 
+#include <algorithm>
 #include <chrono>
 #include <mutex>
 #include <vector>
@@ -45,14 +46,21 @@ namespace board {
 // the power connectors, two more nodes for each other slot. The closed relay
 // contacts join nets into one node. Elements:
 // - a power stage between In+ and In- of a slot with a power module
-// - the load of a slot between its Out+ and Out-
+// - the load of a slot between its Out+ and Out- (load.h), with the lead
+//   resistance in series
 // - a tiny conductance from every node to the ground, so that nodes that
 //   nothing drives (an open terminal) have a voltage
 //
-// A power stage is piecewise linear, solved by guessing the region of each
-// stage (CV, CC, sinking; with the output off open, the down programmer
-// sinking or the reverse diode conducting), solving the linear circuit and
-// correcting the guesses until they fit.
+// A slot whose power stage has only the load of the slot is a circuit of its own
+// (Slot::isCoupled is false), solved for one voltage (solveSlot). The coupled slots
+// are one circuit, solved for the voltages of the nodes (solveCoupled). The current of
+// a power stage and of a load depends on its voltage: CV, CC, sinking, the reverse
+// diode, ... (getStageCurrent, Load::getCurrent).
+//
+// The loads change in time. Each circuit has its time: the module asks for the
+// operating point at a time (get_power_point), the circuit is stepped up to it. The
+// coupled modules ask one after the other for the same times, so the one that comes
+// later gets the points kept from then (Slot::history).
 
 // Output resistance of a power stage in CV (two stages in parallel need one).
 static const double R_OUT = 0.001;
@@ -63,31 +71,73 @@ static const double DIODE_R = 0.01;
 static const double G_OFF = 1e-6;
 // From every node to the ground.
 static const double G_LEAK = 1e-9;
-// A load of 0 ohm.
-static const double R_LOAD_MIN = 1e-6;
+// No voltage in the circuit is above it.
+static const double U_LIMIT = 200;
 
-static const float LOAD_DEF = 10.0f;
+// The loads are stepped at least this often.
+static const uint64_t MAX_STEP_US = 200;
+// After a longer pause (e.g. another module in the slot) the loads don't catch up.
+static const uint64_t MAX_ADVANCE_US = 50000;
+// The step for the operating point after a change at the same time: short enough that
+// the loads stay as they are.
+static const double NO_TIME = 1e-6;
 
 static const int NUM_POWER_SLOTS = NUM_SLOTS;
-static const int NUM_NODES = COUPLING_NET_COUNT + 2 * NUM_SLOTS;
+static const int NUM_TERMINAL_NODES = COUPLING_NET_COUNT + 2 * NUM_SLOTS;
+// with a node between the lead resistance and the load for each slot
+static const int NUM_NODES = NUM_TERMINAL_NODES + NUM_SLOTS;
 
-// REGION_DP: the output is off, the down programmer sinks towards u_set below
-// i_sink_max (at i_sink_max it is REGION_SINK)
-enum Region { REGION_CV, REGION_CC, REGION_SINK, REGION_OFF, REGION_DP, REGION_DIODE };
+// the operating points of a coupled power stage
+struct History {
+    static const uint32_t SIZE = 1024;
+    uint64_t times[SIZE];
+    bb3_sim_power_point_t points[SIZE];
+    uint32_t count; // since the start, the last SIZE of them are kept
+
+    void add(uint64_t time, const bb3_sim_power_point_t &point) {
+        times[count % SIZE] = time;
+        points[count % SIZE] = point;
+        count++;
+    }
+
+    // The point at the time, the oldest one if it is not kept.
+    const bb3_sim_power_point_t &get(uint64_t time) const {
+        uint32_t kept = std::min(count, SIZE);
+        uint32_t i = 1;
+        while (i < kept && times[(count - i) % SIZE] > time) {
+            i++;
+        }
+        return points[(count - i) % SIZE];
+    }
+};
 
 struct Slot {
     bool hasStage;
     bb3_sim_power_stage_t stage;
-    float load;
-    Region region;
+    Load load;
+    // on the load, after the lead resistance
+    double loadVoltage;
+    double loadCurrent;
     bb3_sim_power_point_t point;
+    // the power stage or the load is changed since the last solution
+    bool dirty;
+    bool isCoupled;
+    // the time of its circuit, 0 before the first one; g_coupledTime if it is coupled
+    uint64_t time;
+    History history;
     bool dibFaultPull;
     bool dibFaultEdge;
 };
 
 static std::mutex g_mutex;
 static Slot g_slots[NUM_POWER_SLOTS];
-static bool g_dirty = true;
+// the node of each net or terminal: the closed relay contacts join them
+static int g_nodes[NUM_TERMINAL_NODES];
+// the relays, or which slots have a power stage, are changed
+static bool g_topologyDirty = true;
+static uint64_t g_coupledTime;
+// the last solution of the coupled slots, where the next one starts
+static double g_nodeVoltages[NUM_NODES];
 static coupling_relays_t g_relays;
 static ac_power_t g_acPower;
 static bool g_testDibFaultPull;
@@ -103,10 +153,6 @@ static void init() {
         return;
     }
     g_initialized = true;
-    for (int i = 0; i < NUM_POWER_SLOTS; i++) {
-        g_slots[i].load = LOAD_DEF;
-        g_slots[i].region = REGION_CV;
-    }
     coupling_relays_init(&g_relays, 0);
     ac_power_init(&g_acPower);
 }
@@ -115,7 +161,7 @@ static void init() {
 static void tick() {
     init();
     if (coupling_relays_tick(&g_relays, nowMs())) {
-        g_dirty = true;
+        g_topologyDirty = true;
     }
     ac_power_tick(&g_acPower, nowMs());
 }
@@ -196,177 +242,363 @@ static void solveLinear(double *a, double *b, int n) {
     }
 }
 
-// The current out of In+ of a power stage in its region, for the voltage u.
-static double stageCurrent(const Slot &slot, double u) {
-    const bb3_sim_power_stage_t &stage = slot.stage;
-    switch (slot.region) {
-    case REGION_CV:
-    case REGION_DP:
-        return (stage.u_set - u) / R_OUT;
-    case REGION_CC:
-        return stage.i_set;
-    case REGION_SINK:
-        return -stage.i_sink_max;
-    case REGION_DIODE:
-        return (-DIODE_U - u) / DIODE_R;
-    case REGION_OFF:
-    default:
-        return -u * G_OFF;
-    }
+static double getLeadResistance(const Slot &slot) {
+    // the remote sense makes up for the voltage on the leads and measures after them
+    return slot.stage.remote_sense ? 0 : slot.load.getLeadResistance();
 }
 
-// The region that fits the voltage u, starting from the current region.
-static Region fittingRegion(const Slot &slot, double u) {
-    const bb3_sim_power_stage_t &stage = slot.stage;
-    double iCv = (stage.u_set - u) / R_OUT;
-    if (!stage.output_enabled) {
-        if (u < -DIODE_U) {
-            return REGION_DIODE;
-        }
-        // the down programmer sinks also with the output off, it never sources
-        if (stage.i_sink_max <= 0 || iCv >= 0) {
-            return REGION_OFF;
-        }
-        return iCv <= -stage.i_sink_max ? REGION_SINK : REGION_DP;
-    }
-    switch (slot.region) {
-    case REGION_CC:
-        return iCv >= stage.i_set ? REGION_CC : REGION_CV;
-    case REGION_SINK:
-        return iCv <= -stage.i_sink_max ? REGION_SINK : REGION_CV;
-    default:
-        if (iCv > stage.i_set) {
-            return REGION_CC;
-        }
-        if (iCv < -stage.i_sink_max) {
-            return REGION_SINK;
-        }
-        return REGION_CV;
-    }
-}
+// Joins the nodes of the closed contacts and finds the coupled slots.
+static void updateTopology() {
+    g_topologyDirty = false;
 
-static void solve() {
-    // the nodes joined by the closed contacts
-    int parent[NUM_NODES];
-    for (int i = 0; i < NUM_NODES; i++) {
-        parent[i] = i;
+    for (int i = 0; i < NUM_TERMINAL_NODES; i++) {
+        g_nodes[i] = i;
     }
     const coupling_contact_t *contacts;
     int numContacts = coupling_relays_contacts(g_relays.board, &contacts);
     for (int i = 0; i < numContacts; i++) {
         int other = (g_relays.output & contacts[i].relay) ? contacts[i].normally_open : contacts[i].normally_closed;
         if (other != COUPLING_NET_NONE) {
-            parent[findNode(parent, contacts[i].common)] = findNode(parent, other);
+            g_nodes[findNode(g_nodes, contacts[i].common)] = findNode(g_nodes, other);
         }
     }
+    for (int i = 0; i < NUM_TERMINAL_NODES; i++) {
+        g_nodes[i] = findNode(g_nodes, i);
+    }
+
+    // how many slots have something on the node
+    int numSlots[NUM_TERMINAL_NODES] = {};
+    for (int i = 0; i < NUM_POWER_SLOTS; i++) {
+        Terminals t = terminalsOfSlot(i);
+        bool isOnNode[NUM_TERMINAL_NODES] = {};
+        isOnNode[g_nodes[t.outPos]] = true;
+        isOnNode[g_nodes[t.outNeg]] = true;
+        if (g_slots[i].hasStage) {
+            isOnNode[g_nodes[t.inPos]] = true;
+            isOnNode[g_nodes[t.inNeg]] = true;
+        }
+        for (int j = 0; j < NUM_TERMINAL_NODES; j++) {
+            numSlots[j] += isOnNode[j];
+        }
+    }
+
+    uint64_t coupledTime = 0;
+    for (int i = 0; i < NUM_POWER_SLOTS; i++) {
+        Slot &slot = g_slots[i];
+        slot.dirty = true;
+        slot.time = slot.isCoupled ? g_coupledTime : slot.time;
+        if (!slot.hasStage) {
+            slot.isCoupled = false;
+            continue;
+        }
+        // No current flows out of the slot through only one common node.
+        Terminals t = terminalsOfSlot(i);
+        int pos = g_nodes[t.inPos];
+        int neg = g_nodes[t.inNeg];
+        slot.isCoupled = pos != g_nodes[t.outPos] || neg != g_nodes[t.outNeg] || (numSlots[pos] > 1 && numSlots[neg] > 1);
+        slot.history.count = 0;
+        if (slot.isCoupled) {
+            coupledTime = std::max(coupledTime, slot.time);
+        }
+    }
+    g_coupledTime = coupledTime;
+    std::fill(g_nodeVoltages, g_nodeVoltages + NUM_NODES, 0.0);
+}
+
+// The current out of In+ of a power stage for the voltage u, g is its change with u.
+static double getStageCurrent(const bb3_sim_power_stage_t &stage, double u, double &g) {
+    double iCv = (stage.u_set - u) / R_OUT;
+    double i;
+    g = 0;
+    if (stage.output_enabled) {
+        if (iCv >= stage.i_set) {
+            i = stage.i_set;
+        } else if (iCv <= -stage.i_sink_max) {
+            i = -stage.i_sink_max;
+        } else {
+            i = iCv;
+            g = -1 / R_OUT;
+        }
+    } else {
+        // the down programmer sinks also with the output off, it never sources
+        i = 0;
+        if (stage.i_sink_max > 0 && iCv < 0) {
+            if (iCv <= -stage.i_sink_max) {
+                i = -stage.i_sink_max;
+            } else {
+                i = iCv;
+                g = -1 / R_OUT;
+            }
+        }
+        i -= u * G_OFF;
+        g -= G_OFF;
+    }
+    if (u < -DIODE_U) {
+        i += (-DIODE_U - u) / DIODE_R;
+        g -= 1 / DIODE_R;
+    }
+    return i;
+}
+
+// The operating point for the voltage of the power stage.
+static void setPowerPoint(Slot &slot, double u) {
+    const bb3_sim_power_stage_t &stage = slot.stage;
+    double g;
+    slot.point.u = (float)u;
+    slot.point.u_set = stage.u_set;
+    slot.point.i = (float)getStageCurrent(stage, u, g);
+    double iCv = (stage.u_set - u) / R_OUT;
+    slot.point.cc = stage.output_enabled && iCv > stage.i_set + 1e-6;
+    slot.point.cv = stage.output_enabled && !slot.point.cc && iCv > -stage.i_sink_max;
+}
+
+// A slot that is not coupled: the voltage on the load for which the load takes the
+// current that the power stage gives. The current of the load never falls with the
+// voltage, the one of the power stage never grows, so there is one, found with
+// Newton's method inside an interval that gets smaller.
+static void solveSlot(Slot &slot) {
+    const bb3_sim_power_stage_t &stage = slot.stage;
+    double leadResistance = getLeadResistance(slot);
+    double low = -U_LIMIT;
+    double high = U_LIMIT;
+    double u = slot.loadVoltage;
+    double uStage = 0;
+    for (int iteration = 0; iteration < 200; iteration++) {
+        double gLoad;
+        double gStage;
+        // the leakage of both nodes to the ground: in series
+        double iLoad = slot.load.getCurrent(u, gLoad) + u * G_LEAK / 2;
+        gLoad += G_LEAK / 2;
+        uStage = u + leadResistance * iLoad;
+        double difference = iLoad - getStageCurrent(stage, uStage, gStage);
+        if (difference == 0) {
+            break;
+        }
+        if (difference > 0) {
+            high = u;
+        } else {
+            low = u;
+        }
+        double next = u - difference / (gLoad - gStage * (1 + leadResistance * gLoad));
+        if (fabs(next - u) < 1e-13 && fabs(difference) < 1e-9) {
+            break;
+        }
+        // every fourth step halves the interval, so it ends for any load
+        if (!(next > low && next < high) || iteration % 4 == 3) {
+            next = (low + high) / 2;
+        }
+        if (next == u) {
+            break;
+        }
+        u = next;
+    }
+
+    double g;
+    slot.loadVoltage = u;
+    slot.loadCurrent = slot.load.getCurrent(u, g);
+    setPowerPoint(slot, uStage);
+}
+
+// The coupled slots, one circuit. The solution is the minimum of a convex function
+// (its slope in a node is the current that is left over there), so Newton's method
+// with the best length of each step always gets to it.
+static void solveCoupled() {
     int index[NUM_NODES];
     int n = 0;
-    for (int i = 0; i < NUM_NODES; i++) {
-        if (findNode(parent, i) == i) {
+    for (int i = 0; i < NUM_TERMINAL_NODES; i++) {
+        if (g_nodes[i] == i) {
             index[i] = n++;
         }
     }
-    for (int i = 0; i < NUM_NODES; i++) {
-        index[i] = index[findNode(parent, i)];
+    for (int i = 0; i < NUM_TERMINAL_NODES; i++) {
+        index[i] = index[g_nodes[i]];
     }
 
+    // Between two nodes: a power stage, a load or a lead resistance.
+    struct Element {
+        const bb3_sim_power_stage_t *stage;
+        const Load *load;
+        double conductance;
+        int pos;
+        int neg;
+
+        // from pos to neg through the element, g is its change with u
+        double getCurrent(double u, double &g) const {
+            if (stage) {
+                double i = -getStageCurrent(*stage, u, g);
+                g = -g;
+                return i;
+            }
+            if (load) {
+                return load->getCurrent(u, g);
+            }
+            g = conductance;
+            return g * u;
+        }
+    };
+    Element elements[3 * NUM_POWER_SLOTS];
+    int numElements = 0;
+    int stageElements[NUM_POWER_SLOTS];
+    int loadElements[NUM_POWER_SLOTS];
     for (int i = 0; i < NUM_POWER_SLOTS; i++) {
-        if (g_slots[i].hasStage && !g_slots[i].stage.output_enabled) {
-            g_slots[i].region = REGION_OFF;
-        } else if (g_slots[i].hasStage && (g_slots[i].region == REGION_OFF || g_slots[i].region == REGION_DIODE)) {
-            g_slots[i].region = REGION_CV;
+        const Slot &slot = g_slots[i];
+        if (!slot.isCoupled) {
+            continue;
         }
+        Terminals t = terminalsOfSlot(i);
+        int loadPos = index[t.outPos];
+        double leadResistance = getLeadResistance(slot);
+        if (leadResistance > 0) {
+            loadPos = n++;
+            elements[numElements++] = { nullptr, nullptr, 1 / leadResistance, index[t.outPos], loadPos };
+        }
+        loadElements[i] = numElements;
+        elements[numElements++] = { nullptr, &slot.load, 0, loadPos, index[t.outNeg] };
+        stageElements[i] = numElements;
+        elements[numElements++] = { &slot.stage, nullptr, 0, index[t.inPos], index[t.inNeg] };
     }
 
+    double *v = g_nodeVoltages;
     double a[NUM_NODES * NUM_NODES];
-    double b[NUM_NODES];
-    double u[NUM_POWER_SLOTS] = {};
-
-    auto conductance = [&](int p, int q, double g) {
-        p = index[p];
-        q = index[q];
-        a[p * n + p] += g;
-        a[q * n + q] += g;
-        a[p * n + q] -= g;
-        a[q * n + p] -= g;
-    };
-    // current i into p, out of q
-    auto current = [&](int p, int q, double i) {
-        b[index[p]] += i;
-        b[index[q]] -= i;
-    };
-
-    for (int iteration = 0; iteration < 64; iteration++) {
+    double step[NUM_NODES];
+    for (int iteration = 0; iteration < 100; iteration++) {
         memset(a, 0, sizeof(double) * n * n);
-        memset(b, 0, sizeof(double) * n);
         for (int i = 0; i < n; i++) {
-            a[i * n + i] += G_LEAK;
+            a[i * n + i] = G_LEAK;
+            step[i] = -G_LEAK * v[i];
+        }
+        for (int k = 0; k < numElements; k++) {
+            int p = elements[k].pos;
+            int q = elements[k].neg;
+            double g;
+            double i = elements[k].getCurrent(v[p] - v[q], g);
+            a[p * n + p] += g;
+            a[q * n + q] += g;
+            a[p * n + q] -= g;
+            a[q * n + p] -= g;
+            step[p] -= i;
+            step[q] += i;
+        }
+        solveLinear(a, step, n);
+
+        // the slope of the function along the step, it grows with the length
+        auto getSlope = [&](double length) {
+            double slope = 0;
+            for (int i = 0; i < n; i++) {
+                slope += step[i] * G_LEAK * (v[i] + length * step[i]);
+            }
+            for (int k = 0; k < numElements; k++) {
+                double u = v[elements[k].pos] - v[elements[k].neg];
+                double du = step[elements[k].pos] - step[elements[k].neg];
+                double g;
+                slope += du * elements[k].getCurrent(u + length * du, g);
+            }
+            return slope;
+        };
+        // the length where the slope is 0, or 1 if there it is much smaller already
+        double length = 1;
+        double slope0 = getSlope(0);
+        double slope1 = getSlope(1);
+        if (fabs(slope1) > 0.1 * fabs(slope0)) {
+            double low = 0;
+            double high = 1;
+            for (int i = 0; slope1 < 0 && i < 20; i++) {
+                low = high;
+                high *= 2;
+                slope1 = getSlope(high);
+            }
+            for (int i = 0; i < 40; i++) {
+                length = (low + high) / 2;
+                (getSlope(length) > 0 ? high : low) = length;
+            }
         }
 
-        for (int i = 0; i < NUM_POWER_SLOTS; i++) {
-            Slot &slot = g_slots[i];
-            Terminals t = terminalsOfSlot(i);
-            if (isfinite(slot.load)) {
-                conductance(t.outPos, t.outNeg, 1.0 / fmax(slot.load, R_LOAD_MIN));
-            }
-            if (!slot.hasStage) {
-                continue;
-            }
-            switch (slot.region) {
-            case REGION_CV:
-            case REGION_DP:
-                conductance(t.inPos, t.inNeg, 1.0 / R_OUT);
-                current(t.inPos, t.inNeg, slot.stage.u_set / R_OUT);
-                break;
-            case REGION_CC:
-                current(t.inPos, t.inNeg, slot.stage.i_set);
-                break;
-            case REGION_SINK:
-                current(t.inPos, t.inNeg, -slot.stage.i_sink_max);
-                break;
-            case REGION_DIODE:
-                conductance(t.inPos, t.inNeg, 1.0 / DIODE_R);
-                current(t.inPos, t.inNeg, -DIODE_U / DIODE_R);
-                break;
-            case REGION_OFF:
-                conductance(t.inPos, t.inNeg, G_OFF);
-                break;
-            }
+        double change = 0;
+        for (int i = 0; i < n; i++) {
+            v[i] = std::max(-U_LIMIT, std::min(v[i] + length * step[i], U_LIMIT));
+            change = std::max(change, fabs(length * step[i]));
         }
-
-        solveLinear(a, b, n);
-
-        bool changed = false;
-        for (int i = 0; i < NUM_POWER_SLOTS; i++) {
-            Slot &slot = g_slots[i];
-            if (!slot.hasStage) {
-                continue;
-            }
-            Terminals t = terminalsOfSlot(i);
-            u[i] = b[index[t.inPos]] - b[index[t.inNeg]];
-            Region region = fittingRegion(slot, u[i]);
-            if (region != slot.region) {
-                slot.region = region;
-                changed = true;
-            }
-        }
-        if (!changed) {
+        if (change < 1e-10) {
             break;
         }
     }
 
     for (int i = 0; i < NUM_POWER_SLOTS; i++) {
         Slot &slot = g_slots[i];
-        if (!slot.hasStage) {
+        if (!slot.isCoupled) {
             continue;
         }
-        slot.point.u = (float)u[i];
-        slot.point.i = (float)stageCurrent(slot, u[i]);
-        slot.point.cc = slot.region == REGION_CC;
-        slot.point.cv = slot.region == REGION_CV;
+        const Element &load = elements[loadElements[i]];
+        double g;
+        slot.loadVoltage = v[load.pos] - v[load.neg];
+        slot.loadCurrent = slot.load.getCurrent(slot.loadVoltage, g);
+        const Element &stage = elements[stageElements[i]];
+        setPowerPoint(slot, v[stage.pos] - v[stage.neg]);
+    }
+}
+
+// Calls f(slot) for the slots of the circuit of the slot.
+template <typename T> static void forEachSlotOfCircuit(Slot &slot, T f) {
+    if (!slot.isCoupled) {
+        f(slot);
+        return;
+    }
+    for (int i = 0; i < NUM_POWER_SLOTS; i++) {
+        if (g_slots[i].isCoupled) {
+            f(g_slots[i]);
+        }
+    }
+}
+
+// Solves the circuit of the slot for a step of h seconds.
+static void solve(Slot &slot, double h) {
+    forEachSlotOfCircuit(slot, [&](Slot &s) { s.load.prepare(h); });
+    if (slot.isCoupled) {
+        solveCoupled();
+    } else {
+        solveSlot(slot);
+    }
+}
+
+// Steps the circuit of the slot to the time.
+static void advance(Slot &slot, uint64_t time) {
+    uint64_t &circuitTime = slot.isCoupled ? g_coupledTime : slot.time;
+    if (circuitTime == 0) {
+        circuitTime = time;
     }
 
-    g_dirty = false;
+    bool isDirty = false;
+    bool isStatic = true;
+    forEachSlotOfCircuit(slot, [&](Slot &s) {
+        isDirty |= s.dirty;
+        isStatic &= s.load.isStatic();
+        // e.g. a disconnected motor slows down
+        isStatic &= s.load.getType() == LOAD_TYPE_RESISTOR;
+        s.dirty = false;
+    });
+
+    bool isSolved = false;
+    if (time > circuitTime) {
+        if (!isStatic) {
+            uint64_t duration = std::min(time - circuitTime, MAX_ADVANCE_US);
+            uint64_t numSteps = (duration + MAX_STEP_US - 1) / MAX_STEP_US;
+            double h = duration * 1e-6 / numSteps;
+            for (uint64_t i = 0; i < numSteps; i++) {
+                solve(slot, h);
+                forEachSlotOfCircuit(slot, [](Slot &s) { s.load.commit(s.loadVoltage); });
+            }
+            isSolved = true;
+        }
+        circuitTime = time;
+    }
+    if (isDirty && !isSolved) {
+        solve(slot, NO_TIME);
+        isSolved = true;
+    }
+
+    if (isSolved && slot.isCoupled) {
+        forEachSlotOfCircuit(slot, [](Slot &s) { s.history.add(g_coupledTime, s.point); });
+    }
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -376,6 +608,10 @@ static bool validSlot(int slotIndex) {
     return slotIndex >= 0 && slotIndex < NUM_POWER_SLOTS;
 }
 
+static bool isSameStage(const bb3_sim_power_stage_t &a, const bb3_sim_power_stage_t &b) {
+    return a.output_enabled == b.output_enabled && a.u_set == b.u_set && a.i_set == b.i_set && a.i_sink_max == b.i_sink_max && a.remote_sense == b.remote_sense;
+}
+
 static void setPowerStage(int slotIndex, const bb3_sim_power_stage_t *stage) {
     if (!validSlot(slotIndex)) {
         return;
@@ -383,47 +619,60 @@ static void setPowerStage(int slotIndex, const bb3_sim_power_stage_t *stage) {
     std::lock_guard<std::mutex> lock(g_mutex);
     init();
     Slot &slot = g_slots[slotIndex];
-    if (!slot.hasStage || memcmp(&slot.stage, stage, sizeof(*stage)) != 0) {
+    if (!slot.hasStage) {
         slot.hasStage = true;
         slot.stage = *stage;
-        g_dirty = true;
+        g_topologyDirty = true;
+    } else if (!isSameStage(slot.stage, *stage)) {
+        slot.stage = *stage;
+        slot.dirty = true;
     }
 }
 
-static void getPowerPoint(int slotIndex, bb3_sim_power_point_t *point) {
+static void getPowerPoint(int slotIndex, uint64_t timeUs, bb3_sim_power_point_t *point) {
     memset(point, 0, sizeof(*point));
     if (!validSlot(slotIndex)) {
         return;
     }
     std::lock_guard<std::mutex> lock(g_mutex);
     tick();
-    if (g_dirty) {
-        solve();
+    if (g_topologyDirty) {
+        updateTopology();
     }
-    if (g_slots[slotIndex].hasStage) {
-        *point = g_slots[slotIndex].point;
+    Slot &slot = g_slots[slotIndex];
+    if (!slot.hasStage) {
+        return;
     }
+    advance(slot, timeUs);
+    *point = slot.isCoupled && timeUs < g_coupledTime ? slot.history.get(timeUs) : slot.point;
 }
 
-static void setLoad(int slotIndex, float ohm) {
+static void setLoadResistance(int slotIndex, float ohm) {
     if (!validSlot(slotIndex)) {
         return;
     }
     std::lock_guard<std::mutex> lock(g_mutex);
     init();
-    if (!(g_slots[slotIndex].load == ohm)) {
-        g_slots[slotIndex].load = ohm;
-        g_dirty = true;
+    Slot &slot = g_slots[slotIndex];
+    if (slot.load.getType() != LOAD_TYPE_RESISTOR) {
+        slot.load.setType(LOAD_TYPE_RESISTOR);
     }
+    slot.load.setParam(0, ohm);
+    slot.load.setConnected(true);
+    slot.dirty = true;
 }
 
-static float getLoad(int slotIndex) {
+static float getLoadResistance(int slotIndex) {
     if (!validSlot(slotIndex)) {
-        return LOAD_DEF;
+        return INFINITY;
     }
     std::lock_guard<std::mutex> lock(g_mutex);
     init();
-    return g_slots[slotIndex].load;
+    const Load &load = g_slots[slotIndex].load;
+    if (load.getType() == LOAD_TYPE_RESISTOR) {
+        return load.getParam(0);
+    }
+    return NAN;
 }
 
 static bool dibFaultLow() {
@@ -476,8 +725,8 @@ static bool takeDibFaultEdge(int slotIndex) {
 static const bb3_sim_board_t g_board = {
     setPowerStage,
     getPowerPoint,
-    setLoad,
-    getLoad,
+    setLoadResistance,
+    getLoadResistance,
     setDibFault,
     isDibFaultLowForModule,
     takeDibFaultEdge,
@@ -495,12 +744,69 @@ void resetSlot(int slotIndex) {
     init();
     Slot &slot = g_slots[slotIndex];
     slot.hasStage = false;
-    slot.region = REGION_CV;
     memset(&slot.point, 0, sizeof(slot.point));
     setDibFaultPull(slot.dibFaultPull, false);
     slot.dibFaultEdge = false;
-    g_dirty = true;
+    g_topologyDirty = true;
 }
+
+////////////////////////////////////////////////////////////////////////////////
+// The loads
+
+bool hasPowerOutput(int slotIndex) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    return validSlot(slotIndex) && g_slots[slotIndex].hasStage;
+}
+
+void getLoadState(int slotIndex, LoadState &state) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    init();
+    const Slot &slot = g_slots[slotIndex];
+    state.type = slot.load.getType();
+    state.isConnected = slot.load.isConnected();
+    state.numParams = getLoadTypeInfo(state.type).numParams;
+    for (int i = 0; i < state.numParams; i++) {
+        state.params[i] = slot.load.getParam(i);
+        state.isParamUsed[i] = slot.load.isParamUsed(i);
+    }
+    state.voltage = slot.hasStage ? (float)slot.loadVoltage : 0;
+    state.current = slot.hasStage ? (float)slot.loadCurrent : 0;
+    state.numValues = slot.load.getValues(state.values);
+}
+
+void setLoadType(int slotIndex, int type) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    init();
+    g_slots[slotIndex].load.setType(type);
+    g_slots[slotIndex].dirty = true;
+}
+
+bool setLoadParam(int slotIndex, int type, int index, float value) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    init();
+    Slot &slot = g_slots[slotIndex];
+    if (slot.load.getType() != type || !slot.load.setParam(index, value)) {
+        return false;
+    }
+    slot.dirty = true;
+    return true;
+}
+
+void setLoadConnected(int slotIndex, bool isConnected) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    init();
+    g_slots[slotIndex].load.setConnected(isConnected);
+    g_slots[slotIndex].dirty = true;
+}
+
+void resetLoad(int slotIndex) {
+    std::lock_guard<std::mutex> lock(g_mutex);
+    init();
+    g_slots[slotIndex].load.reset();
+    g_slots[slotIndex].dirty = true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
 
 coupling_relays_check_t requestRelays(uint8_t combination) {
     std::lock_guard<std::mutex> lock(g_mutex);

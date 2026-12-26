@@ -56,8 +56,7 @@ uint64_t bb3_sim_time_us(void);
 // bb3_sim_instance_init first.
 
 // The simulated mainboard (bb3_sim_board_t) and the slot of this instance (0
-// is slot 1). bb3_sim_board is NULL where there is no board (the web
-// simulator): then the module keeps its own model.
+// is slot 1), after bb3_sim_instance_init.
 extern const bb3_sim_board_t *bb3_sim_board;
 extern int bb3_sim_slot_index;
 

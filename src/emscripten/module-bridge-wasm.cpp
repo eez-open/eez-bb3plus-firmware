@@ -51,6 +51,7 @@
 #include <bb3/module/module.h>
 #include <bb3/module/module-bridge-local.h>
 #include <bb3/platform/platform.h>
+#include <bb3/platform/simulator/board.h>
 
 #include <bb3-module-library.h>
 
@@ -82,7 +83,7 @@ extern "C" {
 int bb3_module_host_load(int instanceId, const uint8_t *wasm, uint32_t wasmSize, const char *label, bb3_module_library_t *library, uint32_t librarySize, char *name, uint32_t nameSize, uint32_t frameSize);
 void bb3_module_host_unload(int instanceId);
 
-// init without the simulated mainboard (NULL). Returns 0 if it fails.
+// Returns 0 if it fails.
 int bb3_module_host_call_init(int instanceId, uint32_t func, int slotIndex);
 int bb3_module_host_call_transmit(int instanceId, uint32_t func, const uint8_t *inData, uint8_t *outData, int dataLength);
 void bb3_module_host_call_sync_pulse(int instanceId, uint32_t func);
@@ -130,6 +131,42 @@ EMSCRIPTEN_KEEPALIVE int bb3_module_host_file_write(const char *fileName, const 
     bool ok = fwrite(data, 1, size, fp) == size;
     fclose(fp);
     return ok;
+}
+
+} // extern "C"
+
+////////////////////////////////////////////////////////////////////////////////
+// The simulated mainboard (bb3_sim_board_t), called by module-host.js in the threads of
+// the modules. The structures are in the memory of BB3+.
+
+extern "C" {
+
+EMSCRIPTEN_KEEPALIVE void bb3_module_host_board_set_power_stage(int slotIndex, const bb3_sim_power_stage_t *stage) {
+    eez::simulator::board::get()->set_power_stage(slotIndex, stage);
+}
+
+EMSCRIPTEN_KEEPALIVE void bb3_module_host_board_get_power_point(int slotIndex, double timeUs, bb3_sim_power_point_t *point) {
+    eez::simulator::board::get()->get_power_point(slotIndex, (uint64_t)timeUs, point);
+}
+
+EMSCRIPTEN_KEEPALIVE void bb3_module_host_board_set_load(int slotIndex, float ohm) {
+    eez::simulator::board::get()->set_load(slotIndex, ohm);
+}
+
+EMSCRIPTEN_KEEPALIVE float bb3_module_host_board_get_load(int slotIndex) {
+    return eez::simulator::board::get()->get_load(slotIndex);
+}
+
+EMSCRIPTEN_KEEPALIVE void bb3_module_host_board_set_dib_fault(int slotIndex, int pullLow) {
+    eez::simulator::board::get()->set_dib_fault(slotIndex, pullLow != 0);
+}
+
+EMSCRIPTEN_KEEPALIVE int bb3_module_host_board_is_dib_fault_low() {
+    return eez::simulator::board::get()->is_dib_fault_low();
+}
+
+EMSCRIPTEN_KEEPALIVE int bb3_module_host_board_take_dib_fault_edge(int slotIndex) {
+    return eez::simulator::board::get()->take_dib_fault_edge(slotIndex);
 }
 
 } // extern "C"
@@ -434,6 +471,8 @@ static void module_bridge_wasm_destroy(void *context) {
 
     std::lock_guard<std::mutex> lock(g_slotInstancesMutex);
     instance->end();
+    // no power stage and ~DIB_FAULT of the module
+    eez::simulator::board::resetSlot(instance->slotIndex);
     g_moduleLeds[instance->slotIndex] = 0;
     g_slotInstances[instance->slotIndex] = nullptr;
     delete instance;
@@ -469,6 +508,8 @@ static void *module_bridge_wasm_init(uint8_t slotIndex, uint16_t moduleType) {
 
         g_slotInstances[slotIndex] = instance;
     }
+
+    eez::simulator::board::resetSlot(slotIndex);
 
     instance->thread = std::thread([instance] { instance->threadMain(); });
 

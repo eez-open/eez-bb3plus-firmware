@@ -37,6 +37,7 @@
 
 #include <eez/platform/simulator/events.h>
 
+#include <math.h>
 #include <string.h>
 
 #include <string>
@@ -402,6 +403,282 @@ scpi_result_t scpi_cmd_simulatorSlotLedsQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// The load on the terminals of a slot (load.h). It stays in the slot also when
+// the module there is changed.
+
+static void getLoadTypeChoices(scpi_choice_def_t choices[NUM_LOAD_TYPES + 1]) {
+    for (int type = 0; type < NUM_LOAD_TYPES; type++) {
+        choices[type] = { getLoadTypeInfo(type).scpiName, type };
+    }
+    choices[NUM_LOAD_TYPES] = SCPI_CHOICE_LIST_END;
+}
+
+static void getLoadParamChoices(int type, scpi_choice_def_t choices[MAX_LOAD_PARAMS + 1]) {
+    const LoadTypeInfo &info = getLoadTypeInfo(type);
+    for (int i = 0; i < info.numParams; i++) {
+        choices[i] = { info.params[i].scpiName, i };
+    }
+    choices[info.numParams] = SCPI_CHOICE_LIST_END;
+}
+
+static const int MAX_LOAD_OPTIONS = 8;
+
+static void getLoadOptionChoices(const LoadParam &param, scpi_choice_def_t choices[MAX_LOAD_OPTIONS + 1]) {
+    int count = 0;
+    for (; param.options[count] && count < MAX_LOAD_OPTIONS; count++) {
+        choices[count] = { param.options[count], count };
+    }
+    choices[count] = SCPI_CHOICE_LIST_END;
+}
+
+static scpi_unit_t getLoadParamUnit(const LoadParam &param) {
+    static const struct {
+        const char *name;
+        scpi_unit_t unit;
+    } UNITS[] = {
+        { "V", SCPI_UNIT_VOLT },
+        { "A", SCPI_UNIT_AMPER },
+        { "ohm", SCPI_UNIT_OHM },
+        { "W", SCPI_UNIT_WATT },
+        { "s", SCPI_UNIT_SECOND },
+        { "Hz", SCPI_UNIT_HERTZ },
+        { "F", SCPI_UNIT_FARAD },
+        { "H", SCPI_UNIT_HENRY },
+    };
+    for (const auto &unit : UNITS) {
+        if (strcmp(unit.name, param.baseUnit) == 0) {
+            return unit.unit;
+        }
+    }
+    return SCPI_UNIT_NONE;
+}
+
+static void resultLoadParam(scpi_t *context, const LoadParam &param, float value) {
+    if (param.options) {
+        scpi_choice_def_t choices[MAX_LOAD_OPTIONS + 1];
+        getLoadOptionChoices(param, choices);
+        resultChoiceName(context, choices, (int)value);
+    } else {
+        resultNumber(context, value);
+    }
+}
+
+// the slot and the name of a parameter of its load
+static bool getLoadParamParams(scpi_t *context, int &slotIndex, board::LoadState &state, int32_t &index) {
+    if (!getSlotParam(context, slotIndex)) {
+        return false;
+    }
+    board::getLoadState(slotIndex, state);
+    scpi_choice_def_t choices[MAX_LOAD_PARAMS + 1];
+    getLoadParamChoices(state.type, choices);
+    return SCPI_ParamChoice(context, choices, &index, true);
+}
+
+// SIMUlator:SLOT:LOAD <slot>,<type>: the load starts from its initial state.
+scpi_result_t scpi_cmd_simulatorSlotLoad(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    scpi_choice_def_t choices[NUM_LOAD_TYPES + 1];
+    getLoadTypeChoices(choices);
+    int32_t type;
+    if (!SCPI_ParamChoice(context, choices, &type, true)) {
+        return SCPI_RES_ERR;
+    }
+
+    board::setLoadType(slotIndex, type);
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadQ(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    board::LoadState state;
+    board::getLoadState(slotIndex, state);
+    scpi_choice_def_t choices[NUM_LOAD_TYPES + 1];
+    getLoadTypeChoices(choices);
+    resultChoiceName(context, choices, state.type);
+    return SCPI_RES_OK;
+}
+
+// all the load types
+scpi_result_t scpi_cmd_simulatorSlotLoadCatalogQ(scpi_t *context) {
+    scpi_choice_def_t choices[NUM_LOAD_TYPES + 1];
+    getLoadTypeChoices(choices);
+    for (int type = 0; type < NUM_LOAD_TYPES; type++) {
+        resultChoiceName(context, choices, type);
+    }
+    return SCPI_RES_OK;
+}
+
+// SIMUlator:SLOT:LOAD:PARameter <slot>,<name>,<value>: a parameter of the
+// load in the slot, in the base unit (F, s, A, ...) or with a suffix.
+scpi_result_t scpi_cmd_simulatorSlotLoadParameter(scpi_t *context) {
+    int slotIndex;
+    board::LoadState state;
+    int32_t index;
+    if (!getLoadParamParams(context, slotIndex, state, index)) {
+        return SCPI_RES_ERR;
+    }
+
+    const LoadParam &param = getLoadTypeInfo(state.type).params[index];
+    float value;
+    if (param.options) {
+        scpi_choice_def_t choices[MAX_LOAD_OPTIONS + 1];
+        getLoadOptionChoices(param, choices);
+        int32_t option;
+        if (!SCPI_ParamChoice(context, choices, &option, true)) {
+            return SCPI_RES_ERR;
+        }
+        value = (float)option;
+    } else {
+        scpi_number_t number;
+        if (!SCPI_ParamNumber(context, scpi_special_numbers_def, &number, true)) {
+            return SCPI_RES_ERR;
+        }
+        if (!number.special) {
+            if (number.unit != SCPI_UNIT_NONE && number.unit != getLoadParamUnit(param)) {
+                SCPI_ErrorPush(context, SCPI_ERROR_INVALID_SUFFIX);
+                return SCPI_RES_ERR;
+            }
+            value = (float)number.content.value;
+        } else if (number.content.tag == SCPI_NUM_MIN) {
+            value = param.min;
+        } else if (number.content.tag == SCPI_NUM_MAX) {
+            value = param.max;
+        } else if (number.content.tag == SCPI_NUM_DEF) {
+            value = param.def;
+        } else if (number.content.tag == SCPI_NUM_INF) {
+            value = INFINITY;
+        } else {
+            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+            return SCPI_RES_ERR;
+        }
+    }
+
+    if (!board::setLoadParam(slotIndex, state.type, index, value)) {
+        SCPI_ErrorPush(context, SCPI_ERROR_DATA_OUT_OF_RANGE);
+        return SCPI_RES_ERR;
+    }
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadParameterQ(scpi_t *context) {
+    int slotIndex;
+    board::LoadState state;
+    int32_t index;
+    if (!getLoadParamParams(context, slotIndex, state, index)) {
+        return SCPI_RES_ERR;
+    }
+
+    const LoadParam &param = getLoadTypeInfo(state.type).params[index];
+    float value = state.params[index];
+    int32_t spec;
+    if (SCPI_ParamChoice(context, scpi_special_numbers_def, &spec, false)) {
+        if (spec == SCPI_NUM_MIN) {
+            value = param.min;
+        } else if (spec == SCPI_NUM_MAX) {
+            value = param.max;
+        } else if (spec == SCPI_NUM_DEF) {
+            value = param.def;
+        } else {
+            SCPI_ErrorPush(context, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+            return SCPI_RES_ERR;
+        }
+    } else if (SCPI_ParamErrorOccurred(context)) {
+        return SCPI_RES_ERR;
+    }
+
+    resultLoadParam(context, param, value);
+    return SCPI_RES_OK;
+}
+
+// the names of the parameters of the load in the slot
+scpi_result_t scpi_cmd_simulatorSlotLoadParameterCatalogQ(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    board::LoadState state;
+    board::getLoadState(slotIndex, state);
+    scpi_choice_def_t choices[MAX_LOAD_PARAMS + 1];
+    getLoadParamChoices(state.type, choices);
+    for (int i = 0; i < state.numParams; i++) {
+        resultChoiceName(context, choices, i);
+    }
+    return SCPI_RES_OK;
+}
+
+// SIMUlator:SLOT:LOAD:STATe <slot>,<bool>: connects or disconnects the load
+scpi_result_t scpi_cmd_simulatorSlotLoadState(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    bool isConnected;
+    if (!SCPI_ParamBool(context, &isConnected, TRUE)) {
+        return SCPI_RES_ERR;
+    }
+
+    board::setLoadConnected(slotIndex, isConnected);
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadStateQ(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    board::LoadState state;
+    board::getLoadState(slotIndex, state);
+    SCPI_ResultBool(context, state.isConnected);
+    return SCPI_RES_OK;
+}
+
+// SIMUlator:SLOT:LOAD:RESet <slot>: back to the initial state, e.g. a stopped
+// motor. The parameters stay.
+scpi_result_t scpi_cmd_simulatorSlotLoadReset(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    board::resetLoad(slotIndex);
+    return SCPI_RES_OK;
+}
+
+// The voltage and the current of the load, then the values of its type, e.g.
+// the speed of a motor.
+scpi_result_t scpi_cmd_simulatorSlotLoadMeasureQ(scpi_t *context) {
+    int slotIndex;
+    if (!getSlotParam(context, slotIndex)) {
+        return SCPI_RES_ERR;
+    }
+
+    board::LoadState state;
+    board::getLoadState(slotIndex, state);
+    resultNumber(context, state.voltage);
+    resultNumber(context, state.current);
+    for (int i = 0; i < state.numValues; i++) {
+        const LoadValue &value = state.values[i];
+        if (value.text) {
+            SCPI_ResultMnemonic(context, value.text);
+        } else {
+            resultNumber(context, value.value);
+        }
+    }
+    return SCPI_RES_OK;
+}
+
 } // namespace scpi
 } // namespace eez
 
@@ -484,6 +761,56 @@ scpi_result_t scpi_cmd_simulatorSlotModuleQ(scpi_t *context) {
 }
 
 scpi_result_t scpi_cmd_simulatorSlotLedsQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoad(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadCatalogQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadParameter(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadParameterQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadParameterCatalogQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadState(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadStateQ(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadReset(scpi_t *context) {
+    SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
+    return SCPI_RES_ERR;
+}
+
+scpi_result_t scpi_cmd_simulatorSlotLoadMeasureQ(scpi_t *context) {
     SCPI_ErrorPush(context, SCPI_ERROR_UNDEFINED_HEADER);
     return SCPI_RES_ERR;
 }

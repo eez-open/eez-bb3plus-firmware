@@ -453,6 +453,16 @@
     SCPI_COMMAND("SIMUlator:RELay", scpi_cmd_simulatorRelay) \
     SCPI_COMMAND("SIMUlator:RELay?", scpi_cmd_simulatorRelayQ) \
     SCPI_COMMAND("SIMUlator:SLOT:LEDs?", scpi_cmd_simulatorSlotLedsQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD", scpi_cmd_simulatorSlotLoad) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD?", scpi_cmd_simulatorSlotLoadQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:CATalog?", scpi_cmd_simulatorSlotLoadCatalogQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:MEASure?", scpi_cmd_simulatorSlotLoadMeasureQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:PARameter", scpi_cmd_simulatorSlotLoadParameter) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:PARameter?", scpi_cmd_simulatorSlotLoadParameterQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:PARameter:CATalog?", scpi_cmd_simulatorSlotLoadParameterCatalogQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:RESet", scpi_cmd_simulatorSlotLoadReset) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:STATe", scpi_cmd_simulatorSlotLoadState) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:STATe?", scpi_cmd_simulatorSlotLoadStateQ) \
     SCPI_COMMAND("SIMUlator:SLOT:MODule", scpi_cmd_simulatorSlotModule) \
     SCPI_COMMAND("SIMUlator:SLOT:MODule?", scpi_cmd_simulatorSlotModuleQ) \
     SCPI_COMMAND("SIMUlator:TEMPerature", scpi_cmd_simulatorTemperature) \
@@ -898,6 +908,16 @@
     SCPI_COMMAND("SIMUlator:RELay", scpi_cmd_simulatorRelay) \
     SCPI_COMMAND("SIMUlator:RELay?", scpi_cmd_simulatorRelayQ) \
     SCPI_COMMAND("SIMUlator:SLOT:LEDs?", scpi_cmd_simulatorSlotLedsQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD", scpi_cmd_simulatorSlotLoad) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD?", scpi_cmd_simulatorSlotLoadQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:CATalog?", scpi_cmd_simulatorSlotLoadCatalogQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:MEASure?", scpi_cmd_simulatorSlotLoadMeasureQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:PARameter", scpi_cmd_simulatorSlotLoadParameter) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:PARameter?", scpi_cmd_simulatorSlotLoadParameterQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:PARameter:CATalog?", scpi_cmd_simulatorSlotLoadParameterCatalogQ) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:RESet", scpi_cmd_simulatorSlotLoadReset) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:STATe", scpi_cmd_simulatorSlotLoadState) \
+    SCPI_COMMAND("SIMUlator:SLOT:LOAD:STATe?", scpi_cmd_simulatorSlotLoadStateQ) \
     SCPI_COMMAND("SIMUlator:SLOT:MODule", scpi_cmd_simulatorSlotModule) \
     SCPI_COMMAND("SIMUlator:SLOT:MODule?", scpi_cmd_simulatorSlotModuleQ) \
     SCPI_COMMAND("SIMUlator:TEMPerature", scpi_cmd_simulatorTemperature) \

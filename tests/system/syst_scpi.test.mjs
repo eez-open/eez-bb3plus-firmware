@@ -44,8 +44,10 @@ test("a channel error has the channel after a semicolon", {
     // slot 2 measures the voltage of slot 1 while its output is off
     await bb3.write("SIMU:REL PAR");
     await bb3.write("INST:SEL CH1");
+    await bb3.write("VOLT:PROT:STAT OFF");
     await bb3.write("VOLT 35");
-    await bb3.write("CURR 1");
+    // more than the 1 A that the down programmer of slot 2 sinks
+    await bb3.write("CURR 2");
     // 45 V on the outputs, more than the 40 V the DCP405+ allows
     await bb3.write("SIMU:LOAD 10000");
     await bb3.write("OUTP ON");

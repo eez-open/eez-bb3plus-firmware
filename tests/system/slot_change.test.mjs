@@ -249,7 +249,7 @@ test("slot change: a module that is coupled, recorded and in a list", { slots: {
 test("slot change: the dropdown of the front panel", { slots: { 1: "dcp405plus", 4: "demo-psu" }, simOnly: true }, async bb3 => {
     await waitForGui(bb3);
     // slot 4: the dropdown and its item DCP405+ (window coordinates)
-    await touchWindow(bb3, [1649, 872]);
+    await touchWindow(bb3, [1649, 852]);
     await touchWindow(bb3, [1602, 686]);
     for (const end = Date.now() + 20000; (await bb3.queryStr("SYST:SLOT:MOD? 4")) !== "DCP405+"; ) {
         assert.ok(Date.now() < end, "slot 4 is not changed");

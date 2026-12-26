@@ -27,6 +27,19 @@
         <input id="rotation-toggle" type="checkbox" autocomplete="off">
         Rotate
       </label>
+      <section id="load-panel" aria-labelledby="load-title" hidden>
+        <header>
+          <h2 id="load-title"></h2>
+          <button id="load-close" type="button" title="Close">&times;</button>
+        </header>
+        <select id="load-type" title="The type of the load"></select>
+        <div class="load-row">
+          <label><input id="load-connected" type="checkbox" autocomplete="off"> Connected</label>
+          <button id="load-reset" type="button" title="Put the load in its initial state">Reset</button>
+        </div>
+        <div id="load-params"></div>
+        <dl id="load-values"></dl>
+      </section>
     </div>
 
     <div id="slots"></div>

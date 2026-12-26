@@ -24,8 +24,10 @@
 
 #include <emscripten.h>
 
+#include <math.h>
 #include <stdio.h>
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -42,6 +44,7 @@
 #include <bb3/module/module-slot-change.h>
 #include <bb3/platform/button.h>
 #include <bb3/platform/encoder.h>
+#include <bb3/platform/simulator/board.h>
 
 extern "C" {
 
@@ -186,6 +189,122 @@ EMSCRIPTEN_KEEPALIVE void bb3_web_page_set_slot_module_type(int slotIndex, int m
 // see getModuleLeds
 EMSCRIPTEN_KEEPALIVE uint32_t bb3_web_page_get_slot_leds(int slotIndex) {
     return getModuleLeds(slotIndex);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The loads on the terminals of the slots (platform/simulator/load.h). The page has
+// the values in the units of LoadParam::unit.
+
+using namespace eez::simulator;
+
+// null if it is not finite
+static std::string toJson(double value) {
+    if (!isfinite(value)) {
+        return "null";
+    }
+    char text[32];
+    snprintf(text, sizeof(text), "%.7g", value);
+    return text;
+}
+
+// JSON:
+//
+//   [{ name, params: [{ name, unit, min, max, options: [name, ...] or null }, ...] }, ...]
+EMSCRIPTEN_KEEPALIVE const char *bb3_web_page_get_load_types() {
+    static std::string json;
+    json = "[";
+    for (int type = 0; type < NUM_LOAD_TYPES; type++) {
+        const LoadTypeInfo &info = getLoadTypeInfo(type);
+        json += type > 0 ? "," : "";
+        json += "{\"name\":" + toJson(std::string(info.name)) + ",\"params\":[";
+        for (int i = 0; i < info.numParams; i++) {
+            const LoadParam &param = info.params[i];
+            json += i > 0 ? "," : "";
+            json += "{\"name\":" + toJson(std::string(param.name));
+            json += ",\"unit\":" + toJson(std::string(param.unit));
+            json += ",\"min\":" + toJson(param.min / param.factor);
+            json += ",\"max\":" + toJson(param.max / param.factor);
+            json += ",\"options\":";
+            if (param.options) {
+                json += "[";
+                for (int j = 0; param.options[j]; j++) {
+                    json += (j > 0 ? "," : "") + toJson(std::string(param.optionNames[j]));
+                }
+                json += "]";
+            } else {
+                json += "null";
+            }
+            json += "}";
+        }
+        json += "]}";
+    }
+    json += "]";
+    return json.c_str();
+}
+
+// 1 if the module in the slot has a power output, so its load is used
+EMSCRIPTEN_KEEPALIVE int bb3_web_page_has_power_output(int slotIndex) {
+    return board::hasPowerOutput(slotIndex);
+}
+
+// JSON, a value of params is null for an infinite resistance:
+//
+//   { type, isConnected, params: [value, ...], isParamUsed: [boolean, ...], voltage, current, values: [{ name, text }, ...] }
+EMSCRIPTEN_KEEPALIVE const char *bb3_web_page_get_load_state(int slotIndex) {
+    static std::string json;
+    board::LoadState state;
+    board::getLoadState(slotIndex, state);
+    const LoadTypeInfo &info = getLoadTypeInfo(state.type);
+    json = "{\"type\":" + std::to_string(state.type);
+    json += std::string(",\"isConnected\":") + (state.isConnected ? "true" : "false");
+    json += ",\"params\":[";
+    for (int i = 0; i < state.numParams; i++) {
+        json += (i > 0 ? "," : "") + toJson(state.params[i] / info.params[i].factor);
+    }
+    json += "],\"isParamUsed\":[";
+    for (int i = 0; i < state.numParams; i++) {
+        json += i > 0 ? "," : "";
+        json += state.isParamUsed[i] ? "true" : "false";
+    }
+    json += "],\"voltage\":" + toJson(state.voltage);
+    json += ",\"current\":" + toJson(state.current);
+    json += ",\"values\":[";
+    for (int i = 0; i < state.numValues; i++) {
+        const LoadValue &value = state.values[i];
+        char text[64];
+        if (value.text) {
+            snprintf(text, sizeof(text), "%s", value.text);
+        } else {
+            snprintf(text, sizeof(text), "%.*f %s", value.decimals, value.value, value.unit);
+        }
+        json += i > 0 ? "," : "";
+        json += "{\"name\":" + toJson(std::string(value.name)) + ",\"text\":" + toJson(std::string(text)) + "}";
+    }
+    json += "]}";
+    return json.c_str();
+}
+
+EMSCRIPTEN_KEEPALIVE void bb3_web_page_set_load_type(int slotIndex, int type) {
+    if (type >= 0 && type < NUM_LOAD_TYPES) {
+        board::setLoadType(slotIndex, type);
+    }
+}
+
+// The parameter of the load if it is still of the type. The value is limited to the
+// range of the parameter.
+EMSCRIPTEN_KEEPALIVE void bb3_web_page_set_load_param(int slotIndex, int type, int index, double value) {
+    if (type >= 0 && type < NUM_LOAD_TYPES && index >= 0 && index < getLoadTypeInfo(type).numParams) {
+        const LoadParam &param = getLoadTypeInfo(type).params[index];
+        board::setLoadParam(slotIndex, type, index, std::min(std::max((float)(value * param.factor), param.min), param.max));
+    }
+}
+
+EMSCRIPTEN_KEEPALIVE void bb3_web_page_set_load_connected(int slotIndex, int isConnected) {
+    board::setLoadConnected(slotIndex, isConnected != 0);
+}
+
+EMSCRIPTEN_KEEPALIVE void bb3_web_page_reset_load(int slotIndex) {
+    board::resetLoad(slotIndex);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

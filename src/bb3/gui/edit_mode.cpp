@@ -967,7 +967,8 @@ void data_edit_value(DataOperationEnum operation, const WidgetCursor &widgetCurs
 void data_edit_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
         static char text[128];
-        g_numericKeypad.getInfoText(text, sizeof(text));
+        auto numericKeypad = (DeviceNumericKeypad *)getActiveNumericKeypad();
+        (numericKeypad ? numericKeypad : &g_numericKeypad)->getInfoText(text, sizeof(text));
         value = text;
     }
 }

@@ -101,6 +101,8 @@ add_library(bb3 OBJECT
     ${SRC}/bb3/history/summary_maker.cpp
     ${SRC}/bb3/history/database.cpp
     ${SRC}/bb3/libs/sqlite/sqlite3.c
+    load_test.cpp
+    ${SRC}/bb3/platform/simulator/load.cpp
 )
 include(${SRC}/bb3/libs/sqlite/sqlite.cmake)
 target_include_directories(bb3 PRIVATE

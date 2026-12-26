@@ -25,6 +25,8 @@
 #include <eez-bb3plus-sysmcu-firmware/src/ac_power.h>
 #include <eez-bb3plus-sysmcu-firmware/src/buzzer.h>
 
+#include <bb3/platform/simulator/load.h>
+
 // The simulated mainboard: the power outputs of the slots with the coupling
 // relays, the AC power of the modules, the ~DIB_FAULT line and the buzzer. The module libraries get it as
 // bb3_sim_board_t (module-bridge-local.cpp); the power stages of the modules,
@@ -44,6 +46,35 @@ const bb3_sim_board_t *get();
 
 // A new module instance in the slot: it has no power stage until it sets one.
 void resetSlot(int slotIndex);
+
+// The loads on the terminals of the slots, a resistor of 10 ohm at the start. A
+// load stays when another module is put in the slot.
+
+// The module in the slot has a power stage.
+bool hasPowerOutput(int slotIndex);
+
+struct LoadState {
+    int type; // LoadType
+    bool isConnected;
+    // the parameters of the type (getLoadTypeInfo)
+    int numParams;
+    float params[MAX_LOAD_PARAMS];
+    bool isParamUsed[MAX_LOAD_PARAMS];
+    // on the load, after the lead resistance
+    float voltage;
+    float current;
+    int numValues;
+    LoadValue values[MAX_LOAD_VALUES];
+};
+void getLoadState(int slotIndex, LoadState &state);
+
+// The new load starts from its initial state, with the parameters it had.
+void setLoadType(int slotIndex, int type);
+// Returns false if the value is out of range, or if the load is not of the type.
+bool setLoadParam(int slotIndex, int type, int index, float value);
+void setLoadConnected(int slotIndex, bool isConnected);
+// Back to the initial state: a capacitor at its initial voltage, a motor stopped, ...
+void resetLoad(int slotIndex);
 
 // The coupling relays (COUPLING_RELAY_* bits). The switching takes
 // COUPLING_RELAYS_DEAD_TIME_MS + COUPLING_RELAYS_SETTLE_MS (coupling_relays.c).

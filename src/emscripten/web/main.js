@@ -19,7 +19,7 @@
 // The page of the BB3+ web simulator. BB3+ (bb3-plus.js, bb3-plus.wasm) runs
 // in its own threads. This page shows it in 3D (front-panel.js) and passes the
 // display, the user switches, the knob of the encoder and the keyboard to it,
-// changes the modules in the slots, and has the console: the serial SCPI
+// changes the modules in the slots and the loads on them, and has the console: the serial SCPI
 // interface of BB3+.
 
 "use strict";
@@ -276,6 +276,8 @@ function initSlots() {
         frontPanel.setModuleTypes(types);
     }
 
+    initLoadPanel();
+
     var numSlots = Module._bb3_web_page_get_num_slots();
     for (var i = 0; i < numSlots; i++) {
         addSlotSelect(i, types);
@@ -312,8 +314,23 @@ function addSlotSelect(slotIndex, types) {
         saveFiles();
     });
     label.append(select);
-    document.getElementById("slots").append(label);
+
+    var loadButton = document.createElement("button");
+    loadButton.type = "button";
+    loadButton.id = "load-" + (slotIndex + 1);
+    loadButton.textContent = "Load";
+    loadButton.title = "The load on the terminals of slot " + (slotIndex + 1);
+    loadButton.hidden = true;
+    loadButton.addEventListener("click", function () {
+        showLoadPanel(loadSlot == slotIndex ? -1 : slotIndex);
+    });
+
+    var slot = document.createElement("div");
+    slot.className = "slot";
+    slot.append(label, loadButton);
+    document.getElementById("slots").append(slot);
     slotSelects.push(select);
+    loadButtons.push(loadButton);
 }
 
 // Called for every frame of the page.
@@ -336,8 +353,174 @@ function updateSlots() {
             select.disabled = disabled;
             select.title = coveringSlot != -1 ? "Covered by the module in slot " + (coveringSlot + 1) : "";
         }
+
+        var hasLoad = Module._bb3_web_page_has_power_output(slotIndex) != 0;
+        if (loadButtons[slotIndex].hidden == hasLoad) {
+            loadButtons[slotIndex].hidden = !hasLoad;
+            if (!hasLoad && loadSlot == slotIndex) {
+                showLoadPanel(-1);
+            }
+        }
+    });
+    if (loadSlot != -1 && performance.now() - loadUpdateTime >= LOAD_UPDATE_INTERVAL_MS) {
+        updateLoadPanel();
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The load panel: the load on the terminals of a slot with its parameters
+
+var LOAD_UPDATE_INTERVAL_MS = 200;
+
+var loadPanelElement = document.getElementById("load-panel");
+var loadTypeElement = document.getElementById("load-type");
+var loadConnectedElement = document.getElementById("load-connected");
+var loadParamsElement = document.getElementById("load-params");
+var loadValuesElement = document.getElementById("load-values");
+
+var loadButtons = [];
+// [{ name, params: [{ name, unit, min, max, options }, ...] }, ...]
+var loadTypes = [];
+// the slot of the panel, -1 if it is closed
+var loadSlot = -1;
+var loadUpdateTime = 0;
+// the type and the parameters that have the inputs, and the inputs: index -> element
+var shownLoadParams = "";
+var loadInputs = {};
+
+function initLoadPanel() {
+    loadTypes = JSON.parse(Module.ccall("bb3_web_page_get_load_types", "string", [], []));
+    loadTypes.forEach(function (type, i) {
+        loadTypeElement.append(new Option(type.name, i));
     });
 }
+
+function showLoadPanel(slotIndex) {
+    loadSlot = slotIndex;
+    loadPanelElement.hidden = slotIndex == -1;
+    loadButtons.forEach(function (button, i) {
+        button.classList.toggle("open", i == slotIndex);
+    });
+    if (slotIndex != -1) {
+        document.getElementById("load-title").textContent = "Load of slot " + (slotIndex + 1);
+        // new inputs: an old one can have the focus and a value that is not entered yet
+        shownLoadParams = "";
+        updateLoadPanel();
+    }
+}
+
+function addLoadInput(type, index) {
+    var param = loadTypes[type].params[index];
+    var input;
+    if (param.options) {
+        input = document.createElement("select");
+        param.options.forEach(function (name, i) {
+            input.append(new Option(name, i));
+        });
+    } else {
+        input = document.createElement("input");
+        input.type = "number";
+        input.step = "any";
+        input.min = param.min;
+        input.max = param.max;
+        input.title = param.min + " to " + param.max + " " + param.unit;
+        input.placeholder = "open";
+    }
+    input.addEventListener("change", function () {
+        if (running && loadSlot != -1 && input.value !== "") {
+            Module._bb3_web_page_set_load_param(loadSlot, type, index, parseFloat(input.value));
+        }
+        updateLoadPanel(input);
+    });
+    loadInputs[index] = input;
+
+    var unit = document.createElement("span");
+    unit.textContent = param.unit;
+    var label = document.createElement("label");
+    label.className = "load-row";
+    label.append(param.name, input, unit);
+    loadParamsElement.append(label);
+}
+
+function formatLoadNumber(value, decimals, unit) {
+    // without the minus of -0.000
+    return value.toFixed(decimals).replace(/^-(0\.0*)$/, "$1") + " " + unit;
+}
+
+function addLoadValue(name, text) {
+    var term = document.createElement("dt");
+    term.textContent = name;
+    var value = document.createElement("dd");
+    value.textContent = text;
+    loadValuesElement.append(term, value);
+}
+
+// Shows the state of the load. An input that is being edited keeps its text, unless it
+// is changedInput.
+function updateLoadPanel(changedInput) {
+    if (!running || loadSlot == -1) {
+        return;
+    }
+    loadUpdateTime = performance.now();
+    var state = JSON.parse(Module.ccall("bb3_web_page_get_load_state", "string", ["number"], [loadSlot]));
+
+    if (document.activeElement != loadTypeElement) {
+        loadTypeElement.value = state.type;
+    }
+    loadConnectedElement.checked = state.isConnected;
+
+    var params = JSON.stringify([state.type, state.isParamUsed]);
+    if (shownLoadParams != params) {
+        shownLoadParams = params;
+        loadInputs = {};
+        loadParamsElement.replaceChildren();
+        state.isParamUsed.forEach(function (isUsed, index) {
+            if (isUsed) {
+                addLoadInput(state.type, index);
+            }
+        });
+    }
+    Object.keys(loadInputs).forEach(function (index) {
+        var input = loadInputs[index];
+        var value = state.params[index] === null ? "" : String(state.params[index]);
+        if (input.value !== value && (input == changedInput || input != document.activeElement)) {
+            input.value = value;
+        }
+    });
+
+    loadValuesElement.replaceChildren();
+    addLoadValue("Voltage", formatLoadNumber(state.voltage, 3, "V"));
+    addLoadValue("Current", Math.abs(state.current) < 0.1 ? formatLoadNumber(state.current * 1000, 3, "mA") : formatLoadNumber(state.current, 4, "A"));
+    addLoadValue("Power", formatLoadNumber(state.voltage * state.current, 3, "W"));
+    state.values.forEach(function (value) {
+        addLoadValue(value.name, value.text);
+    });
+}
+
+loadTypeElement.addEventListener("change", function () {
+    if (running && loadSlot != -1) {
+        Module._bb3_web_page_set_load_type(loadSlot, parseInt(loadTypeElement.value));
+        updateLoadPanel();
+    }
+});
+
+loadConnectedElement.addEventListener("change", function () {
+    if (running && loadSlot != -1) {
+        Module._bb3_web_page_set_load_connected(loadSlot, loadConnectedElement.checked ? 1 : 0);
+        updateLoadPanel();
+    }
+});
+
+document.getElementById("load-reset").addEventListener("click", function () {
+    if (running && loadSlot != -1) {
+        Module._bb3_web_page_reset_load(loadSlot);
+        updateLoadPanel();
+    }
+});
+
+document.getElementById("load-close").addEventListener("click", function () {
+    showLoadPanel(-1);
+});
 
 ////////////////////////////////////////////////////////////////////////////////
 // The keyboard: KeyboardEvent.code to the USB HID usage of the key
@@ -408,6 +591,10 @@ function stop() {
     consoleSendElement.disabled = true;
     slotSelects.forEach(function (select) {
         select.disabled = true;
+    });
+    showLoadPanel(-1);
+    loadButtons.forEach(function (button) {
+        button.disabled = true;
     });
     if (frontPanel) {
         frontPanel.setEnabled(false);

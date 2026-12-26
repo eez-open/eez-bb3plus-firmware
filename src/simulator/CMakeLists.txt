@@ -10,6 +10,17 @@ if(MSVC)
   set(CMAKE_CXX_FLAGS  "${CMAKE_CXX_FLAGS} /utf-8 /W4 /wd4100 /wd4214 /wd4200 /wd4244 /wd4456 /wd4457 /wd4458 /wd4459 /wd4245 /wd4389 /wd4706 /wd4611 /wd4310")
 endif()
 
+# The debug build is optimized too, for the speed of the simulator. (/RTC1, the run time
+# checks of MSVC, can't be used with /O2.)
+foreach(flags CMAKE_C_FLAGS_DEBUG CMAKE_CXX_FLAGS_DEBUG)
+    if(MSVC)
+        string(REGEX REPLACE "/(Od|RTC1|Ob[0-9])" "" ${flags} "${${flags}}")
+        string(APPEND ${flags} " /O2")
+    else()
+        string(APPEND ${flags} " -O2")
+    endif()
+endforeach()
+
 set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${CMAKE_SOURCE_DIR}/cmake/")
 
 # (the simulator for the web browser, built with Emscripten, is in ../emscripten)

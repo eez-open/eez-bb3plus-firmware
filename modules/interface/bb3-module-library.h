@@ -65,14 +65,19 @@ typedef struct {
     float u_set;      // V
     float i_set;      // A
     float i_sink_max; // A, 0 without the down programmer
+    // The voltage is regulated and measured on the load, after the lead resistance.
+    bool remote_sense;
 } bb3_sim_power_stage_t;
 
 // The operating point of a power stage.
 typedef struct {
-    float u; // V, power stage output (In+ - In-)
+    float u; // V, power stage output (In+ - In-), on the load with remote_sense
     float i; // A, out of In+, negative while sinking
     bool cc; // limited by i_set
     bool cv; // regulates the voltage at u_set
+    // V, bb3_sim_power_stage_t::u_set the point is computed for. With coupled modules it
+    // can be older than the last one set.
+    float u_set;
 } bb3_sim_power_point_t;
 
 typedef struct {
@@ -81,11 +86,16 @@ typedef struct {
     void (*set_power_stage)(int slot_index, const bb3_sim_power_stage_t *stage);
 
     // The operating point of the slot's power stage, for the power stages of
-    // all the slots, the loads and the coupling relays.
-    void (*get_power_point)(int slot_index, bb3_sim_power_point_t *point);
+    // all the slots, the loads and the coupling relays. The loads change in time
+    // (a capacitor is charged, a motor starts), up to time_us: the time of
+    // bb3_sim_time_us, never less than in the last call. A module that simulates its
+    // output in steps calls it for every step.
+    void (*get_power_point)(int slot_index, uint64_t time_us, bb3_sim_power_point_t *point);
 
-    // The resistive load on the terminals of the slot (Out+ to Out-), ohm,
-    // 0 for a short circuit, INFINITY for an open circuit. 10 ohm at the start.
+    // Connects a resistor to the terminals of the slot (Out+ to Out-), in place of
+    // the load that is there: ohm, 0 for a short circuit, INFINITY for an open
+    // circuit. It is 10 ohm at the start. The user selects the other loads in the
+    // simulator, then get_load returns NAN.
     void (*set_load)(int slot_index, float ohm);
     float (*get_load)(int slot_index);
 
@@ -157,8 +167,8 @@ typedef struct {
     // Starts the module for the slot slot_index (0 is slot 1). Returns false
     // if it fails. A library is one module (its state is in its globals): for
     // the same module in another slot BB3+ loads a copy of the library. board
-    // is the simulated mainboard, NULL where there is none (the web
-    // simulator).
+    // is the simulated mainboard, for bb3_sim_instance_init (it is NULL in the web
+    // simulator, where bb3_sim_instance_init gets the board in another way).
     bool (*init)(const bb3_sim_board_t *board, int slot_index);
 
     // One frame exchange, data_length bytes each way: in_data is the frame

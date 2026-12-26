@@ -64544,72 +64544,6 @@
     },
     {
       "isStateStyle": false,
-      "objID": "aabc411a-9a90-78df-f10b-4f84f475a549",
-      "name": "edit_value_S_left",
-      "tags": "editing",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoCondensedMedium18",
-      "alignHorizontal": "left",
-      "alignVertical": "center",
-      "color": "text_regular",
-      "backgroundColor": "background",
-      "borderSize": 0,
-      "borderColor": "#D3D3D3",
-      "padding": 0
-    },
-    {
-      "isStateStyle": false,
-      "objID": "76e98a96-5bba-32d7-c860-3ceb05536552",
-      "name": "key",
-      "tags": "keypad",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "RobotoCondensedMedium29",
-      "alignHorizontal": "center",
-      "alignVertical": "center",
-      "color": "action_color",
-      "backgroundColor": "text_enable_background",
-      "borderColor": "#D3D3D3",
-      "padding": "0"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "9853eb0b-2270-dd2e-097a-93dc40f71d25",
-      "name": "key_disabled_2",
-      "useStyle": "key",
-      "state": "disabled",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "text_regular"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "7e373b5b-16c3-0a49-3400-6cc7d4bb3d57",
-      "name": "key_icons",
-      "tags": "keypad",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "font": "Icons_Keypad",
-      "alignHorizontal": "center",
-      "alignVertical": "center",
-      "color": "action_color",
-      "backgroundColor": "text_enable_background",
-      "borderColor": "#D3D3D3",
-      "padding": "0"
-    },
-    {
-      "isStateStyle": false,
-      "objID": "699ffb54-330b-996f-9bcd-1df3ffcc501c",
-      "name": "key_icons_disabled",
-      "useStyle": "key_icons",
-      "state": "disabled",
-      "conditionalStyles": [],
-      "childStyles": [],
-      "color": "text_regular"
-    },
-    {
-      "isStateStyle": false,
       "objID": "937d56e3-4f48-4341-c295-e184a5a76e1d",
       "name": "yt_graph_U_default",
       "tags": "dlog",
@@ -80571,6 +80505,446 @@
             }
           },
           {
+            "objID": "9f66f764-42e5-4385-b3b5-65e7635a0b20",
+            "name": "SIMUlator:SLOT:LOAD",
+            "tags": "simulator, slots",
+            "description": "Puts another load on the output terminals of the slot. It starts from its initial state, with the parameters it had. A 10 ohm resistor after the start of the simulator; a load stays when the module in the slot is changed. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "f7f5ccb2-8ec7-42b6-a036-6e10ac8779d2",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "5d7feb92-e12a-42eb-80f2-1154e39e6d06",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              },
+              {
+                "objID": "941aeb85-5612-4f28-aa92-239fed5a640d",
+                "name": "type",
+                "type": [
+                  {
+                    "objID": "e3224af4-88e0-460d-b6b3-2f5dc9fd9032",
+                    "type": "discrete",
+                    "enumeration": "SimulatorLoad"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The load:\n\n- `RESistor` (resistor)\n- `ELOad` (electronic load (constant current, resistance, power or voltage))\n- `WAVeform` (DC current with a sine, square or triangle and noise)\n- `IOT` (IoT device: sleeps, wakes up and transmits)\n- `CAPacitor` (capacitor)\n- `CONVerter` (DC/DC converter: constant power with a start and a stop voltage)\n- `LED` (LED string)\n- `LAMP` (incandescent lamp)\n- `MOTor` (DC motor)\n- `BATTery` (battery)\n- `FAULty` (resistor with a short circuit, an open circuit or a bouncing contact from time to time)\n- `SOLenoid` (solenoid or relay coil)\n- `HEATer` (heater with a thermostat)"
+              }
+            ],
+            "response": {
+              "objID": "0e4edef9-e4bf-4628-b493-f30a4ed13935",
+              "type": [
+                {
+                  "objID": "3623c7bc-4a80-42fa-8226-5c47fe3791d7",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "a3e460a6-d1ee-4a17-9d30-978bf1c79dd8",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "6d959072-bd95-4e83-a485-6155da58751c",
+            "name": "SIMUlator:SLOT:LOAD?",
+            "tags": "simulator, slots",
+            "description": "The type of the load on the output terminals of the slot. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "f1a575bc-fe3d-43ce-9eb5-9512e7408f4e",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "2cd6fce8-08d7-4674-9d4f-49c3a6498c13",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              }
+            ],
+            "response": {
+              "objID": "7b51e5d5-c664-44d7-b11f-8d77bf7a5638",
+              "type": [
+                {
+                  "objID": "986e1c51-666a-4f13-8d9c-f6785d66981f",
+                  "type": "discrete"
+                }
+              ],
+              "items": [],
+              "description": "The type of the load, e.g. `RES`, see `SIMUlator:SLOT:LOAD`."
+            },
+            "addressing": {
+              "objID": "fac6351e-3173-47c3-8514-531bf9d4a54c",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "08ff5353-4b4f-4d49-bcaf-d9776c74af37",
+            "name": "SIMUlator:SLOT:LOAD:CATalog?",
+            "tags": "simulator, slots",
+            "description": "All the types of the loads. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [],
+            "response": {
+              "objID": "e47fbe9e-8b03-4e1b-b0b4-ac25ad780fbe",
+              "type": [
+                {
+                  "objID": "e52e278a-9d07-4d8c-9ee9-48fc7b4bf6ab",
+                  "type": "discrete"
+                }
+              ],
+              "items": [],
+              "description": "The types of `SIMUlator:SLOT:LOAD`, separated by commas."
+            },
+            "addressing": {
+              "objID": "b9ab2679-9f63-4d21-a5c8-8e0165338c7f",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "56fabac0-99f9-4dcb-81fc-487cb90ff907",
+            "name": "SIMUlator:SLOT:LOAD:MEASure?",
+            "tags": "simulator, slots",
+            "description": "What the load in the slot has now. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "4bb5e625-ea49-4de9-8401-634e2d9a9150",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "0ebc75fd-4ea4-4375-99c6-f875886acb8d",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              }
+            ],
+            "response": {
+              "objID": "70946b2e-fcd6-48a8-b007-48f87e7e585a",
+              "type": [
+                {
+                  "objID": "49300864-55f4-4cc7-b562-0e0ded37063d",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "The voltage and the current of the load, then the values of its type:\n\n- `IOT`: `OFF`, `SLEEP`, `ACTIVE` or `TRANSMIT`\n- `CAPacitor`: the voltage of the capacitor without its ESR\n- `CONVerter`: `ON` or `OFF`, the voltage of the input capacitor\n- `LED`: the warm-up (%)\n- `LAMP`: the temperature of the filament (°C), the radiated power (% of the rated)\n- `MOTor`: the speed (rpm)\n- `BATTery`: the state of charge (%), the open circuit voltage\n- `FAULty`: `ON` during a fault, else `OFF`\n- `SOLenoid`: the position of the armature (%, 100 is pulled in)\n- `HEATer`: the temperature (°C), the thermostat `ON` (closed) or `OFF`"
+            },
+            "addressing": {
+              "objID": "5cee8fdb-6dc1-4378-bd8b-786dd6c73e66",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "2e51e2a5-17a5-4912-a16f-a9a9c7b15875",
+            "name": "SIMUlator:SLOT:LOAD:PARameter",
+            "tags": "simulator, slots",
+            "description": "Sets a parameter of the load in the slot. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "3ca1ebce-6fd2-4198-9075-4da82b3399f3",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "93cc0f64-1b99-422e-9346-aed256c1dc10",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              },
+              {
+                "objID": "b17324f4-a573-4eba-aada-fd6656db4e41",
+                "name": "name",
+                "type": [
+                  {
+                    "objID": "59e83c01-edb3-412f-adb1-4c1931bfd636",
+                    "type": "discrete"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The name of a parameter of the load in the slot, see `SIMUlator:SLOT:LOAD:PARameter:CATalog?`. The parameters are:\n\n- `RESistor`: `RESistance`\n- `ELOad`: `MODE` (`CC`, `CR`, `CP`, `CV`), `CURRent`, `RESistance`, `POWer`, `VOLTage`, `VMIN`, `SLEW` (A/s)\n- `WAVeform`: `SHAPe` (`SINe`, `SQUare`, `TRIangle`), `CURRent`, `AMPLitude`, `FREQuency`, `DUTY` (%), `NOISe` (A RMS)\n- `IOT`: `SLEep`, `ACTive`, `TRANsmit` (A), `PERiod`, `ATIMe`, `TTIMe` (s), `JITTer` (%), `VMIN`\n- `CAPacitor`: `CAPacitance`, `ESR`, `RPARallel`, `IVOLtage`\n- `CONVerter`: `POWer`, `EFFiciency` (%), `VSTArt`, `VSTOp`, `CAPacitance`, `SSTart` (s)\n- `LED`: `COUNt`, `VFORward`, `CURRent`, `RESistance`, `DRIFt` (%), `WTIMe` (s)\n- `LAMP`: `VOLTage`, `POWer`, `RATio`, `TIMe` (s)\n- `MOTor`: `RESistance`, `INDuctance`, `EMF` (Vs/rad), `INERtia` (kg m²), `FRICtion` (Nms), `TORQue` (Nm), `STALl` (`OFF`, `ON`)\n- `BATTery`: `CHEMistry` (`LIIon`, `LFP`, `LEAD`), `CELLs`, `CAPacity` (Ah), `SOC` (%), `RESistance`, `SPEed`\n- `FAULty`: `RESistance`, `FAULt` (`SHORt`, `OPEN`, `BOUNce`), `INTerval`, `DURation` (s), `TIMing` (`PERiodic`, `RANDom`)\n- `SOLenoid`: `RESistance`, `INDuctance`, `INCRease` (%), `IPULl`, `IRELease` (A), `TIMe` (s)\n- `HEATer`: `RESistance`, `HCAPacity` (J/K), `TRESistance` (K/W), `AMBient`, `TOFF`, `TON` (°C), `SPEed`\n- all: `LEAD`, the resistance of the leads"
+              },
+              {
+                "objID": "9be8350d-e09b-45bf-9892-64274dfa73aa",
+                "name": "value",
+                "type": [
+                  {
+                    "objID": "a4b88ebf-1d84-4ea9-b530-16574e93c691",
+                    "type": "numeric"
+                  },
+                  {
+                    "objID": "0fcd9fa2-fdb2-4437-85e5-b13625ace9db",
+                    "type": "discrete"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The value in the base unit (V, A, ohm, W, s, Hz, F, H or the unit given above) or with a suffix, e.g. `470UF`; one of the names given above for a parameter with options. `MINimum`, `MAXimum` or `DEFault`; `INFinity` for the resistance of `RESistor` (an open circuit)."
+              }
+            ],
+            "response": {
+              "objID": "d39ee6aa-9263-498c-a5ae-ae787999bf44",
+              "type": [
+                {
+                  "objID": "8bbbb355-5a4c-40fe-abbb-118195f57f46",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "c24bca54-ca21-40e3-8ace-e89d0be11ec4",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "d7db7fd8-ef09-4f16-a7ac-587dd1d54a25",
+            "name": "SIMUlator:SLOT:LOAD:PARameter?",
+            "tags": "simulator, slots",
+            "description": "A parameter of the load in the slot. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "974fd303-1331-4eab-9672-73daaf9dec06",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "74415410-7086-41d7-881a-e60c6905f2da",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              },
+              {
+                "objID": "0e867d6d-03b4-4fb5-a054-b2ce67f1a747",
+                "name": "name",
+                "type": [
+                  {
+                    "objID": "a8913465-14f7-482e-bf12-d997c4cfe465",
+                    "type": "discrete"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The name of the parameter, see `SIMUlator:SLOT:LOAD:PARameter`."
+              },
+              {
+                "objID": "b3a7bfb1-e73c-4624-a29d-8659f06cbe25",
+                "name": "limit",
+                "type": [
+                  {
+                    "objID": "751801e7-bccb-420a-b8a4-8bce840f5852",
+                    "type": "discrete"
+                  }
+                ],
+                "isOptional": true,
+                "description": "`MINimum`, `MAXimum` or `DEFault`: this value of the parameter instead of the set one."
+              }
+            ],
+            "response": {
+              "objID": "6ad7a55f-52b3-43bf-b7dd-c88efba87f15",
+              "type": [
+                {
+                  "objID": "d18776e7-bdb1-4887-b327-03c56e24ad71",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "The value in the base unit, or the name of the option."
+            },
+            "addressing": {
+              "objID": "3b65bd76-0b15-44c0-9f97-1a1ff57ef217",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "07e247c2-6ac6-4442-b35a-64422225155d",
+            "name": "SIMUlator:SLOT:LOAD:PARameter:CATalog?",
+            "tags": "simulator, slots",
+            "description": "The names of the parameters of the load in the slot. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "07ac22e9-d88c-46b4-bd97-218f1c79bd48",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "778d3333-9135-48dd-b3b4-37b0a5f38c6b",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              }
+            ],
+            "response": {
+              "objID": "990fa6b0-2909-497a-a7f7-962f20069b2d",
+              "type": [
+                {
+                  "objID": "4e136826-b575-413a-9769-95956da03674",
+                  "type": "discrete"
+                }
+              ],
+              "items": [],
+              "description": "The names, separated by commas, e.g. `CAP,ESR,RPAR,IVOL,LEAD`."
+            },
+            "addressing": {
+              "objID": "7e770398-8ffc-4453-a626-381c10f17f7b",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "47661813-e4d9-46dd-84c0-6a98e9c5cf25",
+            "name": "SIMUlator:SLOT:LOAD:RESet",
+            "tags": "simulator, slots",
+            "description": "Puts the load in the slot in its initial state, e.g. a capacitor at its initial voltage, a stopped motor or a cold lamp. The parameters stay. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "5358a946-176d-46fe-a192-0ee076762f79",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "a616357e-08c1-48ee-b8ae-d45b1dc64541",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              }
+            ],
+            "response": {
+              "objID": "5dd0262a-5379-477d-a91c-e82a93d80051",
+              "type": [
+                {
+                  "objID": "f7d7a1c0-74cf-4699-a4ca-f72afcec0d5a",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "60bebe2e-6c30-4d98-adb3-a4d19827a018",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "38269680-72bd-4b89-88c7-e8f89c82881a",
+            "name": "SIMUlator:SLOT:LOAD:STATe",
+            "tags": "simulator, slots",
+            "description": "Connects or disconnects the load in the slot. A disconnected load keeps its state, e.g. the voltage of a capacitor. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "04e5e8fa-c019-4880-aaa0-a14391e9bdf4",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "32331663-0fb5-499c-8a44-a7b87b26b53a",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              },
+              {
+                "objID": "71f90014-a1a1-42e0-8915-919b2d95608f",
+                "name": "connected",
+                "type": [
+                  {
+                    "objID": "1f2ebd15-7a95-4e59-b92a-d3f3abf16b11",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": false,
+                "description": "`ON` or `1`: connected. `OFF` or `0`: disconnected."
+              }
+            ],
+            "response": {
+              "objID": "ef85b566-e2ae-4cd8-80a9-3a6e9d21a8da",
+              "type": [
+                {
+                  "objID": "96097a60-60ce-42c8-8601-6f126aad0468",
+                  "type": "numeric"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "f3c92b8f-862f-454a-8fd7-9a6a4e2c966a",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "f53f1157-6be6-4cc3-9058-e2e4678e2d30",
+            "name": "SIMUlator:SLOT:LOAD:STATe?",
+            "tags": "simulator, slots",
+            "description": "The load in the slot is connected. Only in the simulator; on the BB3+ hardware error -113.",
+            "usedIn": [
+              "simulator"
+            ],
+            "parameters": [
+              {
+                "objID": "e1540e2a-489b-4adf-962e-40d7c219c69c",
+                "name": "slot",
+                "type": [
+                  {
+                    "objID": "988250fd-91e2-426d-a4ec-611329682109",
+                    "type": "integer"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The slot, 1 to 5."
+              }
+            ],
+            "response": {
+              "objID": "87c651d9-4f13-4c84-8e89-c114e83415ee",
+              "type": [
+                {
+                  "objID": "f3bca06e-73d2-4d69-8125-026758eedcfb",
+                  "type": "boolean"
+                }
+              ],
+              "items": [],
+              "description": "`1` if the load is connected, `0` if not."
+            },
+            "addressing": {
+              "objID": "c804d230-1ff6-4f56-b7e0-50fe7a2962b3",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "289512e6-0749-4579-ba3d-b5977a14c175",
             "name": "SIMUlator:SLOT:MODule",
             "tags": "simulator, slots",
@@ -82085,6 +82459,78 @@
             "objID": "e4692972-b2c7-4f70-b16c-e31c422a977d",
             "name": "PAR3",
             "value": "64"
+          }
+        ]
+      },
+      {
+        "objID": "8a2197da-008c-4ac5-a07b-4cfd189a9949",
+        "name": "SimulatorLoad",
+        "tags": "simulator, slots",
+        "members": [
+          {
+            "objID": "a47305db-a5d0-40cf-bf11-b0f56fc759bd",
+            "name": "RESistor",
+            "value": "0"
+          },
+          {
+            "objID": "6f5f2430-7e6c-4c60-ae87-6af5fcc7e8f1",
+            "name": "ELOad",
+            "value": "1"
+          },
+          {
+            "objID": "73234e87-3c9f-4c76-8752-434decfe1f0e",
+            "name": "WAVeform",
+            "value": "2"
+          },
+          {
+            "objID": "e170e882-0db1-4504-a2c7-0881476e8871",
+            "name": "IOT",
+            "value": "3"
+          },
+          {
+            "objID": "e174bce1-032d-4c7a-b0ec-b7157da745c8",
+            "name": "CAPacitor",
+            "value": "4"
+          },
+          {
+            "objID": "f427d038-6d24-47ed-82a1-dabc8c4171ed",
+            "name": "CONVerter",
+            "value": "5"
+          },
+          {
+            "objID": "4c16eed1-e6b9-4bd2-9bd2-533f94a828d7",
+            "name": "LED",
+            "value": "6"
+          },
+          {
+            "objID": "aec0701e-2e07-440e-94b3-9c71d3acdc6a",
+            "name": "LAMP",
+            "value": "7"
+          },
+          {
+            "objID": "097f4dda-d2c0-438e-80cc-bd59f544e1c1",
+            "name": "MOTor",
+            "value": "8"
+          },
+          {
+            "objID": "f87fcf56-779b-4c6d-a04e-b6af8a342129",
+            "name": "BATTery",
+            "value": "9"
+          },
+          {
+            "objID": "e4d6642e-003f-46ce-9fc7-ff007a55998d",
+            "name": "FAULty",
+            "value": "10"
+          },
+          {
+            "objID": "e94af621-58a4-404b-a945-8cc2de1d074d",
+            "name": "SOLenoid",
+            "value": "11"
+          },
+          {
+            "objID": "a5125fea-3acf-4594-8eb3-646752cf5476",
+            "name": "HEATer",
+            "value": "12"
           }
         ]
       },

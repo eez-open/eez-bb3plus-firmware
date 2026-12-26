@@ -78,7 +78,10 @@ main {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-#slots select {
+#slots select,
+#slots button,
+#load-panel select,
+#load-reset {
   padding: 4px 10px;
   background: var(--panel);
   color: var(--text);
@@ -88,7 +91,10 @@ main {
   cursor: pointer;
 }
 
-#slots select:hover:enabled {
+#slots select:hover:enabled,
+#slots button:hover:enabled,
+#load-panel select:hover,
+#load-reset:hover {
   border-color: var(--text-dim);
 }
 
@@ -137,6 +143,11 @@ main {
   gap: 8px 16px;
 }
 
+.slot {
+  display: flex;
+  gap: 6px;
+}
+
 #slots label {
   display: flex;
   align-items: center;
@@ -148,9 +159,124 @@ main {
   width: 130px;
 }
 
-#slots select:disabled {
+#slots select:disabled,
+#slots button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+#slots button.open {
+  border-color: var(--accent);
+}
+
+#load-panel {
+  position: absolute;
+  top: 28px;
+  right: 0;
+  width: 300px;
+  max-height: calc(100% - 28px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+#load-panel[hidden] {
+  display: none;
+}
+
+#load-panel header {
+  align-items: center;
+  justify-content: space-between;
+  padding: 0;
+  border: 0;
+}
+
+#load-panel h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+#load-close {
+  padding: 0 6px;
+  background: none;
+  color: var(--text-dim);
+  border: 0;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+#load-close:hover {
+  color: var(--text);
+}
+
+#load-params {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.load-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+#load-params .load-row {
+  display: grid;
+  grid-template-columns: 1fr 86px 44px;
+  color: var(--text-dim);
+}
+
+#load-params select {
+  grid-column: 2 / 4;
+}
+
+#load-params input {
+  min-width: 0;
+  padding: 3px 6px;
+  background: var(--background);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  text-align: right;
+  appearance: textfield;
+}
+
+#load-params input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+#load-params input:out-of-range {
+  border-color: var(--error);
+}
+
+#load-values {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 8px;
+  margin: 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+#load-values dt {
+  color: var(--text-dim);
+}
+
+#load-values dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 #console {

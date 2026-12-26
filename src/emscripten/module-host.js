@@ -21,7 +21,8 @@
 // memory. It exports bb3_get_module_library, malloc, memory and
 // __indirect_function_table, and it imports:
 //
-//   - "bb3": the functions of bb3-module-sim.c (the EEPROM file)
+//   - "bb3": the functions of bb3-module-sim.c (the EEPROM file, the simulated
+//     mainboard)
 //   - "wasi_snapshot_preview1": the clock, the output of printf and the
 //     environment variables (there are none)
 //
@@ -30,11 +31,14 @@
 
 addToLibrary({
     $bb3ModuleHost: {
-        // instanceId -> { memory, table, label, inData, outData, leds }
+        // instanceId -> { memory, table, label, inData, outData, leds, boardData }
         instances: {},
 
         // BB3_SIM_MAX_LEDS
         MAX_LEDS: 8,
+
+        // boardData: the structures of the simulated mainboard are copied through it
+        BOARD_DATA_SIZE: 64,
 
         // the text of the lines not finished yet, by file descriptor
         output: {},
@@ -105,13 +109,38 @@ addToLibrary({
                     // 1 if written
                     file_write: function (fileNamePtr, dataPtr, size) {
                         return bb3ModuleHost.fileWrite(host, fileNamePtr, dataPtr, size);
+                    },
+                    // bb3_sim_board_t
+                    board_set_power_stage: function (slotIndex, stagePtr, size) {
+                        HEAPU8.set(bb3ModuleHost.u8(host).subarray(stagePtr, stagePtr + size), host.boardData);
+                        _bb3_module_host_board_set_power_stage(slotIndex, host.boardData);
+                    },
+                    board_get_power_point: function (slotIndex, timeUs, pointPtr, size) {
+                        _bb3_module_host_board_get_power_point(slotIndex, timeUs, host.boardData);
+                        bb3ModuleHost.u8(host).set(HEAPU8.subarray(host.boardData, host.boardData + size), pointPtr);
+                    },
+                    board_set_load: function (slotIndex, ohm) {
+                        _bb3_module_host_board_set_load(slotIndex, ohm);
+                    },
+                    board_get_load: function (slotIndex) {
+                        return _bb3_module_host_board_get_load(slotIndex);
+                    },
+                    board_set_dib_fault: function (slotIndex, pullLow) {
+                        _bb3_module_host_board_set_dib_fault(slotIndex, pullLow);
+                    },
+                    board_is_dib_fault_low: function () {
+                        return _bb3_module_host_board_is_dib_fault_low();
+                    },
+                    board_take_dib_fault_edge: function (slotIndex) {
+                        return _bb3_module_host_board_take_dib_fault_edge(slotIndex);
                     }
                 },
 
                 wasi_snapshot_preview1: {
                     clock_time_get: function (clockId, precision, timePtr) {
-                        // 0 is the realtime clock, the others are monotonic
-                        var ms = clockId == 0 ? Date.now() : performance.now();
+                        // 0 is the realtime clock, the others are monotonic. performance.now()
+                        // starts with the thread, the modules need the same time.
+                        var ms = clockId == 0 ? Date.now() : performance.timeOrigin + performance.now();
                         bb3ModuleHost.view(host).setBigUint64(timePtr, BigInt(Math.round(ms * 1000)) * 1000n, true);
                         return WASI_ESUCCESS;
                     },
@@ -189,7 +218,9 @@ addToLibrary({
         }
     },
 
-    bb3_module_host_load__deps: ["$bb3ModuleHost", "$UTF8ToString", "$stringToUTF8", "$stringToNewUTF8", "malloc", "free", "bb3_module_host_file_read", "bb3_module_host_file_write"],
+    bb3_module_host_load__deps: ["$bb3ModuleHost", "$UTF8ToString", "$stringToUTF8", "$stringToNewUTF8", "malloc", "free", "bb3_module_host_file_read", "bb3_module_host_file_write",
+        "bb3_module_host_board_set_power_stage", "bb3_module_host_board_get_power_point", "bb3_module_host_board_set_load", "bb3_module_host_board_get_load",
+        "bb3_module_host_board_set_dib_fault", "bb3_module_host_board_is_dib_fault_low", "bb3_module_host_board_take_dib_fault_edge"],
     bb3_module_host_load: function (instanceId, wasm, wasmSize, label, library, librarySize, name, nameSize, frameSize) {
         var host = {
             label: UTF8ToString(label)
@@ -226,6 +257,8 @@ addToLibrary({
             if (!host.inData || !host.outData || !host.leds) {
                 throw new Error("out of memory");
             }
+            // in the memory of BB3+
+            host.boardData = _malloc(bb3ModuleHost.BOARD_DATA_SIZE);
         } catch (e) {
             err("[module " + host.label + "] " + e);
             return 0;
@@ -235,8 +268,11 @@ addToLibrary({
         return 1;
     },
 
-    bb3_module_host_unload__deps: ["$bb3ModuleHost"],
+    bb3_module_host_unload__deps: ["$bb3ModuleHost", "free"],
     bb3_module_host_unload: function (instanceId) {
+        if (bb3ModuleHost.instances[instanceId]) {
+            _free(bb3ModuleHost.instances[instanceId].boardData);
+        }
         delete bb3ModuleHost.instances[instanceId];
     },
 
@@ -244,7 +280,7 @@ addToLibrary({
     bb3_module_host_call_init: function (instanceId, func, slotIndex) {
         var host = bb3ModuleHost.instances[instanceId];
         try {
-            // no simulated mainboard (board NULL)
+            // board is NULL: the module gets it in bb3_sim_instance_init
             return host.table.get(func)(0, slotIndex) ? 1 : 0;
         } catch (e) {
             err("[module " + host.label + "] init: " + e);

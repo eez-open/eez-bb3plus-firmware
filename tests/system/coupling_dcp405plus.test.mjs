@@ -179,6 +179,8 @@ test("dcp405+ parallel: the balancing", {
 }, async bb3 => {
     await bb3.write("INST:COUP:TRAC PAR");
     await bb3.write("INST:SEL CH1");
+    // the offset is above the level of the HW OVP
+    await bb3.write("VOLT:PROT:STAT OFF");
     await bb3.write("VOLT 4");
     await bb3.write("CURR 8");
     await bb3.write("SIMU:LOAD 10");

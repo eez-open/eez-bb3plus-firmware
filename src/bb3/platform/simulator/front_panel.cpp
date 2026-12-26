@@ -39,8 +39,11 @@
 #include <bb3/module/module-bridge-local.h>
 #include <bb3/module/module-slot-change.h>
 #include <bb3/platform/encoder.h>
+#include <bb3/platform/simulator/board.h>
 #include <bb3/libs/image/qoi.h>
 #include <bb3/gui/app_context.h>
+#include <bb3/gui/data.h>
+#include <bb3/gui/keypad.h>
 #include <bb3/gui/remote_input.h>
 
 #include <bb3/gui/document.h>
@@ -636,6 +639,129 @@ static void updateKnobInput(bool isPageActive) {
     }
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// The load panel: the load on the terminals of a slot (load.h) with its parameters.
+// It is over the modules, beside the display, so BB3+ can be used while it is open.
+
+using simulator::LoadParam;
+using simulator::LoadTypeInfo;
+using simulator::LoadValue;
+using simulator::MAX_LOAD_PARAMS;
+using simulator::NUM_LOAD_TYPES;
+using simulator::getLoadTypeInfo;
+namespace board = simulator::board;
+
+// what the load has now is read so often
+static const uint32_t LOAD_REFRESH_PERIOD_MS = 200;
+
+// -1: the panel is closed
+static int g_loadSlot = -1;
+static board::LoadState g_loadState;
+static uint32_t g_loadStateTime;
+// the parameters that are used, indexes in LoadTypeInfo::params
+static int g_shownLoadParams[MAX_LOAD_PARAMS];
+static int g_numShownLoadParams;
+// on the numeric keypad
+static int g_editedLoadSlot;
+static int g_editedLoadType;
+static int g_editedLoadParam;
+
+static void updateLoadState() {
+    board::getLoadState(g_loadSlot, g_loadState);
+    g_loadStateTime = millis();
+    g_numShownLoadParams = 0;
+    for (int i = 0; i < g_loadState.numParams; i++) {
+        if (g_loadState.isParamUsed[i]) {
+            g_shownLoadParams[g_numShownLoadParams++] = i;
+        }
+    }
+}
+
+static void updateLoadPanel() {
+    if (g_loadSlot == -1) {
+        return;
+    }
+    if (!board::hasPowerOutput(g_loadSlot)) {
+        // the module is taken out
+        g_loadSlot = -1;
+    } else if (millis() - g_loadStateTime >= LOAD_REFRESH_PERIOD_MS) {
+        updateLoadState();
+    }
+}
+
+static void slotLoadButton(int slotIndex) {
+    g_loadSlot = g_loadSlot == slotIndex ? -1 : slotIndex;
+    if (g_loadSlot != -1) {
+        updateLoadState();
+    }
+}
+
+static Value makeLoadText(const char *text) {
+    return Value::makeStringRef(text, (int)strlen(text), 0x71c3e8a4);
+}
+
+static Value makeLoadNumber(double value, int decimals, const char *unit) {
+    if (fabs(value) < 0.5 * pow(10, -decimals)) {
+        // without the minus of -0.0
+        value = 0;
+    }
+    char text[64];
+    snprintf(text, sizeof(text), "%.*f %s", decimals, value, unit);
+    return makeLoadText(text);
+}
+
+// the parameter in the row of the list, nullptr if there is none
+static const LoadParam *getShownLoadParam(const WidgetCursor &widgetCursor, int &index) {
+    int row = widgetCursor.cursor;
+    if (g_loadSlot == -1 || row < 0 || row >= g_numShownLoadParams) {
+        return nullptr;
+    }
+    index = g_shownLoadParams[row];
+    return &getLoadTypeInfo(g_loadState.type).params[index];
+}
+
+static void setEditedLoadParam(float value) {
+    const LoadParam &param = getLoadTypeInfo(g_editedLoadType).params[g_editedLoadParam];
+    float baseValue = std::min(std::max((float)(value * param.factor), param.min), param.max);
+    board::setLoadParam(g_editedLoadSlot, g_editedLoadType, g_editedLoadParam, baseValue);
+    g_frontPanelAppContext.popPage();
+    if (g_loadSlot != -1) {
+        updateLoadState();
+    }
+}
+
+static void editLoadParam(const WidgetCursor &widgetCursor) {
+    int index;
+    const LoadParam *param = getShownLoadParam(widgetCursor, index);
+    if (!param || param->options) {
+        return;
+    }
+    g_editedLoadSlot = g_loadSlot;
+    g_editedLoadType = g_loadState.type;
+    g_editedLoadParam = index;
+
+    char label[64];
+    if (*param->unit) {
+        snprintf(label, sizeof(label), "%s (%s)", param->name, param->unit);
+    } else {
+        snprintf(label, sizeof(label), "%s", param->name);
+    }
+
+    NumericKeypadOptions options;
+    options.pageId = PAGE_ID_FRONT_PANEL_NUMERIC_KEYPAD;
+    options.min = (float)(param->min / param->factor);
+    options.max = (float)(param->max / param->factor);
+    options.def = (float)(param->def / param->factor);
+    options.enableMaxButton();
+    options.enableMinButton();
+    options.enableDefButton();
+    options.flags.signButtonEnabled = options.min < 0;
+    options.flags.dotButtonEnabled = true;
+
+    float value = (float)std::min(g_loadState.params[index] / param->factor, (double)options.max);
+    startNumericKeypad(&g_frontPanelAppContext, label, Value(value, UNIT_NONE), options, setEditedLoadParam, nullptr, nullptr);
+}
+
 #endif // OPTION_FRONT_PANEL_2D
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -655,6 +781,7 @@ void FrontPanelAppContext::stateManagment() {
     updateKnobInput(getActivePageId() == PAGE_ID_FRONT_PANEL);
     updateKnobPicture();
     updateSwitches(getActivePageId() == PAGE_ID_FRONT_PANEL);
+    updateLoadPanel();
 #endif
 }
 
@@ -834,6 +961,298 @@ void data_front_panel_slot4_module_types(DataOperationEnum operation, const Widg
 
 void data_front_panel_slot5_module_types(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     slotModuleTypes(4, operation, value);
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The load panel
+
+void data_front_panel_slot1_has_load(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = board::hasPowerOutput(0);
+    }
+#endif
+}
+
+void data_front_panel_slot2_has_load(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = board::hasPowerOutput(1);
+    }
+#endif
+}
+
+void data_front_panel_slot3_has_load(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = board::hasPowerOutput(2);
+    }
+#endif
+}
+
+void data_front_panel_slot4_has_load(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = board::hasPowerOutput(3);
+    }
+#endif
+}
+
+void data_front_panel_slot5_has_load(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = board::hasPowerOutput(4);
+    }
+#endif
+}
+
+void data_front_panel_load_is_at_right(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = g_loadSlot == 0 || g_loadSlot == 1;
+    }
+#endif
+}
+
+void data_front_panel_load_is_at_left(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = g_loadSlot >= 2;
+    }
+#endif
+}
+
+void data_front_panel_load_title(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        char text[32];
+        snprintf(text, sizeof(text), "Load of slot %d", g_loadSlot + 1);
+        value = makeLoadText(text);
+    }
+#endif
+}
+
+void data_front_panel_load_type(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = g_loadState.type;
+    } else if (operation == DATA_OPERATION_SET) {
+        if (g_loadSlot != -1 && value.getInt() >= 0 && value.getInt() < NUM_LOAD_TYPES) {
+            board::setLoadType(g_loadSlot, value.getInt());
+            updateLoadState();
+        }
+    }
+#endif
+}
+
+void data_front_panel_load_types(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        static Value g_options;
+        if (!g_options.isArray()) {
+            g_options = makeOptions(NUM_LOAD_TYPES, [](int i) { return Value(getLoadTypeInfo(i).name); });
+        }
+        value = g_options;
+    }
+#endif
+}
+
+void data_front_panel_load_is_connected(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = g_loadState.isConnected;
+    } else if (operation == DATA_OPERATION_SET) {
+        if (g_loadSlot != -1) {
+            board::setLoadConnected(g_loadSlot, value.toBool());
+            updateLoadState();
+        }
+    }
+#endif
+}
+
+void data_front_panel_load_params(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_COUNT || operation == DATA_OPERATION_GET) {
+        value = g_numShownLoadParams;
+    }
+#endif
+}
+
+void data_front_panel_load_param_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        int index;
+        const LoadParam *param = getShownLoadParam(widgetCursor, index);
+        value = param ? param->name : "";
+    }
+#endif
+}
+
+void data_front_panel_load_param_is_option(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        int index;
+        const LoadParam *param = getShownLoadParam(widgetCursor, index);
+        value = param && param->options ? 1 : 0;
+    }
+#endif
+}
+
+void data_front_panel_load_param_value(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        int index;
+        const LoadParam *param = getShownLoadParam(widgetCursor, index);
+        if (param && isinf(g_loadState.params[index])) {
+            value = "Open circuit";
+        } else if (param) {
+            // the digits of a float, without an exponent
+            double number = g_loadState.params[index] / param->factor;
+            int decimals = 0;
+            char text[64];
+            do {
+                snprintf(text, sizeof(text), "%.*f", decimals, number);
+            } while (fabs(atof(text) - number) > 1e-6 * fabs(number) && ++decimals <= 9);
+            value = makeLoadNumber(number, decimals, param->unit);
+        }
+    }
+#endif
+}
+
+void data_front_panel_load_param_option(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    int index;
+    const LoadParam *param = getShownLoadParam(widgetCursor, index);
+    if (param && param->options) {
+        if (operation == DATA_OPERATION_GET) {
+            value = (int)g_loadState.params[index];
+        } else if (operation == DATA_OPERATION_SET) {
+            board::setLoadParam(g_loadSlot, g_loadState.type, index, (float)value.getInt());
+            updateLoadState();
+        }
+    }
+#endif
+}
+
+void data_front_panel_load_param_options(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        int index;
+        const LoadParam *param = getShownLoadParam(widgetCursor, index);
+        if (param && param->options) {
+            static Value g_options[NUM_LOAD_TYPES][MAX_LOAD_PARAMS];
+            Value &options = g_options[g_loadState.type][index];
+            if (!options.isArray()) {
+                options = makeOptions((int)param->max + 1, [param](int i) { return Value(param->optionNames[i]); });
+            }
+            value = options;
+        }
+    }
+#endif
+}
+
+void data_front_panel_load_voltage(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = makeLoadNumber(g_loadState.voltage, 3, "V");
+    }
+#endif
+}
+
+void data_front_panel_load_current(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = fabsf(g_loadState.current) < 0.1f ? makeLoadNumber(g_loadState.current * 1000, 3, "mA") : makeLoadNumber(g_loadState.current, 4, "A");
+    }
+#endif
+}
+
+void data_front_panel_load_power(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        value = makeLoadNumber(g_loadState.voltage * g_loadState.current, 3, "W");
+    }
+#endif
+}
+
+void data_front_panel_load_values(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_COUNT || operation == DATA_OPERATION_GET) {
+        value = g_loadState.numValues;
+    }
+#endif
+}
+
+void data_front_panel_load_value_name(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        int i = widgetCursor.cursor;
+        value = i >= 0 && i < g_loadState.numValues ? g_loadState.values[i].name : "";
+    }
+#endif
+}
+
+void data_front_panel_load_value_text(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+#if OPTION_FRONT_PANEL_2D
+    if (operation == DATA_OPERATION_GET) {
+        int i = widgetCursor.cursor;
+        if (i >= 0 && i < g_loadState.numValues) {
+            const LoadValue &loadValue = g_loadState.values[i];
+            value = loadValue.text ? Value(loadValue.text) : makeLoadNumber(loadValue.value, loadValue.decimals, loadValue.unit);
+        }
+    }
+#endif
+}
+
+void action_front_panel_slot1_load() {
+#if OPTION_FRONT_PANEL_2D
+    slotLoadButton(0);
+#endif
+}
+
+void action_front_panel_slot2_load() {
+#if OPTION_FRONT_PANEL_2D
+    slotLoadButton(1);
+#endif
+}
+
+void action_front_panel_slot3_load() {
+#if OPTION_FRONT_PANEL_2D
+    slotLoadButton(2);
+#endif
+}
+
+void action_front_panel_slot4_load() {
+#if OPTION_FRONT_PANEL_2D
+    slotLoadButton(3);
+#endif
+}
+
+void action_front_panel_slot5_load() {
+#if OPTION_FRONT_PANEL_2D
+    slotLoadButton(4);
+#endif
+}
+
+void action_front_panel_load_edit_param() {
+#if OPTION_FRONT_PANEL_2D
+    editLoadParam(getFoundWidgetAtDown());
+#endif
+}
+
+void action_front_panel_load_reset() {
+#if OPTION_FRONT_PANEL_2D
+    if (g_loadSlot != -1) {
+        board::resetLoad(g_loadSlot);
+        updateLoadState();
+    }
+#endif
+}
+
+void action_front_panel_load_close() {
+#if OPTION_FRONT_PANEL_2D
+    g_loadSlot = -1;
+#endif
 }
 
 } // namespace gui
