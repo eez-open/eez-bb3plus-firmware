@@ -238,10 +238,10 @@ static void step_start(void) {
         if (!trigger_state.step_done[resource]) {
             // the set value is the trigger level, the DAC stays at 0 until the
             // ramp starts (the output is enabled)
-            channel_state.transient_dac[resource] = true;
             if (resource == CH_RESOURCE_U) {
-                hw_set_u_dac(0);
+                channel_start_step_ramp();
             } else {
+                channel_state.transient_dac[CH_RESOURCE_I] = true;
                 hw_set_i_dac(0);
             }
         }
@@ -275,7 +275,11 @@ static bool step_tick(void) {
     for (uint8_t resource = 0; resource < 2; resource++) {
         if (!trigger_state.step_done[resource] && elapsed >= channel_state.output_delay + channel_state.ramp_duration[resource]) {
             trigger_state.step_done[resource] = true;
-            channel_state.transient_dac[resource] = false;
+            if (resource == CH_RESOURCE_U) {
+                channel_end_step_ramp();
+            } else {
+                channel_state.transient_dac[CH_RESOURCE_I] = false;
+            }
             channel_apply_dacs();
         }
     }
@@ -340,9 +344,8 @@ static void stop(bool output_off);
 static void finish(void) {
     trigger_state.running = false;
     bb3_trigger_finish();
-    for (uint8_t resource = 0; resource < 2; resource++) {
-        channel_state.transient_dac[resource] = false;
-    }
+    channel_end_step_ramp();
+    channel_state.transient_dac[CH_RESOURCE_I] = false;
     restore_execution_range();
     channel_apply_dacs();
 }

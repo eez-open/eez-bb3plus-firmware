@@ -97,6 +97,12 @@ channel_t channel_state;
 #define OE_RAMP_DURATION_US 2000
 #define OE_RAMP_SETTLE_US 2000
 
+// The U ramp of a STEP starts from 0 also when the output is on: the voltage on the
+// output capacitance is then above the DAC and the HW OVP comparator would fire. HW OVP
+// is deactivated before it, and activated this long after the ramp, as after the ramp of
+// the output enable.
+#define STEP_RAMP_SETTLE_US 2000
+
 // after the set voltage is lowered, HW OVP is deactivated (and SW OVP doesn't
 // trip) while the output discharges. The HW OVP comparator fires when it is
 // activated sooner than ~20 ms after the step, although the output has settled
@@ -601,6 +607,23 @@ static void set_hw_ovp_active(bool active) {
         if (active) {
             channel_state.hw_ovp_active_us = hw_tick_us();
         }
+    }
+}
+
+void channel_start_step_ramp(void) {
+    set_hw_ovp_active(false);
+    channel_state.step_ramp_running = true;
+    channel_state.step_ramp_settling = false;
+    channel_state.transient_dac[CH_RESOURCE_U] = true;
+    hw_set_u_dac(0);
+}
+
+void channel_end_step_ramp(void) {
+    channel_state.transient_dac[CH_RESOURCE_U] = false;
+    if (channel_state.step_ramp_running) {
+        channel_state.step_ramp_running = false;
+        channel_state.step_ramp_settling = true;
+        channel_state.step_ramp_end_us = hw_tick_us();
     }
 }
 
@@ -1338,9 +1361,14 @@ static void hw_ovp_tick(void) {
         }
     }
 
+    if (channel_state.step_ramp_settling && hw_tick_us() - channel_state.step_ramp_end_us >= STEP_RAMP_SETTLE_US) {
+        channel_state.step_ramp_settling = false;
+    }
+
     if (!channel_state.falling_edge && is_hw_ovp_enabled() && is_over_hw_ovp_threshold()) {
-        // after the ramp of the output enable
-        if (!channel_state.hw_ovp_active && !channel_state.oe_ramp_pending && !channel_state.oe_ramp_settling && is_u_dac_over_hw_ovp_threshold()) {
+        // after the ramp of the output enable or of a STEP
+        bool ramp = channel_state.oe_ramp_pending || channel_state.oe_ramp_settling || channel_state.step_ramp_running || channel_state.step_ramp_settling;
+        if (!channel_state.hw_ovp_active && !ramp && is_u_dac_over_hw_ovp_threshold()) {
             set_hw_ovp_active(true);
         }
     } else {

@@ -341,6 +341,11 @@ typedef struct {
     bool oe_ramp_synced;
     bool oe_ramp_settling;
     uint32_t oe_ramp_sync_us;
+    // STEP: the U DAC is at 0 or ramps to the trigger level, then the output
+    // settles from step_ramp_end_us (HW OVP waits for it)
+    bool step_ramp_running;
+    bool step_ramp_settling;
+    uint32_t step_ramp_end_us;
     bool hw_ovp_active;
     // hw_tick_us() when HW OVP was activated
     uint32_t hw_ovp_active_us;
@@ -485,6 +490,10 @@ float channel_i_mon_full_scale(uint8_t range);
 // transient mode) and the current range to the hardware; the leader of a
 // coupling at the next sync pulse (channel_write_dacs then).
 void channel_apply_dacs(void);
+// The U ramp of a STEP (trigger.c): start sets the U DAC to 0, where it stays until
+// hw_set_dac_ramp. end is called when the ramp is done or stopped.
+void channel_start_step_ramp(void);
+void channel_end_step_ramp(void);
 void channel_write_dacs(void);
 
 bool channel_is_voltage_calibration_exists(void);
