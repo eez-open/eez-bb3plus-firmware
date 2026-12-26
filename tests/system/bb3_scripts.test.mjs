@@ -208,6 +208,23 @@ test("Voltage Stepper: Next, a step, the settings file", options(["dcp405plus", 
     assert.deepEqual(await bb3.errors(), []);
 });
 
+test("DIB2 Test Board: the simulated board, the LEDs, a sequence", options(["dcp405plus"], files("DIB2 Test Board", "DIB2 Test Board")), async bb3 => {
+    await run(bb3, "DIB2 Test Board.py");
+    await touch(bb3, [458, 84]); // LED2
+    await touch(bb3, [734, 84]); // LED5
+    // Frequency has the focus of the encoder, so one touch opens the keypad
+    await touch(bb3, [500, 320]);
+    await enterOnKeypad(bb3, "20");
+    await touch(bb3, [600, 384]); // Run
+    await sleep(2000);
+    await touch(bb3, [550, 84]); // LED3 ends the sequence
+    // an exception in a handler would have ended the script
+    assert.ok(await running(bb3));
+    await touch(bb3, BACK);
+    await waitForEnd(bb3);
+    assert.deepEqual(await bb3.errors(), []);
+});
+
 test("DC Power: channel 2, the voltage, the output", options(["dcp405plus", "dcp405plus"], ["DC Power App/DC Power.app"]), async bb3 => {
     await run(bb3, "DC Power.app");
     await touch(bb3, [168, 30]); // CH2
