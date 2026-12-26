@@ -70897,6 +70897,132 @@
             }
           },
           {
+            "objID": "099992c3-1a35-4908-962d-93d5c37f53b5",
+            "name": "SENSe:HISTory:REQuest:STATistics",
+            "tags": "history",
+            "description": "Asks for the measurements of a field over a time range, as `SENSe:HISTory:STATistics?` does, but it doesn't wait for them. The measurements come later as a frame of the push port with the given number (`FRAME_HISTORY_STATISTICS`), so a lot of samples don't hold up the other commands. If it takes long the ones that don't need the samples come first, in a frame of their own. `SENSe:HISTory:REQuest:STATistics:ABORt` stops it. Only on a push port connection. An error is in the frame.",
+            "parameters": [
+              {
+                "objID": "b810ed65-1a3f-4ad8-9cd6-8425a9d41e7c",
+                "name": "id",
+                "type": [
+                  {
+                    "objID": "d1aea080-b66b-4145-bbf1-d170a9a8a84a",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The number of the answer (0 - 4294967295)."
+              },
+              {
+                "objID": "faae4396-6639-4599-a2bd-1a5d06d82985",
+                "name": "source",
+                "type": [
+                  {
+                    "objID": "5982142d-8263-4cdb-85ae-e0a23f4a87be",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The source, see `SENSe:HISTory:CATalog?`. Error -224 if there is no such source or field."
+              },
+              {
+                "objID": "e7759f95-7485-442d-b338-27bab33a96d6",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "e81631ba-77d5-4bc8-b507-b024c7a2ddfc",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The name of the field."
+              },
+              {
+                "objID": "a46df859-baca-4a27-83a6-58f8b486b657",
+                "name": "from",
+                "type": [
+                  {
+                    "objID": "9879e7fd-e44b-4904-904f-51da04cd6cd9",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The start of the time range: UTC, seconds since 1970."
+              },
+              {
+                "objID": "cca83e1e-f5d6-4456-8c54-871980d2f2e1",
+                "name": "to",
+                "type": [
+                  {
+                    "objID": "2ee13df9-cb1f-4af7-804e-9865cef0b3c5",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The end of the time range: UTC, seconds since 1970. Error -222 if it is before `from`."
+              },
+              {
+                "objID": "228b0524-15d5-41dc-ac6a-ea4a07fa2c0e",
+                "name": "samples",
+                "type": [
+                  {
+                    "objID": "23e1e1af-6716-4b48-ab50-e5ae2c8d4fd7",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": true,
+                "description": "`OFF`: only the first 5 values, which is faster. `ON` if omitted."
+              }
+            ],
+            "response": {
+              "objID": "d8aadfb0-c307-486f-b2e8-6d2226ab0462",
+              "type": [
+                {
+                  "objID": "52de9d50-7008-404b-8e85-9eb597d0f3e5"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "0758c1a6-1c2c-4f19-89d5-835615000247",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "0ed6e298-5bee-4029-b058-2f0459fbe7ad",
+            "name": "SENSe:HISTory:REQuest:STATistics:ABORt",
+            "tags": "history",
+            "description": "Stops a `SENSe:HISTory:REQuest:STATistics` or `SENSe:HISTory:RECording:REQuest:STATistics` of the same push port connection: no more frames come with its number. No error if it is finished already.",
+            "parameters": [
+              {
+                "objID": "b134770c-a476-41e6-83fe-0164cf797bd1",
+                "name": "id",
+                "type": [
+                  {
+                    "objID": "377dca75-b71d-4f80-837d-3e7a8ac67005",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The number given to the command."
+              }
+            ],
+            "response": {
+              "objID": "03e4cfb4-ca7f-43c5-9ae2-e74c4c41dc5f",
+              "type": [
+                {
+                  "objID": "083c9323-a12e-45d8-b8c9-8e9782fec082"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "15fdab05-f876-4786-aa3a-2b206d97efc6",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "5d18c5f1-147d-4bbf-b35f-1dc12fca8d99",
             "name": "SENSe:HISTory:EVENts?",
             "tags": "history",
@@ -71596,7 +71722,7 @@
             "objID": "b0f40386-e84c-459e-b725-e0c1f35e70c0",
             "name": "SENSe:HISTory:INTegral?",
             "tags": "history",
-            "description": "The integral of a field over a time range: the energy (Ws) of a power, the charge (As) of a current. Divide it by 3600 for Wh or Ah. For at most a minute with detail it is of exactly this range, otherwise of its whole seconds, from the records of the seconds. The second value is the time with valid readings. Error -224 for a bit field. Error -250 if the history is off.",
+            "description": "The integral of a field over a time range: the energy (Ws) of a power, the charge (As) of a current. Divide it by 3600 for Wh or Ah. It is of the readings `SENSe:HISTory:STATistics?` measures. Error -224 for a bit field. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "30986f0e-d471-45f5-adc2-e77cf46fd491",
@@ -71644,7 +71770,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "The end of the time range (not in it): UTC, seconds since 1970. Error -222 if it is before `from`."
+                "description": "The end of the time range: UTC, seconds since 1970. Error -222 if it is before `from`."
               }
             ],
             "response": {
@@ -71660,6 +71786,148 @@
             },
             "addressing": {
               "objID": "e27ec854-3ed7-4df9-b43c-a20934fe3c45",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "91382785-1cc2-4d20-a4a0-02a46c8fb34e",
+            "name": "SENSe:HISTory:SAMPle?",
+            "tags": "history",
+            "description": "The value of a field at a time: the sample of the detail (`SENSe:HISTory:RULE`) or of a recording that has this time in it. Where there is no detail it is the second, with its minimum, maximum and average. The cursors of the History page show it. Error -250 if the history is off.",
+            "parameters": [
+              {
+                "objID": "1b2cc39a-7caa-4623-b2a4-b5c252900633",
+                "name": "source",
+                "type": [
+                  {
+                    "objID": "21513a42-e219-47cd-b1c9-6090d2768f70",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The source, see `SENSe:HISTory:CATalog?`. Error -224 if there is no such source or field."
+              },
+              {
+                "objID": "a2d63c6f-2d0b-4959-9037-b3c9231bdc22",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "64d58ef9-2a20-4be7-b376-e79b00de0f5a",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The name of the field."
+              },
+              {
+                "objID": "a884bd3c-34ea-427d-95f1-45968823734c",
+                "name": "time",
+                "type": [
+                  {
+                    "objID": "4cafe95c-2869-405f-96f2-8db7a9605575",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The time: UTC, seconds since 1970."
+              }
+            ],
+            "response": {
+              "objID": "9849fdba-1d2f-4f11-85b6-2ce97cdb659d",
+              "type": [
+                {
+                  "objID": "2e0c118c-8103-4185-94d0-1075b30e5990",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "As `SENSe:HISTory:DATA?` for one point: 1 and its 6 values, or 0 if there is no reading at this time."
+            },
+            "addressing": {
+              "objID": "72107750-0826-4845-b7a3-512eb363d062",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "85dee298-40ea-40af-9fe3-69c3e6d89244",
+            "name": "SENSe:HISTory:STATistics?",
+            "tags": "history",
+            "description": "The measurements of a field over a time range, as on the History page. They are of the samples of the detail that have their middle in the range, both ends included. Where there is no detail, and for a range longer than a minute, the first 5 values are of the seconds that have their middle in it. The other values are only of the samples: of all of them, also with gaps between them, at most of the newest 100000000. The command waits for them, with a lot of samples it can take some seconds (`SENSe:HISTory:REQuest:STATistics` doesn't wait). Error -224 for a bit field. Error -250 if the history is off.",
+            "parameters": [
+              {
+                "objID": "1f315f11-b5d7-481c-8d68-24ba634eb7e6",
+                "name": "source",
+                "type": [
+                  {
+                    "objID": "8ac479b6-7b2d-409e-945f-f9db7729bf53",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The source, see `SENSe:HISTory:CATalog?`. Error -224 if there is no such source or field."
+              },
+              {
+                "objID": "5f9ac1c5-d013-44cf-b89b-6641dee96e4f",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "a3e4dcfe-2a66-495e-8345-3c13904edf18",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The name of the field."
+              },
+              {
+                "objID": "3c338384-32ea-4ee2-bd54-16b90fa45342",
+                "name": "from",
+                "type": [
+                  {
+                    "objID": "adbdbf09-20c5-446f-acfd-43d256f4f2d9",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The start of the time range: UTC, seconds since 1970."
+              },
+              {
+                "objID": "ff9603fd-c62f-45ac-9962-80329b097b70",
+                "name": "to",
+                "type": [
+                  {
+                    "objID": "79d835e8-81f1-469d-8d97-e7f1afe69ce4",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The end of the time range: UTC, seconds since 1970. Error -222 if it is before `from`."
+              },
+              {
+                "objID": "8cf5610f-555c-4fcf-8005-68db51b0263e",
+                "name": "samples",
+                "type": [
+                  {
+                    "objID": "a740c42e-6fd9-4361-9e51-5f7c80681377",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": true,
+                "description": "`OFF`: only the first 5 values, which is faster. `ON` if omitted."
+              }
+            ],
+            "response": {
+              "objID": "708d463c-5c46-43a0-aa3d-99d206b29f76",
+              "type": [
+                {
+                  "objID": "4427b045-9116-4529-830a-38b45b0ceae5",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "21 values, `nan` for one that is not there: the mean, the minimum, the maximum, the integral, the seconds with valid readings, the number of samples the following values are of, the RMS, the AC RMS, the top, the base, the amplitude, the overshoot (%), the undershoot (%), the frequency (Hz), the period, the rise time, the fall time, the positive width, the negative width (seconds), the positive duty cycle and the negative duty cycle (%)."
+            },
+            "addressing": {
+              "objID": "8802f978-cfd5-4946-a8e8-75ed03d16cfc",
               "kind": "auto"
             }
           },
@@ -71851,6 +72119,172 @@
             }
           },
           {
+            "objID": "a4924854-b8f0-44c4-a56a-47fe0f5568ff",
+            "name": "SENSe:HISTory:RECording:SAMPle?",
+            "tags": "history, dlog",
+            "description": "The sample of a field in a recording at a time, as `SENSe:HISTory:SAMPle?`. Error -250 if the history is off.",
+            "parameters": [
+              {
+                "objID": "e3fc218c-5922-4e9a-a6d6-4161e1c12274",
+                "name": "id",
+                "type": [
+                  {
+                    "objID": "4e3f1d30-4451-4f39-a90a-bece2fdf3379",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The id of the recording, see `SENSe:HISTory:RECording:CATalog?`. Error -224 if there is no such recording."
+              },
+              {
+                "objID": "1a2c8ac3-cdde-44fc-b9cf-15a5b21fdd72",
+                "name": "source",
+                "type": [
+                  {
+                    "objID": "ebf5685a-89f9-4081-a9a7-27d473bbff48",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The source of the field, see `SENSe:HISTory:RECording:FIELds?`. Error -224 if the field is not in the recording."
+              },
+              {
+                "objID": "24055262-8830-4337-95ca-a9931ad6a8e4",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "8b9b32de-dec3-472d-8cef-947f1d74300f",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The name of the field."
+              },
+              {
+                "objID": "2abaebd6-4104-428d-8f95-e38204df4dc9",
+                "name": "time",
+                "type": [
+                  {
+                    "objID": "4bfd8e0d-64e3-40a6-bad0-7678c4fc221d",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The time: UTC, seconds since 1970."
+              }
+            ],
+            "response": {
+              "objID": "6853e309-585b-45b9-8f4f-0a0d7b8c4f78",
+              "type": [
+                {
+                  "objID": "d4714e35-b321-4bb4-bc84-e0ce1c7f0ffb",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "See `SENSe:HISTory:SAMPle?`."
+            },
+            "addressing": {
+              "objID": "87b5a8b5-600f-48f2-adb9-75848bd2ee25",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "0ae379d1-1392-452c-b360-1dc555e1aca4",
+            "name": "SENSe:HISTory:RECording:STATistics?",
+            "tags": "history, dlog",
+            "description": "The measurements of a field in a recording over a time range, as `SENSe:HISTory:STATistics?`: all of them are of all the samples of the recording that have their middle in the range, both ends included. Error -224 for a bit field. Error -250 if the history is off.",
+            "parameters": [
+              {
+                "objID": "82adb7e5-e131-4874-8058-01a2874ac91f",
+                "name": "id",
+                "type": [
+                  {
+                    "objID": "44f0831f-966e-43f3-a386-0ea9d87b02f7",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The id of the recording, see `SENSe:HISTory:RECording:CATalog?`. Error -224 if there is no such recording."
+              },
+              {
+                "objID": "f14b1a95-e904-4f5f-b8c8-c75b916c64ba",
+                "name": "source",
+                "type": [
+                  {
+                    "objID": "ef723cf1-607a-4ab8-90c8-693d896372b9",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The source of the field, see `SENSe:HISTory:RECording:FIELds?`. Error -224 if the field is not in the recording."
+              },
+              {
+                "objID": "dfe2db65-acdc-4834-a7bb-05e3d6daccb9",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "fb31d984-f227-49b0-9252-775b94582ca1",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The name of the field."
+              },
+              {
+                "objID": "8c1ca04d-0f6f-4a7b-a080-8a0dde85e6d4",
+                "name": "from",
+                "type": [
+                  {
+                    "objID": "064c282c-fd03-480c-8307-af7dfd51eef5",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The start of the time range: UTC, seconds since 1970."
+              },
+              {
+                "objID": "147e3ae4-6986-4d95-8e77-81f547fdc566",
+                "name": "to",
+                "type": [
+                  {
+                    "objID": "7ac57c0d-9d72-4c65-9a8c-6229f54c9086",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The end of the time range: UTC, seconds since 1970. Error -222 if it is before `from`."
+              },
+              {
+                "objID": "9d161c52-a870-47d5-a26f-85b672b09c19",
+                "name": "samples",
+                "type": [
+                  {
+                    "objID": "41328e31-b2e1-4d66-aa2a-7ac1d2b0af3c",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": true,
+                "description": "`OFF`: only the first 5 values, which is faster. `ON` if omitted."
+              }
+            ],
+            "response": {
+              "objID": "b193a56f-5769-42b1-98a3-a4129285a148",
+              "type": [
+                {
+                  "objID": "3b1848a2-0de7-4f10-a36b-a84536a8045e",
+                  "type": "any"
+                }
+              ],
+              "items": [],
+              "description": "See `SENSe:HISTory:STATistics?`."
+            },
+            "addressing": {
+              "objID": "25ded821-260d-4daf-9c8e-e9d0a3ed5cb1",
+              "kind": "auto"
+            }
+          },
+          {
             "objID": "c75113aa-eaef-403c-a916-95b29169fb63",
             "name": "SENSe:HISTory:RECording:REQuest",
             "tags": "history, dlog",
@@ -71952,6 +72386,111 @@
             },
             "addressing": {
               "objID": "c47c8cad-66bb-43f5-9533-2dc8f8e9f700",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "885adc0f-d4f5-45d9-8719-78809e9751b1",
+            "name": "SENSe:HISTory:RECording:REQuest:STATistics",
+            "tags": "history, dlog",
+            "description": "Asks for the measurements of a field in a recording over a time range, as `SENSe:HISTory:RECording:STATistics?` does, but it doesn't wait for them. The measurements come later as a frame of the push port with the given number (`FRAME_HISTORY_STATISTICS`), so a lot of samples don't hold up the other commands. If it takes long the ones that don't need the samples come first, in a frame of their own. `SENSe:HISTory:REQuest:STATistics:ABORt` stops it. Only on a push port connection. An error is in the frame.",
+            "parameters": [
+              {
+                "objID": "3fc80b3f-1d9c-4201-ac9a-275c4220f1e5",
+                "name": "id",
+                "type": [
+                  {
+                    "objID": "73cbe802-53f5-44d5-8b3f-026c8c713f15",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The number of the answer (0 - 4294967295)."
+              },
+              {
+                "objID": "8e8fa6e5-bca6-4315-aa7a-f48283a7c76f",
+                "name": "recording",
+                "type": [
+                  {
+                    "objID": "b077a461-2de0-4be7-80ea-92efa0d1b6a6",
+                    "type": "nr1"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The id of the recording, see `SENSe:HISTory:RECording:CATalog?`. Error -224 if there is no such recording."
+              },
+              {
+                "objID": "eb4324b9-a4a7-4947-a689-82ca885e38bd",
+                "name": "source",
+                "type": [
+                  {
+                    "objID": "5c20f979-86c4-4646-89a3-46ddb84eff74",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The source of the field, see `SENSe:HISTory:RECording:FIELds?`. Error -224 if the field is not in the recording."
+              },
+              {
+                "objID": "4e726179-d659-429b-8052-2633f374d280",
+                "name": "field",
+                "type": [
+                  {
+                    "objID": "15487342-d032-42cb-9afd-1868432c610c",
+                    "type": "quoted-string"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The name of the field."
+              },
+              {
+                "objID": "344ece50-a46d-4343-9633-bc65fad1b470",
+                "name": "from",
+                "type": [
+                  {
+                    "objID": "7201f84c-5848-43e0-9244-de002c8a38eb",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The start of the time range: UTC, seconds since 1970."
+              },
+              {
+                "objID": "c151d476-02c2-45c8-92ee-581e4515c7ff",
+                "name": "to",
+                "type": [
+                  {
+                    "objID": "b05a4393-3061-4373-b088-e17f1aa83d5f",
+                    "type": "nr3"
+                  }
+                ],
+                "isOptional": false,
+                "description": "The end of the time range: UTC, seconds since 1970. Error -222 if it is before `from`."
+              },
+              {
+                "objID": "8c87e2d9-a320-4a9e-b95b-b88bc36bb46a",
+                "name": "samples",
+                "type": [
+                  {
+                    "objID": "72f5c618-3bb2-48d1-976a-4d1144b510c8",
+                    "type": "boolean"
+                  }
+                ],
+                "isOptional": true,
+                "description": "`OFF`: only the first 5 values, which is faster. `ON` if omitted."
+              }
+            ],
+            "response": {
+              "objID": "53b4991f-c75f-4318-b43e-ab6be99d81f7",
+              "type": [
+                {
+                  "objID": "865045e6-1061-4866-8622-554889778ba5"
+                }
+              ],
+              "items": []
+            },
+            "addressing": {
+              "objID": "4799813b-8df1-42de-b5df-08cc9c97e760",
               "kind": "auto"
             }
           },
@@ -72523,7 +73062,7 @@
             "objID": "16d6ccd9-61ee-f4c0-3da7-bde093f739de",
             "name": "SENSe:ANALysis:STARt",
             "tags": "analysis",
-            "description": "Starts the analysis of the samples set by `SENSe:ANALysis:SOURce` and returns at once, `SENSe:ANALysis:STATe?` tells when it is done. An analysis that is running is dropped, and the results of the last one are gone. With `LIVE` the samples are collected first, then analysed once. Of a time range the longest part without a missing sample is analysed, the newest 1048576 samples of it; the spectrum is made of the newest 262144. Error -221 if there is no source, or if the voltage (`SENSe:ANALysis:VOLTage`) is a column and the source not a file, or a field and the source a file.",
+            "description": "Starts the analysis of the samples set by `SENSe:ANALysis:SOURce` and returns at once, `SENSe:ANALysis:STATe?` tells when it is done. An analysis that is running is dropped, and the results of the last one are gone. With `LIVE` the samples are collected first, then analysed once. Of a time range the measurements (`SENSe:ANALysis:MEASurement?`) are of all the samples, also with gaps between them. The spectrum and the harmonics are of the longest part without a missing sample, the newest 262144 samples of it. Error -221 if there is no source, or if the voltage (`SENSe:ANALysis:VOLTage`) is a column and the source not a file, or a field and the source a file.",
             "parameters": [],
             "response": {
               "objID": "8bd603a8-9e79-17eb-0307-4939bb1d76a7",
@@ -72565,7 +73104,7 @@
             "objID": "2940ec62-5606-0311-37f3-0a518bac7c56",
             "name": "SENSe:ANALysis:SAMPles?",
             "tags": "analysis",
-            "description": "The samples that were analysed. Nothing above half the sample rate can be seen in the results. Error -230 if the analysis is not done.",
+            "description": "The samples of the longest part without a missing sample, the newest 1048576 of them: the spectrum is made of the newest 262144. Nothing above half the sample rate can be seen in the results. Error -230 if the analysis is not done.",
             "parameters": [],
             "response": {
               "objID": "146d0036-e46c-c1b7-5234-22925e4ab9c6",
@@ -72576,7 +73115,7 @@
                 }
               ],
               "items": [],
-              "description": "4 values: the number of samples, the samples per second, the time of the first one (UTC, seconds since 1970, or seconds on the axis of the file), and the number of all the samples in the time range."
+              "description": "4 values: the number of samples, the samples per second, the time of the first one (UTC, seconds since 1970, or seconds on the axis of the file), and the number of all the samples in the time range, which the measurements are of."
             },
             "addressing": {
               "objID": "8e4fcf75-9070-faf9-e8f4-7a9c4c225267",

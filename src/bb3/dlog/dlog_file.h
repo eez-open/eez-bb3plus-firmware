@@ -70,6 +70,9 @@ columns in order:
   transform offset + transform scale * the integer)
 A row ends at the end of a byte.
 
+Where row n is on the horizontal axis, from X range min: at n * X step (a point) or from there to
+(n + 1) * X step (an average, or a reading over that time), see FIELD_ID_X_ROW_TYPE and getRowType.
+
 Bookmarks
 
 After the rows, if FIELD_ID_BOOKMARKS_SIZE (N) is not 0:
@@ -126,6 +129,7 @@ enum Fields {
     FIELD_ID_X_RANGE_MAX = 13,
     FIELD_ID_X_LABEL = 14,
     FIELD_ID_X_SCALE_TYPE = 15, // 0 - linear, 1 - logarithmic
+    FIELD_ID_X_ROW_TYPE = 16, // enum RowType, not in the files made before it was added
 
     FIELD_ID_Y_UNIT = 30,
     FIELD_ID_Y_DATA_TYPE = 31, // default is DATA_TYPE_FLOAT
@@ -213,13 +217,26 @@ enum ScaleType {
     SCALE_LOGARITHMIC
 };
 
+// what a row is on the horizontal axis
+enum RowType {
+    ROW_TYPE_UNKNOWN, // not in the file
+    ROW_TYPE_POINT,
+    // all of the step
+    ROW_TYPE_INTERVAL
+};
+
 struct XAxis {
     Unit unit;
     float step;
 	ScaleType scaleType;
+    RowType rowType;
     Range range;
     char label[MAX_LABEL_LENGTH + 1] = {0};
 };
+
+// ROW_TYPE_POINT or ROW_TYPE_INTERVAL, also of a file that doesn't say it: with the time on the axis it is most
+// often a recording, its rows are intervals, else they are points. The same in EEZ Studio (dlog-file.ts).
+RowType getRowType(const XAxis &xAxis);
 
 // a color per theme, see FIELD_ID_Y_COLOR
 static const int MAX_COLOR_LENGTH = 127;

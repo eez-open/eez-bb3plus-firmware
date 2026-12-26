@@ -260,6 +260,18 @@
     without a gap. The next segment starts where the last one ended if nothing is missing.
 
     ----------------------------------------------------------------------------------------------
+    FRAME_HISTORY_STATISTICS
+
+    The answer to a SENSe:HISTory:REQuest:STATistics or SENSe:HISTory:RECording:REQuest:STATistics
+    command.
+
+        u32 id           of the command
+        i16 error        SCPI error code, 0: none
+        u8  partial      1: the values from the 6th one on are not measured yet, they come in
+                         another frame. 0: the last frame
+        21 x f64         as SENSe:HISTory:STATistics?, NAN for a value that is not there
+
+    ----------------------------------------------------------------------------------------------
     HISTORY
 
     SENSe:HISTory:REQuest <id>, <source>, <field>, <from>, <to>[, <points>]
@@ -269,6 +281,18 @@
 
     SENSe:HISTory:RECording:REQuest <id>, <recording>, <source>, <field>, <from>, <to>[, <points>]
         The same as SENSe:HISTory:RECording:DATA?, of the samples of a recording.
+
+    SENSe:HISTory:REQuest:STATistics <id>, <source>, <field>, <from>, <to>[, <samples>]
+        As SENSe:HISTory:STATistics?, but it doesn't hold up the other commands while many samples
+        are measured: the answer is a FRAME_HISTORY_STATISTICS with the id, or two of them if it
+        takes long. Only on a push port connection.
+
+    SENSe:HISTory:REQuest:STATistics:ABORt <id>
+        Stops a SENSe:HISTory:REQuest:STATistics or SENSe:HISTory:RECording:REQuest:STATistics of
+        the connection: no more answers come. No error if it is finished already.
+
+    SENSe:HISTory:RECording:REQuest:STATistics <id>, <recording>, <source>, <field>, <from>, <to>[, <samples>]
+        The same as SENSe:HISTory:RECording:STATistics?, of the samples of a recording.
 
     ----------------------------------------------------------------------------------------------
     SUBSCRIPTION COMMANDS
@@ -349,7 +373,8 @@ enum FrameType {
     FRAME_SAMPLES_RANGE = 8,
     FRAME_DISPLAY = 9,
     FRAME_SAMPLES_TIME = 10,
-    FRAME_HISTORY_DATA = 11
+    FRAME_HISTORY_DATA = 11,
+    FRAME_HISTORY_STATISTICS = 12
 };
 
 // FRAME_HISTORY_DATA: the kinds of a segment, the header before the segments and the

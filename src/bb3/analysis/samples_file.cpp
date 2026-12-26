@@ -40,6 +40,8 @@ struct Column {
     const char *comment;
     Unit xUnit;
     double step;
+    dlog_file::RowType rowType;
+    dlog_file::ScaleType yScaleType;
     // of what is analysed, seconds
     double duration;
     const std::vector<float> &values;
@@ -53,10 +55,12 @@ static std::vector<uint8_t> makeHeader(const Column &column, double startTime, c
     parameters->finalDuration = column.duration;
     parameters->xAxis.unit = column.xUnit;
     parameters->xAxis.step = (float)column.step;
+    parameters->xAxis.rowType = column.rowType;
     parameters->xAxis.range = { 0, (float)((double)column.values.size() * column.step) };
     parameters->yAxis.unit = UNIT_UNKNOWN;
     parameters->yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
     parameters->yAxis.transformScale = 1;
+    parameters->yAxisScaleType = column.yScaleType;
 
     parameters->numYAxes = 1;
     dlog_file::YAxis &fileAxis = parameters->yAxes[0];
@@ -101,12 +105,14 @@ static bool writeFile(const std::string &filePath, const Column &column, double 
 
 bool writeSamplesFile(const std::string &filePath, const history::Samples &samples, double startTime, const dlog_file::YAxis &yAxis) {
     double duration = (double)samples.values.size() * samples.period;
-    return writeFile(filePath, { "Analysis", UNIT_SECOND, samples.period, duration, samples.values }, startTime, yAxis);
+    dlog_file::RowType rowType = samples.arePoints ? dlog_file::ROW_TYPE_POINT : dlog_file::ROW_TYPE_INTERVAL;
+    return writeFile(filePath, { "Analysis", UNIT_SECOND, samples.period, rowType, dlog_file::SCALE_LINEAR, duration, samples.values }, startTime, yAxis);
 }
 
-bool writeSpectrumFile(const std::string &filePath, const SpectrumResult &spectrum, double startTime, const dlog_file::YAxis &yAxis) {
+bool writeSpectrumFile(const std::string &filePath, const SpectrumResult &spectrum, double startTime, const dlog_file::YAxis &yAxis,
+                       dlog_file::ScaleType yScaleType) {
     double duration = (double)spectrum.numUsedSamples / spectrum.sampleRate;
-    return writeFile(filePath, { "Spectrum", UNIT_HERTZ, spectrum.binWidth, duration, spectrum.rms }, startTime, yAxis);
+    return writeFile(filePath, { "Spectrum", UNIT_HERTZ, spectrum.binWidth, dlog_file::ROW_TYPE_POINT, yScaleType, duration, spectrum.rms }, startTime, yAxis);
 }
 
 } // namespace analysis

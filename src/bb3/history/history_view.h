@@ -113,8 +113,12 @@ struct Trace {
     // of its samples, without values if there are none or they are not measured
     analysis::Measurements sampleMeasurements;
     double samplePeriod = 0;
-    // at the cursors, NAN: not known
-    double cursorValues[NUM_CURSORS] = { NAN, NAN };
+    // at the cursors, without a value: not known
+    history::Record cursorRecords[NUM_CURSORS] = { history::EMPTY_RECORD, history::EMPTY_RECORD };
+    // the cursors the records are the samples of (DataSource::getSampleAt)
+    double sampledCursors[NUM_CURSORS] = { NAN, NAN };
+    // how far it was recorded then
+    double sampledEnd = 0;
 
     bool isBits() const {
         return field.info.bits > 0;

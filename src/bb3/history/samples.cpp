@@ -34,6 +34,21 @@ namespace history {
 // was deleted.
 static const double MAX_TIME_STEP = 0.5;
 
+// Tells if a chunk follows the one before.
+class ChunkSequence {
+public:
+    bool isAfterGap(const DetailChunk &chunk) {
+        bool isAfterGap = !chunk.continues || chunk.period != m_period || fabs(chunk.time - m_end) > MAX_TIME_STEP;
+        m_period = chunk.period;
+        m_end = chunk.time + chunk.count * chunk.realPeriod;
+        return isAfterGap;
+    }
+
+private:
+    double m_period = 0;
+    double m_end = 0;
+};
+
 bool readSamples(const std::vector<DetailPart> &parts, const FieldInfo &field, uint32_t maxCount, Samples &samples) {
     samples = Samples();
 
@@ -44,18 +59,15 @@ bool readSamples(const std::vector<DetailPart> &parts, const FieldInfo &field, u
     std::vector<uint64_t> positions;
 
     analysis::LongestRun run;
-    double end = 0;
-    double period = 0;
+    ChunkSequence sequence;
     std::vector<float> buffer;
     DetailReader reader;
     reader.onChunk = [&](const DetailChunk &chunk) {
-        if (!chunk.continues || chunk.period != period || fabs(chunk.time - end) > MAX_TIME_STEP) {
+        if (sequence.isAfterGap(chunk)) {
             run.end();
         }
         times.push_back({ (double)run.getPosition(), chunk.time });
         realPeriods.push_back(chunk.realPeriod);
-        period = chunk.period;
-        end = chunk.time + chunk.count * chunk.realPeriod;
         if (chunk.isComplete) {
             run.add(chunk.count);
             return;
@@ -108,6 +120,120 @@ bool readSamples(const std::vector<DetailPart> &parts, const FieldInfo &field, u
         return false;
     }
     return true;
+}
+
+DetailSampleReader::DetailSampleReader(const std::vector<DetailPart> &parts, const FieldInfo &field, uint64_t maxCount, double origin)
+    : m_parts(parts), m_field(field), m_maxCount(maxCount), m_origin(origin) {
+}
+
+void DetailSampleReader::select() {
+    if (m_isSelected) {
+        return;
+    }
+    m_isSelected = true;
+    // the newest part first: there can be a lot of older ones
+    for (size_t i = m_parts.size(); i-- > 0;) {
+        struct Chunk {
+            double time;
+            double period;
+            uint32_t count;
+        };
+        std::vector<Chunk> chunks;
+        DetailReader reader;
+        reader.onChunk = [&](const DetailChunk &chunk) { chunks.push_back({ chunk.time, chunk.realPeriod, chunk.count }); };
+        readDetailPart(m_parts[i], m_field, reader);
+        if (isnan(m_period) && !chunks.empty()) {
+            m_period = chunks.back().period;
+        }
+        for (auto chunk = chunks.rbegin(); chunk != chunks.rend(); ++chunk) {
+            uint64_t count = std::min<uint64_t>(chunk->count, m_maxCount - m_count);
+            m_count += count;
+            if (count < chunk->count) {
+                m_parts[i].firstMiddle = chunk->time + (chunk->count - count + 0.5) * chunk->period;
+                m_parts.erase(m_parts.begin(), m_parts.begin() + i);
+                return;
+            }
+        }
+    }
+}
+
+uint64_t DetailSampleReader::getCount() {
+    select();
+    return m_count;
+}
+
+double DetailSampleReader::getPeriod() {
+    select();
+    return m_period;
+}
+
+bool DetailSampleReader::getRange(float &min, float &max) {
+    select();
+    min = INFINITY;
+    max = -INFINITY;
+    DetailReader reader;
+    reader.maxRecordTime = INFINITY;
+    reader.onRecord = [&](double, double, const Record &record) {
+        min = fminf(min, record.min);
+        max = fmaxf(max, record.max);
+    };
+    for (const auto &part : m_parts) {
+        readDetailPart(part, m_field, reader);
+    }
+    return min <= max;
+}
+
+bool DetailSampleReader::read(const OnBlock &onBlock) {
+    select();
+    ChunkSequence sequence;
+    std::vector<float> values;
+    bool isStopped = false;
+    DetailReader reader;
+    reader.onChunk = [&](const DetailChunk &chunk) {
+        if (isStopped) {
+            return;
+        }
+        values.resize(chunk.count);
+        if (!chunk.read(0, chunk.count, values.data())) {
+            sequence = ChunkSequence();
+            return;
+        }
+        isStopped = !onBlock({ values.data(), values.size(), chunk.time - m_origin, chunk.realPeriod, sequence.isAfterGap(chunk) });
+    };
+    for (size_t i = 0; i < m_parts.size() && !isStopped; i++) {
+        // (a file that was deleted meanwhile has no samples)
+        readDetailPart(m_parts[i], m_field, reader);
+    }
+    return true;
+}
+
+void selectMiddles(std::vector<DetailPart> &parts, double from, double to) {
+    for (auto &part : parts) {
+        part.firstMiddle = from;
+        part.lastMiddle = to;
+    }
+}
+
+bool readSampleAt(const std::vector<DetailPart> &parts, const FieldInfo &field, double time, DataPoint &point) {
+    bool isFound = false;
+    // of a sample; the times are corrected, so there can be a bit of time between two of them
+    double nearest = 0.5;
+    DetailReader reader;
+    reader.onChunk = [&](const DetailChunk &chunk) {
+        double position = (time - chunk.time) / chunk.realPeriod;
+        uint32_t index = (uint32_t)std::clamp(floor(position + 1e-6), 0.0, chunk.count - 1.0);
+        double distance = std::max({ index - position, position - (index + 1.0), 0.0 });
+        float sample;
+        if (distance <= nearest && chunk.read(index, 1, &sample)) {
+            nearest = distance;
+            isFound = true;
+            point = { chunk.time + index * chunk.realPeriod, chunk.realPeriod, getSampleRecord(sample, chunk.period, field.bits > 0), true };
+        }
+    };
+    for (const auto &part : parts) {
+        readDetailPart(part, field, reader);
+    }
+    return isFound;
 }
 
 bool extendToSamples(const GetParts &getParts, const FieldInfo &info, double period, bool before, bool after, TimeRange &range) {

@@ -22,6 +22,7 @@
 // (recording_source.h).
 
 #include <functional>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -49,9 +50,15 @@ public:
                                             bool after, history::TimeRange &range) = 0;
     virtual history::Result getStatistics(const std::string &sourceKey, const std::string &fieldName, double from, double to,
                                           history::Statistics &statistics) = 0;
-    // For the measurements and the spectrum: see history::getSamples.
+    // What a cursor there shows: the sample at the position (see history::getSampleAt), EMPTY_RECORD if there is none.
+    virtual history::Result getSampleAt(const std::string &sourceKey, const std::string &fieldName, double position, history::Record &record) = 0;
+    // For the spectrum: see history::getSamples.
     virtual history::Result getSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to,
                                        uint32_t maxCount, history::Samples &samples) = 0;
+    // For the measurements: all the samples, see history::openSamples. The reader can be used by any thread, also when
+    // something else is open.
+    virtual history::Result openSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to,
+                                        std::shared_ptr<analysis::SampleReader> &reader) = 0;
     // The events of the sources and of BB3+ itself, the newest first, and where there is
     // detail of the sources.
     virtual history::Result getEvents(const std::vector<std::string> &sourceKeys, const std::vector<std::string> &types,

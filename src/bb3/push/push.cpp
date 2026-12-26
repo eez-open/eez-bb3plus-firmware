@@ -34,6 +34,8 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <map>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -62,7 +64,9 @@
 #include <bb3/bb3_fields.h>
 #include <bb3/debug_log.h>
 #include <bb3/history/history.h>
+#include <bb3/history/range_measurement.h>
 #include <bb3/history/segments.h>
+#include <bb3/job_thread.h>
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
@@ -206,6 +210,9 @@ struct Client {
     // all of the display (a new subscription)
     int displayFps = 0;
     bool displayRestart = false;
+    // SENSe:HISTory:REQuest:STATistics: by their ids the ones that are not finished. The number is another one for
+    // each: an id can be used again.
+    std::map<uint32_t, uint32_t> statisticsRequests;
 
     // push thread
     SocketHandle socket = INVALID_SOCKET_HANDLE;
@@ -982,6 +989,10 @@ static std::string getHistoryDataPayload(uint32_t id, int error, const std::vect
     return payload;
 }
 
+static int getHistoryError(history::Result result) {
+    return result == history::RESULT_OK ? 0 : result == history::RESULT_NOT_FOUND ? SCPI_ERROR_ILLEGAL_PARAMETER_VALUE : SCPI_ERROR_MASS_STORAGE_ERROR;
+}
+
 int requestHistory(scpi_t *context, uint32_t id, int64_t recordingId, const std::string &source, const std::string &field,
                    double from, double to, uint32_t maxPoints) {
     Client *client = findClient(context);
@@ -995,9 +1006,7 @@ int requestHistory(scpi_t *context, uint32_t id, int64_t recordingId, const std:
     }
 
     auto onData = [client, connection, id](history::Result result, const std::vector<history::DataPoint> &data) {
-        int error = result == history::RESULT_OK ? 0 :
-            result == history::RESULT_NOT_FOUND ? SCPI_ERROR_ILLEGAL_PARAMETER_VALUE : SCPI_ERROR_MASS_STORAGE_ERROR;
-        std::string payload = getHistoryDataPayload(id, error, data);
+        std::string payload = getHistoryDataPayload(id, getHistoryError(result), data);
         std::lock_guard<std::mutex> lock(g_mutex);
         if (client->state == CLIENT_OPEN && client->connection == connection) {
             appendFrame(client->queue, FRAME_HISTORY_DATA, payload.data(), payload.size());
@@ -1006,6 +1015,86 @@ int requestHistory(scpi_t *context, uint32_t id, int64_t recordingId, const std:
     bool ok = recordingId ? history::requestRecordingData(recordingId, source, field, from, to, maxPoints, onData) :
         history::requestData(source, field, from, to, maxPoints, onData);
     return ok ? 0 : SCPI_ERROR_MASS_STORAGE_ERROR;
+}
+
+// With more samples the measurements that don't need them are sent first.
+static const uint64_t MANY_SAMPLES = 4'000'000;
+
+struct StatisticsRequest {
+    Client *client;
+    uint32_t id;
+    uint32_t number;
+
+    // called with g_mutex locked
+    bool isUnfinished() const {
+        auto request = client->statisticsRequests.find(id);
+        return request != client->statisticsRequests.end() && request->second == number;
+    }
+    bool isAborted() const {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        return !isUnfinished();
+    }
+};
+
+static void sendStatistics(const StatisticsRequest &request, history::Result result, const history::RangeMeasurement &measurement, bool isPartial) {
+    std::string payload;
+    putU32(payload, request.id);
+    putU16(payload, (uint16_t)(int16_t)getHistoryError(result));
+    payload += (char)isPartial;
+    for (double value : measurement.getValues()) {
+        putDouble(payload, value);
+    }
+    std::lock_guard<std::mutex> lock(g_mutex);
+    if (request.isUnfinished()) {
+        appendFrame(request.client->queue, FRAME_HISTORY_STATISTICS, payload.data(), payload.size());
+        if (!isPartial) {
+            request.client->statisticsRequests.erase(request.id);
+        }
+    }
+}
+
+int requestStatistics(scpi_t *context, uint32_t id, const history::RangeMeasurement::Range &range) {
+    Client *client = findClient(context);
+    if (!client) {
+        return SCPI_ERROR_PUSH_PORT_ONLY;
+    }
+    static uint32_t g_lastNumber;
+    StatisticsRequest request = { client, id, 0 };
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        request.number = client->statisticsRequests[id] = ++g_lastNumber;
+    }
+
+    static JobThread &thread = *new JobThread;
+    thread.add("", [request, range] {
+        if (request.isAborted()) {
+            return;
+        }
+        auto measurement = std::make_shared<history::RangeMeasurement>();
+        history::Result result = measurement->start(range);
+        auto finish = [request, measurement, result] {
+            measurement->measureSamples([&] { return request.isAborted(); });
+            sendStatistics(request, result, *measurement, false);
+        };
+        if (measurement->getNumSamples() > MANY_SAMPLES) {
+            sendStatistics(request, result, *measurement, true);
+            // after the first answers to the other requests
+            thread.add("", finish);
+        } else {
+            finish();
+        }
+    });
+    return 0;
+}
+
+int abortStatistics(scpi_t *context, uint32_t id) {
+    Client *client = findClient(context);
+    if (!client) {
+        return SCPI_ERROR_PUSH_PORT_ONLY;
+    }
+    std::lock_guard<std::mutex> lock(g_mutex);
+    client->statisticsRequests.erase(id);
+    return 0;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1468,6 +1557,7 @@ static void closeClient(Client &client, const char *reason) {
         client.fieldsRestart = false;
         client.displayFps = 0;
         client.displayRestart = false;
+        client.statisticsRequests.clear();
     }
 
     updateLogSubscription();
@@ -1740,6 +1830,14 @@ bool getDisplaySubscription(scpi_t *context, int &fps) {
 
 int requestHistory(scpi_t *context, uint32_t id, int64_t recordingId, const std::string &source, const std::string &field,
                    double from, double to, uint32_t maxPoints) {
+    return SCPI_ERROR_PUSH_PORT_ONLY;
+}
+
+int requestStatistics(scpi_t *context, uint32_t id, const history::RangeMeasurement::Range &range) {
+    return SCPI_ERROR_PUSH_PORT_ONLY;
+}
+
+int abortStatistics(scpi_t *context, uint32_t id) {
     return SCPI_ERROR_PUSH_PORT_ONLY;
 }
 

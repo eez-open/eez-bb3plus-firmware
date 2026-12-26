@@ -19,7 +19,7 @@
 #pragma once
 
 // The rows of a recording (dlog_file.h): where the columns are in a row, and
-// their values.
+// their values, and where the rows are on the horizontal axis.
 
 #include <math.h>
 #include <stdint.h>
@@ -76,6 +76,41 @@ private:
     uint32_t m_rowSize = 0;
     // the first bit of a row tells if it has values
     bool m_hasValidityBit = false;
+};
+
+// Row n is a point at first + n * step, or an interval from there to the next row (getRowType). The value of
+// an interval is drawn at its middle. The same in EEZ Studio (dlog-chart-model.ts, sample-buffer.ts).
+struct RowAxis {
+    double first = 0;
+    double step = 1;
+    bool arePoints = false;
+
+    RowAxis() = default;
+    explicit RowAxis(const XAxis &xAxis);
+
+    // of the point, or the start of the interval
+    double getPosition(double row) const {
+        return first + row * step;
+    }
+    // of the last one of the rows: the point, or the end of the interval
+    double getEnd(uint64_t numRows) const;
+
+    // The row a cursor at the position shows: the interval it is in, or the nearest point. A row before the
+    // first one or after the last one of numRows is that one.
+    uint32_t getRowAt(double position, uint64_t numRows) const;
+    // If one of the rows is there: up to half a step before the first point and after the last one.
+    bool isAtRow(double position, uint64_t numRows) const;
+
+    // the first row with its position (getPosition) there or after it
+    uint32_t getFirstRow(double position) const;
+
+    // The rows that are measured in a range: the points in it, or the intervals with their middle in it.
+    // There are none if end is not more than first.
+    struct Range {
+        uint32_t first;
+        uint32_t end;
+    };
+    Range getMeasuredRows(double from, double to) const;
 };
 
 } // namespace dlog_file

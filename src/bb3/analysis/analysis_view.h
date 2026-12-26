@@ -91,6 +91,7 @@ struct Signal {
     // of the voltage at the same times, empty: there is no voltage
     std::vector<float> voltage;
     analysis::Envelope envelope;
+    // of these samples
     analysis::Measurements measurements;
 
     double getLength() const {
@@ -160,6 +161,8 @@ void update();
 void tick();
 // nullptr: getMessage is shown, or nothing yet
 const Result *getResult();
+// Of all the samples in the range, the result can have only a part of them. Without values until they are measured.
+const analysis::Measurements &getMeasurements();
 // also of a view that can't show the result
 const std::string &getMessage();
 // With the message: there are no recorded samples, or too few, but it can be live.

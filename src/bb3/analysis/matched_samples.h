@@ -25,6 +25,7 @@ can start at different times and have different periods. */
 
 #include <vector>
 
+#include <bb3/analysis/sample_reader.h>
 #include <bb3/history/samples.h>
 
 namespace eez {
@@ -36,6 +37,9 @@ static const double MATCH_MARGIN = 1e-3;
 
 // For each sample of times the value that samples have in its middle, NAN where they have none.
 std::vector<float> matchSamples(const history::Samples &samples, const history::Samples &times);
+// The same of all the samples of the reader, there can be gaps between them. False if they can't be read: all the
+// values are NAN then.
+bool matchSamples(SampleReader &samples, const history::Samples &times, std::vector<float> &values);
 
 } // namespace analysis
 } // namespace eez

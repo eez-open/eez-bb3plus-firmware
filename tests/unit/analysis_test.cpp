@@ -158,6 +158,61 @@ bool analyze(SpectrumAnalyzer &analyzer, int signal, const SpectrumOptions &opti
                             voltage >= 0 ? voltageValues.data() : nullptr);
 }
 
+// Gives the samples of the parts in blocks. There is a gap between two parts.
+class PartsReader : public SampleReader {
+public:
+    struct Part {
+        std::vector<float> values;
+        double period;
+    };
+    std::vector<Part> parts;
+    size_t blockSize;
+    bool isReadable = true;
+    int numBlocks = 0;
+
+    PartsReader(const std::vector<Part> &parts_, size_t blockSize_) : parts(parts_), blockSize(blockSize_) {
+    }
+
+    uint64_t getCount() override {
+        uint64_t count = 0;
+        for (const Part &part : parts) {
+            count += part.values.size();
+        }
+        return count;
+    }
+
+    double getPeriod() override {
+        return parts.back().period;
+    }
+
+    bool getRange(float &min, float &max) override {
+        min = max = NAN;
+        for (const Part &part : parts) {
+            for (float value : part.values) {
+                min = fminf(min, value);
+                max = fmaxf(max, value);
+            }
+        }
+        return min <= max;
+    }
+
+    bool read(const OnBlock &onBlock) override {
+        for (const Part &part : parts) {
+            for (size_t i = 0; i < part.values.size(); i += blockSize) {
+                numBlocks++;
+                if (!onBlock({ part.values.data() + i, std::min(blockSize, part.values.size() - i), 0, part.period, i == 0 })) {
+                    return true;
+                }
+            }
+        }
+        return isReadable;
+    }
+};
+
+bool measureParts(PartsReader reader, Measurements &m) {
+    return measure(reader, [] { return false; }, m);
+}
+
 void checkResult(const SpectrumResult &result, const ResultCase &expected) {
     CHECK_EQ(result.numUsedSamples, expected.numUsedSamples);
     CHECK_EQ(result.fftSize, expected.fftSize);
@@ -235,6 +290,92 @@ TEST(analysis_measurements_as_studio) {
             checkNear(names[i], results[i], c.values[i], 1e-6 * size);
         }
     }
+}
+
+TEST(analysis_measurements_of_blocks) {
+    for (const auto &c : MEASUREMENTS) {
+        std::vector<float> values = makeValues(SIGNALS[c.signal]);
+        double period = 1 / SIGNALS[c.signal].rate;
+        Measurements whole;
+        CHECK(measure(values.data(), values.size(), period, whole));
+        for (size_t blockSize : { 1, 7, 1000 }) {
+            g_case = "signal " + std::to_string(c.signal) + " in blocks of " + std::to_string(blockSize);
+            Measurements m;
+            CHECK(measureParts({ { { values, period } }, blockSize }, m));
+            CHECK_EQ(m.count, whole.count);
+            const double results[][2] = {
+                { m.mean, whole.mean }, { m.rms, whole.rms }, { m.acRms, whole.acRms }, { m.min, whole.min }, { m.max, whole.max },
+                { m.top, whole.top }, { m.base, whole.base }, { m.period, whole.period }, { m.riseTime, whole.riseTime },
+                { m.fallTime, whole.fallTime }, { m.positiveWidth, whole.positiveWidth }, { m.negativeWidth, whole.negativeWidth }
+            };
+            double size = std::max(fabs(whole.min), fabs(whole.max));
+            for (int i = 0; i < 12; i++) {
+                checkNear("a measurement", results[i][0], results[i][1], 1e-9 * (i < 7 ? size : fabs(results[i][1])));
+            }
+        }
+    }
+}
+
+TEST(analysis_measurements_of_all_parts) {
+    // 1 and 3, 50 samples each, from the first sample of 3 on
+    auto makeSquare = [](int count, float low, float high) {
+        std::vector<float> values;
+        for (int i = 0; i < count; i++) {
+            values.push_back(i / 50 % 2 ? low : high);
+        }
+        return values;
+    };
+    Measurements m;
+
+    // The second part is as long, but has only a tenth of the samples. All the values are of the time.
+    g_case = "two periods";
+    std::vector<float> slow(100, 5.0f);
+    CHECK(measureParts({ { { makeSquare(1000, 1, 3), 1e-4 }, { slow, 1e-3 } }, 64 }, m));
+    CHECK_EQ(m.count, 1100);
+    checkNear("mean", m.mean, (1 + 3 + 5 + 5) / 4.0, 1e-9);
+    checkNear("RMS", m.rms, sqrt((1 + 9 + 25 + 25) / 4.0), 1e-9);
+    checkNear("AC RMS", m.acRms, sqrt((1 + 9 + 25 + 25) / 4.0 - 3.5 * 3.5), 1e-9);
+    checkNear("top", m.top, 5, 1e-6);
+    checkNear("base", m.base, 1, 1e-2);
+
+    // The edges are the ones of all the parts, but not over a gap: the time of it is not known.
+    g_case = "a gap";
+    std::vector<float> square = makeSquare(1000, 1, 3);
+    CHECK(measureParts({ { { square, 1e-4 }, { square, 1e-4 }, { { 1, 1, 3, 3, 1, 1 }, 1e-4 } }, 64 }, m));
+    CHECK_EQ(m.count, 2006);
+    checkNear("period", m.period, 100e-4, 1e-9);
+    // the ones of the long parts, 9 in each (the first one starts before it), and the short one
+    checkNear("positive width", m.positiveWidth, (2 * 9 * 50 + 2) / 19.0 * 1e-4, 1e-9);
+    // a missing sample is a gap too
+    square[525] = NAN;
+    CHECK(measureParts({ { { square, 1e-4 } }, 64 }, m));
+    CHECK_EQ(m.count, 999);
+    checkNear("period", m.period, 100e-4, 1e-9);
+    checkNear("positive width", m.positiveWidth, 50e-4, 1e-9);
+
+    // no values, one part without them, the same value in all
+    std::vector<float> none(100, NAN);
+    CHECK(!measureParts({ { { none, 1e-4 } }, 64 }, m) && m.count == 0 && isnan(m.rms));
+    CHECK(measureParts({ { { none, 1e-4 }, { slow, 1e-3 } }, 64 }, m) && m.count == 100 && m.rms == 5 && m.acRms == 0 && isnan(m.period));
+}
+
+TEST(analysis_measurements_cancelled) {
+    std::vector<float> values;
+    for (int i = 0; i < 1000; i++) {
+        values.push_back((float)(i % 20));
+    }
+    Measurements m;
+    // in both passes
+    for (int numBlocks : { 1, 9, 10, 11, 19 }) {
+        PartsReader reader({ { values, 1e-4 } }, 100);
+        CHECK(!measure(reader, [&] { return reader.numBlocks == numBlocks; }, m));
+        CHECK_EQ(reader.numBlocks, numBlocks);
+        CHECK(m.count == 0 && isnan(m.rms));
+    }
+    PartsReader reader({ { values, 1e-4 } }, 100);
+    CHECK(measure(reader, [&] { return reader.numBlocks == 21; }, m) && m.count == 1000);
+    reader.isReadable = false;
+    CHECK(!measure(reader, [] { return false; }, m) && m.count == 0);
 }
 
 TEST(analysis_measurements_known) {

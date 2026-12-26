@@ -51,6 +51,13 @@ std::string cutText(const std::string &text, size_t size) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+RowType getRowType(const XAxis &xAxis) {
+    if (xAxis.rowType == ROW_TYPE_POINT || xAxis.rowType == ROW_TYPE_INTERVAL) {
+        return xAxis.rowType;
+    }
+    return xAxis.unit == UNIT_SECOND && xAxis.scaleType == SCALE_LINEAR ? ROW_TYPE_INTERVAL : ROW_TYPE_POINT;
+}
+
 Writer::Writer()
     : m_buffer(0)
     , m_bufferSize(0)
@@ -101,6 +108,9 @@ void Writer::writeFileHeaderAndMetaFields(const Parameters &parameters) {
     writeFloatField(FIELD_ID_X_STEP, parameters.xAxis.step);
 	m_xAxisStepFieldOffset = m_bufferIndex - 4;
     writeUint8Field(FIELD_ID_X_SCALE_TYPE, parameters.xAxis.scaleType);
+    if (parameters.xAxis.rowType != ROW_TYPE_UNKNOWN) {
+        writeUint8Field(FIELD_ID_X_ROW_TYPE, parameters.xAxis.rowType);
+    }
     writeFloatField(FIELD_ID_X_RANGE_MIN, parameters.xAxis.range.min);
     writeFloatField(FIELD_ID_X_RANGE_MAX, parameters.xAxis.range.max);
     writeStringField(FIELD_ID_X_LABEL, parameters.xAxis.label);
@@ -332,6 +342,7 @@ bool Reader::readMetaFields(Parameters &parameters) {
 	parameters.startTime = 0;
 	parameters.finalDuration = 0;
 	parameters.dataContainsSampleValidityBit = 0;
+	parameters.xAxis.rowType = ROW_TYPE_UNKNOWN;
 
 	m_offset = HEADER_SIZE;
 
@@ -368,6 +379,8 @@ bool Reader::readMetaFields(Parameters &parameters) {
 			parameters.xAxis.step = readFloat();
 		} else if (fieldId == FIELD_ID_X_SCALE_TYPE) {
 			parameters.xAxis.scaleType = (ScaleType)readUint8();
+		} else if (fieldId == FIELD_ID_X_ROW_TYPE) {
+			parameters.xAxis.rowType = (RowType)readUint8();
 		} else if (fieldId == FIELD_ID_X_RANGE_MIN) {
 			parameters.xAxis.range.min = readFloat();
 		} else if (fieldId == FIELD_ID_X_RANGE_MAX) {

@@ -199,6 +199,87 @@ test("analysis over SCPI: a DLOG file, the settings", { slots, simOnly: true }, 
     assert.deepEqual(await getState(bb3), { state: "IDLE", error: "" });
 });
 
+test("analysis over SCPI: a file with gaps and more than a million rows", { slots, simOnly: true }, async bb3 => {
+    const PERIOD = 1e-4;
+    const NUM_ROWS = 2500000;
+    // U: parts of another amplitude and frequency, a row without a value between them; the second part is the longest one
+    const GAPS = [100000, 1400000];
+    const PARTS = [{ amplitude: 1, frequency: 100 }, { amplitude: 3.9, frequency: 50 }, { amplitude: 4, frequency: 200 }];
+    const getU = row => {
+        if (GAPS.includes(row)) {
+            return NaN;
+        }
+        const { amplitude, frequency } = PARTS[GAPS.filter(gap => gap < row).length];
+        return 3 + amplitude * Math.sin(2 * Math.PI * frequency * (row + 0.3) * PERIOD);
+    };
+    // I: without a gap, the first 1.5 million rows are 2 A and the rest a square of 0 and 2 A
+    const getI = row => row < 1500000 ? 2 : row % 100 < 25 ? 2 : 0;
+    const file = await makeWaveform(bb3, {
+        frequency: 1 / (2 * Math.PI), period: PERIOD, numRows: NUM_ROWS,
+        getValues: time => {
+            const row = Math.round(time / PERIOD);
+            return [getU(row), getI(row)];
+        }
+    });
+    const getExpected = (getValue, from, to) => {
+        let [count, sum, sumOfSquares, min, max] = [0, 0, 0, Infinity, -Infinity];
+        for (let row = from; row < to; row++) {
+            const value = getValue(row);
+            if (!Number.isNaN(value)) {
+                count++;
+                sum += value;
+                sumOfSquares += value * value;
+                min = Math.min(min, value);
+                max = Math.max(max, value);
+            }
+        }
+        return { count, mean: sum / count, rms: Math.sqrt(sumOfSquares / count), min, max };
+    };
+    const check = async (getValue, from, to) => {
+        const measurements = await getMeasurements(bb3);
+        const expected = getExpected(getValue, from, to);
+        assertNear(measurements.MEAN, expected.mean, { abs: 1e-5 });
+        assertNear(measurements.RMS, expected.rms, { rel: 1e-5 });
+        assertNear(measurements.MIN, expected.min, { abs: 1e-5 });
+        assertNear(measurements.MAX, expected.max, { abs: 1e-5 });
+        assert.equal((await getSamples(bb3)).numInRange, expected.count);
+        return measurements;
+    };
+
+    // the measurements are of all the rows
+    assert.equal(await analyze(bb3, `FILE,"${file}",1`), "");
+    let measurements = await check(getU, 0, NUM_ROWS);
+    // the average of the periods of the last two parts, the first one is too low to have edges
+    assertNear(measurements.PER, (130 + 110) / (130 * 50 + 110 * 200), { rel: 1e-3 });
+    // the spectrum is of the longest part
+    const harmonics = await getHarmonics(bb3);
+    assertNear(harmonics[1].frequency, 50, { rel: 1e-6 });
+    assertNear(harmonics[1].rms, 3.9 / Math.SQRT2, { rel: 1e-5 });
+    const { count, time } = await getSamples(bb3);
+    assert.ok(count >= 262144 && count <= 1299999, `${count}`);
+    assertNear(time + count * PERIOD, 1400000 * PERIOD, { abs: PERIOD });
+
+    // a part of the time, with one of the gaps
+    assert.equal(await analyze(bb3, `FILE,"${file}",1,9,11`), "");
+    await check(getU, 90000, 110000);
+    // the first one of two that are as long, less the row without a value
+    assertNear((await getHarmonics(bb3))[1].frequency, 100, { rel: 1e-5 });
+
+    assert.equal(await analyze(bb3, `FILE,"${file}",2`), "");
+    measurements = await check(getI, 0, NUM_ROWS);
+    assertNear(measurements.FREQ, 100, { rel: 1e-6 });
+    assertNear(measurements.PDUT, 25, { rel: 1e-2 });
+
+    // the power: of all the samples of the current with a voltage, also where the voltage has a gap and the current has none
+    await bb3.write("SENS:ANAL:VOLT COL,1");
+    assert.equal(await analyze(bb3, `FILE,"${file}",2,9,11`), "");
+    const power = await getPower(bb3);
+    const voltage = getExpected(getU, 90000, 110000);
+    assertNear(power.current, 2, { rel: 1e-5 });
+    assertNear(power.voltage, voltage.rms, { rel: 1e-5 });
+    assertNear(power.active, 2 * voltage.mean, { rel: 1e-5 });
+});
+
 test("analysis over SCPI: the power and the limits of a file", { slots, simOnly: true }, async bb3 => {
     for (const query of ["POW?", "LIM? A", "LIM:HARM? A"]) {
         await bb3.expectError(`SENS:ANAL:${query}`, SCPI_ERROR_DATA_CORRUPT);

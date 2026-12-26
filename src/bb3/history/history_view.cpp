@@ -23,14 +23,15 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <functional>
 #include <map>
 #include <mutex>
 
 #include <bb3/datetime.h>
 #include <bb3/firmware.h>
+#include <bb3/job_thread.h>
 #include <bb3/persist_conf.h>
-#include <bb3/analysis/recorded_samples.h>
 #include <bb3/dlog/dlog_record.h>
 #include <bb3/dlog/recording_file.h>
 #include <bb3/gui/app_context.h>
@@ -76,8 +77,14 @@ static const double RECORDING_TAIL_OVERLAP = 0.5;
 static const double EVENTS_INTERVAL = 1;
 // the values of the time shown while it moves
 static const double STATISTICS_INTERVAL = 0.25;
+// The newest values of the history come up to this long after their time: the summary of a second. A range that ends
+// later is measured again, this often.
+static const double VALUES_DELAY = 3;
+static const double REPEAT_INTERVAL = 1;
 // one that got no answer is asked for again
 static const double MAX_STATISTICS_TIME = 10;
+// With more samples of all the traces the measurements that don't need them are shown first.
+static const uint64_t MANY_SAMPLES = 4'000'000;
 static const double CATALOG_INTERVAL = 3;
 static const uint32_t MAX_EVENTS = 1000;
 // The few readings missing at each normal restart of a stream are not shown.
@@ -214,11 +221,33 @@ struct StatisticsResult {
         bool areSamplesNeeded;
         Result result;
         Statistics statistics;
-        analysis::Measurements sampleMeasurements;
+        // until they are measured
+        std::shared_ptr<analysis::SampleReader> samples = nullptr;
+        analysis::Measurements sampleMeasurements = {};
         double samplePeriod = 0;
-        double cursorValues[NUM_CURSORS] = { NAN, NAN };
+    };
+    // of g_measurement
+    uint32_t request;
+    uint32_t viewId;
+    std::vector<Trace> traces;
+    // of the time range measured before, or that moves by itself: until the samples are measured their measurements
+    // are the ones before
+    bool isRepeated = false;
+    // the samples are still measured
+    bool isPartial = false;
+};
+
+// the samples at the cursors
+struct CursorsResult {
+    struct Trace {
+        int id;
+        std::string sourceKey;
+        std::string fieldName;
+        Record records[NUM_CURSORS] = { EMPTY_RECORD, EMPTY_RECORD };
     };
     uint32_t viewId;
+    std::array<double, NUM_CURSORS> cursors;
+    double end;
     std::vector<Trace> traces;
 };
 
@@ -239,6 +268,9 @@ struct CatalogResult {
 static std::mutex g_resultsMutex;
 static std::vector<PointsResult> g_pointsResults;
 static std::vector<StatisticsResult> g_statisticsResults;
+// the last request of the statistics, the ones before are cancelled
+static std::atomic<uint32_t> g_measurement;
+static std::vector<CursorsResult> g_cursorsResults;
 static std::vector<EventsResult> g_eventsResults;
 // It waits here until the history is shown.
 static bool g_hasCatalogResult;
@@ -271,6 +303,18 @@ public:
     Result getSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to, uint32_t maxCount,
                       Samples &samples) override {
         return history::getSamples(sourceKey, fieldName, from, to, maxCount, samples);
+    }
+
+    Result openSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to,
+                       std::shared_ptr<analysis::SampleReader> &reader) override {
+        return history::openSamples(sourceKey, fieldName, from, to, reader);
+    }
+
+    Result getSampleAt(const std::string &sourceKey, const std::string &fieldName, double position, Record &record) override {
+        DataPoint point;
+        Result result = history::getSampleAt(sourceKey, fieldName, position, point);
+        record = point.record;
+        return result;
     }
 
     Result getEvents(const std::vector<std::string> &sourceKeys, const std::vector<std::string> &types, double from, double to,
@@ -382,6 +426,7 @@ static void load() {
 ////////////////////////////////////////////////////////////////////////////////
 // The time
 
+static double getFirstTime();
 static double getRecordingEnd();
 static void onTracesChanged();
 
@@ -395,7 +440,7 @@ const HorizontalAxis &getAxis() {
 
 double getSecondsPerPixel() {
     if (g_view->isWhole) {
-        return (getRecordingEnd() - getRecordingInfo().first) / g_chartWidth;
+        return (getRecordingEnd() - getFirstTime()) / g_chartWidth;
     }
     if (g_view->fixedSpan > 0) {
         return g_view->fixedSpan / g_chartWidth;
@@ -423,23 +468,23 @@ double getEnd() {
 
 // there is nothing before it
 static double getFirstTime() {
-    return isRecording() ? getRecordingInfo().first : 0;
+    return isRecording() ? getRecordingInfo().rowAxis.first : 0;
 }
 
 // The end of what can be read now.
 static double getReadyEnd() {
     if (isRecording()) {
         const RecordingInfo &info = getRecordingInfo();
-        return info.getPosition(info.numReadyRows);
+        return info.rowAxis.getPosition((double)info.numReadyRows);
     }
     return getTime();
 }
 
-// Of a recording: its rows, or the whole axis while it is in progress and the axis is not the
-// time.
+// Of a recording: its rows (at least a step), or the whole axis while it is in progress and the axis is
+// not the time.
 static double getRecordingEnd() {
     const RecordingInfo &info = getRecordingInfo();
-    double end = info.getPosition(std::max(info.numRows, (uint64_t)1));
+    double end = std::max(info.rowAxis.getEnd(info.numRows), info.rowAxis.getPosition(1));
     if (info.isLive && !g_view->axis.isTime()) {
         end = std::max(end, (double)info.parameters->xAxis.range.max);
     }
@@ -492,7 +537,7 @@ int getMinTimeStep() {
         return 0;
     }
     // a division is at least two rows
-    return findLongerStep(getAxisSteps(g_view->axis.type), 2 * getRecordingInfo().step);
+    return findLongerStep(getAxisSteps(g_view->axis.type), 2 * getRecordingInfo().rowAxis.step);
 }
 
 // the one the whole recording fits in
@@ -1158,12 +1203,12 @@ static void setRecording(const RecordingInfo &info) {
     HorizontalAxis axis = makeAxis(info);
     std::vector<CatalogField> columns = makeColumns(info);
     bool isSame = view.hasCatalog && axis.type == view.axis.type && axis.unit == view.axis.unit &&
-        fabs(info.step - g_rowStep) <= 0.05 * g_rowStep &&
+        fabs(info.rowAxis.step - g_rowStep) <= 0.05 * g_rowStep &&
         std::equal(columns.begin(), columns.end(), view.catalog.begin(), view.catalog.end(), isSameColumn);
 
     g_recordingId = info.id;
     g_isRecordingLive = info.isLive;
-    g_rowStep = info.step;
+    g_rowStep = info.rowAxis.step;
     view.id = g_nextViewId++;
     view.axis = axis;
     view.catalog = columns;
@@ -1174,6 +1219,8 @@ static void setRecording(const RecordingInfo &info) {
     view.reloadEvents = true;
     view.statisticsFrom = NAN;
     view.areStatisticsRequested = false;
+    view.areSamplesMeasured = false;
+    view.areCursorsRequested = false;
 
     SavedView saved;
     saved.analysis = g_historyView.analysis;
@@ -1230,11 +1277,11 @@ static void updateRecordingView() {
         reload();
         g_isSceneChanged = true;
     }
-    if (g_rowStep != info.step) {
-        g_rowStep = info.step;
+    if (g_rowStep != info.rowAxis.step) {
+        g_rowStep = info.rowAxis.step;
         reload();
     }
-    view.axis.length = getRecordingEnd() - info.first;
+    view.axis.length = getRecordingEnd() - info.rowAxis.first;
 }
 
 static bool isRecordingReady() {
@@ -1680,7 +1727,8 @@ static std::string getEventSource(const history::Event &event) {
 
 void makeEventItems() {
     g_eventItems.clear();
-    double end = getEnd();
+    // (the last point of a recording is at the end)
+    double end = getEnd() + getSecondsPerPixel() / 2;
     for (const auto &event : g_view->events.events) {
         if (event.time < g_view->start || event.time >= end) {
             continue;
@@ -1735,6 +1783,7 @@ void reload() {
         trace.loaded = Trace::Range();
         trace.requested = Trace::Range();
         trace.request = 0;
+        std::fill_n(trace.sampledCursors, NUM_CURSORS, NAN);
     }
     g_view->statisticsFrom = NAN;
 }
@@ -1749,8 +1798,8 @@ void addBookmark(double time, const std::string &text) {
         history::addEvent(EVENT_BOOKMARK, -1, -1, text.c_str(), time + info.stored.triggerTime);
     }
     if (canEditRecording()) {
-        double last = info.numRows > 0 ? info.numRows - 1.0 : 0;
-        dlog_bookmarks::Bookmark bookmark = { (uint32_t)std::clamp(round((time - info.first) / info.step), 0.0, last), text };
+        // the row whose values a cursor there shows
+        dlog_bookmarks::Bookmark bookmark = { info.rowAxis.getRowAt(time, info.numRows), text };
         editBookmarks([bookmark](std::vector<dlog_bookmarks::Bookmark> &bookmarks) {
             auto next = std::find_if(bookmarks.begin(), bookmarks.end(), [&](const auto &other) { return other.row > bookmark.row; });
             bookmarks.insert(next, bookmark);
@@ -1761,7 +1810,7 @@ void addBookmark(double time, const std::string &text) {
 
 void changeBookmark(const EventItem &item, const std::string &text) {
     const RecordingInfo &info = getRecordingInfo();
-    uint32_t row = (uint32_t)std::max(round((item.time - info.first) / info.step), 0.0);
+    uint32_t row = info.rowAxis.getFirstRow(item.time);
     std::string oldText = item.text;
     editBookmarks([row, oldText, text](std::vector<dlog_bookmarks::Bookmark> &bookmarks) {
         auto bookmark = std::find_if(bookmarks.begin(), bookmarks.end(), [&](const auto &other) { return other.row == row && other.text == oldText; });
@@ -1862,38 +1911,82 @@ double getMeasuredValue(const Trace &trace, dlog_file::Measurement measurement) 
     }
 }
 
-double getCursorValue(const Trace &trace, int cursor) {
+bool getCursorRecord(const Trace &trace, int cursor, Record &record) {
     double time = g_view->cursors[cursor];
-    const DataPoint *point = isNaN(time) ? nullptr : getPointAt(trace, time);
-    if (!point) {
-        return isNaN(time) ? NAN : trace.cursorValues[cursor];
+    if (isNaN(time)) {
+        return false;
     }
-    return trace.isBits() ? point->record.max : point->record.avg;
+    const DataPoint *point = getPointAt(trace, time);
+    bool isPointShown = point && (point->isSample || trace.sampledCursors[cursor] != time);
+    record = isPointShown ? point->record : trace.cursorRecords[cursor];
+    return !isNaN(record.max);
 }
 
-// in the thread of the source
-static void measureTrace(DataSource &source, double from, double to, const std::array<double, NUM_CURSORS> &cursors, double pixel,
-                         StatisticsResult::Trace &trace) {
-    trace.result = source.getStatistics(trace.sourceKey, trace.fieldName, from, to, trace.statistics);
-    if (trace.result == RESULT_OK && trace.areSamplesNeeded) {
-        Samples samples;
-        if (source.getSamples(trace.sourceKey, trace.fieldName, from, to, analysis::MAX_RECORDED_SAMPLES, samples) == RESULT_OK) {
-            analysis::measure(samples.values.data(), samples.values.size(), samples.period, trace.sampleMeasurements);
-            trace.samplePeriod = samples.period;
+double getCursorValue(const Trace &trace, int cursor) {
+    Record record;
+    return !getCursorRecord(trace, cursor, record) ? NAN : trace.isBits() ? record.max : record.avg;
+}
+
+static void sendStatistics(const StatisticsResult &result) {
+    std::lock_guard<std::mutex> lock(g_resultsMutex);
+    g_statisticsResults.push_back(result);
+}
+
+// In a thread of its own: a long measurement doesn't hold up the source.
+static void measureSamples(StatisticsResult result) {
+    auto isCancelled = [&] { return result.request != g_measurement; };
+    uint64_t numSamples = 0;
+    for (const auto &trace : result.traces) {
+        numSamples += trace.samples ? trace.samples->getCount() : 0;
+    }
+    if (numSamples > MANY_SAMPLES) {
+        result.isPartial = true;
+        sendStatistics(result);
+        result.isPartial = false;
+    }
+    for (auto &trace : result.traces) {
+        if (trace.samples) {
+            analysis::measure(*trace.samples, isCancelled, trace.sampleMeasurements);
+            trace.samplePeriod = trace.samples->getPeriod();
+            trace.samples.reset();
+        }
+        if (isCancelled()) {
+            return;
         }
     }
-    for (int i = 0; i < NUM_CURSORS; i++) {
-        Statistics statistics;
-        if (!isNaN(cursors[i]) &&
-            source.getStatistics(trace.sourceKey, trace.fieldName, cursors[i] - pixel / 2, cursors[i] + pixel / 2, statistics) == RESULT_OK &&
-            statistics.time > 0) {
-            trace.cursorValues[i] = statistics.getMean();
+    sendStatistics(result);
+}
+
+// In the thread of the source.
+static void readStatistics(DataSource &source, double from, double to, StatisticsResult &result) {
+    bool areSamplesNeeded = false;
+    for (auto &trace : result.traces) {
+        trace.result = source.getStatistics(trace.sourceKey, trace.fieldName, from, to, trace.statistics);
+        if (trace.result == RESULT_OK && trace.areSamplesNeeded) {
+            source.openSamples(trace.sourceKey, trace.fieldName, from, to, trace.samples);
+            areSamplesNeeded = areSamplesNeeded || trace.samples;
         }
     }
+    if (areSamplesNeeded) {
+        static JobThread &thread = *new JobThread;
+        thread.add("measure", [result] { measureSamples(result); });
+    } else {
+        sendStatistics(result);
+    }
+}
+
+static void cancelStatistics() {
+    g_measurement++;
+    g_view->areStatisticsRequested = false;
+    g_view->areSamplesMeasured = false;
+    g_view->statisticsFrom = NAN;
 }
 
 static void updateStatistics() {
     if (!isDrawerOpen() || getDrawerTab() != DRAWER_TAB_MEASURE) {
+        if (g_view->areSamplesMeasured) {
+            cancelStatistics();
+        }
         return;
     }
     double from;
@@ -1901,15 +1994,31 @@ static void updateStatistics() {
     bool isBetweenCursors = getRange(from, to);
     double now = getMonotonicTime();
     double age = now - g_view->statisticsTime;
-    bool areSameCursors = std::equal(g_view->cursors, g_view->cursors + NUM_CURSORS, g_view->statisticsCursors, [](double cursor, double other) {
-        return cursor == other || (isNaN(cursor) && isNaN(other));
-    });
-    if ((from == g_view->statisticsFrom && to == g_view->statisticsTo && areSameCursors) || (g_view->areStatisticsRequested && age < MAX_STATISTICS_TIME) ||
-        (!isBetweenCursors && age < STATISTICS_INTERVAL)) {
+    double end = getReadyEnd();
+    bool isSameRange = from == g_view->statisticsFrom && to == g_view->statisticsTo;
+    if (isSameRange) {
+        bool areFinal = end == g_view->statisticsEnd || g_view->statisticsEnd >= to + (isRecording() ? 0 : VALUES_DELAY);
+        if (areFinal || age < REPEAT_INTERVAL) {
+            return;
+        }
+    }
+    // the time shown moves by itself too
+    bool isRepeated = isSameRange || (g_view->isFollowing && !isBetweenCursors);
+    if (g_view->areSamplesMeasured) {
+        // Only a change by the user ends it, otherwise no measurement would ever be finished.
+        if (isRepeated) {
+            return;
+        }
+    } else if (g_view->areStatisticsRequested && age < MAX_STATISTICS_TIME) {
+        return;
+    }
+    if (!isBetweenCursors && age < STATISTICS_INTERVAL) {
         return;
     }
     StatisticsResult request;
+    request.request = ++g_measurement;
     request.viewId = g_view->id;
+    request.isRepeated = isRepeated;
     bool areAllKnown = true;
     for (const auto &trace : g_view->traces) {
         areAllKnown = areAllKnown && trace.isKnown;
@@ -1919,22 +2028,81 @@ static void updateStatistics() {
         }
     }
     DataSource *source = g_view->source;
-    std::array<double, NUM_CURSORS> cursors = { g_view->cursors[0], g_view->cursors[1] };
-    // (a cursor is on a sample of a recording)
-    double pixel = std::max(getSecondsPerPixel(), isRecording() ? getRecordingInfo().step : 0.0);
     g_view->statisticsTime = now;
-    g_view->areStatisticsRequested = source->post("statistics", [source, request, from, to, cursors, pixel]() mutable {
-        for (auto &trace : request.traces) {
-            measureTrace(*source, from, to, cursors, pixel, trace);
-        }
-        std::lock_guard<std::mutex> lock(g_resultsMutex);
-        g_statisticsResults.push_back(request);
-    });
+    g_view->areSamplesMeasured = false;
+    g_view->areStatisticsRequested = source->post("statistics", [source, request, from, to]() mutable { readStatistics(*source, from, to, request); });
     if (g_view->areStatisticsRequested && areAllKnown) {
         g_view->statisticsFrom = from;
         g_view->statisticsTo = to;
-        std::copy(cursors.begin(), cursors.end(), g_view->statisticsCursors);
+        g_view->statisticsEnd = end;
     }
+}
+
+// A partial one first.
+static void takeStatistics(const StatisticsResult &result) {
+    if (result.request != g_measurement) {
+        return;
+    }
+    if (result.viewId == g_view->id) {
+        g_view->areStatisticsRequested = result.isPartial;
+        g_view->areSamplesMeasured = result.isPartial;
+    }
+    for (const auto &measured : result.traces) {
+        for (auto &trace : g_view->traces) {
+            if (trace.id != measured.id) {
+                continue;
+            }
+            trace.hasStatistics = measured.result == RESULT_OK && measured.statistics.time > 0;
+            trace.statistics = measured.statistics;
+            if (!result.isPartial || !result.isRepeated) {
+                trace.sampleMeasurements = measured.sampleMeasurements;
+                trace.samplePeriod = measured.samplePeriod;
+            }
+        }
+    }
+}
+
+// Reads the samples at the cursors where the points are longer than a sample.
+static void updateCursorSamples() {
+    if (g_view->areCursorsRequested) {
+        return;
+    }
+    CursorsResult request;
+    request.viewId = g_view->id;
+    std::copy_n(g_view->cursors, NUM_CURSORS, request.cursors.begin());
+    request.end = isRecording() ? (double)getRecordingInfo().numReadyRows : floor(getTime());
+    for (const auto &trace : g_view->traces) {
+        bool isNeeded = false;
+        for (int i = 0; i < NUM_CURSORS; i++) {
+            double cursor = request.cursors[i];
+            // There can be a sample later while it is recorded, and in the history also where a second of the summary was: a
+            // rule records the time before its condition too.
+            bool isFinal = !isNaN(trace.cursorRecords[i].max) && (isRecording() || trace.sampledEnd > cursor + MAX_RULE_BEFORE);
+            bool isSampled = trace.sampledCursors[i] == cursor && (isFinal || trace.sampledEnd == request.end);
+            if (!isNaN(cursor) && !isSampled) {
+                const DataPoint *point = getPointAt(trace, cursor);
+                isNeeded = isNeeded || !point || !point->isSample;
+            }
+        }
+        if (trace.isKnown && isNeeded) {
+            request.traces.push_back({ trace.id, trace.sourceKey, trace.fieldName });
+        }
+    }
+    if (request.traces.empty()) {
+        return;
+    }
+    DataSource *source = g_view->source;
+    g_view->areCursorsRequested = source->post("cursors", [source, request]() mutable {
+        for (auto &trace : request.traces) {
+            for (int i = 0; i < NUM_CURSORS; i++) {
+                if (!isNaN(request.cursors[i])) {
+                    source->getSampleAt(trace.sourceKey, trace.fieldName, request.cursors[i], trace.records[i]);
+                }
+            }
+        }
+        std::lock_guard<std::mutex> lock(g_resultsMutex);
+        g_cursorsResults.push_back(std::move(request));
+    });
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -1953,6 +2121,7 @@ static void takeModule(const std::string &savedText) {
 static void takeResults() {
     std::vector<PointsResult> pointsResults;
     std::vector<StatisticsResult> statisticsResults;
+    std::vector<CursorsResult> cursorsResults;
     std::vector<EventsResult> eventsResults;
     bool hasCatalog = false;
     CatalogResult catalogResult;
@@ -1960,6 +2129,7 @@ static void takeResults() {
         std::lock_guard<std::mutex> lock(g_resultsMutex);
         pointsResults.swap(g_pointsResults);
         statisticsResults.swap(g_statisticsResults);
+        cursorsResults.swap(g_cursorsResults);
         eventsResults.swap(g_eventsResults);
         if (g_hasCatalogResult && !isRecording()) {
             hasCatalog = true;
@@ -1998,20 +2168,23 @@ static void takeResults() {
         takePoints(result);
     }
     for (const auto &result : statisticsResults) {
-        if (result.viewId == g_view->id) {
-            g_view->areStatisticsRequested = false;
+        takeStatistics(result);
+    }
+    for (const auto &result : cursorsResults) {
+        if (result.viewId != g_view->id) {
+            continue;
         }
-        for (const auto &measured : result.traces) {
+        g_view->areCursorsRequested = false;
+        for (const auto &sampled : result.traces) {
             for (auto &trace : g_view->traces) {
-                if (trace.id == measured.id) {
-                    trace.hasStatistics = measured.result == RESULT_OK && measured.statistics.time > 0;
-                    trace.statistics = measured.statistics;
-                    trace.sampleMeasurements = measured.sampleMeasurements;
-                    trace.samplePeriod = measured.samplePeriod;
-                    std::copy(measured.cursorValues, measured.cursorValues + NUM_CURSORS, trace.cursorValues);
+                if (trace.id == sampled.id) {
+                    std::copy_n(sampled.records, NUM_CURSORS, trace.cursorRecords);
+                    std::copy(result.cursors.begin(), result.cursors.end(), trace.sampledCursors);
+                    trace.sampledEnd = result.end;
                 }
             }
         }
+        g_isSceneChanged = true;
     }
 }
 
@@ -2069,6 +2242,8 @@ static void showView(View &view) {
     view.reloadEvents = true;
     view.statisticsFrom = NAN;
     view.areStatisticsRequested = false;
+    view.areSamplesMeasured = false;
+    view.areCursorsRequested = false;
     g_eventsRequest = 0;
     g_isSceneChanged = true;
 }
@@ -2304,6 +2479,7 @@ void update() {
         }
         updateEvents();
         updateStatistics();
+        updateCursorSamples();
     }
     updateMessage();
 }
@@ -2630,7 +2806,8 @@ const DataPoint *getPointAt(const Trace &trace, double time) {
     double nearestDistance = std::max(getSecondsPerPixel(), 1e-9);
     for (int i = 0; i < 3 && point != trace.points.end(); i++, ++point) {
         double distance = time < point->time ? point->time - time : std::max(time - (point->time + point->length), 0.0);
-        if (distance < nearestDistance) {
+        // where one ends and the next one starts it is the next one, also with a rounding error
+        if (distance <= nearestDistance || distance <= 1e-6 * point->length) {
             nearestDistance = distance;
             nearest = &*point;
         }

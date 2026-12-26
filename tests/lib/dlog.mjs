@@ -33,11 +33,13 @@ const FIELD_ID_BOOKMARKS_SIZE = 6;
 const FIELD_ID_X_UNIT = 10;
 const FIELD_ID_X_STEP = 11;
 const FIELD_ID_X_RANGE_MIN = 12;
+const FIELD_ID_X_ROW_TYPE = 16;
 const FIELD_ID_Y_UNIT = 30;
 const FIELD_ID_Y_DATA_TYPE = 31;
 const FIELD_ID_Y_RANGE_MIN = 32;
 const FIELD_ID_Y_RANGE_MAX = 33;
 const FIELD_ID_Y_LABEL = 34;
+const FIELD_ID_Y_SCALE_TYPE = 36;
 const FIELD_ID_Y_MODULE = 39;
 const FIELD_ID_Y_SLOT = 40;
 const FIELD_ID_Y_CHANNEL = 41;
@@ -49,6 +51,13 @@ const FIELD_ID_Y_CHANNEL_COLOR = 46;
 
 export const DATA_TYPE_BIT = 0;
 export const DATA_TYPE_FLOAT = 19;
+
+export const SCALE_TYPE_LINEAR = 0;
+export const SCALE_TYPE_LOGARITHMIC = 1;
+
+export const ROW_TYPE_UNKNOWN = 0;
+export const ROW_TYPE_POINT = 1;
+export const ROW_TYPE_INTERVAL = 2;
 
 const STRING_FIELDS = {
     [FIELD_ID_Y_LABEL]: "label",
@@ -62,8 +71,8 @@ const STRING_FIELDS = {
 
 // The columns (1 ..) with their meta fields and the rows: a row is the
 // values of the columns (a bit 0 or 1), valid false if its validity bit is 0.
-// The start time (UTC, seconds since 1970), the duration, the period, the unit of the X axis, the comment
-// and the bookmarks (the row and the text).
+// The start time (UTC, seconds since 1970), the duration, the period, the unit of the X axis, what a row is,
+// the scale of the Y axis, the comment and the bookmarks (the row and the text).
 export function readRecording(file) {
     const b = fs.readFileSync(file);
     assert.equal(b.readUInt32LE(0), 0x2d5a4545);
@@ -84,6 +93,8 @@ export function readRecording(file) {
     let period;
     let xUnit;
     let xMin;
+    let rowType;
+    let yScaleType;
     let comment;
     let offset = 16;
     while (offset < dataOffset) {
@@ -106,11 +117,15 @@ export function readRecording(file) {
             period = b.readFloatLE(offset + 3);
         } else if (id == FIELD_ID_X_RANGE_MIN) {
             xMin = b.readFloatLE(offset + 3);
+        } else if (id == FIELD_ID_X_ROW_TYPE) {
+            rowType = b.readUInt8(offset + 3);
+        } else if (id == FIELD_ID_Y_SCALE_TYPE) {
+            yScaleType = b.readUInt8(offset + 3);
         } else if (id == FIELD_ID_COMMENT) {
             comment = b.toString("utf8", offset + 3, offset + size);
         } else if (id == FIELD_ID_DATA_CONTAINS_SAMPLE_VALIDITY_BIT) {
             validityBit = b.readUInt8(offset + 3) != 0;
-        } else if (id >= 30 && id <= FIELD_ID_Y_CHANNEL_COLOR && id != 36) {
+        } else if (id >= 30 && id <= FIELD_ID_Y_CHANNEL_COLOR) {
             const column = columns[b.readUInt8(offset + 3)];
             const value = offset + 4;
             if (STRING_FIELDS[id]) {
@@ -174,7 +189,7 @@ export function readRecording(file) {
             text: b.toString("utf8", texts + b.readUInt32LE(entry + 4), texts + b.readUInt32LE(entry + 12))
         });
     }
-    return { columns: columns.slice(1), rows, startTime, duration, period, xUnit, xMin, comment, bookmarks };
+    return { columns: columns.slice(1), rows, startTime, duration, period, xUnit, xMin, rowType, yScaleType, comment, bookmarks };
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -364,4 +379,17 @@ export async function makeWaveform(bb3, waveform = WAVEFORM) {
     }
     fs.writeFileSync(path.join(dir, "wave.dlog"), Buffer.concat([header, rows]));
     return "/Recordings/wave.dlog";
+}
+
+// A copy of the file (real paths) that says this of its rows, ROW_TYPE_UNKNOWN: as a file that doesn't say it.
+export function copyWithRowType(file, newFile, rowType) {
+    const b = fs.readFileSync(file);
+    for (let offset = 16; offset < b.readUInt32LE(12) && b.readUInt16LE(offset) >= 3; offset += b.readUInt16LE(offset)) {
+        if (b.readUInt8(offset + 2) === FIELD_ID_X_ROW_TYPE) {
+            b.writeUInt8(rowType, offset + 3);
+            fs.writeFileSync(newFile, b);
+            return;
+        }
+    }
+    assert.fail(`${file} doesn't say what a row is`);
 }

@@ -27,7 +27,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { MAINS_WAVEFORM, WAVEFORM, makeWaveform, readRecording } from "../lib/dlog.mjs";
+import { MAINS_WAVEFORM, ROW_TYPE_INTERVAL, ROW_TYPE_POINT, SCALE_TYPE_LOGARITHMIC, WAVEFORM, makeWaveform, readRecording } from "../lib/dlog.mjs";
 import { KEYPAD_OK, KEYPAD, PAGE, activePage, drag, openHistory, touch, waitForGui, waitForNoToast, waitForPage, waitForToast } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 import { fileEdits } from "../lib/saved_view.mjs";
@@ -315,7 +315,7 @@ test("analysis page: the menu, the samples and the spectrum are saved as DLOG fi
     for (const name of ["label", "unit", "slot", "channel", "color"]) {
         assert.equal(saved.columns[0][name], columns[1][name], name);
     }
-    assert.deepEqual([saved.period, saved.startTime, saved.comment], [period, startTime, "Analysis"]);
+    assert.deepEqual([saved.period, saved.startTime, saved.comment, saved.rowType], [period, startTime, "Analysis", ROW_TYPE_INTERVAL]);
     assertNear(saved.duration, WAVEFORM.numRows * WAVEFORM.period, { abs: 1e-3 });
     const content = fs.readFileSync(first.file);
 
@@ -338,7 +338,8 @@ test("analysis page: the menu, the samples and the spectrum are saved as DLOG fi
     const spectrumFile = await save(SAVE_SPECTRUM);
     assert.match(spectrumFile.name, / spectrum /);
     const spectrum = readRecording(spectrumFile.file);
-    assert.deepEqual([spectrum.columns.length, spectrum.columns[0].unit, spectrum.xUnit, spectrum.comment], [1, columns[1].unit, UNIT_HERTZ, "Spectrum"]);
+    assert.deepEqual([spectrum.columns.length, spectrum.columns[0].unit, spectrum.xUnit, spectrum.comment, spectrum.rowType, spectrum.yScaleType],
+        [1, columns[1].unit, UNIT_HERTZ, "Spectrum", ROW_TYPE_POINT, SCALE_TYPE_LOGARITHMIC]);
     assertNear((spectrum.rows.length - 1) * spectrum.period, 1 / WAVEFORM.period / 2, { abs: 2 * spectrum.period });
     const highestNear = frequency => Math.max(...spectrum.rows.filter((_, i) => Math.abs(i * spectrum.period - frequency) < 2).map(row => row.values[0]));
     assertNear(highestNear(3 * FREQUENCY) / highestNear(FREQUENCY), 0.5, { abs: 0.05 });

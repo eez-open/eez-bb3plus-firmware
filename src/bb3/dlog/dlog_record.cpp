@@ -264,6 +264,8 @@ void logTraceRow(const float *values) {
 static void resetAllParameters() {
     memset((void *)&g_recordingParameters, 0, sizeof(g_recordingParameters));
 
+    // of a trace recording: a row is what one command gives
+    g_recordingParameters.xAxis.rowType = dlog_file::ROW_TYPE_POINT;
     g_recordingParameters.yAxis.unit = UNIT_UNKNOWN;
     g_recordingParameters.yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
     g_recordingParameters.yAxis.transformOffset = 0;

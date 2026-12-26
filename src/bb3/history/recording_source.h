@@ -31,6 +31,7 @@
 
 #include <bb3/dlog/dlog_edits.h>
 #include <bb3/dlog/dlog_file.h>
+#include <bb3/dlog/dlog_rows.h>
 #include <bb3/history/data_source.h>
 
 namespace eez {
@@ -70,18 +71,13 @@ struct RecordingInfo {
     std::shared_ptr<const dlog_file::Parameters> parameters;
     // of the file, or of the samples in the history
     uint64_t size = 0;
-    // the position of the first row and between the rows
-    double first = 0;
-    double step = 1;
+    // where the rows are
+    dlog_file::RowAxis rowAxis;
     uint64_t numRows = 0;
     // the points can be made of the rows before this one
     uint64_t numReadyRows = 0;
     // for getPointPeriod
     uint32_t blockRows = 1;
-
-    double getPosition(uint64_t row) const {
-        return first + row * step;
-    }
 };
 
 // Closes the one that is open. The state is RECORDING_OPENING until it is read.
@@ -119,9 +115,11 @@ struct RecordingHeader {
     uint32_t rowSize;
 };
 bool readRecordingHeader(const std::string &filePath, RecordingHeader &header, int &err);
-// DataSource::getSamples of a column (from 0) of the file, any thread.
+// DataSource::getSamples and openSamples of a column (from 0) of the file, any thread.
 history::Result readFileSamples(const std::string &filePath, const RecordingHeader &header, int column, double from, double to,
                                 uint32_t maxCount, history::Samples &samples);
+history::Result openFileSamples(const std::string &filePath, const RecordingHeader &header, int column, double from, double to,
+                                std::shared_ptr<analysis::SampleReader> &reader);
 
 // Sends the open file to the computer connected over Ethernet (MMEMory:UPLoad).
 bool canUploadRecording();

@@ -167,13 +167,6 @@ void setSourceView(const std::string &sourceKey, const std::string &view);
 
 static const uint32_t MAX_DATA_POINTS = 10000;
 
-struct DataPoint {
-    double time; // UTC, seconds since 1970
-    double length; // seconds
-    Record record;
-    // a sample of the detail, not made of more of them
-    bool isSample = false;
-};
 // At most maxPoints (1 - MAX_DATA_POINTS) points of the time range, in the order
 // of their time, only the ones that have valid readings. If they are shorter than
 // a second they are made of the detail, or are its samples, and where there is no
@@ -221,15 +214,26 @@ struct Statistics {
         }
     }
 };
-// Of the readings of the field in the range: from the detail if the range is not longer
-// than a minute and there is some, otherwise of the whole seconds of the range, from the
-// summary. RESULT_NOT_FOUND also for a bit field.
+// Of the samples of the detail that have their middle in the range (from and to included), and where there is
+// no detail of the seconds of the summary. Of a range that is longer than a minute only of the seconds.
+// RESULT_NOT_FOUND also for a bit field.
 Result getStatistics(const std::string &sourceKey, const std::string &fieldName, double from, double to, Statistics &statistics);
 
-// The samples of the detail in the longest part of the range without a gap, the newest maxCount
-// of them. No values if there is only the summary. RESULT_NOT_FOUND also for a bit field.
+// For the spectrum: the samples of the detail that have their middle in the range (from and to included), in the longest
+// part of it without a gap, the newest maxCount of them. No values if there is only the summary. RESULT_NOT_FOUND also for a
+// bit field.
 Result getSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to, uint32_t maxCount,
                   Samples &samples);
+
+// For the measurements: all of these samples, also the ones before and after a gap, the newest MAX_MEASURED_SAMPLES of
+// them. They are read later, in the thread that uses the reader.
+static const uint64_t MAX_MEASURED_SAMPLES = 100'000'000;
+Result openSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to,
+                   std::shared_ptr<analysis::SampleReader> &reader);
+
+// What a cursor at the time shows: the sample of the detail that is there, or the second of the summary where
+// there is no detail. EMPTY_RECORD if there is nothing.
+Result getSampleAt(const std::string &sourceKey, const std::string &fieldName, double time, DataPoint &point);
 
 // from <= time < to, the oldest first; from later than to: to <= time < from, the newest
 // first. Only of the types (EVENT_...) if they are given.
@@ -353,11 +357,15 @@ Result getRecordingData(int64_t id, const std::string &sourceKey, const std::str
                         std::vector<DataPoint> &data);
 Result extendToRecordingSamples(int64_t id, const std::string &sourceKey, const std::string &fieldName, double period, bool before, bool after,
                                 TimeRange &range);
-// As getStatistics and getSamples, of the samples of the recording.
+// As getStatistics, getSamples, openSamples (without a limit, their times are given from the origin on) and getSampleAt, of
+// the samples of the recording.
 Result getRecordingStatistics(int64_t id, const std::string &sourceKey, const std::string &fieldName, double from, double to,
                               Statistics &statistics);
 Result getRecordingSamples(int64_t id, const std::string &sourceKey, const std::string &fieldName, double from, double to, uint32_t maxCount,
                            Samples &samples);
+Result openRecordingSamples(int64_t id, const std::string &sourceKey, const std::string &fieldName, double from, double to,
+                            std::shared_ptr<analysis::SampleReader> &reader, double origin = 0);
+Result getRecordingSampleAt(int64_t id, const std::string &sourceKey, const std::string &fieldName, double time, DataPoint &point);
 
 // Makes a recording of a part of the history: what is there of the fields (the keys of the sources and
 // the names of the fields), the samples of the detail and where there are none the averages of the

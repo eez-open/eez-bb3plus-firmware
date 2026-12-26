@@ -24,6 +24,7 @@
 
 #include <scpi/scpi.h>
 
+#include <bb3/history/range_measurement.h>
 #include <bb3/push/push_protocol.h>
 
 namespace eez {
@@ -70,6 +71,11 @@ bool getDisplaySubscription(scpi_t *context, int &fps);
 // (SCPI_ERROR_PUSH_PORT_ONLY if the context is not of a push port connection).
 int requestHistory(scpi_t *context, uint32_t id, int64_t recordingId, const std::string &source, const std::string &field,
                    double from, double to, uint32_t maxPoints);
+// SENSe:HISTory:REQuest:STATistics and SENSe:HISTory:RECording:REQuest:STATistics, the answers are FRAME_HISTORY_STATISTICS. 0 or
+// the SCPI error, as requestHistory.
+int requestStatistics(scpi_t *context, uint32_t id, const history::RangeMeasurement::Range &range);
+// SENSe:HISTory:REQuest:STATistics:ABORt. 0 or the SCPI error.
+int abortStatistics(scpi_t *context, uint32_t id);
 
 } // namespace push
 } // namespace eez

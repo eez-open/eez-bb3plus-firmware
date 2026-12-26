@@ -98,6 +98,7 @@ struct Result {
     // all of the range, more than numSamples if some are missing between them
     uint64_t numInRange = 0;
     Unit unit = UNIT_UNKNOWN;
+    // of all of the range
     Measurements measurements;
     // false: too few samples for it
     bool hasSpectrum = false;

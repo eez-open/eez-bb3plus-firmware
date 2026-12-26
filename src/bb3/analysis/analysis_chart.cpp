@@ -190,9 +190,10 @@ void ChartSource::addSignal(gui::chart::Scene::Lane &lane, const Signal &signal)
         return;
     }
     // the levels the rise and the fall time are between
-    if (!isNaN(measurements.riseTime) || !isNaN(measurements.fallTime)) {
+    const Measurements &shown = getMeasurements();
+    if (!isNaN(shown.riseTime) || !isNaN(shown.fallTime)) {
         for (double level : { EDGE_LOW, EDGE_HIGH }) {
-            float value = (float)(measurements.base + level * measurements.amplitude);
+            float value = (float)(shown.base + level * shown.amplitude);
             lane.lines.push_back({ value, formatPercent(level * 100, 0), gui::COLOR_ID_FG_MUTED });
         }
     }

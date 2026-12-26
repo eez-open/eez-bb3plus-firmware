@@ -26,8 +26,8 @@ import { DatabaseSync } from "node:sqlite";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
-import { DATA_TYPE_BIT, readRecording } from "../lib/dlog.mjs";
-import { PushClient, parseHistoryData } from "../lib/push.mjs";
+import { DATA_TYPE_BIT, ROW_TYPE_INTERVAL, readRecording } from "../lib/dlog.mjs";
+import { FRAME_SCPI_DONE, PushClient, parseHistoryData } from "../lib/push.mjs";
 
 const SCPI_ERROR_MASS_STORAGE_ERROR = -250;
 const SCPI_ERROR_CHARACTER_DATA_TOO_LONG = -144;
@@ -39,6 +39,7 @@ const SCPI_ERROR_DLOG_NOT_IDLE = 752;
 const SCPI_ERROR_PUSH_PORT_ONLY = 773;
 
 const FRAME_HISTORY_DATA = 11;
+const FRAME_HISTORY_STATISTICS = 12;
 
 // a sine of 5 V over 10 V
 const SINE_HZ = 2;
@@ -246,6 +247,119 @@ test("recordings: start, end, list, data, name, export and delete", { slots, env
     await bb3.expectError(`SENS:HIST:REC:DEL ${id}`, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
 });
 
+test("recordings: the sample at a time and the measurements of a time range", { slots, env, simOnly: true }, async bb3 => {
+    const PERIOD = 0.02;
+    const source = await getSource(bb3, 1);
+    await setItems(bb3, ["U", 101], ["DIN1", 0]);
+    await bb3.write(`SENS:DLOG:PER ${PERIOD}`);
+    await bb3.write("SENS:DLOG:TIME 4");
+    // the seconds before it
+    await sleep(3000);
+    await bb3.write("INIT:DLOG");
+    const { id, from, to } = await waitForState(bb3, "DONE");
+    // the summary of its last second
+    await sleep(2500);
+    const samples = await getSamples(bb3, id, source, "u.mon", from - 1, to + 1);
+    assert.equal(samples.length, 200);
+
+    const getSampleAt = (time, field = "u.mon", fieldSource = source) => queryRows(bb3, `SENS:HIST:SAMP? "${fieldSource}","${field}",${time}`, POINT);
+    const getRecordingSampleAt = (time, field = "u.mon", fieldSource = source) =>
+        queryRows(bb3, `SENS:HIST:REC:SAMP? ${id},"${fieldSource}","${field}",${time}`, POINT);
+    for (const [i, part] of [[0, 0.05], [10, 0.5], [77, 0.95], [199, 0.9]]) {
+        const time = samples[i].time + part * PERIOD;
+        assert.deepEqual(await getRecordingSampleAt(time), [samples[i]]);
+        assert.deepEqual(await getSampleAt(time), [samples[i]], "the history has the same one");
+    }
+    const [bits] = await getRecordingSampleAt(from + 1, "din", "bb3");
+    assert.deepEqual([bits.min, bits.max, bits.avg], [0, 0, NaN]);
+    // before the recording: the second
+    assert.deepEqual(await getRecordingSampleAt(from - 2), []);
+    const [second] = await getSampleAt(from - 2);
+    assert.deepEqual([second.time, second.length], [Math.floor(from - 2), 1]);
+    assert.ok(second.min < 6 && second.max > 14 && Math.abs(second.avg - 10) < 0.1);
+    assert.deepEqual(await getSampleAt(1000), []);
+
+    const NAMES = ["mean", "min", "max", "integral", "time", "count", "rms", "acRms", "top", "base", "amplitude", "overshoot", "undershoot",
+        "frequency", "period", "riseTime", "fallTime", "positiveWidth", "negativeWidth", "positiveDuty", "negativeDuty"];
+    const parseStatistics = answer => {
+        const values = parse(answer);
+        assert.equal(values.length, NAMES.length);
+        return Object.fromEntries(NAMES.map((name, i) => [name, values[i]]));
+    };
+    const getStatistics = async (start, end, args = "") => parseStatistics(await bb3.query(`SENS:HIST:STAT? "${source}","u.mon",${start},${end}${args}`));
+    const getRecordingStatistics = async (start, end, args = "") =>
+        parseStatistics(await bb3.query(`SENS:HIST:REC:STAT? ${id},"${source}","u.mon",${start},${end}${args}`));
+    const checkBasic = (measured, points) => {
+        const time = points.reduce((sum, p) => sum + p.valid, 0);
+        const integral = points.reduce((sum, p) => sum + p.avg * p.valid, 0);
+        assertNear(measured.time, time, { abs: 1e-4 });
+        assertNear(measured.integral, integral, { rel: 1e-4 });
+        assertNear(measured.mean, integral / time, { rel: 1e-5 });
+        assertNear(measured.min, Math.min(...points.map(p => p.min)), { abs: 1e-5 });
+        assertNear(measured.max, Math.max(...points.map(p => p.max)), { abs: 1e-5 });
+    };
+    // from the middle of a sample to the middle of another one, both are measured or none
+    const getMiddle = i => samples[i].time + PERIOD / 2;
+    const MARGIN = 1e-5;
+    for (const [first, last] of [[10, 135], [0, 199], [64, 127], [50, 51]]) {
+        for (const get of [getRecordingStatistics, getStatistics]) {
+            for (const [start, end, measured] of [
+                [getMiddle(first) - MARGIN, getMiddle(last) + MARGIN, samples.slice(first, last + 1)],
+                [getMiddle(first) + MARGIN, getMiddle(last) - MARGIN, samples.slice(first + 1, last)],
+            ]) {
+                const statistics = await get(start, end);
+                if (measured.length === 0) {
+                    assert.ok(statistics.time === 0 && statistics.count === 0 && Number.isNaN(statistics.mean));
+                    continue;
+                }
+                checkBasic(statistics, measured);
+                assert.equal(statistics.count, measured.length);
+                assertNear(statistics.rms, Math.sqrt(measured.reduce((sum, p) => sum + p.avg * p.avg, 0) / measured.length), { rel: 1e-5 });
+                if (measured.length > 100) {
+                    assertNear(statistics.frequency, SINE_HZ, { rel: 0.01 });
+                    assertNear(statistics.amplitude, 10, { rel: 0.02 });
+                }
+                const withoutSamples = await get(start, end, ",OFF");
+                checkBasic(withoutSamples, measured);
+                assert.ok(withoutSamples.count === 0 && Number.isNaN(withoutSamples.rms) && Number.isNaN(withoutSamples.frequency));
+            }
+        }
+    }
+
+    // where there is no detail and over more than a minute: the seconds with their middle in the range
+    const firstSecond = Math.floor(from);
+    const seconds = async (start, end) => (await getHistory(bb3, source, "u.mon", start, end, end - start)).filter(p => p.length === 1);
+    let measured = await getStatistics(firstSecond - 1.6, firstSecond - 0.4);
+    checkBasic(measured, await seconds(firstSecond - 2, firstSecond));
+    assert.ok(measured.count === 0 && Number.isNaN(measured.rms));
+    measured = await getStatistics(firstSecond - 1.4, firstSecond - 0.4);
+    checkBasic(measured, await seconds(firstSecond - 1, firstSecond));
+    measured = await getStatistics(firstSecond - 1.4 - 70, firstSecond + 2.6);
+    checkBasic(measured, await seconds(firstSecond - 71, firstSecond + 3));
+    // seconds, a part of one and samples
+    measured = await getStatistics(firstSecond - 1.6, getMiddle(49) + MARGIN);
+    assertNear(measured.time, from + 50 * PERIOD - (firstSecond - 2), { abs: 0.031 });
+    assert.equal(measured.count, 50);
+    assert.deepEqual(parse(await bb3.query(`SENS:HIST:INT? "${source}","u.mon",${firstSecond - 1.6},${getMiddle(49) + MARGIN}`)), [measured.integral, measured.time]);
+    // a recording is only its samples
+    checkBasic(await getRecordingStatistics(from - 70, to + 70), samples);
+
+    for (const command of [
+        `SENS:HIST:SAMP? "${source}","nope",1`,
+        `SENS:HIST:STAT? "${source}","nope",0,1`,
+        'SENS:HIST:STAT? "bb3","din",0,1',
+        `SENS:HIST:REC:SAMP? 1000,"${source}","u.mon",1`,
+        `SENS:HIST:REC:SAMP? 0,"${source}","u.mon",1`,
+        `SENS:HIST:REC:SAMP? ${id},"${source}","i.mon",1`,
+        `SENS:HIST:REC:STAT? 1000,"${source}","u.mon",0,1`,
+        `SENS:HIST:REC:STAT? ${id},"bb3","din",0,1`,
+    ]) {
+        await bb3.expectError(command, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+    }
+    await bb3.expectError(`SENS:HIST:STAT? "${source}","u.mon",2,1`, SCPI_ERROR_DATA_OUT_OF_RANGE);
+    await bb3.expectError(`SENS:HIST:SAMP? "${source}","u.mon",-1`, SCPI_ERROR_DATA_OUT_OF_RANGE);
+});
+
 test("recordings: the data as frames of the push port", { slots, env, simOnly: true }, async bb3 => {
     const source = await getSource(bb3, 1);
     await setItems(bb3, ["U", 101], ["DIN2", 0]);
@@ -287,6 +401,75 @@ test("recordings: the data as frames of the push port", { slots, env, simOnly: t
             assert.deepEqual(await request(answerId, `${args},${range}`), { id: answerId, error: SCPI_ERROR_ILLEGAL_PARAMETER_VALUE, segments: [] });
         }
         assert.deepEqual(await push.command(`SENS:HIST:REC:REQ 6,0,"${source}","u.mon",${range}`), [SCPI_ERROR_ILLEGAL_PARAMETER_VALUE]);
+    } finally {
+        push.close();
+    }
+});
+
+test("recordings: the measurements as frames of the push port", { slots, env, simOnly: true }, async bb3 => {
+    const source = await getSource(bb3, 1);
+    await setItems(bb3, ["U", 101]);
+    await bb3.write("SENS:DLOG:PER 0.02");
+    await bb3.write("SENS:DLOG:TIME 2");
+    await bb3.write("INIT:DLOG");
+    const { id, from, to } = await waitForState(bb3, "DONE");
+    const field = `"${source}","u.mon"`;
+    for (const command of [`REQ:STAT 1,${field},${from},${to}`, `REC:REQ:STAT 1,${id},${field},${from},${to}`, "REQ:STAT:ABOR 1"]) {
+        await bb3.expectError(`SENS:HIST:${command}`, SCPI_ERROR_PUSH_PORT_ONLY);
+    }
+
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    try {
+        const getAnswers = answerId => push.frames
+            .filter(([type, payload]) => type === FRAME_HISTORY_STATISTICS && payload.readUInt32LE(0) === answerId)
+            .map(([, payload]) => {
+                assert.equal(payload.length, 7 + 21 * 8);
+                return { error: payload.readInt16LE(4), isPartial: payload[6], values: Array.from({ length: 21 }, (_, i) => payload.readDoubleLE(7 + i * 8)) };
+            });
+        const request = async (command, answerId, args) => {
+            assert.deepEqual(await push.command(`SENS:HIST:${command} ${answerId},${args}`), []);
+            await waitFor(() => getAnswers(answerId).length > 0, `the answer ${answerId}`);
+            const [{ error, isPartial, values }] = getAnswers(answerId);
+            assert.equal(isPartial, 0);
+            return { error, values };
+        };
+        // the same as STATistics?
+        let answerId = 4294967295;
+        for (const [prefix, args] of [["", field], ["REC:", `${id},${field}`]]) {
+            for (const range of [`${from},${to}`, `${from + 0.5},${to - 0.7}`, `${from},${to},OFF`]) {
+                const { error, values } = await request(`${prefix}REQ:STAT`, answerId--, `${args},${range}`);
+                assert.equal(error, 0);
+                const expected = parse(await bb3.query(`SENS:HIST:${prefix}STAT? ${args},${range}`));
+                values.forEach((value, i) => assertNear(Number.isNaN(value) ? 0 : value, Number.isNaN(expected[i]) ? 0 : expected[i], { abs: 1e-6, rel: 1e-6 }));
+                assert.equal(Number.isNaN(values[6]), range.endsWith("OFF"));
+            }
+        }
+        // not in it, no such recording, nothing at this time
+        for (const args of [`${id},"${source}","i.mon"`, `1000,${field}`]) {
+            const { error, values } = await request("REC:REQ:STAT", answerId--, `${args},${from},${to}`);
+            assert.equal(error, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
+            assert.ok(Number.isNaN(values[0]) && values[4] === 0);
+        }
+        const { error, values } = await request("REQ:STAT", answerId--, `${field},0,1`);
+        assert.ok(error === 0 && Number.isNaN(values[0]) && values[4] === 0);
+        assert.deepEqual(await push.command(`SENS:HIST:REQ:STAT 6,${field},2,1`), [SCPI_ERROR_DATA_OUT_OF_RANGE]);
+        assert.deepEqual(await push.command(`SENS:HIST:REC:REQ:STAT 6,0,${field},0,1`), [SCPI_ERROR_ILLEGAL_PARAMETER_VALUE]);
+
+        // Many at once: each one is answered once, but not after it was aborted.
+        const commands = Array.from({ length: 100 }, (_, i) => `SENS:HIST:REQ:STAT ${100 + i},${field},${from},${to}`);
+        commands.push("SENS:HIST:REQ:STAT:ABOR 199", "SENS:HIST:REQ:STAT:ABOR 5");
+        const getDone = () => push.frames.filter(([type]) => type === FRAME_SCPI_DONE);
+        const numDone = getDone().length + commands.length;
+        push.socket.write(commands.join("\n") + "\n");
+        await waitFor(() => getDone().length === numDone, "the commands");
+        const numAnswers = getAnswers(199).length;
+        await waitFor(() => getAnswers(198).length > 0, "all the answers");
+        await sleep(300);
+        for (let i = 100; i < 199; i++) {
+            assert.equal(getAnswers(i).length, 1, `${i}`);
+        }
+        assert.ok(numAnswers <= 1 && getAnswers(199).length === numAnswers);
+        assert.deepEqual(getAnswers(5), []);
     } finally {
         push.close();
     }
@@ -439,6 +622,7 @@ test("recordings: the DLOG file of more modules, and the export", { slots: { 1: 
         assert.deepEqual(file.columns, exported.columns);
         assert.deepEqual([file.columns.map(c => [c.label, c.slot]), file.startTime], [items.map(([label, channel]) => [label, Math.floor(channel / 100)]), exported.startTime]);
         for (const dlog of [file, exported]) {
+            assert.equal(dlog.rowType, ROW_TYPE_INTERVAL);
             assert.equal(dlog.rows.length, 6 / period);
             assertNear(dlog.period, period, { rel: 1e-3 });
             assertNear(dlog.duration, 6, { rel: 1e-3 });

@@ -28,7 +28,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
 import { test } from "../lib/bb3test.mjs";
-import { readRecording } from "../lib/dlog.mjs";
+import { ROW_TYPE_INTERVAL, ROW_TYPE_POINT, readRecording } from "../lib/dlog.mjs";
 import { PAGE, activePage, drag, enterOnKeypad, openMainMenu, touch, waitForGui, waitForPage } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 
@@ -109,6 +109,7 @@ test("recording page: opens when a recording starts, Stop, Back, the file with D
     assert.equal(await activePage(bb3), PAGE.HISTORY);
     const recording = readRecording(recordingPath(bb3));
     assert.equal(recording.columns.length, 2);
+    assert.equal(recording.rowType, ROW_TYPE_INTERVAL);
     assert.ok(recording.rows.length >= 50, `${recording.rows.length} rows`);
 
     await openMainMenu(bb3);
@@ -163,6 +164,7 @@ test("recording page: axes that are not the time, linear and logarithmic, and Up
         getValues: x => [0.2, 0.5, 0.9].map(value => value * Math.tanh(x))
     });
     await waitForPage(bb3, isHistory, "the recording");
+    assert.equal(readRecording(recordingPath(bb3)).rowType, ROW_TYPE_POINT);
     // the start on the keypad, it has the focus
     await touch(bb3, ZOOM_IN);
     await touch(bb3, START);

@@ -176,8 +176,7 @@ static void sendInfo() {
 }
 
 static void setParameters(RecordingInfo &info, std::shared_ptr<const dlog_file::Parameters> parameters) {
-    info.first = parameters->xAxis.range.min;
-    info.step = parameters->xAxis.step > 0 ? parameters->xAxis.step : 1;
+    info.rowAxis = dlog_file::RowAxis(parameters->xAxis);
     info.parameters = parameters;
 }
 
@@ -276,8 +275,9 @@ static RecordingState readStored(RecordingInfo &info) {
         readEditsOfFile(info);
     }
     info.size = stored.size;
-    info.first = stored.from - stored.triggerTime;
-    info.step = stored.period;
+    info.rowAxis = dlog_file::RowAxis();
+    info.rowAxis.first = stored.from - stored.triggerTime;
+    info.rowAxis.step = stored.period;
     info.numRows = info.numReadyRows = (uint64_t)std::max(round((stored.to - stored.from) / stored.period), 0.0);
     return RECORDING_READY;
 }
@@ -424,42 +424,46 @@ void editBookmarks(std::function<void(std::vector<dlog_bookmarks::Bookmark> &boo
 
 double getPointPeriod(const RecordingInfo &info, double period) {
     if (!info.isFile) {
-        double rows = std::max(period / info.step, 1.0);
+        double rows = std::max(period / info.rowAxis.step, 1.0);
         double unit = std::max(exp2(floor(log2(rows))) * MAX_LONGER_POINT, 1.0);
-        return ceil(rows / unit - 1e-6) * unit * info.step;
+        return ceil(rows / unit - 1e-6) * unit * info.rowAxis.step;
     }
-    return dlog_file::RecordingData::getPointRows(period / info.step, info.blockRows) * info.step;
+    return dlog_file::RecordingData::getPointRows(period / info.rowAxis.step, info.blockRows) * info.rowAxis.step;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
 // The data
 
-// the first row at the position or after it
-static uint32_t getRow(const RecordingInfo &info, double position) {
-    return (uint32_t)std::clamp(ceil((position - info.first) / info.step - 1e-6), 0.0, (double)UINT32_MAX);
+static bool hasSamples(const dlog_file::RowLayout &layout, int column) {
+    return column >= 0 && column < layout.getNumColumns() && !layout.isBit(column);
 }
 
 // of the first numRows rows
 static Result readSamples(const RecordingInfo &info, const dlog_file::RowLayout &layout, dlog_file::RecordingData &data,
                           uint32_t numRows, int column, double from, double to, uint32_t maxCount, Samples &samples) {
-    if (column < 0 || column >= layout.getNumColumns() || layout.isBit(column)) {
+    if (!hasSamples(layout, column)) {
         return RESULT_NOT_FOUND;
     }
-    uint32_t end = std::min(getRow(info, to), numRows);
+    dlog_file::RowAxis::Range rows = info.rowAxis.getMeasuredRows(from, to);
     uint32_t first;
-    if (!data.getLongestRun(column, getRow(info, from), end, maxCount, first, samples.values, samples.numInRange)) {
+    if (!data.getLongestRun(column, rows.first, std::min(rows.end, numRows), maxCount, first, samples.values, samples.numInRange)) {
         return RESULT_FILE_ERROR;
     }
-    samples.time = info.getPosition(first);
-    samples.period = info.step;
+    samples.time = info.rowAxis.getPosition(first);
+    samples.period = info.rowAxis.step;
+    samples.arePoints = info.rowAxis.arePoints;
     return RESULT_OK;
+}
+
+// there is no frequency without the time
+static bool isSignal(const RecordingHeader &header) {
+    const dlog_file::XAxis &xAxis = header.parameters->xAxis;
+    return xAxis.unit == UNIT_SECOND && xAxis.scaleType == dlog_file::SCALE_LINEAR;
 }
 
 Result readFileSamples(const std::string &filePath, const RecordingHeader &header, int column, double from, double to,
                        uint32_t maxCount, Samples &samples) {
-    const dlog_file::XAxis &xAxis = header.parameters->xAxis;
-    if (xAxis.unit != UNIT_SECOND || xAxis.scaleType != dlog_file::SCALE_LINEAR) {
-        // there is no frequency without the time
+    if (!isSignal(header)) {
         return RESULT_NOT_FOUND;
     }
     RecordingInfo info;
@@ -469,6 +473,20 @@ Result readFileSamples(const std::string &filePath, const RecordingHeader &heade
     dlog_file::RecordingData data(layout, std::make_unique<FileRowReader>(filePath, header.dataOffset, header.rowSize));
     data.setNumRows(header.numRows);
     return readSamples(info, layout, data, header.numRows, column, from, to, maxCount, samples);
+}
+
+Result openFileSamples(const std::string &filePath, const RecordingHeader &header, int column, double from, double to,
+                       std::shared_ptr<analysis::SampleReader> &reader) {
+    dlog_file::RowLayout layout;
+    layout.init(*header.parameters);
+    if (!isSignal(header) || !hasSamples(layout, column)) {
+        return RESULT_NOT_FOUND;
+    }
+    dlog_file::RowAxis axis(header.parameters->xAxis);
+    dlog_file::RowAxis::Range rows = axis.getMeasuredRows(from, to);
+    auto rowReader = std::make_unique<FileRowReader>(filePath, header.dataOffset, header.rowSize);
+    reader = std::make_shared<dlog_file::RowSampleReader>(layout, std::move(rowReader), column, rows.first, std::min(rows.end, header.numRows), axis);
+    return RESULT_OK;
 }
 
 // A recording of the history: a position is the time from the trigger.
@@ -494,11 +512,7 @@ public:
                                          (uint32_t)std::clamp(count, 1.0, (double)MAX_DATA_POINTS), points);
         for (auto &point : points) {
             point.time -= trigger;
-            if (column->bit != -1) {
-                point.record.min = getBit(point.record.min, column->bit);
-                point.record.max = getBit(point.record.max, column->bit);
-                point.record.avg = point.record.max;
-            }
+            selectBit(*column, point.record);
         }
         return result;
     }
@@ -514,6 +528,18 @@ public:
         if (result == RESULT_OK) {
             range = { extended.from - trigger, extended.to - trigger };
         }
+        return result;
+    }
+
+    Result getSampleAt(const std::string &fieldName, double position, Record &record) const {
+        const RecordingColumn *column = getColumn(fieldName);
+        if (!column) {
+            return RESULT_NOT_FOUND;
+        }
+        DataPoint point;
+        Result result = getRecordingSampleAt(m_recording.id, column->sourceKey, column->info.name, position + m_recording.triggerTime, point);
+        record = point.record;
+        selectBit(*column, record);
         return result;
     }
 
@@ -533,6 +559,13 @@ public:
         Result result = getRecordingSamples(m_recording.id, column->sourceKey, column->info.name, from + trigger, to + trigger, maxCount, samples);
         samples.time -= trigger;
         return result;
+    }
+
+    Result openSamples(const std::string &fieldName, double from, double to, std::shared_ptr<analysis::SampleReader> &reader) const {
+        const RecordingColumn *column = getColumn(fieldName);
+        double trigger = m_recording.triggerTime;
+        return column ? openRecordingSamples(m_recording.id, column->sourceKey, column->info.name, from + trigger, to + trigger, reader, trigger)
+                      : RESULT_NOT_FOUND;
     }
 
     // The ones of its modules and of BB3+ itself.
@@ -569,6 +602,15 @@ private:
     static float getBit(float bits, int bit) {
         return (float)(((uint32_t)bits >> bit) & 1);
     }
+
+    // of a column that is one bit of its field
+    static void selectBit(const RecordingColumn &column, Record &record) {
+        if (column.bit != -1) {
+            record.min = getBit(record.min, column.bit);
+            record.max = getBit(record.max, column.bit);
+            record.avg = record.max;
+        }
+    }
 };
 
 class RecordingSource : public DataSource {
@@ -593,21 +635,20 @@ public:
         if (!getColumn(fieldName, column)) {
             return RESULT_NOT_FOUND;
         }
-        const RecordingInfo &info = g_recording.info;
+        const dlog_file::RowAxis &rowAxis = g_recording.info.rowAxis;
         std::vector<dlog_file::RecordingData::Point> rowPoints;
-        uint32_t pointRows = (uint32_t)std::max(round(period / info.step), 1.0);
-        if (!g_recording.data->getPoints(column, getRow(from), getRow(to), pointRows, rowPoints)) {
+        uint32_t pointRows = (uint32_t)std::max(round(period / rowAxis.step), 1.0);
+        if (!g_recording.data->getPoints(column, rowAxis.getFirstRow(from), rowAxis.getFirstRow(to), pointRows, rowPoints)) {
             return RESULT_FILE_ERROR;
         }
+        // The value is drawn at the middle of the point. A bit holds its value up to the next row, also of points.
+        double firstRow = rowAxis.arePoints && !g_recording.layout.isBit(column) ? -0.5 : 0;
         points.reserve(rowPoints.size());
         for (const auto &rowPoint : rowPoints) {
             DataPoint point;
-            point.time = info.getPosition(rowPoint.row);
-            point.length = rowPoint.numRows * info.step;
-            point.record.min = rowPoint.sum.min;
-            point.record.max = rowPoint.sum.max;
-            point.record.avg = (float)(rowPoint.sum.sum / rowPoint.sum.count);
-            point.record.validTime = (float)(rowPoint.sum.count * info.step);
+            point.time = rowAxis.getPosition(firstRow + rowPoint.row);
+            point.length = rowPoint.numRows * rowAxis.step;
+            point.record = toRecord(rowPoint.sum);
             point.isSample = rowPoint.numRows == 1;
             points.push_back(point);
         }
@@ -621,23 +662,51 @@ public:
                                        : StoredRecording(g_recording.info.stored).extendToSamples(fieldName, period, before, after, range);
     }
 
-    Result getStatistics(const std::string &, const std::string &fieldName, double from, double to, Statistics &statistics) override {
-        if (!g_recording.info.isFile) {
-            return StoredRecording(g_recording.info.stored).getStatistics(fieldName, from, to, statistics);
+    Result getSampleAt(const std::string &, const std::string &fieldName, double position, Record &record) override {
+        const RecordingInfo &info = g_recording.info;
+        if (!info.isFile) {
+            return StoredRecording(info.stored).getSampleAt(fieldName, position, record);
         }
         int column;
         if (!getColumn(fieldName, column)) {
             return RESULT_NOT_FOUND;
         }
+        dlog_file::RowAxis rowAxis = info.rowAxis;
+        // (a bit holds its value up to the next row)
+        rowAxis.arePoints = rowAxis.arePoints && !g_recording.layout.isBit(column);
+        uint32_t numRows = g_recording.data->getNumReadyRows();
+        record = EMPTY_RECORD;
+        if (!rowAxis.isAtRow(position, numRows)) {
+            return RESULT_OK;
+        }
+        uint32_t row = rowAxis.getRowAt(position, numRows);
         dlog_file::ColumnSum sum;
-        if (!g_recording.data->getSum(column, getRow(from), getRow(to), sum)) {
+        if (!g_recording.data->getSum(column, row, row + 1, sum)) {
+            return RESULT_FILE_ERROR;
+        }
+        record = toRecord(sum);
+        return RESULT_OK;
+    }
+
+    Result getStatistics(const std::string &, const std::string &fieldName, double from, double to, Statistics &statistics) override {
+        const RecordingInfo &info = g_recording.info;
+        if (!info.isFile) {
+            return StoredRecording(info.stored).getStatistics(fieldName, from, to, statistics);
+        }
+        int column;
+        if (!getColumn(fieldName, column)) {
+            return RESULT_NOT_FOUND;
+        }
+        dlog_file::RowAxis::Range rows = info.rowAxis.getMeasuredRows(from, to);
+        dlog_file::ColumnSum sum;
+        if (!g_recording.data->getSum(column, rows.first, rows.end, sum)) {
             return RESULT_FILE_ERROR;
         }
         if (sum.count > 0) {
             statistics.min = sum.min;
             statistics.max = sum.max;
-            statistics.integral = sum.sum * g_recording.info.step;
-            statistics.time = sum.count * g_recording.info.step;
+            statistics.integral = sum.sum * info.rowAxis.step;
+            statistics.time = sum.count * info.rowAxis.step;
         }
         return RESULT_OK;
     }
@@ -651,11 +720,39 @@ public:
                            atoi(fieldName.c_str()), from, to, maxCount, samples);
     }
 
+    Result openSamples(const std::string &, const std::string &fieldName, double from, double to,
+                       std::shared_ptr<analysis::SampleReader> &reader) override {
+        const RecordingInfo &info = g_recording.info;
+        if (!info.isFile) {
+            return StoredRecording(info.stored).openSamples(fieldName, from, to, reader);
+        }
+        int column;
+        const dlog_file::RowLayout &layout = g_recording.layout;
+        if (!getColumn(fieldName, column) || layout.isBit(column)) {
+            return RESULT_NOT_FOUND;
+        }
+        dlog_file::RowAxis::Range rows = info.rowAxis.getMeasuredRows(from, to);
+        rows.end = std::min(rows.end, g_recording.data->getNumReadyRows());
+        dlog_file::ColumnSum sum;
+        if (!g_recording.data->getSum(column, rows.first, rows.end, sum)) {
+            return RESULT_FILE_ERROR;
+        }
+        std::unique_ptr<dlog_file::RowReader> rowReader;
+        if (info.isLive) {
+            rowReader = std::make_unique<LiveRowReader>(g_recording.liveId, info.filePath, g_recording.dataOffset, layout.getRowSize());
+        } else {
+            rowReader = std::make_unique<FileRowReader>(info.filePath, g_recording.dataOffset, layout.getRowSize());
+        }
+        dlog_file::RowSampleReader::Range range = { sum.min, sum.max };
+        reader = std::make_shared<dlog_file::RowSampleReader>(layout, std::move(rowReader), column, rows.first, rows.end, info.rowAxis, range);
+        return RESULT_OK;
+    }
+
     Result getEvents(const std::vector<std::string> &sourceKeys, const std::vector<std::string> &types, double from, double to,
                      uint32_t maxCount, std::vector<history::Event> &events, std::vector<TimeRange> &) override {
         const RecordingInfo &info = g_recording.info;
-        double first = (from - info.first) / info.step;
-        double end = (to - info.first) / info.step;
+        double first = (from - info.rowAxis.first) / info.rowAxis.step;
+        double end = (to - info.rowAxis.first) / info.rowAxis.step;
         std::vector<dlog_bookmarks::Bookmark> bookmarks;
         bool areEdited = info.edits && info.edits->hasBookmarks;
         if (areEdited) {
@@ -696,7 +793,7 @@ private:
     static void addBookmarks(const std::vector<dlog_bookmarks::Bookmark> &bookmarks, uint32_t maxCount, std::vector<history::Event> &events) {
         for (auto bookmark = bookmarks.rbegin(); bookmark != bookmarks.rend() && events.size() < maxCount; ++bookmark) {
             history::Event event;
-            event.time = g_recording.info.getPosition(bookmark->row);
+            event.time = g_recording.info.rowAxis.getPosition(bookmark->row);
             event.type = EVENT_BOOKMARK;
             event.text = bookmark->text;
             events.push_back(event);
@@ -708,8 +805,11 @@ private:
         return column >= 0 && column < g_recording.layout.getNumColumns();
     }
 
-    static uint32_t getRow(double position) {
-        return history_view::getRow(g_recording.info, position);
+    static Record toRecord(const dlog_file::ColumnSum &sum) {
+        if (sum.count == 0) {
+            return EMPTY_RECORD;
+        }
+        return { sum.min, sum.max, (float)(sum.sum / sum.count), (float)(sum.count * g_recording.info.rowAxis.step) };
     }
 };
 

@@ -36,6 +36,7 @@
 #include <bb3/history/detail_recorder.h>
 #include <bb3/history/detail_writer.h>
 #include <bb3/history/recording_sampler.h>
+#include <bb3/history/samples.h>
 
 #include "test.h"
 
@@ -407,9 +408,26 @@ TEST(history_samples_that_are_not_written_yet) {
     };
     auto records = read(0);
     CHECK(records.size() == 200 && records[0].avg == 50 && records[49].avg == 99 && records[50].avg == 100 && records.back().avg == 249);
-    // longer records of the file are of all of the block
+    // longer records of the file are only of the blocks that are read whole
     records = read(1);
-    CHECK(records.size() == 152 && records[0].min == 0 && records[1].max == 99 && records[2].avg == 100 && records.back().avg == 249);
+    CHECK_EQ(records.size(), 14 + 1 + 150);
+    CHECK(records[0].avg == 50 && records[13].avg == 63 && records[14].min == 64 && records[14].max == 99 && records[15].avg == 100 && records.back().avg == 249);
+
+    // what is measured from 6000.504 to 6003.505
+    selectMiddles(parts, 6000.504, 6003.505);
+    for (double maxRecordTime : { 0.0, 1.0 }) {
+        Record sum = EMPTY_RECORD;
+        DetailReader reader;
+        reader.maxRecordTime = maxRecordTime;
+        reader.onRecord = [&](double, double, const Record &record) { addRecord(sum, record, false); };
+        for (const auto &part : parts) {
+            CHECK(readDetailPart(part, u, reader));
+        }
+        CHECK(sum.min == 50 && sum.max == 249 && isNear(sum.validTime, 2, 1e-5));
+    }
+    // (the parts have only the samples up to 6003.5)
+    Samples samples;
+    CHECK(readSamples(parts, u, 1000, samples) && samples.values.size() == 150 && samples.numInRange == 200);
 
     double from;
     double to;

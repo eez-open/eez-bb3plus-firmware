@@ -98,10 +98,15 @@ struct View {
     // what the statistics are of
     double statisticsFrom = NAN;
     double statisticsTo = NAN;
-    double statisticsCursors[NUM_CURSORS] = { NAN, NAN };
+    // how far it was recorded then
+    double statisticsEnd = NAN;
     // of the last request
     double statisticsTime = 0;
     bool areStatisticsRequested = false;
+    // The ones that are only of samples take some time, the other ones are already here.
+    bool areSamplesMeasured = false;
+    // see updateCursorSamples
+    bool areCursorsRequested = false;
 };
 extern View *g_view;
 
@@ -127,6 +132,9 @@ inline float getX(double time) {
 std::vector<history::DataPoint>::const_iterator findFirstPoint(const Trace &trace, double time);
 // The point at the time, or the sample nearest to it. nullptr if there is none.
 const history::DataPoint *getPointAt(const Trace &trace, double time);
+// What the cursor shows, false: nothing. If it is already read it is one sample (or a second of the summary), also
+// where a point is longer: as in EEZ Studio.
+bool getCursorRecord(const Trace &trace, int cursor, history::Record &record);
 // of the values of the unit in the time shown, false if there are none
 bool getShownRange(Unit unit, float &min, float &max);
 // The same for a logarithmic lane, the decimal logarithms.

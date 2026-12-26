@@ -21,6 +21,7 @@
 // Which samples of a field to read in a time range where more files have it: the ones of a rule
 // and of recordings can be of the same time.
 
+#include <math.h>
 #include <stdint.h>
 
 #include <memory>
@@ -39,6 +40,9 @@ struct DetailPart {
     double to;
     // the samples if they are not in a file yet
     std::shared_ptr<const UnwrittenSamples> unwritten = nullptr;
+    // only the ones of them that have their middle in this range, both ends included
+    double firstMiddle = -INFINITY;
+    double lastMiddle = INFINITY;
 };
 
 // Consecutive samples of the field in a file.

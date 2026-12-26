@@ -112,6 +112,121 @@ TEST(recording_row_layout_bits) {
     CHECK(!layout.init(*makeParameters({}, false)));
 }
 
+// What a row is: in the header if it is known.
+TEST(recording_row_type) {
+    Parameters &parameters = *makeParameters({ DATA_TYPE_FLOAT }, false);
+    static const RowType ROW_TYPES[] = { ROW_TYPE_UNKNOWN, ROW_TYPE_POINT, ROW_TYPE_INTERVAL };
+    uint32_t sizes[3];
+    for (RowType rowType : ROW_TYPES) {
+        parameters.xAxis.rowType = rowType;
+        uint8_t buffer[512];
+        Writer writer;
+        writer.setBuffer(buffer, sizeof(buffer));
+        writer.reset();
+        writer.writeFileHeaderAndMetaFields(parameters);
+        sizes[rowType] = writer.getDataOffset();
+
+        auto read = std::make_unique<Parameters>();
+        read->xAxis.rowType = ROW_TYPE_POINT;
+        Reader reader(buffer);
+        CHECK(reader.readHeader() && reader.readMetaFields(*read));
+        CHECK_EQ(read->xAxis.rowType, rowType);
+        CHECK_EQ(read->numYAxes, 1);
+    }
+    // the header of a file without it can be written again as it is
+    CHECK_EQ(sizes[ROW_TYPE_POINT], sizes[ROW_TYPE_UNKNOWN] + 4);
+    CHECK_EQ(sizes[ROW_TYPE_INTERVAL], sizes[ROW_TYPE_POINT]);
+}
+
+// Of a file without it: intervals if the axis is the time.
+TEST(recording_default_row_type) {
+    struct Case {
+        RowType inFile;
+        Unit unit;
+        ScaleType scaleType;
+        RowType expected;
+    };
+    static const Case CASES[] = {
+        { ROW_TYPE_UNKNOWN, UNIT_SECOND, SCALE_LINEAR, ROW_TYPE_INTERVAL },
+        { ROW_TYPE_UNKNOWN, UNIT_SECOND, SCALE_LOGARITHMIC, ROW_TYPE_POINT },
+        { ROW_TYPE_UNKNOWN, UNIT_HERTZ, SCALE_LINEAR, ROW_TYPE_POINT },
+        { ROW_TYPE_POINT, UNIT_SECOND, SCALE_LINEAR, ROW_TYPE_POINT },
+        { ROW_TYPE_INTERVAL, UNIT_HERTZ, SCALE_LINEAR, ROW_TYPE_INTERVAL },
+        // of a newer version
+        { (RowType)7, UNIT_SECOND, SCALE_LINEAR, ROW_TYPE_INTERVAL }
+    };
+    for (const auto &test : CASES) {
+        XAxis xAxis = {};
+        xAxis.unit = test.unit;
+        xAxis.scaleType = test.scaleType;
+        xAxis.rowType = test.inFile;
+        CHECK_EQ(getRowType(xAxis), test.expected);
+        CHECK_EQ(RowAxis(xAxis).arePoints, test.expected == ROW_TYPE_POINT);
+    }
+}
+
+// The same positions as in tests/bb3plus/dlog-edits.test.mjs of EEZ Studio.
+TEST(recording_row_axis) {
+    XAxis xAxis = {};
+    xAxis.unit = UNIT_SECOND;
+    xAxis.step = 0.02f;
+    xAxis.range.min = -2;
+    const uint64_t NUM_ROWS = 100;
+
+    auto at = [&](const RowAxis &axis, double row) { return axis.getRowAt(axis.first + row * axis.step, NUM_ROWS); };
+    auto count = [](const RowAxis &axis, double from, double to) {
+        RowAxis::Range rows = axis.getMeasuredRows(axis.first + from * axis.step, axis.first + to * axis.step);
+        return std::make_pair(rows.first, rows.end);
+    };
+    typedef std::pair<uint32_t, uint32_t> Rows;
+
+    // the row a position is in, also at its start
+    RowAxis intervals(xAxis);
+    CHECK(!intervals.arePoints);
+    CHECK(fabs(intervals.getEnd(NUM_ROWS) - (-2 + 100 * (double)0.02f)) < 1e-12);
+    CHECK_EQ(at(intervals, -3), 0);
+    CHECK_EQ(at(intervals, 49), 49);
+    CHECK_EQ(at(intervals, 49.6), 49);
+    CHECK_EQ(at(intervals, 49.99), 49);
+    CHECK_EQ(at(intervals, 50), 50);
+    CHECK_EQ(at(intervals, 100), 99);
+    CHECK_EQ(at(intervals, 1000), 99);
+    auto isAt = [&](const RowAxis &axis, double row) { return axis.isAtRow(axis.first + row * axis.step, NUM_ROWS); };
+    CHECK(isAt(intervals, 0) && isAt(intervals, 100));
+    CHECK(!isAt(intervals, -0.1) && !isAt(intervals, 100.1));
+    CHECK(!intervals.isAtRow(intervals.first, 0));
+    // the ones with the middle in the range
+    CHECK(count(intervals, 0, 100) == Rows(0, 100));
+    CHECK(count(intervals, 10.3, 20.3) == Rows(10, 20));
+    CHECK(count(intervals, 10.6, 20.6) == Rows(11, 21));
+    CHECK(count(intervals, 10.5, 20.5) == Rows(10, 21));
+    CHECK(count(intervals, 10.6, 11.4) == Rows(11, 11));
+
+    // the nearest point
+    xAxis.rowType = ROW_TYPE_POINT;
+    RowAxis points(xAxis);
+    CHECK(points.arePoints);
+    CHECK(fabs(points.getEnd(NUM_ROWS) - (-2 + 99 * (double)0.02f)) < 1e-12);
+    CHECK_EQ(points.getEnd(0), -2);
+    CHECK_EQ(at(points, 49.4), 49);
+    CHECK_EQ(at(points, 49.5), 50);
+    CHECK_EQ(at(points, 50), 50);
+    CHECK_EQ(at(points, 99), 99);
+    CHECK(isAt(points, -0.5) && isAt(points, 99.5));
+    CHECK(!isAt(points, -0.6) && !isAt(points, 99.6));
+    CHECK(count(points, 0, 99) == Rows(0, 100));
+    CHECK(count(points, 10.3, 20.3) == Rows(11, 21));
+    CHECK(count(points, 10, 20) == Rows(10, 21));
+
+    // a position made from a row is that row
+    for (const RowAxis &axis : { intervals, points }) {
+        for (uint32_t row = 0; row < NUM_ROWS; row++) {
+            CHECK_EQ(axis.getRowAt(axis.getPosition(row), NUM_ROWS), row);
+            CHECK_EQ(axis.getFirstRow(axis.getPosition(row)), row);
+        }
+    }
+}
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // a float (a saw, without a value in some of the rows) and a bit
@@ -309,6 +424,59 @@ TEST(recording_longest_run) {
     CHECK_EQ(notReady.getNumReadyRows(), 0u);
     CHECK(notReady.getLongestRun(0, 2500, UINT32_MAX, 1000000, runFirst, values, numValues));
     CHECK(runFirst == 3010 && values.size() == 990 && numValues == 500 + 2 * 990);
+}
+
+TEST(recording_all_samples) {
+    RowAxis axis;
+    axis.first = -100;
+    axis.step = 0.5;
+    // more than are read at once: 1 MB of 5 bytes each
+    auto check = [&](uint32_t first, uint32_t end, std::optional<RowSampleReader::Range> range) {
+        RowSampleReader reader(makeLayout(), std::make_unique<TestReader>(), 0, first, end, axis, range);
+        CHECK_EQ(reader.getCount(), end - first);
+        CHECK(reader.getPeriod() == 0.5);
+        float min;
+        float max;
+        ColumnSum sum = getExpectedSum(first, end);
+        CHECK(reader.getRange(min, max) == (sum.count > 0));
+        CHECK(sum.count == 0 || (min == sum.min && max == sum.max));
+        uint32_t row = first;
+        CHECK(reader.read([&](const eez::analysis::SampleBlock &block) {
+            CHECK(block.time == -100 + 0.5 * row && block.period == 0.5 && block.isAfterGap == (row == first));
+            for (size_t i = 0; i < block.count; i++, row++) {
+                float value = getRowValue(row);
+                if (isnan(value) ? !isnan(block.values[i]) : block.values[i] != value) {
+                    FAIL("the row %u", row);
+                    return false;
+                }
+            }
+            return true;
+        }));
+        CHECK_EQ(row, end);
+    };
+    check(0, 1000000, {});
+    check(1234, 700000, RowSampleReader::Range{ -300, 476 });
+    check(3000, 3010, {});
+    check(3000, 3010, RowSampleReader::Range{ NAN, NAN });
+    check(3009, 3011, {});
+    check(500, 500, {});
+
+    // the range is read only once
+    g_numReads = 0;
+    RowSampleReader reader(makeLayout(), std::make_unique<TestReader>(), 0, 0, 1000000, axis);
+    float min;
+    float max;
+    CHECK(reader.getRange(min, max) && reader.getRange(min, max));
+    CHECK_EQ(g_numReads, 5);
+    // it stops when it is told to
+    CHECK(reader.read([](const eez::analysis::SampleBlock &) { return false; }));
+    CHECK_EQ(g_numReads, 6);
+
+    auto rows = std::make_unique<TestReader>();
+    rows->m_numReadableRows = 1000;
+    RowSampleReader notReadable(makeLayout(), std::move(rows), 0, 0, 1000000, axis);
+    CHECK(!notReadable.getRange(min, max));
+    CHECK(!notReadable.read([](const eez::analysis::SampleBlock &) { return true; }));
 }
 
 TEST(recording_data_read_error) {

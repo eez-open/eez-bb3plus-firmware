@@ -138,6 +138,79 @@ TEST(matched_samples) {
     CHECK(isnan(matchSamples(voltage, current)[0]));
 }
 
+TEST(matched_samples_with_gaps) {
+    struct Block {
+        std::vector<float> values;
+        double time;
+        double period;
+        bool isAfterGap;
+    };
+    class BlocksReader : public SampleReader {
+    public:
+        std::vector<Block> blocks;
+        bool isReadable = true;
+
+        uint64_t getCount() override {
+            return 0;
+        }
+        double getPeriod() override {
+            return NAN;
+        }
+        bool getRange(float &, float &) override {
+            return false;
+        }
+        bool read(const OnBlock &onBlock) override {
+            for (const Block &block : blocks) {
+                onBlock({ block.values.data(), block.values.size(), block.time, block.period, block.isAfterGap });
+            }
+            return isReadable;
+        }
+    };
+    static const float NONE = -1;
+    history::Samples current;
+    current.time = 100;
+    current.period = 0.001;
+    current.values.resize(12);
+    auto match = [&](BlocksReader &reader) {
+        std::vector<float> values;
+        CHECK(matchSamples(reader, current, values) == reader.isReadable);
+        for (float &value : values) {
+            value = isnan(value) ? NONE : value;
+        }
+        return values;
+    };
+
+    // it starts before the current and ends after it; a gap, a missing sample and another period
+    BlocksReader reader;
+    reader.blocks = {
+        { { 1, 2, 3 }, 99.999, 0.001, true },
+        { { 4, NAN, 5 }, 100.004, 0.001, true },
+        { { 6, 7, 8 }, 100.007, 0.002, true }
+    };
+    CHECK(match(reader) == std::vector<float>({ 2, 3, NONE, NONE, 4, NONE, 5, 6, 6, 7, 7, 8 }));
+
+    // no gap where the corrected time of the next block is a little later or earlier, also if it is in the middle of a sample
+    reader.blocks = {
+        { { 1, 2, 3, 4 }, 100.0004, 0.001, true },
+        { { 5, 6, 7, 8 }, 100.0046, 0.001, false },
+        { { 9, 10, 11, 12 }, 100.0084, 0.001, false }
+    };
+    CHECK(match(reader) == std::vector<float>({ 1, 2, 3, 4, 5, 5, 6, 7, 9, 10, 11, 12 }));
+    // with a gap there is none
+    reader.blocks[1].isAfterGap = true;
+    CHECK(match(reader)[4] == NONE);
+
+    // all of it is before the current or after it
+    reader.blocks = { { { 1, 2 }, 99, 0.001, true }, { { 3, 4 }, 101, 0.001, true } };
+    CHECK(match(reader) == std::vector<float>(12, NONE));
+    reader.blocks.clear();
+    CHECK(match(reader) == std::vector<float>(12, NONE));
+
+    reader.blocks = { { { 1, 2 }, 100, 0.001, true } };
+    reader.isReadable = false;
+    CHECK(match(reader) == std::vector<float>(12, NONE));
+}
+
 TEST(live_samples_start_again) {
     LiveSamples live;
     history::Samples samples;

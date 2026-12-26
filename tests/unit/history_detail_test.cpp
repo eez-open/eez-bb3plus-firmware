@@ -483,6 +483,187 @@ TEST(history_samples_without_a_gap) {
     CHECK(readSamples({}, field, 1000, samples) && samples.values.empty());
 }
 
+TEST(history_all_samples) {
+    TestFile files[2];
+    FieldInfo field = makeField();
+    float next = 0;
+    auto makeSamples = [&](int count) {
+        std::vector<float> samples(count);
+        for (float &sample : samples) {
+            sample = next++;
+        }
+        return samples;
+    };
+    {
+        ChunkWriter writer;
+        CHECK(writer.open(files[0].path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        // 0 - 299 in two chunks with the time corrected a bit
+        CHECK(writeDetail(writer, field, 1000, 0.01, 0.01, makeSamples(100), false));
+        CHECK(writeDetail(writer, field, 1001.001, 0.01, 0.01, makeSamples(200), true));
+        CHECK(writeDetail(writer, makeField(3), 1001, 0.01, 0.01, std::vector<float>(1000, 2), true));
+        CHECK(writer.sync());
+    }
+    {
+        ChunkWriter writer;
+        CHECK(writer.open(files[1].path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        // 300 - 799, one of them without a value; the chunk before the next one was deleted; another period
+        std::vector<float> samples = makeSamples(500);
+        samples[200] = NAN;
+        CHECK(writeDetail(writer, field, 1003.001, 0.01, 0.01, samples, true));
+        CHECK(writeDetail(writer, field, 1020, 0.01, 0.01, makeSamples(300), true));
+        CHECK(writeDetail(writer, field, 1023, 0.02, 0.02, makeSamples(400), true));
+        CHECK(writer.sync());
+    }
+
+    std::vector<std::string> paths = { files[0].path, files[1].path };
+    // gaps: the samples that don't follow the one before
+    auto check = [&](const std::vector<DetailPart> &parts, uint64_t maxCount, int first, int last, std::vector<int> gaps) {
+        DetailSampleReader reader(parts, field, maxCount, 1000);
+        CHECK_EQ(reader.getCount(), last - first + 1);
+        CHECK(reader.getPeriod() == (last >= 1100 ? 0.02 : 0.01));
+        float min;
+        float max;
+        CHECK(reader.getRange(min, max) && min == first && max == last);
+        // each time the same ones
+        for (int i = 0; i < 2; i++) {
+            int sample = first;
+            std::vector<int> actualGaps;
+            CHECK(reader.read([&](const eez::analysis::SampleBlock &block) {
+                if (block.isAfterGap) {
+                    actualGaps.push_back(sample);
+                }
+                CHECK(block.period == (sample >= 1100 ? 0.02 : 0.01));
+                double time = sample < 100 ? sample * 0.01 : sample < 300 ? 1.001 + (sample - 100) * 0.01 :
+                    sample < 800 ? 3.001 + (sample - 300) * 0.01 : sample < 1100 ? 20 + (sample - 800) * 0.01 : 23 + (sample - 1100) * 0.02;
+                CHECK(fabs(block.time - time) < 1e-6);
+                for (size_t k = 0; k < block.count; k++, sample++) {
+                    if (sample == 500 ? !isnan(block.values[k]) : block.values[k] != sample) {
+                        FAIL("the sample %d is %g", sample, block.values[k]);
+                        return false;
+                    }
+                }
+                return true;
+            }));
+            CHECK_EQ(sample, last + 1);
+            CHECK(actualGaps == gaps);
+        }
+    };
+    check(makeParts(paths, 0, 2000), 100000, 0, 1499, { 0, 800, 1100 });
+    // the newest ones: also from the middle of a chunk, at the start of one, only of the older file
+    check(makeParts(paths, 0, 2000), 1500, 0, 1499, { 0, 800, 1100 });
+    check(makeParts(paths, 0, 2000), 1250, 250, 1499, { 250, 800, 1100 });
+    check(makeParts(paths, 0, 2000), 700, 800, 1499, { 800, 1100 });
+    check(makeParts(paths, 0, 2000), 500, 1000, 1499, { 1000, 1100 });
+    check(makeParts(paths, 0, 2000), 1, 1499, 1499, { 1499 });
+    check(makeParts(paths, 0, 1002.5), 50, 200, 249, { 200 });
+
+    // the ones that have their middle in the range
+    std::vector<DetailPart> parts = makeParts(paths, 1000 - MAX_SAMPLE_PERIOD, 2000);
+    selectMiddles(parts, 1002.002, 1021);
+    check(parts, 100000, 200, 899, { 200, 800 });
+    check(parts, 150, 750, 899, { 750, 800 });
+
+    // it stops when it is told to
+    DetailSampleReader reader(makeParts(paths, 0, 2000), field, 100000);
+    int numBlocks = 0;
+    CHECK(reader.read([&](const eez::analysis::SampleBlock &) { return ++numBlocks < 2; }));
+    CHECK_EQ(numBlocks, 2);
+
+    float min;
+    float max;
+    DetailSampleReader none(makeParts(paths, 1010, 1019), field, 100000);
+    CHECK(none.getCount() == 0 && isnan(none.getPeriod()) && !none.getRange(min, max));
+    CHECK(none.read([](const eez::analysis::SampleBlock &) { return false; }));
+}
+
+TEST(history_samples_with_the_middle_in_the_range) {
+    TestFile file;
+    FieldInfo field = makeField();
+    std::vector<float> values;
+    for (int i = 0; i < 1000; i++) {
+        values.push_back((float)i);
+    }
+    {
+        ChunkWriter writer;
+        CHECK(writer.open(file.path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writeDetail(writer, field, 1000, 0.01, 0.01, values, false));
+        CHECK(writer.sync());
+    }
+
+    // sample i is from 1000 + i / 100, its middle is 0.005 s later
+    auto check = [&](double from, double to, int first, int last) {
+        std::vector<DetailPart> parts = makeParts({ file.path }, from - MAX_SAMPLE_PERIOD, to + MAX_SAMPLE_PERIOD);
+        selectMiddles(parts, from, to);
+        Samples samples;
+        CHECK(readSamples(parts, field, 100000, samples));
+        CHECK_EQ((int)samples.values.size(), last - first + 1);
+        CHECK(samples.values.empty() || (samples.values.front() == first && samples.values.back() == last));
+
+        // the blocks and the samples before and after them are the same samples
+        double sum = 0;
+        double time = 0;
+        DetailReader reader;
+        reader.maxRecordTime = INFINITY;
+        reader.onRecord = [&](double, double, const Record &record) {
+            CHECK(record.min >= first && record.max <= last);
+            sum += (double)record.avg * record.validTime;
+            time += record.validTime;
+        };
+        CHECK(readDetailPart(parts[0], field, reader));
+        CHECK(isNear(time, (last - first + 1) * 0.01, 1e-4));
+        CHECK(time == 0 || isNear(sum / time, (first + last) / 2.0, 1e-2));
+    };
+    // the ends are between the middles
+    check(1001, 1002, 100, 199);
+    check(1001.004, 1002.006, 100, 200);
+    check(1001.006, 1002.004, 101, 199);
+    // on the middles: both are measured
+    check(1001.005, 1002.005, 100, 200);
+    check(1001.005, 1001.005, 100, 100);
+    // between two of them
+    check(1001.006, 1001.014, 101, 100);
+    // more than there is
+    check(0, 3000, 0, 999);
+    check(1000.64, 1005.12, 64, 511);
+    check(1020, 1030, 0, -1);
+}
+
+TEST(history_sample_at_a_time) {
+    TestFile file;
+    FieldInfo field = makeField();
+    {
+        ChunkWriter writer;
+        CHECK(writer.open(file.path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writeDetail(writer, field, 1000, 0.01, 0.01, { 0, 1, 2, NAN, 4 }, false));
+        // the time is corrected: 3 ms after the end of the one before
+        CHECK(writeDetail(writer, field, 1000.053, 0.01, 0.01, { 5, 6 }, true));
+        CHECK(writeDetail(writer, makeField(3), 1000, 0.01, 0.01, { (float)(1 | 7 << 8) }, false));
+        CHECK(writer.sync());
+    }
+    std::vector<DetailPart> parts = makeParts({ file.path }, 1000 - MAX_SAMPLE_PERIOD, 1000 + MAX_SAMPLE_PERIOD);
+    auto check = [&](double time, float value, double start) {
+        DataPoint point;
+        CHECK(readSampleAt(parts, field, time, point));
+        CHECK(point.isSample && point.record.min == value && point.record.max == value && point.record.avg == value);
+        CHECK(isNear(point.time, start) && isNear(point.length, 0.01) && isNear(point.record.validTime, 0.01));
+    };
+    check(1000, 0, 1000);
+    check(1000.009, 0, 1000);
+    // where one ends and the next one starts it is the next one
+    check(1000.01, 1, 1000.01);
+    check(1000.045, 4, 1000.04);
+    check(1000.051, 4, 1000.04);
+    check(1000.0525, 5, 1000.053);
+    check(1000.072, 6, 1000.063);
+
+    DataPoint point;
+    CHECK(readSampleAt(parts, field, 1000.035, point) && isnan(point.record.avg) && point.record.validTime == 0);
+    CHECK(!readSampleAt(parts, field, 999.99, point));
+    CHECK(!readSampleAt(parts, field, 1000.08, point));
+    CHECK(!readSampleAt({}, field, 1000, point));
+    CHECK(readSampleAt(parts, makeField(3), 1000.005, point) && point.record.min == 1 && point.record.max == 7);
+}
+
 TEST(history_samples_have_the_period_of_the_clock) {
     // blocks of 0.1 s, the clock is 150 ppm slow, the times are 0.1 ms off
     const double REAL_PERIOD = 0.001 * (1 + 150e-6);

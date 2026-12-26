@@ -27,7 +27,8 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
 import {
-    AXIS_MODE, EDIT_FIELD, MEASUREMENT, WAVEFORM, decodeEdits, makeWaveform, parseEditFields, readEditFields, readEdits, readRecording, writeEditFields
+    AXIS_MODE, EDIT_FIELD, MEASUREMENT, ROW_TYPE_INTERVAL, ROW_TYPE_POINT, ROW_TYPE_UNKNOWN, WAVEFORM, copyWithRowType, decodeEdits, makeWaveform,
+    parseEditFields, readEditFields, readEdits, readRecording, writeEditFields
 } from "../lib/dlog.mjs";
 import { MENU_RECORDINGS, PAGE, openMainMenu, touch, waitForPage } from "../lib/gui.mjs";
 import { PushClient, stableDisplayImage } from "../lib/push.mjs";
@@ -159,7 +160,8 @@ test("edits of a DLOG file: what is changed on the display is in the file", { sl
     assert.equal(edits.columns[1].measurements, MEASUREMENT.MEAN | MEASUREMENT.MIN | MEASUREMENT.MAX);
     assert.deepEqual(Object.values(edits.axes).map(axis => axis.mode).sort(), [AXIS_MODE.AUTO, AXIS_MODE.FIXED]);
     assert.equal(edits.bookmarks[0].text, "a");
-    assertNear(edits.bookmarks[0].row * WAVEFORM.period, b, { abs: 2 * WAVEFORM.period });
+    // the row whose values the cursor shows
+    assert.equal(edits.bookmarks[0].row, Math.floor(b / Math.fround(WAVEFORM.period) + 1e-6));
 
     // the rest of the file and its time are as they were
     const changed = fs.readFileSync(realPath(bb3, file));
@@ -250,6 +252,47 @@ test("edits of a DLOG file: a file changed in EEZ Studio", { slots, simOnly: tru
     assert.deepEqual([options[0] & LANES_AND_OPTIONS, options[1]], [LANES_AND_OPTIONS, 40]);
     const axis = written.find(([id, value]) => id === EDIT_FIELD.VIEW_Y_AXIS && value[0] === 3)[1];
     assert.ok(axis.equals(fields.find(([id]) => id === EDIT_FIELD.VIEW_Y_AXIS)[1]));
+    assert.deepEqual(await bb3.errors(), []);
+});
+
+test("rows of a DLOG file: points, intervals and a file that doesn't say it", { slots, simOnly: true }, async bb3 => {
+    const PLOT_WIDTH = 520;
+    const NUM_ROWS = 11;
+    // U is the number of the row, I is 0
+    const file = realPath(bb3, await makeWaveform(bb3, { frequency: 1 / (2 * Math.PI), period: 1, numRows: NUM_ROWS, getValues: time => [time, 0] }));
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    await push.command("SUBS:DISP 30");
+    for (const [name, rowType, isPoints] of [["points", ROW_TYPE_POINT, true], ["intervals", ROW_TYPE_INTERVAL, false], ["unknown", ROW_TYPE_UNKNOWN, false]]) {
+        const newFile = `/Recordings/${name}.dlog`;
+        copyWithRowType(file, realPath(bb3, newFile), rowType);
+        // only U, in a color nothing else has, with the tab Measure
+        writeEditFields(realPath(bb3, newFile), [
+            [EDIT_FIELD.Y_HIDDEN, Buffer.from([2, 1])],
+            [EDIT_FIELD.Y_CUSTOM_COLOR, Buffer.concat([Buffer.from([1]), Buffer.from("#00C800")])],
+            [EDIT_FIELD.VIEW_DRAWER, Buffer.from([1 | 2 << 1])]
+        ]);
+        await openFile(bb3, newFile);
+
+        // the first row: a point is at the start, the value of an interval in its middle
+        const image = await stableDisplayImage(push);
+        const isDrawn = x => Array.from({ length: 330 }, (_, i) => 60 + i).some(y => image.pixel(x, y) === GREEN);
+        const first = Array.from({ length: PLOT_WIDTH }, (_, x) => x).find(isDrawn);
+        assertNear(first, isPoints ? 0 : 0.5 / NUM_ROWS * PLOT_WIDTH, { abs: 4 });
+
+        // a bookmark is at the row whose value the cursor B shows: the nearest point, the interval the cursor is in;
+        // here it is in the second half of a step in both
+        await touch(bb3, [130, 200]);
+        await touch(bb3, [360, 200]);
+        await chooseInMenu(bb3, FILE_ADD_BOOKMARK);
+        await enterText(bb3, "a");
+        await waitForPage(bb3, isHistory, "the file with the bookmark");
+        const edits = await fileEdits(bb3, newFile, edits => edits.bookmarks?.length === 1 && edits.markers);
+        const cursor = edits.markers.x[1];
+        assertNear(cursor, 360 / PLOT_WIDTH * (isPoints ? NUM_ROWS - 1 : NUM_ROWS), { abs: 0.1 });
+        assert.ok(cursor % 1 > 0.5, `${name}: ${cursor}`);
+        assert.equal(edits.bookmarks[0].row, isPoints ? Math.round(cursor) : Math.floor(cursor), name);
+    }
+    push.close();
     assert.deepEqual(await bb3.errors(), []);
 });
 

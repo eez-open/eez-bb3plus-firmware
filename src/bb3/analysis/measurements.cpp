@@ -34,7 +34,7 @@ static const double PEAK_RATIO = 2;
 // rectifier): the top and the base are then the max and the min.
 static const double MIN_AMPLITUDE = 0.2;
 
-// The time of the signal in each bin, in samples: between two samples it is a straight line.
+// The time of the signal in each bin: between two samples it is a straight line.
 // The samples alone are not enough: with e.g. 20 samples in each period a sine has only 10
 // values, and each of them looks like a flat level.
 class Histogram {
@@ -42,23 +42,29 @@ public:
     Histogram(double min, double max) : m_min(min), m_scale(NUM_BINS / (max - min)) {
     }
 
-    void add(const float *values, size_t count) {
+    void add(const SampleBlock &block) {
         // the sample before, in bins; NAN at the start and after a gap
-        double previous = NAN;
-        for (size_t i = 0; i < count; i++) {
-            if (isnan(values[i])) {
+        double previous = block.isAfterGap ? NAN : m_previous;
+        for (size_t i = 0; i < block.count; i++) {
+            float value = block.values[i];
+            if (isnan(value)) {
                 previous = NAN;
                 continue;
             }
-            double position = (values[i] - m_min) * m_scale;
+            double position = (value - m_min) * m_scale;
             int bin = getBin(position);
-            m_counts[bin]++;
-            m_sums[bin] += values[i];
+            m_counts[bin] += block.period;
+            m_sums[bin] += value * block.period;
             if (!isnan(previous)) {
-                addLine(std::min(previous, position), std::max(previous, position));
+                addLine(std::min(previous, position), std::max(previous, position), block.period);
             }
             previous = position;
         }
+        m_previous = previous;
+    }
+
+    // after the last add
+    void finish() {
         double time = 0;
         for (int i = 0; i < NUM_BINS; i++) {
             time += m_crossed[i];
@@ -93,6 +99,8 @@ public:
 private:
     double m_min;
     double m_scale;
+    double m_previous = NAN;
+    // the time of the samples and their sum in each bin, and the time of the signal
     double m_counts[NUM_BINS] = {};
     double m_sums[NUM_BINS] = {};
     double m_times[NUM_BINS] = {};
@@ -100,17 +108,17 @@ private:
     double m_crossed[NUM_BINS + 1] = {};
 
     static int getBin(double position) {
-        return std::min((int)position, NUM_BINS - 1);
+        return (int)std::clamp(position, 0.0, NUM_BINS - 1.0);
     }
 
-    void addLine(double low, double high) {
+    void addLine(double low, double high, double period) {
         int lowBin = getBin(low);
         int highBin = getBin(high);
         if (lowBin == highBin) {
-            m_times[lowBin]++;
+            m_times[lowBin] += period;
             return;
         }
-        double time = 1 / (high - low);
+        double time = period / (high - low);
         m_times[lowBin] += (lowBin + 1 - low) * time;
         m_times[highBin] += (high - highBin) * time;
         m_crossed[lowBin + 1] += time;
@@ -131,126 +139,162 @@ struct TimeSum {
     }
 };
 
-// where the line from the sample before (number - 1) to the value (number) crosses the
-// level, a fractional sample number
-static double getCrossing(size_t number, double previous, double value, double level) {
-    return (double)number - 1 + (level - previous) / (value - previous);
-}
-
-// The times between the edges, in samples.
-struct Edges {
+// The times between the edges, seconds.
+class Edges {
+public:
     TimeSum periods;
     TimeSum rises;
     TimeSum falls;
     TimeSum positives;
     TimeSum negatives;
 
-    void scan(const float *values, size_t count, double low, double middle, double high) {
-        // The zone of the sample before: 0 below low, 1 below middle, 2 up to high, 3 above
-        // it; -1 not known. Only a sample in another zone crosses a level.
-        int zone = -1;
-        // -1 below low last, 1 above high last, 0 neither yet
-        int state = 0;
-        double previous = NAN;
-        // the last crossings: low and middle upwards, high and middle downwards
-        double lowUp = NAN;
-        double middleUp = NAN;
-        double highDown = NAN;
-        double middleDown = NAN;
-        // the middle of the last edges
-        double lastRising = NAN;
-        double lastFalling = NAN;
+    Edges(double low, double middle, double high) : m_low(low), m_middle(middle), m_high(high) {
+    }
 
-        for (size_t i = 0; i < count; i++) {
-            double value = values[i];
+    void add(const SampleBlock &block) {
+        if (block.isAfterGap) {
+            endRun();
+        }
+        for (size_t i = 0; i < block.count; i++) {
+            double value = block.values[i];
             if (isnan(value)) {
-                zone = -1;
-                state = 0;
-                lastRising = NAN;
-                lastFalling = NAN;
+                endRun();
                 continue;
             }
-            int newZone = value < low ? 0 : value < middle ? 1 : value > high ? 3 : 2;
-            if (newZone != zone) {
-                if (zone >= 0 && newZone > zone) {
-                    if (zone == 0) {
-                        lowUp = getCrossing(i, previous, value, low);
+            // where the line from the sample before to this one crosses the level
+            auto getCrossing = [&](double level) {
+                return m_time + ((double)i - 1 + (level - m_previous) / (value - m_previous)) * block.period;
+            };
+            int newZone = value < m_low ? 0 : value < m_middle ? 1 : value > m_high ? 3 : 2;
+            if (newZone != m_zone) {
+                if (m_zone >= 0 && newZone > m_zone) {
+                    if (m_zone == 0) {
+                        m_lowUp = getCrossing(m_low);
                     }
-                    if (zone <= 1 && newZone >= 2) {
-                        middleUp = getCrossing(i, previous, value, middle);
+                    if (m_zone <= 1 && newZone >= 2) {
+                        m_middleUp = getCrossing(m_middle);
                     }
-                    if (newZone == 3 && state == -1) {
-                        rises.add(getCrossing(i, previous, value, high) - lowUp);
-                        if (!isnan(lastRising)) {
-                            periods.add(middleUp - lastRising);
+                    if (newZone == 3 && m_state == -1) {
+                        rises.add(getCrossing(m_high) - m_lowUp);
+                        if (!isnan(m_lastRising)) {
+                            periods.add(m_middleUp - m_lastRising);
                         }
-                        if (!isnan(lastFalling)) {
-                            negatives.add(middleUp - lastFalling);
+                        if (!isnan(m_lastFalling)) {
+                            negatives.add(m_middleUp - m_lastFalling);
                         }
-                        lastRising = middleUp;
+                        m_lastRising = m_middleUp;
                     }
-                } else if (zone >= 0) {
-                    if (zone == 3) {
-                        highDown = getCrossing(i, previous, value, high);
+                } else if (m_zone >= 0) {
+                    if (m_zone == 3) {
+                        m_highDown = getCrossing(m_high);
                     }
-                    if (zone >= 2 && newZone <= 1) {
-                        middleDown = getCrossing(i, previous, value, middle);
+                    if (m_zone >= 2 && newZone <= 1) {
+                        m_middleDown = getCrossing(m_middle);
                     }
-                    if (newZone == 0 && state == 1) {
-                        falls.add(getCrossing(i, previous, value, low) - highDown);
-                        if (!isnan(lastRising)) {
-                            positives.add(middleDown - lastRising);
+                    if (newZone == 0 && m_state == 1) {
+                        falls.add(getCrossing(m_low) - m_highDown);
+                        if (!isnan(m_lastRising)) {
+                            positives.add(m_middleDown - m_lastRising);
                         }
-                        lastFalling = middleDown;
+                        m_lastFalling = m_middleDown;
                     }
                 }
                 if (newZone == 3) {
-                    state = 1;
+                    m_state = 1;
                 } else if (newZone == 0) {
-                    state = -1;
+                    m_state = -1;
                 }
-                zone = newZone;
+                m_zone = newZone;
             }
-            previous = value;
+            m_previous = value;
         }
+        m_time += (double)block.count * block.period;
+    }
+
+private:
+    double m_low;
+    double m_middle;
+    double m_high;
+    // of the first sample of the block
+    double m_time = 0;
+    double m_previous = NAN;
+    // The zone of the sample before: 0 below low, 1 below middle, 2 up to high, 3 above
+    // it; -1 not known. Only a sample in another zone crosses a level.
+    int m_zone = -1;
+    // -1 below low last, 1 above high last, 0 neither yet
+    int m_state = 0;
+    // the last crossings: low and middle upwards, high and middle downwards
+    double m_lowUp = NAN;
+    double m_middleUp = NAN;
+    double m_highDown = NAN;
+    double m_middleDown = NAN;
+    // the middle of the last edges
+    double m_lastRising = NAN;
+    double m_lastFalling = NAN;
+
+    void endRun() {
+        m_zone = -1;
+        m_state = 0;
+        m_lastRising = NAN;
+        m_lastFalling = NAN;
     }
 };
 
-bool measure(const float *values, size_t count, double period, Measurements &measurements) {
+bool measure(SampleReader &reader, const std::function<bool()> &isCancelled, Measurements &measurements) {
     Measurements m;
+    measurements = m;
+    // false: cancelled too
+    auto read = [&](const std::function<void(const SampleBlock &block)> &onBlock) {
+        bool isStopped = false;
+        bool ok = reader.read([&](const SampleBlock &block) {
+            onBlock(block);
+            isStopped = isCancelled();
+            return !isStopped;
+        });
+        return ok && !isStopped;
+    };
 
-    double min = INFINITY;
-    double max = -INFINITY;
-    for (size_t i = 0; i < count; i++) {
-        // (false for a NAN)
-        if (values[i] < min) {
-            min = values[i];
-        }
-        if (values[i] > max) {
-            max = values[i];
-        }
-    }
-    if (min > max) {
-        measurements = m;
+    float lowest;
+    float highest;
+    if (!reader.getRange(lowest, highest)) {
         return false;
     }
+    double min = lowest;
+    double max = highest;
     m.min = min;
     m.max = max;
 
     // of the values minus shift: fewer digits are lost for a small ripple on a large value
     double shift = (min + max) / 2;
+    double time = 0;
     double sum = 0;
     double sumOfSquares = 0;
-    for (size_t i = 0; i < count; i++) {
-        if (!isnan(values[i])) {
-            double value = values[i] - shift;
-            m.count++;
-            sum += value;
-            sumOfSquares += value * value;
+    Histogram histogram(min, max);
+    bool ok = read([&](const SampleBlock &block) {
+        size_t count = 0;
+        double blockSum = 0;
+        double blockSumOfSquares = 0;
+        for (size_t i = 0; i < block.count; i++) {
+            if (!isnan(block.values[i])) {
+                double value = block.values[i] - shift;
+                count++;
+                blockSum += value;
+                blockSumOfSquares += value * value;
+            }
         }
+        m.count += count;
+        time += (double)count * block.period;
+        sum += blockSum * block.period;
+        sumOfSquares += blockSumOfSquares * block.period;
+        if (min < max) {
+            histogram.add(block);
+        }
+    });
+    if (!ok || m.count == 0) {
+        return false;
     }
-    double mean = sum / m.count;
-    double meanOfSquares = sumOfSquares / m.count;
+    double mean = sum / time;
+    double meanOfSquares = sumOfSquares / time;
     m.mean = shift + mean;
     m.rms = sqrt(std::max(0.0, meanOfSquares + 2 * shift * mean + shift * shift));
     m.acRms = sqrt(std::max(0.0, meanOfSquares - mean * mean));
@@ -263,8 +307,7 @@ bool measure(const float *values, size_t count, double period, Measurements &mea
         return true;
     }
 
-    Histogram histogram(min, max);
-    histogram.add(values, count);
+    histogram.finish();
     m.top = histogram.getLevel(NUM_BINS / 2, NUM_BINS, NUM_BINS - 1, max);
     m.base = histogram.getLevel(0, NUM_BINS / 2, 0, min);
     if (m.top - m.base < MIN_AMPLITUDE * (max - min)) {
@@ -275,18 +318,63 @@ bool measure(const float *values, size_t count, double period, Measurements &mea
     m.overshoot = (max - m.top) / m.amplitude * 100;
     m.undershoot = (m.base - min) / m.amplitude * 100;
 
-    Edges edges;
-    edges.scan(values, count, m.base + m.amplitude * EDGE_LOW, m.base + m.amplitude * EDGE_MIDDLE, m.base + m.amplitude * EDGE_HIGH);
-    m.period = edges.periods.getMean() * period;
+    Edges edges(m.base + m.amplitude * EDGE_LOW, m.base + m.amplitude * EDGE_MIDDLE, m.base + m.amplitude * EDGE_HIGH);
+    if (!read([&](const SampleBlock &block) { edges.add(block); })) {
+        return false;
+    }
+    m.period = edges.periods.getMean();
     m.frequency = 1 / m.period;
-    m.riseTime = edges.rises.getMean() * period;
-    m.fallTime = edges.falls.getMean() * period;
-    m.positiveWidth = edges.positives.getMean() * period;
-    m.negativeWidth = edges.negatives.getMean() * period;
+    m.riseTime = edges.rises.getMean();
+    m.fallTime = edges.falls.getMean();
+    m.positiveWidth = edges.positives.getMean();
+    m.negativeWidth = edges.negatives.getMean();
     m.positiveDuty = m.positiveWidth / m.period * 100;
     m.negativeDuty = m.negativeWidth / m.period * 100;
     measurements = m;
     return true;
+}
+
+// samples that are in memory
+class ValuesReader : public SampleReader {
+public:
+    ValuesReader(const float *values, size_t count, double period) : m_block({ values, count, 0, period, true }) {
+    }
+
+    uint64_t getCount() override {
+        return m_block.count;
+    }
+
+    double getPeriod() override {
+        return m_block.period;
+    }
+
+    bool getRange(float &min, float &max) override {
+        min = INFINITY;
+        max = -INFINITY;
+        for (size_t i = 0; i < m_block.count; i++) {
+            // (false for a NAN)
+            if (m_block.values[i] < min) {
+                min = m_block.values[i];
+            }
+            if (m_block.values[i] > max) {
+                max = m_block.values[i];
+            }
+        }
+        return min <= max;
+    }
+
+    bool read(const OnBlock &onBlock) override {
+        onBlock(m_block);
+        return true;
+    }
+
+private:
+    SampleBlock m_block;
+};
+
+bool measure(const float *values, size_t count, double period, Measurements &measurements) {
+    ValuesReader reader(values, count, period);
+    return measure(reader, [] { return false; }, measurements);
 }
 
 } // namespace analysis

@@ -101,6 +101,7 @@ void DlogExport::initColumns() {
     stringCopy(parameters.comment, sizeof(parameters.comment), dlog_file::cutText(m_comment, sizeof(parameters.comment) - 1).c_str());
     parameters.startTime = (uint32_t)floor(m_from);
     parameters.xAxis.unit = UNIT_SECOND;
+    parameters.xAxis.rowType = dlog_file::ROW_TYPE_INTERVAL;
     setAxisEnd();
     parameters.yAxis.unit = UNIT_UNKNOWN;
     parameters.yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;

@@ -23,6 +23,7 @@
 #include <stdio.h>
 
 #include <algorithm>
+#include <atomic>
 #include <functional>
 #include <mutex>
 
@@ -38,6 +39,7 @@
 #include <bb3/gui/document.h>
 #include <bb3/history/dlog_export.h>
 #include <bb3/history/history_view_gui.h>
+#include <bb3/job_thread.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 #include <bb3/storage/storage.h>
 
@@ -108,6 +110,11 @@ static bool g_resetSpectrumRange;
 static bool g_analyzeAgain;
 // other recorded samples are read
 static bool g_isReading;
+// The signal has only a part of the samples in the range: the measurements of all of them.
+static bool g_isPartOfRange;
+static Measurements g_rangeMeasurements;
+// the last measurement, the ones before are cancelled
+static std::atomic<uint32_t> g_measurement;
 
 static double g_signalCursor = NAN;
 static double g_cursorFrequency = NAN;
@@ -177,6 +184,8 @@ const Average &getAverage(int index) {
 struct SignalSamples {
     history::Samples samples;
     std::vector<float> voltage;
+    // the recorded samples of the voltage, for the values of it above
+    std::shared_ptr<SampleReader> voltageReader;
 };
 
 struct SamplesResult {
@@ -184,6 +193,8 @@ struct SamplesResult {
     // why there are no samples
     std::string message;
     std::shared_ptr<SignalSamples> samples;
+    // all the samples in the range, nullptr: samples has them
+    std::shared_ptr<SampleReader> reader;
 };
 
 struct AnalysisResult {
@@ -198,6 +209,9 @@ static bool g_hasSamplesResult;
 static SamplesResult g_samplesResult;
 static bool g_hasAnalysisResult;
 static AnalysisResult g_analysisResult;
+static bool g_hasMeasurementsResult;
+static uint32_t g_measurementsRequest;
+static Measurements g_measurementsResult;
 
 ////////////////////////////////////////////////////////////////////////////////
 
@@ -247,12 +261,13 @@ static void stopStream() {
     }
 }
 
-// The samples of the voltage at the times of the ones of the current, in the thread of the source.
-static std::vector<float> readVoltage(history_view::DataSource &source, const VoltageTrace &voltage, const history::Samples &samples) {
-    history::Samples voltageSamples;
+// in the thread of the source
+static void openVoltage(history_view::DataSource &source, const VoltageTrace &voltage, SignalSamples &signal) {
+    const history::Samples &samples = signal.samples;
     double end = samples.time + (double)samples.values.size() * samples.period;
-    source.getSamples(voltage.sourceKey, voltage.fieldName, samples.time - MATCH_MARGIN, end + MATCH_MARGIN, MAX_RECORDED_SAMPLES, voltageSamples);
-    return matchSamples(voltageSamples, samples);
+    if (source.openSamples(voltage.sourceKey, voltage.fieldName, samples.time - MATCH_MARGIN, end + MATCH_MARGIN, signal.voltageReader) != history::RESULT_OK) {
+        signal.voltage.assign(samples.values.size(), NAN);
+    }
 }
 
 static void readSamples(uint32_t request) {
@@ -271,7 +286,10 @@ static void readSamples(uint32_t request) {
         history::Samples &samples = result.samples->samples;
         result.message = readRecordedSamples(source, sourceKey, fieldName, from, to, samples);
         if (result.message.empty() && !voltage.name.empty()) {
-            result.samples->voltage = readVoltage(source, voltage, samples);
+            openVoltage(source, voltage, *result.samples);
+        }
+        if (result.message.empty() && samples.values.size() < samples.numInRange) {
+            source.openSamples(sourceKey, fieldName, from, to, result.reader);
         }
         std::lock_guard<std::mutex> lock(g_resultsMutex);
         g_hasSamplesResult = true;
@@ -298,6 +316,9 @@ static void restart() {
     g_isReading = false;
     g_isAnalysing = false;
     g_signalCursor = NAN;
+    g_measurement++;
+    g_isPartOfRange = false;
+    g_rangeMeasurements = Measurements();
     g_revision++;
     g_request++;
     if (!g_isLive) {
@@ -435,6 +456,9 @@ static SpectrumOptions getOptions() {
 
 static std::shared_ptr<const Signal> makeSignal(SignalSamples &&samples) {
     auto signal = std::make_shared<Signal>();
+    if (samples.voltageReader) {
+        matchSamples(*samples.voltageReader, samples.samples, samples.voltage);
+    }
     signal->samples = std::move(samples.samples);
     signal->voltage = std::move(samples.voltage);
     const auto &values = signal->samples.values;
@@ -689,8 +713,9 @@ void saveSpectrum() {
     size_t firstUsed = samples.values.size() - result->spectrum.numUsedSamples;
     double startTime = g_trace.startTime + samples.time + (double)firstUsed * samples.period;
     dlog_file::YAxis yAxis = g_trace.yAxis;
-    postSave(makeFilePath(" spectrum", startTime), [result, startTime, yAxis](const std::string &filePath) {
-        return writeSpectrumFile(filePath, result->spectrum, startTime, yAxis);
+    dlog_file::ScaleType yScaleType = getSettings().linearScale ? dlog_file::SCALE_LINEAR : dlog_file::SCALE_LOGARITHMIC;
+    postSave(makeFilePath(" spectrum", startTime), [result, startTime, yAxis, yScaleType](const std::string &filePath) {
+        return writeSpectrumFile(filePath, result->spectrum, startTime, yAxis, yScaleType);
     });
 }
 
@@ -826,11 +851,33 @@ void onAxisRangeChanged() {
 
 ////////////////////////////////////////////////////////////////////////////////
 
+// In a thread of its own: there can be a lot of samples.
+static void measureRange(std::shared_ptr<SampleReader> reader) {
+    static JobThread &thread = *new JobThread;
+    uint32_t request = g_measurement;
+    thread.add("measure", [reader, request] {
+        auto isCancelled = [request] { return request != g_measurement; };
+        Measurements measurements;
+        measure(*reader, isCancelled, measurements);
+        std::lock_guard<std::mutex> lock(g_resultsMutex);
+        if (!isCancelled()) {
+            g_hasMeasurementsResult = true;
+            g_measurementsRequest = request;
+            g_measurementsResult = measurements;
+        }
+    });
+}
+
 static void takeSamples(SamplesResult &result) {
     if (result.request != g_request) {
         return;
     }
     g_isReading = false;
+    g_measurement++;
+    g_isPartOfRange = result.reader != nullptr;
+    if (g_isPartOfRange) {
+        measureRange(result.reader);
+    }
     if (result.message.empty()) {
         analyze(result.samples);
     } else {
@@ -957,6 +1004,13 @@ void update() {
             analysisResult = std::move(g_analysisResult);
             g_hasAnalysisResult = false;
         }
+        if (g_hasMeasurementsResult) {
+            g_hasMeasurementsResult = false;
+            if (g_measurementsRequest == g_measurement) {
+                g_rangeMeasurements = g_measurementsResult;
+                g_revision++;
+            }
+        }
     }
     if (hasSamplesResult) {
         takeSamples(samplesResult);
@@ -976,6 +1030,10 @@ void update() {
 
 const Result *getResult() {
     return g_result.get();
+}
+
+const Measurements &getMeasurements() {
+    return g_isPartOfRange || !g_result ? g_rangeMeasurements : g_result->signal->measurements;
 }
 
 const std::string &getMessage() {

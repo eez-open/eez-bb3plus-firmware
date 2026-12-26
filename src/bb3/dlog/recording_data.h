@@ -26,8 +26,10 @@
 #include <stdint.h>
 
 #include <memory>
+#include <optional>
 #include <vector>
 
+#include <bb3/analysis/sample_reader.h>
 #include <bb3/dlog/dlog_rows.h>
 
 namespace eez {
@@ -120,6 +122,33 @@ private:
     static void addBlock(const Block &block, ColumnSum &sum);
     static Block makeBlock(const ColumnSum &sum);
     void joinBlocks();
+};
+
+// The values of a column in the rows first <= row < end, period seconds apart.
+class RowSampleReader : public analysis::SampleReader {
+public:
+    // range: the lowest and the highest value of these rows if it is known (NAN if there are none), otherwise they are
+    // read for it
+    struct Range {
+        float min;
+        float max;
+    };
+    RowSampleReader(const RowLayout &layout, std::unique_ptr<RowReader> reader, int column, uint32_t first, uint32_t end,
+                    const RowAxis &axis, std::optional<Range> range = {});
+
+    uint64_t getCount() override;
+    double getPeriod() override;
+    bool getRange(float &min, float &max) override;
+    bool read(const OnBlock &onBlock) override;
+
+private:
+    RowLayout m_layout;
+    std::unique_ptr<RowReader> m_reader;
+    int m_column;
+    uint32_t m_first;
+    uint32_t m_end;
+    RowAxis m_axis;
+    std::optional<Range> m_range;
 };
 
 } // namespace dlog_file

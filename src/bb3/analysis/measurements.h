@@ -27,6 +27,10 @@ too; tests/unit/analysis_vectors.h has the results of Studio. */
 #include <math.h>
 #include <stddef.h>
 
+#include <functional>
+
+#include <bb3/analysis/sample_reader.h>
+
 namespace eez {
 namespace analysis {
 
@@ -74,6 +78,11 @@ struct Measurements {
 // over it. The times are the averages of all the edges, each where the line between two
 // samples crosses the level. False if there are no values.
 bool measure(const float *values, size_t count, double period, Measurements &measurements);
+
+// The same of all the samples of the reader. A sample counts as much as its period is long, and no edge and no period
+// goes over a gap. It reads the samples twice, until isCancelled returns true. False also if it was cancelled or the
+// samples can't be read.
+bool measure(SampleReader &reader, const std::function<bool()> &isCancelled, Measurements &measurements);
 
 } // namespace analysis
 } // namespace eez

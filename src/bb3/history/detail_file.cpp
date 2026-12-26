@@ -20,6 +20,7 @@
 #include <string.h>
 
 #include <algorithm>
+#include <utility>
 
 #include <bb3/history/detail_file.h>
 #include <bb3/history/sample_times.h>
@@ -99,23 +100,30 @@ bool writeDetailOutside(ChunkWriter &writer, const FieldInfo &field, int64_t chu
         writeDetail(writer, field, time + end * period, header.period, period, { samples.begin() + end, samples.end() }, false);
 }
 
-bool readDetailFile(const std::string &path, const FieldInfo &field, double from, double to, const DetailReader &reader) {
+// The ones of the samples from the time that are of the part: the first one, and the end of them.
+static std::pair<uint32_t, uint32_t> getSamplesOfPart(const DetailPart &part, double time, double period, uint32_t count) {
+    // of an UTC time in seconds in a double
+    static const double TIME_RESOLUTION = 5e-7;
+    auto toIndex = [&](double index) { return (uint32_t)std::clamp(index, 0.0, (double)count); };
+    double tolerance = std::min(1e-6 + TIME_RESOLUTION / period, 0.25);
+    uint32_t begin = std::max(toIndex(ceil((part.from - time) / period - 1e-6)), toIndex(ceil((part.firstMiddle - time) / period - 0.5 - tolerance)));
+    uint32_t end = std::min(toIndex(ceil((part.to - time) / period - 1e-6)), toIndex(floor((part.lastMiddle - time) / period - 0.5 + tolerance) + 1));
+    return { begin, std::max(begin, end) };
+}
+
+static bool readFilePart(const DetailPart &part, const FieldInfo &field, const DetailReader &reader) {
     ChunkReader chunks;
     chunks.onChunk = [&](const FieldInfo &chunkField, uint16_t type, int64_t chunkTime, ChunkPayload &payload) {
         double time = (double)chunkTime / 1e6;
         DetailHeader header;
-        if (type != CHUNK_DETAIL || !chunkField.isSame(field) || time >= to || !readHeader(payload, header)) {
+        if (type != CHUNK_DETAIL || !chunkField.isSame(field) || time >= part.to || !readHeader(payload, header)) {
             return;
         }
         double period = getRealPeriod(header);
-        if (time + header.count * period <= from) {
-            return;
-        }
-
-        // the samples in the range
-        uint32_t begin = time >= from ? 0 : (uint32_t)std::min(ceil((from - time) / period - 1e-6), (double)header.count);
-        uint32_t end = (uint32_t)std::min(ceil((to - time) / period - 1e-6), (double)header.count);
-        if (begin >= end) {
+        auto samplesOfPart = getSamplesOfPart(part, time, period, header.count);
+        uint32_t begin = samplesOfPart.first;
+        uint32_t end = samplesOfPart.second;
+        if (begin == end) {
             return;
         }
         uint32_t numBlocks = getNumBlocks(header.count);
@@ -136,37 +144,48 @@ bool readDetailFile(const std::string &path, const FieldInfo &field, double from
             return;
         }
 
-        if (DETAIL_BLOCK_SIZE * period <= reader.maxRecordTime) {
+        std::vector<float> samples;
+        auto addSamples = [&](uint32_t first, uint32_t last) {
+            samples.resize(last - first);
+            if (first < last && readSamples(first - begin, last - first, samples.data())) {
+                for (uint32_t i = first; i < last; i++) {
+                    reader.onRecord(time + i * period, period, getSampleRecord(samples[i - first], header.period, field.bits > 0));
+                }
+            }
+        };
+
+        // the whole blocks, and the samples before and after them
+        uint32_t firstBlock = (begin + DETAIL_BLOCK_SIZE - 1) / DETAIL_BLOCK_SIZE;
+        uint32_t endBlock = end == header.count ? numBlocks : end / DETAIL_BLOCK_SIZE;
+        if (DETAIL_BLOCK_SIZE * period <= reader.maxRecordTime && firstBlock < endBlock) {
+            addSamples(begin, firstBlock * DETAIL_BLOCK_SIZE);
             std::vector<Record> blocks(numBlocks);
             if (payload.read(blocks.data(), sizeof(header), numBlocks * (uint32_t)sizeof(Record))) {
-                for (uint32_t i = begin / DETAIL_BLOCK_SIZE; i * DETAIL_BLOCK_SIZE < end; i++) {
+                for (uint32_t i = firstBlock; i < endBlock; i++) {
                     uint32_t count = std::min(DETAIL_BLOCK_SIZE, header.count - i * DETAIL_BLOCK_SIZE);
                     reader.onRecord(time + i * DETAIL_BLOCK_SIZE * period, count * period, blocks[i]);
                 }
             }
-            return;
-        }
-
-        std::vector<float> samples(end - begin);
-        if (readSamples(0, end - begin, samples.data())) {
-            for (uint32_t i = begin; i < end; i++) {
-                reader.onRecord(time + i * period, period,
-                                getSampleRecord(samples[i - begin], header.period, field.bits > 0));
-            }
+            addSamples(std::min(endBlock * DETAIL_BLOCK_SIZE, end), end);
+        } else {
+            addSamples(begin, end);
         }
     };
-    return readChunkFile(path, FILE_DETAIL, chunks);
+    return readChunkFile(part.path, FILE_DETAIL, chunks);
 }
 
-void readUnwrittenSamples(const UnwrittenSamples &unwritten, const FieldInfo &field, double from, double to, const DetailReader &reader) {
+bool readDetailFile(const std::string &path, const FieldInfo &field, double from, double to, const DetailReader &reader) {
+    return readFilePart({ path, from, to }, field, reader);
+}
+
+static void readUnwrittenPart(const DetailPart &part, const FieldInfo &field, const DetailReader &reader) {
+    const UnwrittenSamples &unwritten = *part.unwritten;
     const auto &samples = unwritten.samples;
     double period = unwritten.realPeriod;
-    auto getIndex = [&](double time) {
-        return (uint32_t)std::clamp(ceil((time - unwritten.time) / period - 1e-6), 0.0, (double)samples.size());
-    };
-    uint32_t begin = getIndex(from);
-    uint32_t end = getIndex(to);
-    if (begin >= end) {
+    auto samplesOfPart = getSamplesOfPart(part, unwritten.time, period, (uint32_t)samples.size());
+    uint32_t begin = samplesOfPart.first;
+    uint32_t end = samplesOfPart.second;
+    if (begin == end) {
         return;
     }
     if (reader.onChunk) {
@@ -186,9 +205,9 @@ void readUnwrittenSamples(const UnwrittenSamples &unwritten, const FieldInfo &fi
 
 bool readDetailPart(const DetailPart &part, const FieldInfo &field, const DetailReader &reader) {
     if (!part.unwritten) {
-        return readDetailFile(part.path, field, part.from, part.to, reader);
+        return readFilePart(part, field, reader);
     }
-    readUnwrittenSamples(*part.unwritten, field, part.from, part.to, reader);
+    readUnwrittenPart(part, field, reader);
     return true;
 }
 

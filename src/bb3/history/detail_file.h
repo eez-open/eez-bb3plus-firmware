@@ -107,14 +107,14 @@ struct DetailChunk {
     std::function<bool(uint32_t first, uint32_t count, float *samples)> read;
 };
 
-// Reads the samples of the field in the file with from <= time < to. A function that is
-// empty is not needed.
+// Gets the samples that are read. A function that is empty is not needed.
 struct DetailReader {
     std::function<void(const DetailChunk &chunk)> onChunk;
-    // each sample, or each block or chunk of samples if it is at most maxRecordTime long
+    // each sample, or each block or chunk of samples if it is at most maxRecordTime long and all of it is read
     std::function<void(double time, double length, const Record &record)> onRecord;
     double maxRecordTime = 0;
 };
+// Reads the samples of the field in the file with from <= time < to.
 bool readDetailFile(const std::string &path, const FieldInfo &field, double from, double to, const DetailReader &reader);
 
 // Samples that are not in a file yet (DetailWriter::getUnwritten), without a gap.
@@ -130,7 +130,6 @@ struct UnwrittenRun {
     int64_t recordingId;
     std::shared_ptr<const UnwrittenSamples> samples;
 };
-void readUnwrittenSamples(const UnwrittenSamples &unwritten, const FieldInfo &field, double from, double to, const DetailReader &reader);
 // Of a file or not written yet.
 bool readDetailPart(const DetailPart &part, const FieldInfo &field, const DetailReader &reader);
 

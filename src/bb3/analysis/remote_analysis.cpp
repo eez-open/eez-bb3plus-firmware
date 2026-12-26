@@ -49,6 +49,7 @@ static const double MAX_LIVE_TIMES = 3;
 static const double MAX_LIVE_TIME = 10;
 
 static const char *NOT_VOLTAGE = "The voltage is not in V";
+static const char *NOT_READABLE_VOLTAGE = "The samples of the voltage can't be read";
 
 // the settings when it was started
 struct Request {
@@ -147,7 +148,16 @@ struct Input {
     Unit unit = UNIT_UNKNOWN;
     // at the times of the samples, empty: without the voltage
     std::vector<float> voltage;
+    // what the voltage is still to be read from
+    std::shared_ptr<SampleReader> voltageReader;
+    // all of the range, nullptr: samples has them
+    std::shared_ptr<SampleReader> reader;
+    Measurements measurements;
 };
+
+static bool hasPartOfRange(const Input &input) {
+    return !input.samples.values.empty() && input.samples.values.size() < input.samples.numInRange;
+}
 
 static bool isVoltageUsed(const Request &request, Unit unit) {
     return request.voltage.type != VOLTAGE_NONE && unit == UNIT_AMPER;
@@ -167,7 +177,7 @@ static void analyze(const Request &request, std::shared_ptr<const Input> input) 
         result->numSamples = values.size();
         result->numInRange = samples.numInRange;
         result->unit = input->unit;
-        measure(values.data(), values.size(), samples.period, result->measurements);
+        result->measurements = input->measurements;
         result->hasSpectrum = analyzer.analyze(values.data(), values.size(), samples.period, request.options, result->spectrum, voltage);
         std::lock_guard<std::mutex> lock(g_mutex);
         if (request.run == g_run) {
@@ -175,6 +185,33 @@ static void analyze(const Request &request, std::shared_ptr<const Input> input) 
             g_result = result;
         }
     });
+}
+
+// Returns why it fails.
+static std::string readVoltage(Input &input) {
+    if (!matchSamples(*input.voltageReader, input.samples, input.voltage)) {
+        return NOT_READABLE_VOLTAGE;
+    }
+    bool hasVoltage = std::any_of(input.voltage.begin(), input.voltage.end(), [](float value) { return !isnan(value); });
+    return hasVoltage ? "" : "The voltage has no samples in this time";
+}
+
+// Not in the thread of the history: there can be a lot of samples.
+static void measureAndAnalyze(const Request &request, std::shared_ptr<Input> input) {
+    if (input->voltageReader) {
+        std::string error = readVoltage(*input);
+        if (!error.empty()) {
+            fail(request.run, error);
+            return;
+        }
+    }
+    if (input->reader) {
+        measure(*input->reader, [&] { return !isRunning(request.run); }, input->measurements);
+    } else {
+        const auto &values = input->samples.values;
+        measure(values.data(), values.size(), input->samples.period, input->measurements);
+    }
+    analyze(request, input);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -198,14 +235,6 @@ static double getEnd(const history::Samples &samples) {
 }
 
 // Returns why it fails.
-static std::string addVoltage(Input &input, const history::Samples &voltage) {
-    if (voltage.values.empty()) {
-        return "The voltage has no samples in this time";
-    }
-    input.voltage = matchSamples(voltage, input.samples);
-    return "";
-}
-
 static std::string readHistoryInput(history_view::DataSource &history, const Request &request, Input &input) {
     const Source &source = request.source;
     const Voltage &voltage = request.voltage;
@@ -227,11 +256,9 @@ static std::string readHistoryInput(history_view::DataSource &history, const Req
     if (getUnit(catalog, voltage.sourceKey, voltage.fieldName) != UNIT_VOLT) {
         return NOT_VOLTAGE;
     }
-    history::Samples samples;
-    if (history.getSamples(voltage.sourceKey, voltage.fieldName, input.samples.time - MATCH_MARGIN, getEnd(input.samples) + MATCH_MARGIN, MAX_RECORDED_SAMPLES, samples) != history::RESULT_OK) {
-        return "The samples of the voltage can't be read";
-    }
-    return addVoltage(input, samples);
+    history::Result result = history.openSamples(voltage.sourceKey, voltage.fieldName, input.samples.time - MATCH_MARGIN,
+                                                 getEnd(input.samples) + MATCH_MARGIN, input.voltageReader);
+    return result == history::RESULT_OK ? "" : NOT_READABLE_VOLTAGE;
 }
 
 static void readHistory(const Request &request) {
@@ -239,8 +266,12 @@ static void readHistory(const Request &request) {
     bool ok = history.post("remote analysis", [&history, request] {
         auto input = std::make_shared<Input>();
         std::string error = readHistoryInput(history, request, *input);
+        if (error.empty() && hasPartOfRange(*input) &&
+            history.openSamples(request.source.sourceKey, request.source.fieldName, request.source.from, request.source.to, input->reader) != history::RESULT_OK) {
+            error = "The samples can't be read";
+        }
         if (error.empty()) {
-            analyze(request, input);
+            getThread().add("", [request, input] { measureAndAnalyze(request, input); });
         } else {
             fail(request.run, error);
         }
@@ -267,19 +298,25 @@ static std::string readRecordingInput(const Request &request, Input &input) {
             return column.sourceKey == sourceKey && column.info.name == fieldName && column.info.bits == 0;
         });
     };
-    auto read = [&](const std::string &sourceKey, const std::string &fieldName, double from, double to, history::Samples &samples) {
-        return history::getRecordingSamples(source.recordingId, sourceKey, fieldName, std::max(from, recording.from - MATCH_MARGIN),
-                                            std::min(to, recording.to + MATCH_MARGIN), MAX_RECORDED_SAMPLES, samples) == history::RESULT_OK;
+    double first = recording.from - MATCH_MARGIN;
+    double last = recording.to + MATCH_MARGIN;
+    auto open = [&](const std::string &sourceKey, const std::string &fieldName, double from, double to, std::shared_ptr<SampleReader> &reader) {
+        return history::openRecordingSamples(source.recordingId, sourceKey, fieldName, std::max(from, first), std::min(to, last), reader) == history::RESULT_OK;
     };
     auto column = findColumn(source.sourceKey, source.fieldName);
     if (column == recording.columns.end()) {
         return "The recording has no such field";
     }
-    if (!read(source.sourceKey, source.fieldName, source.from, source.to, input.samples)) {
+    result = history::getRecordingSamples(source.recordingId, source.sourceKey, source.fieldName, std::max(source.from, first), std::min(source.to, last),
+                                          MAX_RECORDED_SAMPLES, input.samples);
+    if (result != history::RESULT_OK) {
         return "The recording can't be read";
     }
     if (input.samples.values.empty()) {
         return "Nothing was recorded in this time";
+    }
+    if (hasPartOfRange(input) && !open(source.sourceKey, source.fieldName, source.from, source.to, input.reader)) {
+        return "The recording can't be read";
     }
     input.unit = (Unit)column->info.unit;
     if (!isVoltageUsed(request, input.unit)) {
@@ -292,11 +329,8 @@ static std::string readRecordingInput(const Request &request, Input &input) {
     if (voltageColumn->info.unit != UNIT_VOLT) {
         return NOT_VOLTAGE;
     }
-    history::Samples samples;
-    if (!read(voltage.sourceKey, voltage.fieldName, input.samples.time - MATCH_MARGIN, getEnd(input.samples) + MATCH_MARGIN, samples)) {
-        return "The samples of the voltage can't be read";
-    }
-    return addVoltage(input, samples);
+    bool ok = open(voltage.sourceKey, voltage.fieldName, input.samples.time - MATCH_MARGIN, getEnd(input.samples) + MATCH_MARGIN, input.voltageReader);
+    return ok ? "" : NOT_READABLE_VOLTAGE;
 }
 
 static std::string readFileInput(const Request &request, Input &input) {
@@ -307,19 +341,19 @@ static std::string readFileInput(const Request &request, Input &input) {
         return err == SCPI_ERROR_FILE_NOT_FOUND ? "There is no such file" : "The file can't be read";
     }
     const dlog_file::Parameters &parameters = *header.parameters;
-    auto read = [&](int column, double from, double to, history::Samples &samples) -> std::string {
-        history::Result result = history_view::readFileSamples(source.filePath, header, column, from, to, MAX_RECORDED_SAMPLES, samples);
-        if (result == history::RESULT_NOT_FOUND) {
-            return column < parameters.numYAxes ? "The column has no samples of a signal in time" : "There is no such column";
-        }
-        return result == history::RESULT_OK ? "" : "The file can't be read";
-    };
-    std::string error = read(source.column, source.from, source.to, input.samples);
-    if (!error.empty()) {
-        return error;
+    history::Result result = history_view::readFileSamples(source.filePath, header, source.column, source.from, source.to, MAX_RECORDED_SAMPLES, input.samples);
+    if (result == history::RESULT_NOT_FOUND) {
+        return source.column < parameters.numYAxes ? "The column has no samples of a signal in time" : "There is no such column";
+    }
+    if (result != history::RESULT_OK) {
+        return "The file can't be read";
     }
     if (input.samples.values.empty()) {
         return "Nothing was recorded in this time";
+    }
+    if (hasPartOfRange(input) &&
+        history_view::openFileSamples(source.filePath, header, source.column, source.from, source.to, input.reader) != history::RESULT_OK) {
+        return "The file can't be read";
     }
     input.unit = parameters.yAxes[source.column].unit;
     if (!isVoltageUsed(request, input.unit)) {
@@ -332,16 +366,15 @@ static std::string readFileInput(const Request &request, Input &input) {
     if (parameters.yAxes[column].unit != UNIT_VOLT) {
         return NOT_VOLTAGE;
     }
-    history::Samples samples;
-    error = read(column, input.samples.time, getEnd(input.samples), samples);
-    return error.empty() ? addVoltage(input, samples) : error;
+    result = history_view::openFileSamples(source.filePath, header, column, input.samples.time, getEnd(input.samples), input.voltageReader);
+    return result == history::RESULT_OK ? "" : NOT_READABLE_VOLTAGE;
 }
 
 static void readRecordingOrFile(const Request &request) {
     auto input = std::make_shared<Input>();
     std::string error = (request.source.type == SOURCE_RECORDING ? readRecordingInput : readFileInput)(request, *input);
     if (error.empty()) {
-        analyze(request, input);
+        measureAndAnalyze(request, input);
     } else {
         fail(request.run, error);
     }
@@ -461,7 +494,7 @@ static void collectLive(const Request &request) {
             return;
         }
     } while (!getLiveInput(*live, liveVoltage.get(), source.time, *input));
-    analyze(request, input);
+    measureAndAnalyze(request, input);
 }
 
 ////////////////////////////////////////////////////////////////////////////////

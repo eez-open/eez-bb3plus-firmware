@@ -2323,6 +2323,58 @@ static Result readPoints(const Source &source, const FieldInfo &info, double fro
     return RESULT_OK;
 }
 
+// Gives what has its middle in the range: the samples of the detail (or blocks of them), and where there is no detail
+// the seconds of the summary, or the parts of them.
+static bool readMeasured(const Source &source, const FieldInfo &info, double from, double to, const std::function<void(const Record &record)> &onRecord) {
+    int64_t firstSecond = (int64_t)floor(from);
+    int64_t lastSecond = std::max((int64_t)ceil(to), firstSecond + 1);
+    std::vector<DetailPart> parts;
+    if (!getReadableDetailParts(source, info, (double)firstSecond - MAX_SAMPLE_PERIOD, (double)lastSecond, parts)) {
+        return false;
+    }
+
+    uint64_t numSamples;
+    std::vector<DetailTime> seconds;
+    scanDetail(parts, info, (double)firstSecond, (double)lastSecond, numSamples, seconds);
+    bool isAnyMissing = std::any_of(seconds.begin(), seconds.end(), [&](const DetailTime &detail) {
+        double second = (double)(firstSecond + (&detail - seconds.data()));
+        return detail.from > detail.to || detail.from - second >= MIN_SUMMARY_PART || second + 1 - detail.to >= MIN_SUMMARY_PART;
+    });
+    if (isAnyMissing) {
+        std::vector<DataPoint> summary;
+        readSummary(source, info, firstSecond, lastSecond, (uint32_t)seconds.size() + 1, summary);
+        auto addPart = [&](const DataPoint &point, double start, double end) {
+            double middle = (start + end) / 2;
+            if (end - start >= MIN_SUMMARY_PART && middle >= from && middle <= to) {
+                Record record = point.record;
+                record.validTime *= (float)(end - start);
+                onRecord(record);
+            }
+        };
+        for (const auto &point : summary) {
+            size_t i = (size_t)((int64_t)point.time - firstSecond);
+            if (i >= seconds.size()) {
+                continue;
+            }
+            if (seconds[i].from > seconds[i].to) {
+                addPart(point, point.time, point.time + 1);
+            } else {
+                addPart(point, point.time, seconds[i].from);
+                addPart(point, seconds[i].to, point.time + 1);
+            }
+        }
+    }
+
+    selectMiddles(parts, from, to);
+    DetailReader reader;
+    reader.maxRecordTime = INFINITY;
+    reader.onRecord = [&](double, double, const Record &record) { onRecord(record); };
+    for (const auto &part : parts) {
+        readDetailPart(part, info, reader);
+    }
+    return true;
+}
+
 static Result readStatistics(const std::string &sourceKey, const std::string &fieldName, double from, double to, Statistics &statistics) {
     Source source;
     FieldInfo info;
@@ -2335,12 +2387,7 @@ static Result readStatistics(const std::string &sourceKey, const std::string &fi
     }
 
     if (to - from <= MAX_DETAIL_STATISTICS_TIME) {
-        std::vector<DataPoint> points;
-        result = readPoints(source, info, from, to, MAX_DATA_POINTS, points);
-        for (const auto &point : points) {
-            statistics.add(point.record);
-        }
-        return result;
+        return getDatabaseResult(readMeasured(source, info, from, to, [&](const Record &record) { statistics.add(record); }));
     }
 
     auto addRecords = [&](int level, int64_t start, int64_t end) {
@@ -2351,8 +2398,8 @@ static Result readStatistics(const std::string &sourceKey, const std::string &fi
     // the hours, and the seconds before and after them
     const int hours = NUM_LEVELS - 1;
     const int64_t hour = LEVEL_PERIODS[hours];
-    int64_t start = (int64_t)floor(from);
-    int64_t end = (int64_t)ceil(to);
+    int64_t start = (int64_t)ceil(from - 0.5);
+    int64_t end = (int64_t)floor(to - 0.5) + 1;
     int64_t firstHour = floorTime(start + hour - 1, hour);
     int64_t endHour = floorTime(end, hour);
     if (firstHour < endHour) {
@@ -2369,10 +2416,10 @@ Result getStatistics(const std::string &sourceKey, const std::string &fieldName,
     return read<Statistics>([=](Statistics &output) { return readStatistics(sourceKey, fieldName, from, to, output); }, statistics);
 }
 
-static Result readSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to, uint32_t maxCount,
-                          Samples &samples) {
+// The parts with the samples that have their middle in the range.
+static Result getMeasuredParts(const std::string &sourceKey, const std::string &fieldName, double from, double to, FieldInfo &info,
+                               std::vector<DetailPart> &parts) {
     Source source;
-    FieldInfo info;
     Result result = findField(sourceKey, fieldName, source, info);
     if (result != RESULT_OK) {
         return result;
@@ -2381,16 +2428,58 @@ static Result readSamples(const std::string &sourceKey, const std::string &field
         return RESULT_NOT_FOUND;
     }
     flushDetail(source);
-    std::vector<DetailPart> parts;
-    if (!getDetailParts(source, info, from, to, parts)) {
+    if (!getDetailParts(source, info, from - MAX_SAMPLE_PERIOD, to, parts)) {
         return RESULT_FILE_ERROR;
     }
-    return readSamples(parts, info, maxCount, samples) ? RESULT_OK : RESULT_FILE_ERROR;
+    selectMiddles(parts, from, to);
+    return RESULT_OK;
 }
 
 Result getSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to, uint32_t maxCount,
                   Samples &samples) {
-    return read<Samples>([=](Samples &output) { return readSamples(sourceKey, fieldName, from, to, maxCount, output); }, samples);
+    return read<Samples>([=](Samples &output) {
+        FieldInfo info;
+        std::vector<DetailPart> parts;
+        Result result = getMeasuredParts(sourceKey, fieldName, from, to, info, parts);
+        return result == RESULT_OK ? getDatabaseResult(readSamples(parts, info, maxCount, output)) : result;
+    }, samples);
+}
+
+Result openSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to,
+                   std::shared_ptr<analysis::SampleReader> &reader) {
+    return read<std::shared_ptr<analysis::SampleReader>>([=](std::shared_ptr<analysis::SampleReader> &output) {
+        FieldInfo info;
+        std::vector<DetailPart> parts;
+        Result result = getMeasuredParts(sourceKey, fieldName, from, to, info, parts);
+        if (result == RESULT_OK) {
+            output = std::make_shared<DetailSampleReader>(parts, info, MAX_MEASURED_SAMPLES);
+        }
+        return result;
+    }, reader);
+}
+
+static Result readSampleAt(const std::string &sourceKey, const std::string &fieldName, double time, DataPoint &point) {
+    Source source;
+    FieldInfo info;
+    Result result = findField(sourceKey, fieldName, source, info);
+    if (result != RESULT_OK) {
+        return result;
+    }
+    std::vector<DetailPart> parts;
+    if (!getReadableDetailParts(source, info, time - MAX_SAMPLE_PERIOD, time + MAX_SAMPLE_PERIOD, parts)) {
+        return RESULT_FILE_ERROR;
+    }
+    if (!readSampleAt(parts, info, time, point)) {
+        int64_t second = (int64_t)floor(time);
+        std::vector<DataPoint> summary;
+        readSummary(source, info, second, second + 1, 1, summary);
+        point = summary.empty() ? DataPoint{ time, 0, EMPTY_RECORD } : summary[0];
+    }
+    return RESULT_OK;
+}
+
+Result getSampleAt(const std::string &sourceKey, const std::string &fieldName, double time, DataPoint &point) {
+    return read<DataPoint>([=](DataPoint &output) { return readSampleAt(sourceKey, fieldName, time, output); }, point);
 }
 
 static Result readData(const std::string &sourceKey, const std::string &fieldName, double from, double to, uint32_t maxPoints,

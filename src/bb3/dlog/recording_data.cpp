@@ -29,6 +29,7 @@ namespace eez {
 namespace dlog_file {
 
 static const uint32_t READ_SIZE = 256 * 1024;
+static const uint32_t MAX_SAMPLES_READ_SIZE = 1024 * 1024;
 
 RecordingData::RecordingData(const RowLayout &layout, std::unique_ptr<RowReader> reader, size_t maxBlocksSize)
     : m_layout(layout), m_reader(std::move(reader)),
@@ -235,6 +236,65 @@ bool RecordingData::getPoints(int column, uint32_t first, uint32_t end, uint32_t
         }
         if (point.sum.count > 0) {
             points.push_back(point);
+        }
+    }
+    return true;
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+RowSampleReader::RowSampleReader(const RowLayout &layout, std::unique_ptr<RowReader> reader, int column, uint32_t first, uint32_t end,
+                                 const RowAxis &axis, std::optional<Range> range)
+    : m_layout(layout), m_reader(std::move(reader)), m_column(column), m_first(first), m_end(std::max(first, end)), m_axis(axis),
+      m_range(range) {
+}
+
+uint64_t RowSampleReader::getCount() {
+    return m_end - m_first;
+}
+
+double RowSampleReader::getPeriod() {
+    return m_axis.step;
+}
+
+bool RowSampleReader::getRange(float &min, float &max) {
+    if (!m_range) {
+        Range range = { NAN, NAN };
+        bool ok = read([&](const analysis::SampleBlock &block) {
+            for (size_t i = 0; i < block.count; i++) {
+                range.min = fminf(range.min, block.values[i]);
+                range.max = fmaxf(range.max, block.values[i]);
+            }
+            return true;
+        });
+        if (!ok) {
+            return false;
+        }
+        m_range = range;
+    }
+    min = m_range->min;
+    max = m_range->max;
+    return min <= max;
+}
+
+bool RowSampleReader::read(const OnBlock &onBlock) {
+    const uint32_t rowSize = m_layout.getRowSize();
+    const uint32_t maxRows = std::max(MAX_SAMPLES_READ_SIZE / rowSize, 1u);
+    std::vector<uint8_t> rows;
+    std::vector<float> values;
+    for (uint32_t row = m_first; row < m_end; row += (uint32_t)values.size()) {
+        uint32_t count = std::min(maxRows, m_end - row);
+        rows.resize((size_t)count * rowSize);
+        values.resize(count);
+        if (!m_reader->read(row, count, rows.data())) {
+            return false;
+        }
+        for (uint32_t i = 0; i < count; i++) {
+            float value = m_layout.getValue(rows.data() + (size_t)i * rowSize, m_column);
+            values[i] = isfinite(value) ? value : NAN;
+        }
+        if (!onBlock({ values.data(), count, m_axis.getPosition(row), m_axis.step, row == m_first })) {
+            break;
         }
     }
     return true;

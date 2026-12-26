@@ -33,8 +33,9 @@ namespace analysis {
 // seconds since 1970. An existing file is replaced. False if it can't be written, then there is no
 // file.
 bool writeSamplesFile(const std::string &filePath, const history::Samples &samples, double startTime, const dlog_file::YAxis &yAxis);
-// The horizontal axis is the frequency: a row for each bin of the spectrum.
-bool writeSpectrumFile(const std::string &filePath, const SpectrumResult &spectrum, double startTime, const dlog_file::YAxis &yAxis);
+// The horizontal axis is the frequency: a row for each bin of the spectrum. yScaleType: how the values are shown.
+bool writeSpectrumFile(const std::string &filePath, const SpectrumResult &spectrum, double startTime, const dlog_file::YAxis &yAxis,
+                       dlog_file::ScaleType yScaleType);
 
 } // namespace analysis
 } // namespace eez

@@ -233,6 +233,7 @@ static std::unique_ptr<dlog_file::Parameters> makeParameters(const std::string &
     parameters->period = (float)period;
     parameters->xAxis.unit = UNIT_SECOND;
     parameters->xAxis.step = parameters->period;
+    parameters->xAxis.rowType = dlog_file::ROW_TYPE_INTERVAL;
     parameters->yAxis.unit = UNIT_UNKNOWN;
     parameters->yAxis.dataType = dlog_file::DATA_TYPE_FLOAT;
     parameters->yAxis.transformScale = 1;
@@ -1363,18 +1364,32 @@ bool requestRecordingData(int64_t id, const std::string &sourceKey, const std::s
     });
 }
 
+// The parts with the samples that have their middle in the range.
+static bool getMeasuredParts(int64_t id, const Source &source, const FieldInfo &info, double from, double to, std::vector<DetailPart> &parts) {
+    if (!getReadableParts(id, source, info, from - MAX_SAMPLE_PERIOD, to, parts)) {
+        return false;
+    }
+    selectMiddles(parts, from, to);
+    return true;
+}
+
 Result getRecordingStatistics(int64_t id, const std::string &sourceKey, const std::string &fieldName, double from, double to,
                               Statistics &statistics) {
     return readField<Statistics>(id, sourceKey, fieldName, statistics, [=](const Source &source, const FieldInfo &info, auto &output) {
         if (info.bits > 0) {
             return RESULT_NOT_FOUND;
         }
-        std::vector<DataPoint> points;
-        Result result = readRecordingPoints(id, source, info, from, to, MAX_DATA_POINTS, points);
-        for (const auto &point : points) {
-            output.add(point.record);
+        std::vector<DetailPart> parts;
+        if (!getMeasuredParts(id, source, info, from, to, parts)) {
+            return RESULT_FILE_ERROR;
         }
-        return result;
+        DetailReader reader;
+        reader.maxRecordTime = INFINITY;
+        reader.onRecord = [&](double, double, const Record &record) { output.add(record); };
+        for (const auto &part : parts) {
+            readDetailPart(part, info, reader);
+        }
+        return RESULT_OK;
     });
 }
 
@@ -1385,8 +1400,40 @@ Result getRecordingSamples(int64_t id, const std::string &sourceKey, const std::
             return RESULT_NOT_FOUND;
         }
         std::vector<DetailPart> parts;
-        bool ok = getReadableParts(id, source, info, from, to, parts) && readSamples(parts, info, maxCount, output);
+        bool ok = getMeasuredParts(id, source, info, from, to, parts) && readSamples(parts, info, maxCount, output);
         return ok ? RESULT_OK : RESULT_FILE_ERROR;
+    });
+}
+
+Result openRecordingSamples(int64_t id, const std::string &sourceKey, const std::string &fieldName, double from, double to,
+                            std::shared_ptr<analysis::SampleReader> &reader, double origin) {
+    using Reader = std::shared_ptr<analysis::SampleReader>;
+    return readField<Reader>(id, sourceKey, fieldName, reader, [=](const Source &source, const FieldInfo &info, Reader &output) {
+        if (info.bits > 0) {
+            return RESULT_NOT_FOUND;
+        }
+        // (a sample that is written while the others are read would be there twice)
+        flushRecording(source.id);
+        std::vector<DetailPart> parts;
+        if (!getRecordingParts(id, source, from - MAX_SAMPLE_PERIOD, to, parts)) {
+            return RESULT_FILE_ERROR;
+        }
+        selectMiddles(parts, from, to);
+        output = std::make_shared<DetailSampleReader>(parts, info, UINT64_MAX, origin);
+        return RESULT_OK;
+    });
+}
+
+Result getRecordingSampleAt(int64_t id, const std::string &sourceKey, const std::string &fieldName, double time, DataPoint &point) {
+    return readField<DataPoint>(id, sourceKey, fieldName, point, [=](const Source &source, const FieldInfo &info, DataPoint &output) {
+        std::vector<DetailPart> parts;
+        if (!getReadableParts(id, source, info, time - MAX_SAMPLE_PERIOD, time + MAX_SAMPLE_PERIOD, parts)) {
+            return RESULT_FILE_ERROR;
+        }
+        if (!readSampleAt(parts, info, time, output)) {
+            output = { time, 0, EMPTY_RECORD };
+        }
+        return RESULT_OK;
     });
 }
 

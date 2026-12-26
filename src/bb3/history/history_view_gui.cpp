@@ -585,14 +585,15 @@ void data_history_recording_info(DataOperationEnum operation, const WidgetCursor
             value = "";
             return;
         }
-        double end = info.getPosition(info.numRows);
+        double first = info.rowAxis.first;
+        double end = info.rowAxis.getEnd(info.numRows);
         std::string text;
         if (getAxis().isTime()) {
-            text = history::formatDuration(end - info.first);
+            text = history::formatDuration(end - first);
         } else {
-            double last = info.getPosition(info.numRows > 0 ? info.numRows - 1 : 0);
             std::string label = info.parameters->xAxis.label;
-            text = (label.empty() ? "" : label + " ") + history::formatPosition(getAxis(), info.first, info.step) + " \u2013 " + history::formatPosition(getAxis(), last, info.step);
+            double step = info.rowAxis.step;
+            text = (label.empty() ? "" : label + " ") + history::formatPosition(getAxis(), first, step) + " \u2013 " + history::formatPosition(getAxis(), end, step);
         }
         char size[32];
         formatBytes(info.size, size, sizeof(size));

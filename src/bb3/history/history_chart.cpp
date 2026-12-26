@@ -163,19 +163,21 @@ static std::vector<gui::chart::Point> makePoints(const Trace &trace) {
 void ChartSource::addTitle(gui::chart::Scene::Lane &lane, const Trace &trace, const std::string &name, uint16_t color, int bit) {
     std::string text;
     double cursor = g_view->cursors[g_view->activeCursor];
-    const DataPoint *point = nullptr;
+    Record record = EMPTY_RECORD;
+    bool hasValue = false;
     if (cursor >= g_view->start && cursor < getEnd()) {
-        point = getPointAt(trace, cursor);
+        hasValue = getCursorRecord(trace, g_view->activeCursor, record);
     } else if (g_view->isFollowing && !trace.points.empty() && trace.points.back().time + trace.points.back().length > getEnd() - getSpan() / 4) {
-        point = &trace.points.back();
+        record = trace.points.back().record;
+        hasValue = true;
     }
-    if (point) {
+    if (hasValue) {
         if (bit >= 0) {
-            bool isAlways = ((int)point->record.min >> bit) & 1;
-            bool isEver = ((int)point->record.max >> bit) & 1;
+            bool isAlways = ((int)record.min >> bit) & 1;
+            bool isEver = ((int)record.max >> bit) & 1;
             text = isAlways ? "1" : isEver ? "0/1" : "0";
         } else {
-            text = formatTraceValue(trace, point->record.avg);
+            text = formatTraceValue(trace, record.avg);
         }
     }
     lane.titles.push_back({ name, text, color });

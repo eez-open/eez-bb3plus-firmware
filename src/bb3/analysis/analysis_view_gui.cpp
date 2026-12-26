@@ -177,7 +177,7 @@ static std::string getAverageText(const Result &result) {
     return average.mode == AVERAGE_PEAK_HOLD ? text : text + "/" + std::to_string(average.count);
 }
 
-// "16 kSPS · 262 144 of 500 000 samples · 16.4 s", "Live · 16 kSPS · 1.000 s",
+// "16 kSPS · 20 000 samples · 1.250 s", "16 kSPS · 262 144 of 500 000 · 16.4 s", "Live · 16 kSPS · 1.000 s",
 // "Live · 16 kSPS · 1.000 s · avg 7/16"
 void data_analysis_info(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     if (operation == DATA_OPERATION_GET) {
@@ -192,11 +192,8 @@ void data_analysis_info(DataOperationEnum operation, const WidgetCursor &widgetC
         std::string text = !isLive() ? "" : (isHeld() ? "Hold" : "Live") + SEPARATOR;
         text += formatSampleRate(1 / samples.period) + SEPARATOR;
         if (!isLive()) {
-            text += formatCount(count);
-            if (count < samples.numInRange) {
-                text += " of " + formatCount(samples.numInRange);
-            }
-            text += " samples" + SEPARATOR;
+            // (there is no place for more)
+            text += formatCount(count) + (count < samples.numInRange ? " of " + formatCount(samples.numInRange) : " samples") + SEPARATOR;
         }
         text += formatInterval((double)count * samples.period);
         if (getView() != VIEW_SIGNAL && result->averageCount > 0) {
@@ -440,10 +437,10 @@ static int getDecimals(const Measurements &measurements) {
     return getMeasuredDecimals(std::max(fabs(measurements.min), fabs(measurements.max)));
 }
 
+// count: the newest ones of the samples that are used
 static void addSampleRows(std::vector<Row> &rows, const history::Samples &samples, size_t count) {
     static const int TIME_DECIMALS = 3;
     double length = (double)count * samples.period;
-    // the newest ones are used
     double start = samples.time + (double)samples.values.size() * samples.period - length;
     rows.push_back({ ROW_HEADING, "SAMPLES" });
     // the period of a stream can't change while it is recorded
@@ -451,10 +448,15 @@ static void addSampleRows(std::vector<Row> &rows, const history::Samples &sample
         addNote(rows, "The recording sets the sample rate");
     }
     rows.push_back({ ROW_VALUE, "Sample rate", formatSampleRate(1 / samples.period) });
-    rows.push_back({ ROW_VALUE, "Used", formatCount(count) });
+    bool isSignal = getView() == VIEW_SIGNAL;
     if (!isLive()) {
         rows.push_back({ ROW_VALUE, "In the range", formatCount(samples.numInRange) });
+        if (count < samples.numInRange) {
+            addNote(rows, isSignal ? "The values are of all of them, the chart is of the longest part without a gap:"
+                                   : "The newest ones of the longest part without a gap are used:");
+        }
     }
+    rows.push_back({ ROW_VALUE, isSignal ? "In the chart" : "Used", formatCount(count) });
     rows.push_back({ ROW_VALUE, "Start", history_view::formatTime(start, TIME_DECIMALS) });
     rows.push_back({ ROW_VALUE, "Length", formatInterval(length) });
 }
@@ -480,9 +482,9 @@ static void addPowerRows(std::vector<Row> &rows, const Result &result) {
 
 static void addSignalRows(std::vector<Row> &rows, const Result &result) {
     const Signal &signal = *result.signal;
-    const Measurements &m = signal.measurements;
+    const Measurements &m = getMeasurements();
     Unit unit = getTrace().unit;
-    int decimals = getDecimals(m);
+    int decimals = getDecimals(isNaN(m.mean) ? signal.measurements : m);
     double period = signal.samples.period;
     auto format = [&](double value) { return formatMeasured(value, unit, decimals); };
 

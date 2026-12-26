@@ -32,6 +32,7 @@
 #include <bb3/dlog/dlog_parameters.h>
 #include <bb3/firmware.h>
 #include <bb3/history/history.h>
+#include <bb3/history/range_measurement.h>
 #include <bb3/persist_conf.h>
 #include <bb3/push/push.h>
 #include <bb3/scpi/params.h>
@@ -158,6 +159,25 @@ scpi_result_t scpi_cmd_senseHistoryCatalogQ(scpi_t *context) {
     return SCPI_RES_OK;
 }
 
+// A field of the history, or of a recording if the id is not 0.
+struct FieldQuery {
+    int64_t recordingId = 0;
+    std::string source;
+    std::string field;
+};
+
+static bool getFieldQueryParams(scpi_t *context, bool isRecording, FieldQuery &query) {
+    if (isRecording) {
+        if (!SCPI_ParamInt64(context, &query.recordingId, true)) {
+            return false;
+        }
+        if (query.recordingId <= 0) {
+            return checkResult(context, history::RESULT_NOT_FOUND);
+        }
+    }
+    return getStringParam(context, query.source, MAX_NAME_LENGTH) && getStringParam(context, query.field, MAX_NAME_LENGTH);
+}
+
 static scpi_result_t resultData(scpi_t *context, const std::vector<history::DataPoint> &data) {
     SCPI_ResultUInt32(context, (uint32_t)data.size());
     for (const auto &point : data) {
@@ -190,8 +210,69 @@ scpi_result_t scpi_cmd_senseHistoryDataQ(scpi_t *context) {
     return resultData(context, data);
 }
 
+static scpi_result_t resultSampleAt(scpi_t *context, bool isRecording) {
+    FieldQuery query;
+    double time;
+    if (!getFieldQueryParams(context, isRecording, query) || !getRangeParam(context, time, 0, MAX_TIME)) {
+        return SCPI_RES_ERR;
+    }
+    history::DataPoint point;
+    history::Result result = query.recordingId ? history::getRecordingSampleAt(query.recordingId, query.source, query.field, time, point)
+                                               : history::getSampleAt(query.source, query.field, time, point);
+    if (!checkResult(context, result)) {
+        return SCPI_RES_ERR;
+    }
+    std::vector<history::DataPoint> data;
+    if (point.record.validTime > 0) {
+        data.push_back(point);
+    }
+    return resultData(context, data);
+}
+
+scpi_result_t scpi_cmd_senseHistorySampleQ(scpi_t *context) {
+    return resultSampleAt(context, false);
+}
+
+static bool getMeasuredRangeParams(scpi_t *context, bool isRecording, history::RangeMeasurement::Range &range) {
+    FieldQuery query;
+    if (!getFieldQueryParams(context, isRecording, query) || !getTimeRangeParams(context, range.from, range.to) ||
+        (!SCPI_ParamBool(context, &range.areSamplesNeeded, false) && SCPI_ParamErrorOccurred(context))) {
+        return false;
+    }
+    range.recordingId = query.recordingId;
+    range.sourceKey = query.source;
+    range.fieldName = query.field;
+    return true;
+}
+
+static scpi_result_t resultStatistics(scpi_t *context, bool isRecording) {
+    history::RangeMeasurement::Range range;
+    history::RangeMeasurement measurement;
+    if (!getMeasuredRangeParams(context, isRecording, range) || !checkResult(context, measurement.start(range))) {
+        return SCPI_RES_ERR;
+    }
+    measurement.measureSamples([] { return false; });
+    for (double value : measurement.getValues()) {
+        resultNumber(context, value);
+    }
+    return SCPI_RES_OK;
+}
+
+scpi_result_t scpi_cmd_senseHistoryStatisticsQ(scpi_t *context) {
+    return resultStatistics(context, false);
+}
+
 static bool getRecordingParam(scpi_t *context, int64_t &id) {
     return SCPI_ParamInt64(context, &id, true);
+}
+
+// err: 0 or a SCPI error
+static scpi_result_t finishCommand(scpi_t *context, int err) {
+    if (err) {
+        SCPI_ErrorPush(context, err);
+        return SCPI_RES_ERR;
+    }
+    return SCPI_RES_OK;
 }
 
 static scpi_result_t requestHistory(scpi_t *context, bool isRecording) {
@@ -211,16 +292,32 @@ static scpi_result_t requestHistory(scpi_t *context, bool isRecording) {
         checkResult(context, history::RESULT_NOT_FOUND);
         return SCPI_RES_ERR;
     }
-    int err = push::requestHistory(context, id, recordingId, source, field, from, to, maxPoints);
-    if (err) {
-        SCPI_ErrorPush(context, err);
-        return SCPI_RES_ERR;
-    }
-    return SCPI_RES_OK;
+    return finishCommand(context, push::requestHistory(context, id, recordingId, source, field, from, to, maxPoints));
 }
 
 scpi_result_t scpi_cmd_senseHistoryRequest(scpi_t *context) {
     return requestHistory(context, false);
+}
+
+static scpi_result_t requestStatistics(scpi_t *context, bool isRecording) {
+    uint32_t id;
+    history::RangeMeasurement::Range range;
+    if (!SCPI_ParamUInt32(context, &id, true) || !getMeasuredRangeParams(context, isRecording, range)) {
+        return SCPI_RES_ERR;
+    }
+    return finishCommand(context, push::requestStatistics(context, id, range));
+}
+
+scpi_result_t scpi_cmd_senseHistoryRequestStatistics(scpi_t *context) {
+    return requestStatistics(context, false);
+}
+
+scpi_result_t scpi_cmd_senseHistoryRequestStatisticsAbort(scpi_t *context) {
+    uint32_t id;
+    if (!SCPI_ParamUInt32(context, &id, true)) {
+        return SCPI_RES_ERR;
+    }
+    return finishCommand(context, push::abortStatistics(context, id));
 }
 
 scpi_result_t scpi_cmd_senseHistoryEventsQ(scpi_t *context) {
@@ -543,8 +640,20 @@ scpi_result_t scpi_cmd_senseHistoryRecordingDataQ(scpi_t *context) {
     return resultData(context, data);
 }
 
+scpi_result_t scpi_cmd_senseHistoryRecordingSampleQ(scpi_t *context) {
+    return resultSampleAt(context, true);
+}
+
+scpi_result_t scpi_cmd_senseHistoryRecordingStatisticsQ(scpi_t *context) {
+    return resultStatistics(context, true);
+}
+
 scpi_result_t scpi_cmd_senseHistoryRecordingRequest(scpi_t *context) {
     return requestHistory(context, true);
+}
+
+scpi_result_t scpi_cmd_senseHistoryRecordingRequestStatistics(scpi_t *context) {
+    return requestStatistics(context, true);
 }
 
 scpi_result_t scpi_cmd_senseHistoryRecordingExport(scpi_t *context) {

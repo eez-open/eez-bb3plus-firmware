@@ -182,6 +182,8 @@
     SCPI_COMMAND("SENSe:HISTory:CATalog?", scpi_cmd_senseHistoryCatalogQ) \
     SCPI_COMMAND("SENSe:HISTory:DATA?", scpi_cmd_senseHistoryDataQ) \
     SCPI_COMMAND("SENSe:HISTory:REQuest", scpi_cmd_senseHistoryRequest) \
+    SCPI_COMMAND("SENSe:HISTory:REQuest:STATistics", scpi_cmd_senseHistoryRequestStatistics) \
+    SCPI_COMMAND("SENSe:HISTory:REQuest:STATistics:ABORt", scpi_cmd_senseHistoryRequestStatisticsAbort) \
     SCPI_COMMAND("SENSe:HISTory:EVENts?", scpi_cmd_senseHistoryEventsQ) \
     SCPI_COMMAND("SENSe:HISTory:EXPort", scpi_cmd_senseHistoryExport) \
     SCPI_COMMAND("SENSe:HISTory:EXPort?", scpi_cmd_senseHistoryExportQ) \
@@ -197,11 +199,16 @@
     SCPI_COMMAND("SENSe:HISTory:LIMit?", scpi_cmd_senseHistoryLimitQ) \
     SCPI_COMMAND("SENSe:HISTory:RULE:DEFault", scpi_cmd_senseHistoryRuleDefault) \
     SCPI_COMMAND("SENSe:HISTory:INTegral?", scpi_cmd_senseHistoryIntegralQ) \
+    SCPI_COMMAND("SENSe:HISTory:SAMPle?", scpi_cmd_senseHistorySampleQ) \
+    SCPI_COMMAND("SENSe:HISTory:STATistics?", scpi_cmd_senseHistoryStatisticsQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:CATalog?", scpi_cmd_senseHistoryRecordingCatalogQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:FIELds?", scpi_cmd_senseHistoryRecordingFieldsQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:VIEW?", scpi_cmd_senseHistoryRecordingViewQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:DATA?", scpi_cmd_senseHistoryRecordingDataQ) \
+    SCPI_COMMAND("SENSe:HISTory:RECording:SAMPle?", scpi_cmd_senseHistoryRecordingSampleQ) \
+    SCPI_COMMAND("SENSe:HISTory:RECording:STATistics?", scpi_cmd_senseHistoryRecordingStatisticsQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:REQuest", scpi_cmd_senseHistoryRecordingRequest) \
+    SCPI_COMMAND("SENSe:HISTory:RECording:REQuest:STATistics", scpi_cmd_senseHistoryRecordingRequestStatistics) \
     SCPI_COMMAND("SENSe:HISTory:RECording:EXPort", scpi_cmd_senseHistoryRecordingExport) \
     SCPI_COMMAND("SENSe:HISTory:RECording:NAME", scpi_cmd_senseHistoryRecordingName) \
     SCPI_COMMAND("SENSe:HISTory:RECording:DELete", scpi_cmd_senseHistoryRecordingDelete) \
@@ -620,6 +627,8 @@
     SCPI_COMMAND("SENSe:HISTory:CATalog?", scpi_cmd_senseHistoryCatalogQ) \
     SCPI_COMMAND("SENSe:HISTory:DATA?", scpi_cmd_senseHistoryDataQ) \
     SCPI_COMMAND("SENSe:HISTory:REQuest", scpi_cmd_senseHistoryRequest) \
+    SCPI_COMMAND("SENSe:HISTory:REQuest:STATistics", scpi_cmd_senseHistoryRequestStatistics) \
+    SCPI_COMMAND("SENSe:HISTory:REQuest:STATistics:ABORt", scpi_cmd_senseHistoryRequestStatisticsAbort) \
     SCPI_COMMAND("SENSe:HISTory:EVENts?", scpi_cmd_senseHistoryEventsQ) \
     SCPI_COMMAND("SENSe:HISTory:EXPort", scpi_cmd_senseHistoryExport) \
     SCPI_COMMAND("SENSe:HISTory:EXPort?", scpi_cmd_senseHistoryExportQ) \
@@ -635,11 +644,16 @@
     SCPI_COMMAND("SENSe:HISTory:LIMit?", scpi_cmd_senseHistoryLimitQ) \
     SCPI_COMMAND("SENSe:HISTory:RULE:DEFault", scpi_cmd_senseHistoryRuleDefault) \
     SCPI_COMMAND("SENSe:HISTory:INTegral?", scpi_cmd_senseHistoryIntegralQ) \
+    SCPI_COMMAND("SENSe:HISTory:SAMPle?", scpi_cmd_senseHistorySampleQ) \
+    SCPI_COMMAND("SENSe:HISTory:STATistics?", scpi_cmd_senseHistoryStatisticsQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:CATalog?", scpi_cmd_senseHistoryRecordingCatalogQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:FIELds?", scpi_cmd_senseHistoryRecordingFieldsQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:VIEW?", scpi_cmd_senseHistoryRecordingViewQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:DATA?", scpi_cmd_senseHistoryRecordingDataQ) \
+    SCPI_COMMAND("SENSe:HISTory:RECording:SAMPle?", scpi_cmd_senseHistoryRecordingSampleQ) \
+    SCPI_COMMAND("SENSe:HISTory:RECording:STATistics?", scpi_cmd_senseHistoryRecordingStatisticsQ) \
     SCPI_COMMAND("SENSe:HISTory:RECording:REQuest", scpi_cmd_senseHistoryRecordingRequest) \
+    SCPI_COMMAND("SENSe:HISTory:RECording:REQuest:STATistics", scpi_cmd_senseHistoryRecordingRequestStatistics) \
     SCPI_COMMAND("SENSe:HISTory:RECording:EXPort", scpi_cmd_senseHistoryRecordingExport) \
     SCPI_COMMAND("SENSe:HISTory:RECording:NAME", scpi_cmd_senseHistoryRecordingName) \
     SCPI_COMMAND("SENSe:HISTory:RECording:DELete", scpi_cmd_senseHistoryRecordingDelete) \

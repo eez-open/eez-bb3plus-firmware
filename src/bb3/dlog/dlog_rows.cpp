@@ -20,6 +20,8 @@
 
 #include <string.h>
 
+#include <algorithm>
+
 #include <bb3/dlog/dlog_rows.h>
 
 namespace eez {
@@ -127,6 +129,42 @@ void RowLayout::add(const uint8_t *rows, uint32_t count, int column, ColumnSum &
     for (uint32_t i = 0; i < count; i++, rows += m_rowSize) {
         addValue(sum, getValue(rows, column));
     }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+// of a row: a position at a row is that row, also with a rounding error
+static const double ROW_TOLERANCE = 1e-6;
+
+static uint32_t toRow(double row) {
+    return (uint32_t)std::clamp(row, 0.0, (double)UINT32_MAX);
+}
+
+RowAxis::RowAxis(const XAxis &xAxis)
+    : first(xAxis.range.min), step(xAxis.step > 0 ? xAxis.step : 1), arePoints(getRowType(xAxis) == ROW_TYPE_POINT) {
+}
+
+double RowAxis::getEnd(uint64_t numRows) const {
+    return getPosition(arePoints && numRows > 0 ? (double)(numRows - 1) : (double)numRows);
+}
+
+uint32_t RowAxis::getRowAt(double position, uint64_t numRows) const {
+    double row = floor((position - first) / step + (arePoints ? 0.5 : 0) + ROW_TOLERANCE);
+    return toRow(std::min(row, (double)numRows - 1));
+}
+
+bool RowAxis::isAtRow(double position, uint64_t numRows) const {
+    double row = (position - first) / step + (arePoints ? 0.5 : 0);
+    return numRows > 0 && row >= -ROW_TOLERANCE && row <= (double)numRows + ROW_TOLERANCE;
+}
+
+uint32_t RowAxis::getFirstRow(double position) const {
+    return toRow(ceil((position - first) / step - ROW_TOLERANCE));
+}
+
+RowAxis::Range RowAxis::getMeasuredRows(double from, double to) const {
+    double middle = arePoints ? 0 : 0.5;
+    return { toRow(ceil((from - first) / step - middle - ROW_TOLERANCE)), toRow(floor((to - first) / step - middle + ROW_TOLERANCE) + 1) };
 }
 
 } // namespace dlog_file
