@@ -343,8 +343,13 @@ void enter(const Value &editValue, bool allowZero, const Value &minValue, const 
     }
 
     options.allowZero = allowZero;
-    options.min = minValue.getFloat();
-    options.max = maxValue.getFloat();
+    // without a limit the keypad has no key for it
+    if (minValue.getType() != VALUE_TYPE_UNDEFINED) {
+        options.min = minValue.getFloat();
+    }
+    if (maxValue.getType() != VALUE_TYPE_UNDEFINED) {
+        options.max = maxValue.getFloat();
+    }
     // the keypad offers the units (e.g. uA) the precision of the value needs
     if (precision.getType() != VALUE_TYPE_UNDEFINED && precision.toFloat() > 0) {
         options.encoderPrecision = precision.toFloat();

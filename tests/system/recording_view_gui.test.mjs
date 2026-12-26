@@ -27,7 +27,9 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { assertNear, test } from "../lib/bb3test.mjs";
 import { AXIS_MODE, MAINS_WAVEFORM, WAVEFORM, makeWaveform } from "../lib/dlog.mjs";
-import { MENU_RECORDINGS, PAGE, activePage, drag, enterOnKeypad, openHistory, openMainMenu, touch, waitForPage } from "../lib/gui.mjs";
+import {
+    KEYPAD, KEYPAD_OK, MENU_RECORDINGS, PAGE, activePage, drag, enterOnKeypad, openHistory, openMainMenu, touch, waitForPage
+} from "../lib/gui.mjs";
 import { afterRestart, recordingView, withPictures } from "../lib/saved_view.mjs";
 
 // display coordinates: the bar of the history page
@@ -100,16 +102,76 @@ async function openAnalysis(bb3, item) {
     await waitForPage(bb3, page => page === PAGE.ANALYSIS, "the analysis");
 }
 
-async function setNumber(bb3, field, text) {
+async function openNumber(bb3, field) {
     await touch(bb3, field);
     if (await activePage(bb3) !== PAGE.NUMERIC_KEYPAD) {
         // the first touch moved the focus
         await touch(bb3, field);
     }
     await waitForPage(bb3, page => page === PAGE.NUMERIC_KEYPAD, "the keypad");
+}
+
+async function setNumber(bb3, field, text) {
+    await openNumber(bb3, field);
     await enterOnKeypad(bb3, text);
     await waitForPage(bb3, page => page === PAGE.HISTORY_TRACE, "the page of the trace");
 }
+
+// The values of a scale have no limits: the keypad has no keys min and max, and the lowest value can be negative.
+test("view of a recording: the keypads of a scale", { slots, simOnly: true }, async bb3 => {
+    const KEY_UNIT = [541, 224];
+    const KEY_MAX = [541, 288];
+    const KEY_MIN = [541, 352];
+    const KEY_SIGN = [447, 352];
+    const picture = async name => {
+        if (process.env.BB3_TEST_PICTURES) {
+            fs.writeFileSync(path.join(process.env.BB3_TEST_PICTURES, `${name}.jpg`), await bb3.screenshot());
+        }
+    };
+    const id = await record(bb3, 1);
+    await openRecording(bb3, 0);
+    await touch(bb3, DRAWER);
+    await touch(bb3, TRACES_TAB);
+    await touch(bb3, trace(0));
+    await waitForPage(bb3, page => page === PAGE.HISTORY_TRACE, "the page of U");
+    await setNumber(bb3, TRACE_PER_DIVISION, "7");
+
+    for (const [name, field] of [["per-division", TRACE_PER_DIVISION], ["lowest-value", TRACE_LOWEST_VALUE]]) {
+        await openNumber(bb3, field);
+        await picture(name);
+        await touch(bb3, KEY_MAX);
+        await touch(bb3, KEY_MIN);
+        assert.equal(await activePage(bb3), PAGE.NUMERIC_KEYPAD, `${name}: no key min or max`);
+        // a division of 0 is not taken
+        await enterOnKeypad(bb3, "0");
+        await waitForPage(bb3, page => page === PAGE.HISTORY_TRACE, "the page of the trace");
+    }
+    // in mV
+    await openNumber(bb3, TRACE_PER_DIVISION);
+    await touch(bb3, KEY_UNIT);
+    await enterOnKeypad(bb3, "8000");
+    await waitForPage(bb3, page => page === PAGE.HISTORY_TRACE, "the page of the trace");
+    await openNumber(bb3, TRACE_LOWEST_VALUE);
+    await touch(bb3, KEYPAD[3]);
+    await touch(bb3, KEY_SIGN);
+    await touch(bb3, KEYPAD_OK);
+    await waitForPage(bb3, page => page === PAGE.HISTORY_TRACE, "the page of the trace");
+    // in V, the unit of the negative value it starts with
+    await openNumber(bb3, TRACE_LOWEST_VALUE);
+    await touch(bb3, KEYPAD[5]);
+    await touch(bb3, KEY_SIGN);
+    await picture("lowest-value-negative");
+    await touch(bb3, KEYPAD_OK);
+    await waitForPage(bb3, page => page === PAGE.HISTORY_TRACE, "the page of the trace");
+    await touch(bb3, TRACE_CLOSE);
+
+    const view = await recordingView(bb3, id, view => Number(view["scale1.min"]) === -5);
+    assertNear(Number(view["scale1.min"]), -5, { abs: 1e-3 });
+    const divisions = (Number(view["scale1.max"]) + 5) / 8;
+    assert.ok(divisions >= 2);
+    assertNear(divisions, Math.round(divisions), { abs: 1e-3 });
+    assert.deepEqual(await bb3.errors(), []);
+});
 
 test("view of a recording: the time, the traces, the drawer", { slots, simOnly: true }, async bb3 => {
     const first = await record(bb3, 3);

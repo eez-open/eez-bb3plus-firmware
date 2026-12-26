@@ -1072,15 +1072,17 @@ void data_history_measure_row_can_analyze(DataOperationEnum operation, const Wid
     }
 }
 
+// The values of a chart have no range to show on the keypad, this only keeps them in what a float can do.
+static const float MAX_CHART_VALUE = 1e6f;
+
 static int g_enteredValueCursor;
 
 static void setEnteredValueCursor(float value) {
     popPage();
-    setValueCursor(g_enteredValueCursor, value);
+    setValueCursor(g_enteredValueCursor, std::clamp(value, -MAX_CHART_VALUE, MAX_CHART_VALUE));
 }
 
 static void enterValueCursor(int cursor) {
-    static const float MAX_VALUE = 1e6f;
     const Trace *trace = getTrace(getValueCursorTrace());
     if (!trace) {
         return;
@@ -1089,8 +1091,7 @@ static void enterValueCursor(int cursor) {
     selectValueCursor(cursor);
     NumericKeypadOptions options;
     options.editValueUnit = trace->getUnit();
-    options.min = -MAX_VALUE;
-    options.max = MAX_VALUE;
+    options.min = -INFINITY;
     options.flags.dotButtonEnabled = true;
     double value = getValueCursor(cursor);
     startNumericKeypad(cursor == 0 ? "Y1" : "Y2", Value(isNaN(value) ? 0 : (float)value, trace->getUnit()), options, setEnteredValueCursor, nullptr, nullptr);
@@ -1259,7 +1260,6 @@ void data_history_trace_is_fixed_scale(DataOperationEnum operation, const Widget
 
 static void dataScale(bool isDiv, DataOperationEnum operation, Value &value) {
     static const float MIN_DIV = 1e-6f;
-    static const float MAX_VALUE = 1e6f;
     const Trace *trace = getScaledTrace();
     if (!trace) {
         return;
@@ -1275,17 +1275,23 @@ static void dataScale(bool isDiv, DataOperationEnum operation, Value &value) {
     } else if (operation == DATA_OPERATION_GET_NAME) {
         value = isDiv ? "Per division" : "Lowest value";
     } else if (operation == DATA_OPERATION_GET_MIN) {
-        value = Value(isDiv ? MIN_DIV : -MAX_VALUE, unit);
-    } else if (operation == DATA_OPERATION_GET_MAX) {
-        value = Value(MAX_VALUE, unit);
+        // Without it a division is not negative. None has a max.
+        if (!isDiv) {
+            value = Value(-INFINITY, unit);
+        }
     } else if (operation == DATA_OPERATION_SET) {
-        isDiv ? setScaleDiv(unit, value.toFloat()) : setScaleMin(unit, value.toFloat());
+        float newValue = value.toFloat();
+        if (!isDiv) {
+            setScaleMin(unit, std::clamp(newValue, -MAX_CHART_VALUE, MAX_CHART_VALUE));
+        } else if (newValue > 0) {
+            setScaleDiv(unit, std::clamp(newValue, MIN_DIV, MAX_CHART_VALUE));
+        }
     } else if (operation == DATA_OPERATION_ENCODER_INCREMENT) {
         if (isDiv) {
-            setScaleDiv(unit, std::clamp(history::stepDiv(div, value.getInt()), MIN_DIV, MAX_VALUE));
+            setScaleDiv(unit, std::clamp(history::stepDiv(div, value.getInt()), MIN_DIV, MAX_CHART_VALUE));
         } else {
             // at the multiples of the division
-            setScaleMin(unit, std::clamp((roundf(scale.min / div) + (float)value.getInt()) * div, -MAX_VALUE, MAX_VALUE));
+            setScaleMin(unit, std::clamp((roundf(scale.min / div) + (float)value.getInt()) * div, -MAX_CHART_VALUE, MAX_CHART_VALUE));
         }
         value = Value(true, VALUE_TYPE_BOOLEAN);
     }
