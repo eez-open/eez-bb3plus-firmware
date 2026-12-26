@@ -40,6 +40,7 @@
 #include <bb3/history/rule.h>
 #include <bb3/history/sample_times.h>
 #include <bb3/history/samples.h>
+#include <bb3/history/size_estimate.h>
 
 #include "test.h"
 
@@ -139,14 +140,9 @@ TEST(history_condition_format) {
     CHECK(!condition.isAny() && condition.format() == "a > 1");
 }
 
-TEST(history_rule_of_a_single_field_wins) {
-    std::vector<Rule> rules(2);
-    rules[0].fields = { "u", "i" };
-    rules[1].fields = { "i" };
-    CHECK_EQ(findRule(rules, "u"), 0);
-    CHECK_EQ(findRule(rules, "i"), 1);
-    CHECK_EQ(findRule(rules, "x"), -1);
-    CHECK(splitFields(" u , i ") == rules[0].fields && joinFields(rules[0].fields) == "u,i");
+TEST(history_rule_fields_and_name) {
+    std::vector<std::string> fields = { "u", "i" };
+    CHECK(splitFields(" u , i ") == fields && joinFields(fields) == "u,i");
     CHECK(isValidRuleName("output-1_a") && !isValidRuleName("") && !isValidRuleName("../x") && !isValidRuleName("a b"));
 }
 
@@ -160,7 +156,7 @@ TEST(history_averager) {
     std::vector<float> all;
     double firstTime = -1;
     for (int chunk = 0; chunk < 10; chunk++) {
-        Block readings = { 5 + chunk * 0.007, 100, 0.001, chunk == 0, {} };
+        Block readings = { 5 + chunk * 0.007, 100, 0.001, chunk == 0, {}, {} };
         for (int i = 0; i < 7; i++) {
             readings.values.push_back((float)(chunk * 7 + i));
         }
@@ -363,14 +359,18 @@ TEST(history_detail_file) {
     samples[999] = NAN;
     {
         ChunkWriter writer;
-        CHECK(writer.open(file.path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writer.open(file.path, 0, { "PSU", "1" }));
         CHECK(writeDetail(writer, field, 1000.5, 0.01, 0.01, samples, true));
         CHECK(writeDetail(writer, makeField(3), 2000, 0.5, 0.5, { (float)(1 | 7 << 8) }, false));
         CHECK(writer.sync());
         CHECK_EQ(writer.getSize(), fs::file_size(file.path));
     }
-    double from, to;
-    CHECK(getDetailFileTime(file.path, from, to) && isNear(from, 1000.5) && isNear(to, 2000.5));
+    std::vector<DetailFileField> fields;
+    CHECK(getDetailFileFields(file.path, fields) && fields.size() == 2);
+    if (fields.size() == 2) {
+        CHECK(isNear(fields[0].from, 1000.5) && isNear(fields[0].to, 1010.5) && fields[0].period == 0.01 && !fields[0].hasRanges);
+        CHECK(isNear(fields[1].from, 2000) && isNear(fields[1].to, 2000.5) && fields[1].period == 0.5 && fields[1].hasRanges);
+    }
 
     // a part of it
     std::vector<double> times;
@@ -430,7 +430,7 @@ TEST(history_samples_without_a_gap) {
     };
     {
         ChunkWriter writer;
-        CHECK(writer.open(files[0].path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writer.open(files[0].path, 0, { "PSU", "1" }));
         // 0 - 99, then 100 - 499 in two chunks with the times corrected a bit
         CHECK(writeDetail(writer, field, 1000, 0.01, 0.01, makeSamples(100), false));
         CHECK(writeDetail(writer, field, 1001.001, 0.01, 0.01, makeSamples(200), false));
@@ -441,7 +441,7 @@ TEST(history_samples_without_a_gap) {
     }
     {
         ChunkWriter writer;
-        CHECK(writer.open(files[1].path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writer.open(files[1].path, 0, { "PSU", "1" }));
         // 500 - 699 and one without a value, 701 - 999
         std::vector<float> samples = makeSamples(500);
         samples[200] = NAN;
@@ -496,7 +496,7 @@ TEST(history_all_samples) {
     };
     {
         ChunkWriter writer;
-        CHECK(writer.open(files[0].path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writer.open(files[0].path, 0, { "PSU", "1" }));
         // 0 - 299 in two chunks with the time corrected a bit
         CHECK(writeDetail(writer, field, 1000, 0.01, 0.01, makeSamples(100), false));
         CHECK(writeDetail(writer, field, 1001.001, 0.01, 0.01, makeSamples(200), true));
@@ -505,7 +505,7 @@ TEST(history_all_samples) {
     }
     {
         ChunkWriter writer;
-        CHECK(writer.open(files[1].path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writer.open(files[1].path, 0, { "PSU", "1" }));
         // 300 - 799, one of them without a value; the chunk before the next one was deleted; another period
         std::vector<float> samples = makeSamples(500);
         samples[200] = NAN;
@@ -585,7 +585,7 @@ TEST(history_samples_with_the_middle_in_the_range) {
     }
     {
         ChunkWriter writer;
-        CHECK(writer.open(file.path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writer.open(file.path, 0, { "PSU", "1" }));
         CHECK(writeDetail(writer, field, 1000, 0.01, 0.01, values, false));
         CHECK(writer.sync());
     }
@@ -633,7 +633,7 @@ TEST(history_sample_at_a_time) {
     FieldInfo field = makeField();
     {
         ChunkWriter writer;
-        CHECK(writer.open(file.path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writer.open(file.path, 0, { "PSU", "1" }));
         CHECK(writeDetail(writer, field, 1000, 0.01, 0.01, { 0, 1, 2, NAN, 4 }, false));
         // the time is corrected: 3 ms after the end of the one before
         CHECK(writeDetail(writer, field, 1000.053, 0.01, 0.01, { 5, 6 }, true));
@@ -707,13 +707,13 @@ TEST(history_detail_with_the_error_of_the_clock) {
     }
     {
         ChunkWriter writer;
-        CHECK(writer.open(file.path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writer.open(file.path, 0, { "PSU", "1" }));
         CHECK(writeDetail(writer, field, 1000, 0.01, REAL_PERIOD, values, false));
         CHECK(writer.sync());
     }
 
-    double from, to;
-    CHECK(getDetailFileTime(file.path, from, to) && isNear(from, 1000) && isNear(to, 1100.02));
+    std::vector<DetailFileField> fields;
+    CHECK(getDetailFileFields(file.path, fields) && fields.size() == 1 && isNear(fields[0].from, 1000) && isNear(fields[0].to, 1100.02));
 
     // a part of the chunk
     Samples samples;
@@ -734,6 +734,230 @@ TEST(history_detail_with_the_error_of_the_clock) {
     CHECK(times.size() == 99 || times.size() == 100);
 }
 
+TEST(history_averager_with_ranges) {
+    Averager averager(0.004, false, true);
+    Block samples;
+    CHECK(averager.add({ 0, 0, 0.001, true, { 1, 1, 9, 1, 2, NAN, -4, 2, 5 }, {} }, samples));
+    CHECK(samples.values == std::vector<float>({ 3, 0 }) && samples.ranges.size() == 2);
+    if (samples.ranges.size() == 2) {
+        CHECK(samples.ranges[0].min == 1 && samples.ranges[0].max == 9);
+        CHECK(samples.ranges[1].min == -4 && samples.ranges[1].max == 2);
+    }
+    // the next sample starts with its own
+    CHECK(averager.add({ 0.009, 0, 0.001, false, { 5, 5, 5 }, {} }, samples));
+    CHECK(samples.ranges.size() == 1 && samples.ranges[0].min == 5 && samples.ranges[0].max == 5);
+
+    // a bit field has them in its samples, and the readings themselves need none
+    Averager bits(0.002, true, true);
+    CHECK(bits.add({ 0, 0, 0.001, true, { 3, 6 }, {} }, samples) && samples.ranges.empty());
+    Averager same(0.001, false, true);
+    CHECK(same.add({ 0, 0, 0.001, true, { 3, 6 }, {} }, samples) && samples.ranges.empty());
+}
+
+namespace {
+
+// samples with a value that is their number and a range of 1 around it
+void makeSamplesWithRanges(int first, int count, std::vector<float> &samples, std::vector<SampleRange> &ranges) {
+    samples.clear();
+    ranges.clear();
+    for (int i = first; i < first + count; i++) {
+        samples.push_back((float)i);
+        ranges.push_back({ (float)i - 1, (float)i + 1 });
+    }
+}
+
+} // namespace
+
+TEST(history_detail_with_ranges) {
+    TestFile file;
+    FieldInfo field = makeField();
+    std::vector<float> samples;
+    std::vector<SampleRange> ranges;
+    makeSamplesWithRanges(0, 200, samples, ranges);
+    ranges[70].max = 1000;
+    {
+        ChunkWriter writer;
+        CHECK(writer.open(file.path, 0, { "PSU", "1" }));
+        CHECK(writeDetail(writer, field, 1000, 0.5, 0.5, samples, false, ranges));
+        CHECK(writer.sync());
+    }
+    std::vector<DetailFileField> fields;
+    CHECK(getDetailFileFields(file.path, fields) && fields.size() == 1 && fields[0].hasRanges && fields[0].period == 0.5);
+
+    // each sample, and the blocks
+    std::vector<Record> records;
+    DetailReader reader;
+    reader.onRecord = [&](double, double, const Record &record) { records.push_back(record); };
+    std::vector<float> read;
+    std::vector<SampleRange> readRanges;
+    reader.onChunk = [&](const DetailChunk &chunk) { CHECK(chunk.readAll(read, readRanges)); };
+    CHECK(readDetailFile(file.path, field, 1030, 1040, reader));
+    CHECK(records.size() == 20 && records[0].min == 59 && records[0].avg == 60 && records[0].max == 61 && records[10].max == 1000);
+    CHECK(read.size() == 20 && readRanges.size() == 20 && read[10] == 70 && readRanges[10].min == 69 && readRanges[10].max == 1000);
+    records.clear();
+    reader.maxRecordTime = 32;
+    CHECK(readDetailFile(file.path, field, 0, 2000, reader));
+    CHECK(records.size() == 4 && records[0].min == -1 && records[0].max == 64 && records[1].max == 1000 && records[3].max == 200);
+
+    // without a part of the samples
+    TestFile left;
+    {
+        ChunkWriter writer;
+        CHECK(writer.open(left.path, 0, { "PSU", "1" }));
+        ChunkReader chunks;
+        bool isAnyLeft = false;
+        chunks.onChunk = [&](const FieldInfo &chunkField, uint16_t, int64_t time, ChunkPayload &payload) {
+            CHECK(writeDetailOutside(writer, chunkField, time, payload, 1010, 1080, isAnyLeft));
+        };
+        CHECK(readChunkFile(file.path, chunks) && isAnyLeft && writer.sync());
+    }
+    records.clear();
+    reader.maxRecordTime = 0;
+    reader.onChunk = nullptr;
+    CHECK(readDetailFile(left.path, field, 0, 2000, reader));
+    CHECK(records.size() == 60 && records[19].max == 20 && records[20].min == 159 && records[20].avg == 160 && records[59].max == 200);
+
+    // what a cursor shows, and the measured values: the average, not the range
+    DataPoint point;
+    CHECK(readSampleAt(makeParts({ file.path }, 0, 2000), field, 1035.1, point) && point.record.avg == 70 && point.record.max == 1000);
+    CHECK(!point.isSample);
+    DetailSampleReader sampleReader(makeParts({ file.path }, 0, 2000), field, 1000);
+    float min;
+    float max;
+    CHECK(sampleReader.getRange(min, max) && min == 0 && max == 199);
+}
+
+TEST(history_detail_files_are_merged) {
+    TestFile files[3];
+    TestFile merged;
+    FieldInfo field = makeField();
+    std::vector<float> samples;
+    std::vector<SampleRange> ranges;
+    // chunks of 10 s: the ones of the first two files follow each other, the third file is after a gap
+    int next = 0;
+    for (int i = 0; i < 3; i++) {
+        ChunkWriter writer;
+        CHECK(writer.open(files[i].path, 0, { "PSU", "1" }));
+        for (int j = 0; j < 30; j++) {
+            makeSamplesWithRanges(next, 10, samples, ranges);
+            double time = 1000 + (i == 2 ? 100 : 0) + next;
+            CHECK(writeDetail(writer, field, time, 1, 1, samples, next > 0 && (i < 2 || j > 0), ranges));
+            CHECK(writeDetail(writer, makeField(3), time, 1, 1, std::vector<float>(10, (float)(1 | 7 << 8)), true));
+            next += 10;
+        }
+        CHECK(writer.sync());
+    }
+    CHECK(mergeDetailFiles({ files[0].path, files[1].path, files[2].path }, merged.path, { "PSU", "1" }));
+    CHECK(fs::file_size(merged.path) < fs::file_size(files[0].path) * 2);
+
+    int numChunks = 0;
+    int numContinues = 0;
+    int sample = 0;
+    DetailReader reader;
+    reader.onChunk = [&](const DetailChunk &chunk) {
+        numChunks++;
+        numContinues += chunk.continues;
+    };
+    reader.onRecord = [&](double time, double, const Record &record) {
+        CHECK(record.avg == sample && record.min == sample - 1 && record.max == sample + 1);
+        CHECK(isNear(time, 1000 + sample + (sample >= 600 ? 100 : 0), 1e-5));
+        sample++;
+    };
+    CHECK(readDetailFile(merged.path, field, 0, 5000, reader));
+    CHECK_EQ(sample, 900);
+    CHECK_EQ(numChunks, 2);
+    CHECK_EQ(numContinues, 0);
+    reader.onChunk = nullptr;
+    int numBits = 0;
+    reader.onRecord = [&](double, double, const Record &record) { numBits += record.min == 1 && record.max == 7; };
+    CHECK(readDetailFile(merged.path, makeField(3), 0, 5000, reader));
+    CHECK_EQ(numBits, 900);
+
+    // nothing is lost if one of them can't be read
+    TestFile other;
+    CHECK(!mergeDetailFiles({ files[0].path, files[1].path + "x" }, other.path, { "PSU", "1" }));
+}
+
+TEST(history_samples_of_the_rule_that_is_enough) {
+    // every second with ranges all the time, 1 ms from 100 to 200, 0.1 s without ranges from 150 to 300
+    std::vector<DetailRun> runs = {
+        { "slow", 0, 0, 1000, 1, true },
+        { "fast", 0, 100, 200, 0.001, false },
+        { "medium", 0, 150, 300, 0.1, false },
+    };
+    auto get = [&](double from, double to, double maxPeriod) {
+        std::string text;
+        double end = from;
+        for (const auto &part : selectDetailParts(runs, from, to, maxPeriod)) {
+            double start = std::max(part.from, part.firstMiddle);
+            CHECK(start >= end);
+            end = part.to;
+            text += part.path + ":" + std::to_string((int)start) + "-" + std::to_string((int)part.to) + " ";
+        }
+        return text;
+    };
+    // the shortest samples
+    CHECK(get(0, 1000, 0) == "slow:0-100 fast:100-200 medium:200-300 slow:300-1000 ");
+    CHECK(get(0, 1000, 0.5) == "slow:0-100 fast:100-200 medium:200-300 slow:300-1000 ");
+    // the ones that are enough, also if there are shorter ones
+    CHECK(get(0, 1000, 1) == "slow:0-1000 ");
+    CHECK(get(120, 130, 1) == "slow:120-130 ");
+    // where they are missing the others
+    runs[0].from = 180;
+    CHECK(get(0, 1000, 1) == "fast:100-180 slow:180-1000 ");
+
+    auto parts = selectDetailParts(runs, 0, 2000, 1);
+    auto missing = getMissingRanges(parts, 0, 2000, 1);
+    CHECK_EQ(missing.size(), 2);
+    if (missing.size() == 2) {
+        CHECK(missing[0].from == 0 && missing[0].to == 100 && missing[1].from == 1000 && missing[1].to == 2000);
+    }
+    CHECK_EQ(getMissingRanges(parts, 0, 2000, 500).size(), 1);
+    CHECK(getMissingRanges(parts, 200, 900, 1).empty());
+    CHECK_EQ(getMissingRanges({}, 5, 10, 1).size(), 1);
+}
+
+// A sample of the slow rule at the start and at the end of the fast one is there if the fast one doesn't have its middle.
+TEST(history_samples_where_two_rules_meet) {
+    FieldInfo info = makeField();
+    auto makeRun = [](double time, double period, int count) {
+        auto samples = std::make_shared<UnwrittenSamples>();
+        samples->time = time;
+        samples->period = samples->realPeriod = period;
+        samples->samples.assign(count, 1.0f);
+        if (period == 1) {
+            samples->ranges.assign(count, { 1, 1 });
+        }
+        return DetailRun{ "", 0, time, time + count * period, period, period == 1, samples };
+    };
+    for (double offset : { 0.1, 0.3, 0.7, 0.9 }) {
+        // the slow samples start at whole seconds
+        std::vector<DetailRun> runs = { makeRun(0, 1, 100), makeRun(20 + offset, 0.01, 1000) };
+        double time = 0;
+        std::vector<double> middles;
+        DetailReader reader;
+        reader.onRecord = [&](double start, double length, const Record &record) {
+            time += record.validTime;
+            if (length == 1) {
+                middles.push_back(start + 0.5);
+            }
+        };
+        for (const auto &part : selectDetailParts(runs, 10, 40)) {
+            readDetailPart(part, info, reader);
+        }
+        CHECK(isNear(time, 30, 0.011));
+        CHECK(std::none_of(middles.begin(), middles.end(), [&](double middle) { return middle > 20 + offset && middle < 30 + offset; }));
+
+        // of two samples at a time the shorter one
+        for (double at : { 19.99, 20.05 + offset, 25.0, 29.95 + offset, 31.5 }) {
+            DataPoint point;
+            CHECK(readSampleAt(selectDetailParts(runs, at - MAX_SAMPLE_PERIOD, at + MAX_SAMPLE_PERIOD), info, at, point));
+            CHECK_EQ(point.length, at > 20 + offset && at < 30 + offset ? 0.01 : 1);
+            CHECK(point.time <= at + 1e-6 && point.time + point.length >= at - 1e-6);
+        }
+    }
+}
+
 TEST(history_detail_without_a_time_range) {
     TestFile file;
     FieldInfo field = makeField();
@@ -743,7 +967,7 @@ TEST(history_detail_without_a_time_range) {
     }
     {
         ChunkWriter writer;
-        CHECK(writer.open(file.path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+        CHECK(writer.open(file.path, 0, { "PSU", "1" }));
         CHECK(writeDetail(writer, field, 1000.5, 0.01, 0.01, samples, false));
         CHECK(writer.sync());
     }
@@ -753,13 +977,13 @@ TEST(history_detail_without_a_time_range) {
         TestFile left;
         {
             ChunkWriter writer;
-            CHECK(writer.open(left.path, FILE_DETAIL, 0, 0, { "PSU", "1" }));
+            CHECK(writer.open(left.path, 0, { "PSU", "1" }));
             ChunkReader chunks;
             isAnyLeft = false;
             chunks.onChunk = [&](const FieldInfo &chunkField, uint16_t, int64_t time, ChunkPayload &payload) {
                 CHECK(writeDetailOutside(writer, chunkField, time, payload, from, to, isAnyLeft));
             };
-            CHECK(readChunkFile(file.path, FILE_DETAIL, chunks));
+            CHECK(readChunkFile(file.path, chunks));
             CHECK(writer.sync());
         }
         std::vector<int> values;
@@ -810,8 +1034,10 @@ StoredFile makeFile(const char *rule, double from, double to, uint64_t size, boo
 
 TEST(history_retention) {
     std::vector<StoredFile> files = {
-        makeFile("", 0, 100, 10),     makeFile("a", 100, 200, 100), makeFile("a", 0, 100, 100),
-        makeFile("b", 50, 150, 100),  makeFile("", 100, 200, 10),   makeFile("a", 200, 300, 100, true),
+        makeFile("a", 100, 200, 100),
+        makeFile("a", 0, 100, 100),
+        makeFile("b", 50, 150, 100),
+        makeFile("a", 200, 300, 100, true),
     };
     DiskLimits disk;
     auto plan = planRetention(files, {}, disk, 5, 1000);
@@ -819,27 +1045,72 @@ TEST(history_retention) {
 
     // the limits of a rule: only its files
     plan = planRetention(files, { { "PSU", "a", 850, 0 } }, disk, 5, 1000);
-    CHECK(plan.deleteFiles == std::vector<size_t>({ 2 }));
+    CHECK(plan.deleteFiles == std::vector<size_t>({ 1 }));
     plan = planRetention(files, { { "PSU", "a", 0, 150 } }, disk, 5, 1000);
-    CHECK(plan.deleteFiles == std::vector<size_t>({ 2, 1 }));
+    CHECK(plan.deleteFiles == std::vector<size_t>({ 1, 0 }));
     plan = planRetention(files, { { "other", "a", 1, 1 } }, disk, 5, 1000);
     CHECK(plan.deleteFiles.empty());
 
-    // the quota: the oldest detail of all the rules, then the summary
-    disk.maxSize = 320;
-    CHECK(planRetention(files, {}, disk, 5, 1000).deleteFiles == std::vector<size_t>({ 2, 3 }));
-    disk.maxSize = 115;
+    // the limits of the disk: the oldest files of all the rules
+    disk.maxSize = 310;
+    CHECK(planRetention(files, {}, disk, 5, 1000).deleteFiles == std::vector<size_t>({ 1 }));
+    disk.maxSize = 110;
     plan = planRetention(files, {}, disk, 5, 1000);
-    CHECK(plan.deleteFiles == std::vector<size_t>({ 2, 3, 1, 0 }) && !plan.isFull);
+    CHECK(plan.deleteFiles == std::vector<size_t>({ 1, 2, 0 }) && !plan.isFull);
     disk.maxSize = 50;
     plan = planRetention(files, {}, disk, 5, 1000);
-    CHECK(plan.deleteFiles.size() == 5 && plan.isFull);
+    CHECK(plan.deleteFiles.size() == 3 && plan.isFull);
 
     // the free space
     disk = DiskLimits();
     disk.minFree = 1000;
     disk.free = 850;
-    CHECK(planRetention(files, {}, disk, 5, 1000).deleteFiles == std::vector<size_t>({ 2, 3 }));
+    CHECK(planRetention(files, {}, disk, 5, 1000).deleteFiles == std::vector<size_t>({ 1, 2 }));
+}
+
+// The estimate is the size the files really have.
+TEST(history_size_estimate) {
+    auto getSize = [](int numWrites) {
+        TestFile file;
+        ChunkWriter writer;
+        CHECK(writer.open(file.path, 0, { "PSU", "1" }));
+        for (int i = 0; i < numWrites; i++) {
+            CHECK(writeDetail(writer, makeField(), i * WRITE_PERIOD, 0.001, 0.001, std::vector<float>(10000, 1.0f), true));
+            CHECK(writeDetail(writer, makeField(3), i * WRITE_PERIOD, 0.05, 0.05, std::vector<float>(200, 1.0f), true));
+        }
+        CHECK(writer.finish());
+        return (double)writer.getSize();
+    };
+    // (the first chunks come with the descriptions of the fields)
+    double rate = (getSize(2) - getSize(1)) / WRITE_PERIOD;
+
+    Rule rule;
+    rule.keep = 86400;
+    std::vector<double> periods = { 0.001, 0.05 };
+    // the time to keep, and the last file until all of it is older
+    CHECK(isNear(estimateDetailSize(rule, periods) / (rate * (86400 + 3600)), 1));
+    rule.keep = 800;
+    CHECK(isNear(estimateDetailSize(rule, periods) / (rate * (800 + 100)), 1));
+    // files of 64 MB
+    rule.keep = 86400;
+    std::vector<double> manyPeriods(100, 0.001);
+    double manyRate = estimateDetailSize(rule, manyPeriods) - MAX_DETAIL_FILE_SIZE;
+    rule.keep = 2 * 86400;
+    CHECK(isNear((estimateDetailSize(rule, manyPeriods) - MAX_DETAIL_FILE_SIZE) / manyRate, 2));
+
+    rule.maxSize = 1000000;
+    CHECK(estimateDetailSize(rule, periods) == 1000000);
+    rule.keep = 0;
+    CHECK(estimateDetailSize(rule, periods) == 1000000);
+    rule.maxSize = 0;
+    CHECK(isinf(estimateDetailSize(rule, periods)));
+    CHECK(estimateDetailSize(rule, {}) == 0);
+
+    // samples of a second with their ranges, most of them in merged files: 12 bytes and 16 for each 64 of them
+    rule.period = 1;
+    rule.keep = 365.0 * 86400;
+    double size = estimateDetailSize(rule, { 1 });
+    CHECK(size > 12.25 * rule.keep && size < 12.5 * rule.keep);
 }
 
 TEST(history_database_of_the_detail) {
@@ -862,13 +1133,47 @@ TEST(history_database_of_the_detail) {
     CHECK(rules.size() == 1 && rules[0].period == 0.5 && rules[0].fields == rule.fields && rules[0].condition == rule.condition);
     CHECK(database.deleteRule(source.id, "output") && !database.deleteRule(source.id, "output"));
 
-    CHECK(database.setFile({ source.id, "output", "a", 10, 20, 5 }));
-    CHECK(database.setFile({ source.id, "output", "a", 10, 30, 6 }));
-    CHECK(database.setFile({ source.id, "output", "b", 5, 10, 7 }));
+    CHECK(database.setFile({ source.id, "output", "a", 10, 20, 5, 0, {}, false }));
+    CHECK(database.setFile({ source.id, "output", "a", 10, 30, 6, 0, {}, false }));
+    CHECK(database.setFile({ source.id, "output", "b", 5, 10, 7, 0, {}, false }));
     std::vector<DetailFile> files;
     CHECK(database.getFiles(0, 0, 100, files) && files.size() == 2 && files[0].path == "b" && files[1].size == 6);
     files.clear();
     CHECK(database.getFiles(source.id, 10, 100, files) && files.size() == 1);
+    CHECK(!files[0].areFieldsKnown);
+
+    // the fields of the files: "a" has one of them
+    FieldInfo info = makeField();
+    FieldInfo other = info;
+    other.name = "i";
+    files.clear();
+    CHECK(database.getFieldFiles(source.id, info, 0, 100, files) && files.empty());
+    Field field;
+    field.sourceId = source.id;
+    field.info = info;
+    CHECK(database.addField(field));
+    field.info = other;
+    CHECK(database.addField(field));
+    CHECK(database.setFile({ source.id, "output", "a", 10, 30, 6, 0, { { info, 12, 20, 0.5, true }, { other, 10, 30, 0.1, false } }, false }));
+    CHECK(database.getFieldFiles(source.id, info, 0, 100, files) && files.size() == 1);
+    if (files.size() == 1) {
+        CHECK(files[0].path == "a" && files[0].fields.size() == 1);
+        const DetailFileField &fileField = files[0].fields[0];
+        CHECK(fileField.from == 12 && fileField.to == 20 && fileField.period == 0.5 && fileField.hasRanges);
+    }
+    files.clear();
+    CHECK(database.getFieldFiles(source.id, info, 20, 30, files) && files.empty());
+    CHECK(database.getFieldFiles(source.id, other, 20, 30, files) && files.size() == 1);
+    // the new ones instead of the ones before
+    CHECK(database.setFile({ source.id, "output", "a", 10, 30, 6, 0, { { info, 15, 30, 0.5, true } }, false }));
+    files.clear();
+    CHECK(database.getFieldFiles(source.id, other, 0, 100, files) && files.empty());
+    std::vector<Field> fields;
+    CHECK(database.getFields(source.id, fields) && fields.size() == 2 && fields[0].firstTime == 15 && fields[0].lastTime == 30);
+    CHECK(database.deleteFile("a"));
+    files.clear();
+    CHECK(database.getFieldFiles(source.id, info, 0, 100, files) && files.empty());
+
     CHECK(database.deleteFile("b"));
 
     CHECK(database.addProtectedRange({ 1, 2, "x" }));
@@ -1026,7 +1331,7 @@ TEST(history_range_with_the_samples_out_of_it_at_any_time) {
         samples->period = LENGTH;
         samples->realPeriod = LENGTH * (1 + 2e-5);
         samples->samples.assign(100, 1.0f);
-        runs.push_back({ "", 0, time, time + 100 * samples->realPeriod, LENGTH, samples });
+        runs.push_back({ "", 0, time, time + 100 * samples->realPeriod, LENGTH, false, samples });
     }
     auto getParts = [&](double from, double to, std::vector<DetailPart> &parts) {
         parts = selectDetailParts(runs, from, to);

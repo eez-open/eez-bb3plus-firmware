@@ -21998,10 +21998,10 @@
         "name": "output",
         "fields": "u.mon, i.mon, p.mon",
         "condition": "output_enable = 1",
-        "period": 0.01,
-        "before": 5,
-        "after": 5,
-        "keep": 604800
+        "period": 0.001,
+        "before": 3,
+        "after": 3,
+        "keep": 86400
       }
     ]
   },

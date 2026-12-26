@@ -250,10 +250,11 @@
             u32 count    number of points
             u8  kind     HISTORY_...
             the points, one after another:
-                HISTORY_SAMPLES: f32 value, a sample of the detail (of a bit field its bits)
+                HISTORY_SAMPLES: f32 value, a sample (of a bit field its bits)
                 HISTORY_RECORDS: f32 min, f32 max, f32 avg, f32 valid (the seconds with
-                valid readings). Of a bit field min is the AND of the values, max the OR and
-                avg is NAN.
+                valid readings): of more samples, or of the readings of a sample with a
+                period of 0.1 s or longer. Of a bit field min is the AND of the values, max
+                the OR and avg is NAN.
         }
 
     The segments are in the order of their time. The points of a segment follow each other

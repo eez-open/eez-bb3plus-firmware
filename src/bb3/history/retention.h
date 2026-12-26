@@ -31,7 +31,7 @@ namespace history {
 struct StoredFile {
     std::string path;
     std::string source;
-    // the detail of the rule, empty: the summary of a day (three files)
+    // the rule it is of
     std::string rule;
     // UTC, seconds since 1970
     double from = 0;
@@ -64,8 +64,8 @@ struct RetentionPlan {
     bool isFull = false;
 };
 
-// 1. the detail that is over the limits of its rule, 2. while the history is
-// over the limits of the disk: the oldest detail, 3. then the oldest summary.
+// 1. what is over the limits of its rule, 2. while the history is over the limits of the
+// disk: the oldest files.
 // otherSize: of the files that are not in the list (the database).
 RetentionPlan planRetention(const std::vector<StoredFile> &files, const std::vector<RuleLimits> &rules, const DiskLimits &disk,
                             uint64_t otherSize, double now);

@@ -23,7 +23,7 @@
 namespace eez {
 namespace history_view {
 
-// seconds, more than the period of the slowest data that is shown evenly (the seconds of the summary)
+// seconds, more than the period of the slowest data that is shown evenly (the samples of a rule)
 static const double WINDOW = 1.5;
 // without a call for so long it starts again
 static const double MAX_PAUSE = 1;

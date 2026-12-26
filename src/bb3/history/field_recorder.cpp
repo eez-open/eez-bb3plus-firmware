@@ -43,12 +43,15 @@ static const double MAX_REFERENCE_TIME = 60;
 // block, a block has only the time of its first reading.
 static const double MAX_TIME_STEP = 1e-3;
 
+// a longer time without readings: the field is not sampled now
+static const double MAX_RECEIVING_BREAK = 2;
+
 static uint32_t getNextStream() {
     static std::atomic<uint32_t> stream{0};
     return ++stream;
 }
 
-FieldRecorder::FieldRecorder(bool bits, bool makeSummary) : m_stream(getNextStream()), m_makeSummary(makeSummary), m_summary(bits) {
+FieldRecorder::FieldRecorder() : m_stream(getNextStream()) {
 }
 
 void FieldRecorder::onFieldSamples(uint32_t seq, const float *values, uint32_t count, float period) {
@@ -97,9 +100,6 @@ void FieldRecorder::onFieldSamples(uint32_t seq, const float *values, uint32_t c
     if (m_keepReadings) {
         keepReadings(reading, time, utcOffset, values, count);
     }
-    if (m_makeSummary) {
-        m_summary.add(time, utcOffset, period, values, count);
-    }
 }
 
 void FieldRecorder::keepReadings(int64_t reading, double time, double utcOffset, const float *values, uint32_t count) {
@@ -110,7 +110,7 @@ void FieldRecorder::keepReadings(int64_t reading, double time, double utcOffset,
     }
     if (m_gap || m_isTimeCorrected || m_blocks.empty() || m_blocks.back().period != m_period || m_blocks.back().utcOffset != utcOffset ||
         m_blocks.back().values.size() + count > MAX_BLOCK_READINGS || fabs(time - m_blocks.back().end()) > MAX_TIME_STEP) {
-        m_blocks.push_back({ time, utcOffset, m_period, m_gap, {}, m_stream, reading, std::move(m_syncPoints) });
+        m_blocks.push_back({ time, utcOffset, m_period, m_gap, {}, {}, m_stream, reading, std::move(m_syncPoints) });
         m_syncPoints.clear();
         m_gap = false;
         m_isTimeCorrected = false;
@@ -203,11 +203,6 @@ void FieldRecorder::onFieldStreamLost() {
     m_lost = true;
 }
 
-void FieldRecorder::takeRecords(std::vector<TimedRecord> &records, double now, bool all) {
-    std::lock_guard<std::mutex> lock(m_mutex);
-    m_summary.takeRecords(records, now, all);
-}
-
 FieldRecorder::Missing FieldRecorder::takeMissing() {
     std::lock_guard<std::mutex> lock(m_mutex);
     Missing missing = m_missing;
@@ -234,6 +229,11 @@ bool FieldRecorder::getReadyTime(double period, bool needsSync, double &time) {
     }
     time = needsSync ? std::max(m_periodTime, m_firstSyncedTime) : m_periodTime;
     return true;
+}
+
+bool FieldRecorder::isReceiving() {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return m_hasEnd && getMonotonicTime() - m_end < MAX_RECEIVING_BREAK;
 }
 
 bool FieldRecorder::isPeriodKnown() {

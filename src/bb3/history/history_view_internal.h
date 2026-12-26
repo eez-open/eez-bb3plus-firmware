@@ -132,7 +132,7 @@ inline float getX(double time) {
 std::vector<history::DataPoint>::const_iterator findFirstPoint(const Trace &trace, double time);
 // The point at the time, or the sample nearest to it. nullptr if there is none.
 const history::DataPoint *getPointAt(const Trace &trace, double time);
-// What the cursor shows, false: nothing. If it is already read it is one sample (or a second of the summary), also
+// What the cursor shows, false: nothing. If it is already read it is one sample, also
 // where a point is longer: as in EEZ Studio.
 bool getCursorRecord(const Trace &trace, int cursor, history::Record &record);
 // of the values of the unit in the time shown, false if there are none

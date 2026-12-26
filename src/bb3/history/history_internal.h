@@ -40,7 +40,7 @@
 #include <bb3/history/history.h>
 #include <bb3/history/multiplier.h>
 #include <bb3/history/set_value_changes.h>
-#include <bb3/history/summary_file.h>
+#include <bb3/history/size_estimate.h>
 #include <bb3/module/module.h>
 
 namespace eez {
@@ -50,15 +50,6 @@ namespace history {
 // YT rate of the module (at least FieldStreams::YT_PERIOD_MIN) doesn't restart
 // the stream.
 static const float FOLLOWER_PERIOD = modules::FieldStreams::YT_PERIOD_MIN;
-
-// a new detail file, sooner if the rule keeps only a little: whole files are
-// deleted
-static const double MAX_DETAIL_FILE_TIME = 3600;
-#if defined(__EMSCRIPTEN__)
-static const uint64_t MAX_DETAIL_FILE_SIZE = 4 * 1024 * 1024;
-#else
-static const uint64_t MAX_DETAIL_FILE_SIZE = 64 * 1024 * 1024;
-#endif
 
 // MIN_FREE_SPACE: without this much free space on the disk nothing is written
 #if defined(__EMSCRIPTEN__)
@@ -83,13 +74,6 @@ struct FieldRecording {
     // a product field: the indexes of its two fields in SourceRecording::fields
     int productFields[2] = { -1, -1 };
     std::unique_ptr<Multiplier> multiplier;
-    SummaryMaker summary{false};
-    // it is a field of a product field, which needs its readings
-    bool isProductField = false;
-    // the levels after the first
-    Rollup rollups[NUM_LEVELS];
-    // not written yet
-    std::vector<TimedRecord> pending[NUM_LEVELS];
     // of the follower
     float period = FOLLOWER_PERIOD;
     float lockedPeriod = 0;
@@ -126,8 +110,6 @@ struct SourceRecording {
     // EVENT_MODULE_STARTED was the last one
     bool running = false;
     std::vector<FieldRecording> fields;
-    SummaryWriter writers[NUM_LEVELS];
-    int64_t days[NUM_LEVELS] = {};
     std::vector<std::unique_ptr<RuleRecording>> rules;
     // by the index of the module field
     std::map<int, SetValue> setValues;
@@ -170,6 +152,8 @@ void setExportField(DlogExport::ExportField &field, const Source &source);
 
 // Writes the samples to the file, and to the disk if isSync, and the file to the database.
 bool storeFile(DetailWriter &writer, bool isSync);
+// The file gets no more samples (all of them are stored), the next ones go to a new file.
+bool finishFile(DetailWriter &writer);
 // The file of the writer can be read. Returns the samples of the field that are not in it yet, nullptr: none.
 // They are not written now: the file would be in very small parts if it is read often.
 std::shared_ptr<const UnwrittenSamples> makeReadable(DetailWriter &writer, const FieldInfo &info);
@@ -181,8 +165,6 @@ bool getDetailParts(const Source &source, const FieldInfo &info, double from, do
 // length.
 void readPartPoints(const std::vector<DetailPart> &parts, const FieldInfo &info, double from, double to, uint32_t maxPoints,
                     std::vector<DataPoint> &data);
-// The points of the summary with from <= time < to.
-void readSummary(const Source &source, const FieldInfo &info, int64_t from, int64_t to, uint32_t maxPoints, std::vector<DataPoint> &data);
 
 ////////////////////////////////////////////////////////////////////////////////
 // The recordings (recordings.cpp)

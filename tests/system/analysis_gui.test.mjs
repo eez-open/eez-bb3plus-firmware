@@ -416,7 +416,7 @@ test("analysis page: the limits of IEC 61000-3-2", { slots: { 1: "dcp405plus" },
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("analysis page: the samples of the history, or only its summary", {
+test("analysis page: the samples of the history, or none", {
     slots: { 1: "dcp405plus" }, simOnly: true, env: { DCP405PLUS_TEST_SINE_HZ: "50" },
     beforeStart: stateDir => fs.appendFileSync(
         path.join(stateDir, "storage", "config.txt"),
@@ -457,7 +457,7 @@ test("analysis page: the samples of the history, or only its summary", {
     await touch(bb3, BACK);
     await waitForPage(bb3, isHistory, "the history page");
 
-    // I has only the summary: the page says so, without a chart
+    // nothing is recorded of I: the page says so, without a chart
     await bb3.write(`SENS:HIST:RULE:DEL "${source}","output"`);
     await sleep(2500);
     // the time after the change, between two cursors

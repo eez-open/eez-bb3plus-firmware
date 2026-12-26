@@ -29,9 +29,13 @@ struct Range {
     double to;
 };
 
-std::vector<DetailPart> selectDetailParts(std::vector<DetailRun> runs, double from, double to) {
-    std::sort(runs.begin(), runs.end(), [](const DetailRun &a, const DetailRun &b) {
-        return std::tie(a.period, a.recordingId, a.from) < std::tie(b.period, b.recordingId, b.from);
+std::vector<DetailPart> selectDetailParts(std::vector<DetailRun> runs, double from, double to, double maxPeriod) {
+    std::sort(runs.begin(), runs.end(), [&](const DetailRun &a, const DetailRun &b) {
+        auto getOrder = [&](const DetailRun &run) {
+            bool enough = isEnough(run.period, run.hasRanges, maxPeriod);
+            return std::make_tuple(!enough, enough ? -run.period : run.period, run.recordingId, run.from);
+        };
+        return getOrder(a) < getOrder(b);
     });
 
     std::vector<DetailPart> parts;
@@ -46,7 +50,16 @@ std::vector<DetailPart> selectDetailParts(std::vector<DetailRun> runs, double fr
                 left.push_back(range);
                 continue;
             }
-            parts.push_back({ run.path, start, end, run.unwritten });
+            // where another part is next to it a sample is in the one that has its middle
+            DetailPart part = { run.path, start, end, run.unwritten };
+            if (range.from > from && start == range.from) {
+                part.firstMiddle = start;
+                part.from = start - run.period;
+            }
+            if (range.to < to && end == range.to) {
+                part.lastMiddle = end;
+            }
+            parts.push_back(part);
             if (start > range.from) {
                 left.push_back({ range.from, start });
             }
@@ -56,8 +69,24 @@ std::vector<DetailPart> selectDetailParts(std::vector<DetailRun> runs, double fr
         }
         free = std::move(left);
     }
-    std::sort(parts.begin(), parts.end(), [](const DetailPart &a, const DetailPart &b) { return a.from < b.from; });
+    std::sort(parts.begin(), parts.end(), [](const DetailPart &a, const DetailPart &b) { return a.to < b.to; });
     return parts;
+}
+
+std::vector<MissingRange> getMissingRanges(const std::vector<DetailPart> &parts, double from, double to, double minLength) {
+    std::vector<MissingRange> missing;
+    auto add = [&](double start, double end) {
+        if (end - start > minLength) {
+            missing.push_back({ start, end });
+        }
+    };
+    double end = from;
+    for (const auto &part : parts) {
+        add(end, part.from);
+        end = std::max(end, part.to);
+    }
+    add(end, to);
+    return missing;
 }
 
 } // namespace history

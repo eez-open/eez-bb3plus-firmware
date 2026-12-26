@@ -60,7 +60,6 @@ namespace fs = std::filesystem;
 // seconds
 static const double TICK_PERIOD = 0.1;
 static const double UPDATE_PERIOD = 1;
-static const double WRITE_PERIOD = 10;
 // the sync pulses that give the time of the readings, and the first ones after
 // a stream was started, until its real period is known (at most MAX_FIRST_SYNCS)
 static const double SYNC_PERIOD = 10;
@@ -87,14 +86,6 @@ static const double RETENTION_PERIOD = 10;
 #else
 static const double RETENTION_PERIOD = 60;
 #endif
-
-static const double MIN_DETAIL_FILE_TIME = 60;
-static const uint64_t MIN_DETAIL_FILE_SIZE = 64 * 1024;
-static const int DETAIL_FILES_PER_LIMIT = 8;
-// a shorter part of a second without samples is not read from the summary
-static const double MIN_SUMMARY_PART = 0.03;
-// getStatistics: a longer range is read from the summary
-static const double MAX_DETAIL_STATISTICS_TIME = 60;
 
 ////////////////////////////////////////////////////////////////////////////////
 // Shared by the threads
@@ -135,9 +126,8 @@ std::unique_ptr<SourceRecording> g_sources[1 + NUM_SLOTS];
 static std::vector<std::shared_ptr<FieldRecorder>> g_lostRecorders;
 // the last write failed, it is reported once
 static bool g_writeFailed;
-// the history is over its limits and nothing more can be deleted: no detail
+// the history is over its limits and nothing more can be deleted: the rules don't record
 static bool g_detailOff;
-static bool g_diskFull;
 static bool g_retentionNeeded;
 
 // the export that is running
@@ -149,16 +139,16 @@ static ExportStatus g_exportStatus;
 // for the event queue, once BB3+ is booted
 static std::string g_errorMessage;
 
-static std::string getSummaryFolder(const std::string &key) {
-    return g_folder + "/samples/" + key + "/summary";
-}
-
 double getMonotonicTime() {
     return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
 static double getUtcTime() {
     return std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+}
+
+static bool overlaps(double from1, double to1, double from2, double to2) {
+    return from1 < to2 && from2 < to1;
 }
 
 void reportError(const std::string &message) {
@@ -194,132 +184,6 @@ void onWriteResult(bool ok, const char *what) {
 
 ////////////////////////////////////////////////////////////////////////////////
 // Writing
-
-// Takes the finished records of the recorders.
-static void moveRecords(SourceRecording &recording, bool all = false) {
-    double now = getMonotonicTime();
-    std::vector<TimedRecord> records;
-    for (auto &field : recording.fields) {
-        records.clear();
-        if (field.recorder) {
-            field.recorder->takeRecords(records, now, all);
-        } else {
-            field.summary.takeRecords(records, now, all);
-        }
-        TimedRecord finished;
-        for (const auto &record : records) {
-            field.pending[0].push_back(record);
-            for (int level = 1; level < NUM_LEVELS; level++) {
-                if (field.rollups[level].add(record, finished)) {
-                    field.pending[level].push_back(finished);
-                }
-            }
-        }
-        for (int level = 1; all && level < NUM_LEVELS; level++) {
-            if (field.rollups[level].take(finished)) {
-                field.pending[level].push_back(finished);
-            }
-        }
-    }
-}
-
-// Writes the records of the day: consecutive ones together.
-static bool writeRecords(SummaryWriter &writer, const FieldInfo &field, const std::vector<TimedRecord> &pending, int64_t day,
-                         uint32_t period) {
-    std::vector<Record> records;
-    int64_t time = 0;
-    bool ok = true;
-    auto writeRun = [&] {
-        if (!records.empty()) {
-            ok = writer.write(field, time, records.data(), (uint32_t)records.size()) && ok;
-            records.clear();
-        }
-    };
-    for (const auto &record : pending) {
-        if (floorTime(record.time, SECONDS_PER_DAY) != day) {
-            continue;
-        }
-        if (record.time != time + (int64_t)records.size() * period) {
-            writeRun();
-        }
-        if (records.empty()) {
-            time = record.time;
-        }
-        records.push_back(record.record);
-    }
-    writeRun();
-    return ok;
-}
-
-// Writes the pending records to the disk. If it fails they are lost: what
-// reached the file is not known, and the next open cuts off a damaged end.
-static void writeSource(SourceRecording &recording) {
-    bool ok = true;
-
-    for (int level = 0; level < NUM_LEVELS; level++) {
-        // a day after the other: opening a file reads all of it
-        std::set<int64_t> days;
-        for (const auto &field : recording.fields) {
-            for (const auto &record : field.pending[level]) {
-                days.insert(floorTime(record.time, SECONDS_PER_DAY));
-            }
-        }
-
-        SummaryWriter &writer = recording.writers[level];
-        for (int64_t day : days) {
-            if (g_diskFull) {
-                ok = false;
-                break;
-            }
-            if (!writer.isOpen() || recording.days[level] != day) {
-                recording.days[level] = day;
-                if (!writer.open(getSummaryFilePath(getSummaryFolder(recording.source.key), day, level), day,
-                                 LEVEL_PERIODS[level], recording.source.info)) {
-                    ok = false;
-                    continue;
-                }
-            }
-            bool written = true;
-            for (const auto &field : recording.fields) {
-                written = writeRecords(writer, field.field.info, field.pending[level], day, LEVEL_PERIODS[level]) && written;
-            }
-            if (!writer.sync() || !written) {
-                ok = false;
-                writer.close();
-            }
-        }
-    }
-
-    // after the samples: the database never tells of records that are not there
-    bool recorded = false;
-    for (const auto &field : recording.fields) {
-        recorded = recorded || !field.pending[0].empty();
-    }
-    if (recorded && ok) {
-        ok = g_database.begin();
-        for (auto &field : recording.fields) {
-            if (!ok || field.pending[0].empty()) {
-                continue;
-            }
-            auto range = std::minmax_element(field.pending[0].begin(), field.pending[0].end(),
-                                             [](const TimedRecord &a, const TimedRecord &b) { return a.time < b.time; });
-            ok = g_database.extendField(field.field.id, range.first->time, range.second->time + 1);
-        }
-        if (!ok || !g_database.commit()) {
-            ok = false;
-            g_database.rollback();
-        }
-    }
-    if (recorded) {
-        onWriteResult(ok, "write error");
-    }
-
-    for (auto &field : recording.fields) {
-        for (auto &pending : field.pending) {
-            pending.clear();
-        }
-    }
-}
 
 void writeEvents() {
     std::vector<Event> events;
@@ -370,26 +234,110 @@ static std::string getDetailText(const Rule &rule, const char *reason) {
 }
 
 bool storeFile(DetailWriter &writer, bool isSync) {
-    // the database after the samples
+    // The database after the samples: it never tells of ones that are not there.
     bool ok = isSync ? writer.sync() : writer.flush();
     return (!writer.takeChanged() || g_database.setFile(writer.getFile())) && ok;
+}
+
+bool finishFile(DetailWriter &writer) {
+    if (!writer.isOpen()) {
+        return true;
+    }
+    bool ok = writer.finish();
+    writer.takeChanged();
+    return g_database.setFile(writer.getFile()) && ok;
+}
+
+// The time, the size and the fields of the file, false if it has no samples.
+static bool readFile(DetailFile &file) {
+    std::error_code ec;
+    std::string path = g_folder + "/" + file.path;
+    file.size = fs::file_size(fs::u8path(path), ec);
+    if (ec || !getDetailFileFields(path, file.fields)) {
+        return false;
+    }
+    file.from = INFINITY;
+    file.to = -INFINITY;
+    for (const auto &field : file.fields) {
+        file.from = std::min(file.from, field.from);
+        file.to = std::max(file.to, field.to);
+    }
+    return true;
+}
+
+enum RewriteResult { REWRITE_OK, REWRITE_NOTHING_LEFT, REWRITE_FAILED };
+
+// Writes the file again, e.g. without a part of it: the function writes the new file.
+// If nothing is left the file is deleted, if it fails it stays as it was.
+static RewriteResult rewriteFile(const std::string &path, const std::function<RewriteResult(const std::string &newPath)> &write) {
+    std::string newPath = path + ".new";
+    removeFile(newPath);
+    RewriteResult result = write(newPath);
+    std::error_code ec;
+    if (result == REWRITE_OK) {
+        fs::rename(fs::u8path(newPath), fs::u8path(path), ec);
+    } else if (result == REWRITE_NOTHING_LEFT) {
+        fs::remove(fs::u8path(path), ec);
+    }
+    if (ec) {
+        result = REWRITE_FAILED;
+    }
+    removeFile(newPath);
+    return result;
+}
+
+// The finished file of long samples is made one with the file before it if it goes on where that ends: a chart of
+// a year is read of some hundred files instead of thousands. If it can't be done nothing is changed.
+static void mergeFiles(DetailFile file, const DetailFileLimits &limits) {
+    std::vector<Source> sources;
+    std::vector<DetailFile> files;
+    // the fields don't start and end at the same time
+    const double maxStep = MAX_RULE_PERIOD + MAX_DETAIL_TIME_STEP;
+    if (!g_database.getSources(sources) || !g_database.getFiles(file.sourceId, file.from - maxStep, file.from, files)) {
+        return;
+    }
+    auto source = std::find_if(sources.begin(), sources.end(), [&](const Source &other) { return other.id == file.sourceId; });
+    if (source == sources.end()) {
+        return;
+    }
+    auto previous = std::find_if(files.begin(), files.end(), [&](const DetailFile &other) {
+        return other.rule == file.rule && other.recordingId == 0 && other.path != file.path && other.from < file.from &&
+            fabs(other.to - file.from) <= maxStep && file.to - other.from <= limits.mergedTime && file.size + other.size <= limits.mergedSize;
+    });
+
+    DetailFile merged = previous != files.end() ? *previous : file;
+    std::vector<std::string> paths = { g_folder + "/" + merged.path };
+    if (merged.path != file.path) {
+        paths.push_back(g_folder + "/" + file.path);
+    }
+    RewriteResult result = rewriteFile(paths[0], [&](const std::string &newPath) {
+        return mergeDetailFiles(paths, newPath, source->info) ? REWRITE_OK : REWRITE_FAILED;
+    });
+    if (result != REWRITE_OK || !readFile(merged)) {
+        return;
+    }
+    // (after a crash before this the samples are in both files, they are read of one)
+    bool ok = g_database.begin() && g_database.setFile(merged) && (merged.path == file.path || g_database.deleteFile(file.path));
+    if (!ok || !g_database.commit()) {
+        g_database.rollback();
+        onWriteResult(false, "database write error");
+    } else if (merged.path != file.path) {
+        removeFile(paths[1]);
+    }
 }
 
 // Writes everything the rule recorded to the disk. If it fails it is lost.
 static void writeRule(RuleRecording &rule, bool close) {
     bool ok = storeFile(*rule.writer, true);
     onWriteResult(ok, "write error");
-    const Rule &limits = rule.recorder->getRule();
-    double maxTime = MAX_DETAIL_FILE_TIME;
-    if (limits.keep > 0) {
-        maxTime = std::clamp(limits.keep / DETAIL_FILES_PER_LIMIT, MIN_DETAIL_FILE_TIME, MAX_DETAIL_FILE_TIME);
-    }
-    uint64_t maxSize = MAX_DETAIL_FILE_SIZE;
-    if (limits.maxSize > 0) {
-        maxSize = std::clamp((uint64_t)limits.maxSize / DETAIL_FILES_PER_LIMIT, MIN_DETAIL_FILE_SIZE, MAX_DETAIL_FILE_SIZE);
-    }
-    if (close || !ok || getMonotonicTime() - rule.writer->getOpenTime() > maxTime || rule.writer->getFile().size > maxSize) {
-        rule.writer->close();
+    DetailFileLimits limits = getDetailFileLimits(rule.recorder->getRule());
+    if (close || !ok || getMonotonicTime() - rule.writer->getOpenTime() > limits.time || rule.writer->getFile().size > limits.size) {
+        bool wasOpen = rule.writer->isOpen();
+        ok = finishFile(*rule.writer) && ok;
+        onWriteResult(ok, "write error");
+        if (ok && wasOpen && limits.mergedTime > 0) {
+            mergeFiles(rule.writer->getFile(), limits);
+        }
     }
 }
 
@@ -463,14 +411,14 @@ static void startRules(SourceRecording &recording, const char *reason) {
     for (size_t i = 0; i < rules.size(); i++) {
         auto rule = std::make_unique<RuleRecording>();
 
-        // the fields it records: the ones without a better rule
+        // without the fields the module doesn't have now
         Rule effective = rules[i];
         effective.fields.clear();
         std::vector<bool> bits;
         std::vector<FieldInfo> infos;
         for (const auto &name : rules[i].fields) {
             int index = findField(recording, name);
-            if (index < 0 || findRule(rules, name) != (int)i) {
+            if (index < 0) {
                 continue;
             }
             effective.fields.push_back(name);
@@ -521,17 +469,24 @@ void updateFollowers(SourceRecording &recording) {
     size_t count = recording.fields.size();
     std::vector<float> periods(count, FOLLOWER_PERIOD);
     std::vector<bool> keepReadings(count);
-    for (size_t i = 0; i < count; i++) {
-        keepReadings[i] = recording.fields[i].isProductField;
-    }
+    auto keep = [&](int index) {
+        const FieldRecording &field = recording.fields[index];
+        if (field.recorder) {
+            keepReadings[index] = true;
+        } else {
+            for (int productField : field.productFields) {
+                keepReadings[productField] = true;
+            }
+        }
+    };
 
     for (const auto &rule : recording.rules) {
         // 0: as fast as the field can be sampled
         float period = std::max((float)rule->recorder->getRule().period, 1e-9f);
         for (int index : rule->fields) {
             const FieldRecording &field = recording.fields[index];
+            keep(index);
             if (field.recorder) {
-                keepReadings[index] = true;
                 periods[index] = std::min(periods[index], period);
             } else {
                 for (int productField : field.productFields) {
@@ -541,7 +496,7 @@ void updateFollowers(SourceRecording &recording) {
         }
         for (const auto &term : rule->terms) {
             if (term.index >= 0) {
-                keepReadings[term.index] = true;
+                keep(term.index);
             }
         }
     }
@@ -625,9 +580,6 @@ static void takeReadings(SourceRecording &recording, std::vector<std::vector<Blo
             }
         }
         field.multiplier->take(getMonotonicTime(), readings[i]);
-        for (const auto &block : readings[i]) {
-            field.summary.add(block.time, block.utcOffset, block.period, block.values.data(), (uint32_t)block.values.size());
-        }
     }
 }
 
@@ -802,8 +754,6 @@ static void getSampledFields(Module *module, modules::FieldStreams *streams, std
         if (recording.productFields[0] < 0 || recording.productFields[1] < 0) {
             continue;
         }
-        fields[recording.productFields[0]].isProductField = true;
-        fields[recording.productFields[1]].isProductField = true;
         recording.multiplier = std::make_unique<Multiplier>();
         setFieldInfo(recording.field.info, module, field);
         fields.push_back(std::move(recording));
@@ -886,16 +836,10 @@ static bool attach(int slotIndex, Module *module, modules::FieldStreams *streams
     }
 
     for (auto &field : recording->fields) {
-        bool bits = field.field.info.bits > 0;
-        for (int level = 1; level < NUM_LEVELS; level++) {
-            field.rollups[level] = Rollup(LEVEL_PERIODS[level], bits);
-        }
         if (field.multiplier) {
             continue;
         }
-        field.recorder = std::make_shared<FieldRecorder>(bits);
-        // from its first reading on, as its summary
-        field.recorder->setKeepReadings(field.isProductField);
+        field.recorder = std::make_shared<FieldRecorder>();
         if (!streams->addFollower(field.fieldIndex, field.recorder.get(), FOLLOWER_PERIOD)) {
             DebugLogError(debug_log::LEVEL_BASIC, "history", "The field %s of %s can't be recorded",
                           field.field.info.name.c_str(), recording->source.key.c_str());
@@ -927,8 +871,6 @@ static void detach(int slotIndex) {
             g_lostRecorders.push_back(field.recorder);
         }
     }
-    moveRecords(*recording, true);
-    writeSource(*recording);
     recording.reset();
 }
 
@@ -1042,55 +984,23 @@ static std::vector<std::string> getSourceKeysOfFiles() {
     return keys;
 }
 
-// Adds the time of the records in the files to the fields of the source. The
-// source and the fields that are not in the database are added.
-static bool addFieldTimesOfFiles(Source &source) {
-    bool ok = true;
-    std::string folder = getSummaryFolder(source.key);
-    std::vector<int64_t> days = getSummaryDays(folder, 0);
-    for (size_t i = 0; i < days.size(); i++) {
-        // the hours are enough for the days between the first and the last
-        int level = i == 0 || i == days.size() - 1 ? 0 : NUM_LEVELS - 1;
-        std::vector<Field> fields;
-        SummaryReader reader;
-        reader.onSource = [&](const SourceInfo &info) {
-            source.info = info;
-            ok = ok && g_database.addSource(source);
-        };
-        reader.onField = [&](const FieldInfo &info) {
-            Field field;
-            field.sourceId = source.id;
-            field.info = info;
-            ok = ok && g_database.addField(field);
-            field.firstTime = field.lastTime = 0;
-            fields.push_back(field);
-        };
-        reader.wantsRecords = [&](const FieldInfo &info, int64_t time, uint32_t count) {
-            for (auto &field : fields) {
-                if (field.info.isSame(info)) {
-                    int64_t end = time + (int64_t)count * LEVEL_PERIODS[level];
-                    field.firstTime = field.lastTime == 0 ? time : std::min(field.firstTime, time);
-                    field.lastTime = std::max(field.lastTime, end);
-                }
-            }
-            return false;
-        };
-        readSummaryFile(getSummaryFilePath(folder, days[i], level), reader);
-        for (const auto &field : fields) {
-            ok = ok && (field.lastTime == 0 || g_database.extendField(field.id, field.firstTime, field.lastTime));
-        }
-    }
-    return ok;
-}
-
-// The sources and the fields of the database from the files: it is a new or an
-// old one.
+// Every source with files is in the database: it can be a new or an old one. The fields are added with the files
+// (checkDetailFiles).
 static bool addSourcesOfFiles() {
     bool ok = g_database.begin();
     for (const auto &key : getSourceKeysOfFiles()) {
         Source source;
         source.key = key;
-        ok = ok && addFieldTimesOfFiles(source);
+        ChunkReader reader;
+        reader.onSource = [&](const SourceInfo &info) { source.info = info; };
+        std::error_code ec;
+        for (fs::recursive_directory_iterator it(fs::u8path(g_folder + "/samples/" + key), ec), end;
+             !ec && it != end && source.info.moduleName.empty(); it.increment(ec)) {
+            if (it->path().extension() == ".dat") {
+                readChunkFile(it->path().u8string(), reader);
+            }
+        }
+        ok = ok && (source.info.moduleName.empty() || g_database.addSource(source));
     }
     if (!ok || !g_database.commit()) {
         g_database.rollback();
@@ -1141,21 +1051,23 @@ static bool checkDetailFiles(bool isOld) {
 
         uint64_t size = fs::file_size(fsPath, ec);
         auto known = files.find(file.path);
-        if (known != files.end() && known->second.size == size && !isLost) {
+        bool isChanged = known == files.end() || known->second.size != size || isLost;
+        if (!isChanged && known->second.areFieldsKnown) {
             files.erase(known);
             return;
         }
 
         std::string path = g_folder + "/" + file.path;
+        file.size = size;
         std::vector<FieldInfo> fields;
-        if (!checkChunkFile(path, FILE_DETAIL, file.size, &fields) && size >= sizeof(FileHeader)) {
+        if (isChanged && !checkChunkFile(path, file.size, &fields) && size >= sizeof(FileHeader)) {
             // of another version, not touched
             return;
         }
         if (file.size < size) {
             fs::resize_file(fsPath, file.size, ec);
         }
-        if (!source || !getDetailFileTime(path, file.from, file.to) || (isLost && !isOld)) {
+        if (!source || !readFile(file) || (isLost && !isOld)) {
             fs::remove(fsPath, ec);
             return;
         }
@@ -1214,16 +1126,10 @@ static bool open() {
     bool hasEvent = g_database.getLastEvent(EVENT_STARTED, EVENT_STOPPED, event);
     bool wasRunning = hasEvent && event.type == EVENT_STARTED;
 
-    if (wasRunning || result != Database::OPEN_OK) {
-        // the last minutes and hours are not in their files yet: they are of
-        // the newest day, or also of the one before if it was near midnight
-        for (const auto &key : getSourceKeysOfFiles()) {
-            std::string folder = getSummaryFolder(key);
-            std::vector<int64_t> days = getSummaryDays(folder, 0);
-            for (size_t i = days.size() > 2 ? days.size() - 2 : 0; i < days.size(); i++) {
-                rebuildLevels(folder, days[i]);
-            }
-        }
+    // the records of each second that BB3+ made before are not used any more
+    for (const auto &key : getSourceKeysOfFiles()) {
+        std::error_code ec;
+        fs::remove_all(fs::u8path(g_folder + "/samples/" + key + "/summary"), ec);
     }
     if (result != Database::OPEN_OK) {
         if (!addSourcesOfFiles()) {
@@ -1257,10 +1163,6 @@ static bool open() {
 ////////////////////////////////////////////////////////////////////////////////
 // Deleting
 
-static bool overlaps(double from1, double to1, double from2, double to2) {
-    return from1 < to2 && from2 < to1;
-}
-
 void removeFile(const std::string &path) {
     std::error_code ec;
     fs::remove(fs::u8path(path), ec);
@@ -1285,12 +1187,6 @@ bool getDiskSpace(uint64_t &size, uint64_t &free) {
     return !ec;
 }
 
-static void removeSummaryDay(const std::string &key, int64_t day) {
-    for (int level = NUM_LEVELS - 1; level >= 0; level--) {
-        removeFile(getSummaryFilePath(getSummaryFolder(key), day, level));
-    }
-}
-
 static Limits getLimits() {
     Limits limits;
     limits.maxSize = g_database.getSetting("max_size", limits.maxSize);
@@ -1310,8 +1206,8 @@ static uint64_t getDatabaseSize() {
     return size;
 }
 
-// Everything that is stored but the recordings: only the user deletes them. The protected files are marked, and the ones that
-// are still written.
+// The files of the rules, not of the recordings: only the user deletes them. The protected ones are marked, and the ones
+// that are still written.
 static bool getStoredFiles(std::vector<StoredFile> &files) {
     std::vector<Source> sources;
     std::vector<DetailFile> detail;
@@ -1321,23 +1217,6 @@ static bool getStoredFiles(std::vector<StoredFile> &files) {
         return false;
     }
 
-    double today = (double)floorTime((int64_t)floor(getMonotonicTime() + g_utcOffset), SECONDS_PER_DAY);
-    for (const auto &source : sources) {
-        std::string folder = getSummaryFolder(source.key);
-        for (int64_t day : getSummaryDays(folder, 0)) {
-            StoredFile file;
-            file.source = source.key;
-            file.from = (double)day;
-            file.to = (double)(day + SECONDS_PER_DAY);
-            for (int level = 0; level < NUM_LEVELS; level++) {
-                std::error_code ec;
-                uint64_t size = fs::file_size(fs::u8path(getSummaryFilePath(folder, day, level)), ec);
-                file.size += ec ? 0 : size;
-            }
-            file.isProtected = file.from == today;
-            files.push_back(file);
-        }
-    }
     for (const auto &detailFile : detail) {
         if (detailFile.recordingId) {
             continue;
@@ -1359,10 +1238,6 @@ static bool getStoredFiles(std::vector<StoredFile> &files) {
         for (auto &file : files) {
             if (!recording || file.source != recording->source.key) {
                 continue;
-            }
-            for (int level = 0; level < NUM_LEVELS; level++) {
-                file.isProtected = file.isProtected || (file.rule.empty() && recording->writers[level].isOpen() &&
-                                                        (double)recording->days[level] == file.from);
             }
             for (const auto &rule : recording->rules) {
                 file.isProtected = file.isProtected || (rule->writer->isOpen() && rule->writer->getFile().path == file.path);
@@ -1406,23 +1281,17 @@ static void updateRetention() {
     double now = getMonotonicTime() + g_utcOffset;
     RetentionPlan plan = planRetention(files, ruleLimits, disk, getDatabaseSize(), now);
 
-    // the sources the summary was deleted of
-    std::set<std::string> changed;
+    std::vector<bool> isDeleted(files.size());
     for (size_t i : plan.deleteFiles) {
-        const StoredFile &file = files[i];
-        if (file.rule.empty()) {
-            removeSummaryDay(file.source, (int64_t)file.from);
-            changed.insert(file.source);
-        } else {
-            removeFile(g_folder + "/" + file.path);
-            g_database.deleteFile(file.path);
-        }
+        isDeleted[i] = true;
+        removeFile(g_folder + "/" + files[i].path);
+        g_database.deleteFile(files[i].path);
     }
-    if (!changed.empty()) {
-        // the events before the oldest summary go with it
-        double oldest = now;
+    if (plan.isFull) {
+        // the events go last: the ones before the oldest samples, but not of the last day
+        double oldest = now - SECONDS_PER_DAY;
         for (size_t i = 0; i < files.size(); i++) {
-            if (files[i].rule.empty() && std::find(plan.deleteFiles.begin(), plan.deleteFiles.end(), i) == plan.deleteFiles.end()) {
+            if (!isDeleted[i]) {
                 oldest = std::min(oldest, files[i].from);
             }
         }
@@ -1434,21 +1303,13 @@ static void updateRetention() {
             from = std::max(from, range.to);
         }
         g_database.deleteEvents(from, oldest, 0);
-
-        for (auto &source : sources) {
-            if (changed.count(source.key)) {
-                g_database.clearFieldTimes(source.id);
-                addFieldTimesOfFiles(source);
-            }
-        }
     }
 
-    g_diskFull = disk.free < std::min(MIN_FREE_SPACE, disk.minFree);
     if (plan.isFull != g_detailOff) {
         g_detailOff = plan.isFull;
         addEvent(g_detailOff ? EVENT_DETAIL_STOPPED : EVENT_DETAIL_STARTED, -1, -1, "disk limits");
         if (g_detailOff) {
-            reportError("over the disk limits, no detail");
+            reportError("over the disk limits, nothing is recorded");
             // the next time also the files that were open can be deleted
             for (auto &recording : g_sources) {
                 if (recording) {
@@ -1461,59 +1322,6 @@ static void updateRetention() {
     }
 }
 
-enum RewriteResult { REWRITE_OK, REWRITE_NOTHING_LEFT, REWRITE_FAILED };
-
-// Writes the file again without a part of it: the function writes the new file.
-// If nothing is left the file is deleted, if it fails it stays as it was.
-static RewriteResult rewriteFile(const std::string &path, const std::function<RewriteResult(const std::string &newPath)> &write) {
-    std::string newPath = path + ".new";
-    removeFile(newPath);
-    RewriteResult result = write(newPath);
-    std::error_code ec;
-    if (result == REWRITE_OK) {
-        fs::rename(fs::u8path(newPath), fs::u8path(path), ec);
-    } else if (result == REWRITE_NOTHING_LEFT) {
-        fs::remove(fs::u8path(path), ec);
-    }
-    if (ec) {
-        result = REWRITE_FAILED;
-    }
-    removeFile(newPath);
-    return result;
-}
-
-static bool deleteSummaryRange(const std::string &key, int64_t day, int64_t from, int64_t to) {
-    std::string folder = getSummaryFolder(key);
-    std::string path = getSummaryFilePath(folder, day, 0);
-    RewriteResult result = rewriteFile(path, [&](const std::string &newPath) {
-        bool ok = false;
-        bool left = false;
-        SummaryWriter writer;
-        SummaryReader reader;
-        reader.onSource = [&](const SourceInfo &source) { ok = writer.open(newPath, day, LEVEL_PERIODS[0], source); };
-        reader.onRecords = [&](const FieldInfo &field, int64_t time, const Record *records, uint32_t count) {
-            // before and after the range
-            uint32_t before = (uint32_t)std::clamp<int64_t>(from - time, 0, count);
-            uint32_t after = (uint32_t)std::clamp<int64_t>(to - time, before, count);
-            if (before > 0) {
-                ok = writer.write(field, time, records, before) && ok;
-            }
-            if (after < count) {
-                ok = writer.write(field, time + after, records + after, count - after) && ok;
-            }
-            left = left || before > 0 || after < count;
-        };
-        if (!readSummaryFile(path, reader) || !ok) {
-            return REWRITE_FAILED;
-        }
-        return !left ? REWRITE_NOTHING_LEFT : writer.sync() ? REWRITE_OK : REWRITE_FAILED;
-    });
-    if (result == REWRITE_NOTHING_LEFT) {
-        removeSummaryDay(key, day);
-    }
-    return result == REWRITE_NOTHING_LEFT || (result == REWRITE_OK && rebuildLevels(folder, day));
-}
-
 static bool deleteDetailRange(const Source &source, DetailFile file, double from, double to) {
     std::string path = g_folder + "/" + file.path;
     RewriteResult result = REWRITE_NOTHING_LEFT;
@@ -1521,25 +1329,24 @@ static bool deleteDetailRange(const Source &source, DetailFile file, double from
         result = rewriteFile(path, [&](const std::string &newPath) {
             bool isAnyLeft = false;
             ChunkWriter writer;
-            bool ok = writer.open(newPath, FILE_DETAIL, (int64_t)floor(file.from), 0, source.info);
+            bool ok = writer.open(newPath, (int64_t)floor(file.from), source.info);
             ChunkReader reader;
             reader.onChunk = [&](const FieldInfo &field, uint16_t type, int64_t time, ChunkPayload &payload) {
                 if (type == CHUNK_DETAIL) {
                     ok = writeDetailOutside(writer, field, time, payload, from, to, isAnyLeft) && ok;
                 }
             };
-            if (!readChunkFile(path, FILE_DETAIL, reader) || !ok) {
+            if (!readChunkFile(path, reader) || !ok) {
                 return REWRITE_FAILED;
             }
-            file.size = writer.getSize();
-            return !isAnyLeft ? REWRITE_NOTHING_LEFT : writer.sync() ? REWRITE_OK : REWRITE_FAILED;
+            return !isAnyLeft ? REWRITE_NOTHING_LEFT : writer.finish() ? REWRITE_OK : REWRITE_FAILED;
         });
     }
     if (result == REWRITE_NOTHING_LEFT) {
         removeFile(path);
         return g_database.deleteFile(file.path);
     }
-    return result == REWRITE_OK && getDetailFileTime(path, file.from, file.to) && g_database.setFile(file);
+    return result == REWRITE_OK && readFile(file) && g_database.setFile(file);
 }
 
 Result findSource(const std::string &key, Source &source) {
@@ -1587,10 +1394,8 @@ static Result deleteInThread(double from, double to, const std::string &sourceKe
     if (!g_database.getProtectedRanges(ranges)) {
         return RESULT_FILE_ERROR;
     }
-    int64_t fromSecond = (int64_t)floor(from);
-    int64_t toSecond = (int64_t)ceil(to);
     for (const auto &range : ranges) {
-        if (overlaps((double)fromSecond, (double)toSecond, range.from, range.to)) {
+        if (overlaps(from, to, range.from, range.to)) {
             return RESULT_PROTECTED;
         }
     }
@@ -1600,21 +1405,11 @@ static Result deleteInThread(double from, double to, const std::string &sourceKe
         // everything to the files, new ones are opened after it
         SourceRecording *recording = findRecording(source.id);
         if (recording) {
-            moveRecords(*recording, true);
-            writeSource(*recording);
-            for (auto &writer : recording->writers) {
-                writer.close();
-            }
             for (auto &rule : recording->rules) {
                 writeRule(*rule, true);
             }
         }
 
-        for (int64_t day : getSummaryDays(getSummaryFolder(source.key), 0)) {
-            if (day < toSecond && day + SECONDS_PER_DAY > fromSecond) {
-                ok = deleteSummaryRange(source.key, day, fromSecond, toSecond) && ok;
-            }
-        }
         std::vector<DetailFile> files;
         ok = g_database.getFiles(source.id, from, to, files) && ok;
         for (const auto &file : files) {
@@ -1622,11 +1417,10 @@ static Result deleteInThread(double from, double to, const std::string &sourceKe
                 ok = deleteDetailRange(source, file, from, to) && ok;
             }
         }
-        ok = g_database.deleteEvents(from, to, source.id) && g_database.clearFieldTimes(source.id) && addFieldTimesOfFiles(source) && ok;
+        ok = g_database.deleteEvents(from, to, source.id) && ok;
 
         files.clear();
-        if (ok && !recording && getSummaryDays(getSummaryFolder(source.key), 0).empty() &&
-            g_database.getFiles(source.id, -INFINITY, INFINITY, files) && files.empty() && !g_database.hasRecordings(source.id)) {
+        if (ok && !recording && g_database.getFiles(source.id, -INFINITY, INFINITY, files) && files.empty() && !g_database.hasRecordings(source.id)) {
             ok = g_database.deleteSource(source.id);
             std::error_code ec;
             fs::remove_all(fs::u8path(g_folder + "/samples/" + source.key), ec);
@@ -1720,11 +1514,6 @@ static void run() {
         if (now - lastUpdate >= UPDATE_PERIOD) {
             lastUpdate = now;
             updateSources();
-            for (auto &recording : g_sources) {
-                if (recording) {
-                    moveRecords(*recording);
-                }
-            }
             updateSync(now);
         }
         updateDetail();
@@ -1745,7 +1534,6 @@ static void run() {
             addMissingEvents();
             for (auto &recording : g_sources) {
                 if (recording) {
-                    writeSource(*recording);
                     for (auto &rule : recording->rules) {
                         writeRule(*rule, false);
                     }
@@ -1869,20 +1657,14 @@ bool post(const std::string &key, std::function<void()> job) {
     return true;
 }
 
-// Adds the time of the records of the field that are not written yet.
-static void addPendingTime(Field &field) {
-    for (const auto &recording : g_sources) {
-        if (!recording) {
-            continue;
-        }
-        for (const auto &recorded : recording->fields) {
-            if (recorded.field.id != field.id) {
-                continue;
-            }
-            for (const auto &record : recorded.pending[0]) {
-                field.firstTime = field.lastTime == 0 ? record.time : std::min(field.firstTime, record.time);
-                field.lastTime = std::max(field.lastTime, record.time + 1);
-            }
+// Adds the time of the samples of the field that are not in the files yet.
+static void addUnwrittenTime(const SourceRecording &recording, Field &field) {
+    for (const auto &rule : recording.rules) {
+        double from;
+        double to;
+        if (rule->writer->getTimeRange(field.info, from, to)) {
+            field.firstTime = field.lastTime == 0 ? (int64_t)floor(from) : std::min(field.firstTime, (int64_t)floor(from));
+            field.lastTime = std::max(field.lastTime, (int64_t)ceil(to));
         }
     }
 }
@@ -1900,7 +1682,9 @@ Result getCatalog(std::vector<CatalogEntry> &catalog) {
             }
             const SourceRecording *recording = findRecording(source.id);
             for (auto &field : fields) {
-                addPendingTime(field);
+                if (recording) {
+                    addUnwrittenTime(*recording, field);
+                }
                 output.push_back({ source, field, recording != nullptr, recording ? recording->slotIndex : -1 });
             }
         }
@@ -1945,69 +1729,6 @@ void setSourceView(const std::string &sourceKey, const std::string &view) {
     post("source view " + sourceKey, [=] { g_database.setSourceView(sourceKey, view); });
 }
 
-// Gives the records of the level with from <= time < to, also the ones that are
-// not in the files yet. There can be more of the same time.
-static void readRecords(const Source &source, const FieldInfo &info, int level, int64_t from, int64_t to,
-                        const std::function<void(int64_t time, const Record &record)> &onRecord) {
-    auto add = [&](int64_t time, const Record &record) {
-        if (time >= from && time < to) {
-            onRecord(time, record);
-        }
-    };
-
-    std::string folder = getSummaryFolder(source.key);
-    uint32_t period = LEVEL_PERIODS[level];
-    SummaryReader reader;
-    reader.wantsRecords = [&](const FieldInfo &field, int64_t time, uint32_t count) {
-        return field.isSame(info) && time < to && time + (int64_t)count * period > from;
-    };
-    reader.onRecords = [&](const FieldInfo &, int64_t time, const Record *records, uint32_t count) {
-        for (uint32_t i = 0; i < count; i++) {
-            add(time + (int64_t)i * period, records[i]);
-        }
-    };
-    for (int64_t day : getSummaryDays(folder, level)) {
-        if (day < to && day + SECONDS_PER_DAY > from) {
-            readSummaryFile(getSummaryFilePath(folder, day, level), reader);
-        }
-    }
-
-    SourceRecording *recording = findRecording(source.id);
-    if (recording) {
-        moveRecords(*recording);
-        for (const auto &field : recording->fields) {
-            if (!field.field.info.isSame(info)) {
-                continue;
-            }
-            for (const auto &record : field.pending[level]) {
-                add(record.time, record.record);
-            }
-            TimedRecord record;
-            if (level > 0 && field.rollups[level].get(record)) {
-                add(record.time, record.record);
-            }
-        }
-    }
-}
-
-void readSummary(const Source &source, const FieldInfo &info, int64_t from, int64_t to, uint32_t maxPoints, std::vector<DataPoint> &data) {
-    bool bits = info.bits > 0;
-
-    int level;
-    PointRange range = getPointRange(from, to, maxPoints, level);
-    std::vector<Record> points(range.count, EMPTY_RECORD);
-
-    readRecords(source, info, level, range.start, range.end(), [&](int64_t time, const Record &record) {
-        addRecord(points[(size_t)((time - range.start) / range.period)], record, bits);
-    });
-
-    for (size_t i = 0; i < points.size(); i++) {
-        if (points[i].validTime > 0) {
-            data.push_back({ (double)(range.start + (int64_t)i * range.period), (double)range.period, points[i] });
-        }
-    }
-}
-
 std::shared_ptr<const UnwrittenSamples> makeReadable(DetailWriter &writer, const FieldInfo &info) {
     bool ok = writer.flushFile();
     if (writer.takeChanged()) {
@@ -2033,16 +1754,47 @@ void flushDetail(const Source &source) {
     flushRecording(source.id);
 }
 
-// unwritten: the samples that are not in the files yet
+// The runs of samples of the field in the files.
+static void readRuns(const std::vector<DetailFile> &files, const FieldInfo &info, double from, double to, std::vector<DetailRun> &runs) {
+    for (const auto &file : files) {
+        std::string path = g_folder + "/" + file.path;
+        bool isFirst = true;
+        DetailReader reader;
+        reader.onChunk = [&](const DetailChunk &chunk) {
+            double end = chunk.time + chunk.count * chunk.realPeriod;
+            bool hasRanges = info.bits > 0 || chunk.readRanges;
+            if (!isFirst && runs.back().period == chunk.period && runs.back().hasRanges == hasRanges &&
+                fabs(chunk.time - runs.back().to) <= MAX_DETAIL_TIME_STEP) {
+                runs.back().to = end;
+            } else {
+                runs.push_back({ path, file.recordingId, chunk.time, end, chunk.period, hasRanges });
+            }
+            isFirst = false;
+        };
+        readDetailFile(path, info, from, to, reader);
+    }
+}
+
+// unwritten: the samples that are not in the files yet, maxPeriod: see isEnough
 static bool getDetailParts(const Source &source, const FieldInfo &info, double from, double to, const std::vector<UnwrittenRun> &unwritten,
-                           std::vector<DetailPart> &parts) {
+                           double maxPeriod, std::vector<DetailPart> &parts) {
     std::vector<DetailFile> files;
-    if (!g_database.getFiles(source.id, from, to, files)) {
+    if (!g_database.getFieldFiles(source.id, info, from, to, files)) {
         return false;
     }
-    if (std::none_of(files.begin(), files.end(), [](const DetailFile &file) { return file.recordingId != 0; }) &&
-        std::none_of(unwritten.begin(), unwritten.end(), [](const UnwrittenRun &run) { return run.recordingId != 0; })) {
-        // a field has only one rule at any time
+
+    // the files of a rule follow each other, what more of them have at the same time is read only once
+    double end = -INFINITY;
+    bool isShared = false;
+    for (const auto &file : files) {
+        isShared = isShared || file.fields[0].from < end - MAX_DETAIL_TIME_STEP;
+        end = std::max(end, file.fields[0].to);
+    }
+    for (const auto &run : unwritten) {
+        isShared = isShared || run.samples->time < end - MAX_DETAIL_TIME_STEP;
+        end = std::max(end, run.samples->time + run.samples->samples.size() * run.samples->realPeriod);
+    }
+    if (!isShared) {
         for (const auto &file : files) {
             parts.push_back({ g_folder + "/" + file.path, from, to });
         }
@@ -2053,43 +1805,46 @@ static bool getDetailParts(const Source &source, const FieldInfo &info, double f
     }
 
     std::vector<DetailRun> runs;
-    for (const auto &file : files) {
-        std::string path = g_folder + "/" + file.path;
-        bool isFirst = true;
-        DetailReader reader;
-        reader.onChunk = [&](const DetailChunk &chunk) {
-            double end = chunk.time + chunk.count * chunk.realPeriod;
-            if (!isFirst && runs.back().period == chunk.period && fabs(chunk.time - runs.back().to) <= MAX_DETAIL_TIME_STEP) {
-                runs.back().to = end;
-            } else {
-                runs.push_back({ path, file.recordingId, chunk.time, end, chunk.period });
-            }
-            isFirst = false;
-        };
-        readDetailFile(path, info, from, to, reader);
+    auto rest = std::stable_partition(files.begin(), files.end(), [&](const DetailFile &file) {
+        return isEnough(file.fields[0].period, file.fields[0].hasRanges, maxPeriod);
+    });
+    if (rest != files.begin()) {
+        // the other files, there can be a lot of data in them, only where these have nothing
+        readRuns({ files.begin(), rest }, info, from, to, runs);
+        std::vector<MissingRange> missing = getMissingRanges(selectDetailParts(runs, from, to, maxPeriod), from, to, MAX_DETAIL_TIME_STEP);
+        files.erase(std::remove_if(rest, files.end(), [&](const DetailFile &file) {
+            return std::none_of(missing.begin(), missing.end(), [&](const MissingRange &range) {
+                return overlaps(range.from, range.to, file.fields[0].from, file.fields[0].to);
+            });
+        }), files.end());
+        files.erase(files.begin(), rest);
     }
+    readRuns(files, info, from, to, runs);
+
     for (const auto &run : unwritten) {
         auto samples = std::make_shared<UnwrittenSamples>(*run.samples);
+        bool hasRanges = info.bits > 0 || !samples->ranges.empty();
         // they go on where the file ends, not a part of a sample before or after it
         for (const auto &written : runs) {
-            if (written.recordingId == run.recordingId && written.period == samples->period &&
+            if (written.recordingId == run.recordingId && written.period == samples->period && written.hasRanges == hasRanges &&
                 fabs(written.to - samples->time) <= MAX_DETAIL_TIME_STEP) {
                 samples->time = written.to;
             }
         }
-        double end = samples->time + samples->samples.size() * samples->realPeriod;
-        runs.push_back({ "", run.recordingId, samples->time, end, samples->period, samples });
+        double runEnd = samples->time + samples->samples.size() * samples->realPeriod;
+        runs.push_back({ "", run.recordingId, samples->time, runEnd, samples->period, hasRanges, samples });
     }
-    parts = selectDetailParts(std::move(runs), from, to);
+    parts = selectDetailParts(std::move(runs), from, to, maxPeriod);
     return true;
 }
 
 bool getDetailParts(const Source &source, const FieldInfo &info, double from, double to, std::vector<DetailPart> &parts) {
-    return getDetailParts(source, info, from, to, {}, parts);
+    return getDetailParts(source, info, from, to, {}, 0, parts);
 }
 
 // Also the samples that are not in the files yet. The history page asks for the newest ones many times a second.
-static bool getReadableDetailParts(const Source &source, const FieldInfo &info, double from, double to, std::vector<DetailPart> &parts) {
+static bool getReadableDetailParts(const Source &source, const FieldInfo &info, double from, double to, std::vector<DetailPart> &parts,
+                                   double maxPeriod = 0) {
     std::vector<UnwrittenRun> unwritten;
     if (SourceRecording *recording = findRecording(source.id)) {
         for (auto &rule : recording->rules) {
@@ -2100,44 +1855,17 @@ static bool getReadableDetailParts(const Source &source, const FieldInfo &info, 
         }
         makeRecordingReadable(source.id, info, unwritten);
     }
-    return getDetailParts(source, info, from, to, unwritten, parts);
-}
-
-// The time of a second that has samples of the detail, from the first to the last of them.
-struct DetailTime {
-    double from = INFINITY;
-    double to = -INFINITY;
-};
-
-// The number of samples of the detail with from <= time < to and the time they have in
-// each second, from the one from is in.
-static void scanDetail(const std::vector<DetailPart> &parts, const FieldInfo &info, double from, double to, uint64_t &numSamples,
-                       std::vector<DetailTime> &seconds) {
-    int64_t firstSecond = (int64_t)floor(from);
-    seconds.assign((size_t)((int64_t)ceil(to) - firstSecond), DetailTime());
-    numSamples = 0;
-    DetailReader reader;
-    reader.onChunk = [&](const DetailChunk &chunk) {
-        numSamples += chunk.count;
-        double end = chunk.time + chunk.count * chunk.realPeriod;
-        int64_t last = (int64_t)floor(end - 0.5 * chunk.realPeriod) - firstSecond;
-        for (int64_t i = std::max<int64_t>((int64_t)floor(chunk.time) - firstSecond, 0); i <= last && i < (int64_t)seconds.size(); i++) {
-            double second = (double)(firstSecond + i);
-            seconds[(size_t)i].from = std::min(seconds[(size_t)i].from, std::max(chunk.time, second));
-            seconds[(size_t)i].to = std::max(seconds[(size_t)i].to, std::min(end, second + 1));
-        }
-    };
-    for (const auto &part : parts) {
-        readDetailPart(part, info, reader);
-    }
+    return getDetailParts(source, info, from, to, unwritten, maxPeriod, parts);
 }
 
 // All the samples.
 static void readSamplePoints(const std::vector<DetailPart> &parts, const FieldInfo &info, std::vector<DataPoint> &data) {
+    bool hasRanges = false;
     DetailReader reader;
+    reader.onChunk = [&](const DetailChunk &chunk) { hasRanges = (bool)chunk.readRanges; };
     reader.onRecord = [&](double time, double length, const Record &record) {
         if (record.validTime > 0) {
-            data.push_back({ time, length, record, true });
+            data.push_back({ time, length, record, !hasRanges });
         }
     };
     for (const auto &part : parts) {
@@ -2145,27 +1873,27 @@ static void readSamplePoints(const std::vector<DetailPart> &parts, const FieldIn
     }
 }
 
+// A block of samples is read as one if it is at most this part of a point: it can start in one point and end in the next.
+static const double MAX_BLOCK_PART = 0.25;
+
 // The same as at most maxPoints points of an equal length. A sample that is longer than they are is
-// a point of its own, e.g. a second of the summary in a recording that also has fast samples.
+// a point of its own, e.g. where there is only a slow rule in the time of a fast one. numLongChunks: the chunks with
+// such samples.
 static void readDetailPoints(const std::vector<DetailPart> &parts, const FieldInfo &info, double from, double to, uint32_t maxPoints,
-                             std::vector<DataPoint> &data) {
+                             uint32_t numLongChunks, std::vector<DataPoint> &data) {
     // the samples of a chunk can end and start in the middle of a point
-    uint32_t numLongChunks = 0;
-    DetailReader chunks;
-    chunks.onChunk = [&](const DetailChunk &chunk) { numLongChunks += chunk.realPeriod > (to - from) / maxPoints; };
-    for (const auto &part : parts) {
-        readDetailPart(part, info, chunks);
-    }
     uint32_t count = maxPoints - std::min(2 * numLongChunks, maxPoints / 2);
 
     double length = (to - from) / count;
     std::vector<Record> points(count, EMPTY_RECORD);
+    bool hasRanges = false;
     DetailReader reader;
-    reader.maxRecordTime = length / 4;
+    reader.maxRecordTime = length * MAX_BLOCK_PART;
+    reader.onChunk = [&](const DetailChunk &chunk) { hasRanges = (bool)chunk.readRanges; };
     reader.onRecord = [&](double time, double sampleLength, const Record &record) {
         if (sampleLength > length) {
             if (record.validTime > 0) {
-                data.push_back({ time, sampleLength, record, true });
+                data.push_back({ time, sampleLength, record, !hasRanges });
             }
             return;
         }
@@ -2192,17 +1920,21 @@ static void sortPoints(std::vector<DataPoint> &data, uint32_t maxPoints) {
 void readPartPoints(const std::vector<DetailPart> &parts, const FieldInfo &info, double from, double to, uint32_t maxPoints,
                     std::vector<DataPoint> &data) {
     uint64_t numSamples = 0;
+    uint32_t numLongChunks = 0;
     DetailReader reader;
-    reader.onChunk = [&](const DetailChunk &chunk) { numSamples += chunk.count; };
+    reader.onChunk = [&](const DetailChunk &chunk) {
+        numSamples += chunk.count;
+        numLongChunks += chunk.realPeriod > (to - from) / maxPoints;
+    };
     for (const auto &part : parts) {
         readDetailPart(part, info, reader);
     }
     if (numSamples <= maxPoints) {
         readSamplePoints(parts, info, data);
     } else {
-        readDetailPoints(parts, info, from, to, maxPoints, data);
-        sortPoints(data, maxPoints);
+        readDetailPoints(parts, info, from, to, maxPoints, numLongChunks, data);
     }
+    sortPoints(data, maxPoints);
 }
 
 Result findField(const std::string &sourceKey, const std::string &fieldName, Source &source, FieldInfo &info) {
@@ -2244,136 +1976,15 @@ Result extendToSamples(const std::string &sourceKey, const std::string &fieldNam
 
 static Result readPoints(const Source &source, const FieldInfo &info, double from, double to, uint32_t maxPoints,
                          std::vector<DataPoint> &data) {
-    int64_t firstSecond = (int64_t)floor(from);
-    int64_t lastSecond = (int64_t)ceil(to);
     if (to <= from) {
         return RESULT_OK;
     }
-    if ((to - from) / maxPoints >= 1) {
-        readSummary(source, info, firstSecond, lastSecond, maxPoints, data);
-        return RESULT_OK;
-    }
-
     std::vector<DetailPart> parts;
-    if (!getReadableDetailParts(source, info, from, to, parts)) {
+    if (!getReadableDetailParts(source, info, from, to, parts, (to - from) / maxPoints * MAX_BLOCK_PART)) {
         return RESULT_FILE_ERROR;
     }
-    uint64_t numSamples;
-    std::vector<DetailTime> seconds;
-    scanDetail(parts, info, from, to, numSamples, seconds);
-
-    // Where there are no samples the points are the seconds of the summary, or the part of
-    // the second before the first sample and after the last one.
-    double minPart = std::max((to - from) / maxPoints, MIN_SUMMARY_PART);
-    size_t numParts = 0;
-    auto addParts = [&](size_t i, const DataPoint &point) {
-        double second = (double)(firstSecond + (int64_t)i);
-        const std::pair<double, double> parts[] = {
-            { std::max(second, from), seconds[i].from }, { seconds[i].to, std::min(second + 1, to) }
-        };
-        for (auto [start, end] : parts) {
-            if (end - start >= minPart) {
-                DataPoint part = point;
-                part.time = start;
-                part.length = end - start;
-                part.record.validTime *= (float)part.length;
-                data.push_back(part);
-                numParts++;
-            }
-        }
-    };
-    // the first or the last second can be in the time only between two samples
-    auto isShort = [&](size_t i) {
-        double second = (double)(firstSecond + (int64_t)i);
-        return numSamples > 0 && std::min(second + 1, to) - std::max(second, from) < minPart;
-    };
-    auto hasMissing = [&](const DetailTime &detail) {
-        double second = (double)(firstSecond + (&detail - seconds.data()));
-        if (detail.from > detail.to) {
-            return !isShort((size_t)(&detail - seconds.data()));
-        }
-        return detail.from - std::max(second, from) >= minPart ||
-            std::min(second + 1, to) - detail.to >= minPart;
-    };
-    if (std::any_of(seconds.begin(), seconds.end(), hasMissing)) {
-        std::vector<DataPoint> summary;
-        readSummary(source, info, firstSecond, lastSecond, (uint32_t)seconds.size() + 1, summary);
-        for (const auto &point : summary) {
-            size_t i = (size_t)((int64_t)point.time - firstSecond);
-            if (i < seconds.size()) {
-                if (seconds[i].from > seconds[i].to) {
-                    if (!isShort(i)) {
-                        data.push_back(point);
-                    }
-                } else {
-                    addParts(i, point);
-                }
-            }
-        }
-    }
-
-    if (numSamples > 0) {
-        if (numSamples + data.size() <= maxPoints) {
-            readSamplePoints(parts, info, data);
-        } else {
-            // the seconds are not more than the points they are in the place of
-            readDetailPoints(parts, info, from, to, maxPoints - (uint32_t)std::min<size_t>(numParts, maxPoints / 2), data);
-        }
-    }
-    sortPoints(data, maxPoints);
+    readPartPoints(parts, info, from, to, maxPoints, data);
     return RESULT_OK;
-}
-
-// Gives what has its middle in the range: the samples of the detail (or blocks of them), and where there is no detail
-// the seconds of the summary, or the parts of them.
-static bool readMeasured(const Source &source, const FieldInfo &info, double from, double to, const std::function<void(const Record &record)> &onRecord) {
-    int64_t firstSecond = (int64_t)floor(from);
-    int64_t lastSecond = std::max((int64_t)ceil(to), firstSecond + 1);
-    std::vector<DetailPart> parts;
-    if (!getReadableDetailParts(source, info, (double)firstSecond - MAX_SAMPLE_PERIOD, (double)lastSecond, parts)) {
-        return false;
-    }
-
-    uint64_t numSamples;
-    std::vector<DetailTime> seconds;
-    scanDetail(parts, info, (double)firstSecond, (double)lastSecond, numSamples, seconds);
-    bool isAnyMissing = std::any_of(seconds.begin(), seconds.end(), [&](const DetailTime &detail) {
-        double second = (double)(firstSecond + (&detail - seconds.data()));
-        return detail.from > detail.to || detail.from - second >= MIN_SUMMARY_PART || second + 1 - detail.to >= MIN_SUMMARY_PART;
-    });
-    if (isAnyMissing) {
-        std::vector<DataPoint> summary;
-        readSummary(source, info, firstSecond, lastSecond, (uint32_t)seconds.size() + 1, summary);
-        auto addPart = [&](const DataPoint &point, double start, double end) {
-            double middle = (start + end) / 2;
-            if (end - start >= MIN_SUMMARY_PART && middle >= from && middle <= to) {
-                Record record = point.record;
-                record.validTime *= (float)(end - start);
-                onRecord(record);
-            }
-        };
-        for (const auto &point : summary) {
-            size_t i = (size_t)((int64_t)point.time - firstSecond);
-            if (i >= seconds.size()) {
-                continue;
-            }
-            if (seconds[i].from > seconds[i].to) {
-                addPart(point, point.time, point.time + 1);
-            } else {
-                addPart(point, point.time, seconds[i].from);
-                addPart(point, seconds[i].to, point.time + 1);
-            }
-        }
-    }
-
-    selectMiddles(parts, from, to);
-    DetailReader reader;
-    reader.maxRecordTime = INFINITY;
-    reader.onRecord = [&](double, double, const Record &record) { onRecord(record); };
-    for (const auto &part : parts) {
-        readDetailPart(part, info, reader);
-    }
-    return true;
 }
 
 static Result readStatistics(const std::string &sourceKey, const std::string &fieldName, double from, double to, Statistics &statistics) {
@@ -2386,29 +1997,16 @@ static Result readStatistics(const std::string &sourceKey, const std::string &fi
     if (info.bits > 0) {
         return RESULT_NOT_FOUND;
     }
-
-    if (to - from <= MAX_DETAIL_STATISTICS_TIME) {
-        return getDatabaseResult(readMeasured(source, info, from, to, [&](const Record &record) { statistics.add(record); }));
+    std::vector<DetailPart> parts;
+    if (!getReadableDetailParts(source, info, from - MAX_SAMPLE_PERIOD, to, parts)) {
+        return RESULT_FILE_ERROR;
     }
-
-    auto addRecords = [&](int level, int64_t start, int64_t end) {
-        if (start < end) {
-            readRecords(source, info, level, start, end, [&](int64_t, const Record &record) { statistics.add(record); });
-        }
-    };
-    // the hours, and the seconds before and after them
-    const int hours = NUM_LEVELS - 1;
-    const int64_t hour = LEVEL_PERIODS[hours];
-    int64_t start = (int64_t)ceil(from - 0.5);
-    int64_t end = (int64_t)floor(to - 0.5) + 1;
-    int64_t firstHour = floorTime(start + hour - 1, hour);
-    int64_t endHour = floorTime(end, hour);
-    if (firstHour < endHour) {
-        addRecords(0, start, firstHour);
-        addRecords(hours, firstHour, endHour);
-        addRecords(0, endHour, end);
-    } else {
-        addRecords(0, start, end);
+    selectMiddles(parts, from, to);
+    DetailReader reader;
+    reader.maxRecordTime = INFINITY;
+    reader.onRecord = [&](double, double, const Record &record) { statistics.add(record); };
+    for (const auto &part : parts) {
+        readDetailPart(part, info, reader);
     }
     return RESULT_OK;
 }
@@ -2471,10 +2069,7 @@ static Result readSampleAt(const std::string &sourceKey, const std::string &fiel
         return RESULT_FILE_ERROR;
     }
     if (!readSampleAt(parts, info, time, point)) {
-        int64_t second = (int64_t)floor(time);
-        std::vector<DataPoint> summary;
-        readSummary(source, info, second, second + 1, 1, summary);
-        point = summary.empty() ? DataPoint{ time, 0, EMPTY_RECORD } : summary[0];
+        point = { time, 0, EMPTY_RECORD };
     }
     return RESULT_OK;
 }
@@ -2520,6 +2115,7 @@ static void addSamplePeriods(const std::vector<DetailPart> &parts, const FieldIn
     for (const auto &part : parts) {
         readDetailPart(part, info, reader);
     }
+    periods.isEverySampleNeeded = periods.isEverySampleNeeded || !isFirst;
 }
 
 int getPinNumber(const std::string &sourceKey, const FieldInfo &info, int bit) {
@@ -2589,6 +2185,7 @@ static Result startExportInThread(const ExportParameters &parameters) {
                 }
                 samplePeriods.shortest = isFirst ? periods.shortest : std::min(samplePeriods.shortest, periods.shortest);
                 samplePeriods.longest = isFirst ? periods.longest : std::max(samplePeriods.longest, periods.longest);
+                samplePeriods.isEverySampleNeeded = true;
                 isFirst = false;
                 bool isBits = field.info.bits > 0;
                 if ((!hasRecordingSamples || (isRecordingFieldBits && !isBits) ||
@@ -2625,10 +2222,6 @@ static Result startExportInThread(const ExportParameters &parameters) {
     }
     if (numColumns > DlogExport::MAX_COLUMNS) {
         return RESULT_TOO_BIG;
-    }
-    if (!recordingId && samplePeriods.shortest >= 1) {
-        // the seconds of the summary are enough
-        samplePeriods = {};
     }
 
     // Without a period the rows are the samples of the recording, if they have only one (one that was made of a
@@ -2894,6 +2487,58 @@ Result deleteRange(double from, double to, const std::string &sourceKey) {
     return change([=] { return deleteInThread(from, to, sourceKey); });
 }
 
+// The period of the samples a rule with the period records of the field, with the present settings of
+// the module.
+static double getSamplePeriod(const SourceRecording &recording, const FieldRecording &field, double period) {
+    // 0: every reading
+    float asked = std::max((float)period, 1e-9f);
+    double reading = INFINITY;
+    if (field.multiplier) {
+        for (int productField : field.productFields) {
+            reading = std::min(reading, (double)recording.streams->getPresentFollowerPeriod(recording.fields[productField].fieldIndex, asked));
+        }
+    } else {
+        reading = recording.streams->getPresentFollowerPeriod(field.fieldIndex, asked);
+    }
+    return std::max(period, reading);
+}
+
+// The module samples the field now: an input that is off has no samples and needs no space.
+static bool isSampledNow(const SourceRecording &recording, const FieldRecording &field) {
+    if (field.multiplier) {
+        return std::all_of(std::begin(field.productFields), std::end(field.productFields),
+                           [&](int productField) { return isSampledNow(recording, recording.fields[productField]); });
+    }
+    return field.recorder->isReceiving();
+}
+
+static void estimateSizes(const SourceRecording &recording, Usage::SourceSize &source) {
+    std::vector<bool> isSampled;
+    for (const auto &field : recording.fields) {
+        isSampled.push_back(isSampledNow(recording, field));
+    }
+    if (std::none_of(isSampled.begin(), isSampled.end(), [](bool value) { return value; })) {
+        // nothing comes from the module, e.g. it is off: as if all of them were on
+        isSampled.assign(isSampled.size(), true);
+    }
+
+    for (const auto &rule : recording.rules) {
+        const Rule &info = rule->recorder->getRule();
+        std::vector<double> periods;
+        for (int index : rule->fields) {
+            if (!isSampled[index]) {
+                continue;
+            }
+            double period = getSamplePeriod(recording, recording.fields[index], info.period);
+            // 0: the module is being reloaded
+            if (period > 0) {
+                periods.push_back(period);
+            }
+        }
+        source.estimates[info.name] = { estimateDetailSize(info, periods), !rule->terms.empty() };
+    }
+}
+
 Result getUsage(Usage &usage) {
     return read<Usage>([](Usage &output) {
         std::vector<StoredFile> files;
@@ -2915,6 +2560,11 @@ Result getUsage(Usage &usage) {
             source.size += file.size;
             if (!file.rule.empty()) {
                 source.rules[file.rule] += file.size;
+            }
+        }
+        for (const auto &recording : g_sources) {
+            if (recording) {
+                estimateSizes(*recording, output.sources[recording->source.key]);
             }
         }
         return RESULT_OK;

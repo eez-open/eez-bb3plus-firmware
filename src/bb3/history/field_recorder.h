@@ -18,16 +18,14 @@
 
 #pragma once
 
-// Makes the 1 s summary records of a field from all the readings of its stream
-// (a follower, FieldStreams::addFollower), and keeps the readings for the
-// detail.
+// Keeps the readings of the stream of a field (a follower, FieldStreams::addFollower) for
+// the history thread, with their time.
 
 #include <atomic>
 #include <mutex>
 #include <vector>
 
 #include <bb3/history/detail_recorder.h>
-#include <bb3/history/summary_maker.h>
 #include <bb3/module/module-field-stream.h>
 
 namespace eez {
@@ -42,8 +40,7 @@ extern std::atomic<double> g_utcOffset;
 
 class FieldRecorder : public modules::FieldStreamSink {
 public:
-    // makeSummary false: it only keeps the readings, for a live analysis
-    explicit FieldRecorder(bool bits, bool makeSummary = true);
+    FieldRecorder();
 
     // The control thread. The time of a reading comes from the newest sync pulse
     // (the module has its own clock) and the real period between the pulses, or the
@@ -54,9 +51,6 @@ public:
     void onFieldStreamLost() override;
     void onFieldStreamRestarted() override;
 
-    // The history thread: moves the finished records to the end of records,
-    // see SummaryMaker::takeRecords, now is the monotonic time
-    void takeRecords(std::vector<TimedRecord> &records, double now, bool all = false);
     // Keeps the readings from now on, or not.
     void setKeepReadings(bool keep);
     // Moves the kept readings to blocks (empty before). False if some were
@@ -69,6 +63,8 @@ public:
     // The time from which on the readings are at most the period long and their time comes from the
     // sync pulses (needsSync), false if they are not yet.
     bool getReadyTime(double period, bool needsSync, double &time);
+    // Readings came in the last seconds: none come of an input that is off.
+    bool isReceiving();
     // The real period is known: there were pulses with enough time between them.
     bool isPeriodKnown();
 
@@ -120,9 +116,6 @@ private:
     bool m_hasEnd = false;
     double m_end = 0;
     Missing m_missing;
-
-    const bool m_makeSummary;
-    SummaryMaker m_summary;
 
     bool m_keepReadings = false;
     std::vector<Block> m_blocks;

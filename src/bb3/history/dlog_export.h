@@ -23,7 +23,7 @@
 A column for each field and for each bit of a bit field, a row for each period. A row
 has the average of the samples in it, or the sample at its middle if the samples are not
 shorter than the rows; a bit is 1 if it was 1 at any time of the row. Where there are no
-samples it is the average of the second, and without readings NAN, a bit 0.
+samples it is NAN, a bit 0.
 
 Or the rows are made of the samples of a recording (useSamples), as those of a DLOG file that is made along
 with it (row_maker.h).
@@ -85,11 +85,13 @@ public:
     static const size_t MAX_COLUMNS = MAX_NUM_OF_Y_AXES;
     static const uint64_t MAX_FILE_SIZE = UINT32_MAX;
 
-    // The shortest and the longest period of the samples in the range, 1 if there is only the
-    // summary (or it is enough: a row is not shorter than a second).
+    // The shortest and the longest period of the samples in the range.
     struct SamplePeriods {
         double shortest = 1;
         double longest = 1;
+        // Each row is made of the samples themselves. Otherwise, as there are none or a row is not shorter than a
+        // second, of points as short as MAX_POINT_LENGTH.
+        bool isEverySampleNeeded = false;
     };
 
     // the comment of the file, empty: what it is

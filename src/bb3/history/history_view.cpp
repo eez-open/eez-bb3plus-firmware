@@ -58,8 +58,8 @@ static const int DEFAULT_NUM_DIVISIONS = 2;
 
 // The chart follows the newest data only at this time per division and longer.
 static const double MIN_FOLLOW_DIVISION = 0.05;
-// The samples of the detail and the rows of a recording are here at once. Where there are only
-// the seconds of the summary the newest one comes up to two seconds later.
+// The samples of the history and the rows of a recording are here at once, a slow rule has the newest sample
+// only when all of it is over.
 static const double MAX_FOLLOW_DELAY = 3;
 static const double DEFAULT_RECORDING_DIVISION = 1;
 
@@ -77,7 +77,7 @@ static const double RECORDING_TAIL_OVERLAP = 0.5;
 static const double EVENTS_INTERVAL = 1;
 // the values of the time shown while it moves
 static const double STATISTICS_INTERVAL = 0.25;
-// The newest values of the history come up to this long after their time: the summary of a second. A range that ends
+// The newest values of the history come up to this long after their time: a sample of a slow rule. A range that ends
 // later is measured again, this often.
 static const double VALUES_DELAY = 3;
 static const double REPEAT_INTERVAL = 1;
@@ -1488,7 +1488,7 @@ static void requestPoints(Trace &trace, double from, double to, double period, b
     bool ok = source->post("points" + std::to_string(trace.id), [source, request, sourceKey, fieldName, isNewest]() mutable {
         TimeRange range = { request.range.from, request.range.to };
         double period = request.range.period;
-        request.result = source->extendToSamples(sourceKey, fieldName, period, !request.isTail, !isNewest, range);
+        request.result = source->extendToSamples(sourceKey, fieldName, period, true, !isNewest, range);
         if (request.result == RESULT_OK) {
             request.result = source->getPoints(sourceKey, fieldName, range.from, range.to, period, request.points);
         }
@@ -1520,8 +1520,7 @@ static void updatePoints(Trace &trace) {
             limit = alignUp(limit, period);
         }
     } else {
-        // The seconds are the shortest records of the summary.
-        period = pixel > 1 ? ceil(pixel - 1e-6) : pixel;
+        period = pixel;
         limit = alignUp(limit, period);
     }
     double first = getFirstTime();
@@ -1566,34 +1565,12 @@ static void updatePoints(Trace &trace) {
 
     double start = g_view->start - span;
     if (needsNewest) {
-        // the last second of the summary too, the chart ends with it if there is nothing newer
+        // the last sample of a slow rule too, the chart ends with it if there is nothing newer
         start = std::min(start, limit - MAX_FOLLOW_DELAY);
     }
     double from = std::max(alignDown(start, period), first);
     double to = needsNewest ? limit : std::min(alignUp(g_view->start + 2 * span, period), limit);
     requestPoints(trace, from, to, period, false, limit);
-}
-
-// The new part can start in a sample that is kept. Its first points are then of the summary, with the min and
-// max of all of their second: the rest of the sample in its second, or the whole second if no other sample
-// starts in it, and the part of the sample in the next second. Only what is after the sample is used.
-static void removeSummaryOfSample(const std::vector<DataPoint> &kept, PointsResult &result) {
-    if (kept.empty() || !kept.back().isSample) {
-        return;
-    }
-    auto &points = result.points;
-    double end = kept.back().time + kept.back().length;
-    auto point = points.begin();
-    for (; point != points.end() && !point->isSample && point->time < end; ++point) {
-        double rest = point->time + point->length - end;
-        if (rest >= result.range.period) {
-            // there are no samples after it
-            point->time = end;
-            point->length = rest;
-            break;
-        }
-    }
-    points.erase(points.begin(), point);
 }
 
 static void takePoints(PointsResult &result) {
@@ -1616,9 +1593,10 @@ static void takePoints(PointsResult &result) {
             return point.time < time;
         });
         trace->points.erase(first, trace->points.end());
-        removeSummaryOfSample(trace->points, result);
-        // a point that starts before the new part can be there again
-        while (!trace->points.empty() && !result.points.empty() && trace->points.back().time >= result.points[0].time) {
+        // The new part starts with the sample before it, which is there again. Its time can be a bit different now: the
+        // times are corrected by the sync pulses.
+        while (!trace->points.empty() && !result.points.empty() &&
+               trace->points.back().time + trace->points.back().length / 2 >= result.points[0].time) {
             trace->points.pop_back();
         }
         trace->points.insert(trace->points.end(), result.points.begin(), result.points.end());
@@ -2075,8 +2053,8 @@ static void updateCursorSamples() {
         bool isNeeded = false;
         for (int i = 0; i < NUM_CURSORS; i++) {
             double cursor = request.cursors[i];
-            // There can be a sample later while it is recorded, and in the history also where a second of the summary was: a
-            // rule records the time before its condition too.
+            // There can be a sample later while it is recorded, and in the history also where one of a slow rule was: a
+            // fast rule records the time before its condition too.
             bool isFinal = !isNaN(trace.cursorRecords[i].max) && (isRecording() || trace.sampledEnd > cursor + MAX_RULE_BEFORE);
             bool isSampled = trace.sampledCursors[i] == cursor && (isFinal || trace.sampledEnd == request.end);
             if (!isNaN(cursor) && !isSampled) {

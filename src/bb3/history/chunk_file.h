@@ -27,8 +27,11 @@ ones are added to the end of the file:
     CHUNK_SOURCE    the first one: the module name and the serial number
     CHUNK_FIELD     describes a field (FieldHeader, then its texts), its index
                     in the file is ChunkHeader::field, from 0
-    the data        the chunks of the kind of the file: summary_file.h,
-                    detail_file.h
+    CHUNK_DETAIL    the samples of a field (detail_file.h)
+    CHUNK_INDEX     the last one of a finished file: where the other chunks are and
+                    what they start with (ChunkIndexEntry and its data, one after the
+                    other, then ChunkIndexEnd). A long time is read from it and not
+                    from thousands of places of the files.
 
 After a power cut the end of a file can be damaged: open cuts it at the first
 chunk that isn't complete.
@@ -49,26 +52,23 @@ static const uint32_t FILE_MAGIC = 0x485A4545;  // "EEZH"
 static const uint32_t CHUNK_MAGIC = 0x4B4E4843; // "CHNK"
 static const uint16_t FILE_VERSION = 1;
 
-enum FileKind {
-    FILE_SUMMARY = 0,
-    FILE_DETAIL = 1
-};
+static const uint16_t FILE_KIND = 1; // the detail
 
 struct FileHeader {
     uint32_t magic;
     uint16_t version;
-    uint16_t kind; // FileKind
-    uint32_t period; // of a summary file: seconds in a record
-    uint32_t reserved;
-    int64_t start; // UTC, seconds since 1970: the start of the day of a summary file
+    uint16_t kind; // FILE_KIND
+    uint32_t reserved1;
+    uint32_t reserved2;
+    int64_t start; // UTC, seconds since 1970
 };
 static_assert(sizeof(FileHeader) == 24, "FileHeader");
 
 enum ChunkType {
     CHUNK_SOURCE = 1,
     CHUNK_FIELD = 2,
-    CHUNK_RECORDS = 3,
-    CHUNK_DETAIL = 4
+    CHUNK_DETAIL = 4,
+    CHUNK_INDEX = 5
 };
 
 struct ChunkHeader {
@@ -77,9 +77,24 @@ struct ChunkHeader {
     uint16_t field;
     uint32_t length; // of the payload, bytes
     uint32_t crc;    // CRC-32 of the header with crc 0 and the CRC-32 of the payload
-    int64_t time;    // of the first record or sample, in the unit of the chunk type
+    int64_t time;    // of the first sample
 };
 static_assert(sizeof(ChunkHeader) == 24, "ChunkHeader");
+
+struct ChunkIndexEntry {
+    ChunkHeader header;
+    uint32_t offset;   // of the chunk in the file
+    uint32_t dataSize; // the start of the payload that is in the index
+};
+static_assert(sizeof(ChunkIndexEntry) == 32, "ChunkIndexEntry");
+// so much of the payload of a data chunk, all of the others
+static const uint32_t INDEXED_PAYLOAD_SIZE = 32;
+
+struct ChunkIndexEnd {
+    uint32_t length; // of the payload of the index
+    uint32_t magic;  // INDEX_MAGIC
+};
+static const uint32_t INDEX_MAGIC = 0x58444E49; // "INDX"
 
 struct SourceInfo {
     std::string moduleName;
@@ -111,8 +126,8 @@ public:
     ChunkWriter &operator=(const ChunkWriter &) = delete;
 
     // Opens the file, or makes it. The damaged end of the file is cut off.
-    // False if it can't be written or is of another version or kind.
-    bool open(const std::string &path, FileKind kind, int64_t start, uint32_t period, const SourceInfo &source);
+    // False if it can't be written or is of another version. start: FileHeader::start
+    bool open(const std::string &path, int64_t start, const SourceInfo &source);
     bool isOpen() const {
         return m_fp != nullptr;
     }
@@ -125,12 +140,16 @@ public:
     bool flush();
     // Writes everything to the disk.
     bool sync();
+    // Adds the index and writes everything to the disk, nothing more is added.
+    bool finish();
     void close();
 
 private:
     FILE *m_fp = nullptr;
     uint64_t m_size = 0;
     std::vector<FieldInfo> m_fields;
+    // the entries for the index
+    std::vector<uint8_t> m_index;
 
     bool writeChunk(uint16_t type, uint16_t field, int64_t time, const void *payload, uint32_t length);
 };
@@ -138,7 +157,9 @@ private:
 // The payload of a data chunk that is being read.
 class ChunkPayload {
 public:
-    ChunkPayload(FILE *fp, const ChunkHeader &header) : m_fp(fp), m_header(header) {
+    // start: where it is in the file, data: the start of it if that is already read
+    ChunkPayload(FILE *fp, const ChunkHeader &header, uint64_t start, const uint8_t *data = nullptr, uint32_t dataSize = 0)
+        : m_fp(fp), m_header(header), m_start(start), m_data(data), m_dataSize(dataSize) {
     }
     uint32_t getLength() const {
         return m_header.length;
@@ -154,7 +175,9 @@ public:
 private:
     FILE *m_fp;
     ChunkHeader m_header;
-    uint32_t m_position = 0;
+    uint64_t m_start;
+    const uint8_t *m_data;
+    uint32_t m_dataSize;
     bool m_damaged = false;
 };
 
@@ -165,12 +188,12 @@ struct ChunkReader {
     std::function<void(const FieldInfo &field, uint16_t type, int64_t time, ChunkPayload &payload)> onChunk;
 };
 
-// Reads the file up to the first damaged chunk, false if there is no such file
-// or it is of another version or kind. The callbacks can be empty.
-bool readChunkFile(const std::string &path, FileKind kind, const ChunkReader &reader);
+// Reads the file, up to the first damaged chunk if it has no index. False if there is no such
+// file or it is of another version. The callbacks can be empty.
+bool readChunkFile(const std::string &path, const ChunkReader &reader);
 // The size of the file up to the first damaged chunk (all of them are checked)
 // and its fields. False as readChunkFile.
-bool checkChunkFile(const std::string &path, FileKind kind, uint64_t &validSize, std::vector<FieldInfo> *fields = nullptr);
+bool checkChunkFile(const std::string &path, uint64_t &validSize, std::vector<FieldInfo> *fields = nullptr);
 
 // the date of the days since 1970
 void getDate(int64_t days, int &year, unsigned &month, unsigned &day);

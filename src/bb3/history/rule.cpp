@@ -223,17 +223,5 @@ std::string joinFields(const std::vector<std::string> &fields) {
     return text;
 }
 
-int findRule(const std::vector<Rule> &rules, const std::string &field) {
-    int found = -1;
-    for (size_t i = 0; i < rules.size(); i++) {
-        for (const auto &ruleField : rules[i].fields) {
-            if (ruleField == field && (found < 0 || rules[i].fields.size() < rules[found].fields.size())) {
-                found = (int)i;
-            }
-        }
-    }
-    return found;
-}
-
 } // namespace history
 } // namespace eez

@@ -68,14 +68,12 @@ RetentionPlan planRetention(const std::vector<StoredFile> &files, const std::vec
     auto isOver = [&] {
         return size > disk.maxSize || (disk.free < disk.minFree && disk.minFree - disk.free > freed);
     };
-    for (bool detail : { true, false }) {
-        for (size_t i : order) {
-            if (!isOver()) {
-                break;
-            }
-            if (!deleted[i] && !files[i].isProtected && files[i].rule.empty() != detail) {
-                deleteFile(i);
-            }
+    for (size_t i : order) {
+        if (!isOver()) {
+            break;
+        }
+        if (!deleted[i] && !files[i].isProtected) {
+            deleteFile(i);
         }
     }
     plan.isFull = isOver();

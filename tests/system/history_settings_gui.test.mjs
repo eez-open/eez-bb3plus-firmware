@@ -25,6 +25,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
 import { INTERNAL_PAGE, MENU_SETTINGS, PAGE, SETTINGS_HISTORY, VIEW_HISTORY, activePage, drag, enterOnKeypad, openMainMenu, touch, waitForPage, waitForToast } from "../lib/gui.mjs";
+import { PushClient, stableDisplayImage } from "../lib/push.mjs";
 
 // display coordinates: the bar
 const BACK = [32, 452];
@@ -35,7 +36,7 @@ const ALWAYS_FREE = [300, 135];
 const PROTECTED = [300, 200];
 const FIRST_MODULE = [300, 310];
 // at the end of the page
-const LAST_MODULE = [300, 301];
+const LAST_MODULE = [300, 275];
 const RESTORE_SETTINGS = [400, 379];
 // the menu of a protected range
 const SHOW_RANGE = [400, 236];
@@ -46,7 +47,7 @@ const ADD_RULE = 1;
 const RESTORE_RULES = 2;
 // the page of a rule
 const SAMPLE_PERIOD = [677, 135];
-const PERIOD_1_MS = [430, 190];
+const PERIOD_2_MS = [430, 246];
 // a row of a page with fields
 const fieldRow = i => [300, 28 + 56 * i];
 const YES = [576, 306];
@@ -108,7 +109,7 @@ async function waitFor(get, expected, what) {
     }
 }
 
-const DEFAULT_RULE = ["u.mon,i.mon,p.mon", "output_enable = 1", 0.01, 5, 5, 604800, 0];
+const DEFAULT_RULE = ["u.mon,i.mon,p.mon", "output_enable = 1", 0.001, 3, 3, 86400, 0];
 
 test("history settings: View History, Back is the settings again", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
     await openHistorySettings(bb3);
@@ -147,12 +148,12 @@ test("history settings: a rule is changed, added and deleted, the default rules"
     await touch(bb3, moduleRow(0));
     await touch(bb3, SAMPLE_PERIOD);
     await waitForPage(bb3, page => page === INTERNAL_PAGE.SELECT_FROM_ENUM, "the sample periods");
-    await touch(bb3, PERIOD_1_MS);
+    await touch(bb3, PERIOD_2_MS);
     await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_HISTORY_RULE, "the page of the rule");
     assert.deepEqual(await rules(), { output: DEFAULT_RULE });
     await touch(bb3, SET);
     const changed = [...DEFAULT_RULE];
-    changed[2] = 0.001;
+    changed[2] = 0.002;
     await waitFor(rules, { output: changed }, "the changed rule");
     await waitForPage(bb3, page => page === PAGE.SYS_SETTINGS_HISTORY_MODULE, "the page of the module");
 
@@ -200,6 +201,27 @@ test("history settings: a rule is changed, added and deleted, the default rules"
     await touch(bb3, moduleRow(RESTORE_RULES));
     await answerYes(bb3);
     await waitFor(rules, { output: DEFAULT_RULE }, "the default rules");
+});
+
+// The row of a rule tells how much space it needs, the title above the rules the space of all of them.
+test("history settings: the space in total only of more than one rule", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+    const source = await getSource(bb3, "DCP405");
+    const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
+    try {
+        assert.deepEqual(await push.command("SUBS:DISP 20"), []);
+        // the title has a text at the right
+        const hasTotal = async () => {
+            const image = await stableDisplayImage(push);
+            const background = image.pixel(780, 16);
+            return Array.from({ length: 200 * 20 }, (_, i) => image.pixel(570 + i % 200, 18 + Math.floor(i / 200))).some(color => color !== background);
+        };
+        await openModule(bb3);
+        await waitFor(hasTotal, false, "no total of one rule");
+        await bb3.write(`SENS:HIST:RULE "${source}","slow","u.mon","",1,0,0,86400,0`);
+        await waitFor(hasTotal, true, "the total of two rules");
+    } finally {
+        push.close();
+    }
 });
 
 test("history settings: the default settings", { slots: { 1: "dcp405plus", 2: "mio168plus" }, simOnly: true }, async bb3 => {
@@ -264,13 +286,15 @@ test("history settings: a protected range is shown and its protection removed", 
     assert.ok(Math.abs(from - (time - 600)) < 1 && Math.abs(to - (time - 300)) < 1, `${from - time}, ${to - time}`);
 });
 
-test("history settings: the history of a module is deleted, also of one that isn't installed", { slots: { 1: "dcp405plus", 2: "mio168plus" }, simOnly: true }, async bb3 => {
+test("history settings: deleting the history of a module", { slots: { 1: "dcp405plus", 2: "mio168plus" }, simOnly: true }, async bb3 => {
     const sim = bb3.sim;
     const source = await getSource(bb3, "DCP405");
     const hasData = async scpi => {
         const time = parseFloat(await scpi.query("SENS:HIST:TIME?"));
         return parseInt((await scpi.query(`SENS:HIST:DATA? "${source}","u.mon",${time - 20},${time - 3},17`)).split(",")[0]) > 0;
     };
+    const rule = ["u.mon", "", 0.1, 0, 0, 86400, 0];
+    await bb3.write(`SENS:HIST:RULE "${source}","output","u.mon","",0.1,0,0,86400,0`);
     await sleep(5000);
     assert.ok(await hasData(bb3));
 
@@ -292,7 +316,7 @@ test("history settings: the history of a module is deleted, also of one that isn
     await waitForToast(bb3, "deleted");
     assert.equal(await hasData(bb3), false);
     // the installed module stays, with its rules
-    assert.deepEqual(await getRules(bb3, source), { output: DEFAULT_RULE });
+    assert.deepEqual(await getRules(bb3, source), { output: rule });
 
     // without the module: it is the last one, its rule can only be deleted
     await sleep(3000);

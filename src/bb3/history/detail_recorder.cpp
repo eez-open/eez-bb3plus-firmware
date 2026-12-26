@@ -46,6 +46,8 @@ bool Averager::add(const Block &readings, Block &samples) {
     samples.utcOffset = readings.utcOffset;
     samples.period = n * readings.period;
     samples.values.clear();
+    samples.ranges.clear();
+    bool hasRanges = m_hasRanges && n > 1;
 
     for (size_t i = 0; i < readings.values.size(); i++) {
         // the rest of a reading that ends the sample is in the next one
@@ -60,6 +62,9 @@ bool Averager::add(const Block &readings, Block &samples) {
             if (m_count >= n - MIN_PART) {
                 if (samples.values.empty()) {
                     samples.time = m_time;
+                }
+                if (hasRanges) {
+                    samples.ranges.push_back(m_average.getRange());
                 }
                 samples.values.push_back(m_average.take());
                 m_count = 0;
@@ -80,7 +85,7 @@ bool Averager::add(const Block &readings, Block &samples) {
 DetailRecorder::DetailRecorder(const Rule &rule, const std::vector<bool> &bits, double now) : m_rule(rule), m_start(now) {
     m_condition.parse(rule.condition);
     for (size_t i = 0; i < rule.fields.size(); i++) {
-        m_fields.push_back({ Averager(rule.period, bits[i]), {}, {} });
+        m_fields.push_back({ Averager(rule.period, bits[i], rule.period >= MIN_RANGE_PERIOD), {}, {} });
     }
     m_newStates.resize(m_condition.getTerms().size());
     m_states = m_newStates;

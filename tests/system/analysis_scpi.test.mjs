@@ -444,10 +444,10 @@ test("analysis over SCPI: live and the history", { slots, env, simOnly: true }, 
     assert.match(await analyze(bb3, `LIVE,"${source}","nope",1000,1`), /no such field/);
     assert.match(await analyze(bb3, 'LIVE,"nope","u.mon",1000,1'), /no such field/);
 
-    // the history: only its summary, then a fast rule
+    // the history: nothing, then a fast rule
     await sleep(2500);
     const now = () => Date.now() / 1000;
-    assert.equal(await analyze(bb3, `HIST,"${source}","u.mon",${now() - 2},${now()}`), "Only the 1 s summary was recorded in this time");
+    assert.equal(await analyze(bb3, `HIST,"${source}","u.mon",${now() - 2},${now()}`), "Nothing was recorded in this time");
     assert.equal(await analyze(bb3, `HIST,"${source}","u.mon",1000,1001`), "Nothing was recorded in this time");
     assert.equal(await analyze(bb3, `HIST,"${source}","nope",1000,1001`), "There is no history of this trace");
     await bb3.write(`SENS:HIST:RULE "${source}","fast","u.mon","",0.001,0,0,0,0`);

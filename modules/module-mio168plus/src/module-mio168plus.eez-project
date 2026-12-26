@@ -21479,7 +21479,19 @@
     "moduleRevision": "0001",
     "firmwareVersion": "0018",
     "scpiMaxMessageSize": 1024,
-    "ytRateField": "yt_view_rate"
+    "ytRateField": "yt_view_rate",
+    "historyRules": [
+      {
+        "objID": "b78b4b90-bc09-488f-935a-85ab918649ea",
+        "name": "inputs",
+        "fields": "din, ain[0].value, ain[1].value, ain[2].value, ain[3].value",
+        "condition": "",
+        "period": 0.001,
+        "before": 3,
+        "after": 3,
+        "keep": 86400
+      }
+    ]
   },
   "bitmaps": [],
   "scpi": {

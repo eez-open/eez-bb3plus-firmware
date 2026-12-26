@@ -340,7 +340,7 @@ TEST(history_detail_writer) {
     CHECK_EQ(first.size, fs::file_size(folder.path + "/" + first.path));
     // the next ones are in another file
     writer.close();
-    CHECK(writer.copy(0, 6010, 0.02, 0.020001, { 1, 2, 3 }, false));
+    CHECK(writer.copy(0, 6010, 0.02, 0.020001, { 1, 2, 3 }, false, {}));
     CHECK(writer.sync() && writer.getFile().path != first.path);
 
     auto read = [&](const std::string &path, const FieldInfo &field) {
@@ -442,27 +442,27 @@ TEST(history_samples_that_are_not_written_yet) {
 TEST(history_detail_parts) {
     // a rule of 1 ms, a recording of 20 ms over a part of it, and one of 1 ms at the same time
     std::vector<DetailRun> runs = {
-        { "recording", 1, 5, 20, 0.02 },
-        { "rule", 0, 0, 10, 0.001 },
-        { "fast", 2, 8, 12, 0.001 },
+        { "recording", 1, 5, 20, 0.02, false },
+        { "rule", 0, 0, 10, 0.001, false },
+        { "fast", 2, 8, 12, 0.001, false },
     };
     auto parts = selectDetailParts(runs, 2, 30);
     CHECK_EQ(parts.size(), 3);
     if (parts.size() == 3) {
         CHECK(parts[0].path == "rule" && parts[0].from == 2 && parts[0].to == 10);
-        CHECK(parts[1].path == "fast" && parts[1].from == 10 && parts[1].to == 12);
-        CHECK(parts[2].path == "recording" && parts[2].from == 12 && parts[2].to == 20);
+        CHECK(parts[1].path == "fast" && parts[1].firstMiddle == 10 && parts[1].to == 12);
+        CHECK(parts[2].path == "recording" && parts[2].firstMiddle == 12 && parts[2].to == 20);
     }
     CHECK(selectDetailParts({}, 0, 1).empty() && selectDetailParts(runs, 25, 30).empty());
 
     // samples of the rule that are not in its file yet
     auto unwritten = std::make_shared<UnwrittenSamples>();
-    runs = { { "rule", 0, 0, 10, 0.001 }, { "", 0, 10, 14, 0.001, unwritten }, { "recording", 1, 5, 20, 0.02 } };
+    runs = { { "rule", 0, 0, 10, 0.001, false }, { "", 0, 10, 14, 0.001, false, unwritten }, { "recording", 1, 5, 20, 0.02, false } };
     parts = selectDetailParts(runs, 2, 30);
     CHECK_EQ(parts.size(), 3);
     if (parts.size() == 3) {
-        CHECK(parts[0].path == "rule" && !parts[0].unwritten && parts[1].unwritten == unwritten && parts[1].from == 10 && parts[1].to == 14);
-        CHECK(parts[2].path == "recording" && !parts[2].unwritten && parts[2].from == 14 && parts[2].to == 20);
+        CHECK(parts[0].path == "rule" && !parts[0].unwritten && parts[1].unwritten == unwritten && parts[1].firstMiddle == 10 && parts[1].to == 14);
+        CHECK(parts[2].path == "recording" && !parts[2].unwritten && parts[2].firstMiddle == 14 && parts[2].to == 20);
     }
 }
 

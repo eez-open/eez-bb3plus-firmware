@@ -573,7 +573,12 @@ enum DataEnum {
     DATA_ID_DLOG_NAME = 534,
     DATA_ID_DLOG_BEFORE = 535,
     DATA_ID_DLOG_HAS_TRIGGER = 536,
-    DATA_ID_DLOG_SAVE_FILE = 537
+    DATA_ID_DLOG_SAVE_FILE = 537,
+    DATA_ID_HISTORY_TOTAL_ESTIMATE = 538,
+    DATA_ID_HISTORY_TOTAL_HAS_STAR = 539,
+    DATA_ID_HISTORY_MODULE_ESTIMATE = 540,
+    DATA_ID_HISTORY_MODULE_HAS_STAR = 541,
+    DATA_ID_HISTORY_LISTED_RULE_ESTIMATE = 542
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -1114,6 +1119,11 @@ void data_dlog_name(DataOperationEnum operation, const WidgetCursor &cursor, Val
 void data_dlog_before(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_has_trigger(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_save_file(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_total_estimate(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_total_has_star(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_module_estimate(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_module_has_star(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_listed_rule_estimate(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 
 typedef void (*DataOperationsFunction)(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value);
 
@@ -2056,7 +2066,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[453069];
+extern const uint8_t assets[453110];
 
 #elif defined(EEZ_PLATFORM_SIMULATOR)
 
@@ -2599,48 +2609,53 @@ enum DataEnum {
     DATA_ID_DLOG_BEFORE = 535,
     DATA_ID_DLOG_HAS_TRIGGER = 536,
     DATA_ID_DLOG_SAVE_FILE = 537,
-    DATA_ID_MAIN_APP_VIEW = 538,
-    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPE = 539,
-    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPE = 540,
-    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPE = 541,
-    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPE = 542,
-    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPE = 543,
-    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPES = 544,
-    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPES = 545,
-    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPES = 546,
-    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPES = 547,
-    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPES = 548,
-    DATA_ID_FRONT_PANEL_SLOTS = 549,
-    DATA_ID_FRONT_PANEL_SWITCHES = 550,
-    DATA_ID_FRONT_PANEL_KNOB = 551,
-    DATA_ID_FRONT_PANEL_SLOT1_NAME = 552,
-    DATA_ID_FRONT_PANEL_SLOT2_NAME = 553,
-    DATA_ID_FRONT_PANEL_SLOT3_NAME = 554,
-    DATA_ID_FRONT_PANEL_SLOT4_NAME = 555,
-    DATA_ID_FRONT_PANEL_SLOT5_NAME = 556,
-    DATA_ID_FRONT_PANEL_SLOT1_HAS_LOAD = 557,
-    DATA_ID_FRONT_PANEL_SLOT2_HAS_LOAD = 558,
-    DATA_ID_FRONT_PANEL_SLOT3_HAS_LOAD = 559,
-    DATA_ID_FRONT_PANEL_SLOT4_HAS_LOAD = 560,
-    DATA_ID_FRONT_PANEL_SLOT5_HAS_LOAD = 561,
-    DATA_ID_FRONT_PANEL_LOAD_IS_AT_RIGHT = 562,
-    DATA_ID_FRONT_PANEL_LOAD_IS_AT_LEFT = 563,
-    DATA_ID_FRONT_PANEL_LOAD_TITLE = 564,
-    DATA_ID_FRONT_PANEL_LOAD_TYPE = 565,
-    DATA_ID_FRONT_PANEL_LOAD_TYPES = 566,
-    DATA_ID_FRONT_PANEL_LOAD_IS_CONNECTED = 567,
-    DATA_ID_FRONT_PANEL_LOAD_PARAMS = 568,
-    DATA_ID_FRONT_PANEL_LOAD_PARAM_NAME = 569,
-    DATA_ID_FRONT_PANEL_LOAD_PARAM_IS_OPTION = 570,
-    DATA_ID_FRONT_PANEL_LOAD_PARAM_VALUE = 571,
-    DATA_ID_FRONT_PANEL_LOAD_PARAM_OPTION = 572,
-    DATA_ID_FRONT_PANEL_LOAD_PARAM_OPTIONS = 573,
-    DATA_ID_FRONT_PANEL_LOAD_VOLTAGE = 574,
-    DATA_ID_FRONT_PANEL_LOAD_CURRENT = 575,
-    DATA_ID_FRONT_PANEL_LOAD_POWER = 576,
-    DATA_ID_FRONT_PANEL_LOAD_VALUES = 577,
-    DATA_ID_FRONT_PANEL_LOAD_VALUE_NAME = 578,
-    DATA_ID_FRONT_PANEL_LOAD_VALUE_TEXT = 579
+    DATA_ID_HISTORY_TOTAL_ESTIMATE = 538,
+    DATA_ID_HISTORY_TOTAL_HAS_STAR = 539,
+    DATA_ID_HISTORY_MODULE_ESTIMATE = 540,
+    DATA_ID_HISTORY_MODULE_HAS_STAR = 541,
+    DATA_ID_HISTORY_LISTED_RULE_ESTIMATE = 542,
+    DATA_ID_MAIN_APP_VIEW = 543,
+    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPE = 544,
+    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPE = 545,
+    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPE = 546,
+    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPE = 547,
+    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPE = 548,
+    DATA_ID_FRONT_PANEL_SLOT1_MODULE_TYPES = 549,
+    DATA_ID_FRONT_PANEL_SLOT2_MODULE_TYPES = 550,
+    DATA_ID_FRONT_PANEL_SLOT3_MODULE_TYPES = 551,
+    DATA_ID_FRONT_PANEL_SLOT4_MODULE_TYPES = 552,
+    DATA_ID_FRONT_PANEL_SLOT5_MODULE_TYPES = 553,
+    DATA_ID_FRONT_PANEL_SLOTS = 554,
+    DATA_ID_FRONT_PANEL_SWITCHES = 555,
+    DATA_ID_FRONT_PANEL_KNOB = 556,
+    DATA_ID_FRONT_PANEL_SLOT1_NAME = 557,
+    DATA_ID_FRONT_PANEL_SLOT2_NAME = 558,
+    DATA_ID_FRONT_PANEL_SLOT3_NAME = 559,
+    DATA_ID_FRONT_PANEL_SLOT4_NAME = 560,
+    DATA_ID_FRONT_PANEL_SLOT5_NAME = 561,
+    DATA_ID_FRONT_PANEL_SLOT1_HAS_LOAD = 562,
+    DATA_ID_FRONT_PANEL_SLOT2_HAS_LOAD = 563,
+    DATA_ID_FRONT_PANEL_SLOT3_HAS_LOAD = 564,
+    DATA_ID_FRONT_PANEL_SLOT4_HAS_LOAD = 565,
+    DATA_ID_FRONT_PANEL_SLOT5_HAS_LOAD = 566,
+    DATA_ID_FRONT_PANEL_LOAD_IS_AT_RIGHT = 567,
+    DATA_ID_FRONT_PANEL_LOAD_IS_AT_LEFT = 568,
+    DATA_ID_FRONT_PANEL_LOAD_TITLE = 569,
+    DATA_ID_FRONT_PANEL_LOAD_TYPE = 570,
+    DATA_ID_FRONT_PANEL_LOAD_TYPES = 571,
+    DATA_ID_FRONT_PANEL_LOAD_IS_CONNECTED = 572,
+    DATA_ID_FRONT_PANEL_LOAD_PARAMS = 573,
+    DATA_ID_FRONT_PANEL_LOAD_PARAM_NAME = 574,
+    DATA_ID_FRONT_PANEL_LOAD_PARAM_IS_OPTION = 575,
+    DATA_ID_FRONT_PANEL_LOAD_PARAM_VALUE = 576,
+    DATA_ID_FRONT_PANEL_LOAD_PARAM_OPTION = 577,
+    DATA_ID_FRONT_PANEL_LOAD_PARAM_OPTIONS = 578,
+    DATA_ID_FRONT_PANEL_LOAD_VOLTAGE = 579,
+    DATA_ID_FRONT_PANEL_LOAD_CURRENT = 580,
+    DATA_ID_FRONT_PANEL_LOAD_POWER = 581,
+    DATA_ID_FRONT_PANEL_LOAD_VALUES = 582,
+    DATA_ID_FRONT_PANEL_LOAD_VALUE_NAME = 583,
+    DATA_ID_FRONT_PANEL_LOAD_VALUE_TEXT = 584
 };
 
 void data_none(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -3181,6 +3196,11 @@ void data_dlog_name(DataOperationEnum operation, const WidgetCursor &cursor, Val
 void data_dlog_before(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_has_trigger(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_dlog_save_file(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_total_estimate(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_total_has_star(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_module_estimate(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_module_has_star(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
+void data_history_listed_rule_estimate(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_main_app_view(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot1_module_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
 void data_front_panel_slot2_module_type(DataOperationEnum operation, const WidgetCursor &cursor, Value &value);
@@ -4188,7 +4208,7 @@ enum GuiDebugInfoFlowStructureFields {
     FLOW_STRUCTURE_GUI_DEBUG_INFO_NUM_FIELDS
 };
 
-extern const uint8_t assets[489784];
+extern const uint8_t assets[490087];
 
 #endif
 

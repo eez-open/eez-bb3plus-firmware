@@ -50,7 +50,7 @@ static double follow(FollowedEnd &end, double &now, double period, double delay,
 TEST(followed_end_moves_evenly) {
     FollowedEnd end;
     double now = 1000;
-    // the samples, then the seconds of the summary
+    // the samples, then the samples of a slow rule
     CHECK(follow(end, now, 0.1, 0.02, 10) < 1.2 * FRAME);
     CHECK(follow(end, now, 1, 0.2, 10) < 1.2 * FRAME);
     // the samples again: not as late as before

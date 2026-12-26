@@ -33,6 +33,8 @@ the first sample, UTC, microseconds since 1970:
     Record[]        of each DETAIL_BLOCK_SIZE samples, the last can have fewer
     float[]         the samples: the average of the readings in the period of
                     the sample, NAN if there are none
+    SampleRange[]   with DETAIL_FLAG_RANGES: the smallest and the largest reading of each
+                    sample
 
 DetailHeader::flags tell if the samples follow the ones of the chunk before without a
 gap: the time of a chunk can't tell it, it is corrected by the sync pulses.
@@ -52,7 +54,8 @@ bits 8 - 15.
 
 #include <bb3/history/chunk_file.h>
 #include <bb3/history/detail_parts.h>
-#include <bb3/history/summary.h>
+#include <bb3/history/detail_recorder.h>
+#include <bb3/history/record.h>
 
 namespace eez {
 namespace history {
@@ -63,6 +66,11 @@ static const uint32_t DETAIL_BLOCK_SIZE = 64;
 static const uint16_t DETAIL_FLAG_CONTINUES = 1 << 0;
 // every sample has a value
 static const uint16_t DETAIL_FLAG_COMPLETE = 1 << 1;
+// the samples have their ranges
+static const uint16_t DETAIL_FLAG_RANGES = 1 << 2;
+
+// a chunk has at most so many
+static const size_t MAX_CHUNK_SAMPLES = 65536;
 
 struct DetailHeader {
     double period; // seconds
@@ -73,20 +81,21 @@ struct DetailHeader {
 };
 static_assert(sizeof(DetailHeader) == 32, "DetailHeader");
 
-// the record of a sample
-inline Record getSampleRecord(float sample, double period, bool bits) {
+// the record of a sample, range: nullptr if it is not known
+inline Record getSampleRecord(float sample, const SampleRange *range, double period, bool bits) {
     if (isnan(sample)) {
         return EMPTY_RECORD;
     }
     if (bits) {
         return { (float)((int)sample & 0xFF), (float)((int)sample >> 8), NAN, (float)period };
     }
-    return { sample, sample, sample, (float)period };
+    return { range ? range->min : sample, range ? range->max : sample, sample, (float)period };
 }
 
-// continues: DETAIL_FLAG_CONTINUES, realPeriod: at most MAX_CLOCK_ERROR off the period
+// continues: DETAIL_FLAG_CONTINUES, realPeriod: at most MAX_CLOCK_ERROR off the period, ranges: of each
+// sample or empty
 bool writeDetail(ChunkWriter &writer, const FieldInfo &field, double time, double period, double realPeriod,
-                 const std::vector<float> &samples, bool continues);
+                 const std::vector<float> &samples, bool continues, const std::vector<SampleRange> &ranges = {});
 
 // Writes the samples of a CHUNK_DETAIL chunk that are not in from - to, false on a write
 // error. isAnyLeft is set if there are some.
@@ -105,6 +114,10 @@ struct DetailChunk {
     bool isComplete;
     // Reads some of them, false if they can't be read.
     std::function<bool(uint32_t first, uint32_t count, float *samples)> read;
+    // the same of their ranges, empty if they have none
+    std::function<bool(uint32_t first, uint32_t count, SampleRange *ranges)> readRanges;
+    // Reads all of them, ranges is empty if they have none.
+    bool readAll(std::vector<float> &samples, std::vector<SampleRange> &ranges) const;
 };
 
 // Gets the samples that are read. A function that is empty is not needed.
@@ -124,6 +137,8 @@ struct UnwrittenSamples {
     double realPeriod = 0;
     bool continues = false;
     std::vector<float> samples;
+    // empty: they have none
+    std::vector<SampleRange> ranges;
 };
 struct UnwrittenRun {
     // 0: of a rule
@@ -133,9 +148,14 @@ struct UnwrittenRun {
 // Of a file or not written yet.
 bool readDetailPart(const DetailPart &part, const FieldInfo &field, const DetailReader &reader);
 
-// The time of the first sample and of the end of the last one in the file, false
-// if it can't be read or has no samples.
-bool getDetailFileTime(const std::string &path, double &from, double &to);
+// Adds samples to what a file has of the field.
+void addToFields(std::vector<DetailFileField> &fields, const FieldInfo &info, double from, double to, double period, bool hasRanges);
+// What the file has of its fields, false if it can't be read or has no samples.
+bool getDetailFileFields(const std::string &path, std::vector<DetailFileField> &fields);
+
+// Writes the samples of the files, given in the order of their time, to a new one with as few chunks as possible: it
+// is read faster and is smaller. False if it can't be done.
+bool mergeDetailFiles(const std::vector<std::string> &paths, const std::string &newPath, const SourceInfo &source);
 
 // "20261222-093354"
 std::string getDetailFileName(double time);

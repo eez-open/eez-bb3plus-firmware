@@ -30,7 +30,7 @@
 #include <bb3/analysis/sample_reader.h>
 #include <bb3/history/chunk_file.h>
 #include <bb3/history/detail_parts.h>
-#include <bb3/history/summary.h>
+#include <bb3/history/record.h>
 
 namespace eez {
 namespace history {
@@ -44,7 +44,8 @@ struct DataPoint {
     double time = 0; // UTC, seconds since 1970
     double length = 0; // seconds
     Record record = EMPTY_RECORD;
-    // a sample of the detail, not made of more of them
+    // a sample of the detail with only its value: not made of more of them, and without the minimum and the
+    // maximum of its readings
     bool isSample = false;
 };
 

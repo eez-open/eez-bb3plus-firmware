@@ -422,8 +422,10 @@ test("history page: Live follows down to 50 ms per division, a tap on it stops t
         assert.ok(Math.max(...late) < maxLate && Math.max(...late) - Math.min(...late) < 0.7, `${late} s late`);
     };
 
-    // only the seconds of the summary: the output is off
-    await sleep(3000);
+    // only the samples of a slow rule: the output is off
+    const source = (await bb3.query("SENS:HIST:CAT?")).match(/"(DCP405[^"]*)"/)[1];
+    await bb3.write(`SENS:HIST:RULE "${source}","slow","u.mon,i.mon,p.mon","",1,0,0,0,0`);
+    await sleep(4000);
     await openHistory(bb3);
     for (const step of [0.2, 0.1, 0.05]) {
         await touch(bb3, ZOOM_IN);
@@ -626,8 +628,7 @@ test("history page: the line goes on to the samples out of the chart", {
     assert.deepEqual(await bb3.errors(), []);
 });
 
-// The samples of the rule are 0.3 s long. The power has only the seconds of the summary, they are here up
-// to two seconds later.
+// The samples of the rule are 0.3 s long, the ones of the power 1 s: they are here up to two seconds later.
 test("history page: the line goes on to a sample that comes after the chart is stopped", {
     slots: { 1: "dcp405plus" }, simOnly: true,
     beforeStart: viewConfig("[history_view]\n\ttimePerDivision=0.05\n\tdrawerIsOpen=0\n")
@@ -636,6 +637,7 @@ test("history page: the line goes on to a sample that comes after the chart is s
     await sleep(1500);
     const source = (await bb3.query("SENS:HIST:CAT?")).match(/"(DCP405[^"]*)"/)[1];
     await bb3.write(`SENS:HIST:RULE "${source}","output","u.mon,i.mon","",0.3,0,0,0,0`);
+    await bb3.write(`SENS:HIST:RULE "${source}","slow","p.mon","",1,0,0,0,0`);
     await outputOn(bb3);
     await sleep(3000);
     await openHistory(bb3);
@@ -664,17 +666,17 @@ test("history page: the line goes on to a sample that comes after the chart is s
     assert.deepEqual(await bb3.errors(), []);
 });
 
-// The samples of the rule are 0.4 s long and have the average of whole periods of the sine. The min and max
-// of the readings are only in the seconds of the summary. A new part of the chart starts in a sample, often
-// in the last one that starts in its second.
-test("history page: while it is followed no part of a sample is shown as the summary", {
+// Two rules record the voltage, a pixel is 0.029 s. The samples of 0.05 s have the average of whole periods of the
+// sine, a line; the ones of 1 s have the minimum and the maximum of the readings, a band.
+test("history page: while it is followed only the samples of the faster rule are shown", {
     slots: { 1: "dcp405plus" }, simOnly: true,
     beforeStart: viewConfig("[history_view]\n\ttimePerDivision=2\n\tdrawerIsOpen=0\n")
 }, async bb3 => {
     await waitForGui(bb3);
     await sleep(1500);
     const source = (await bb3.query("SENS:HIST:CAT?")).match(/"(DCP405[^"]*)"/)[1];
-    await bb3.write(`SENS:HIST:RULE "${source}","output","u.mon,i.mon","",0.4,0,0,0,0`);
+    await bb3.write(`SENS:HIST:RULE "${source}","output","u.mon,i.mon","",0.05,0,0,0,0`);
+    await bb3.write(`SENS:HIST:RULE "${source}","slow","u.mon","",1,0,0,0,0`);
     await outputOn(bb3);
     for (const command of [
         "OUTP OFF,(@101)", "VOLT:MODE FUNC", "VOLT:FUNC:SHAP SIN", "VOLT:FUNC:FREQ 100", "VOLT:FUNC:AMPL 10", "VOLT:FUNC:OFFS 6",
@@ -689,8 +691,9 @@ test("history page: while it is followed no part of a sample is shown as the sum
     await touch(bb3, LIVE);
     await sleep(1000);
 
-    const [, ...summary] = (await bb3.query(`SENS:HIST:DATA? "${source}","u.mon",${Math.floor(Date.now() / 1000) - 6},${Math.floor(Date.now() / 1000) - 5},1`)).split(",").map(Number);
-    assert.ok(summary[3] - summary[2] > 8, `${summary}`);
+    const end = Date.now() / 1000 - 2;
+    const [, ...point] = (await bb3.query(`SENS:HIST:DATA? "${source}","u.mon",${end - 8},${end},1`)).split(",").map(Number);
+    assert.ok(point[3] - point[2] > 8, `${point}`);
 
     const push = await PushClient.connect(bb3.host, bb3.sim.pushPort);
     try {
@@ -717,7 +720,7 @@ test("history page: the line of the samples ends while the output is off", {
     await outputOn(bb3);
     await sleep(3000);
     await bb3.write("OUTP OFF,(@101)");
-    // the rule of the module records 5 s after it and 5 s before the next time
+    // the rule of the module records 3 s after it and 3 s before the next time
     await sleep(14000);
     await outputOn(bb3);
     await sleep(3000);
@@ -730,7 +733,7 @@ test("history page: the line of the samples ends while the output is off", {
     const [, stopped, started] = events.map(event => parseFloat(event[1]));
     assert.ok(started - stopped > 2, `${started - stopped} s`);
     const on = Math.max(...[...(await bb3.query("SENS:HIST:EVEN? 0,4000000000,1000")).matchAll(/([\d.]+),"OUTPUT_ON"/g)].map(event => parseFloat(event[1])));
-    assertNear(started, on - 5, { abs: 0.2 });
+    assertNear(started, on - 3, { abs: 0.2 });
 
     const { from, to } = await menuRange(bb3);
     await waitForNoToast(bb3);

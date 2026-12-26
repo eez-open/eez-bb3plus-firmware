@@ -325,3 +325,27 @@ test("bio2210 a recording with the Fast ADC", { slots, env, simOnly: true }, asy
         assert.ok(Date.now() - started < 10000, recording.join());
     } while (!(parseFloat(recording[3]) >= 1));
 });
+
+// The rule of the module records all the inputs, the ones that are off take no space.
+test("bio2210 history of inputs that are off", { slots, simOnly: true }, async bb3 => {
+    const source = (await bb3.query("SENS:HIST:CAT?")).match(/"(BIO2210[^"]*)"/)[1];
+    const getTime = async () => parseFloat(await bb3.query("SENS:HIST:TIME?"));
+    // [the number of points, the length of the first one]
+    const getPoints = async (field, from) => {
+        const values = (await bb3.query(`SENS:HIST:DATA? "${source}","${field}",${from},${from + 3},5000`)).split(",").map(Number);
+        return [values[0], values[2]];
+    };
+    await sleep(1500);
+    await bb3.write("INP OFF,(@206:210)");
+    const from = Math.ceil(await getTime()) + 1;
+    await sleep(6000);
+    for (const field of ["din", "ain[0].value", "ain[2].value"]) {
+        const [count, length] = await getPoints(field, from);
+        assertNear(count, 3000, { abs: 30 });
+        assertNear(length, 0.001, { abs: 1e-5 });
+    }
+    for (const field of ["ain[3].value", "ain[7].value"]) {
+        assert.deepEqual((await getPoints(field, from))[0], 0, field);
+    }
+    assert.deepEqual(await bb3.errors(), []);
+});

@@ -46,6 +46,9 @@ static const double END_MARGIN = 0.01;
 // Samples that go on can have a step in their time: the clock of BB3+ and of the module are not the same.
 static const double MAX_TIME_STEP = 0.5;
 
+// of the points that are read if not every sample is needed: rows of a second can start at any time, seconds
+static const double MAX_POINT_LENGTH = 0.5;
+
 static const size_t HEADER_BUFFER_SIZE = 64 * 1024;
 
 DlogExport::DlogExport(const std::string &filePath, const std::string &comment, double from, double to, double period,
@@ -247,12 +250,10 @@ bool DlogExport::stepGrid() {
     double from = m_from + m_row * m_period;
     double to = from + count * m_period;
 
-    // Whole seconds: where there are no samples the points are the seconds of the summary.
-    // The sample at the middle of the first row can start before it.
+    // the sample at the middle of the first row can start before it
     double readFrom = std::max(floor(from - m_samplePeriods.longest), 0.0);
     double readTo = ceil(to);
-    // every sample, or every second of the summary
-    uint32_t maxPoints = m_samplePeriods.shortest < 1 ? UINT32_MAX : (uint32_t)(readTo - readFrom);
+    uint32_t maxPoints = m_samplePeriods.isEverySampleNeeded ? UINT32_MAX : (uint32_t)((readTo - readFrom) / MAX_POINT_LENGTH);
 
     std::vector<std::vector<Record>> rows;
     for (size_t i = 0; i < m_fields.size(); i++) {

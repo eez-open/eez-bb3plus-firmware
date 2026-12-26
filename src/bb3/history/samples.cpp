@@ -171,11 +171,26 @@ bool DetailSampleReader::getRange(float &min, float &max) {
     select();
     min = INFINITY;
     max = -INFINITY;
+    // of the samples, the records of the ones with ranges have the range of their readings
+    bool hasRanges = false;
+    std::vector<float> samples;
     DetailReader reader;
     reader.maxRecordTime = INFINITY;
+    reader.onChunk = [&](const DetailChunk &chunk) {
+        hasRanges = (bool)chunk.readRanges;
+        samples.resize(hasRanges ? chunk.count : 0);
+        if (hasRanges && chunk.read(0, chunk.count, samples.data())) {
+            for (float sample : samples) {
+                min = fminf(min, sample);
+                max = fmaxf(max, sample);
+            }
+        }
+    };
     reader.onRecord = [&](double, double, const Record &record) {
-        min = fminf(min, record.min);
-        max = fmaxf(max, record.max);
+        if (!hasRanges) {
+            min = fminf(min, record.min);
+            max = fmaxf(max, record.max);
+        }
     };
     for (const auto &part : m_parts) {
         readDetailPart(part, m_field, reader);
@@ -209,8 +224,8 @@ bool DetailSampleReader::read(const OnBlock &onBlock) {
 
 void selectMiddles(std::vector<DetailPart> &parts, double from, double to) {
     for (auto &part : parts) {
-        part.firstMiddle = from;
-        part.lastMiddle = to;
+        part.firstMiddle = std::max(part.firstMiddle, from);
+        part.lastMiddle = std::min(part.lastMiddle, to);
     }
 }
 
@@ -223,11 +238,16 @@ bool readSampleAt(const std::vector<DetailPart> &parts, const FieldInfo &field, 
         double position = (time - chunk.time) / chunk.realPeriod;
         uint32_t index = (uint32_t)std::clamp(floor(position + 1e-6), 0.0, chunk.count - 1.0);
         double distance = std::max({ index - position, position - (index + 1.0), 0.0 });
+        // where two rules meet a longer sample can be over the shorter ones
+        bool isShorter = isFound && chunk.realPeriod < 0.99 * point.length && distance <= 0.5;
+        bool isLonger = isFound && chunk.realPeriod > 1.01 * point.length;
         float sample;
-        if (distance <= nearest && chunk.read(index, 1, &sample)) {
+        SampleRange range;
+        if ((isShorter || (!isLonger && distance <= nearest)) && chunk.read(index, 1, &sample) && (!chunk.readRanges || chunk.readRanges(index, 1, &range))) {
             nearest = distance;
             isFound = true;
-            point = { chunk.time + index * chunk.realPeriod, chunk.realPeriod, getSampleRecord(sample, chunk.period, field.bits > 0), true };
+            Record record = getSampleRecord(sample, chunk.readRanges ? &range : nullptr, chunk.period, field.bits > 0);
+            point = { chunk.time + index * chunk.realPeriod, chunk.realPeriod, record, !chunk.readRanges };
         }
     };
     for (const auto &part : parts) {

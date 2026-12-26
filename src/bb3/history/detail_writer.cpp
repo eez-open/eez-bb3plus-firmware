@@ -31,8 +31,6 @@ namespace history {
 
 namespace fs = std::filesystem;
 
-static const size_t MAX_CHUNK_SAMPLES = 65536;
-
 DetailWriter::DetailWriter(const std::string &historyFolder, const std::string &folder, const DetailFile &file, const SourceInfo &source,
                            const std::vector<FieldInfo> &fields)
     : m_historyFolder(historyFolder), m_folder(folder), m_source(source), m_file(file) {
@@ -48,7 +46,8 @@ bool DetailWriter::add(int fieldIndex, const Block &block) {
     double expected = field.time + field.samples.size() * field.period;
     bool ok = true;
     if (!field.samples.empty() &&
-        (block.gap || block.period != field.period || fabs(time - expected) > MAX_DETAIL_TIME_STEP ||
+        (block.gap || block.period != field.period || block.ranges.empty() != field.ranges.empty() ||
+         fabs(time - expected) > MAX_DETAIL_TIME_STEP ||
          field.samples.size() + block.values.size() > MAX_CHUNK_SAMPLES)) {
         ok = write(field);
     }
@@ -60,6 +59,7 @@ bool DetailWriter::add(int fieldIndex, const Block &block) {
     field.canContinue = true;
     field.times.push_back({ (double)field.samples.size(), time });
     field.samples.insert(field.samples.end(), block.values.begin(), block.values.end());
+    field.ranges.insert(field.ranges.end(), block.ranges.begin(), block.ranges.end());
     return ok;
 }
 
@@ -67,8 +67,9 @@ void DetailWriter::skip(int field) {
     m_fields[field].canContinue = false;
 }
 
-bool DetailWriter::copy(int field, double time, double period, double realPeriod, const std::vector<float> &samples, bool continues) {
-    return writeSamples(m_fields[field], time, period, realPeriod, samples, continues);
+bool DetailWriter::copy(int field, double time, double period, double realPeriod, const std::vector<float> &samples, bool continues,
+                        const std::vector<SampleRange> &ranges) {
+    return writeSamples(m_fields[field], time, period, realPeriod, samples, continues, ranges);
 }
 
 // Their time, realPeriod: by the clock of BB3+.
@@ -84,6 +85,7 @@ bool DetailWriter::getUnwritten(const FieldInfo &info, UnwrittenSamples &unwritt
             unwritten.period = field.period;
             unwritten.continues = field.continues;
             unwritten.samples = field.samples;
+            unwritten.ranges = field.ranges;
             return true;
         }
     }
@@ -96,15 +98,17 @@ bool DetailWriter::write(Field &field) {
     }
     double realPeriod;
     double time = getTime(field, realPeriod);
-    bool ok = writeSamples(field, time, field.period, realPeriod, field.samples, field.continues);
+    bool ok = writeSamples(field, time, field.period, realPeriod, field.samples, field.continues, field.ranges);
     field.canContinue = ok;
     field.samples.clear();
+    field.ranges.clear();
     field.times.clear();
     return ok;
 }
 
 // The first samples open the file.
-bool DetailWriter::writeSamples(Field &field, double time, double period, double realPeriod, const std::vector<float> &samples, bool continues) {
+bool DetailWriter::writeSamples(Field &field, double time, double period, double realPeriod, const std::vector<float> &samples, bool continues,
+                                const std::vector<SampleRange> &ranges) {
     double end = time + samples.size() * realPeriod;
     if (!m_writer.isOpen()) {
         std::string path = m_folder + "/" + getDetailFileName(time);
@@ -118,12 +122,14 @@ bool DetailWriter::writeSamples(Field &field, double time, double period, double
         m_file.from = time;
         m_file.to = end;
         m_file.size = 0;
+        m_file.fields.clear();
         m_openTime = getMonotonicTime();
-        if (!m_writer.open(m_historyFolder + "/" + m_file.path, FILE_DETAIL, (int64_t)floor(time), 0, m_source)) {
+        if (!m_writer.open(m_historyFolder + "/" + m_file.path, (int64_t)floor(time), m_source)) {
             return false;
         }
     }
-    bool ok = writeDetail(m_writer, field.info, time, period, realPeriod, samples, continues);
+    bool ok = writeDetail(m_writer, field.info, time, period, realPeriod, samples, continues, ranges);
+    addToFields(m_file.fields, field.info, time, end, period, !ranges.empty());
     m_file.from = std::min(m_file.from, time);
     m_file.to = std::max(m_file.to, end);
     m_isChanged = true;
@@ -161,6 +167,24 @@ bool DetailWriter::getTimeRange(double &from, double &to) const {
     return from < to;
 }
 
+bool DetailWriter::getTimeRange(const FieldInfo &info, double &from, double &to) const {
+    from = INFINITY;
+    to = -INFINITY;
+    for (const auto &field : m_file.fields) {
+        if (m_writer.isOpen() && field.info.isSame(info)) {
+            from = field.from;
+            to = field.to;
+        }
+    }
+    for (const auto &field : m_fields) {
+        if (field.info.isSame(info) && !field.samples.empty()) {
+            from = std::min(from, field.time);
+            to = std::max(to, field.time + field.samples.size() * field.period);
+        }
+    }
+    return from < to;
+}
+
 bool DetailWriter::flushFile() {
     if (!m_writer.isOpen()) {
         return true;
@@ -177,6 +201,16 @@ bool DetailWriter::flush() {
 bool DetailWriter::sync() {
     bool ok = finishWrite();
     return (!m_writer.isOpen() || !m_isChanged || m_writer.sync()) && ok;
+}
+
+bool DetailWriter::finish() {
+    bool ok = finishWrite();
+    if (m_writer.isOpen()) {
+        ok = m_writer.finish() && ok;
+        m_file.size = m_writer.getSize();
+        close();
+    }
+    return ok;
 }
 
 void DetailWriter::close() {

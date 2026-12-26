@@ -70,7 +70,7 @@ bool findLiveField(int slotIndex, const std::string &name, LiveField &field) {
 
 LiveStream::LiveStream(const LiveField &field, float sampleRate) : m_field(field) {
     for (size_t i = 0; i < m_field.fieldIndexes.size(); i++) {
-        auto recorder = std::make_shared<history::FieldRecorder>(false, false);
+        auto recorder = std::make_shared<history::FieldRecorder>();
         recorder->setKeepReadings(true);
         m_recorders.push_back(recorder);
     }

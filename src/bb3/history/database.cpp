@@ -17,6 +17,8 @@
  */
 
 #include <algorithm>
+#include <math.h>
+
 #include <chrono>
 #include <filesystem>
 #include <system_error>
@@ -144,7 +146,21 @@ const Database::Migrations Database::MIGRATIONS = {
     // 8: how the history of a module is shown
     "ALTER TABLE sources ADD COLUMN view TEXT NOT NULL DEFAULT '';",
     // 9: how a DLOG file is shown is in the file
-    "DROP TABLE file_views;"
+    "DROP TABLE file_views;",
+    // 10: the fields of each file
+    "CREATE TABLE file_fields ("
+    " path TEXT NOT NULL REFERENCES files(path) ON DELETE CASCADE,"
+    " field_id INTEGER NOT NULL REFERENCES fields(id),"
+    " from_time REAL NOT NULL,"
+    " to_time REAL NOT NULL,"
+    " period REAL NOT NULL,"
+    " has_ranges INTEGER NOT NULL,"
+    " PRIMARY KEY (path, field_id)"
+    ") WITHOUT ROWID;"
+    "CREATE INDEX file_fields_from ON file_fields (field_id, from_time);"
+    "CREATE INDEX file_fields_to ON file_fields (field_id, to_time);"
+    "ALTER TABLE fields DROP COLUMN first_time;"
+    "ALTER TABLE fields DROP COLUMN last_time;"
 };
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -493,7 +509,7 @@ bool Database::addField(Field &field) {
     sqlite3_stmt *statement = prepare(
         "INSERT INTO fields (source_id, name, unit, bits, channel, label, color) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"
         " ON CONFLICT (source_id, name, unit, bits) DO UPDATE SET channel = ?5, label = ?6, color = ?7"
-        " RETURNING id, first_time, last_time");
+        " RETURNING id");
     if (!statement) {
         return false;
     }
@@ -510,21 +526,6 @@ bool Database::addField(Field &field) {
         return false;
     }
     field.id = sqlite3_column_int64(statement, 0);
-    field.firstTime = sqlite3_column_int64(statement, 1);
-    field.lastTime = sqlite3_column_int64(statement, 2);
-    return step(statement);
-}
-
-bool Database::extendField(int64_t fieldId, int64_t firstTime, int64_t lastTime) {
-    sqlite3_stmt *statement = prepare(
-        "UPDATE fields SET first_time = CASE last_time WHEN 0 THEN ?2 ELSE min(first_time, ?2) END,"
-        " last_time = max(last_time, ?3) WHERE id = ?1");
-    if (!statement) {
-        return false;
-    }
-    sqlite3_bind_int64(statement, 1, fieldId);
-    sqlite3_bind_int64(statement, 2, firstTime);
-    sqlite3_bind_int64(statement, 3, lastTime);
     return step(statement);
 }
 
@@ -569,8 +570,12 @@ bool Database::getSources(std::vector<Source> &sources) {
 
 bool Database::getFields(int64_t sourceId, std::vector<Field> &fields) {
     sqlite3_stmt *statement = prepare(
-        "SELECT id, name, unit, bits, channel, label, color, first_time, last_time FROM fields"
-        " WHERE source_id = ?1 ORDER BY last_time DESC, id");
+        "WITH f AS (SELECT id, name, unit, bits, channel, label, color,"
+        " (SELECT min(from_time) FROM file_fields WHERE field_id = fields.id) AS first_time,"
+        " coalesce((SELECT max(to_time) FROM file_fields WHERE field_id = fields.id), 0) AS last_time FROM fields"
+        " WHERE source_id = ?1)"
+        " SELECT id, name, unit, bits, channel, label, color, first_time, last_time FROM f"
+        " ORDER BY EXISTS (SELECT 1 FROM f AS other WHERE other.name = f.name AND other.last_time > f.last_time), id");
     if (!statement) {
         return false;
     }
@@ -581,8 +586,8 @@ bool Database::getFields(int64_t sourceId, std::vector<Field> &fields) {
         field.id = sqlite3_column_int64(statement, 0);
         field.sourceId = sourceId;
         getFieldInfo(statement, 1, field.info);
-        field.firstTime = sqlite3_column_int64(statement, 7);
-        field.lastTime = sqlite3_column_int64(statement, 8);
+        field.firstTime = (int64_t)floor(sqlite3_column_double(statement, 7));
+        field.lastTime = (int64_t)ceil(sqlite3_column_double(statement, 8));
         fields.push_back(field);
     }
     bool ok = err == SQLITE_DONE || setError();
@@ -719,10 +724,6 @@ bool Database::deleteEvents(double from, double to, int64_t sourceId) {
     return step(statement);
 }
 
-bool Database::clearFieldTimes(int64_t sourceId) {
-    return run("UPDATE fields SET first_time = 0, last_time = 0 WHERE source_id = ?1", sourceId);
-}
-
 bool Database::deleteSource(int64_t sourceId) {
     return run("DELETE FROM files WHERE source_id = ?1", sourceId) && run("DELETE FROM rules WHERE source_id = ?1", sourceId) &&
         run("DELETE FROM default_rules WHERE source_id = ?1", sourceId) &&
@@ -855,9 +856,21 @@ bool Database::deleteRule(int64_t sourceId, const std::string &name) {
 ////////////////////////////////////////////////////////////////////////////////
 
 bool Database::setFile(const DetailFile &file) {
+    if (!m_db || !sqlite3_get_autocommit(m_db)) {
+        // in a transaction of the caller
+        return writeFile(file);
+    }
+    if (begin() && writeFile(file) && commit()) {
+        return true;
+    }
+    rollback();
+    return false;
+}
+
+bool Database::writeFile(const DetailFile &file) {
     sqlite3_stmt *statement = prepare(
-        "INSERT OR REPLACE INTO files (path, source_id, rule, from_time, to_time, size, recording_id)"
-        " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)");
+        "INSERT INTO files (path, source_id, rule, from_time, to_time, size, recording_id) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)"
+        " ON CONFLICT (path) DO UPDATE SET source_id = ?2, rule = ?3, from_time = ?4, to_time = ?5, size = ?6, recording_id = ?7");
     if (!statement) {
         return false;
     }
@@ -868,7 +881,35 @@ bool Database::setFile(const DetailFile &file) {
     sqlite3_bind_double(statement, 5, file.to);
     sqlite3_bind_int64(statement, 6, (int64_t)file.size);
     sqlite3_bind_int64(statement, 7, file.recordingId);
-    return step(statement);
+    if (!step(statement)) {
+        return false;
+    }
+
+    statement = prepare("DELETE FROM file_fields WHERE path = ?1");
+    if (!statement) {
+        return false;
+    }
+    bindText(statement, 1, file.path);
+    bool ok = step(statement);
+    for (const auto &fileField : file.fields) {
+        Field field;
+        field.sourceId = file.sourceId;
+        field.info = fileField.info;
+        ok = ok && addField(field);
+        statement = ok ? prepare("INSERT INTO file_fields (path, field_id, from_time, to_time, period, has_ranges) VALUES (?1, ?2, ?3, ?4, ?5, ?6)") :
+                         nullptr;
+        if (!statement) {
+            return false;
+        }
+        bindText(statement, 1, file.path);
+        sqlite3_bind_int64(statement, 2, field.id);
+        sqlite3_bind_double(statement, 3, fileField.from);
+        sqlite3_bind_double(statement, 4, fileField.to);
+        sqlite3_bind_double(statement, 5, fileField.period);
+        sqlite3_bind_int(statement, 6, fileField.hasRanges);
+        ok = step(statement);
+    }
+    return ok;
 }
 
 bool Database::deleteFile(const std::string &path) {
@@ -882,7 +923,8 @@ bool Database::deleteFile(const std::string &path) {
 
 bool Database::getFiles(int64_t sourceId, double from, double to, std::vector<DetailFile> &files) {
     sqlite3_stmt *statement = prepare(
-        "SELECT source_id, rule, path, from_time, to_time, size, recording_id FROM files"
+        "SELECT source_id, rule, path, from_time, to_time, size, recording_id,"
+        " EXISTS (SELECT 1 FROM file_fields WHERE file_fields.path = files.path) FROM files"
         " WHERE (?1 = 0 OR source_id = ?1) AND to_time > ?2 AND from_time < ?3 ORDER BY from_time");
     if (!statement) {
         return false;
@@ -893,9 +935,36 @@ bool Database::getFiles(int64_t sourceId, double from, double to, std::vector<De
     return readFiles(statement, files);
 }
 
+bool Database::getFieldFiles(int64_t sourceId, const FieldInfo &info, double from, double to, std::vector<DetailFile> &files) {
+    sqlite3_stmt *statement = prepare(
+        "SELECT source_id, rule, files.path, files.from_time, files.to_time, size, recording_id, 1,"
+        " file_fields.from_time, file_fields.to_time, period, has_ranges"
+        " FROM file_fields JOIN files ON files.path = file_fields.path"
+        " WHERE field_id = (SELECT id FROM fields WHERE source_id = ?1 AND name = ?2 AND unit = ?3 AND bits = ?4)"
+        " AND file_fields.to_time > ?5 AND file_fields.from_time < ?6 ORDER BY file_fields.from_time");
+    if (!statement) {
+        return false;
+    }
+    sqlite3_bind_int64(statement, 1, sourceId);
+    bindText(statement, 2, info.name);
+    sqlite3_bind_int(statement, 3, info.unit);
+    sqlite3_bind_int(statement, 4, info.bits);
+    sqlite3_bind_double(statement, 5, from);
+    sqlite3_bind_double(statement, 6, to);
+    size_t first = files.size();
+    if (!readFiles(statement, files)) {
+        return false;
+    }
+    for (size_t i = first; i < files.size(); i++) {
+        files[i].fields[0].info = info;
+    }
+    return true;
+}
+
 bool Database::getRecordingFiles(int64_t recordingId, std::vector<DetailFile> &files) {
     sqlite3_stmt *statement = prepare(
-        "SELECT source_id, rule, path, from_time, to_time, size, recording_id FROM files"
+        "SELECT source_id, rule, path, from_time, to_time, size, recording_id,"
+        " EXISTS (SELECT 1 FROM file_fields WHERE file_fields.path = files.path) FROM files"
         " WHERE recording_id = ?1 AND recording_id <> 0 ORDER BY from_time");
     if (!statement) {
         return false;
@@ -915,6 +984,11 @@ bool Database::readFiles(sqlite3_stmt *statement, std::vector<DetailFile> &files
         file.to = sqlite3_column_double(statement, 4);
         file.size = (uint64_t)sqlite3_column_int64(statement, 5);
         file.recordingId = sqlite3_column_int64(statement, 6);
+        file.areFieldsKnown = sqlite3_column_int(statement, 7) != 0;
+        if (sqlite3_column_count(statement) > 8) {
+            file.fields.push_back({ {}, sqlite3_column_double(statement, 8), sqlite3_column_double(statement, 9), sqlite3_column_double(statement, 10),
+                                    sqlite3_column_int(statement, 11) != 0 });
+        }
         files.push_back(file);
     }
     bool ok = err == SQLITE_DONE || setError();

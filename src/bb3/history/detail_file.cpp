@@ -40,7 +40,7 @@ static double getRealPeriod(const DetailHeader &header) {
 }
 
 bool writeDetail(ChunkWriter &writer, const FieldInfo &field, double time, double period, double realPeriod,
-                 const std::vector<float> &samples, bool continues) {
+                 const std::vector<float> &samples, bool continues, const std::vector<SampleRange> &ranges) {
     if (samples.empty()) {
         return true;
     }
@@ -53,25 +53,51 @@ bool writeDetail(ChunkWriter &writer, const FieldInfo &field, double time, doubl
     if (std::none_of(samples.begin(), samples.end(), [](float sample) { return isnan(sample); })) {
         header.flags |= DETAIL_FLAG_COMPLETE;
     }
+    if (!ranges.empty()) {
+        header.flags |= DETAIL_FLAG_RANGES;
+    }
     header.record = EMPTY_RECORD;
     std::vector<Record> blocks(getNumBlocks(header.count), EMPTY_RECORD);
     for (uint32_t i = 0; i < header.count; i++) {
-        addRecord(blocks[i / DETAIL_BLOCK_SIZE], getSampleRecord(samples[i], period, bits), bits);
+        addRecord(blocks[i / DETAIL_BLOCK_SIZE], getSampleRecord(samples[i], ranges.empty() ? nullptr : &ranges[i], period, bits), bits);
     }
     for (const auto &block : blocks) {
         addRecord(header.record, block, bits);
     }
 
-    std::vector<uint8_t> payload(sizeof(header) + blocks.size() * sizeof(Record) + samples.size() * sizeof(float));
-    memcpy(payload.data(), &header, sizeof(header));
-    memcpy(payload.data() + sizeof(header), blocks.data(), blocks.size() * sizeof(Record));
-    memcpy(payload.data() + sizeof(header) + blocks.size() * sizeof(Record), samples.data(), samples.size() * sizeof(float));
+    std::vector<uint8_t> payload;
+    auto put = [&](const void *data, size_t size) { payload.insert(payload.end(), (const uint8_t *)data, (const uint8_t *)data + size); };
+    payload.reserve(sizeof(header) + blocks.size() * sizeof(Record) + samples.size() * sizeof(float) + ranges.size() * sizeof(SampleRange));
+    put(&header, sizeof(header));
+    put(blocks.data(), blocks.size() * sizeof(Record));
+    put(samples.data(), samples.size() * sizeof(float));
+    put(ranges.data(), ranges.size() * sizeof(SampleRange));
     return writer.write(field, CHUNK_DETAIL, (int64_t)llround(time * 1e6), payload.data(), (uint32_t)payload.size());
 }
 
+// Where the parts of a payload start.
+static uint32_t getSamplesOffset(const DetailHeader &header) {
+    return (uint32_t)(sizeof(header) + getNumBlocks(header.count) * sizeof(Record));
+}
+static uint32_t getRangesOffset(const DetailHeader &header) {
+    return getSamplesOffset(header) + header.count * (uint32_t)sizeof(float);
+}
+
+static bool hasRanges(const DetailHeader &header) {
+    return (header.flags & DETAIL_FLAG_RANGES) != 0;
+}
+
 static bool readHeader(ChunkPayload &payload, DetailHeader &header) {
-    return payload.read(&header, 0, sizeof(header)) && header.period > 0 &&
-        payload.getLength() == sizeof(header) + (uint64_t)getNumBlocks(header.count) * sizeof(Record) + (uint64_t)header.count * sizeof(float);
+    return payload.read(&header, 0, sizeof(header)) && header.period > 0 && header.count <= MAX_CHUNK_SAMPLES &&
+        payload.getLength() == getRangesOffset(header) + (hasRanges(header) ? header.count * sizeof(SampleRange) : 0);
+}
+
+// The samples and their ranges of all of the payload.
+static void getSamples(const DetailHeader &header, const std::vector<uint8_t> &data, std::vector<float> &samples, std::vector<SampleRange> &ranges) {
+    samples.resize(header.count);
+    memcpy(samples.data(), data.data() + getSamplesOffset(header), header.count * sizeof(float));
+    ranges.resize(hasRanges(header) ? header.count : 0);
+    memcpy(ranges.data(), data.data() + getRangesOffset(header), ranges.size() * sizeof(SampleRange));
 }
 
 bool writeDetailOutside(ChunkWriter &writer, const FieldInfo &field, int64_t chunkTime, ChunkPayload &payload, double from, double to,
@@ -92,12 +118,17 @@ bool writeDetailOutside(ChunkWriter &writer, const FieldInfo &field, int64_t chu
         begin = end = header.count;
     }
 
-    std::vector<float> samples(header.count);
-    memcpy(samples.data(), data.data() + sizeof(header) + getNumBlocks(header.count) * sizeof(Record), header.count * sizeof(float));
+    std::vector<float> samples;
+    std::vector<SampleRange> ranges;
+    getSamples(header, data, samples, ranges);
+    auto getRanges = [&](uint32_t first, uint32_t last) {
+        return ranges.empty() ? ranges : std::vector<SampleRange>(ranges.begin() + first, ranges.begin() + last);
+    };
     isAnyLeft = isAnyLeft || begin > 0 || end < header.count;
     bool continues = (header.flags & DETAIL_FLAG_CONTINUES) != 0;
-    return writeDetail(writer, field, time, header.period, period, { samples.begin(), samples.begin() + begin }, continues) &&
-        writeDetail(writer, field, time + end * period, header.period, period, { samples.begin() + end, samples.end() }, false);
+    return writeDetail(writer, field, time, header.period, period, { samples.begin(), samples.begin() + begin }, continues, getRanges(0, begin)) &&
+        writeDetail(writer, field, time + end * period, header.period, period, { samples.begin() + end, samples.end() }, false,
+                    getRanges(end, header.count));
 }
 
 // The ones of the samples from the time that are of the part: the first one, and the end of them.
@@ -109,6 +140,12 @@ static std::pair<uint32_t, uint32_t> getSamplesOfPart(const DetailPart &part, do
     uint32_t begin = std::max(toIndex(ceil((part.from - time) / period - 1e-6)), toIndex(ceil((part.firstMiddle - time) / period - 0.5 - tolerance)));
     uint32_t end = std::min(toIndex(ceil((part.to - time) / period - 1e-6)), toIndex(floor((part.lastMiddle - time) / period - 0.5 + tolerance) + 1));
     return { begin, std::max(begin, end) };
+}
+
+bool DetailChunk::readAll(std::vector<float> &samples, std::vector<SampleRange> &ranges) const {
+    samples.resize(count);
+    ranges.resize(readRanges ? count : 0);
+    return read(0, count, samples.data()) && (!readRanges || readRanges(0, count, ranges.data()));
 }
 
 static bool readFilePart(const DetailPart &part, const FieldInfo &field, const DetailReader &reader) {
@@ -128,12 +165,19 @@ static bool readFilePart(const DetailPart &part, const FieldInfo &field, const D
         }
         uint32_t numBlocks = getNumBlocks(header.count);
         auto readSamples = [&](uint32_t first, uint32_t count, float *samples) {
-            uint32_t offset = (uint32_t)(sizeof(header) + numBlocks * sizeof(Record) + (begin + first) * sizeof(float));
-            return payload.read(samples, offset, count * (uint32_t)sizeof(float));
+            return payload.read(samples, getSamplesOffset(header) + (begin + first) * (uint32_t)sizeof(float), count * (uint32_t)sizeof(float));
+        };
+        auto readRanges = [&](uint32_t first, uint32_t count, SampleRange *ranges) {
+            return payload.read(ranges, getRangesOffset(header) + (begin + first) * (uint32_t)sizeof(SampleRange),
+                                count * (uint32_t)sizeof(SampleRange));
         };
         if (reader.onChunk) {
-            reader.onChunk({ time + begin * period, header.period, period, end - begin, begin == 0 && (header.flags & DETAIL_FLAG_CONTINUES) != 0,
-                             (header.flags & DETAIL_FLAG_COMPLETE) != 0, readSamples });
+            DetailChunk chunk = { time + begin * period, header.period, period, end - begin, begin == 0 && (header.flags & DETAIL_FLAG_CONTINUES) != 0,
+                                  (header.flags & DETAIL_FLAG_COMPLETE) != 0, readSamples };
+            if (hasRanges(header)) {
+                chunk.readRanges = readRanges;
+            }
+            reader.onChunk(chunk);
         }
         if (!reader.onRecord) {
             return;
@@ -145,11 +189,15 @@ static bool readFilePart(const DetailPart &part, const FieldInfo &field, const D
         }
 
         std::vector<float> samples;
+        std::vector<SampleRange> ranges;
         auto addSamples = [&](uint32_t first, uint32_t last) {
             samples.resize(last - first);
-            if (first < last && readSamples(first - begin, last - first, samples.data())) {
+            ranges.resize(hasRanges(header) ? last - first : 0);
+            if (first < last && readSamples(first - begin, last - first, samples.data()) &&
+                (ranges.empty() || readRanges(first - begin, last - first, ranges.data()))) {
                 for (uint32_t i = first; i < last; i++) {
-                    reader.onRecord(time + i * period, period, getSampleRecord(samples[i - first], header.period, field.bits > 0));
+                    reader.onRecord(time + i * period, period,
+                                    getSampleRecord(samples[i - first], ranges.empty() ? nullptr : &ranges[i - first], header.period, field.bits > 0));
                 }
             }
         };
@@ -171,7 +219,7 @@ static bool readFilePart(const DetailPart &part, const FieldInfo &field, const D
             addSamples(begin, end);
         }
     };
-    return readChunkFile(part.path, FILE_DETAIL, chunks);
+    return readChunkFile(part.path, chunks);
 }
 
 bool readDetailFile(const std::string &path, const FieldInfo &field, double from, double to, const DetailReader &reader) {
@@ -194,11 +242,18 @@ static void readUnwrittenPart(const DetailPart &part, const FieldInfo &field, co
             return true;
         };
         bool isComplete = std::none_of(samples.begin() + begin, samples.begin() + end, [](float sample) { return isnan(sample); });
-        reader.onChunk({ unwritten.time + begin * period, unwritten.period, period, end - begin, begin == 0 && unwritten.continues, isComplete, read });
+        DetailChunk chunk = { unwritten.time + begin * period, unwritten.period, period, end - begin, begin == 0 && unwritten.continues, isComplete, read };
+        if (!unwritten.ranges.empty()) {
+            chunk.readRanges = [&](uint32_t first, uint32_t count, SampleRange *output) {
+                std::copy_n(unwritten.ranges.begin() + begin + first, count, output);
+                return true;
+            };
+        }
+        reader.onChunk(chunk);
     }
     if (reader.onRecord) {
         for (uint32_t i = begin; i < end; i++) {
-            reader.onRecord(unwritten.time + i * period, period, getSampleRecord(samples[i], unwritten.period, field.bits > 0));
+            reader.onRecord(unwritten.time + i * period, period, getSampleRecord(samples[i], unwritten.ranges.empty() ? nullptr : &unwritten.ranges[i], unwritten.period, field.bits > 0));
         }
     }
 }
@@ -211,21 +266,119 @@ bool readDetailPart(const DetailPart &part, const FieldInfo &field, const Detail
     return true;
 }
 
-bool getDetailFileTime(const std::string &path, double &from, double &to) {
-    bool found = false;
+void addToFields(std::vector<DetailFileField> &fields, const FieldInfo &info, double from, double to, double period, bool hasRanges) {
+    hasRanges = hasRanges || info.bits > 0;
+    auto field = std::find_if(fields.begin(), fields.end(), [&](const DetailFileField &other) { return other.info.isSame(info); });
+    if (field == fields.end()) {
+        fields.push_back({ info, from, to, period, hasRanges });
+        return;
+    }
+    field->from = std::min(field->from, from);
+    field->to = std::max(field->to, to);
+    field->period = std::min(field->period, period);
+    field->hasRanges = field->hasRanges && hasRanges;
+}
+
+bool getDetailFileFields(const std::string &path, std::vector<DetailFileField> &fields) {
+    fields.clear();
     ChunkReader chunks;
-    chunks.onChunk = [&](const FieldInfo &, uint16_t type, int64_t chunkTime, ChunkPayload &payload) {
+    chunks.onChunk = [&](const FieldInfo &info, uint16_t type, int64_t chunkTime, ChunkPayload &payload) {
         DetailHeader header;
-        if (type != CHUNK_DETAIL || !readHeader(payload, header)) {
+        if (type == CHUNK_DETAIL && readHeader(payload, header)) {
+            double time = (double)chunkTime / 1e6;
+            addToFields(fields, info, time, time + header.count * getRealPeriod(header), header.period, hasRanges(header));
+        }
+    };
+    return readChunkFile(path, chunks) && !fields.empty();
+}
+
+////////////////////////////////////////////////////////////////////////////////
+
+namespace {
+
+// Chunks of a field that become one.
+struct MergedChunk {
+    FieldInfo info;
+    double period = 0;
+    bool continues = false;
+    std::vector<float> samples;
+    std::vector<SampleRange> ranges;
+    // of the first sample of each of them
+    std::vector<SampleTime> times;
+    double end = 0;
+
+    // how far a sample can be from where it was, seconds
+    static constexpr double MAX_DEVIATION = 0.01;
+
+    double getPeriod(double newEnd, size_t count) const {
+        return (newEnd - times[0].time) / (double)count;
+    }
+
+    // The next chunk follows without a gap, and the samples of all of them are at an equal period.
+    bool canAdd(const DetailHeader &header, double time) const {
+        if (samples.empty() || !(header.flags & DETAIL_FLAG_CONTINUES) || header.period != period || hasRanges(header) == ranges.empty() ||
+            samples.size() + header.count > MAX_CHUNK_SAMPLES || fabs(time - end) > MAX_DEVIATION) {
+            return false;
+        }
+        double newPeriod = getPeriod(time + header.count * getRealPeriod(header), samples.size() + header.count);
+        return fabs(newPeriod / period - 1) <= MAX_CLOCK_ERROR && fabs(times[0].time + (double)samples.size() * newPeriod - time) <= MAX_DEVIATION &&
+            std::all_of(times.begin(), times.end(), [&](const SampleTime &it) {
+                return fabs(times[0].time + it.position * newPeriod - it.time) <= MAX_DEVIATION;
+            });
+    }
+
+    bool write(ChunkWriter &writer) {
+        bool ok = samples.empty() ||
+            writeDetail(writer, info, times[0].time, period, getPeriod(end, samples.size()), samples, continues, ranges);
+        samples.clear();
+        ranges.clear();
+        times.clear();
+        return ok;
+    }
+};
+
+} // namespace
+
+bool mergeDetailFiles(const std::vector<std::string> &paths, const std::string &newPath, const SourceInfo &source) {
+    ChunkWriter writer;
+    bool ok = true;
+    std::vector<MergedChunk> fields;
+    std::vector<uint8_t> data;
+    std::vector<float> samples;
+    std::vector<SampleRange> ranges;
+    ChunkReader chunks;
+    chunks.onChunk = [&](const FieldInfo &info, uint16_t type, int64_t chunkTime, ChunkPayload &payload) {
+        DetailHeader header;
+        ok = ok && type == CHUNK_DETAIL && readHeader(payload, header) && payload.readAll(data);
+        if (!ok) {
             return;
         }
         double time = (double)chunkTime / 1e6;
-        double end = time + header.count * getRealPeriod(header);
-        from = found ? std::min(from, time) : time;
-        to = found ? std::max(to, end) : end;
-        found = true;
+        ok = writer.isOpen() || writer.open(newPath, (int64_t)floor(time), source);
+        auto field = std::find_if(fields.begin(), fields.end(), [&](const MergedChunk &other) { return other.info.isSame(info); });
+        if (field == fields.end()) {
+            fields.emplace_back();
+            field = fields.end() - 1;
+            field->info = info;
+        }
+        if (!field->canAdd(header, time)) {
+            ok = ok && field->write(writer);
+            field->period = header.period;
+            field->continues = (header.flags & DETAIL_FLAG_CONTINUES) != 0;
+        }
+        getSamples(header, data, samples, ranges);
+        field->times.push_back({ (double)field->samples.size(), time });
+        field->samples.insert(field->samples.end(), samples.begin(), samples.end());
+        field->ranges.insert(field->ranges.end(), ranges.begin(), ranges.end());
+        field->end = time + header.count * getRealPeriod(header);
     };
-    return readChunkFile(path, FILE_DETAIL, chunks) && found;
+    for (const auto &path : paths) {
+        ok = readChunkFile(path, chunks) && ok;
+    }
+    for (auto &field : fields) {
+        ok = ok && field.write(writer);
+    }
+    return ok && writer.isOpen() && writer.finish();
 }
 
 std::string getDetailFileName(double time) {

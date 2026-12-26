@@ -259,6 +259,71 @@ void data_history_disk_now(DataOperationEnum operation, const WidgetCursor &widg
     }
 }
 
+////////////////////////////////////////////////////////////////////////////////
+// How much space the rules need. A star: only if a rule with a condition is recorded all the time.
+
+// the sum of the rules
+static history::Usage::SourceSize::RuleEstimate getEstimate(const RecordedModule &module) {
+    history::Usage::SourceSize::RuleEstimate sum;
+    for (const auto &rule : module.size.estimates) {
+        sum.size += rule.second.size;
+        sum.isConditional = sum.isConditional || rule.second.isConditional;
+    }
+    return sum;
+}
+
+static history::Usage::SourceSize::RuleEstimate getTotalEstimate() {
+    history::Usage::SourceSize::RuleEstimate sum;
+    for (const auto &module : g_settings.modules) {
+        auto estimate = getEstimate(module);
+        sum.size += estimate.size;
+        sum.isConditional = sum.isConditional || estimate.isConditional;
+    }
+    return sum;
+}
+
+// "needs 1.07 GB *", empty if nothing is recorded
+static std::string formatEstimate(const history::Usage::SourceSize::RuleEstimate &estimate) {
+    if (estimate.size == 0) {
+        return "";
+    }
+    if (isinf(estimate.size)) {
+        return "no limit";
+    }
+    return "needs " + formatSize((uint64_t)estimate.size) + (estimate.isConditional ? " *" : "");
+}
+
+// of several rules
+static std::string formatTotalEstimate(const history::Usage::SourceSize::RuleEstimate &estimate) {
+    std::string text = formatEstimate(estimate);
+    return text.empty() || isinf(estimate.size) ? text : text + " in total";
+}
+
+static bool hasStar(const history::Usage::SourceSize::RuleEstimate &estimate) {
+    return estimate.isConditional && !isinf(estimate.size);
+}
+
+void data_history_total_estimate(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        auto estimate = getTotalEstimate();
+        std::string text = formatTotalEstimate(estimate);
+        const history::Usage &usage = g_settings.usage;
+        if (!isinf(estimate.size) && estimate.size > (double)usage.diskSize * usage.limits.maxSize / 100) {
+            text += ", more than the largest size";
+        }
+        value = makeText(text, 0x5e1ab83d);
+    }
+}
+
+void data_history_total_has_star(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        value = hasStar(getTotalEstimate()) ? 1 : 0;
+    }
+}
+
+////////////////////////////////////////////////////////////////////////////////
+// The modules
+
 // The number of the items of a list, also for the expressions of its items.
 static void dataCount(size_t count, DataOperationEnum operation, Value &value) {
     if (operation == DATA_OPERATION_GET || operation == DATA_OPERATION_COUNT) {
@@ -285,7 +350,11 @@ void data_history_module_name(DataOperationEnum operation, const WidgetCursor &w
 void data_history_module_size(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
     const RecordedModule *module = getListedModule(widgetCursor);
     if (operation == DATA_OPERATION_GET && module) {
-        value = makeText((module->isInUse ? "" : "not installed, ") + formatSize(module->size.size), 0x5e1ab823);
+        std::string estimate = formatEstimate(getEstimate(*module));
+        value = makeText(
+            (module->isInUse ? "now " : "not installed, ") + formatSize(module->size.size) + (estimate.empty() ? "" : ", " + estimate),
+            0x5e1ab823
+        );
     }
 }
 
@@ -562,12 +631,33 @@ void HistoryRulePage::set() {
     change([key, newRule]() { return history::setRule(key, newRule); }, closeRulePage);
 }
 
+// The number at the end of the label is the next one: "AIN2" after "AIN1".
+static bool isNextLabel(const std::string &label, const std::string &next) {
+    auto getNumber = [](const std::string &text) { return text.find_last_not_of("0123456789") + 1; };
+    size_t i = getNumber(label);
+    size_t j = getNumber(next);
+    return i < label.size() && j < next.size() && label.compare(0, i, next, 0, j) == 0 && atoi(label.c_str() + i) + 1 == atoi(next.c_str() + j);
+}
+
+// "U, I, P", more than two in a row are shorter: "DIN, AIN1-AIN8"
 static std::string getFieldsText(const std::vector<std::string> &names) {
     const RecordedModule *module = findModule(g_moduleKey);
-    std::string text;
+    std::vector<std::string> labels;
     for (const auto &name : names) {
         const CatalogField *field = module ? module->findField(name) : nullptr;
-        text += (text.empty() ? "" : ", ") + (field ? field->fieldLabel : name);
+        labels.push_back(field ? field->fieldLabel : name);
+    }
+    std::string text;
+    for (size_t i = 0; i < labels.size(); i++) {
+        text += (text.empty() ? "" : ", ") + labels[i];
+        size_t last = i;
+        while (last + 1 < labels.size() && isNextLabel(labels[last], labels[last + 1])) {
+            last++;
+        }
+        if (last - i > 1) {
+            text += "-" + labels[last];
+            i = last;
+        }
     }
     return text;
 }
@@ -680,6 +770,21 @@ void data_history_rules(DataOperationEnum operation, const WidgetCursor &widgetC
     dataCount(module ? module->rules.size() : 0, operation, value);
 }
 
+void data_history_module_estimate(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    const RecordedModule *module = getShownModule();
+    if (operation == DATA_OPERATION_GET && module) {
+        // the row of a single rule tells it
+        value = makeText(module->rules.size() > 1 ? formatTotalEstimate(getEstimate(*module)) : "", 0x5e1ab83f);
+    }
+}
+
+void data_history_module_has_star(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    if (operation == DATA_OPERATION_GET) {
+        const RecordedModule *module = getShownModule();
+        value = module && hasStar(getEstimate(*module)) ? 1 : 0;
+    }
+}
+
 static const Rule *getListedRule(const WidgetCursor &widgetCursor) {
     const RecordedModule *module = getShownModule();
     int i = widgetCursor.cursor;
@@ -704,6 +809,15 @@ void data_history_listed_rule_info(DataOperationEnum operation, const WidgetCurs
                 ", " + (size == sizes.end() ? "nothing recorded yet" : formatSize(size->second)),
             0x5e1ab82f
         );
+    }
+}
+
+void data_history_listed_rule_estimate(DataOperationEnum operation, const WidgetCursor &widgetCursor, Value &value) {
+    const Rule *rule = getListedRule(widgetCursor);
+    if (operation == DATA_OPERATION_GET && rule) {
+        const auto &estimates = getShownModule()->size.estimates;
+        auto estimate = estimates.find(rule->name);
+        value = makeText(estimate == estimates.end() ? "" : formatEstimate(estimate->second), 0x5e1ab841);
     }
 }
 

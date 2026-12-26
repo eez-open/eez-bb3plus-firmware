@@ -33,9 +33,7 @@ std::string readRecordedSamples(history_view::DataSource &source, const std::str
     if (!samples.values.empty()) {
         return "";
     }
-    history::Statistics statistics;
-    bool hasSummary = source.getStatistics(sourceKey, fieldName, from, to, statistics) == history::RESULT_OK && statistics.time > 0;
-    return hasSummary ? "Only the 1 s summary was recorded in this time" : "Nothing was recorded in this time";
+    return "Nothing was recorded in this time";
 }
 
 } // namespace analysis

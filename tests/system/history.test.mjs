@@ -16,9 +16,9 @@
  * along with this program.  If not, see <http://www.gnu.org/licenses/>.
  */
 
-// The field history (src/bb3/history/history.h): the records of every sampled
-// field and the events around them, over SENSe:HISTory, after a restart, a
-// power cut and with a damaged database.
+// The field history (src/bb3/history/history.h): the samples the rules record
+// and the events around them, over SENSe:HISTory, after a restart, a power cut
+// and with a damaged database.
 
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -43,8 +43,9 @@ const CHUNK_FIELD = 2;
 const CHUNK_DETAIL = 4;
 const DETAIL_FLAG_CONTINUES = 1;
 const DETAIL_FLAG_COMPLETE = 2;
+const DETAIL_FLAG_RANGES = 4;
 
-// the records are written to the disk every 10 s
+// the samples are written to the disk every 10 s
 const WRITE_PERIOD_MS = 10000;
 
 const now = () => Date.now() / 1000;
@@ -99,18 +100,22 @@ async function getSource(bb3, slot) {
     return event.source;
 }
 
-// every second between the first and the last has a full record
-function checkContinuous(data) {
-    assert.ok(data.length >= 3, `${data.length} records`);
-    for (let i = 1; i < data.length; i++) {
-        assert.equal(data[i].time, data[i - 1].time + 1, "the next second");
-    }
-    for (const record of data.slice(1, -1)) {
-        assertNear(record.valid, 1, { abs: 0.02 });
+// samples of the period, each follows the one before
+function checkContinuous(data, period) {
+    assert.ok(data.length >= 3, `${data.length} samples`);
+    for (const [i, sample] of data.entries()) {
+        assertNear(sample.length, period, { rel: 0.001 });
+        assertNear(sample.valid, period, { rel: 0.02 });
+        assert.ok(i === 0 || Math.abs(sample.time - data[i - 1].time - period) < 0.02, `${sample.time - data[i - 1]?.time}`);
     }
 }
 
-test("history: the catalog, the records of the seconds and the events", { slots: { 1: "dcp405plus", 2: "dcp405plus", 4: "mio168plus" }, simOnly: true }, async bb3 => {
+// records the fields all the time
+async function recordAlways(bb3, source, fields = "u.mon", period = 0.1) {
+    await bb3.write(`SENS:HIST:RULE "${source}","always","${fields}","",${period},0,0,0,0`);
+}
+
+test("history: the catalog, the samples and the events", { slots: { 1: "dcp405plus", 2: "dcp405plus", 4: "mio168plus" }, simOnly: true }, async bb3 => {
     const start = now();
     const sources = [await getSource(bb3, 1), await getSource(bb3, 2), await getSource(bb3, 4)];
     assert.equal(new Set(sources).size, 3);
@@ -126,8 +131,12 @@ test("history: the catalog, the records of the seconds and the events", { slots:
     }
     assert.equal(catalog.filter(f => f.source === sources[2]).length, 5);
 
-    // only the seconds
+    // without a rule nothing is recorded
+    await deleteRules(bb3, sources[1]);
     await deleteRules(bb3, sources[0]);
+    await recordAlways(bb3, sources[0]);
+    await recordAlways(bb3, "bb3", "din");
+    await sleep(1500);
     // the output of the first module on, then off
     await bb3.write("INST:SEL CH1");
     await bb3.write("CURR 1");
@@ -157,26 +166,28 @@ test("history: the catalog, the records of the seconds and the events", { slots:
     assert.deepEqual(bookmarks, [[sources[0], 1, 1, 'say "hello"'], ["bb3", 0, 0, "all"]]);
 
     const data = await getData(bb3, sources[0], "u.mon", start - 60, now());
-    assert.ok(data.every(r => r.length === 1));
-    checkContinuous(data);
-    const full = data.filter(r => r.time > on.time + 0.5 && r.time + 1 < off.time - 0.2);
-    assert.ok(full.length >= 2, `${full.length} seconds with the output on`);
+    checkContinuous(data, 0.1);
+    const full = data.filter(r => r.time > on.time + 0.5 && r.time + r.length < off.time - 0.2);
+    assert.ok(full.length >= 25, `${full.length} samples with the output on`);
     for (const record of full) {
         assertNear(record.avg, 5, { abs: 0.05 });
     }
-    const other = await getData(bb3, sources[1], "u.mon", start - 60, now());
-    checkContinuous(other);
-    assert.ok(other.every(r => r.max < 1), "the other module is off");
+    assert.deepEqual(await getData(bb3, sources[1], "u.mon", start - 60, now()), []);
+    const times = (await getCatalog(bb3)).filter(f => f.field === "u.mon").map(f => [f.first, f.last]);
+    // whole seconds
+    assert.equal(times[0][0], Math.floor(data[0].time));
+    assertNear(times[0][1], now(), { abs: 1.5 });
+    assert.deepEqual(times[1], [0, 0]);
 
-    // DIN1: 0 and 1 in the second it changed, then 1
+    // DIN1: 0, then 1
     const din = await getData(bb3, "bb3", "din", start - 60, now());
-    checkContinuous(din);
+    checkContinuous(din, 0.1);
     assert.deepEqual([din[0].min, din[0].max, din.at(-1).min, din.at(-1).max], [0, 0, 1, 1]);
     assert.ok(Number.isNaN(din[0].avg));
 
     // fewer points: longer ones, with the same minimum, maximum and time
     const few = await getData(bb3, sources[0], "u.mon", start - 60, now(), 3);
-    assert.ok(few.length <= 3 && few.every(r => r.length > 1));
+    assert.ok(few.length <= 3 && few.every(r => r.length > 0.1));
     assertNear(Math.max(...few.map(r => r.max)), Math.max(...data.map(r => r.max)), { abs: 1e-3 });
     assert.ok(few.reduce((sum, r) => sum + r.valid, 0) >= data.reduce((sum, r) => sum + r.valid, 0) - 0.01);
 
@@ -225,9 +236,11 @@ test("history: a protection trip", { slots: { 1: "dcp405plus" }, simOnly: true }
 test("history: goes on after a shutdown", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
     const sim = bb3.sim;
     const source = await getSource(bb3, 1);
-    await sleep(3000);
+    await deleteRules(bb3, source);
+    await recordAlways(bb3, source);
+    await sleep(4500);
     const before = await getData(bb3, source, "u.mon", now() - 60, now());
-    assert.ok(before.length >= 3);
+    assert.ok(before.length >= 30);
     await bb3.write('SENS:HIST:BOOK "before"');
     await sim.stop(bb3);
     bb3.close();
@@ -235,10 +248,12 @@ test("history: goes on after a shutdown", { slots: { 1: "dcp405plus" }, simOnly:
     const again = await sim.startAgain();
     try {
         assert.equal(await getSource(again, 1), source);
-        // nothing is lost, also the records not written before the shutdown
+        // nothing is lost, also the samples not written before the shutdown
         const after = await getData(again, source, "u.mon", now() - 60, now());
-        for (const record of before.slice(0, -1)) {
-            assert.deepEqual(after.find(r => r.time === record.time), record);
+        // (the time of samples that are not written yet gets more exact with the ones after them)
+        for (const [i, sample] of before.entries()) {
+            assertNear(after[i].time, sample.time, { abs: 1e-3 });
+            assert.deepEqual([after[i].min, after[i].max, after[i].avg], [sample.min, sample.max, sample.avg]);
         }
         const types = (await getEvents(again)).map(e => [e.type, e.text]);
         const stopped = types.findIndex(([type]) => type === "STOPPED");
@@ -247,7 +262,7 @@ test("history: goes on after a shutdown", { slots: { 1: "dcp405plus" }, simOnly:
         // the time without BB3+ in a longer point is not valid time
         const data = await getData(again, source, "u.mon", now() - 3600, now(), 2);
         const valid = data.reduce((sum, r) => sum + r.valid, 0);
-        assert.ok(valid >= before.length - 2 && valid <= now() - before[0].time, `${valid} s`);
+        assert.ok(valid >= before.length * 0.1 - 1e-3 && valid <= now() - before[0].time, `${valid} s`);
     } finally {
         await sim.stop(again);
         again.close();
@@ -258,36 +273,36 @@ test("history: after a power cut, then with a damaged database", { slots: { 1: "
     const sim = bb3.sim;
     const folder = path.join(sim.stateDir, "history");
     const source = await getSource(bb3, 1);
+    await deleteRules(bb3, source);
+    await recordAlways(bb3, source);
     await bb3.write('SENS:HIST:BOOK "kept"');
-    // until the first records are on the disk
-    const summary = path.join(folder, "samples", source, "summary");
-    const secondFile = await waitFor(
-        () => fs.existsSync(summary) && fs.readdirSync(summary).filter(name => name.endsWith(".1s")).map(name => path.join(summary, name)).at(-1),
-        "the file of the seconds",
-        WRITE_PERIOD_MS + 5000
-    );
+    // until the first samples are on the disk
+    const [name] = await waitFor(() => {
+        const files = getDetailFiles(sim, source, "always");
+        return files.length > 0 && files;
+    }, "the file of the samples", WRITE_PERIOD_MS + 5000);
     await sleep(500);
     await sim.kill();
     bb3.close();
 
     // the last chunk was not completely written
-    const size = fs.statSync(secondFile).size;
-    fs.appendFileSync(secondFile, fs.readFileSync(secondFile).subarray(size - 60, size - 20));
+    const file = path.join(folder, "samples", source, "detail", "always", name);
+    const size = fs.statSync(file).size;
+    fs.appendFileSync(file, fs.readFileSync(file).subarray(size - 60, size - 20));
 
     let again = await sim.startAgain();
     let records;
     try {
         assert.equal(await getSource(again, 1), source);
         records = await getData(again, source, "u.mon", now() - 60, now());
-        assert.ok(records.length >= 5, `${records.length} records`);
+        assert.ok(records.length >= 50, `${records.length} samples`);
         const events = await getEvents(again);
         assert.ok(events.some(e => e.type === "BOOKMARK" && e.text === "kept"));
         const started = events.filter(e => e.type === "STARTED").map(e => e.text);
         assert.deepEqual(started, ["", "not shut down before"]);
         assert.ok(!events.some(e => e.type === "STOPPED"));
-        // the minutes were made again from the seconds
         const minutes = await getData(again, source, "u.mon", now() - 600, now(), 11);
-        assert.ok(minutes.reduce((sum, r) => sum + r.valid, 0) >= records.length - 3);
+        assert.ok(minutes.reduce((sum, r) => sum + r.valid, 0) >= records.length * 0.1 - 0.3);
     } finally {
         await sim.kill();
         again.close();
@@ -302,8 +317,8 @@ test("history: after a power cut, then with a damaged database", { slots: { 1: "
     try {
         assert.equal(await getSource(again, 1), source);
         const field = (await getCatalog(again)).find(f => f.source === source && f.field === "u.mon");
-        assert.equal(field.first, records[0].time);
-        const after = await getData(again, source, "u.mon", records[0].time, now());
+        assert.equal(field.first, Math.floor(records[0].time));
+        const after = await getData(again, source, "u.mon", records[0].time - 0.01, now());
         assert.deepEqual(after[0], records[0]);
         assert.ok(fs.existsSync(path.join(folder, "history.db.damaged")));
     } finally {
@@ -325,10 +340,6 @@ test("history: off when the database can't be opened", {
 
 ////////////////////////////////////////////////////////////////////////////////
 // The detail
-
-// A sample of the detail, the rules here record at 100 SPS and more or at 10 SPS. The part of
-// a second next to the detail is a record of 0.03 to 1 s.
-const isSample = point => point.length < 0.029 || Math.abs(point.length - 0.1) < 1e-4;
 
 async function getRules(bb3, source) {
     const [count, ...values] = parse(await bb3.query(`SENS:HIST:RULE? "${source}"`));
@@ -372,16 +383,17 @@ function getDetailRuns(sim, source, rule) {
             } else if (type === CHUNK_DETAIL && p <= data.length) {
                 const period = data.readDoubleLE(payload);
                 const count = data.readUInt32LE(payload + 8);
-                const flags = data.readUInt32LE(payload + 12);
+                const flags = data.readUInt16LE(payload + 12);
                 const list = (runs[fields[field]] ??= []);
                 if (!(flags & DETAIL_FLAG_CONTINUES)) {
-                    list.push({ time, period, count: 0, chunks: 0, files: new Set(), complete: true });
+                    list.push({ time, period, count: 0, chunks: 0, files: new Set(), complete: true, ranges: true });
                 }
                 const run = list.at(-1);
                 run.count += count;
                 run.chunks++;
                 run.files.add(name);
                 run.complete &&= (flags & DETAIL_FLAG_COMPLETE) !== 0;
+                run.ranges &&= (flags & DETAIL_FLAG_RANGES) !== 0;
                 run.end = time + count * period;
             }
         }
@@ -425,7 +437,7 @@ test("history: the detail while the output is on, with the time before and after
     assertNear(started[1].time, off + 0.5, { abs: 0.2 });
 
     for (const field of ["u.mon", "i.mon"]) {
-        const samples = (await getData(bb3, source, field, on - 3, off + 3, 5000)).filter(isSample);
+        const samples = await getData(bb3, source, field, on - 3, off + 3, 5000);
         assertNear(samples[0].time, on - 1, { abs: 0.4 });
         assertNear(samples.at(-1).time, off + 0.5, { abs: 0.4 });
         assertNear(samples.length, (samples.at(-1).time - samples[0].time) / 0.01 + 1, { abs: 3 });
@@ -436,9 +448,7 @@ test("history: the detail while the output is on, with the time before and after
     }
 
     const all = await getData(bb3, source, "u.mon", on - 3, off + 3, 5000);
-    // the seconds around the detail
-    assert.ok(!isSample(all[0]) && !isSample(all.at(-1)));
-    const steady = all.filter(p => isSample(p) && p.time > on + 0.7 && p.time < off - 0.3);
+    const steady = all.filter(p => p.time > on + 0.7 && p.time < off - 0.3);
     assert.ok(steady.length > 100);
     for (const sample of steady) {
         assertNear(sample.avg, 5, { abs: 0.05 });
@@ -455,8 +465,8 @@ test("history: the detail while the output is on, with the time before and after
     const time = now();
     await setOutput(bb3, true);
     await sleep(2500);
-    assert.ok((await getData(bb3, source, "u.mon", time, now(), 5000)).every(p => !isSample(p)));
-    assert.ok((await getData(bb3, source, "u.mon", on, off, 5000)).some(isSample));
+    assert.deepEqual(await getData(bb3, source, "u.mon", time, now(), 5000), []);
+    assert.ok((await getData(bb3, source, "u.mon", on, off, 5000)).length > 250);
 });
 
 test("history: the newest samples can be read many times a second", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
@@ -468,16 +478,14 @@ test("history: the newest samples can be read many times a second", { slots: { 1
     await setOutput(bb3, true);
     await waitFor(async () => {
         const samples = await getData(bb3, source, "u.mon", now() - 1, now());
-        return samples.length > 80 && samples.every(isSample);
+        return samples.length > 80;
     }, "a second of samples");
-    // the summary of the seconds before them comes later
     await sleep(2000);
 
-    // a time that starts between the last sample of a second and its end is without the summary of that second
     const second = Math.floor(now()) - 1;
     for (const start of [0.002, 0.005, 0.008]) {
         const samples = await getData(bb3, source, "u.mon", second - start, second + 0.5);
-        assert.ok(samples.length >= 49 && samples.every(isSample), `${start}: ${samples.length}`);
+        assert.ok(samples.length >= 49, `${start}: ${samples.length}`);
     }
 
     // over more than one write to the disk, the second half with a recording of the same field too
@@ -492,7 +500,6 @@ test("history: the newest samples can be read many times a second", { slots: { 1
         }
         const time = now();
         const samples = await getData(bb3, source, "u.mon", time - 1, time);
-        assert.ok(samples.every(isSample), JSON.stringify(samples.filter(sample => !isSample(sample))));
         // they are here at once, none is missing or there twice
         assertNear(samples.at(-1).time, time, { abs: 0.5 });
         for (let i = 1; i < samples.length; i++) {
@@ -512,7 +519,7 @@ test("history: the newest samples can be read many times a second", { slots: { 1
     assert.deepEqual(await bb3.errors(), []);
 });
 
-test("history: rules at the full rate, with a level and for a single field", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+test("history: more rules record the same field", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
     const source = await getSource(bb3, 1);
     await bb3.write("INST:SEL CH1");
     await bb3.write("SIMU:LOAD 10");
@@ -534,16 +541,76 @@ test("history: rules at the full rate, with a level and for a single field", { s
     const isHigh = e => e.type.startsWith("DETAIL_") && e.text === "high";
     await waitFor(async () => (await getEvents(bb3)).some(e => isHigh(e) && e.type === "DETAIL_STOPPED"), "DETAIL_STOPPED");
 
-    const voltage = (await getData(bb3, source, "u.mon", high - 2, low + 2, 10000)).filter(isSample);
-    // only the better rule has the voltage
+    // the samples of the faster rule where it has them, of the slower one before and after it
+    const all = await getData(bb3, source, "u.mon", high - 2, low + 2, 10000);
+    const voltage = all.filter(p => p.length < 0.01);
+    const slow = all.filter(p => p.length > 0.01);
+    assert.ok(slow.length >= 25 && slow.every(p => Math.abs(p.length - 0.1) < 1e-3), `${slow.length} samples`);
+    assert.ok(slow.every(p => p.time + p.length < voltage[0].time + 0.11 || p.time > voltage.at(-1).time - 0.11));
     assertNear(voltage[0].time, high - 0.2, { abs: 0.3 });
     assertNear(voltage.at(-1).time, low, { abs: 0.4 });
     assert.ok(voltage[0].length <= 0.0011, `the period ${voltage[0].length}`);
     assertNear(voltage.length, (voltage.at(-1).time - voltage[0].time) / voltage[0].length, { rel: 0.03 });
-    const current = (await getData(bb3, source, "i.mon", high - 1, low + 1, 10000)).filter(isSample);
+    // the slower rule recorded it all the time
+    const runs = await waitFor(() => {
+        const files = getDetailRuns(bb3.sim, source, "all");
+        return files["u.mon"]?.at(-1).end > low && files;
+    }, "the file of the slower rule", WRITE_PERIOD_MS + 3000);
+    for (const field of ["u.mon", "i.mon"]) {
+        assert.equal(runs[field].length, 1);
+        assertNear(runs[field][0].count * 0.1, runs[field][0].end - runs[field][0].time, { abs: 0.01 });
+        assert.ok(runs[field][0].time < high - 2 && runs[field][0].ranges);
+    }
+    assert.ok(getDetailRuns(bb3.sim, source, "high")["u.mon"].every(run => !run.ranges));
+    const current = await getData(bb3, source, "i.mon", high - 1, low + 1, 10000);
     assertNear(current[0].length, 0.1, { abs: 1e-3 });
     assertNear(current.length, (low - high + 2) / 0.1, { abs: 3 });
     assert.deepEqual((await getEvents(bb3)).filter(isHigh).map(e => e.type), ["DETAIL_STARTED", "DETAIL_STOPPED"]);
+});
+
+test("history: a short pulse is in the minimum and the maximum of a slow rule", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
+    const source = await getSource(bb3, 1);
+    await deleteRules(bb3, source);
+    await recordAlways(bb3, source, "u.mon", 1);
+    await bb3.write("INST:SEL CH1");
+    await bb3.write("CURR 1");
+    await bb3.write("VOLT 5");
+    await setOutput(bb3, true);
+    await sleep(4000);
+    // for some ms
+    const time = now();
+    await bb3.write("VOLT 12");
+    await bb3.write("VOLT 5");
+    await sleep(3500);
+
+    const check = async data => {
+        const pulse = data.filter(p => p.max > 8);
+        assert.ok(pulse.length >= 1 && pulse.length <= 2, JSON.stringify(data));
+        assert.ok(pulse[0].time <= time + 0.1 && pulse.at(-1).time + pulse.at(-1).length >= time);
+        assert.ok(pulse.every(p => p.avg < 7 && p.min > 4 && p.min < 5.5), JSON.stringify(pulse));
+    };
+    const samples = await getData(bb3, source, "u.mon", time - 3, time + 3);
+    assert.ok(samples.length >= 4 && samples.every(p => Math.abs(p.length - 1) < 1e-3));
+    await check(samples);
+    await check(await getData(bb3, source, "u.mon", time - 100, time + 100, 40));
+    const [sample] = rows(parse(await bb3.query(`SENS:HIST:SAMP? "${source}","u.mon",${time + 0.02}`)).slice(1), ["time", "length", "min", "max", "avg", "valid"]);
+    assertNear(sample.length, 1, { abs: 1e-3 });
+    // the measured maximum too
+    const statistics = parse(await bb3.query(`SENS:HIST:STAT? "${source}","u.mon",${time - 3},${time + 3}`));
+    assert.equal(statistics[2], Math.max(...samples.map(p => p.max)));
+});
+
+test("history: the values of each second of an older BB3+ are deleted at the start", {
+    slots: { 1: "dcp405plus" },
+    simOnly: true,
+    beforeStart: stateDir => {
+        const folder = path.join(stateDir, "history", "samples", "OLD-1", "summary");
+        fs.mkdirSync(folder, { recursive: true });
+        fs.writeFileSync(path.join(folder, "20261222.1s"), "x");
+    },
+}, async bb3 => {
+    await getSource(bb3, 1);
+    assert.ok(!fs.existsSync(path.join(bb3.sim.stateDir, "history", "samples", "OLD-1", "summary")));
 });
 
 test("history: the detail of the inputs of BB3+", { slots: { 1: "dcp405plus" }, simOnly: true }, async bb3 => {
@@ -554,7 +621,7 @@ test("history: the detail of the inputs of BB3+", { slots: { 1: "dcp405plus" }, 
     await sleep(1000);
     await bb3.write("SIMU:PIN1 OFF");
     await sleep(1500);
-    const samples = (await getData(bb3, "bb3", "din", now() - 5, now(), 10000)).filter(isSample);
+    const samples = await getData(bb3, "bb3", "din", now() - 5, now(), 10000);
     const ones = samples.filter(p => p.min & 1);
     assertNear(ones.at(-1).time - ones[0].time, 1, { abs: 0.3 });
     assertNear(ones[0].time - samples[0].time, 0.1, { abs: 0.05 });
@@ -592,6 +659,7 @@ test("history: protected ranges and deleting", { slots: { 1: "dcp405plus", 2: "d
     const source = await getSource(bb3, 1);
     const other = await getSource(bb3, 2);
     await bb3.write(`SENS:HIST:RULE "${source}","all","u.mon","",0.01,0,0,0,0`);
+    await recordAlways(bb3, other);
     await sleep(3000);
     await bb3.write('SENS:HIST:BOOK "gone",(@101)');
     await sleep(4000);
@@ -615,15 +683,11 @@ test("history: protected ranges and deleting", { slots: { 1: "dcp405plus", 2: "d
     }
     await bb3.write(`SENS:HIST:PROT:DEL ${time - 2},${time + 1}`);
     assert.equal(await bb3.query("SENS:HIST:PROT?"), "0");
-    // whole seconds are deleted, one of them has the start of the protected range
-    await bb3.write(`SENS:HIST:PROT ${time - 1.5},${time + 1},""`);
-    await bb3.expectError(`SENS:HIST:DEL ${time - 60},${time - 1.8},"${source}"`, SCPI_ERROR_EXECUTION_ERROR);
-    await bb3.write(`SENS:HIST:PROT:DEL ${time - 1.5},${time + 1}`);
 
-    // the detail next to the range stays
+    // the samples next to the range stay
     const isInRange = p => p.time > time - 2.6 && p.time < time - 2.1;
     await bb3.write(`SENS:HIST:DEL ${time - 2.6},${time - 2.1},"${source}"`);
-    const left = (await getData(bb3, source, "u.mon", time - 3, time, 5000)).filter(isSample);
+    const left = await getData(bb3, source, "u.mon", time - 3, time, 5000);
     assertNear(left.length, 250, { abs: 4 });
     assert.ok(!left.some(isInRange));
 
@@ -633,17 +697,17 @@ test("history: protected ranges and deleting", { slots: { 1: "dcp405plus", 2: "d
     assert.deepEqual(await getData(bb3, source, "u.mon", ...range, 5000), []);
     assert.equal((await getData(bb3, other, "u.mon", time - 60, time)).length, count);
     const field = (await getCatalog(bb3)).find(f => f.source === source && f.field === "u.mon");
-    assert.equal(field.first, time);
+    assert.ok(field.first === time || field.first === time - 1);
     const bookmarks = (await getEvents(bb3)).filter(e => e.type === "BOOKMARK").map(e => e.text);
     assert.deepEqual(bookmarks, ["stays"]);
 
-    // it goes on, a second is not there twice
+    // it goes on, nothing is there twice
     await sleep(2500);
     const after = await getData(bb3, source, "u.mon", time, now(), 300);
     assert.ok(after.length > 3);
     // (a point has whole samples of 0.01 s)
     assert.ok(after.every(p => p.valid <= p.length + 0.0101), "the valid time");
-    assert.ok((await getData(bb3, source, "u.mon", now() - 2, now(), 5000)).some(isSample));
+    assert.ok((await getData(bb3, source, "u.mon", now() - 2, now(), 5000)).length > 100);
 
     // all of it
     await bb3.write(`SENS:HIST:DEL 0,${now()},""`);
@@ -665,19 +729,19 @@ test("history: the limits of a rule and of the disk", { slots: { 1: "dcp405plus"
     // more than 1000 bytes: only the file that is written stays
     await waitFor(() => getDetailFiles(bb3.sim, source, "all").length === 1, "the limit of the rule");
 
-    // nothing is allowed: no detail, the summary of today stays
+    // nothing is allowed
     await bb3.write("SENS:HIST:LIM 0,0");
     await waitFor(async () => (await getEvents(bb3)).some(e => e.type === "DETAIL_STOPPED" && e.text === "disk limits"), "disk limits");
     await bb3.write("SENS:HIST:LIM 0,0");
     await waitFor(() => getDetailFiles(bb3.sim, source, "all").length === 0, "no detail files");
     const time = now();
     await sleep(2500);
-    const data = await getData(bb3, source, "u.mon", time - 60, now(), 5000);
-    assert.ok(data.length >= 5 && data.every(p => !isSample(p)), `${data.length} seconds`);
+    assert.deepEqual(await getData(bb3, source, "u.mon", time - 60, now(), 5000), []);
+    assert.ok((await getEvents(bb3)).some(e => e.type === "MODULE_STARTED"), "the events of the last day stay");
 
     await bb3.write("SENS:HIST:LIM 20,0");
     await sleep(2500);
-    assert.ok((await getData(bb3, source, "u.mon", now() - 1.5, now(), 5000)).some(isSample));
+    assert.ok((await getData(bb3, source, "u.mon", now() - 1.5, now(), 5000)).length > 100);
     assert.ok((await getLimits(bb3)).maxSize === 20);
 });
 
@@ -706,9 +770,9 @@ test("history: the rules and the detail after a power cut, without the database"
         assert.equal(fs.statSync(file).size, size);
         assert.deepEqual((await getRules(again, source)).map(r => r.name), ["output", "all"]);
         const cut = (await getEvents(again)).findLast(e => e.type === "STARTED").time;
-        samples = (await getData(again, source, "u.mon", from, cut - 0.1, 10000)).filter(isSample);
+        samples = await getData(again, source, "u.mon", from, cut - 0.1, 10000);
         assert.ok(samples.length > 300, `${samples.length} samples`);
-        await waitFor(async () => (await getData(again, source, "u.mon", now() - 1, now(), 1000)).some(isSample), "the rule goes on");
+        await waitFor(async () => (await getData(again, source, "u.mon", now() - 1, now(), 1000)).length > 0, "the rule goes on");
     } finally {
         await sim.kill();
         again.close();
@@ -722,7 +786,7 @@ test("history: the rules and the detail after a power cut, without the database"
         assert.equal(await getSource(again, 1), source);
         assert.deepEqual((await getRules(again, source)).map(r => r.name), ["output"]);
         const last = samples.at(-1).time + 0.001;
-        assert.deepEqual((await getData(again, source, "u.mon", from, last, 10000)).filter(isSample).slice(0, 300), samples.slice(0, 300));
+        assert.deepEqual((await getData(again, source, "u.mon", from, last, 10000)).slice(0, 300), samples.slice(0, 300));
     } finally {
         await sim.stop(again);
         again.close();
@@ -805,17 +869,16 @@ const getSetValues = async bb3 => (await getEvents(bb3)).filter(e => e.type === 
 
 test("history: the power, the rule of the module and the energy", { slots: { 1: "dcp405plus", 2: "demo-psu" }, simOnly: true }, async bb3 => {
     const source = await getSource(bb3, 1);
-    const rule = { name: "output", fields: "u.mon,i.mon,p.mon", condition: "output_enable = 1", period: 0.01, before: 5, after: 5, keep: 604800, size: 0 };
+    const rule = { name: "output", fields: "u.mon,i.mon,p.mon", condition: "output_enable = 1", period: 0.001, before: 3, after: 3, keep: 86400, size: 0 };
     assert.deepEqual(await getRules(bb3, source), [rule]);
-    assert.deepEqual(await getRules(bb3, await getSource(bb3, 2)), [rule]);
+    assert.deepEqual(await getRules(bb3, await getSource(bb3, 2)), [{ ...rule, period: 0.01, before: 5, after: 5, keep: 604800 }]);
     assert.deepEqual(await getRules(bb3, "bb3"), []);
 
     await bb3.write("INST:SEL CH1");
     await bb3.write("SIMU:LOAD 10");
     await bb3.write("CURR 2");
     await bb3.write("VOLT 5");
-    // the seconds before the output is on
-    await sleep(2500);
+    await sleep(3500);
     await setOutput(bb3, true);
     await sleep(6000);
     await setOutput(bb3, false);
@@ -826,13 +889,14 @@ test("history: the power, the rule of the module and the energy", { slots: { 1: 
     const off = events.find(e => e.type === "OUTPUT_OFF").time;
     const steady = p => p.time > on + 1 && p.time + p.length < off - 0.5;
 
-    const samples = (await getData(bb3, source, "p.mon", on, off, 5000)).filter(p => isSample(p) && steady(p));
-    assertNear(samples.length, (off - on - 1.5) / 0.01, { abs: 5 });
+    const samples = (await getData(bb3, source, "p.mon", on, off, 10000)).filter(steady);
+    assertNear(samples.length, (off - on - 1.5) / 0.001, { abs: 50 });
     for (const sample of samples) {
         assertNear(sample.avg, 2.5, { abs: 0.1 });
     }
+    // (made of blocks of 64 samples, each is in the point it starts in)
     const seconds = (await getData(bb3, source, "p.mon", Math.floor(on), Math.floor(on) + 6, 6)).filter(steady);
-    assert.ok(seconds.length >= 3 && seconds.every(p => p.length === 1 && Math.abs(p.avg - 2.5) < 0.1 && Math.abs(p.valid - 1) < 0.02));
+    assert.ok(seconds.length >= 3 && seconds.every(p => p.length === 1 && Math.abs(p.avg - 2.5) < 0.1 && Math.abs(p.valid - 1) < 0.07), JSON.stringify(seconds));
 
     const from = Math.floor(on) - 1;
     const to = Math.ceil(off) + 1;
@@ -988,7 +1052,7 @@ test("history: the data as frames of the push port", { slots: { 1: "dcp405plus" 
             return parseHistoryData(frame[1]);
         };
 
-        // the same points as DATA?, the samples and the seconds
+        // the same points as DATA?, the samples and longer ones
         for (const [id, points] of [[4000000000, 1000], [2, 3]]) {
             const answer = await request(id, `"${source}","u.mon",${range},${points}`);
             assert.equal(answer.error, 0);
@@ -1064,12 +1128,16 @@ test("history: the export to a DLOG file", { slots: { 1: "dcp405plus", 2: "mio16
     assert.deepEqual(await getExport(bb3), { state: "NONE", progress: 0, period: 0, file: "" });
     await deleteRules(bb3, source);
     await deleteRules(bb3, mio);
+    await recordAlways(bb3, source, "u.mon,p.mon", 1);
+    // the fast samples start with the output
+    await bb3.write(`SENS:HIST:RULE "${source}","on","u.mon","output_enable = 1",0.01,0,0,0,0`);
+    await recordAlways(bb3, mio, "ain[0].value", 0.1);
+    await recordAlways(bb3, "bb3", "din", 0.1);
     await bb3.write("INST:SEL CH1");
     await bb3.write("CURR 1");
     await bb3.write("VOLT 5");
-    await sleep(2500);
-    // the detail starts with the output
-    await bb3.write(`SENS:HIST:RULE "${source}","on","u.mon","output_enable = 1",0.01,0,0,0,0`);
+    // what the rules of the modules recorded is before the exported time
+    await sleep(3500);
     await bb3.write("SIMU:PIN1 ON");
     await setOutput(bb3, true);
     await sleep(1500);
@@ -1079,9 +1147,10 @@ test("history: the export to a DLOG file", { slots: { 1: "dcp405plus", 2: "mio16
     const from = to - 6;
     const on = (await getEvents(bb3)).find(e => e.type === "OUTPUT_ON").time;
     const bookmark = (await getEvents(bb3)).find(e => e.type === "BOOKMARK").time;
-    await sleep(1200);
+    // until the last sample of 1 s is over
+    await sleep(2500);
 
-    // the period of the detail
+    // the period of the fastest samples
     const fields = [["bb3", "din"], [source, "u.mon"], [source, "p.mon"], [mio, "ain[0].value"]];
     const dlog = await exportDlog(bb3, from, to, 0, fields);
     assert.equal(dlog.exportPeriod, 0.01);
@@ -1099,8 +1168,13 @@ test("history: the export to a DLOG file", { slots: { 1: "dcp405plus", 2: "mio16
     assert.deepEqual([dlog.columns[0].pinLabel, dlog.columns[3].slotLabel], ["DIN1", "DCP405+ #1"]);
     assert.ok(dlog.columns.every(c => c.color !== "" && c.channelColor !== "" && c.rangeMin < c.rangeMax));
     assert.ok(dlog.columns[3].rangeMax >= 40, "the full range of the voltage");
-    assert.ok(dlog.rows.every(r => r.valid && r.values.slice(3).every(value => !Number.isNaN(value))), "no gaps");
     const timeOf = i => from + (i + 0.5) * 0.01;
+    // no gaps, but where the slow samples of U end and the fast ones start one is left out if its middle is in the fast ones
+    const isMissing = ({ values }) => values.slice(3).some(value => Number.isNaN(value));
+    assert.ok(dlog.rows.every((r, i) => r.valid && (!isMissing(r) || Math.abs(timeOf(i) - on) < 0.7)),
+        JSON.stringify(dlog.rows.map((r, i) => [timeOf(i) - on, ...r.values]).filter((_, i) => isMissing(dlog.rows[i]))));
+    const numMissing = dlog.rows.filter(isMissing).length;
+    assert.ok(numMissing <= 52, `${numMissing} rows, ${dlog.rows.map((r, i) => [timeOf(i) - on, ...r.values]).filter((_, i) => isMissing(dlog.rows[i])).slice(0, 3)}`);
     dlog.rows.forEach(({ values }, i) => {
         if (timeOf(i) > on + 0.3) {
             assertNear(values[3], 5, { abs: 0.05 });
@@ -1111,16 +1185,21 @@ test("history: the export to a DLOG file", { slots: { 1: "dcp405plus", 2: "mio16
         assert.ok(values[1] === 0 && values[2] === 0);
     });
     assert.equal(dlog.rows.at(-1).values[0], 1);
-    assert.deepEqual(dlog.bookmarks, [{ row: Math.floor((bookmark - from) / 0.01), text: "a text longer than a book" }]);
+    assert.deepEqual(dlog.bookmarks.map(b => b.text), ["a text longer than a book"]);
+    assertNear(dlog.bookmarks[0].row, (bookmark - from) / 0.01 - 0.5, { abs: 0.7 });
 
-    // longer rows: the averages, the same as of the points
+    // longer rows: the averages of the samples
     const seconds = await exportDlog(bb3, from, to, 2, [[source, "u.mon"], ["bb3", "din"]]);
-    const points = await getData(bb3, source, "u.mon", from, to, 6);
     assert.equal(seconds.rows.length, 3);
-    seconds.rows.forEach(({ values }, i) => {
-        const [a, b] = points.slice(2 * i, 2 * i + 2);
-        assertNear(values[0], (a.avg * a.valid + b.avg * b.valid) / (a.valid + b.valid), { abs: 1e-3 });
-    });
+    for (const [i, { values }] of seconds.rows.entries()) {
+        const start = from + 2 * i;
+        // the slow ones before it can be in two rows
+        if (start > on + 0.3) {
+            const samples = await getData(bb3, source, "u.mon", start, start + 2);
+            assert.ok(samples.length > 195, `${samples.length} samples`);
+            assertNear(values[0], samples.reduce((sum, p) => sum + p.avg, 0) / samples.length, { abs: 1e-3 });
+        }
+    }
 
     // nothing was recorded then
     const empty = await exportDlog(bb3, 1000, 1010.5, 0, [[source, "u.mon"], ["bb3", "din"]]);

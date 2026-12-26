@@ -4417,7 +4417,7 @@
         "name": "analysis_message",
         "tags": "analysis",
         "type": "string",
-        "defaultValue": "\"Only the 1 s summary was recorded in this time\"",
+        "defaultValue": "\"Nothing was recorded in this time\"",
         "native": true
       },
       {
@@ -4665,6 +4665,49 @@
         "description": "a DLOG file is made too",
         "type": "integer",
         "defaultValue": "0",
+        "native": true
+      },
+      {
+        "objID": "67a5a090-9547-44e9-b7c4-ea20c97f4ca5",
+        "name": "history_total_estimate",
+        "tags": "history",
+        "description": "what the rules of all the modules need",
+        "type": "string",
+        "defaultValue": "\"needs 2.85 GB * in total\"",
+        "native": true
+      },
+      {
+        "objID": "1c8973bf-b015-4c54-ae0d-15a7c40b56df",
+        "name": "history_total_has_star",
+        "tags": "history",
+        "description": "a rule with a condition is in history_total_estimate",
+        "type": "integer",
+        "defaultValue": "1",
+        "native": true
+      },
+      {
+        "objID": "c4703ee9-fd64-4690-9f0a-ae9f24627207",
+        "name": "history_module_estimate",
+        "tags": "history",
+        "type": "string",
+        "defaultValue": "\"needs 1.07 GB * in total\"",
+        "native": true
+      },
+      {
+        "objID": "bce916dd-132f-456f-ab5f-7f6e4b1f1cb0",
+        "name": "history_module_has_star",
+        "tags": "history",
+        "description": "a rule with a condition is in history_module_estimate",
+        "type": "integer",
+        "defaultValue": "1",
+        "native": true
+      },
+      {
+        "objID": "edd33a40-fba4-4a74-ab4c-34dc86b7ea17",
+        "name": "history_listed_rule_estimate",
+        "tags": "history",
+        "type": "string",
+        "defaultValue": "\"needs 1.07 GB *\"",
         "native": true
       }
     ],
@@ -54969,7 +55012,7 @@
                       "left": 0,
                       "top": 0,
                       "width": 768,
-                      "height": 164,
+                      "height": 190,
                       "customInputs": [],
                       "customOutputs": [],
                       "visible": "history_modules > 0",
@@ -54985,25 +55028,69 @@
                       "name": "Modules",
                       "widgets": [
                         {
-                          "objID": "480e0fef-c59e-45e3-0bc1-0757d490906d",
-                          "type": "Text",
+                          "objID": "e9b28c7d-772e-4679-b138-ba36921bae39",
+                          "type": "Container",
                           "left": 0,
                           "top": 0,
                           "width": 768,
                           "height": 30,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "\"RECORDED IN DETAIL\"",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "e5336846-873b-dd39-d283-f8c3243d4069",
-                            "useStyle": "ui_label",
+                            "objID": "5943c7b7-1b01-4434-ac06-e05f78fd5ab3",
+                            "useStyle": "ui_text",
                             "conditionalStyles": [],
                             "childStyles": []
                           },
                           "timeline": [],
                           "eventHandlers": [],
-                          "fitToContent": "none"
+                          "widgets": [
+                            {
+                              "objID": "1c973e6a-5f53-44cf-88eb-6bec75534c92",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 200,
+                              "height": 30,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"RECORDED IN DETAIL\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "b2be9b74-e91c-492f-9c16-7909c5fced5f",
+                                "useStyle": "ui_label",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "79dae169-53b1-4a4f-95fe-99b25f694a53",
+                              "type": "Text",
+                              "left": 208,
+                              "top": 0,
+                              "width": 560,
+                              "height": 30,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "history_total_estimate",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "235ed2a4-6dd9-42df-b8ee-7a8f77ffe889",
+                                "useStyle": "ui_label",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "alignHorizontal": "right"
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            }
+                          ],
+                          "layout": "static"
                         },
                         {
                           "objID": "c7fdd65f-da37-383e-d474-f0afc56cc19b",
@@ -55196,6 +55283,28 @@
                           "alignItems": "stretch",
                           "fitToContent": "height",
                           "dividers": true
+                        },
+                        {
+                          "objID": "f7b497d1-715c-4497-b5f9-0094abf5a8a4",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 768,
+                          "height": 24,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"* If it is recorded all the time: a rule with a condition can need less.\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "3772aa1b-cd6e-4385-8a30-756217fdaaeb",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none",
+                          "visible": "history_total_has_star"
                         }
                       ],
                       "layout": "vertical",
@@ -55930,7 +56039,7 @@
                   "left": 0,
                   "top": 0,
                   "width": 768,
-                  "height": 294,
+                  "height": 320,
                   "customInputs": [],
                   "customOutputs": [],
                   "style": {
@@ -55945,25 +56054,69 @@
                   "name": "Rules",
                   "widgets": [
                     {
-                      "objID": "c5cb71cf-b2b1-d547-6c45-34c582705d33",
-                      "type": "Text",
+                      "objID": "fa9f9829-4f25-42f8-86f4-623ce320450d",
+                      "type": "Container",
                       "left": 0,
                       "top": 0,
                       "width": 768,
                       "height": 30,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"RULES\"",
                       "style": {
                         "isStateStyle": false,
-                        "objID": "978dfff0-e6cd-4712-9771-76ef3f239f95",
-                        "useStyle": "ui_label",
+                        "objID": "613d90d5-2099-4027-b1d5-c4b5a4d57a2a",
+                        "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
                       },
                       "timeline": [],
                       "eventHandlers": [],
-                      "fitToContent": "none"
+                      "widgets": [
+                        {
+                          "objID": "a6d475cb-98e8-42e5-b152-0680de616105",
+                          "type": "Text",
+                          "left": 0,
+                          "top": 0,
+                          "width": 200,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"RULES\"",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "36b02d4b-7e98-475d-a425-62fa0f05728a",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        },
+                        {
+                          "objID": "3cbabbc7-ef70-46d4-bd87-ed897af5a97f",
+                          "type": "Text",
+                          "left": 208,
+                          "top": 0,
+                          "width": 560,
+                          "height": 30,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "history_module_estimate",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "2c77a7ec-0c7e-4042-be33-e43c8e34d12b",
+                            "useStyle": "ui_label",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "alignHorizontal": "right"
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "fitToContent": "none"
+                        }
+                      ],
+                      "layout": "static"
                     },
                     {
                       "objID": "09056e10-85aa-3568-2158-f3517e6d6098",
@@ -56056,7 +56209,7 @@
                                     "type": "Text",
                                     "left": 16,
                                     "top": 5,
-                                    "width": 690,
+                                    "width": 430,
                                     "height": 32,
                                     "customInputs": [],
                                     "customOutputs": [],
@@ -56077,7 +56230,7 @@
                                     "type": "Text",
                                     "left": 16,
                                     "top": 33,
-                                    "width": 690,
+                                    "width": 500,
                                     "height": 26,
                                     "customInputs": [],
                                     "customOutputs": [],
@@ -56088,6 +56241,28 @@
                                       "useStyle": "ui_label",
                                       "conditionalStyles": [],
                                       "childStyles": []
+                                    },
+                                    "timeline": [],
+                                    "eventHandlers": [],
+                                    "fitToContent": "none"
+                                  },
+                                  {
+                                    "objID": "e82e9008-eddf-4b33-8d51-410cdd3c073d",
+                                    "type": "Text",
+                                    "left": 526,
+                                    "top": 0,
+                                    "width": 180,
+                                    "height": 64,
+                                    "customInputs": [],
+                                    "customOutputs": [],
+                                    "data": "history_listed_rule_estimate",
+                                    "style": {
+                                      "isStateStyle": false,
+                                      "objID": "df3f3580-b46e-4463-bb1f-0e60f45e19ba",
+                                      "useStyle": "ui_label",
+                                      "conditionalStyles": [],
+                                      "childStyles": [],
+                                      "alignHorizontal": "right"
                                     },
                                     "timeline": [],
                                     "eventHandlers": [],
@@ -56153,7 +56328,7 @@
                           "height": 64,
                           "customInputs": [],
                           "customOutputs": [],
-                          "data": "\"Only the values of each second are recorded\"",
+                          "data": "\"Nothing is recorded\"",
                           "visible": "history_rules == 0",
                           "style": {
                             "isStateStyle": false,
@@ -56233,6 +56408,28 @@
                       "alignItems": "stretch",
                       "fitToContent": "height",
                       "dividers": true
+                    },
+                    {
+                      "objID": "f1136e39-ce71-427e-8e50-d661ce15685d",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 24,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"* If it is recorded all the time: a rule with a condition can need less.\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "54ebc0d6-a2aa-40ee-9573-e41dbbcbd0bf",
+                        "useStyle": "ui_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none",
+                      "visible": "history_module_has_star"
                     }
                   ],
                   "layout": "vertical",
@@ -70636,7 +70833,7 @@
             "objID": "0d0f86e5-cb49-4060-806f-bde6650176a8",
             "name": "SENSe:HISTory:CATalog?",
             "tags": "history",
-            "description": "The fields in the field history: every sampled field of the modules that were ever installed and of BB3+ itself. Error -250 if the history is off.",
+            "description": "The fields the field history can record: every sampled field of the modules that were ever installed and of BB3+ itself. The rules (`SENSe:HISTory:RULE`) tell what is recorded. Error -250 if the history is off.",
             "parameters": [],
             "response": {
               "objID": "7044f993-5f31-40b7-8b28-af601cd40aaa",
@@ -70647,7 +70844,7 @@
                 }
               ],
               "items": [],
-              "description": "9 values for each field: the source (`\"bb3\"` or the module type and serial number; the type and slot of a module without a serial number), the name of the field, its label, its color in each BB3+ theme (`\"<theme>=#RRGGBB;...\"`), the module channel (1 - n), the unit, the number of bits (0 if it is not a bit field), and the start and the end of its records (UTC, seconds since 1970; 0 if there are none yet). `\"\"` if there are no fields."
+              "description": "9 values for each field: the source (`\"bb3\"` or the module type and serial number; the type and slot of a module without a serial number), the name of the field, its label, its color in each BB3+ theme (`\"<theme>=#RRGGBB;...\"`), the module channel (1 - n), the unit, the number of bits (0 if it is not a bit field), and the start and the end of what is recorded of it (UTC, whole seconds since 1970; 0 if there are none yet). `\"\"` if there are no fields."
             },
             "addressing": {
               "objID": "2b312fdf-edaf-4100-868a-0c540c67720d",
@@ -70658,7 +70855,7 @@
             "objID": "8d7a2705-f631-49eb-9684-9aab6ce861c5",
             "name": "SENSe:HISTory:DATA?",
             "tags": "history",
-            "description": "The records of a field in the field history: the minimum, maximum and average of all its readings. A point is one second or, for a longer time range, as many seconds as it takes to return at most the given number of points. If the points can be shorter than a second they are made of the detail (`SENSe:HISTory:RULE`), or are its samples; where there is no detail they are seconds. Error -250 if the history is off.",
+            "description": "What the field history has of a field: the samples its rules recorded (`SENSe:HISTory:RULE`) or, if there are more of them than the given number of points, points of an equal length with their minimum, maximum and average. The samples of a rule with a period of 0.1 s or longer also have the minimum and the maximum of their readings. Where more rules have recorded the field the points are of the one with the longest samples that are short enough and have the minimum and the maximum, otherwise of the fastest one. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "03e7d4af-e1f3-4488-84d0-c62361087e88",
@@ -70741,7 +70938,7 @@
             "objID": "4d000df3-4537-4cc6-aed5-4f919f82f0cc",
             "name": "SENSe:HISTory:REQuest",
             "tags": "history",
-            "description": "Asks for the records of a field in the field history, as `SENSe:HISTory:DATA?` does, but it doesn't wait for them: they come later as a frame of the push port with the given number (`FRAME_HISTORY_DATA`). Only on a push port connection. Error -250 if the history is off.",
+            "description": "Asks for what the field history has of a field, as `SENSe:HISTory:DATA?` does, but it doesn't wait for them: they come later as a frame of the push port with the given number (`FRAME_HISTORY_DATA`). Only on a push port connection. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "69e08430-9f7d-40a5-988b-2007c025c1b2",
@@ -71020,7 +71217,7 @@
                 }
               ],
               "items": [],
-              "description": "The number of events, then 8 values for each: the time (UTC, seconds since 1970), the type, the source (`\"\"` if not known), the slot (0 is BB3+ itself), the module channel (0 if none), the module field (`\"\"` if none), its value (`nan` if none) and the text. The types are `\"STARTED\"` and `\"STOPPED\"` (BB3+; the text of `STARTED` is `\"not shut down before\"` after a power cut), `\"MODULE_STARTED\"`, `\"MODULE_STOPPED\"`, `\"OUTPUT_ON\"`, `\"OUTPUT_OFF\"`, `\"TRIP\"` (`OVP`, `OCP`, `OPP`, `OTP` or `FAULT`), `\"DETAIL_STARTED\"`, `\"DETAIL_STOPPED\"` (the text: the rule, and why if it is not its condition), `\"SET_VALUE\"` (a set value of the module has a new value; at most one for each 0.1 s, the text then tells how many are left out; the first value of each is there too, with the text `\"first value\"`), `\"SAMPLES_LOST\"` (readings of the field are missing; the value: seconds, `nan` if only the detail misses them; the text: why), `\"BOOKMARK\"`, `\"RECORDING_STARTED\"` and `\"RECORDING_STOPPED\"` (a recording, `SENSe:HISTory:RECording:CATalog?`; the text: its name, the value: its id), `\"CLOCK\"` (the clock was changed by the seconds in the text), `\"ERROR\"` and `\"WARNING\"`."
+              "description": "The number of events, then 8 values for each: the time (UTC, seconds since 1970), the type, the source (`\"\"` if not known), the slot (0 is BB3+ itself), the module channel (0 if none), the module field (`\"\"` if none), its value (`nan` if none) and the text. The types are `\"STARTED\"` and `\"STOPPED\"` (BB3+; the text of `STARTED` is `\"not shut down before\"` after a power cut), `\"MODULE_STARTED\"`, `\"MODULE_STOPPED\"`, `\"OUTPUT_ON\"`, `\"OUTPUT_OFF\"`, `\"TRIP\"` (`OVP`, `OCP`, `OPP`, `OTP` or `FAULT`), `\"DETAIL_STARTED\"`, `\"DETAIL_STOPPED\"` (the text: the rule, and why if it is not its condition), `\"SET_VALUE\"` (a set value of the module has a new value; at most one for each 0.1 s, the text then tells how many are left out; the first value of each is there too, with the text `\"first value\"`), `\"SAMPLES_LOST\"` (readings of the field are missing; the value: seconds, `nan` if not known; the text: why), `\"BOOKMARK\"`, `\"RECORDING_STARTED\"` and `\"RECORDING_STOPPED\"` (a recording, `SENSe:HISTory:RECording:CATalog?`; the text: its name, the value: its id), `\"CLOCK\"` (the clock was changed by the seconds in the text), `\"ERROR\"` and `\"WARNING\"`."
             },
             "addressing": {
               "objID": "25274d95-a207-4e3a-a661-2898fb3f38c0",
@@ -71031,7 +71228,7 @@
             "objID": "d7f19330-2381-438f-aea1-340dc69599e9",
             "name": "SENSe:HISTory:EXPort",
             "tags": "history",
-            "description": "Writes a time range of the field history to a DLOG file, with a column for each field and for each bit of a bit field. A row has the average of the samples in it, or the sample at its middle if the samples are not shorter than the rows; a bit is 1 if it was 1 at any time of the row. Where there is no detail the values are the averages of the seconds. The bookmarks of the range are bookmarks of the file. The command only starts the export, see `SENSe:HISTory:EXPort?`. An existing file is replaced. Error -200 if another export is running, -223 if there are more than 32 columns or the file would be bigger than 4 GB, -254 if there is not enough free space, -250 if the file can't be written or the history is off.",
+            "description": "Writes a time range of the field history to a DLOG file, with a column for each field and for each bit of a bit field. A row has the average of the samples in it, or the sample at its middle if the samples are not shorter than the rows; a bit is 1 if it was 1 at any time of the row. Where nothing was recorded the values are missing (`nan`). The bookmarks of the range are bookmarks of the file. The command only starts the export, see `SENSe:HISTory:EXPort?`. An existing file is replaced. Error -200 if another export is running, -223 if there are more than 32 columns or the file would be bigger than 4 GB, -254 if there is not enough free space, -250 if the file can't be written or the history is off.",
             "parameters": [
               {
                 "objID": "64db6305-7aa5-4ed1-b450-1550f37acc67",
@@ -71079,7 +71276,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Seconds of a row, 0.000001 - 86400. 0: the shortest period of the samples in the range, 1 s if there is no detail."
+                "description": "Seconds of a row, 0.000001 - 86400. 0: the shortest period of the samples in the range."
               },
               {
                 "objID": "0c598e2b-8d79-403f-bd69-c9a67501ba2a",
@@ -71166,7 +71363,7 @@
             "objID": "7177fa94-63bf-45be-b96f-4e28a0bcc5a6",
             "name": "SENSe:HISTory:RULE",
             "tags": "history",
-            "description": "Adds a rule of the detail, or replaces the one with the same name: the samples of the fields are recorded in the field history while the condition is true. Without a rule only the records of the seconds are. A module can give rules, e.g. for the voltage, the current and the power while the output is on. If more rules have a field, the one with the fewest fields records it. Error -250 if the history is off.",
+            "description": "Adds a rule, or replaces the one with the same name: the samples of the fields are recorded in the field history while the condition is true. A field without a rule is not recorded. A module can give rules, e.g. for the voltage, the current and the power while the output is on. Every rule records its fields by itself, so a field can be in more rules: e.g. always in one with samples of 1 s, which is kept for a year, and with every reading in one with a condition, which is kept for a day. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "6523ad01-63e7-49d4-9b50-2400184fd5a4",
@@ -71226,7 +71423,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "Seconds per sample, 0 - 1. A sample is the average of the readings; 0: every reading, at the maximum sample rate of the field."
+                "description": "Seconds per sample, 0 - 1. A sample is the average of the readings, with a period of 0.1 or longer also with their minimum and maximum; 0: every reading, at the maximum sample rate of the field."
               },
               {
                 "objID": "6786b27d-cb98-463d-b58a-4032a24137ea",
@@ -71262,7 +71459,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "The detail is deleted after this many seconds, 0: no limit."
+                "description": "The samples are deleted after this many seconds, 0: no limit."
               },
               {
                 "objID": "6a3611ae-ee4b-4398-8f15-20ad3211e843",
@@ -71274,7 +71471,7 @@
                   }
                 ],
                 "isOptional": false,
-                "description": "The oldest detail is deleted when there are more bytes of it, 0: no limit."
+                "description": "The oldest samples are deleted when there are more bytes of it, 0: no limit."
               }
             ],
             "response": {
@@ -71295,7 +71492,7 @@
             "objID": "e2da664d-bfe4-4ff6-8775-01cc9451a2d2",
             "name": "SENSe:HISTory:RULE?",
             "tags": "history",
-            "description": "The rules of the detail of a source. Error -250 if the history is off.",
+            "description": "The rules of a source. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "d8eb2368-35bd-4eef-9d8d-6665c1d1ea72",
@@ -71330,7 +71527,7 @@
             "objID": "3176c767-5962-4a8d-9d38-e0ce7f150e75",
             "name": "SENSe:HISTory:RULE:DELete",
             "tags": "history",
-            "description": "Deletes a rule of the detail, also one the module gives (`SENSe:HISTory:RULE:DEFault` brings it back). What it recorded stays, until the limits of the disk (`SENSe:HISTory:LIMit`). Error -250 if the history is off.",
+            "description": "Deletes a rule, also one the module gives (`SENSe:HISTory:RULE:DEFault` brings it back). What it recorded stays, until the limits of the disk (`SENSe:HISTory:LIMit`). Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "a5ca3d21-233a-44c0-974b-c40c0fa52b91",
@@ -71499,7 +71696,7 @@
             "objID": "0b984eca-af7f-4915-b655-05de6ece3f12",
             "name": "SENSe:HISTory:DELete",
             "tags": "history",
-            "description": "Deletes a time range of the field history: the records of the seconds it is in, the detail and the events. The recordings stay (`SENSe:HISTory:RECording:DELete`). Error -200 if a part of these seconds is protected. Error -250 if the history is off.",
+            "description": "Deletes a time range of the field history: the samples and the events. The recordings stay (`SENSe:HISTory:RECording:DELete`). Error -200 if a part of it is protected. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "709fd228-503a-41e9-9439-8edaa3d36539",
@@ -71556,7 +71753,7 @@
             "objID": "80dbeae9-278e-43fe-aab0-0ce59fcf3830",
             "name": "SENSe:HISTory:LIMit",
             "tags": "history",
-            "description": "The limits of the field history on the disk. Over them the oldest detail is deleted first, then the oldest records of the seconds with their events. 20 and 10 at first. Error -250 if the history is off.",
+            "description": "The limits of the field history on the disk. Over them the oldest samples of all the rules are deleted, and the events before them. 20 and 10 at first. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "2fc1dbde-2950-4b79-b285-d8e7ae5ca70b",
@@ -71623,7 +71820,7 @@
             "objID": "87cfd11a-8773-418f-ab3b-b1a0a754bae2",
             "name": "SENSe:HISTory:RULE:DEFault",
             "tags": "history",
-            "description": "The rules of the detail are again the ones the module gives: the changed and the deleted ones are back, the added ones are deleted. Error -250 if the history is off.",
+            "description": "The rules of the source are again the ones the module gives: the changed and the deleted ones are back, the added ones are deleted. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "e665b7ff-7c7b-436e-a954-32d882691f18",
@@ -71727,7 +71924,7 @@
             "objID": "91382785-1cc2-4d20-a4a0-02a46c8fb34e",
             "name": "SENSe:HISTory:SAMPle?",
             "tags": "history",
-            "description": "The value of a field at a time: the sample of the detail (`SENSe:HISTory:RULE`) or of a recording that has this time in it. Where there is no detail it is the second, with its minimum, maximum and average. The cursors of the History page show it. Error -250 if the history is off.",
+            "description": "The value of a field at a time: the sample (of a rule, `SENSe:HISTory:RULE`, or of a recording) that has this time in it. If more rules have recorded it, the one of the fastest rule. The cursors of the History page show it. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "1b2cc39a-7caa-4623-b2a4-b5c252900633",
@@ -71775,7 +71972,7 @@
                 }
               ],
               "items": [],
-              "description": "As `SENSe:HISTory:DATA?` for one point: 1 and its 6 values, or 0 if there is no reading at this time."
+              "description": "As `SENSe:HISTory:DATA?` for one point: 1 and its 6 values, or 0 if nothing was recorded at this time."
             },
             "addressing": {
               "objID": "72107750-0826-4845-b7a3-512eb363d062",
@@ -71786,7 +71983,7 @@
             "objID": "85dee298-40ea-40af-9fe3-69c3e6d89244",
             "name": "SENSe:HISTory:STATistics?",
             "tags": "history",
-            "description": "The measurements of a field over a time range, as on the History page. They are of the samples of the detail that have their middle in the range, both ends included. Where there is no detail, and for a range longer than a minute, the first 5 values are of the seconds that have their middle in it. The other values are only of the samples: of all of them, also with gaps between them, at most of the newest 100000000. The command waits for them, with a lot of samples it can take some seconds (`SENSe:HISTory:REQuest:STATistics` doesn't wait). Error -224 for a bit field. Error -250 if the history is off.",
+            "description": "The measurements of a field over a time range, as on the History page. They are of the samples that have their middle in the range, both ends included, also with gaps between them; where more rules have recorded the field, of the ones of the fastest rule. The minimum and the maximum are of the readings, if the samples have them. The values from the RMS on are at most of the newest 100000000 samples. The command waits for them, with a lot of samples it can take some seconds (`SENSe:HISTory:REQuest:STATistics` doesn't wait). Error -224 for a bit field. Error -250 if the history is off.",
             "parameters": [
               {
                 "objID": "1f315f11-b5d7-481c-8d68-24ba634eb7e6",
@@ -72567,7 +72764,7 @@
             "objID": "3ad3651f-4962-46ad-8b1d-7ea348548f8a",
             "name": "SENSe:HISTory:RECording:SAVE",
             "tags": "history, dlog",
-            "description": "Makes a recording of a time range of the field history: a copy of the samples there are (`SENSe:HISTory:RULE`), and where there are none the averages of the seconds. The command only starts it, the state of the recording is `\"SAVING\"` until it is finished; then it is the first one of `SENSe:HISTory:RECording:CATalog?` with this name. Error -200 if another one is being saved, -254 if there is not enough free space, -250 if the history is off.",
+            "description": "Makes a recording of a time range of the field history: a copy of the samples there are (`SENSe:HISTory:RULE`); where more rules have recorded a field, of the ones of the fastest rule. The command only starts it, the state of the recording is `\"SAVING\"` until it is finished; then it is the first one of `SENSe:HISTory:RECording:CATalog?` with this name. Error -200 if another one is being saved, -254 if there is not enough free space, -250 if the history is off.",
             "parameters": [
               {
                 "objID": "bfba3e5f-3548-4a2d-9603-e0f3ac119462",

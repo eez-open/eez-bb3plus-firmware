@@ -19,7 +19,7 @@
 #pragma once
 
 // The SQLite database of the field history: everything except the samples
-// (summary_file.h). Only the history thread uses it.
+// (detail_file.h). Only the history thread uses it.
 
 #include <math.h>
 #include <stdint.h>
@@ -29,6 +29,7 @@
 #include <vector>
 
 #include <bb3/history/chunk_file.h>
+#include <bb3/history/detail_parts.h>
 #include <bb3/history/rule.h>
 
 struct sqlite3;
@@ -48,7 +49,8 @@ struct Field {
     int64_t id = 0;
     int64_t sourceId = 0;
     FieldInfo info;
-    // the first and the end of the last second with a record, UTC, 0 if none
+    // only in the results of getFields: the first and the end of the last second with samples in the files, UTC,
+    // 0 if none
     int64_t firstTime = 0;
     int64_t lastTime = 0;
 };
@@ -78,6 +80,10 @@ struct DetailFile {
     double to = 0;
     uint64_t size = 0;
     int64_t recordingId = 0;
+    // for setFile, and in the results of getFieldFiles only the one that is asked for
+    std::vector<DetailFileField> fields;
+    // only in the results: the database has its fields
+    bool areFieldsKnown = false;
 };
 
 enum RecordingState {
@@ -178,19 +184,17 @@ public:
 
     // Finds the source with the key or adds it, sets its id.
     bool addSource(Source &source);
-    // Finds the field (FieldInfo::isSame) of the source or adds it, sets its id
-    // and times. The label, the color and the channel are changed to the new
+    // Finds the field (FieldInfo::isSame) of the source or adds it, sets its id. The label, the color and the channel are changed to the new
     // ones.
     bool addField(Field &field);
-    // Adds the time to the time the field has records of.
-    bool extendField(int64_t fieldId, int64_t firstTime, int64_t lastTime);
     bool addEvent(const Event &event);
 
     bool getSources(std::vector<Source> &sources);
     // How the history of the module is shown (saved_view.h), empty: it is not known.
     bool getSourceView(const std::string &key, std::string &view);
     bool setSourceView(const std::string &key, const std::string &view);
-    // the last recorded first
+    // In the order they were added. Of more fields with the same name (FieldInfo::isSame) the last recorded one, the others
+    // are at the end.
     bool getFields(int64_t sourceId, std::vector<Field> &fields);
     // from <= time < to, the oldest first, count from the offset; from later than to:
     // to <= time < from, the newest first. Only of the types if they are given.
@@ -206,8 +210,6 @@ public:
     // the value of the last added event of the type of the field, NAN if none
     double getLastValue(int64_t sourceId, const char *type, const std::string &field);
 
-    // the time the fields of the source have records of is not known
-    bool clearFieldTimes(int64_t sourceId);
     // the source with its fields, events, rules and detail files
     bool deleteSource(int64_t sourceId);
 
@@ -222,12 +224,14 @@ public:
     // false also if there is no such rule
     bool deleteRule(int64_t sourceId, const std::string &name);
 
-    // Adds the file or changes its time and size.
+    // Adds the file or changes its time, size and fields.
     bool setFile(const DetailFile &file);
     bool deleteFile(const std::string &path);
     // of the source (0: all) with samples in from <= time < to, the oldest first
     // (from < to), also the ones of the recordings
     bool getFiles(int64_t sourceId, double from, double to, std::vector<DetailFile> &files);
+    // The same of the files that have the field, in the order of the time of the field.
+    bool getFieldFiles(int64_t sourceId, const FieldInfo &info, double from, double to, std::vector<DetailFile> &files);
     bool getRecordingFiles(int64_t recordingId, std::vector<DetailFile> &files);
 
     // Adds the recording with its columns: sets its id, or takes the given one (not 0).
@@ -274,6 +278,7 @@ private:
     bool run(const char *sql, int64_t id);
     bool readRules(const char *sql, int64_t sourceId, std::vector<Rule> &rules);
     bool writeRule(const char *sql, int64_t sourceId, const Rule &rule);
+    bool writeFile(const DetailFile &file);
     bool readFiles(sqlite3_stmt *statement, std::vector<DetailFile> &files);
     bool readColumns(Recording &recording);
     bool copyTo(const std::string &path);

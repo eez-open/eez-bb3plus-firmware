@@ -108,12 +108,12 @@ bool ChunkPayload::read(void *data, uint32_t offset, uint32_t size) {
     if (m_damaged || offset > m_header.length || size > m_header.length - offset) {
         return false;
     }
-    if (offset != m_position && fseek(m_fp, (long)offset - (long)m_position, SEEK_CUR) != 0) {
-        m_damaged = true;
-        return false;
+    if (offset + size <= m_dataSize) {
+        memcpy(data, m_data + offset, size);
+        return true;
     }
-    m_position = offset + size;
-    m_damaged = fread(data, 1, size, m_fp) != size;
+    long position = (long)(m_start + offset);
+    m_damaged = (ftell(m_fp) != position && fseek(m_fp, position, SEEK_SET) != 0) || fread(data, 1, size, m_fp) != size;
     return !m_damaged;
 }
 
@@ -125,56 +125,57 @@ bool ChunkPayload::readAll(std::vector<uint8_t> &data) {
     return !m_damaged;
 }
 
-static bool readFile(const std::string &path, FileKind kind, const ChunkReader &reader, bool check, uint64_t &size) {
-    FILE *fp = openFile(path, "rb");
-    if (!fp) {
+static void addToIndex(std::vector<uint8_t> &index, const ChunkHeader &header, uint64_t offset, const void *payload) {
+    ChunkIndexEntry entry;
+    entry.header = header;
+    entry.offset = (uint32_t)offset;
+    entry.dataSize = header.type == CHUNK_DETAIL ? std::min(header.length, INDEXED_PAYLOAD_SIZE) : header.length;
+    index.insert(index.end(), (const uint8_t *)&entry, (const uint8_t *)&entry + sizeof(entry));
+    index.insert(index.end(), (const uint8_t *)payload, (const uint8_t *)payload + entry.dataSize);
+}
+
+// The payload of the index, false if the file has none.
+static bool readIndex(FILE *fp, uint64_t fileSize, std::vector<uint8_t> &index) {
+    ChunkIndexEnd end;
+    if (fileSize < sizeof(FileHeader) + sizeof(ChunkHeader) + sizeof(end) || fseek(fp, (long)(fileSize - sizeof(end)), SEEK_SET) != 0 ||
+        fread(&end, 1, sizeof(end), fp) != sizeof(end) || end.magic != INDEX_MAGIC || end.length < sizeof(end) ||
+        end.length > MAX_CHUNK_LENGTH || end.length > fileSize - sizeof(FileHeader) - sizeof(ChunkHeader)) {
         return false;
     }
-
-    FileHeader fileHeader;
-    if (fread(&fileHeader, 1, sizeof(fileHeader), fp) != sizeof(fileHeader) || fileHeader.magic != FILE_MAGIC ||
-        fileHeader.version != FILE_VERSION || fileHeader.kind != kind) {
-        fclose(fp);
-        return false;
-    }
-
-    // to find a skipped chunk that is not complete
-    long start = ftell(fp);
-    fseek(fp, 0, SEEK_END);
-    long fileSize = ftell(fp);
-    fseek(fp, start, SEEK_SET);
-
-    size = sizeof(fileHeader);
-    std::vector<FieldInfo> fields;
-    std::vector<uint8_t> data;
+    uint64_t start = fileSize - end.length;
     ChunkHeader header;
-    while (fread(&header, 1, sizeof(header), fp) == sizeof(header)) {
-        if (header.magic != CHUNK_MAGIC || header.length > MAX_CHUNK_LENGTH ||
-            size + sizeof(header) + header.length > (uint64_t)fileSize) {
-            break;
-        }
+    if (fseek(fp, (long)(start - sizeof(header)), SEEK_SET) != 0 || fread(&header, 1, sizeof(header), fp) != sizeof(header) ||
+        header.magic != CHUNK_MAGIC || header.type != CHUNK_INDEX || header.length != end.length ||
+        !ChunkPayload(fp, header, start).readAll(index)) {
+        return false;
+    }
+    index.resize(index.size() - sizeof(end));
+    return true;
+}
 
-        ChunkPayload payload(fp, header);
-        bool isData = header.type != CHUNK_SOURCE && header.type != CHUNK_FIELD;
-        if ((check || !isData) && !payload.readAll(data)) {
-            break;
-        }
+// Gives the chunks of a file to the reader, one after the other.
+class ChunkDispatcher {
+public:
+    ChunkDispatcher(const ChunkReader &reader) : m_reader(reader) {
+    }
 
+    // data: the payload if it isn't a data chunk. False if the chunk can't be one of this file.
+    bool add(const ChunkHeader &header, const uint8_t *data, ChunkPayload &payload) {
         if (header.type == CHUNK_SOURCE) {
-            const uint8_t *p = data.data();
+            const uint8_t *p = data;
             const uint8_t *end = p + header.length;
             SourceInfo source;
             source.moduleName = getText(p, end);
             source.serialNumber = getText(p, end);
-            if (reader.onSource) {
-                reader.onSource(source);
+            if (m_reader.onSource) {
+                m_reader.onSource(source);
             }
         } else if (header.type == CHUNK_FIELD) {
             FieldHeader fieldHeader;
-            if (header.field != fields.size() || header.length < sizeof(fieldHeader)) {
-                break;
+            if (header.field != m_fields.size() || header.length < sizeof(fieldHeader)) {
+                return false;
             }
-            const uint8_t *p = data.data();
+            const uint8_t *p = data;
             const uint8_t *end = p + header.length;
             memcpy(&fieldHeader, p, sizeof(fieldHeader));
             p += sizeof(fieldHeader);
@@ -185,20 +186,95 @@ static bool readFile(const std::string &path, FileKind kind, const ChunkReader &
             field.name = getText(p, end);
             field.label = getText(p, end);
             field.color = getText(p, end);
-            fields.push_back(field);
-            if (reader.onField) {
-                reader.onField(field);
+            m_fields.push_back(field);
+            if (m_reader.onField) {
+                m_reader.onField(field);
             }
-        } else {
-            if (header.field >= fields.size()) {
-                break;
+        } else if (header.type != CHUNK_INDEX) {
+            if (header.field >= m_fields.size()) {
+                return false;
             }
-            if (reader.onChunk) {
-                reader.onChunk(fields[header.field], header.type, header.time, payload);
-                if (payload.isDamaged()) {
-                    break;
-                }
+            if (m_reader.onChunk) {
+                m_reader.onChunk(m_fields[header.field], header.type, header.time, payload);
             }
+        }
+        return true;
+    }
+
+private:
+    const ChunkReader &m_reader;
+    std::vector<FieldInfo> m_fields;
+};
+
+static bool isDataChunk(const ChunkHeader &header) {
+    return header.type != CHUNK_SOURCE && header.type != CHUNK_FIELD;
+}
+
+static void readByIndex(FILE *fp, const std::vector<uint8_t> &index, const ChunkReader &reader) {
+    ChunkDispatcher dispatcher(reader);
+    ChunkIndexEntry entry;
+    for (size_t position = 0; position + sizeof(entry) <= index.size(); position += entry.dataSize) {
+        memcpy(&entry, index.data() + position, sizeof(entry));
+        position += sizeof(entry);
+        if (entry.dataSize > index.size() - position || entry.dataSize > entry.header.length ||
+            (!isDataChunk(entry.header) && entry.dataSize < entry.header.length)) {
+            break;
+        }
+        const uint8_t *data = index.data() + position;
+        ChunkPayload payload(fp, entry.header, (uint64_t)entry.offset + sizeof(ChunkHeader), data, entry.dataSize);
+        // (a damaged chunk doesn't matter for the others)
+        if (!dispatcher.add(entry.header, data, payload)) {
+            break;
+        }
+    }
+}
+
+// check: all of the file, index: gets the entries of its chunks.
+static bool readFile(const std::string &path, const ChunkReader &reader, bool check, uint64_t &size, std::vector<uint8_t> *index = nullptr) {
+    FILE *fp = openFile(path, "rb");
+    if (!fp) {
+        return false;
+    }
+
+    FileHeader fileHeader;
+    if (fread(&fileHeader, 1, sizeof(fileHeader), fp) != sizeof(fileHeader) || fileHeader.magic != FILE_MAGIC ||
+        fileHeader.version != FILE_VERSION || fileHeader.kind != FILE_KIND) {
+        fclose(fp);
+        return false;
+    }
+
+    // to find a skipped chunk that is not complete
+    long start = ftell(fp);
+    fseek(fp, 0, SEEK_END);
+    long fileSize = ftell(fp);
+
+    std::vector<uint8_t> data;
+    if (!check && readIndex(fp, (uint64_t)fileSize, data)) {
+        size = (uint64_t)fileSize;
+        readByIndex(fp, data, reader);
+        fclose(fp);
+        return true;
+    }
+    fseek(fp, start, SEEK_SET);
+
+    size = sizeof(fileHeader);
+    ChunkDispatcher dispatcher(reader);
+    ChunkHeader header;
+    while (fread(&header, 1, sizeof(header), fp) == sizeof(header)) {
+        if (header.magic != CHUNK_MAGIC || header.length > MAX_CHUNK_LENGTH ||
+            size + sizeof(header) + header.length > (uint64_t)fileSize) {
+            break;
+        }
+
+        ChunkPayload payload(fp, header, size + sizeof(header));
+        if ((check || !isDataChunk(header)) && !payload.readAll(data)) {
+            break;
+        }
+        if (!dispatcher.add(header, data.data(), payload) || payload.isDamaged()) {
+            break;
+        }
+        if (index && header.type != CHUNK_INDEX) {
+            addToIndex(*index, header, size, data.data());
         }
 
         size += sizeof(header) + header.length;
@@ -211,17 +287,17 @@ static bool readFile(const std::string &path, FileKind kind, const ChunkReader &
     return true;
 }
 
-bool readChunkFile(const std::string &path, FileKind kind, const ChunkReader &reader) {
+bool readChunkFile(const std::string &path, const ChunkReader &reader) {
     uint64_t size;
-    return readFile(path, kind, reader, false, size);
+    return readFile(path, reader, false, size);
 }
 
-bool checkChunkFile(const std::string &path, FileKind kind, uint64_t &validSize, std::vector<FieldInfo> *fields) {
+bool checkChunkFile(const std::string &path, uint64_t &validSize, std::vector<FieldInfo> *fields) {
     ChunkReader reader;
     if (fields) {
         reader.onField = [fields](const FieldInfo &field) { fields->push_back(field); };
     }
-    return readFile(path, kind, reader, true, validSize);
+    return readFile(path, reader, true, validSize);
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -230,9 +306,10 @@ ChunkWriter::~ChunkWriter() {
     close();
 }
 
-bool ChunkWriter::open(const std::string &path, FileKind kind, int64_t start, uint32_t period, const SourceInfo &source) {
+bool ChunkWriter::open(const std::string &path, int64_t start, const SourceInfo &source) {
     close();
     m_fields.clear();
+    m_index.clear();
 
     std::error_code ec;
     std::filesystem::path fsPath = std::filesystem::u8path(path);
@@ -241,7 +318,9 @@ bool ChunkWriter::open(const std::string &path, FileKind kind, int64_t start, ui
     uint64_t size = std::filesystem::file_size(fsPath, ec);
     // a file cut in its header has nothing in it
     if (!ec && size >= sizeof(FileHeader)) {
-        if (!checkChunkFile(path, kind, m_size, &m_fields)) {
+        ChunkReader reader;
+        reader.onField = [this](const FieldInfo &field) { m_fields.push_back(field); };
+        if (!readFile(path, reader, true, m_size, &m_index)) {
             return false;
         }
         if (m_size < size) {
@@ -262,8 +341,7 @@ bool ChunkWriter::open(const std::string &path, FileKind kind, int64_t start, ui
     FileHeader fileHeader = {};
     fileHeader.magic = FILE_MAGIC;
     fileHeader.version = FILE_VERSION;
-    fileHeader.kind = (uint16_t)kind;
-    fileHeader.period = period;
+    fileHeader.kind = FILE_KIND;
     fileHeader.start = start;
     m_size = sizeof(fileHeader);
     std::string payload;
@@ -286,6 +364,9 @@ bool ChunkWriter::writeChunk(uint16_t type, uint16_t field, int64_t time, const 
     header.crc = 0;
     header.time = time;
     header.crc = getChunkCrc(header, payload);
+    if (type != CHUNK_INDEX) {
+        addToIndex(m_index, header, m_size, payload);
+    }
     m_size += sizeof(header) + length;
     return fwrite(&header, 1, sizeof(header), m_fp) == sizeof(header) && fwrite(payload, 1, length, m_fp) == length;
 }
@@ -327,6 +408,25 @@ bool ChunkWriter::sync() {
 #else
     return fsync(fileno(m_fp)) == 0;
 #endif
+}
+
+bool ChunkWriter::finish() {
+    if (!m_fp) {
+        return false;
+    }
+    ChunkIndexEnd end;
+    // (without an index the file can be read too)
+    if (m_index.size() <= MAX_CHUNK_LENGTH - sizeof(end)) {
+        end.length = (uint32_t)(m_index.size() + sizeof(end));
+        end.magic = INDEX_MAGIC;
+        m_index.insert(m_index.end(), (const uint8_t *)&end, (const uint8_t *)&end + sizeof(end));
+        if (!writeChunk(CHUNK_INDEX, 0, 0, m_index.data(), end.length)) {
+            return false;
+        }
+    }
+    bool ok = sync();
+    close();
+    return ok;
 }
 
 void ChunkWriter::close() {

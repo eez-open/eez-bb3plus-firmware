@@ -20,14 +20,12 @@
 
 /* The field history
 
-What every sampled field of the modules and of BB3+ itself did, kept over
-restarts: a record (minimum, maximum, average) for each second, always, the
-events around it (outputs, bookmarks, errors, ...), and the detail, the samples of
-the fields while their rules (rule.h) say so. It is in the folder history of the
-BB3+ data folder:
+What the sampled fields of the modules and of BB3+ itself did, kept over restarts:
+the detail, the samples of the fields while their rules (rule.h) say so, and the
+events around it (outputs, bookmarks, errors, ...). A field without a rule is not
+recorded. It is in the folder history of the BB3+ data folder:
 
     history.db                      everything but the samples (database.h)
-    samples/<source>/summary/...    the records (summary_file.h)
     samples/<source>/detail/...     the detail (detail_file.h)
     samples/<source>/recordings/... the samples of the recordings, the same format
 
@@ -35,8 +33,7 @@ The oldest is deleted when the history is over its limits (retention.h).
 
 A source is a module, by its type and serial number: its history goes with it to
 another slot. The history thread does all the file work, the control thread only
-adds the readings to the record of the second and, for the detail, copies them
-(field_recorder.h).
+copies the readings (field_recorder.h).
 */
 
 #include <math.h>
@@ -51,7 +48,7 @@ adds the readings to the record of the second and, for the detail, copies them
 
 #include <bb3/history/database.h>
 #include <bb3/history/samples.h>
-#include <bb3/history/summary.h>
+#include <bb3/history/record.h>
 
 namespace eez {
 namespace dlog_file {
@@ -168,10 +165,10 @@ void setSourceView(const std::string &sourceKey, const std::string &view);
 static const uint32_t MAX_DATA_POINTS = 10000;
 
 // At most maxPoints (1 - MAX_DATA_POINTS) points of the time range, in the order
-// of their time, only the ones that have valid readings. If they are shorter than
-// a second they are made of the detail, or are its samples, and where there is no
-// detail they are the seconds of the summary (or the part of a second before or after
-// the detail). The first can start before from.
+// of their time, only the ones that have valid readings. They are the samples of the
+// detail, or are made of more of them if these are too many. Where more rules have
+// recorded the field they are of the fastest one, or of a slower one if its samples are
+// short enough for the points and have the minimum and the maximum of the readings.
 // The field is the last recorded one with the name.
 Result getData(const std::string &sourceKey, const std::string &fieldName, double from, double to, uint32_t maxPoints,
                std::vector<DataPoint> &data);
@@ -214,13 +211,12 @@ struct Statistics {
         }
     }
 };
-// Of the samples of the detail that have their middle in the range (from and to included), and where there is
-// no detail of the seconds of the summary. Of a range that is longer than a minute only of the seconds.
+// Of the samples of the detail that have their middle in the range (from and to included).
 // RESULT_NOT_FOUND also for a bit field.
 Result getStatistics(const std::string &sourceKey, const std::string &fieldName, double from, double to, Statistics &statistics);
 
 // For the spectrum: the samples of the detail that have their middle in the range (from and to included), in the longest
-// part of it without a gap, the newest maxCount of them. No values if there is only the summary. RESULT_NOT_FOUND also for a
+// part of it without a gap, the newest maxCount of them. RESULT_NOT_FOUND also for a
 // bit field.
 Result getSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to, uint32_t maxCount,
                   Samples &samples);
@@ -231,8 +227,7 @@ static const uint64_t MAX_MEASURED_SAMPLES = 100'000'000;
 Result openSamples(const std::string &sourceKey, const std::string &fieldName, double from, double to,
                    std::shared_ptr<analysis::SampleReader> &reader);
 
-// What a cursor at the time shows: the sample of the detail that is there, or the second of the summary where
-// there is no detail. EMPTY_RECORD if there is nothing.
+// What a cursor at the time shows: the sample of the detail that is there, EMPTY_RECORD if there is none.
 Result getSampleAt(const std::string &sourceKey, const std::string &fieldName, double time, DataPoint &point);
 
 // from <= time < to, the oldest first; from later than to: to <= time < from, the newest
@@ -249,7 +244,7 @@ struct ExportParameters {
     double to = 0;
     // in the storage of BB3+ (storage.h), an existing file is replaced
     std::string filePath;
-    // of the rows, 0: the shortest one of the samples in the range, or 1 s
+    // of the rows, 0: the shortest one of the samples in the range
     double period = 0;
     // the keys of the sources and the names of the fields
     std::vector<std::pair<std::string, std::string>> fields;
@@ -368,8 +363,7 @@ Result openRecordingSamples(int64_t id, const std::string &sourceKey, const std:
 Result getRecordingSampleAt(int64_t id, const std::string &sourceKey, const std::string &fieldName, double time, DataPoint &point);
 
 // Makes a recording of a part of the history: what is there of the fields (the keys of the sources and
-// the names of the fields), the samples of the detail and where there are none the averages of the
-// seconds. Returns before it is finished (RECORDING_SAVING). Only one at a time.
+// the names of the fields), the samples of the detail. Returns before it is finished (RECORDING_SAVING). Only one at a time.
 struct SaveParameters {
     std::string name;
     double from = 0;
@@ -383,8 +377,7 @@ Result getProtectedRanges(std::vector<ProtectedRange> &ranges);
 Result addProtectedRange(const ProtectedRange &range);
 Result deleteProtectedRange(double from, double to);
 
-// Deletes the records, the detail and the events with from <= time < to (whole
-// seconds), of the source or of all (empty). A source without anything left that is
+// Deletes the detail and the events with from <= time < to, of the source or of all (empty). A source without anything left that is
 // not in use is deleted too.
 Result deleteRange(double from, double to, const std::string &sourceKey);
 
@@ -408,6 +401,14 @@ struct Usage {
     struct SourceSize {
         uint64_t size = 0;
         std::map<std::string, uint64_t> rules;
+        // Only of a source that is recorded now: what the detail of each rule needs if it is
+        // recorded all the time (INFINITY: no limit), with the inputs of the module that are on now.
+        struct RuleEstimate {
+            double size = 0;
+            // it is recorded all the time only if its condition is always true
+            bool isConditional = false;
+        };
+        std::map<std::string, RuleEstimate> estimates;
     };
     std::map<std::string, SourceSize> sources;
 };

@@ -243,7 +243,7 @@ test("recordings: start, end, list, data, name, export and delete", { slots, env
     await bb3.write(`SENS:HIST:REC:DEL ${id}`);
     assert.deepEqual(await getRecordings(bb3), []);
     assert.deepEqual([getRecordingFolders(bb3, source), getRecordingFolders(bb3, "bb3")], [[], []]);
-    assert.ok((await getHistory(bb3, source, "u.mon", recording.from, recording.to)).every(p => p.length === 1));
+    assert.deepEqual(await getHistory(bb3, source, "u.mon", recording.from, recording.to), []);
     await bb3.expectError(`SENS:HIST:REC:DEL ${id}`, SCPI_ERROR_ILLEGAL_PARAMETER_VALUE);
 });
 
@@ -253,11 +253,12 @@ test("recordings: the sample at a time and the measurements of a time range", { 
     await setItems(bb3, ["U", 101], ["DIN1", 0]);
     await bb3.write(`SENS:DLOG:PER ${PERIOD}`);
     await bb3.write("SENS:DLOG:TIME 4");
-    // the seconds before it
-    await sleep(3000);
+    // the samples of a slow rule before it
+    await bb3.write(`SENS:HIST:RULE "${source}","slow","u.mon","",1,0,0,0,0`);
+    await sleep(6000);
     await bb3.write("INIT:DLOG");
     const { id, from, to } = await waitForState(bb3, "DONE");
-    // the summary of its last second
+    // (the time of samples that are not written yet gets more exact with the ones after them)
     await sleep(2500);
     const samples = await getSamples(bb3, id, source, "u.mon", from - 1, to + 1);
     assert.equal(samples.length, 200);
@@ -272,11 +273,12 @@ test("recordings: the sample at a time and the measurements of a time range", { 
     }
     const [bits] = await getRecordingSampleAt(from + 1, "din", "bb3");
     assert.deepEqual([bits.min, bits.max, bits.avg], [0, 0, NaN]);
-    // before the recording: the second
+    // before the recording: the sample of the rule
     assert.deepEqual(await getRecordingSampleAt(from - 2), []);
-    const [second] = await getSampleAt(from - 2);
-    assert.deepEqual([second.time, second.length], [Math.floor(from - 2), 1]);
-    assert.ok(second.min < 6 && second.max > 14 && Math.abs(second.avg - 10) < 0.1);
+    const [slowSample] = await getSampleAt(from - 2);
+    assertNear(slowSample.length, 1, { abs: 1e-3 });
+    assert.ok(slowSample.time <= from - 2 && slowSample.time > from - 3.001);
+    assert.ok(slowSample.min < 6 && slowSample.max > 14 && Math.abs(slowSample.avg - 10) < 0.1);
     assert.deepEqual(await getSampleAt(1000), []);
 
     const NAMES = ["mean", "min", "max", "integral", "time", "count", "rms", "acRms", "top", "base", "amplitude", "overshoot", "undershoot",
@@ -326,21 +328,25 @@ test("recordings: the sample at a time and the measurements of a time range", { 
         }
     }
 
-    // where there is no detail and over more than a minute: the seconds with their middle in the range
-    const firstSecond = Math.floor(from);
-    const seconds = async (start, end) => (await getHistory(bb3, source, "u.mon", start, end, end - start)).filter(p => p.length === 1);
-    let measured = await getStatistics(firstSecond - 1.6, firstSecond - 0.4);
-    checkBasic(measured, await seconds(firstSecond - 2, firstSecond));
-    assert.ok(measured.count === 0 && Number.isNaN(measured.rms));
-    measured = await getStatistics(firstSecond - 1.4, firstSecond - 0.4);
-    checkBasic(measured, await seconds(firstSecond - 1, firstSecond));
-    measured = await getStatistics(firstSecond - 1.4 - 70, firstSecond + 2.6);
-    checkBasic(measured, await seconds(firstSecond - 71, firstSecond + 3));
-    // seconds, a part of one and samples
-    measured = await getStatistics(firstSecond - 1.6, getMiddle(49) + MARGIN);
-    assertNear(measured.time, from + 50 * PERIOD - (firstSecond - 2), { abs: 0.031 });
-    assert.equal(measured.count, 50);
-    assert.deepEqual(parse(await bb3.query(`SENS:HIST:INT? "${source}","u.mon",${firstSecond - 1.6},${getMiddle(49) + MARGIN}`)), [measured.integral, measured.time]);
+    // before the recording: the samples of the rule with their middle in the range, the minimum and the maximum are of
+    // the readings
+    const slow = (await getHistory(bb3, source, "u.mon", from - 5, from)).filter(p => p.length > 0.9 && p.time + 0.5 < from);
+    assert.ok(slow.length >= 4 && slow.every(p => p.min < 6 && p.max > 14), JSON.stringify(slow));
+    const slowMiddle = i => slow[i].time + 0.5;
+    let measured = await getStatistics(slowMiddle(0) - 0.01, slowMiddle(2) + 0.01);
+    checkBasic(measured, slow.slice(0, 3));
+    assert.equal(measured.count, 3);
+    measured = await getStatistics(slowMiddle(0) + 0.01, slowMiddle(2) + 0.01);
+    checkBasic(measured, slow.slice(1, 3));
+    // the samples of both
+    const start = slowMiddle(1) - 0.01;
+    measured = await getStatistics(start, getMiddle(49) + MARGIN);
+    checkBasic(measured, [...slow.slice(1), ...samples.slice(0, 50)]);
+    assert.equal(measured.count, slow.length - 1 + 50);
+    assert.deepEqual(parse(await bb3.query(`SENS:HIST:INT? "${source}","u.mon",${start},${getMiddle(49) + MARGIN}`)), [measured.integral, measured.time]);
+    // and over more than a minute
+    measured = await getStatistics(start - 70, to);
+    assert.ok(measured.count >= 200 + slow.length && measured.max > 14);
     // a recording is only its samples
     checkBasic(await getRecordingStatistics(from - 70, to + 70), samples);
 
@@ -797,15 +803,16 @@ test("recordings: the file after a power cut", { slots, env, simOnly: true, time
 
 test("recordings: a part of the history as a recording", { slots, env, simOnly: true }, async bb3 => {
     const source = await getSource(bb3, 1);
-    await sleep(2500);
-    // the seconds, then samples of 10 ms
+    await bb3.write(`SENS:HIST:RULE "${source}","slow","u.mon,p.mon","",1,0,0,0,0`);
+    await bb3.write('SENS:HIST:RULE "bb3","slow","din","",1,0,0,0,0');
+    await sleep(3500);
+    // samples of a second, then of 10 ms
     await bb3.write(`SENS:HIST:RULE "${source}","fast","u.mon","",0.01,0,0,0,0`);
     await sleep(4000);
     await bb3.write(`SENS:HIST:RULE:DEL "${source}","fast"`);
     await sleep(3000);
     const to = Math.floor(now()) - 0.5;
     const from = to - 8;
-    const history = await getHistory(bb3, source, "u.mon", from, to);
     await bb3.write(`SENS:HIST:REC:SAVE "kept",${from},${to},"${source}","u.mon","${source}","p.mon","bb3","din"`);
     const recording = await waitForState(bb3, "DONE");
     assert.deepEqual([recording.name, recording.columns], ["kept", 3]);
@@ -813,28 +820,30 @@ test("recordings: a part of the history as a recording", { slots, env, simOnly: 
     assertNear(recording.from, from, { abs: 1e-5 });
     assertNear(recording.to, to, { abs: 1e-5 });
 
+    const history = await getHistory(bb3, source, "u.mon", from, to);
     const samples = await getSamples(bb3, recording.id, source, "u.mon", 0, now());
-    // (a part of a second can be as short, it has the minimum and the maximum of all of it)
-    const isSample = p => p.length < 0.1 && p.min === p.max;
-    const fast = history.filter(isSample);
-    assert.ok(fast.length > 300);
-    assert.deepEqual(samples.filter(isSample).map(p => [p.time, p.avg]), fast.map(p => [p.time, p.avg]));
-    const seconds = samples.filter(p => p.length === 1);
-    assert.ok(seconds.length >= 2, `${seconds.length} seconds`);
-    for (const second of seconds) {
-        assertNear(second.avg, history.find(p => p.length === 1 && Math.abs(p.time - second.time) < 1e-6).avg, { abs: 1e-4 });
-    }
+    assert.ok(samples.filter(p => p.length < 0.1).length > 300);
+    const isSlow = p => p.length > 0.9;
+    const slow = samples.filter(isSlow);
+    assert.ok(slow.length >= 2 && slow.every(p => p.min < 6 && p.max > 14), `${slow.length} slow samples`);
+    // the same samples with their minimum and maximum
+    assert.equal(samples.length, history.length);
+    samples.forEach((sample, i) => {
+        assertNear(sample.time, history[i].time, { abs: 1e-3 });
+        assert.deepEqual([sample.min, sample.max, sample.avg], [history[i].min, history[i].max, history[i].avg]);
+    });
+    // where the two rules meet the one that is longer is over the others by at most a half of it
     for (let i = 1; i < samples.length; i++) {
-        assert.ok(samples[i].time >= samples[i - 1].time + samples[i - 1].length - 1e-3, `${i} is over the one before it`);
+        assert.ok(samples[i].time >= samples[i - 1].time + samples[i - 1].length / 2 - 1e-3, `${i} is over the one before it`);
     }
-    // fewer points than samples: the seconds are as long as before, there is no gap between them
+    // fewer points than samples: the slow samples are as long as before
     for (const points of [40, 100, 300]) {
         const some = await getSamples(bb3, recording.id, source, "u.mon", recording.from, recording.to, points);
         assert.ok(some.length <= points && some.some(p => p.length < 0.5), `${some.length} of ${points}`);
-        assert.equal(some.filter(p => p.length === 1).length, seconds.length);
+        assert.equal(some.filter(isSlow).length, slow.length);
         assertNear(some.reduce((sum, p) => sum + p.length, 0), samples.reduce((sum, p) => sum + p.length, 0), { abs: 0.6 });
     }
-    // the fields without a rule are seconds
+    // the other fields have only the slow rule
     assert.ok((await getSamples(bb3, recording.id, source, "p.mon", 0, now())).length >= 6);
     assert.ok((await getSamples(bb3, recording.id, "bb3", "din", 0, now())).length >= 6);
 

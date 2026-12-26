@@ -539,7 +539,7 @@ static void storeRecording(bool close) {
     for (auto &writer : g_active->writers) {
         ok = storeFile(*writer, true) && ok;
         if (close || !ok || writer->getFile().size > MAX_DETAIL_FILE_SIZE || getMonotonicTime() - writer->getOpenTime() > MAX_DETAIL_FILE_TIME) {
-            writer->close();
+            ok = finishFile(*writer) && ok;
         }
     }
     ok = g_database.setRecording(g_active->recording) && ok;
@@ -685,7 +685,7 @@ struct SavedField {
     std::unique_ptr<DetailWriter> writer;
 };
 
-// a step: samples of the detail, or (the path is empty) the whole seconds of the summary
+// a step: samples of a file
 struct SaveStep {
     size_t field;
     DetailPart part;
@@ -774,7 +774,6 @@ static Result saveInThread(const SaveParameters &parameters, int64_t &id) {
     return RESULT_OK;
 }
 
-// The parts with samples of the detail, and the seconds between them.
 static bool findSaveSteps(size_t fieldIndex) {
     const SavedField &field = g_save->fields[fieldIndex];
     const Recording &recording = g_save->recording;
@@ -782,33 +781,9 @@ static bool findSaveSteps(size_t fieldIndex) {
     if (!getDetailParts(field.source, field.info, recording.from, recording.to, parts)) {
         return false;
     }
-
-    double end = recording.from;
-    auto addSeconds = [&](double to) {
-        // of a day at once
-        double last = floor(to);
-        for (double from = ceil(end); from < last; from += SECONDS_PER_DAY) {
-            g_save->steps.push_back({ fieldIndex, { "", from, std::min(from + SECONDS_PER_DAY, last) } });
-        }
-    };
     for (const auto &part : parts) {
-        // (a file of the rule can have a break in it, or no samples of the field)
-        double partFrom = part.from;
-        DetailReader reader;
-        reader.onChunk = [&](const DetailChunk &chunk) {
-            if (chunk.time - end >= 1) {
-                if (partFrom < chunk.time) {
-                    g_save->steps.push_back({ fieldIndex, { part.path, partFrom, chunk.time - chunk.realPeriod / 2 } });
-                }
-                partFrom = chunk.time - chunk.realPeriod / 2;
-                addSeconds(chunk.time);
-            }
-            end = std::max(end, chunk.time + chunk.count * chunk.realPeriod);
-        };
-        readDetailFile(part.path, field.info, part.from, part.to, reader);
-        g_save->steps.push_back({ fieldIndex, { part.path, partFrom, part.to } });
+        g_save->steps.push_back({ fieldIndex, part });
     }
-    addSeconds(recording.to);
     return true;
 }
 
@@ -816,38 +791,20 @@ static bool runSaveStep(const SaveStep &step) {
     SavedField &field = g_save->fields[step.field];
     double &period = g_save->recording.period;
     bool ok = true;
-    auto copy = [&](double time, double samplePeriod, double realPeriod, const std::vector<float> &samples, bool continues) {
-        ok = ok && field.writer->copy(0, time, samplePeriod, realPeriod, samples, continues);
-        period = period == 0 ? samplePeriod : std::min(period, samplePeriod);
-    };
-
-    if (!step.part.path.empty()) {
-        DetailReader reader;
-        reader.onChunk = [&](const DetailChunk &chunk) {
-            std::vector<float> samples(chunk.count);
-            if (chunk.read(0, chunk.count, samples.data())) {
-                copy(chunk.time, chunk.period, chunk.realPeriod, samples, chunk.continues);
-            }
-        };
-        readDetailFile(step.part.path, field.info, step.part.from, step.part.to, reader);
-    } else {
-        std::vector<DataPoint> data;
-        readSummary(field.source, field.info, (int64_t)step.part.from, (int64_t)step.part.to,
-                    (uint32_t)(step.part.to - step.part.from) + 1, data);
-        std::vector<float> samples;
-        for (size_t i = 0; i < data.size(); i++) {
-            const Record &record = data[i].record;
-            samples.push_back(field.info.bits > 0 ? (float)((int)record.min | (int)record.max << 8) : record.avg);
-            if (i + 1 == data.size() || data[i + 1].time != data[i].time + 1) {
-                copy(data[i].time + 1 - (double)samples.size(), 1, 1, samples, false);
-                samples.clear();
-            }
+    std::vector<float> samples;
+    std::vector<SampleRange> ranges;
+    DetailReader reader;
+    reader.onChunk = [&](const DetailChunk &chunk) {
+        if (chunk.readAll(samples, ranges)) {
+            ok = ok && field.writer->copy(0, chunk.time, chunk.period, chunk.realPeriod, samples, chunk.continues, ranges);
+            period = period == 0 ? chunk.period : std::min(period, chunk.period);
         }
-    }
+    };
+    readDetailFile(step.part.path, field.info, step.part.from, step.part.to, reader);
 
     if (field.writer->getFile().size > MAX_DETAIL_FILE_SIZE || (field.writer->isOpen() && isDiskFull())) {
-        ok = ok && storeFile(*field.writer, true) && !isDiskFull();
-        field.writer->close();
+        ok = ok && !isDiskFull();
+        ok = finishFile(*field.writer) && ok;
     }
     return storeFile(*field.writer, false) && ok;
 }
@@ -867,8 +824,7 @@ void updateSaving() {
         ok = true;
         bool hasFiles = false;
         for (auto &field : g_save->fields) {
-            ok = storeFile(*field.writer, true) && ok;
-            field.writer->close();
+            ok = finishFile(*field.writer) && ok;
             hasFiles = hasFiles || !field.writer->getFile().path.empty();
         }
         g_save->recording.state = RECORDING_DONE;
@@ -980,7 +936,7 @@ bool checkRecordings(std::map<int64_t, Recording> &found) {
         for (const auto &file : files) {
             uint64_t size;
             fields.clear();
-            checkChunkFile(g_folder + "/" + file.path, FILE_DETAIL, size, &fields);
+            checkChunkFile(g_folder + "/" + file.path, size, &fields);
             for (const auto &info : fields) {
                 readDetailFile(g_folder + "/" + file.path, info, -INFINITY, INFINITY, reader);
             }

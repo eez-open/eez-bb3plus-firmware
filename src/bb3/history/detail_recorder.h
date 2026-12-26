@@ -43,6 +43,12 @@ struct SyncPoint {
     double reading;
 };
 
+// the smallest and the largest reading of a sample, NAN: none
+struct SampleRange {
+    float min;
+    float max;
+};
+
 // Consecutive readings of a stream, or samples made from them.
 struct Block {
     // of the start of the first one
@@ -53,6 +59,8 @@ struct Block {
     // some are missing before it
     bool gap = false;
     std::vector<float> values;
+    // of samples, for each of them; empty: they are not known, or the samples are the readings
+    std::vector<SampleRange> ranges;
 
     // Only of readings: the stream, another one after it was restarted, and the number of the first
     // reading in it.
@@ -80,17 +88,23 @@ public:
         if (!isnan(reading)) {
             m_weight += weight;
             m_sum += reading * weight;
+            m_range.min = fminf(m_range.min, reading);
+            m_range.max = fmaxf(m_range.max, reading);
             if (m_bits) {
                 m_and &= (int)reading;
                 m_or |= (int)reading;
             }
         }
     }
+    const SampleRange &getRange() const {
+        return m_range;
+    }
     // Returns it, NAN without readings, and starts the next one.
     float take() {
         float value = m_weight <= 0 ? NAN : m_bits ? (float)((m_and & 0xFF) | (m_or & 0xFF) << 8) : (float)(m_sum / m_weight);
         m_weight = 0;
         m_sum = 0;
+        m_range = { NAN, NAN };
         m_and = 0xFF;
         m_or = 0;
         return value;
@@ -100,6 +114,7 @@ private:
     bool m_bits;
     double m_weight = 0;
     double m_sum = 0;
+    SampleRange m_range = { NAN, NAN };
     int m_and = 0xFF;
     int m_or = 0;
 };
@@ -109,7 +124,8 @@ private:
 // shorter.
 class Averager {
 public:
-    Averager(double period, bool bits) : m_period(period), m_average(bits) {
+    // hasRanges: the samples of more than one reading have their ranges, not of a bit field
+    Averager(double period, bool bits, bool hasRanges = false) : m_period(period), m_hasRanges(hasRanges && !bits), m_average(bits) {
     }
     // The samples finished with these readings, false if none. The readings of a
     // sample that isn't complete before a gap are left out.
@@ -117,6 +133,7 @@ public:
 
 private:
     double m_period;
+    bool m_hasRanges;
     double m_readingPeriod = 0;
     double m_utcOffset = 0;
     bool m_gap = true;

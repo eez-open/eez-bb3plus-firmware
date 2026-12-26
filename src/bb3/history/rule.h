@@ -74,6 +74,7 @@ private:
     bool m_any = false;
 };
 
+// Each rule records its fields on its own, also a field that other rules have.
 struct Rule {
     // unique in the source, the name of its folder
     std::string name;
@@ -91,6 +92,9 @@ struct Rule {
 };
 
 static const double MAX_RULE_PERIOD = 1;
+// A sample that is this long or longer has also the minimum and the maximum of its readings, so a
+// short change is not lost. They need three times the space, so shorter samples are without them.
+static const double MIN_RANGE_PERIOD = 0.1;
 static const double MAX_RULE_BEFORE = 60;
 static const double MAX_RULE_AFTER = 3600;
 
@@ -99,10 +103,6 @@ bool isValidRuleName(const std::string &name);
 // fields separated by commas
 std::vector<std::string> splitFields(const std::string &text);
 std::string joinFields(const std::vector<std::string> &fields);
-
-// The rule that records the field: the one with the fewest fields that has it,
-// so a rule of a single field wins over the one of its group. -1 if none.
-int findRule(const std::vector<Rule> &rules, const std::string &field);
 
 } // namespace history
 } // namespace eez

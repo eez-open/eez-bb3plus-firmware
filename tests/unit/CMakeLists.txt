@@ -61,6 +61,7 @@ add_library(bb3 OBJECT
     ${SRC}/bb3/history/followed_end.cpp
     set_value_changes_test.cpp
     ${SRC}/bb3/history/set_value_changes.cpp
+    ${SRC}/bb3/history/size_estimate.cpp
     analysis_axes_test.cpp
     ${SRC}/bb3/analysis/analysis_axes.cpp
     analysis_test.cpp
@@ -93,12 +94,10 @@ add_library(bb3 OBJECT
     ${SRC}/bb3/history/retention.cpp
     ${SRC}/bb3/history/rule.cpp
     ${SRC}/bb3/history/chunk_file.cpp
-    ${SRC}/bb3/history/summary_file.cpp
     ${SRC}/bb3/history/field_recorder.cpp
     ${SRC}/bb3/history/multiplier.cpp
     ${SRC}/bb3/history/rows.cpp
     ${SRC}/bb3/history/segments.cpp
-    ${SRC}/bb3/history/summary_maker.cpp
     ${SRC}/bb3/history/database.cpp
     ${SRC}/bb3/libs/sqlite/sqlite3.c
     load_test.cpp

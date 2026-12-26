@@ -17,8 +17,8 @@
  */
 
 /*
- * Unit tests of the field history (src/bb3/history): the summary records and
- * their files, the recorder of a field stream and the database.
+ * Unit tests of the field history (src/bb3/history): the records, the files, the
+ * recorder of a field stream and the database.
  */
 
 #include <math.h>
@@ -33,8 +33,8 @@
 #include <vector>
 
 #include <bb3/history/database.h>
+#include <bb3/history/detail_file.h>
 #include <bb3/history/field_recorder.h>
-#include <bb3/history/summary_file.h>
 
 #include "test.h"
 
@@ -118,26 +118,17 @@ FieldInfo makeField(const char *name, uint8_t bits = 0) {
     return field;
 }
 
-Record makeRecord(float value) {
-    return { value - 1, value + 1, value, 1 };
+// the samples of the field "u" in the file
+std::vector<float> readAll(const std::string &path) {
+    std::vector<float> result;
+    DetailReader reader;
+    reader.onRecord = [&](double, double, const Record &record) { result.push_back(record.avg); };
+    CHECK(readDetailFile(path, makeField("u"), 0, 1e12, reader));
+    return result;
 }
 
-struct Read {
-    std::string name;
-    int64_t time;
-    Record record;
-};
-
-std::vector<Read> readAll(const std::string &path) {
-    std::vector<Read> result;
-    SummaryReader reader;
-    reader.onRecords = [&](const FieldInfo &field, int64_t time, const Record *records, uint32_t count) {
-        for (uint32_t i = 0; i < count; i++) {
-            result.push_back({ field.name, time + i, records[i] });
-        }
-    };
-    CHECK(readSummaryFile(path, reader));
-    return result;
+bool writeSamples(ChunkWriter &writer, double time, const std::vector<float> &samples) {
+    return writeDetail(writer, makeField("u"), time, 1, 1, samples, false);
 }
 
 } // namespace
@@ -161,70 +152,20 @@ TEST(history_records_are_added_by_their_valid_time) {
     CHECK(bits.min == 1 && bits.max == 7);
 }
 
-TEST(history_rollup_finishes_a_period_when_the_next_starts) {
-    Rollup rollup(60);
-    TimedRecord finished;
-    for (int i = 0; i < 60; i++) {
-        CHECK(!rollup.add({ DAY + i, makeRecord((float)i) }, finished));
-    }
-    CHECK(rollup.add({ DAY + 60, makeRecord(100) }, finished));
-    CHECK_EQ(finished.time, DAY);
-    CHECK(finished.record.min == -1 && finished.record.max == 60);
-    CHECK(isNear(finished.record.avg, 29.5));
-    CHECK(rollup.take(finished));
-    CHECK_EQ(finished.time, DAY + 60);
-    CHECK(!rollup.take(finished));
-}
-
-TEST(history_point_range_covers_the_time_with_at_most_max_points) {
-    for (int64_t length : { 1, 59, 60, 61, 1000, 3601, 86400, 1000000, 31536000 }) {
-        for (uint32_t maxPoints : { 2, 7, 100, 1000 }) {
-            int level;
-            int64_t from = DAY + 12345;
-            PointRange range = getPointRange(from, from + length, maxPoints, level);
-            CHECK(range.count >= 1 && range.count <= maxPoints);
-            CHECK(range.start <= from && range.end() >= from + length);
-            CHECK_EQ(range.period % LEVEL_PERIODS[level], 0);
-            CHECK_EQ(range.start % range.period, 0);
-            CHECK(level == NUM_LEVELS - 1 || range.period < LEVEL_PERIODS[level + 1]);
-        }
-    }
-    int level;
-    CHECK_EQ(getPointRange(DAY, DAY + 100, 100, level).period, 1);
-    CHECK_EQ(level, 0);
-    CHECK_EQ(getPointRange(DAY, DAY, 100, level).count, 0);
-    CHECK_EQ(getPointRange(DAY + 50, DAY + 100, 1, level).count, 1);
-}
-
 ////////////////////////////////////////////////////////////////////////////////
 // Files
 
-TEST(history_file_names) {
-    CHECK(getSummaryFilePath("x", DAY + 5, 0) == "x/20251222.1s");
-    CHECK(getSummaryFilePath("x", 951782400, 2) == "x/20000229.1h");
-    int64_t day;
-    int level;
-    CHECK(parseSummaryFileName("20251222.1m", day, level));
-    CHECK_EQ(day, DAY);
-    CHECK_EQ(level, 1);
-    CHECK(parseSummaryFileName("20000229.1h", day, level));
-    CHECK_EQ(day, 951782400);
-    CHECK(!parseSummaryFileName("20251222.1h.new", day, level));
-    CHECK(!parseSummaryFileName("20251322.1h", day, level));
-}
-
 TEST(history_file_cut_at_every_byte_keeps_the_whole_chunks) {
     TestFolder folder;
-    std::string path = getSummaryFilePath(folder.path, DAY, 0);
+    std::string path = folder.path + "/file";
     std::vector<size_t> ends; // the file size after each write
     {
-        SummaryWriter writer;
-        CHECK(writer.open(path, DAY, 1, { "PSU", "123" }));
+        ChunkWriter writer;
+        CHECK(writer.open(path, DAY, { "PSU", "123" }));
         CHECK(writer.sync());
         ends.push_back(readFile(path).size());
         for (int i = 0; i < 3; i++) {
-            Record records[2] = { makeRecord((float)i), makeRecord((float)i + 0.5f) };
-            CHECK(writer.write(makeField("u"), DAY + 2 * i, records, 2));
+            CHECK(writeSamples(writer, (double)DAY + 2 * i, { (float)i, (float)i + 0.5f }));
             CHECK(writer.sync());
             ends.push_back(readFile(path).size());
         }
@@ -238,14 +179,13 @@ TEST(history_file_cut_at_every_byte_keeps_the_whole_chunks) {
         while (numWhole < 3 && ends[numWhole + 1] <= size) {
             numWhole++;
         }
-        SummaryWriter writer;
-        CHECK(writer.open(path, DAY, 1, { "PSU", "123" }));
-        Record record = makeRecord(77);
-        CHECK(writer.write(makeField("u"), DAY + 100, &record, 1));
+        ChunkWriter writer;
+        CHECK(writer.open(path, DAY, { "PSU", "123" }));
+        CHECK(writeSamples(writer, (double)DAY + 100, { 77 }));
         writer.close();
-        auto records = readAll(path);
-        CHECK_EQ(records.size(), 2 * numWhole + 1);
-        CHECK(!records.empty() && records.back().time == DAY + 100 && records.back().record.avg == 77);
+        auto samples = readAll(path);
+        CHECK_EQ(samples.size(), 2 * numWhole + 1);
+        CHECK(!samples.empty() && samples.back() == 77);
     }
 
     // a changed byte in the last chunk
@@ -253,51 +193,96 @@ TEST(history_file_cut_at_every_byte_keeps_the_whole_chunks) {
         std::string damaged = data;
         damaged[i] ^= 0x10;
         writeFile(path, damaged);
-        CHECK_EQ(readAll(path).size(), 4);
+        uint64_t validSize;
+        CHECK(checkChunkFile(path, validSize) && validSize == ends[2]);
     }
+}
+
+TEST(history_file_with_an_index_is_read_as_one_without) {
+    TestFolder folder;
+    std::string path = folder.path + "/file";
+    FieldInfo other = makeField("i");
+    std::vector<float> longSamples(200);
+    for (size_t i = 0; i < longSamples.size(); i++) {
+        longSamples[i] = (float)i;
+    }
+    auto write = [&](ChunkWriter &writer) {
+        CHECK(writer.open(path, DAY, { "PSU", "123" }));
+        CHECK(writeSamples(writer, (double)DAY, { 1, 2 }));
+        CHECK(writeDetail(writer, other, (double)DAY, 1, 1, { 9, 9 }, false));
+        CHECK(writeSamples(writer, (double)DAY + 10, longSamples));
+        CHECK(writeSamples(writer, (double)DAY + 1000, { 5 }));
+    };
+    size_t size;
+    {
+        ChunkWriter writer;
+        write(writer);
+        writer.close();
+        size = readFile(path).size();
+    }
+    auto samples = readAll(path);
+    CHECK_EQ(samples.size(), (size_t)203);
+    {
+        fs::remove(path);
+        ChunkWriter writer;
+        write(writer);
+        CHECK(writer.finish());
+        CHECK(!writer.isOpen());
+        CHECK_EQ((size_t)writer.getSize(), readFile(path).size());
+    }
+    std::string data = readFile(path);
+    CHECK(data.size() > size);
+    CHECK(readAll(path) == samples);
+    SourceInfo source;
+    std::vector<std::string> names;
+    ChunkReader reader;
+    reader.onSource = [&](const SourceInfo &info) { source = info; };
+    reader.onField = [&](const FieldInfo &info) { names.push_back(info.name + info.label); };
+    CHECK(readChunkFile(path, reader));
+    CHECK(source.moduleName == "PSU" && source.serialNumber == "123");
+    CHECK((names == std::vector<std::string>{ "ulabel", "ilabel" }));
+    std::vector<DetailFileField> fields;
+    CHECK(getDetailFileFields(path, fields));
+    CHECK(fields.size() == 2 && fields[0].to == (double)DAY + 1001);
+    uint64_t validSize;
+    CHECK(checkChunkFile(path, validSize) && validSize == data.size());
+
+    // a changed byte in the index, or an index that is not complete
+    for (size_t i = size; i < data.size(); i++) {
+        std::string damaged = data;
+        damaged[i] ^= 0x10;
+        writeFile(path, damaged);
+        CHECK(readAll(path) == samples);
+        CHECK(checkChunkFile(path, validSize) && validSize == size);
+        writeFile(path, data.substr(0, i));
+        CHECK(readAll(path) == samples);
+    }
+
+    // more samples after the index, then a new one
+    writeFile(path, data);
+    ChunkWriter writer;
+    CHECK(writer.open(path, DAY, { "PSU", "123" }));
+    CHECK(writeSamples(writer, (double)DAY + 2000, { 6 }));
+    CHECK(writer.flush());
+    samples.push_back(6);
+    CHECK(readAll(path) == samples);
+    CHECK(writer.finish());
+    CHECK(readAll(path) == samples);
 }
 
 TEST(history_file_of_another_version_is_not_changed) {
     TestFolder folder;
-    std::string path = getSummaryFilePath(folder.path, DAY, 0);
+    std::string path = folder.path + "/file";
     {
-        SummaryWriter writer;
-        CHECK(writer.open(path, DAY, 1, { "PSU", "123" }));
+        ChunkWriter writer;
+        CHECK(writer.open(path, DAY, { "PSU", "123" }));
     }
     std::string data = readFile(path);
     data[4]++;
     writeFile(path, data);
-    SummaryWriter writer;
-    CHECK(!writer.open(path, DAY, 1, { "PSU", "123" }));
+    ChunkWriter writer;
+    CHECK(!writer.open(path, DAY, { "PSU", "123" }));
     CHECK(readFile(path) == data);
-}
-
-TEST(history_minutes_and_hours_are_made_again_from_the_seconds) {
-    TestFolder folder;
-    {
-        SummaryWriter writer;
-        CHECK(writer.open(getSummaryFilePath(folder.path, DAY, 0), DAY, 1, { "PSU", "123" }));
-        std::vector<Record> records;
-        for (int i = 0; i < 3700; i++) {
-            records.push_back(makeRecord((float)i));
-        }
-        CHECK(writer.write(makeField("u"), DAY, records.data(), (uint32_t)records.size()));
-        Record bits = { 1, 3, NAN, 1 };
-        CHECK(writer.write(makeField("din", 8), DAY + 7, &bits, 1));
-    }
-    writeFile(getSummaryFilePath(folder.path, DAY, 1), "damaged");
-    CHECK(rebuildLevels(folder.path, DAY));
-
-    auto minutes = readAll(getSummaryFilePath(folder.path, DAY, 1));
-    CHECK_EQ(minutes.size(), 62 + 1);
-    auto hours = readAll(getSummaryFilePath(folder.path, DAY, 2));
-    CHECK_EQ(hours.size(), 2 + 1);
-    if (hours.size() == 3) {
-        CHECK(hours[0].time == DAY && isNear(hours[0].record.avg, 1799.5, 1e-2) && hours[0].record.validTime == 3600);
-        CHECK(hours[0].record.min == -1 && hours[0].record.max == 3600);
-    }
-    CHECK_EQ(getSummaryDays(folder.path, 1).size(), 1);
-    CHECK(!rebuildLevels(folder.path, DAY + SECONDS_PER_DAY));
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -310,11 +295,19 @@ struct Stream {
     FieldRecorder recorder;
     uint32_t seq = 0;
     float period = 0.01f;
-    std::vector<TimedRecord> records;
+    struct Reading {
+        double time; // UTC
+        float value;
+        double period;
+        // some are missing before it
+        bool gap;
+    };
+    std::vector<Reading> readings;
 
-    explicit Stream(double utcOffset = 1000, bool bits = false) : recorder(bits) {
+    Stream() {
         g_now = 0;
-        g_utcOffset = utcOffset;
+        g_utcOffset = 1000;
+        recorder.setKeepReadings(true);
     }
 
     // readings for the seconds, in chunks of 10
@@ -330,54 +323,42 @@ struct Stream {
             seq += 10;
         }
     }
-    void take(bool all = false) {
-        recorder.takeRecords(records, g_now, all);
+    void take() {
+        std::vector<Block> blocks;
+        CHECK(recorder.takeReadings(blocks));
+        for (const auto &block : blocks) {
+            for (size_t i = 0; i < block.values.size(); i++) {
+                readings.push_back({ block.time + block.utcOffset + i * block.period, block.values[i], block.period, i == 0 && block.gap });
+            }
+        }
     }
 };
 
 } // namespace
 
-TEST(history_recorder_makes_a_record_of_each_second) {
+TEST(history_recorder_keeps_the_readings_with_their_time) {
     Stream stream;
     stream.run(1, 1);
     stream.run(1, 2);
-    stream.run(1, 3);
-    stream.take(true);
-    CHECK_EQ(stream.records.size(), 3);
-    for (size_t i = 0; i < stream.records.size(); i++) {
-        CHECK_EQ(stream.records[i].time, 1000 + i);
-        CHECK(isNear(stream.records[i].record.avg, i + 1.0));
-        CHECK(isNear(stream.records[i].record.validTime, 1));
-    }
-}
-
-TEST(history_recorder_leaves_out_the_lost_readings) {
-    Stream stream;
-    float values[4] = { 5, NAN, 7, NAN };
-    g_now = 0.04;
-    stream.recorder.onFieldSamples(0, values, 4, 0.01f);
-    stream.take(true);
-    CHECK_EQ(stream.records.size(), 1);
-    if (!stream.records.empty()) {
-        CHECK(stream.records[0].record.min == 5 && stream.records[0].record.max == 7 && stream.records[0].record.avg == 6);
-        CHECK(isNear(stream.records[0].record.validTime, 0.02));
+    stream.take();
+    // the missing ones too
+    float values[2] = { 5, NAN };
+    g_now += 0.02;
+    stream.recorder.onFieldSamples(stream.seq, values, 2, 0.01f);
+    stream.take();
+    CHECK_EQ(stream.readings.size(), 202);
+    for (size_t i = 0; i < stream.readings.size(); i++) {
+        const auto &reading = stream.readings[i];
+        CHECK(isNear(reading.time, 1000 + i * 0.01) && reading.gap == (i == 0));
+        CHECK(i == 201 ? isnan(reading.value) : reading.value == (i < 100 ? 1 : i < 200 ? 2 : 5));
     }
 
-    // only lost readings: no record
-    stream.records.clear();
-    float lost[2] = { NAN, NAN };
-    stream.recorder.onFieldSamples(4, lost, 2, 0.01f);
-    stream.take(true);
-    CHECK_EQ(stream.records.size(), 0);
-}
-
-TEST(history_recorder_keeps_the_bits_that_changed) {
-    Stream stream(1000, true);
-    float values[3] = { 3, 1, 5 };
-    g_now = 0.03;
-    stream.recorder.onFieldSamples(0, values, 3, 0.01f);
-    stream.take(true);
-    CHECK(stream.records.size() == 1 && stream.records[0].record.min == 1 && stream.records[0].record.max == 7);
+    // not any more
+    stream.recorder.setKeepReadings(false);
+    stream.readings.clear();
+    stream.run(1, 1);
+    stream.take();
+    CHECK(stream.readings.empty());
 }
 
 TEST(history_recorder_has_the_time_from_the_sync_pulse) {
@@ -389,11 +370,10 @@ TEST(history_recorder_has_the_time_from_the_sync_pulse) {
     CHECK(stream.recorder.getSyncTime() == 0);
     stream.run(1, 1);
     stream.run(1, 2);
-    stream.take(true);
-    CHECK_EQ(stream.records.size(), 2);
-    if (stream.records.size() == 2) {
-        CHECK(stream.records[0].time == 1000 && isNear(stream.records[0].record.avg, 1));
-        CHECK(stream.records[1].time == 1001 && isNear(stream.records[1].record.avg, 2));
+    stream.take();
+    CHECK_EQ(stream.readings.size(), 200);
+    for (size_t i = 0; i < stream.readings.size(); i++) {
+        CHECK(isNear(stream.readings[i].time, 1000 + i * 0.01) && stream.readings[i].value == (i < 100 ? 1 : 2));
     }
 }
 
@@ -426,7 +406,6 @@ TEST(history_recorder_tells_when_the_readings_are_ready) {
 // their own, with the right time. The next pulses don't start another one.
 TEST(history_recorder_corrects_the_time_at_the_first_pulse) {
     Stream stream;
-    stream.recorder.setKeepReadings(true);
     stream.period = 0.0001f;
     stream.run(0.01, 1);
     g_syncPulseTime = 0.0091 - 0.0009;
@@ -453,7 +432,6 @@ TEST(history_recorder_corrects_the_time_at_the_first_pulse) {
 TEST(history_recorder_measures_the_clock_of_the_module) {
     const double REAL_PERIOD = 0.01 * (1 + 200e-6);
     Stream stream;
-    stream.recorder.setKeepReadings(true);
     auto run = [&](double seconds) {
         for (double end = g_now + seconds; g_now < end - 0.05;) {
             float values[10] = {};
@@ -506,10 +484,10 @@ TEST(history_recorder_goes_on_after_the_sequence_number_wraps_around) {
     Stream stream;
     stream.seq = 0xFFFFFFFF - 149;
     stream.run(3, 1);
-    stream.take(true);
-    CHECK_EQ(stream.records.size(), 3);
-    for (const auto &record : stream.records) {
-        CHECK(isNear(record.record.validTime, 1));
+    stream.take();
+    CHECK_EQ(stream.readings.size(), 300);
+    for (size_t i = 0; i < stream.readings.size(); i++) {
+        CHECK(isNear(stream.readings[i].time, 1000 + i * 0.01) && stream.readings[i].gap == (i == 0));
     }
 }
 
@@ -524,12 +502,14 @@ TEST(history_recorder_goes_on_after_a_restart_and_another_period) {
     // the period also changes without a restart
     stream.period = 0.01f;
     stream.run(1, 1);
-    stream.take(true);
-    CHECK_EQ(stream.records.size(), 4);
-    for (size_t i = 0; i < stream.records.size(); i++) {
-        CHECK_EQ(stream.records[i].time, 1000 + i);
-        CHECK(isNear(stream.records[i].record.validTime, 1, 0.011));
+    stream.take();
+    CHECK_EQ(stream.readings.size(), 150 + 1500 + 100);
+    double end = 1000;
+    for (const auto &reading : stream.readings) {
+        CHECK(isNear(reading.time, end, 0.011));
+        end = reading.time + reading.period;
     }
+    CHECK(isNear(end, 1004, 0.011));
 }
 
 TEST(history_recorder_tells_the_time_of_the_missing_readings) {
@@ -553,21 +533,17 @@ TEST(history_recorder_tells_the_time_of_the_missing_readings) {
     CHECK(isNear(missing.time, 0.1, 1e-6) && missing.restarted);
 }
 
-TEST(history_recorder_closes_the_second_when_the_readings_stop) {
+TEST(history_recorder_tells_if_readings_are_coming) {
     Stream stream;
-    stream.run(0.5, 1);
-    g_now = 1 + SummaryMaker::LATE_TIME - 0.1;
-    stream.take();
-    CHECK_EQ(stream.records.size(), 0);
-    g_now += 0.2;
-    stream.take();
-    CHECK_EQ(stream.records.size(), 1);
-    // 10 s without readings
-    g_now = 10;
-    stream.run(1, 2);
-    stream.take(true);
-    CHECK_EQ(stream.records.size(), 2);
-    CHECK_EQ(stream.records.back().time, 1010);
+    CHECK(!stream.recorder.isReceiving());
+    stream.run(1, 1);
+    CHECK(stream.recorder.isReceiving());
+    // restarted, the first reading isn't here yet
+    stream.recorder.onFieldStreamRestarted();
+    g_now += 1;
+    CHECK(stream.recorder.isReceiving());
+    g_now += 1.5;
+    CHECK(!stream.recorder.isReceiving());
 }
 
 TEST(history_recorder_follows_a_clock_change) {
@@ -575,13 +551,11 @@ TEST(history_recorder_follows_a_clock_change) {
     stream.run(1.5, 1);
     g_utcOffset = 500;
     stream.run(1, 2);
-    stream.take(true);
-    CHECK_EQ(stream.records.size(), 4);
-    if (stream.records.size() == 4) {
-        CHECK_EQ(stream.records[1].time, 1001);
-        CHECK(isNear(stream.records[1].record.validTime, 0.5));
-        CHECK_EQ(stream.records[2].time, 501);
-        CHECK_EQ(stream.records[3].time, 502);
+    stream.take();
+    CHECK_EQ(stream.readings.size(), 250);
+    if (stream.readings.size() == 250) {
+        CHECK(stream.readings[149].value == 1 && isNear(stream.readings[149].time, 1001.49));
+        CHECK(stream.readings[150].value == 2 && isNear(stream.readings[150].time, 501.5));
     }
 }
 
@@ -620,8 +594,16 @@ TEST(history_database_keeps_the_sources_fields_and_events) {
         field.sourceId = source.id;
         field.info = makeField("u");
         CHECK(database.addField(field));
-        CHECK(database.extendField(field.id, 100, 110));
-        CHECK(database.extendField(field.id, 50, 60));
+        for (double time : { 100, 50 }) {
+            DetailFile file;
+            file.sourceId = source.id;
+            file.rule = "r";
+            file.path = std::to_string(time);
+            file.from = time;
+            file.to = time + 10;
+            file.fields = { { field.info, time, time + 10, 0.01, false } };
+            CHECK(database.setFile(file));
+        }
         Event event = makeEvent(5.5, "BOOKMARK", "it's \"here\"");
         event.sourceId = source.id;
         event.slotIndex = 2;
@@ -641,14 +623,28 @@ TEST(history_database_keeps_the_sources_fields_and_events) {
     changed.info.label = "new";
     CHECK(database.addField(changed));
     CHECK_EQ(changed.id, field.id);
-    CHECK_EQ(changed.firstTime, 50);
-    CHECK_EQ(changed.lastTime, 110);
     changed.info.unit = 2;
     CHECK(database.addField(changed));
     CHECK(changed.id != field.id);
     std::vector<Field> fields;
     CHECK(database.getFields(source.id, fields));
     CHECK(fields.size() == 2 && fields[0].id == field.id && fields[0].info.label == "new");
+    CHECK(fields.size() == 2 && fields[0].firstTime == 50 && fields[0].lastTime == 110 && fields[1].firstTime == 0);
+    // the other one is recorded later, and there is another field recorded before it
+    Field other = changed;
+    other.info.name = "i";
+    CHECK(database.addField(other));
+    DetailFile file;
+    file.sourceId = source.id;
+    file.rule = "r";
+    file.path = "later";
+    file.from = 200;
+    file.to = 300;
+    file.fields = { { changed.info, 200, 300, 0.01, false }, { other.info, 200, 250, 0.01, false } };
+    CHECK(database.setFile(file));
+    fields.clear();
+    CHECK(database.getFields(source.id, fields) && fields.size() == 3);
+    CHECK(fields.size() == 3 && fields[0].id == changed.id && fields[1].id == other.id && fields[2].id == field.id);
 
     std::vector<Event> events;
     CHECK(database.getEvents(3, 6, 10, 0, events));
