@@ -54,7 +54,6 @@ void showKeypad(Value label, Value initialValue, Value min, Value max, Unit unit
 	options.max = max.toFloat();
 	options.editValueUnit = unit;
 	options.encoderPrecision = precision;
-	options.flags.signButtonEnabled = options.min < 0;
 	options.flags.dotButtonEnabled = true;
 
 	eez::gui::startNumericKeypad(&eez::gui::g_deviceAppContext, label.getString(), initialValue, options, onOk, nullptr, onCancel);

@@ -46,7 +46,6 @@ void getInfoText(char *infoText, int count);
 // appends " [min - max]"
 void appendRangeText(char *text, int count, const Value &minValue, const Value &maxValue);
 
-void onSetInfinityValue();
 void editValue(int16_t dataId);
 // true while the keypad of editValue is open (its value is the edit target)
 bool isEditingValue();
@@ -57,7 +56,7 @@ bool isEditingValue();
 
 namespace edit_mode_keypad {
 
-void enter(const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue);
+void enter(const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue, const Value &precision);
 
 } // namespace edit_mode_keypad
 

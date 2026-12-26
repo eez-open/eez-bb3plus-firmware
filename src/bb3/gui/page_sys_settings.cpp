@@ -923,9 +923,7 @@ static void editOtpLevel(int sensorIndex) {
     options.min = OTP_MIN_LEVEL;
     options.max = OTP_MAX_LEVEL;
     options.def = defaultConf.level;
-    options.enableMaxButton();
     options.enableDefButton();
-    options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
 
     startNumericKeypad("Trip level", Value(temperature::sensors[sensorIndex].prot_conf.level, UNIT_CELSIUS), options, onOtpLevelSet, 0, 0);
@@ -947,9 +945,7 @@ static void editOtpDelay(int sensorIndex) {
     options.min = OTP_MIN_DELAY;
     options.max = OTP_MAX_DELAY;
     options.def = defaultConf.delay;
-    options.enableMaxButton();
     options.enableDefButton();
-    options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
 
     startNumericKeypad("Trip delay", Value(temperature::sensors[sensorIndex].prot_conf.delay, UNIT_SECOND), options, onOtpDelaySet, 0, 0);
@@ -1050,10 +1046,7 @@ void action_sys_settings_fan_edit_manual_level() {
     options.min = 0;
     options.max = 100;
     options.def = FAN_DEFAULT_MANUAL_LEVEL;
-    options.enableMinButton();
-    options.enableMaxButton();
     options.enableDefButton();
-    options.flags.signButtonEnabled = false;
     options.flags.dotButtonEnabled = false;
 
     startNumericKeypad("Manual level", Value((float)fan::getManualLevel(), UNIT_PERCENT), options, onFanManualLevelSet, 0, 0);
@@ -1467,7 +1460,6 @@ void SysSettingsTriggerPage::editDelay() {
     options.min = 0;
     options.max = 3600;
 
-    options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
 
     startNumericKeypad("Trigger delay", Value(m_delay, UNIT_SECOND), options, onDelaySet, 0, 0);
@@ -2401,7 +2393,6 @@ void action_edit_animations_duration() {
     options.def = CONF_DEFAULT_ANIMATIONS_DURATION;
 
     options.enableDefButton();
-    options.flags.signButtonEnabled = false;
     options.flags.dotButtonEnabled = true;
 
     startNumericKeypad("Animation duration", Value(persist_conf::devConf.animationsDuration, UNIT_SECOND), options, onSetAnimationsDuration, 0, 0);

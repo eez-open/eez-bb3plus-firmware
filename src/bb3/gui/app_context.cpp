@@ -742,10 +742,7 @@ float DeviceAppContext::numberInput(const char *label, Unit unit, float min, flo
 
     m_numberInputParams.m_options.editValueUnit = unit;
     m_numberInputParams.m_options.min = min;
-    m_numberInputParams.m_options.enableMinButton();
     m_numberInputParams.m_options.max = max;
-    m_numberInputParams.m_options.enableMaxButton();
-    m_numberInputParams.m_options.flags.signButtonEnabled = m_numberInputParams.m_options.min < 0;
     m_numberInputParams.m_options.flags.dotButtonEnabled = true;
 
     m_numberInputParams.m_input = value;
@@ -787,10 +784,7 @@ bool DeviceAppContext::integerInput(const char *label, int32_t min, int32_t max,
 
     m_integerInputParams.m_options.editValueUnit = UNIT_UNKNOWN;
     m_integerInputParams.m_options.min = (float)min;
-    m_integerInputParams.m_options.enableMinButton();
     m_integerInputParams.m_options.max = (float)max;
-    m_integerInputParams.m_options.enableMaxButton();
-    m_integerInputParams.m_options.flags.signButtonEnabled = false;
     m_integerInputParams.m_options.flags.dotButtonEnabled = false;
 
     m_integerInputParams.m_input = value;

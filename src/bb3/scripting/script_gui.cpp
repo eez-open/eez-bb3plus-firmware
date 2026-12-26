@@ -1198,10 +1198,7 @@ static void showDialogs(uint32_t index) {
         NumericKeypadOptions options;
         options.editValueUnit = integer ? UNIT_UNKNOWN : dialog.unit;
         options.min = (float)dialog.min;
-        options.enableMinButton();
         options.max = (float)dialog.max;
-        options.enableMaxButton();
-        options.flags.signButtonEnabled = dialog.min < 0;
         options.flags.dotButtonEnabled = !integer;
         startNumericKeypad(&g_deviceAppContext, label, Value((float)dialog.value, options.editValueUnit), options,
                            integer ? onIntegerOk : onNumberOk, nullptr, onKeypadCancel);

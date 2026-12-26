@@ -116,7 +116,7 @@ void enter(bool setFocus) {
         pushPage(PAGE_ID_NUMERIC_KEYPAD);
     }
 
-    edit_mode_keypad::enter(g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue);
+    edit_mode_keypad::enter(g_editValue, getAllowZero(widgetCursor, g_focusDataId), g_minValue, g_maxValue, getPrecision(widgetCursor, g_focusDataId));
 }
 
 const Value &getEditValue() {
@@ -263,12 +263,6 @@ static void onSetFloatValue(float value) {
     clearEditValue();
 }
 
-void onSetInfinityValue() {
-    popPage();
-	set(g_editValueWidgetCursor, g_editValueDataId, Value(INFINITY, getEditValueUnit()));
-    clearEditValue();
-}
-
 static void onSetStringValue(char *value) {
 	Value errMessage = isValidValue(g_editValueWidgetCursor, g_editValueDataId, value);
     if (errMessage.isUndefinedOrNull()) {
@@ -304,17 +298,10 @@ void editValue(int16_t dataId) {
         options.editValueUnit = value.getUnit();
 
         options.min = getEditValueMin().getFloat();
-		options.enableMinButton();
 
         auto max = getEditValueMax();
         if (max.getType() != VALUE_TYPE_UNDEFINED) {
-            if (isinf(max.getFloat())) {
-				options.option1Action = NUMERIC_KEYPAD_OPTION_ACTION_SET_TO_INFINITY_VALUE;
-				options.option1ButtonText = INFINITY_SYMBOL;
-            } else {
-                options.max = max.getFloat();
-                options.enableMaxButton();
-            }
+            options.max = max.getFloat();
         }
 
         auto def = getEditValueDef();
@@ -329,7 +316,6 @@ void editValue(int16_t dataId) {
             options.encoderPrecision = precision.getFloat();
         }
 
-        options.flags.signButtonEnabled = options.min < 0;
         options.flags.dotButtonEnabled = true;
 
         startNumericKeypad(0, value, options, onSetFloatValue, 0, onCancel);
@@ -347,7 +333,7 @@ void onKeypadOk(float value) {
     g_numericKeypad.getAppContext()->popPage();
 }
 
-void enter(const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue) {
+void enter(const Value &editValue, bool allowZero, const Value &minValue, const Value &maxValue, const Value &precision) {
     NumericKeypadOptions options;
 
     if (editValue.getType() == VALUE_TYPE_FLOAT) {
@@ -359,11 +345,10 @@ void enter(const Value &editValue, bool allowZero, const Value &minValue, const 
     options.allowZero = allowZero;
     options.min = minValue.getFloat();
     options.max = maxValue.getFloat();
-    options.def = options.min;
-
-    options.enableMaxButton();
-    options.enableMinButton();
-    options.flags.signButtonEnabled = options.min < 0;
+    // the keypad offers the units (e.g. uA) the precision of the value needs
+    if (precision.getType() != VALUE_TYPE_UNDEFINED && precision.toFloat() > 0) {
+        options.encoderPrecision = precision.toFloat();
+    }
     options.flags.dotButtonEnabled = true;
 
     g_numericKeypad.init(&g_deviceAppContext, 0, editValue, options, onKeypadOk, 0, 0);
@@ -808,12 +793,10 @@ static void enterCustomStep() {
     float range = getValueRange(g_stepSelect.cursor, g_stepSelect.dataId);
     if (isfinite(range) && range > 0) {
         options.max = range;
-        options.enableMaxButton();
     }
 
     if (precision > 0) {
         options.min = precision;
-        options.enableMinButton();
         // the keypad offers the units (e.g. uA) the precision needs
         options.encoderPrecision = precision;
     }

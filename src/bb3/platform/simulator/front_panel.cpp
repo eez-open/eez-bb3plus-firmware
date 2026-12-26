@@ -752,10 +752,7 @@ static void editLoadParam(const WidgetCursor &widgetCursor) {
     options.min = (float)(param->min / param->factor);
     options.max = (float)(param->max / param->factor);
     options.def = (float)(param->def / param->factor);
-    options.enableMaxButton();
-    options.enableMinButton();
     options.enableDefButton();
-    options.flags.signButtonEnabled = options.min < 0;
     options.flags.dotButtonEnabled = true;
 
     float value = (float)std::min(g_loadState.params[index] / param->factor, (double)options.max);

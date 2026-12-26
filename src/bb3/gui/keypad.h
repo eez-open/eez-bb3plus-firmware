@@ -32,6 +32,19 @@ void startTextKeypadWithReplacePage(const char *label, const char *text, int min
 
 class DeviceNumericKeypad : public NumericKeypad {
 public:
+	// The keys min, max (∞ if the value has no upper limit) and +/- are the same
+	// on every keypad: they follow from options.min and options.max, whatever the
+	// caller has enabled. The caller chooses only the key def (enableDefButton).
+	void init(
+		AppContext *appContext,
+		const char *label,
+		const Value &value,
+		const NumericKeypadOptions &options,
+		void(*okFloat)(float),
+		void(*okUint32)(uint32_t),
+		void(*cancel)()
+	);
+
 	void onEncoderClicked() override;
 	void onEncoder(int counter) override;
 
@@ -68,11 +81,6 @@ DeviceNumericKeypad *startNumericKeypad(
 	void(*okUint32)(uint32_t),
 	void(*cancel)()
 );
-
-enum {
-	// sets the edited value to INFINITY (edit_mode::editValue, a value without a maximum)
-	NUMERIC_KEYPAD_OPTION_ACTION_SET_TO_INFINITY_VALUE = NUMERIC_KEYPAD_OPTION_USER
-};
 
 extern Keypad g_keypad;
 extern DeviceNumericKeypad g_numericKeypad;

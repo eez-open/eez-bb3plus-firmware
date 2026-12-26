@@ -18,6 +18,7 @@
 
 #include <eez/conf-internal.h>
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -64,6 +65,49 @@ void startTextKeypadWithReplacePage(const char *label, const char *text, int min
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+void DeviceNumericKeypad::init(
+	AppContext *appContext,
+	const char *label,
+	const Value &value,
+	const NumericKeypadOptions &options,
+	void(*okFloat)(float),
+	void(*okUint32)(uint32_t),
+	void(*cancel)()
+) {
+	NumericKeypadOptions keypadOptions = options;
+
+	bool hasDefButton =
+		options.option2Action == NUMERIC_KEYPAD_OPTION_ACTION_DEF ||
+		options.option3Action == NUMERIC_KEYPAD_OPTION_ACTION_DEF;
+
+	keypadOptions.option1Action = NUMERIC_KEYPAD_OPTION_ACTION_NONE;
+	keypadOptions.option2Action = NUMERIC_KEYPAD_OPTION_ACTION_NONE;
+	keypadOptions.option3Action = NUMERIC_KEYPAD_OPTION_ACTION_NONE;
+
+	if (!isnan(options.max)) {
+		keypadOptions.enableMaxButton();
+		if (isinf(options.max)) {
+			keypadOptions.option1ButtonText = INFINITY_SYMBOL;
+		}
+	}
+	if (isfinite(options.min)) {
+		keypadOptions.enableMinButton();
+	}
+	if (hasDefButton) {
+		keypadOptions.enableDefButton();
+	}
+
+	// the third key is in the place of the unit key: the value is entered in its
+	// own unit (s), not in the one that fits the start value (ms)
+	if (keypadOptions.option3Action != NUMERIC_KEYPAD_OPTION_ACTION_NONE) {
+		keypadOptions.flags.unitChangeEnabled = false;
+	}
+
+	keypadOptions.flags.signButtonEnabled = options.min < 0;
+
+	NumericKeypad::init(appContext, label, value, keypadOptions, okFloat, okUint32, cancel);
+}
 
 bool DeviceNumericKeypad::getText(char *text, size_t count) {
 	if (m_state == START && m_editMode && m_appContext->getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
@@ -217,8 +261,6 @@ void executeNumericKeypadOptionHook(int optionActionIndex) {
 			numericKeypad->setMinValue();
 		} else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_DEF) {
 			numericKeypad->setDefValue();
-		} else if (optionAction == NUMERIC_KEYPAD_OPTION_ACTION_SET_TO_INFINITY_VALUE) {
-			edit_mode::onSetInfinityValue();
 		}
 	}
 }
@@ -249,7 +291,8 @@ NumericKeypad *getActiveNumericKeypad() {
 #endif
 
     if (getActivePageId() == PAGE_ID_NUMERIC_KEYPAD) {
-        return (NumericKeypad *)getActivePage();
+        // not getActivePage(): the edit mode opens the page without a page object
+        return &g_numericKeypad;
     }
 
     return 0;

@@ -1091,7 +1091,6 @@ static void enterValueCursor(int cursor) {
     options.editValueUnit = trace->getUnit();
     options.min = -MAX_VALUE;
     options.max = MAX_VALUE;
-    options.flags.signButtonEnabled = true;
     options.flags.dotButtonEnabled = true;
     double value = getValueCursor(cursor);
     startNumericKeypad(cursor == 0 ? "Y1" : "Y2", Value(isNaN(value) ? 0 : (float)value, trace->getUnit()), options, setEnteredValueCursor, nullptr, nullptr);
