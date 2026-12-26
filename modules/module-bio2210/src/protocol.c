@@ -337,6 +337,8 @@ static void update_fields(void) {
 
     f->din = din_read();
     f->din_enabled = din_get_enabled();
+    f->din_tripped = din_is_tripped();
+    f->din_tripped_pins = din_get_tripped_pins();
     f->vio = ioexp_is_vio_3v3();
     // with the pins driven by the function generator
     f->dout = dout_get_output_state();
@@ -422,12 +424,15 @@ static void update_fields(void) {
 
 ////////////////////////////////////////////////////////////////////////////////
 
-// The button of the Diagnostics page
+// The buttons of the module pages
 static void on_action(uint16_t action, int32_t index) {
     (void)index;
     switch (action) {
     case MODULE_ACTION_DIAG_CHECK:
         diag_check();
+        break;
+    case MODULE_ACTION_CLEAR_DIN_PROTECTION:
+        din_clear_protection();
         break;
     }
 }

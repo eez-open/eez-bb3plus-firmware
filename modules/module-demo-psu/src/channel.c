@@ -238,8 +238,9 @@ static void trip(bool *tripped, uint16_t ques_bit, const char *text) {
 
     bb3_status_set_ques(CHANNEL_POWER, ques_bit, true);
 
-    // BB3+ puts this in the event log and shows it, with the channel name added
-    bb3_status_push_event(BB3_EVENT_TYPE_ERROR, CHANNEL_POWER, text);
+    // BB3+ puts this in the event log and shows it, with the channel name added,
+    // until the user confirms it
+    bb3_status_push_event(BB3_EVENT_TYPE_FAULT, CHANNEL_POWER, text);
 }
 
 static void check_protections(bool cc) {

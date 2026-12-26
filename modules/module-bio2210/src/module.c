@@ -67,6 +67,7 @@ void module_tick(void) {
     readings_tick();
     ain_tick();
 
+    din_tick();
     funcgen_tick();
     ioexp_tick();
     diag_tick();

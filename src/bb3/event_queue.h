@@ -181,6 +181,12 @@ void pushEvent(int16_t eventId, const char *info = nullptr);
 // EVENT_TYPE_ERROR, EVENT_TYPE_WARNING or EVENT_TYPE_INFO. An error is shown
 // in a toast that closes by itself.
 void pushModuleEvent(int eventType, const char *text);
+// Fault of a module channel (channelIndex -1: of the module), e.g. a protection
+// that tripped: an error event, shown until the user confirms it (fault_alarm.h).
+void pushModuleFault(int slotIndex, int channelIndex, const char *text);
+
+// false while a page is shown on which there are no messages (e.g. standby)
+bool isErrorMessageAllowed();
 
 void markAsRead();
 void moveToTop();

@@ -39,6 +39,7 @@
 #include <bb3/scripting/scripting.h>
 #include <bb3/uart.h>
 #include <bb3/fan.h>
+#include <bb3/fault_alarm.h>
 #include <bb3/analysis/remote_analysis.h>
 #include <bb3/storage/storage.h>
 #include <bb3/serial_scpi.h>
@@ -853,6 +854,7 @@ void tick() {
         g_slots[i]->tick();
     }
     modules::tick();
+    fault_alarm::tick();
     bb3_fields::tick();
     push::tick();
     power_channels::tick();

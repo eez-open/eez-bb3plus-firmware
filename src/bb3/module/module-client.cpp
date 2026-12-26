@@ -33,6 +33,7 @@
 #include <bb3/system.h>
 #include <bb3/tasks.h>
 #include <bb3/event_queue.h>
+#include <bb3/fault_alarm.h>
 #include <bb3/power_channels.h>
 #include <bb3/labels-and-colors/labels-and-colors.h>
 
@@ -391,6 +392,10 @@ void ModuleClient::tick() {
 }
 
 void ModuleClient::applyStatus(ModuleChannel *channel, const ChannelStatus &status) {
+    if ((channel->quesCondition & BB3_QUES_PROTECTION) && !(status.quesCondition & BB3_QUES_PROTECTION)) {
+        fault_alarm::onProtectionCleared(channel->channelAddress.slotIndex, channel->channelAddress.channelIndex);
+    }
+
     channel->quesCondition = status.quesCondition;
     channel->operCondition = status.operCondition;
     channel->statusReceived = true;
@@ -398,14 +403,23 @@ void ModuleClient::applyStatus(ModuleChannel *channel, const ChannelStatus &stat
     power_channels::onChannelStatus(channel, status.quesCondition, status.quesEvent, status.operCondition, status.operEvent);
 }
 
-// the event to the event log, with the label of the channel
+// the event to the event log, with the label of the channel: a power channel has its
+// own number (CHn), the others also need the one of the slot
 void ModuleClient::pushEvent(const Event &event) {
     char text[event_queue::MODULE_EVENT_TEXT_MAX_SIZE];
     ModuleChannel *channel = module->getChannel(event.channel);
-    if (channel) {
+    if (channel && channel->channelType == BB3_CHANNEL_TYPE_POWER) {
         snprintf(text, sizeof(text), "%s %s", labels_and_colors::getChannelLabelOrDefault(channel->channelAddress), event.text.c_str());
+    } else if (channel) {
+        snprintf(text, sizeof(text), "Slot %d %s %s", module->slotIndex + 1,
+            labels_and_colors::getChannelLabelOrDefault(channel->channelAddress), event.text.c_str());
     } else {
         snprintf(text, sizeof(text), "Slot %d %s", module->slotIndex + 1, event.text.c_str());
+    }
+
+    if (event.type == BB3_EVENT_TYPE_FAULT) {
+        event_queue::pushModuleFault(module->slotIndex, channel ? (int)event.channel : -1, text);
+        return;
     }
 
     int eventType =

@@ -26,6 +26,7 @@
 #include "ain.h"
 #include "cal.h"
 #include "diag.h"
+#include "din.h"
 #include "eeprom.h"
 #include "ioexp.h"
 #include "readings.h"
@@ -39,9 +40,6 @@
 // a line is low if it was not high for so long: a device of the user may hold it
 // for a while
 #define LINE_LOW_MS 100
-
-// a voltage above +VIO is reported at least for so long
-#define CLAMP_HOLD_MS 1000
 
 // the events of one part are not more frequent
 #define EVENT_INTERVAL_MS 10000
@@ -59,9 +57,6 @@ static bool eeprom_works;
 #define NUM_LINES 3
 static uint32_t line_high_ms[NUM_LINES];
 static uint8_t lines_low;
-
-static bool is_clamped;
-static uint32_t clamped_ms;
 
 static uint32_t period_start_reading;
 static uint32_t readings_per_second;
@@ -109,7 +104,7 @@ diag_status_t diag_get_status(diag_item_t item) {
     case DIAG_EEPROM:
         return eeprom_works ? DIAG_OK : DIAG_ERROR;
     case DIAG_CLAMP:
-        return is_clamped ? DIAG_WARNING : DIAG_OK;
+        return din_is_tripped() ? DIAG_ERROR : DIAG_OK;
     case DIAG_ADC:
         return is_adc_working() ? DIAG_OK : DIAG_ERROR;
     case DIAG_START:
@@ -208,7 +203,22 @@ void diag_get_text(diag_item_t item, char *text, size_t size) {
         break;
     case DIAG_CLAMP:
         // the signal has no other pin to check it: an input that the clamp pulls low
-        add(text, size, "Pin voltage: %s, CLAMP_FAULT is %s, now %s", is_clamped ? "above +VIO on a digital pin" : "not above +VIO",
+        add(text, size, "Pin voltage: ");
+        if (din_is_tripped()) {
+            add(text, size, "%s above +VIO, the digital inputs are blocked, high then:", din_is_over_voltage() ? "is" : "was");
+            uint8_t pins = din_get_tripped_pins();
+            for (uint8_t i = 0; i < NUM_DIN; i++) {
+                if (pins & (1 << i)) {
+                    add(text, size, " DIN%u", i + 1U);
+                }
+            }
+            if (!pins) {
+                add(text, size, " none");
+            }
+        } else {
+            add(text, size, "not above +VIO");
+        }
+        add(text, size, ", CLAMP_FAULT is %s, now %s",
             hw.clamp_is_input ? "an input" : "NOT AN INPUT", hw.clamp_is_high ? "high" : "low");
         break;
     case DIAG_ADC:
@@ -243,7 +253,7 @@ void diag_get_text(diag_item_t item, char *text, size_t size) {
 // Events
 
 // The event of a part that is not OK, at most BB3_STATUS_EVENT_TEXT_MAX_LENGTH
-// characters
+// characters, NULL without an event
 static const char *get_event_text(diag_item_t item) {
     switch (item) {
     case DIAG_CLOCK: return "No 10 MHz clock from BB3+";
@@ -257,7 +267,7 @@ static const char *get_event_text(diag_item_t item) {
         default: return "I/O expander: no answer";
         }
     case DIAG_EEPROM: return eeprom_is_write_failed() ? "EEPROM: write failed" : "EEPROM: no answer";
-    case DIAG_CLAMP: return "Voltage above +VIO on a pin";
+    case DIAG_CLAMP: return NULL; // din.c reports the fault
     case DIAG_ADC: return "Analog inputs not measured";
     case DIAG_START: return "MCU peripheral not started";
     default:
@@ -276,7 +286,7 @@ static const char *get_ok_event_text(diag_item_t item) {
     case DIAG_I2C_LINES: return "I2C lines are high";
     case DIAG_IOEXP: return "I/O expander works";
     case DIAG_EEPROM: return "EEPROM works";
-    case DIAG_CLAMP: return "No voltage above +VIO";
+    case DIAG_CLAMP: return "Digital inputs unblocked";
     case DIAG_ADC: return "Analog inputs measured";
     default: return NULL; // these stay until the next reset
     }
@@ -324,16 +334,6 @@ static void check_lines(void) {
     }
 }
 
-static void check_clamp(void) {
-    uint32_t now = hw_tick_ms();
-    if (hw_is_clamped()) {
-        is_clamped = true;
-        clamped_ms = now;
-    } else if (is_clamped && now - clamped_ms >= CLAMP_HOLD_MS) {
-        is_clamped = false;
-    }
-}
-
 static void check_eeprom(bool write_test) {
     bool worked = eeprom_works;
     eeprom_works = eeprom_check(write_test);
@@ -350,7 +350,6 @@ void diag_init(void) {
         line_high_ms[i] = now;
     }
     lines_low = 0;
-    is_clamped = false;
     eeprom_works = eeprom_check(false);
     memset(reports, 0, sizeof(reports));
     period_start_ms = now;
@@ -374,7 +373,6 @@ static void check_expected_readings(void) {
 
 void diag_tick(void) {
     check_lines();
-    check_clamp();
     check_expected_readings();
 
     uint32_t elapsed = hw_tick_ms() - period_start_ms;
@@ -436,7 +434,7 @@ void diag_update_fields(module_diag_t *f) {
 
     f->eeprom = eeprom_works ? 0 : eeprom_is_write_failed() ? 2 : 1;
     f->eeprom_i2c = eeprom_get_result();
-    f->clamp = is_clamped;
+    f->clamp = din_is_over_voltage();
     f->adc_rate = (int32_t)readings_per_second;
 
     f->failed_init = hw.failed_init;

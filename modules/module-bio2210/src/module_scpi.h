@@ -137,6 +137,14 @@ bb3_scpi_result_t scpi_cmd_inputDigitalState(bb3_scpi_req_t *req, uint8_t channe
 //   pin: INT32
 bb3_scpi_result_t scpi_cmd_inputDigitalStateQ(bb3_scpi_req_t *req, uint8_t channel, int32_t pin);
 
+// INPut:PROTection:CLEar
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+bb3_scpi_result_t scpi_cmd_inputProtectionClear(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
+
+// INPut:PROTection:TRIPped?
+//   chanlist: CHANNEL_LIST, the selected channel if not given
+bb3_scpi_result_t scpi_cmd_inputProtectionTrippedQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist);
+
 // SOURce:DIGital:DATA[:BYTE]
 //   channel: module channel index, BB3_SCPI_NO_CHANNEL if none
 //   value: INT32

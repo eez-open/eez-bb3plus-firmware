@@ -126,9 +126,9 @@ testFault("SDA held low", { BIO2210_SDA_LOW: "1" }, async bb3 => {
 testFault("no 10 MHz clock, an over-voltage on a pin, a crash", { BIO2210_NO_CLOCK: "1", BIO2210_CLAMP: "1", BIO2210_CRASH: "1" }, async bb3 => {
     const items = await getDiagnostics(bb3);
     assert.equal(items.Clock, "ERROR no 10 MHz of BB3+, internal oscillator");
-    assert.equal(items["Pin voltage"], "WARNING above +VIO on a digital pin, CLAMP_FAULT is an input, now low");
+    assert.equal(items["Pin voltage"], "ERROR is above +VIO, the digital inputs are blocked, high then: DIN1, CLAMP_FAULT is an input, now low");
     assert.equal(items["Last reset"], "WARNING crash, PC 08001234, LR 08005678, CFSR 00008200");
-    assert.equal(await bb3.query("DIAG:MOD:STAT?"), "1,2");
+    assert.equal(await bb3.query("DIAG:MOD:STAT?"), "2,1");
     // the clock output needs the clock
     await bb3.expectError("SOUR:DIG:CLOC ON", -240);
 });

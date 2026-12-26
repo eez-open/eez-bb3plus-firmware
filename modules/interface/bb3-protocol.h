@@ -526,7 +526,12 @@ typedef enum {
     BB3_EVENT_TYPE_NONE = 0,
     BB3_EVENT_TYPE_INFO = 1,
     BB3_EVENT_TYPE_WARNING = 2,
-    BB3_EVENT_TYPE_ERROR = 3
+    BB3_EVENT_TYPE_ERROR = 3,
+    // An error the user must see, e.g. a protection that tripped: BB3+ shows it
+    // until the user confirms it and repeats a sound meanwhile. If the module
+    // sets a protection bit (BB3_QUES_PROTECTION) of the channel with it, BB3+
+    // also takes it away when the bits are cleared.
+    BB3_EVENT_TYPE_FAULT = 4
 } bb3_event_type_t;
 
 // STATus:INSTrument:ISUMmary?: the QUEStionable bits of a channel, as in BB3
@@ -539,6 +544,8 @@ typedef enum {
 #define BB3_QUES_OPP           (1U << 10)
 #define BB3_QUES_LIST_UNDERRUN (1U << 11)
 #define BB3_QUES_FAULT         (1U << 12) // channel fault (e.g. power not OK)
+// the protections that trip and stay tripped until they are cleared
+#define BB3_QUES_PROTECTION    (BB3_QUES_TEMP | BB3_QUES_OVP | BB3_QUES_OCP | BB3_QUES_OPP)
 
 // STATus:INSTrument:ISUMmary?: the OPERation bits of a channel, as in BB3
 #define BB3_OPER_CALI          (1U << 0)  // calibrating

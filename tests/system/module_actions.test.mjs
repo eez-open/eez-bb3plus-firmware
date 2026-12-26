@@ -27,12 +27,14 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { test } from "../lib/bb3test.mjs";
-import { openSlotSettings, touch } from "../lib/gui.mjs";
+import { openSlotSettings, touch, waitForNoToast, waitForToast } from "../lib/gui.mjs";
 
 // display coordinates of the Clear protection button of the module settings
 // page (slot_settings)
 const DEMO_PSU_CLEAR_PROTECTION = [400, 267];
 const DCP405PLUS_CLEAR_PROTECTION = [200, 72];
+// and of the button of the message
+const FAULT_CONFIRM = [400, 145];
 
 // the module messages are in the debug log at the module level (3)
 const options = {
@@ -75,6 +77,15 @@ function actionMessages(bb3) {
         .map(record => `${record.slot} ${record.msg}`);
 }
 
+// The message of the tripped protection is above the pages until it is confirmed
+async function confirmFault(bb3) {
+    await waitForToast(bb3, "the tripped protection");
+    // it slides in, the touches meanwhile are lost
+    await sleep(500);
+    await touch(bb3, FAULT_CONFIRM);
+    await waitForNoToast(bb3);
+}
+
 function assertNoFlowErrors(bb3) {
     assert.deepEqual(debugLog(bb3, "module").filter(record => record.type === "flow"), []);
 }
@@ -91,6 +102,7 @@ test("module action: the Clear protection button of the Demo PSU", { ...options,
     assert.equal(await bb3.queryInt("OUTP?"), 0);
     await bb3.expectError("OUTP ON", 201); // cannot execute before clearing the protection
 
+    await confirmFault(bb3);
     await openSlotSettings(bb3, 1);
     await touch(bb3, DEMO_PSU_CLEAR_PROTECTION);
 
@@ -116,6 +128,7 @@ test("module action: the Clear protection button of the DCP405+", { ...options, 
     assert.ok(await waitFor(async () => (await bb3.queryInt("SYST:TEMP:PROT:TRIP? (@101)")) === 1), "OTP didn't trip");
     await bb3.write("SIMU:TEMP 25,(@101)");
 
+    await confirmFault(bb3);
     await openSlotSettings(bb3, 1);
     await touch(bb3, DCP405PLUS_CLEAR_PROTECTION);
 

@@ -19,6 +19,8 @@ const bb3_firmware_info_t module_firmware_info = BB3_FIRMWARE_INFO_INIT();
 module_fields_t module_fields = {
     .din = 0,
     .din_enabled = 255,
+    .din_tripped = false,
+    .din_tripped_pins = 0,
     .vio = 0,
     .dout = 0,
     .dout_users = 0,
@@ -281,6 +283,8 @@ module_fields_t module_fields = {
 const bb3_field_def_t module_field_defs[MODULE_NUM_FIELDS] = {
     /* din */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_FLAG_SAMPLED, sizeof(int32_t), offsetof(module_fields_t, din), 0, { 0 }, { 0 } },
     /* din_enabled */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(int32_t), offsetof(module_fields_t, din_enabled), 0, { .i32 = 0 }, { .i32 = 255 } },
+    /* din_tripped */ { BB3_FIELD_TYPE_BOOL, 0, sizeof(bool), offsetof(module_fields_t, din_tripped), 0, { 0 }, { 0 } },
+    /* din_tripped_pins */ { BB3_FIELD_TYPE_INT32, 0, sizeof(int32_t), offsetof(module_fields_t, din_tripped_pins), 0, { 0 }, { 0 } },
     /* vio */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(int32_t), offsetof(module_fields_t, vio), 0, { .i32 = 0 }, { .i32 = 1 } },
     /* dout */ { BB3_FIELD_TYPE_INT32, BB3_FIELD_FLAG_PERSISTENT | BB3_FIELD_FLAG_HAS_MIN | BB3_FIELD_FLAG_HAS_MAX, sizeof(int32_t), offsetof(module_fields_t, dout), 0, { .i32 = 0 }, { .i32 = 127 } },
     /* dout_users */ { BB3_FIELD_TYPE_INT32, 0, sizeof(int32_t), offsetof(module_fields_t, dout_users), 0, { 0 }, { 0 } },

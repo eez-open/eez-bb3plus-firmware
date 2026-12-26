@@ -55,11 +55,35 @@ _Static_assert((int)SCPI_UART_PARITY_NONE == (int)HW_UART_PARITY_NONE && (int)SC
 ////////////////////////////////////////////////////////////////////////////////
 // Digital I/O
 
+// The digital inputs can't be used after an over-voltage, until the protection is
+// cleared
+static bool check_din_protection(bb3_scpi_req_t *req) {
+    if (din_is_tripped()) {
+        bb3_scpi_error_push(req, BB3_SCPI_ERROR_CANNOT_EXECUTE_BEFORE_CLEARING_PROTECTION);
+        return false;
+    }
+    return true;
+}
+
+bb3_scpi_result_t scpi_cmd_inputProtectionClear(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
+    if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_DIN)) {
+        return BB3_SCPI_RESULT_ERROR;
+    }
+    return bb3_scpi_check_error(req, din_clear_protection() ? 0 : BB3_SCPI_ERROR_SETTINGS_CONFLICT);
+}
+
+bb3_scpi_result_t scpi_cmd_inputProtectionTrippedQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
+    if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_DIN)) {
+        return BB3_SCPI_RESULT_ERROR;
+    }
+    return bb3_scpi_result_bool(req, din_is_tripped());
+}
+
 bb3_scpi_result_t scpi_cmd_measureDigitalByteQ(bb3_scpi_req_t *req, bb3_scpi_channel_list_t chanlist) {
     if (!bb3_scpi_check_channel(req, chanlist, CHANNEL_DIN)) {
         return BB3_SCPI_RESULT_ERROR;
     }
-    return bb3_scpi_result_int32(req, din_read());
+    return check_din_protection(req) ? bb3_scpi_result_int32(req, din_read()) : BB3_SCPI_RESULT_ERROR;
 }
 
 // The selected channel must be the digital inputs. The bit of the pin 1 to 8.
@@ -78,7 +102,7 @@ static bool get_din_pin(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, uint8
 
 bb3_scpi_result_t scpi_cmd_inputDigitalState(bb3_scpi_req_t *req, uint8_t channel, int32_t pin, bool state) {
     uint8_t mask;
-    if (!get_din_pin(req, channel, pin, &mask)) {
+    if (!get_din_pin(req, channel, pin, &mask) || (state && !check_din_protection(req))) {
         return BB3_SCPI_RESULT_ERROR;
     }
     din_set_enabled(state ? din_get_enabled() | mask : din_get_enabled() & ~mask);
@@ -791,6 +815,10 @@ bb3_scpi_result_t scpi_cmd_communicateUartTransmitData(bb3_scpi_req_t *req, bb3_
 
 // Reads at most the count of the parameter (max without it) to rx_bytes
 static bool read_uart(bb3_scpi_req_t *req, const int32_t *count, uint16_t max, uint16_t *received) {
+    // RX is DIN1
+    if (!check_din_protection(req)) {
+        return false;
+    }
     if (count && (*count < 1 || *count > max)) {
         bb3_scpi_error_push(req, BB3_SCPI_ERROR_DATA_OUT_OF_RANGE);
         return false;
@@ -830,7 +858,7 @@ bb3_scpi_result_t scpi_cmd_communicateUartReceiveDataQ(bb3_scpi_req_t *req, cons
 }
 
 bb3_scpi_result_t scpi_cmd_communicateUartReceiveCountQ(bb3_scpi_req_t *req) {
-    return bb3_scpi_result_int32(req, hw_uart_get_received());
+    return check_din_protection(req) ? bb3_scpi_result_int32(req, hw_uart_get_received()) : BB3_SCPI_RESULT_ERROR;
 }
 
 bb3_scpi_result_t scpi_cmd_communicateUartReceiveErrorsQ(bb3_scpi_req_t *req) {
@@ -893,7 +921,8 @@ bb3_scpi_result_t scpi_cmd_communicateSpiCselectQ(bb3_scpi_req_t *req) {
 
 bb3_scpi_result_t scpi_cmd_communicateSpiTransferQ(bb3_scpi_req_t *req, bb3_scpi_string_t data) {
     uint16_t count;
-    if (!get_bytes(req, data, 1, MAX_NUM_BYTES, &count)) {
+    // MISO is DIN2
+    if (!get_bytes(req, data, 1, MAX_NUM_BYTES, &count) || !check_din_protection(req)) {
         return BB3_SCPI_RESULT_ERROR;
     }
     bb3_scpi_error_t error = spi_transfer(tx_bytes, rx_bytes, count);

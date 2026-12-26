@@ -32,6 +32,7 @@
 
 #include <bb3/datetime.h>
 #include <bb3/event_queue.h>
+#include <bb3/fault_alarm.h>
 #include <bb3/history/history.h>
 #include <bb3/storage/storage.h>
 
@@ -265,7 +266,7 @@ static void writeEventToDebugLog(int16_t eventId, const char *info) {
     record.write();
 }
 
-static bool isErrorMessageAllowed() {
+bool isErrorMessageAllowed() {
     int activePageId = getActivePageId();
     return
         g_isBooted &&
@@ -320,7 +321,7 @@ void pushEvent(int16_t eventId, const char *info) {
     }
 }
 
-void pushModuleEvent(int eventType, const char *text) {
+static void logModuleEvent(int eventType, const char *text) {
     int16_t eventId =
         eventType == EVENT_TYPE_ERROR ? EVENT_ERROR_MODULE :
         eventType == EVENT_TYPE_WARNING ? EVENT_WARNING_MODULE :
@@ -341,7 +342,13 @@ void pushModuleEvent(int eventType, const char *text) {
 
     if (eventType == EVENT_TYPE_ERROR) {
         g_lastErrorEventId = eventId;
+    }
+}
 
+void pushModuleEvent(int eventType, const char *text) {
+    logModuleEvent(eventType, text);
+
+    if (eventType == EVENT_TYPE_ERROR) {
         sound::playBeep();
 
         if (isErrorMessageAllowed()) {
@@ -350,6 +357,11 @@ void pushModuleEvent(int eventType, const char *text) {
             g_deviceAppContext.errorMessage(text, true);
         }
     }
+}
+
+void pushModuleFault(int slotIndex, int channelIndex, const char *text) {
+    logModuleEvent(EVENT_TYPE_ERROR, text);
+    fault_alarm::start(slotIndex, channelIndex, text);
 }
 
 void markAsRead() {

@@ -302,6 +302,28 @@
         "bb3ModuleFieldSetValue": true
       },
       {
+        "objID": "7f7191fc-140a-5a3e-8911-e2ddfdbd2b14",
+        "name": "din_tripped",
+        "tags": "din, protection",
+        "description": "The over-voltage protection tripped: the digital inputs are blocked until it is cleared (clear_din_protection)",
+        "type": "boolean",
+        "defaultValue": "false",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": true
+      },
+      {
+        "objID": "cfa12443-cb28-5263-bb7b-db244930526c",
+        "name": "din_tripped_pins",
+        "tags": "din, protection",
+        "description": "The inputs that were high when the protection tripped, bit 0 is DIN1: the voltage is on one of them",
+        "type": "integer",
+        "defaultValue": "0",
+        "persistent": false,
+        "native": false,
+        "bb3ModuleField": true
+      },
+      {
         "objID": "401b996c-72fb-5836-8bdc-21d91be84628",
         "name": "vio",
         "tags": "din, dout",
@@ -1111,7 +1133,7 @@
           {
             "objID": "09f43a27-2107-590a-bc5c-56c7cd395abc",
             "name": "clamp",
-            "description": "A voltage above +VIO is connected to a digital line",
+            "description": "A voltage above +VIO is connected to a digital line, or was in the last second",
             "type": "boolean",
             "defaultValue": "false",
             "persistent": false
@@ -1773,7 +1795,7 @@
             {
               "objID": "3e20e2e3-44b3-5f77-94f5-eb5acca3bd58",
               "variable": "din_enabled",
-              "value": "din_enabled ^ (1 << event.index)"
+              "value": "din_tripped ? din_enabled : din_enabled ^ (1 << event.index)"
             }
           ]
         }
@@ -2489,6 +2511,18 @@
       "tags": "diagnostics",
       "description": "Checks the I/O expander and the EEPROM again (module action, the module runs it in on_action)",
       "implementationType": "native"
+    },
+    {
+      "objID": "4964d75c-9321-5f8f-9eb1-e6619bc138a1",
+      "components": [],
+      "connectionLines": [],
+      "localVariables": [],
+      "componentGroups": [],
+      "userProperties": [],
+      "name": "clear_din_protection",
+      "tags": "din, protection, slot-settings",
+      "description": "Unblocks the digital inputs after an over-voltage (module action, the module runs it in on_action)",
+      "implementationType": "native"
     }
   ],
   "userPages": [
@@ -2862,7 +2896,7 @@
                                         {
                                           "objID": "ddf58bdf-18bf-5a15-8c03-feca565541f3",
                                           "variant": "not_used",
-                                          "condition": "!(((din_enabled >> $index) & 1) == 1)"
+                                          "condition": "!(((din_enabled >> $index) & 1) == 1 && !din_tripped)"
                                         },
                                         {
                                           "objID": "5654fc40-03ad-5862-90d5-00004c585c4e",
@@ -4004,7 +4038,7 @@
                                     {
                                       "objID": "b8797c48-2a8d-543e-b34a-afc069d8f556",
                                       "variant": "not_used",
-                                      "condition": "!(((din_enabled >> $index) & 1) == 1)"
+                                      "condition": "!(((din_enabled >> $index) & 1) == 1 && !din_tripped)"
                                     },
                                     {
                                       "objID": "e36b0486-819a-5634-8924-7f7213ef04a5",
@@ -5820,7 +5854,7 @@
                                         {
                                           "objID": "ad72f0f2-c972-56c9-ab48-331cf7ea7318",
                                           "variant": "not_used",
-                                          "condition": "!(((din_enabled >> $index) & 1) == 1)"
+                                          "condition": "!(((din_enabled >> $index) & 1) == 1 && !din_tripped)"
                                         },
                                         {
                                           "objID": "693c0349-a384-5ab6-abc3-a02fabed5539",
@@ -6947,7 +6981,7 @@
                                     {
                                       "objID": "b599d175-0872-54b2-bd88-f7642368fe9a",
                                       "variant": "not_used",
-                                      "condition": "!(((din_enabled >> $index) & 1) == 1)"
+                                      "condition": "!(((din_enabled >> $index) & 1) == 1 && !din_tripped)"
                                     },
                                     {
                                       "objID": "ec8ba252-6eaa-51e7-a014-588f30d06eff",
@@ -9202,7 +9236,7 @@
                                     {
                                       "objID": "3308fced-0f60-546e-b0c5-bcc33b2072c3",
                                       "variant": "not_used",
-                                      "condition": "!(((din_enabled >> $index) & 1) == 1)"
+                                      "condition": "!(((din_enabled >> $index) & 1) == 1 && !din_tripped)"
                                     },
                                     {
                                       "objID": "65318fd8-9807-58fc-9219-cdeb8068ea0d",
@@ -10702,7 +10736,7 @@
                                     {
                                       "objID": "bddd9c95-885c-5e07-ab10-e2d0bd335707",
                                       "variant": "not_used",
-                                      "condition": "!(((din_enabled >> $index) & 1) == 1)"
+                                      "condition": "!(((din_enabled >> $index) & 1) == 1 && !din_tripped)"
                                     },
                                     {
                                       "objID": "b617a03b-c52f-5f7b-b39c-23e70f377e3b",
@@ -10791,7 +10825,7 @@
                                 "height": 46,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "slot_pin_labels[0] + (((din_enabled >> 0) & 1) == 1 ? \"\" : \" off\")",
+                                "data": "slot_pin_labels[0] + (((din_enabled >> 0) & 1) == 1 && !din_tripped ? \"\" : \" off\")",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "83e51ef8-8f53-572a-ad50-58c37f905dd6",
@@ -10812,7 +10846,7 @@
                                 "height": 46,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "slot_pin_labels[1] + (((din_enabled >> 1) & 1) == 1 ? \"\" : \" off\")",
+                                "data": "slot_pin_labels[1] + (((din_enabled >> 1) & 1) == 1 && !din_tripped ? \"\" : \" off\")",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "9ffb1fe0-2e93-54d6-8772-d73b0e5222b3",
@@ -10833,7 +10867,7 @@
                                 "height": 46,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "slot_pin_labels[2] + (((din_enabled >> 2) & 1) == 1 ? \"\" : \" off\")",
+                                "data": "slot_pin_labels[2] + (((din_enabled >> 2) & 1) == 1 && !din_tripped ? \"\" : \" off\")",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "4109229f-9b0d-5e32-adca-4d04e7d4133d",
@@ -10854,7 +10888,7 @@
                                 "height": 46,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "slot_pin_labels[3] + (((din_enabled >> 3) & 1) == 1 ? \"\" : \" off\")",
+                                "data": "slot_pin_labels[3] + (((din_enabled >> 3) & 1) == 1 && !din_tripped ? \"\" : \" off\")",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "e918c359-0605-5e4f-9722-8ca2b7d67d51",
@@ -10875,7 +10909,7 @@
                                 "height": 46,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "slot_pin_labels[4] + (((din_enabled >> 4) & 1) == 1 ? \"\" : \" off\")",
+                                "data": "slot_pin_labels[4] + (((din_enabled >> 4) & 1) == 1 && !din_tripped ? \"\" : \" off\")",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "1a2e4258-a18b-53af-bd0b-7bddb9e08da9",
@@ -10896,7 +10930,7 @@
                                 "height": 46,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "slot_pin_labels[5] + (((din_enabled >> 5) & 1) == 1 ? \"\" : \" off\")",
+                                "data": "slot_pin_labels[5] + (((din_enabled >> 5) & 1) == 1 && !din_tripped ? \"\" : \" off\")",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "ea7d85a7-f500-5e52-862c-839b1ef7065b",
@@ -10917,7 +10951,7 @@
                                 "height": 46,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "slot_pin_labels[6] + (((din_enabled >> 6) & 1) == 1 ? \"\" : \" off\")",
+                                "data": "slot_pin_labels[6] + (((din_enabled >> 6) & 1) == 1 && !din_tripped ? \"\" : \" off\")",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "693bcfc5-1300-5782-a10b-029adedd9cbd",
@@ -10938,7 +10972,7 @@
                                 "height": 45,
                                 "customInputs": [],
                                 "customOutputs": [],
-                                "data": "slot_pin_labels[7] + (((din_enabled >> 7) & 1) == 1 ? \"\" : \" off\")",
+                                "data": "slot_pin_labels[7] + (((din_enabled >> 7) & 1) == 1 && !din_tripped ? \"\" : \" off\")",
                                 "style": {
                                   "isStateStyle": false,
                                   "objID": "cc430d9f-047a-5588-913c-c5d8dc514352",
@@ -13732,10 +13766,10 @@
       "deleteOnScreenUnload": false
     },
     {
-      "objID": "97956501-9935-5a23-a3f7-553af7e1d85e",
+      "objID": "c786d17f-0744-5e97-8f00-24ba90afab04",
       "components": [
         {
-          "objID": "ef7de5b6-9ab7-5248-9ffb-74b372057cdb",
+          "objID": "97956501-9935-5a23-a3f7-553af7e1d85e",
           "type": "Container",
           "left": 0,
           "top": 0,
@@ -13745,7 +13779,7 @@
           "customOutputs": [],
           "style": {
             "isStateStyle": false,
-            "objID": "55a7bb17-a13a-5829-aafc-25ba350152ef",
+            "objID": "96209308-ed36-597a-964b-1357957a5f1c",
             "useStyle": "default",
             "conditionalStyles": [],
             "childStyles": []
@@ -13754,7 +13788,7 @@
           "eventHandlers": [],
           "widgets": [
             {
-              "objID": "44909ea3-fe26-58dc-b0a9-265b3f15efc4",
+              "objID": "da54efcd-aef8-519f-8da3-c41270587a72",
               "type": "Container",
               "left": 0,
               "top": 56,
@@ -13764,7 +13798,7 @@
               "customOutputs": [],
               "style": {
                 "isStateStyle": false,
-                "objID": "fc22636f-cd72-5265-9461-732b2edfbfb5",
+                "objID": "c0a7763e-0dd8-5c28-8461-742604ac1017",
                 "useStyle": "ui_screen",
                 "conditionalStyles": [],
                 "childStyles": [],
@@ -13774,7 +13808,7 @@
               "eventHandlers": [],
               "widgets": [
                 {
-                  "objID": "79cfe2af-de93-5a4d-8b99-97d9370634a2",
+                  "objID": "44909ea3-fe26-58dc-b0a9-265b3f15efc4",
                   "type": "Container",
                   "left": 0,
                   "top": 0,
@@ -13784,7 +13818,7 @@
                   "customOutputs": [],
                   "style": {
                     "isStateStyle": false,
-                    "objID": "50e24aaf-8a5b-57ec-8981-a66f97d9aa78",
+                    "objID": "fc22636f-cd72-5265-9461-732b2edfbfb5",
                     "useStyle": "ui_text",
                     "conditionalStyles": [],
                     "childStyles": []
@@ -13935,7 +13969,7 @@
                       "name": "Analog inputs"
                     },
                     {
-                      "objID": "6f90e88e-7324-5ff5-9908-6378c5067eaa",
+                      "objID": "c0991145-d493-5a9d-91e7-3688616bd2fe",
                       "type": "Container",
                       "left": 0,
                       "top": 0,
@@ -13945,7 +13979,7 @@
                       "customOutputs": [],
                       "style": {
                         "isStateStyle": false,
-                        "objID": "0a827cb7-91e6-5f3b-98bc-30a214f19b85",
+                        "objID": "73784d59-2fca-5d43-98ed-051ef483e8f6",
                         "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
@@ -14094,7 +14128,7 @@
                           "fitToContent": "none"
                         },
                         {
-                          "objID": "b5062abc-5595-555e-85f9-9cf892975179",
+                          "objID": "f68b9562-7da3-519d-835c-208e6241d8db",
                           "type": "Container",
                           "left": 0,
                           "top": 154,
@@ -14102,9 +14136,16 @@
                           "height": 57,
                           "customInputs": [],
                           "customOutputs": [],
+                          "variantRules": [
+                            {
+                              "objID": "54fdd6af-942d-597e-a76f-8a612940bfd9",
+                              "variant": "warning",
+                              "condition": "din_tripped"
+                            }
+                          ],
                           "style": {
                             "isStateStyle": false,
-                            "objID": "f68b9562-7da3-519d-835c-208e6241d8db",
+                            "objID": "e4777759-0308-57a5-b806-4ee6f34858f9",
                             "useStyle": "ui_hub_tile",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -14112,7 +14153,7 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "54fdd6af-942d-597e-a76f-8a612940bfd9",
+                              "objID": "8d44acbb-2928-547a-b9a2-d80ed5b27c1e",
                               "eventName": "CLICKED",
                               "handlerType": "action",
                               "action": "din_show_configuration",
@@ -14130,9 +14171,16 @@
                               "customInputs": [],
                               "customOutputs": [],
                               "data": "\"6\"",
+                              "variantRules": [
+                                {
+                                  "objID": "fd1109d4-7e88-568c-adc4-ed0ae2af2e63",
+                                  "variant": "warning",
+                                  "condition": "din_tripped"
+                                }
+                              ],
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "fd1109d4-7e88-568c-adc4-ed0ae2af2e63",
+                                "objID": "b5062abc-5595-555e-85f9-9cf892975179",
                                 "useStyle": "ui_hub_icon",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14170,7 +14218,7 @@
                           "alignItems": "center"
                         },
                         {
-                          "objID": "4398bcd9-f56c-5685-8fc5-06f1143fc01d",
+                          "objID": "388b3d00-974d-5698-9979-cb0f269b60f5",
                           "type": "Container",
                           "left": 0,
                           "top": 217,
@@ -14180,7 +14228,7 @@
                           "customOutputs": [],
                           "style": {
                             "isStateStyle": false,
-                            "objID": "ac326588-c581-58c4-b5f5-c70443d8d63d",
+                            "objID": "4bc1af53-5836-5a7c-9a59-654fe56ba3fe",
                             "useStyle": "ui_hub_tile",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -14188,7 +14236,7 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "388b3d00-974d-5698-9979-cb0f269b60f5",
+                              "objID": "0e142012-a2ac-5528-aeca-37ffe71f0c21",
                               "eventName": "CLICKED",
                               "handlerType": "action",
                               "action": "dout_show_configuration",
@@ -14197,7 +14245,7 @@
                           ],
                           "widgets": [
                             {
-                              "objID": "34526ffe-2e40-535c-97d8-13e21f5b8390",
+                              "objID": "4398bcd9-f56c-5685-8fc5-06f1143fc01d",
                               "type": "Text",
                               "left": 0,
                               "top": 0,
@@ -14208,7 +14256,7 @@
                               "data": "\"6\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "bf677901-fe75-5f17-ad8d-0336d5384440",
+                                "objID": "ac326588-c581-58c4-b5f5-c70443d8d63d",
                                 "useStyle": "ui_hub_icon",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14218,7 +14266,7 @@
                               "fitToContent": "none"
                             },
                             {
-                              "objID": "e4777759-0308-57a5-b806-4ee6f34858f9",
+                              "objID": "34526ffe-2e40-535c-97d8-13e21f5b8390",
                               "type": "MultilineText",
                               "left": 0,
                               "top": 0,
@@ -14229,7 +14277,7 @@
                               "data": "\"Digital outputs\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "8d44acbb-2928-547a-b9a2-d80ed5b27c1e",
+                                "objID": "bf677901-fe75-5f17-ad8d-0336d5384440",
                                 "useStyle": "ui_hub_label",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14246,7 +14294,7 @@
                           "alignItems": "center"
                         },
                         {
-                          "objID": "6f691dd8-effa-585a-aab9-a37408123606",
+                          "objID": "13d5675d-482b-59f4-b955-bacd32e699ea",
                           "type": "Container",
                           "left": 0,
                           "top": 280,
@@ -14256,7 +14304,7 @@
                           "customOutputs": [],
                           "style": {
                             "isStateStyle": false,
-                            "objID": "9f384b11-9187-5ff7-a9f4-b9b9cbf8d6b9",
+                            "objID": "2de0c9e9-1724-57d0-88aa-41de297dbe86",
                             "useStyle": "ui_hub_tile",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -14264,7 +14312,7 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "13d5675d-482b-59f4-b955-bacd32e699ea",
+                              "objID": "4a9b99e7-28f7-54f6-b8d9-b070cd2c1a40",
                               "eventName": "CLICKED",
                               "handlerType": "action",
                               "action": "switch_show_configuration",
@@ -14273,7 +14321,7 @@
                           ],
                           "widgets": [
                             {
-                              "objID": "86aeda11-b905-5e0e-81be-636a3d1f1c49",
+                              "objID": "6f691dd8-effa-585a-aab9-a37408123606",
                               "type": "Text",
                               "left": 0,
                               "top": 0,
@@ -14284,7 +14332,7 @@
                               "data": "\"6\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "8f85371f-df7e-5205-9109-387d8bffe98c",
+                                "objID": "9f384b11-9187-5ff7-a9f4-b9b9cbf8d6b9",
                                 "useStyle": "ui_hub_icon",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14294,7 +14342,7 @@
                               "fitToContent": "none"
                             },
                             {
-                              "objID": "4bc1af53-5836-5a7c-9a59-654fe56ba3fe",
+                              "objID": "86aeda11-b905-5e0e-81be-636a3d1f1c49",
                               "type": "MultilineText",
                               "left": 0,
                               "top": 0,
@@ -14305,7 +14353,7 @@
                               "data": "\"Switches\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "0e142012-a2ac-5528-aeca-37ffe71f0c21",
+                                "objID": "8f85371f-df7e-5205-9109-387d8bffe98c",
                                 "useStyle": "ui_hub_label",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14322,7 +14370,7 @@
                           "alignItems": "center"
                         },
                         {
-                          "objID": "d621eea3-3168-5d3e-b6f9-218966abbc56",
+                          "objID": "8cbffa7d-84eb-5ce8-a547-72bd46e9e419",
                           "type": "Container",
                           "left": 0,
                           "top": 343,
@@ -14332,7 +14380,7 @@
                           "customOutputs": [],
                           "style": {
                             "isStateStyle": false,
-                            "objID": "c0d4c423-c53a-5d8b-b13d-8c528a61b05b",
+                            "objID": "6f90e88e-7324-5ff5-9908-6378c5067eaa",
                             "useStyle": "ui_hub_tile",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -14340,7 +14388,7 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "8cbffa7d-84eb-5ce8-a547-72bd46e9e419",
+                              "objID": "0a827cb7-91e6-5f3b-98bc-30a214f19b85",
                               "eventName": "CLICKED",
                               "handlerType": "action",
                               "action": "show_pwm_configuration",
@@ -14349,7 +14397,7 @@
                           ],
                           "widgets": [
                             {
-                              "objID": "4406242a-eaa2-5225-8fb1-82f776d76240",
+                              "objID": "d621eea3-3168-5d3e-b6f9-218966abbc56",
                               "type": "Text",
                               "left": 0,
                               "top": 0,
@@ -14360,7 +14408,7 @@
                               "data": "\"6\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "267ddad6-d57a-50a8-84bc-e434a1b2568f",
+                                "objID": "c0d4c423-c53a-5d8b-b13d-8c528a61b05b",
                                 "useStyle": "ui_hub_icon",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14370,7 +14418,7 @@
                               "fitToContent": "none"
                             },
                             {
-                              "objID": "2de0c9e9-1724-57d0-88aa-41de297dbe86",
+                              "objID": "4406242a-eaa2-5225-8fb1-82f776d76240",
                               "type": "MultilineText",
                               "left": 0,
                               "top": 0,
@@ -14381,7 +14429,7 @@
                               "data": "\"PWM and clock\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "4a9b99e7-28f7-54f6-b8d9-b070cd2c1a40",
+                                "objID": "267ddad6-d57a-50a8-84bc-e434a1b2568f",
                                 "useStyle": "ui_hub_label",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14402,7 +14450,7 @@
                       "name": "Outputs"
                     },
                     {
-                      "objID": "13b4e2c8-a08a-5a45-a256-f21d002b3760",
+                      "objID": "79cfe2af-de93-5a4d-8b99-97d9370634a2",
                       "type": "Container",
                       "left": 0,
                       "top": 0,
@@ -14412,7 +14460,7 @@
                       "customOutputs": [],
                       "style": {
                         "isStateStyle": false,
-                        "objID": "6c47e178-5dca-50b1-905d-7d3c5dbf6339",
+                        "objID": "50e24aaf-8a5b-57ec-8981-a66f97d9aa78",
                         "useStyle": "ui_text",
                         "conditionalStyles": [],
                         "childStyles": []
@@ -14421,7 +14469,7 @@
                       "eventHandlers": [],
                       "widgets": [
                         {
-                          "objID": "c0991145-d493-5a9d-91e7-3688616bd2fe",
+                          "objID": "e582d771-5a15-5d4e-8289-f3fd18a6bdbb",
                           "type": "Text",
                           "left": 0,
                           "top": 0,
@@ -14432,7 +14480,7 @@
                           "data": "\"BUSES\"",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "73784d59-2fca-5d43-98ed-051ef483e8f6",
+                            "objID": "190c2e08-2494-5945-b99b-46a1207acab2",
                             "useStyle": "ui_label",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -14442,7 +14490,7 @@
                           "fitToContent": "none"
                         },
                         {
-                          "objID": "50e66a6f-1236-544a-a8dc-3d7aa5ef8ea4",
+                          "objID": "7392f5a6-46bf-5267-9897-ec1a9defab2c",
                           "type": "Container",
                           "left": 0,
                           "top": 32,
@@ -14452,7 +14500,7 @@
                           "customOutputs": [],
                           "style": {
                             "isStateStyle": false,
-                            "objID": "4d970134-7232-5f87-b5ad-817d2d1dc089",
+                            "objID": "943db3f4-a148-5c0a-b8ec-fb4773a7e546",
                             "useStyle": "ui_hub_tile",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -14460,7 +14508,7 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "7392f5a6-46bf-5267-9897-ec1a9defab2c",
+                              "objID": "e9053ee3-1a48-5d23-babe-473f2c6d27b1",
                               "eventName": "CLICKED",
                               "handlerType": "action",
                               "action": "show_buses_configuration",
@@ -14469,7 +14517,7 @@
                           ],
                           "widgets": [
                             {
-                              "objID": "c7b03955-434b-5cd4-a1d1-ace05ab207cf",
+                              "objID": "50e66a6f-1236-544a-a8dc-3d7aa5ef8ea4",
                               "type": "Text",
                               "left": 0,
                               "top": 0,
@@ -14480,7 +14528,7 @@
                               "data": "\"#\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "96e32e6d-3476-57ef-97ae-d5657b6bb439",
+                                "objID": "4d970134-7232-5f87-b5ad-817d2d1dc089",
                                 "useStyle": "ui_hub_icon",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14490,7 +14538,7 @@
                               "fitToContent": "none"
                             },
                             {
-                              "objID": "e582d771-5a15-5d4e-8289-f3fd18a6bdbb",
+                              "objID": "c7b03955-434b-5cd4-a1d1-ace05ab207cf",
                               "type": "MultilineText",
                               "left": 0,
                               "top": 0,
@@ -14501,7 +14549,7 @@
                               "data": "\"UART, SPI and I2C\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "190c2e08-2494-5945-b99b-46a1207acab2",
+                                "objID": "96e32e6d-3476-57ef-97ae-d5657b6bb439",
                                 "useStyle": "ui_hub_label",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14518,7 +14566,7 @@
                           "alignItems": "center"
                         },
                         {
-                          "objID": "943db3f4-a148-5c0a-b8ec-fb4773a7e546",
+                          "objID": "5ac1e7d2-dd70-58e9-8726-d8ab2796357f",
                           "type": "Text",
                           "left": 0,
                           "top": 124,
@@ -14529,7 +14577,7 @@
                           "data": "\"MODULE\"",
                           "style": {
                             "isStateStyle": false,
-                            "objID": "e9053ee3-1a48-5d23-babe-473f2c6d27b1",
+                            "objID": "139affc2-4d94-5b98-b40c-2fa4ae0ef951",
                             "useStyle": "ui_label",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -14539,7 +14587,7 @@
                           "fitToContent": "none"
                         },
                         {
-                          "objID": "1c638c3f-5c03-54cc-94b0-d217d902b9cc",
+                          "objID": "cb7d3a74-af96-55cd-b85f-64b4e5738d82",
                           "type": "Container",
                           "left": 0,
                           "top": 156,
@@ -14549,14 +14597,14 @@
                           "customOutputs": [],
                           "variantRules": [
                             {
-                              "objID": "350447d3-a580-5d9b-bbc7-05d1f30aadcc",
+                              "objID": "5a9c9ba4-16d1-5d68-bb8d-2449af7b47f9",
                               "variant": "warning",
                               "condition": "diag.errors != 0 || diag.warnings != 0"
                             }
                           ],
                           "style": {
                             "isStateStyle": false,
-                            "objID": "cb7d3a74-af96-55cd-b85f-64b4e5738d82",
+                            "objID": "0e42b0c1-4820-5c6c-bc01-6b3ac752afbf",
                             "useStyle": "ui_hub_tile",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -14564,7 +14612,7 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "5a9c9ba4-16d1-5d68-bb8d-2449af7b47f9",
+                              "objID": "8614ec48-2c73-59e8-95f6-5c9c09836541",
                               "eventName": "CLICKED",
                               "handlerType": "action",
                               "action": "show_diagnostics",
@@ -14573,7 +14621,7 @@
                           ],
                           "widgets": [
                             {
-                              "objID": "2d56aac3-3bb1-58d0-8f89-f5c29e3850a1",
+                              "objID": "a58c2d02-2829-5190-9b86-f8a783a4c101",
                               "type": "Text",
                               "left": 0,
                               "top": 0,
@@ -14584,14 +14632,14 @@
                               "data": "\"!\"",
                               "variantRules": [
                                 {
-                                  "objID": "955d8638-4fd4-56cc-b46e-ef75c225206f",
+                                  "objID": "1c638c3f-5c03-54cc-94b0-d217d902b9cc",
                                   "variant": "warning",
                                   "condition": "diag.errors != 0 || diag.warnings != 0"
                                 }
                               ],
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "a58c2d02-2829-5190-9b86-f8a783a4c101",
+                                "objID": "350447d3-a580-5d9b-bbc7-05d1f30aadcc",
                                 "useStyle": "ui_hub_icon",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14601,7 +14649,7 @@
                               "fitToContent": "none"
                             },
                             {
-                              "objID": "5ac1e7d2-dd70-58e9-8726-d8ab2796357f",
+                              "objID": "2d56aac3-3bb1-58d0-8f89-f5c29e3850a1",
                               "type": "MultilineText",
                               "left": 0,
                               "top": 0,
@@ -14612,7 +14660,7 @@
                               "data": "\"Diagnostics\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "139affc2-4d94-5b98-b40c-2fa4ae0ef951",
+                                "objID": "955d8638-4fd4-56cc-b46e-ef75c225206f",
                                 "useStyle": "ui_hub_label",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14629,7 +14677,7 @@
                           "alignItems": "center"
                         },
                         {
-                          "objID": "d0bcfb65-5b98-57ab-a685-820b466a393c",
+                          "objID": "9518daa7-03da-57c9-b8b4-01d569c46d7d",
                           "type": "Container",
                           "left": 0,
                           "top": 240,
@@ -14639,7 +14687,7 @@
                           "customOutputs": [],
                           "style": {
                             "isStateStyle": false,
-                            "objID": "624ffad2-0b7a-51f9-a478-75aa8538ded9",
+                            "objID": "13b4e2c8-a08a-5a45-a256-f21d002b3760",
                             "useStyle": "ui_hub_tile",
                             "conditionalStyles": [],
                             "childStyles": []
@@ -14647,7 +14695,7 @@
                           "timeline": [],
                           "eventHandlers": [
                             {
-                              "objID": "9518daa7-03da-57c9-b8b4-01d569c46d7d",
+                              "objID": "6c47e178-5dca-50b1-905d-7d3c5dbf6339",
                               "eventName": "CLICKED",
                               "handlerType": "action",
                               "action": "show_info",
@@ -14656,7 +14704,7 @@
                           ],
                           "widgets": [
                             {
-                              "objID": "e9cdda31-0008-52d7-a096-24ffc0c80f5f",
+                              "objID": "d0bcfb65-5b98-57ab-a685-820b466a393c",
                               "type": "Text",
                               "left": 0,
                               "top": 0,
@@ -14667,7 +14715,7 @@
                               "data": "\"/\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "187e4350-4c2e-5ed3-b08f-0a5d54cb9690",
+                                "objID": "624ffad2-0b7a-51f9-a478-75aa8538ded9",
                                 "useStyle": "ui_hub_icon",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14677,7 +14725,7 @@
                               "fitToContent": "none"
                             },
                             {
-                              "objID": "0e42b0c1-4820-5c6c-bc01-6b3ac752afbf",
+                              "objID": "e9cdda31-0008-52d7-a096-24ffc0c80f5f",
                               "type": "MultilineText",
                               "left": 0,
                               "top": 0,
@@ -14688,7 +14736,7 @@
                               "data": "\"Info\"",
                               "style": {
                                 "isStateStyle": false,
-                                "objID": "8614ec48-2c73-59e8-95f6-5c9c09836541",
+                                "objID": "187e4350-4c2e-5ed3-b08f-0a5d54cb9690",
                                 "useStyle": "ui_hub_label",
                                 "conditionalStyles": [],
                                 "childStyles": []
@@ -14722,7 +14770,7 @@
               "scroll": "vertical"
             },
             {
-              "objID": "4cc28af1-c18e-51cd-995a-80e2630e28b5",
+              "objID": "ef7de5b6-9ab7-5248-9ffb-74b372057cdb",
               "type": "Container",
               "left": 0,
               "top": 0,
@@ -14733,7 +14781,7 @@
               "variant": "slot",
               "style": {
                 "isStateStyle": false,
-                "objID": "ed8478ee-c537-5fae-9365-c9ae10876551",
+                "objID": "55a7bb17-a13a-5829-aafc-25ba350152ef",
                 "useStyle": "ui_status_bar",
                 "conditionalStyles": [],
                 "childStyles": []
@@ -14742,7 +14790,7 @@
               "eventHandlers": [],
               "widgets": [
                 {
-                  "objID": "da54efcd-aef8-519f-8da3-c41270587a72",
+                  "objID": "089a894e-444e-5532-8eaa-308d6538f8f2",
                   "type": "Text",
                   "left": 0,
                   "top": 1,
@@ -14753,7 +14801,7 @@
                   "data": "\"H\"",
                   "style": {
                     "isStateStyle": false,
-                    "objID": "c0a7763e-0dd8-5c28-8461-742604ac1017",
+                    "objID": "48fe5e3c-23f7-5e49-9f5f-285a23d2034f",
                     "useStyle": "ui_status_icon",
                     "conditionalStyles": [],
                     "childStyles": []
@@ -14761,7 +14809,7 @@
                   "timeline": [],
                   "eventHandlers": [
                     {
-                      "objID": "089a894e-444e-5532-8eaa-308d6538f8f2",
+                      "objID": "79e20160-5165-5664-9fa9-e31d523169a5",
                       "eventName": "CLICKED",
                       "handlerType": "action",
                       "action": "show_main_page",
@@ -14771,7 +14819,7 @@
                   "fitToContent": "none"
                 },
                 {
-                  "objID": "48fe5e3c-23f7-5e49-9f5f-285a23d2034f",
+                  "objID": "4cc28af1-c18e-51cd-995a-80e2630e28b5",
                   "type": "Text",
                   "left": 68,
                   "top": 1,
@@ -14782,7 +14830,7 @@
                   "data": "`${slot_title}: Settings`",
                   "style": {
                     "isStateStyle": false,
-                    "objID": "79e20160-5165-5664-9fa9-e31d523169a5",
+                    "objID": "ed8478ee-c537-5fae-9365-c9ae10876551",
                     "useStyle": "ui_status_title",
                     "conditionalStyles": [],
                     "childStyles": []
@@ -14855,6 +14903,201 @@
               "timeline": [],
               "eventHandlers": [],
               "widgets": [
+                {
+                  "objID": "a4980fb0-1c32-5237-a5c6-f2533f233ed9",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 768,
+                  "height": 221,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "visible": "din_tripped",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "a910c0b1-2f7a-586d-9b93-5623f2710337",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "widgets": [
+                    {
+                      "objID": "d71b0f03-7d75-5aa2-a6bb-27c366a5d1fb",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 30,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"OVER-VOLTAGE\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "302b3d6c-a8dc-567d-8859-6475f6d5f032",
+                        "useStyle": "ui_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "013a497c-a783-5b2c-84aa-55104f5b7dc0",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 131,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "d8717a55-e86c-5047-b92a-7f9434c1f4fd",
+                        "useStyle": "ui_group",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "widgets": [
+                        {
+                          "objID": "aae524e4-c421-55fd-a1d1-b3d6452818b1",
+                          "type": "MultilineText",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"The digital inputs are blocked: over-voltage on \" + (din_tripped_pins == 0 ? \"a digital line that is not an input\" : (din_tripped_pins & (din_tripped_pins - 1)) == 0 ? ((din_tripped_pins >> 0) & 1 ? \"DIN1 \" : \"\") + ((din_tripped_pins >> 1) & 1 ? \"DIN2 \" : \"\") + ((din_tripped_pins >> 2) & 1 ? \"DIN3 \" : \"\") + ((din_tripped_pins >> 3) & 1 ? \"DIN4 \" : \"\") + ((din_tripped_pins >> 4) & 1 ? \"DIN5 \" : \"\") + ((din_tripped_pins >> 5) & 1 ? \"DIN6 \" : \"\") + ((din_tripped_pins >> 6) & 1 ? \"DIN7 \" : \"\") + ((din_tripped_pins >> 7) & 1 ? \"DIN8 \" : \"\") : \"one of these inputs: \" + ((din_tripped_pins >> 0) & 1 ? \"DIN1 \" : \"\") + ((din_tripped_pins >> 1) & 1 ? \"DIN2 \" : \"\") + ((din_tripped_pins >> 2) & 1 ? \"DIN3 \" : \"\") + ((din_tripped_pins >> 3) & 1 ? \"DIN4 \" : \"\") + ((din_tripped_pins >> 4) & 1 ? \"DIN5 \" : \"\") + ((din_tripped_pins >> 5) & 1 ? \"DIN6 \" : \"\") + ((din_tripped_pins >> 6) & 1 ? \"DIN7 \" : \"\") + ((din_tripped_pins >> 7) & 1 ? \"DIN8 \" : \"\"))",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "e379cada-8799-5033-abca-d0f28b2f231d",
+                            "useStyle": "ui_body_muted",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "color": "error",
+                            "padding": "10 16",
+                            "ellipsis": false
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "firstLineIndent": 0,
+                          "hangingIndent": 0
+                        },
+                        {
+                          "objID": "0bf3e2d2-3115-5689-89ed-e7b446431fb7",
+                          "type": "Select",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "diag.clamp ? 0 : 1",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "7950b605-90b9-513f-af72-31ec726aad86",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "widgets": [
+                            {
+                              "objID": "1ebb7989-b22f-55a3-9e1f-219a26991afc",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Clear protection: the voltage is still there\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "0700dc15-8974-5290-bec1-8ab64d87f053",
+                                "useStyle": "ui_command_row",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "color": "fg_disabled"
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "dabb853b-ea5e-5419-a5f9-0f95245e84aa",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Clear protection\"",
+                              "variant": "warning",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "e504397e-c5e1-583d-a439-c354f6c2bda4",
+                                "useStyle": "ui_command_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "2a00a3f0-850b-5f59-af76-c7c23c24acf3",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "clear_din_protection",
+                                  "userData": 0
+                                }
+                              ],
+                              "fitToContent": "none"
+                            }
+                          ]
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 0,
+                      "alignItems": "stretch",
+                      "fitToContent": "height",
+                      "dividers": true
+                    },
+                    {
+                      "objID": "08987a93-c7ae-599b-b377-ae8f7ee84253",
+                      "type": "MultilineText",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 56,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"Remove the voltage, then clear the protection. One detector watches all the digital lines, an input named above was high when it tripped.\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "3c94035d-c295-596d-bbc0-c8b833b426b9",
+                        "useStyle": "ui_note",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "firstLineIndent": 0,
+                      "hangingIndent": 0
+                    }
+                  ],
+                  "layout": "vertical",
+                  "name": "Over-voltage",
+                  "gap": 2,
+                  "alignItems": "stretch",
+                  "fitToContent": "height"
+                },
                 {
                   "objID": "3298115f-c50f-5762-b80a-05b5a91ae063",
                   "type": "Container",
@@ -14962,7 +15205,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"The levels of the digital inputs and outputs, UART, SPI and I2C. A voltage above +VIO on a pin is shown on the Diagnostics page.\"",
+                      "data": "\"The levels of the digital inputs and outputs, UART, SPI and I2C. An over-voltage on a pin blocks the digital inputs.\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "7e3fa2e7-6504-5036-9b31-93272d7f4aad",
@@ -15112,7 +15355,7 @@
                                       {
                                         "objID": "c4c9f199-ca11-5a24-a407-78200a3c697f",
                                         "variant": "on",
-                                        "condition": "((din_enabled >> $index) & 1) == 1"
+                                        "condition": "((din_enabled >> $index) & 1) == 1 && !din_tripped"
                                       }
                                     ],
                                     "style": {
@@ -15600,7 +15843,7 @@
                       "height": 56,
                       "customInputs": [],
                       "customOutputs": [],
-                      "data": "\"The levels of the digital inputs and outputs, UART, SPI and I2C. A voltage above +VIO on a pin is shown on the Diagnostics page.\"",
+                      "data": "\"The levels of the digital inputs and outputs, UART, SPI and I2C. An over-voltage on a pin blocks the digital inputs.\"",
                       "style": {
                         "isStateStyle": false,
                         "objID": "4e5dc53b-b323-5e2e-95a3-383666361a86",
@@ -19901,6 +20144,201 @@
               "eventHandlers": [],
               "widgets": [
                 {
+                  "objID": "eae7739a-26af-576f-a966-1b79210a93b7",
+                  "type": "Container",
+                  "left": 0,
+                  "top": 0,
+                  "width": 768,
+                  "height": 221,
+                  "customInputs": [],
+                  "customOutputs": [],
+                  "visible": "din_tripped",
+                  "style": {
+                    "isStateStyle": false,
+                    "objID": "ffe3e928-37ea-567b-aa6d-1664da1fccfc",
+                    "useStyle": "ui_text",
+                    "conditionalStyles": [],
+                    "childStyles": []
+                  },
+                  "timeline": [],
+                  "eventHandlers": [],
+                  "widgets": [
+                    {
+                      "objID": "c073a82e-deb3-5de0-968b-bbf803b7fb37",
+                      "type": "Text",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 30,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"OVER-VOLTAGE\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "5c8b320f-1eaa-57eb-95f2-44278af476c3",
+                        "useStyle": "ui_label",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "fitToContent": "none"
+                    },
+                    {
+                      "objID": "87d6a9e9-2801-5cb8-8a00-d79a27238bf9",
+                      "type": "Container",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 131,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "6446bdc3-dd97-51a5-abbf-c44c1b2353e2",
+                        "useStyle": "ui_group",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "widgets": [
+                        {
+                          "objID": "2ea9aa62-af62-5908-a85b-057cc3107154",
+                          "type": "MultilineText",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "\"The digital inputs are blocked: over-voltage on \" + (din_tripped_pins == 0 ? \"a digital line that is not an input\" : (din_tripped_pins & (din_tripped_pins - 1)) == 0 ? ((din_tripped_pins >> 0) & 1 ? \"DIN1 \" : \"\") + ((din_tripped_pins >> 1) & 1 ? \"DIN2 \" : \"\") + ((din_tripped_pins >> 2) & 1 ? \"DIN3 \" : \"\") + ((din_tripped_pins >> 3) & 1 ? \"DIN4 \" : \"\") + ((din_tripped_pins >> 4) & 1 ? \"DIN5 \" : \"\") + ((din_tripped_pins >> 5) & 1 ? \"DIN6 \" : \"\") + ((din_tripped_pins >> 6) & 1 ? \"DIN7 \" : \"\") + ((din_tripped_pins >> 7) & 1 ? \"DIN8 \" : \"\") : \"one of these inputs: \" + ((din_tripped_pins >> 0) & 1 ? \"DIN1 \" : \"\") + ((din_tripped_pins >> 1) & 1 ? \"DIN2 \" : \"\") + ((din_tripped_pins >> 2) & 1 ? \"DIN3 \" : \"\") + ((din_tripped_pins >> 3) & 1 ? \"DIN4 \" : \"\") + ((din_tripped_pins >> 4) & 1 ? \"DIN5 \" : \"\") + ((din_tripped_pins >> 5) & 1 ? \"DIN6 \" : \"\") + ((din_tripped_pins >> 6) & 1 ? \"DIN7 \" : \"\") + ((din_tripped_pins >> 7) & 1 ? \"DIN8 \" : \"\"))",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "c6d9f4f8-740b-5581-b0a9-df2835a079ab",
+                            "useStyle": "ui_body_muted",
+                            "conditionalStyles": [],
+                            "childStyles": [],
+                            "color": "error",
+                            "padding": "10 16",
+                            "ellipsis": false
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "firstLineIndent": 0,
+                          "hangingIndent": 0
+                        },
+                        {
+                          "objID": "5a134fb2-ccba-5f7c-b009-d4167efe1080",
+                          "type": "Select",
+                          "left": 0,
+                          "top": 0,
+                          "width": 766,
+                          "height": 64,
+                          "customInputs": [],
+                          "customOutputs": [],
+                          "data": "diag.clamp ? 0 : 1",
+                          "style": {
+                            "isStateStyle": false,
+                            "objID": "d9358f27-9fcb-5ade-92d1-4fc4d31a7fdd",
+                            "useStyle": "ui_text",
+                            "conditionalStyles": [],
+                            "childStyles": []
+                          },
+                          "timeline": [],
+                          "eventHandlers": [],
+                          "widgets": [
+                            {
+                              "objID": "0babec48-3fa9-5622-aa44-e0819dbaf451",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Clear protection: the voltage is still there\"",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "6a380cea-7f4e-5903-a626-49f5e0af38a6",
+                                "useStyle": "ui_command_row",
+                                "conditionalStyles": [],
+                                "childStyles": [],
+                                "color": "fg_disabled"
+                              },
+                              "timeline": [],
+                              "eventHandlers": [],
+                              "fitToContent": "none"
+                            },
+                            {
+                              "objID": "33e05638-f348-5dd1-8697-4c63af87bf92",
+                              "type": "Text",
+                              "left": 0,
+                              "top": 0,
+                              "width": 766,
+                              "height": 64,
+                              "customInputs": [],
+                              "customOutputs": [],
+                              "data": "\"Clear protection\"",
+                              "variant": "warning",
+                              "style": {
+                                "isStateStyle": false,
+                                "objID": "9a12e7cf-421e-5d56-ad26-10890d3f13c4",
+                                "useStyle": "ui_command_row",
+                                "conditionalStyles": [],
+                                "childStyles": []
+                              },
+                              "timeline": [],
+                              "eventHandlers": [
+                                {
+                                  "objID": "00be340a-9c74-51b8-b820-586fd487b3de",
+                                  "eventName": "CLICKED",
+                                  "handlerType": "action",
+                                  "action": "clear_din_protection",
+                                  "userData": 0
+                                }
+                              ],
+                              "fitToContent": "none"
+                            }
+                          ]
+                        }
+                      ],
+                      "layout": "vertical",
+                      "gap": 0,
+                      "alignItems": "stretch",
+                      "fitToContent": "height",
+                      "dividers": true
+                    },
+                    {
+                      "objID": "067734da-c626-5f95-839c-349d450563fa",
+                      "type": "MultilineText",
+                      "left": 0,
+                      "top": 0,
+                      "width": 768,
+                      "height": 56,
+                      "customInputs": [],
+                      "customOutputs": [],
+                      "data": "\"Remove the voltage, then clear the protection. One detector watches all the digital lines, an input named above was high when it tripped.\"",
+                      "style": {
+                        "isStateStyle": false,
+                        "objID": "11a624e4-aa33-56a0-9ba2-10b7c6c72a0d",
+                        "useStyle": "ui_note",
+                        "conditionalStyles": [],
+                        "childStyles": []
+                      },
+                      "timeline": [],
+                      "eventHandlers": [],
+                      "firstLineIndent": 0,
+                      "hangingIndent": 0
+                    }
+                  ],
+                  "layout": "vertical",
+                  "name": "Over-voltage",
+                  "gap": 2,
+                  "alignItems": "stretch",
+                  "fitToContent": "height"
+                },
+                {
                   "objID": "4ae16b84-9c8b-5fd7-a2e4-330b9b5fdf6f",
                   "type": "Container",
                   "left": 0,
@@ -20866,7 +21304,7 @@
                               "height": 64,
                               "customInputs": [],
                               "customOutputs": [],
-                              "data": "diag.clamp ? \"A voltage above +VIO is on a digital pin\" : \"No digital pin is above +VIO\"",
+                              "data": "din_tripped ? \"The digital inputs are blocked: over-voltage on \" + (din_tripped_pins == 0 ? \"a digital line that is not an input\" : (din_tripped_pins & (din_tripped_pins - 1)) == 0 ? ((din_tripped_pins >> 0) & 1 ? \"DIN1 \" : \"\") + ((din_tripped_pins >> 1) & 1 ? \"DIN2 \" : \"\") + ((din_tripped_pins >> 2) & 1 ? \"DIN3 \" : \"\") + ((din_tripped_pins >> 3) & 1 ? \"DIN4 \" : \"\") + ((din_tripped_pins >> 4) & 1 ? \"DIN5 \" : \"\") + ((din_tripped_pins >> 5) & 1 ? \"DIN6 \" : \"\") + ((din_tripped_pins >> 6) & 1 ? \"DIN7 \" : \"\") + ((din_tripped_pins >> 7) & 1 ? \"DIN8 \" : \"\") : \"one of these inputs: \" + ((din_tripped_pins >> 0) & 1 ? \"DIN1 \" : \"\") + ((din_tripped_pins >> 1) & 1 ? \"DIN2 \" : \"\") + ((din_tripped_pins >> 2) & 1 ? \"DIN3 \" : \"\") + ((din_tripped_pins >> 3) & 1 ? \"DIN4 \" : \"\") + ((din_tripped_pins >> 4) & 1 ? \"DIN5 \" : \"\") + ((din_tripped_pins >> 5) & 1 ? \"DIN6 \" : \"\") + ((din_tripped_pins >> 6) & 1 ? \"DIN7 \" : \"\") + ((din_tripped_pins >> 7) & 1 ? \"DIN8 \" : \"\")) : \"No digital pin is above +VIO\"",
                               "style": {
                                 "isStateStyle": false,
                                 "objID": "a4c6b8f0-dc10-50dc-bdc8-e068edaecfc3",
@@ -22930,7 +23368,7 @@
             "objID": "abbd0173-8bd8-5463-8ec0-e0b45e1e096b",
             "name": "MEASure:DIGital[:BYTE]?",
             "tags": "din",
-            "description": "The state of the digital inputs DIN1 to DIN8. An input that is not connected keeps its last state, an input that is off (`INPut:DIGital`) is low. Error -241 if the channel is not the digital inputs.",
+            "description": "The state of the digital inputs DIN1 to DIN8. An input that is not connected keeps its last state, an input that is off (`INPut:DIGital`) is low. Error -241 if the channel is not the digital inputs, 201 after an over-voltage (`INPut:PROTection:CLEar`).",
             "parameters": [
               {
                 "objID": "a5f1af87-14a3-5d41-b18f-340ac401c490",
@@ -23034,6 +23472,70 @@
             },
             "addressing": {
               "objID": "ee211b81-8580-52e1-8649-a36d74a961bc",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "a5b973e7-b010-5885-aec3-ad16c446dd5b",
+            "name": "INPut:PROTection:CLEar",
+            "tags": "din, protection",
+            "description": "Clears the over-voltage protection of the digital inputs: they work again, with the states of `INPut:DIGital`. Error -221 while the voltage is still there, and in the first second after. Error -241 if the channel is not the digital inputs.\n\nThe protection trips when a voltage above +VIO is connected to a digital line. All the digital inputs are blocked then: the measurements, UART receive (DIN1) and the SPI transfer (DIN2) give error 201. The module can't disconnect the pins, the voltage must be removed.",
+            "parameters": [
+              {
+                "objID": "4ae97fb7-2cd9-5e5f-9e92-36d873b8026b",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "9b0e257c-c095-52d7-b92b-6e270f9284f1",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel of the digital inputs, e.g. `(@201)`. Without it the selected channel."
+              }
+            ],
+            "response": {
+              "objID": "aed5ef1f-ee75-5990-a06e-bdc9f9ba4639",
+              "type": [],
+              "items": []
+            },
+            "addressing": {
+              "objID": "f2a1ec2e-c7d5-5e23-add8-9f20b14b5267",
+              "kind": "auto"
+            }
+          },
+          {
+            "objID": "e9cfc2cb-638e-5a08-ad1e-44f33dcf7b53",
+            "name": "INPut:PROTection:TRIPped?",
+            "tags": "din, protection",
+            "description": "Whether the over-voltage protection of the digital inputs has tripped.",
+            "parameters": [
+              {
+                "objID": "a3582294-3464-5042-8a5f-f86725c84485",
+                "name": "chanlist",
+                "type": [
+                  {
+                    "objID": "6fe1e539-733d-5340-8c0d-838856f65504",
+                    "type": "channel-list"
+                  }
+                ],
+                "isOptional": true,
+                "description": "Channel of the digital inputs, e.g. `(@201)`. Without it the selected channel."
+              }
+            ],
+            "response": {
+              "objID": "6193403a-40c7-5f77-928c-773a09ed4af4",
+              "type": [
+                {
+                  "objID": "8269712d-0304-5ca3-b7a5-9ddaa9606159",
+                  "type": "boolean"
+                }
+              ],
+              "items": [],
+              "description": "`1` if it has tripped: the inputs are blocked, `0` if not. `INPut:PROTection:CLEar` clears it."
+            },
+            "addressing": {
+              "objID": "b6c3c880-8621-569f-9591-b8649d95f2bc",
               "kind": "auto"
             }
           },

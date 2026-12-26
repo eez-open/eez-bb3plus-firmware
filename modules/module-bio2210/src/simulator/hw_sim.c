@@ -74,7 +74,8 @@ response to the assets request frame.
 //   <NAME>_EEPROM_FAULT     1 no answer, 2 it doesn't write
 //   <NAME>_SDA_LOW          1 SDA is held low
 //   <NAME>_NO_CLOCK         1 no 10 MHz clock of BB3+
-//   <NAME>_CLAMP            1 a voltage above +VIO on a digital pin
+//   <NAME>_CLAMP            an over-voltage on this digital input, 1 to 8
+//   <NAME>_CLAMP_SWITCH     it is there only while this low-side switch, 1 to 7, is on
 //   <NAME>_CRASH            1 the last reset was a crash of the firmware
 
 static struct {
@@ -86,7 +87,8 @@ static struct {
     int eeprom_fault;
     bool sda_low;
     bool no_clock;
-    bool clamp;
+    int clamp;
+    int clamp_switch;
     bool crash;
 } settings;
 
@@ -155,7 +157,7 @@ void hw_get_diag(hw_diag_t *diag) {
         diag->fault = 0x00008200;
     }
     diag->clamp_is_input = true;
-    diag->clamp_is_high = !settings.clamp;
+    diag->clamp_is_high = !hw_is_clamped();
     diag->vdda = 2.495f;
     diag->temperature = 34.0f;
     diag->loops_per_second = loop.per_second;
@@ -453,8 +455,13 @@ static uint16_t get_raw(uint8_t ain, double t) {
     return raw > HW_ADC_RAW_MAX ? HW_ADC_RAW_MAX : raw < 0 ? 0 : (uint16_t)(raw + 0.5);
 }
 
+bool hw_is_clamped(void) {
+    return settings.clamp > 0 && (settings.clamp_switch == 0 || ((get_switches() >> (settings.clamp_switch - 1)) & 1));
+}
+
 static uint8_t get_din(double t) {
-    return settings.test_din_hz > 0 ? (uint8_t)(uint64_t)(t * settings.test_din_hz) : get_dout(t);
+    uint8_t din = settings.test_din_hz > 0 ? (uint8_t)(uint64_t)(t * settings.test_din_hz) : get_dout(t);
+    return hw_is_clamped() ? (uint8_t)(din | 1 << (settings.clamp - 1)) : din;
 }
 
 uint8_t hw_din_read(void) {
@@ -463,10 +470,6 @@ uint8_t hw_din_read(void) {
 
 uint8_t hw_dout_read(void) {
     return get_dout(get_time());
-}
-
-bool hw_is_clamped(void) {
-    return settings.clamp;
 }
 
 ////////////////////////////////////////////////////////////////////////////////
@@ -643,7 +646,8 @@ static void read_settings(void) {
     settings.eeprom_fault = (int)bb3_sim_get_env_number("_EEPROM_FAULT");
     settings.sda_low = bb3_sim_get_env_number("_SDA_LOW") != 0;
     settings.no_clock = bb3_sim_get_env_number("_NO_CLOCK") != 0;
-    settings.clamp = bb3_sim_get_env_number("_CLAMP") != 0;
+    settings.clamp = (int)bb3_sim_get_env_number("_CLAMP");
+    settings.clamp_switch = (int)bb3_sim_get_env_number("_CLAMP_SWITCH");
     settings.crash = bb3_sim_get_env_number("_CRASH") != 0;
     double frame_limit = bb3_sim_get_env_number("_FRAME_LIMIT");
     if (frame_limit > 0) {

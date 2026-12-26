@@ -1015,7 +1015,7 @@ static float get_i_trip(void) {
 static void protection_enter(channel_protection_t *protection, uint16_t ques_bit) {
     do_output_enable(false);
 
-    channel_push_event(BB3_EVENT_TYPE_ERROR, protection == &channel_state.ovp ? "OVP tripped" :
+    channel_push_event(BB3_EVENT_TYPE_FAULT, protection == &channel_state.ovp ? "OVP tripped" :
         protection == &channel_state.ocp ? "OCP tripped" : protection == &channel_state.opp ? "OPP tripped" : "OTP tripped");
 
     protection->tripped = true;
